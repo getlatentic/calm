@@ -10,3 +10,28 @@ def test_metadata_has_core_tables():
     assert "plan_versions" in tables
     assert "reference_materials" in tables
     assert "events" in tables
+
+
+def test_metadata_has_renamed_tables():
+    tables = set(target_metadata.tables.keys())
+    assert "term_class_subjects" in tables
+    assert "scheme_of_work" in tables
+    assert "lesson_periods" in tables
+    assert "study_packs" in tables
+    assert "exit_ticket_submissions" in tables
+    assert "personalization_programs" in tables
+    assert "lesson_deliveries" in tables
+
+
+def test_metadata_has_new_tables():
+    tables = set(target_metadata.tables.keys())
+    assert "curriculum_themes" in tables
+    assert "knowledge_components" in tables
+    assert "lesson_notes" in tables
+    assert "textbook_packets" in tables
+    assert "textbook_records" in tables
+    assert "textbook_record_subtopics" in tables
+    assert "textbook_seed_runs" in tables
+    assert "exit_ticket_items" in tables
+    assert "student_item_responses" in tables
+    assert "subtopic_mastery_states" in tables

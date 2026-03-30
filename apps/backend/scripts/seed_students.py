@@ -16,7 +16,7 @@ if str(BASE_DIR) not in sys.path:
 from sqlalchemy.dialects.postgresql import insert as pg_insert  # noqa: E402
 
 from app.db.session import SessionLocal  # noqa: E402
-from app.domains.personalization.models.personalization import StudentProfile  # noqa: E402
+from app.domains.students.models.student import StudentProfile  # noqa: E402
 
 
 def load_dataset(path: Path) -> dict:

@@ -6,32 +6,29 @@ import { useCoursePlanStatuses } from "../hooks/useCoursePlanStatuses";
 import { useTeacher } from "@/features/personalization/context/TeacherContext";
 
 interface SyllabusBrowserProps {
-  courseId?: string;
-  term?: string;
+  tcsId?: string;
   onSessionSelect: (session: {
     term: string;
     week: number;
-    session_id: string; // syllabus_day_id
+    session_id: string; // lesson_period_id
     topic: string;
-    sub_topic: string;
+    subtopic_title: string;
     existingPlanId?: string;
   }) => void;
   selectedSessionId?: string;
   isEditable?: boolean;
-  onEditWeek?: (weekId: string, topic: string) => void;
+  onEditWeek?: (weekId: string, title: string) => void;
   onAddDay?: (weekId: string, weekNumber: number) => void;
   onEditDay?: (day: {
     id: string;
-    sub_topic: string;
-    description?: string;
-    day_number: number;
+    subtopic_title: string | null;
+    period_number: number;
   }) => void;
   onDeleteDay?: (dayId: string) => void;
 }
 
 export const SyllabusBrowser = ({
-  courseId,
-  term,
+  tcsId,
   onSessionSelect,
   selectedSessionId,
   isEditable = false,
@@ -41,46 +38,15 @@ export const SyllabusBrowser = ({
   onDeleteDay,
 }: SyllabusBrowserProps) => {
   const { currentWorkspace, teacherId } = useTeacher();
-  // Default to workspace course if explicit courseId not provided
-  const effectiveCourseId = courseId || currentWorkspace?.course_id;
-  const effectiveTerm = term || currentWorkspace?.term;
-  const { data: scheme, isLoading } = useSchemeOfWork(
-    effectiveCourseId,
-    effectiveTerm
-  );
+  const effectiveTcsId = tcsId || currentWorkspace?.term_class_subject_id;
+  const { data: scheme, isLoading } = useSchemeOfWork(effectiveTcsId);
   const [expandedWeek, setExpandedWeek] = useState<number | null>(1); // Default to week 1
 
-  // Normalize term string for comparison
-  const normalizeTerm = (term?: string) => {
-    if (!term) return "";
-    const t = term.toLowerCase().replace(/\s+/g, "");
-    if (t === "firstterm" || t === "1stterm") return "1";
-    if (t === "secondterm" || t === "2ndterm") return "2";
-    if (t === "thirdterm" || t === "3rdterm") return "3";
-    return t;
-  };
-
-  // Filter weeks by term if locked by workspace or prop
-  const filteredWeeks = useMemo(() => {
-    if (!scheme) return [];
-
-    // Strict filtering: If workspace has a term, we only show weeks for that term.
-    // If scheme data doesn't match, it returns empty (user prefers deterministic errors over fallbacks).
-    if (effectiveTerm) {
-      // Normalize comparison to handle "1st Term" vs "First Term"
-      if (normalizeTerm(scheme.term) === normalizeTerm(effectiveTerm)) {
-        return scheme.weeks;
-      }
-      // If terms mismatch, return empty to indicate data issue to user
-      return [];
-    }
-
-    return scheme.weeks;
-  }, [scheme, effectiveTerm]);
+  const weeks = scheme?.weeks ?? [];
 
   // Fetch plan presence for this course/term
   const { data: planStatuses } = useCoursePlanStatuses({
-    term: scheme?.term || effectiveTerm,
+    term: scheme?.term,
     teacherId: teacherId || undefined,
   });
 
@@ -100,7 +66,7 @@ export const SyllabusBrowser = ({
   useEffect(() => {
     if (scheme && selectedSessionId) {
       const weekForSession = scheme.weeks.find((week) =>
-        week.days.some((day) => day.id === selectedSessionId)
+        week.lesson_periods.some((day) => day.id === selectedSessionId)
       );
       if (weekForSession && expandedWeek !== weekForSession.week_number) {
         setExpandedWeek(weekForSession.week_number);
@@ -119,7 +85,7 @@ export const SyllabusBrowser = ({
     );
   }
 
-  if (!scheme || filteredWeeks.length === 0) {
+  if (!scheme || weeks.length === 0) {
     return (
       <div className="p-8 text-center border-2 border-dashed border-muted rounded-xl text-muted-foreground">
         No curriculum found for this course/term.
@@ -130,9 +96,9 @@ export const SyllabusBrowser = ({
   return (
     <div className="space-y-4">
       <div className="space-y-3 p-1">
-        {filteredWeeks.map((week) => {
+        {weeks.map((week) => {
           const isExpanded = expandedWeek === week.week_number;
-          const hasSelectedSession = week.days.some(
+          const hasSelectedSession = week.lesson_periods.some(
             (d) => d.id === selectedSessionId
           );
 
@@ -173,7 +139,7 @@ export const SyllabusBrowser = ({
                             : "text-muted-foreground"
                         }`}
                       >
-                        {week.topic}
+                        {week.title}
                       </h4>
                       {isEditable && onEditWeek && (
                         <button
@@ -181,7 +147,7 @@ export const SyllabusBrowser = ({
                           className="edit-btn opacity-0 group-hover/header:opacity-100 p-1 hover:bg-muted/50 rounded transition-opacity"
                           onClick={(e) => {
                             e.stopPropagation();
-                            onEditWeek(week.id, week.topic);
+                            onEditWeek(week.id, week.title || "");
                           }}
                         >
                           <PencilIcon className="w-3.5 h-3.5 text-muted-foreground" />
@@ -190,8 +156,8 @@ export const SyllabusBrowser = ({
                     </div>
                     {!isExpanded && (
                       <p className="text-[10px] text-muted-foreground/70 truncate max-w-[200px]">
-                        {week.days.length} units:{" "}
-                        {week.days.map((d) => d.sub_topic).join(", ")}
+                        {week.lesson_periods.length} units:{" "}
+                        {week.lesson_periods.map((d) => d.title || d.subtopic_title || d.subtopic_id).join(", ")}
                       </p>
                     )}
                   </div>
@@ -209,7 +175,7 @@ export const SyllabusBrowser = ({
               {(isExpanded || hasSelectedSession) && (
                 <div className="px-4 pb-4 space-y-1 animate-in slide-in-from-top-1 duration-200">
                   <div className="h-px w-full bg-linear-to-r from-transparent via-border to-transparent mb-3 opacity-50" />
-                  {week.days.map((day) => {
+                  {week.lesson_periods.map((day) => {
                     const isSelected = day.id === selectedSessionId;
                     const existingPlanId = existingPlansMap.get(day.id);
                     const hasPlan = !!existingPlanId;
@@ -233,9 +199,8 @@ export const SyllabusBrowser = ({
                           if (isEditable && onEditDay) {
                             onEditDay({
                               id: day.id,
-                              sub_topic: day.sub_topic,
-                              description: day.description || undefined,
-                              day_number: day.day_number,
+                              subtopic_title: day.subtopic_title || "",
+                              period_number: day.period_number,
                             });
                             return;
                           }
@@ -245,8 +210,8 @@ export const SyllabusBrowser = ({
                               term: scheme.term,
                               week: week.week_number,
                               session_id: day.id,
-                              topic: week.topic,
-                              sub_topic: day.sub_topic,
+                              topic: week.title || "",
+                              subtopic_title: day.subtopic_title || "",
                               existingPlanId: existingPlanId,
                             });
                           } else {
@@ -254,8 +219,8 @@ export const SyllabusBrowser = ({
                               term: scheme.term,
                               week: week.week_number,
                               session_id: day.id,
-                              topic: week.topic,
-                              sub_topic: day.sub_topic,
+                              topic: week.title || "",
+                              subtopic_title: day.subtopic_title || "",
                             });
                           }
                         }}
@@ -289,11 +254,13 @@ export const SyllabusBrowser = ({
                                   : "text-foreground"
                               }`}
                             >
-                              {day.sub_topic}
+                              {day.title || day.subtopic_title}
                             </p>
                           </div>
                           <p className="text-xs text-muted-foreground line-clamp-1 mt-0.5">
-                            {day.description || "No description available"}
+                            {day.title && day.subtopic_title
+                              ? day.subtopic_title
+                              : day.subtopic_id || "No subtopic assigned"}
                           </p>
                         </div>
 
@@ -307,9 +274,8 @@ export const SyllabusBrowser = ({
                                   e.stopPropagation();
                                   onEditDay({
                                     id: day.id,
-                                    sub_topic: day.sub_topic,
-                                    description: day.description || undefined,
-                                    day_number: day.day_number,
+                                    subtopic_title: day.subtopic_title,
+                                    period_number: day.period_number,
                                   });
                                 }}
                               >

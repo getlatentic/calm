@@ -1,8 +1,9 @@
 "use client";
 
 import Markdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
+import rehypeMathjax from "rehype-mathjax/browser";
 import { WorkedExampleBlock as WorkedExampleBlockType } from "@/shared/types/lesson-schema";
 
 export function WorkedExampleBlock({
@@ -16,7 +17,7 @@ export function WorkedExampleBlock({
         Worked Example
       </div>
       <div className="prose prose-sm mb-4 font-medium text-ink">
-        <Markdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeMathjax]}>
           {block.problem}
         </Markdown>
       </div>
@@ -29,8 +30,8 @@ export function WorkedExampleBlock({
             </div>
             <div className="prose prose-sm text-muted-ink">
               <Markdown
-                remarkPlugins={[remarkMath]}
-                rehypePlugins={[rehypeKatex]}
+                remarkPlugins={[remarkBreaks, remarkMath]}
+                rehypePlugins={[rehypeMathjax]}
               >
                 {step.content}
               </Markdown>
@@ -41,9 +42,11 @@ export function WorkedExampleBlock({
 
       <div className="mt-4 border-t border-line pt-3">
         <span className="font-bold text-ink">Answer: </span>
-        <span className="font-mono text-accent-deep">
-          {block.final_answer}
-        </span>
+        <div className="inline-block font-mono text-accent-deep align-middle prose prose-sm max-w-none">
+          <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeMathjax]}>
+            {block.final_answer}
+          </Markdown>
+        </div>
       </div>
     </div>
   );

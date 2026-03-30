@@ -1,4 +1,4 @@
-"""Core domain models for Personalization."""
+"""Core school infrastructure models."""
 import uuid
 from datetime import datetime
 
@@ -30,7 +30,9 @@ class GradeLevel(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(32), unique=True, index=True)
-    sequence: Mapped[int] = mapped_column(Integer, unique=True)  # For sorting: 1 for JSS1, 6 for SS3
+    # For sorting: 1 for JSS1, 6 for SS3
+    sequence: Mapped[int] = mapped_column(Integer, unique=True)
+    average_age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, server_default=text("now()")
     )

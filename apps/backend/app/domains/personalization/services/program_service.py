@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
+from app.domains.compiler.services.compiler_service import STEP_TYPE_MAP
 from app.domains.personalization.validators import validate_program_ir
 
 
@@ -13,7 +14,7 @@ class PersonalizationService:
         *,
         student_id: str,
         plan_version_id: str,
-        plan_ir: dict[str, Any],
+        session_plan: dict[str, Any],
         student_profile: dict[str, Any] | None = None,
         diagnostic_id: str | None = None,
         diagnostic_results: dict[str, Any] | None = None,
@@ -22,22 +23,34 @@ class PersonalizationService:
         if diagnostic_results:
             mastered_steps = set(diagnostic_results.get("mastered_step_ids", []))
 
-        objectives = plan_ir.get("objectives") or []
-        if not objectives:
-            raise ValueError("plan_ir_missing_objectives")
+        lesson_plan_objectives = session_plan.get("lesson_plan_objectives") or []
+        lesson_objective_ids = [
+            objective.get("lesson_objective_id")
+            for objective in lesson_plan_objectives
+            if isinstance(objective, dict) and objective.get("lesson_objective_id")
+        ]
+        if not lesson_objective_ids:
+            raise ValueError("session_plan_missing_lesson_plan_objectives")
 
-        raw_steps = plan_ir.get("steps", [])
+        raw_steps = session_plan.get("steps", [])
         if not raw_steps:
-            raise ValueError("plan_ir_missing_steps")
+            raise ValueError("session_plan_missing_steps")
 
         steps = []
         for step in raw_steps:
+            if step.get("step_kind") not in {"core", "evaluation"}:
+                continue
             step_id = step.get("step_id")
             status = "skip" if step_id in mastered_steps else "core"
+            if step.get("step_kind") == "evaluation":
+                status = "review"
+            raw_type = step.get("instructional_type", "check" if step.get("step_kind") == "evaluation" else "explain")
             steps.append(
                 {
                     "step_id": step_id,
-                    "type": step.get("type"),
+                    "step_kind": step.get("step_kind"),
+                    "lesson_objective_id": step.get("lesson_objective_id"),
+                    "type": STEP_TYPE_MAP.get(raw_type, "explain"),
                     "status": status,
                     "estimated_minutes": step.get("estimated_minutes"),
                 }
@@ -82,7 +95,7 @@ class PersonalizationService:
             "student_id": student_id,
             "plan_version_id": plan_version_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "objectives": objectives,
+            "lesson_objective_ids": lesson_objective_ids,
             "steps": steps,
             "metadata": {
                 "policy": "phase-3-mvp",

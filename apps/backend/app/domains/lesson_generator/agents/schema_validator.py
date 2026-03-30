@@ -4,8 +4,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.domains.lesson_generator.validators import (
-    validate_plan_ir,
-    validate_plan_ir_context,
+    validate_session_plan,
+    validate_session_plan_context,
 )
 
 
@@ -17,10 +17,10 @@ class SchemaValidationResult:
 
 class SchemaValidatorAgent:
     def validate(
-        self, plan_ir: dict[str, Any], session_context: dict[str, Any]
+        self, session_plan: dict[str, Any], session_context: dict[str, Any]
     ) -> SchemaValidationResult:
-        schema_errors = validate_plan_ir(plan_ir)
-        context_errors = validate_plan_ir_context(plan_ir, session_context)
+        schema_errors = validate_session_plan(session_plan)
+        context_errors = validate_session_plan_context(session_plan, session_context)
         return SchemaValidationResult(
             schema_errors=schema_errors,
             context_errors=context_errors,

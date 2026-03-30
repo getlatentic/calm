@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
 import {
-  PackSummary,
+  StudyPackSummary,
   SubjectFilterOption,
   filterPacksBySubject,
   getSubjectOptions,
@@ -20,8 +20,8 @@ export const useStudentWorkspace = (forcedStudentId?: string | null) => {
   const packsQuery = useQuery({
     queryKey: ["studentWorkspacePacks", resolvedStudentId],
     queryFn: () =>
-      apiFetch<PackSummary[]>(
-        `/compiler/packs?student_id=${resolvedStudentId}`
+      apiFetch<StudyPackSummary[]>(
+        `/compiler/study-packs?student_id=${resolvedStudentId}`
       ),
     enabled: Boolean(resolvedStudentId),
   });

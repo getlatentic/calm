@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.domains.compiler.models.compiler import TutoringPack
+from app.domains.compiler.models.compiler import StudyPack
 from app.domains.events.models.events import Event
 from app.domains.tutor.schemas import TutorQueryRequest, TutorQueryResponse
 from app.domains.tutor.services.tutor_service import TutorService
@@ -22,7 +22,7 @@ async def query_tutor(
     db: AsyncSession = Depends(get_db),
 ) -> TutorQueryResponse:
     result = await db.execute(
-        select(TutoringPack).filter(TutoringPack.pack_id == payload.pack_id)
+        select(StudyPack).filter(StudyPack.pack_id == payload.pack_id)
     )
     pack = result.scalars().first()
     if pack is None:

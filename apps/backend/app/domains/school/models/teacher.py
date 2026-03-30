@@ -1,12 +1,18 @@
-"""Teacher and Course models."""
+"""Teacher and workspace models."""
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, String, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+
+if TYPE_CHECKING:
+    from app.domains.curriculum.models.syllabus import TermClassSubject
 
 
 class Teacher(Base):
@@ -21,32 +27,26 @@ class Teacher(Base):
         DateTime, default=datetime.utcnow, server_default=text("now()")
     )
 
-    workspaces: Mapped[list["TeacherWorkspace"]] = relationship("TeacherWorkspace", back_populates="teacher")
+    workspaces: Mapped[list["TeacherWorkspace"]] = relationship(
+        "TeacherWorkspace", back_populates="teacher"
+    )
 
 
 class TeacherWorkspace(Base):
     """
-    The Workspace: Intersection of Teacher + Course (Curriculum) + Class.
-    Was previously 'Course'.
+    The Workspace: Intersection of Teacher + TermClassSubject.
+    Course and term are derived through the TCS join.
     """
-    __tablename__ = "teacher_workspaces"  # Renamed from 'courses'
+    __tablename__ = "teacher_workspaces"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     teacher_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("teachers.id"), index=True
     )
-    
-    
-    # New Foreign Keys
-    course_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("courses_curriculum.id"), index=True, nullable=True
+    term_class_subject_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("term_class_subjects.id"), index=True,
     )
-    term: Mapped[str] = mapped_column(String(64), nullable=True) # e.g. "1st Term"
-    # class_id removed as Workspace is now Course-level
 
-    # Deprecated fields (kept nullable for migration safety if needed, or remove now if clean slate)
-    # We will remove them now as we are doing a structural refactor.
-    
     is_primary: Mapped[bool] = mapped_column(Boolean, default=False)
     settings: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -54,4 +54,4 @@ class TeacherWorkspace(Base):
     )
 
     teacher: Mapped["Teacher"] = relationship("Teacher", back_populates="workspaces")
-    course: Mapped["Course"] = relationship("Course")
+    term_class_subject: Mapped["TermClassSubject"] = relationship("TermClassSubject")

@@ -49,7 +49,7 @@ export function useStudentList() {
 
       const query = params.toString();
       return apiFetch<PaginatedStudentResponse>(
-        `/personalization/students${query ? `?${query}` : ""}`
+        `/students${query ? `?${query}` : ""}`
       );
     },
     placeholderData: (previousData) => previousData,
@@ -61,7 +61,7 @@ export function useStudentList() {
       const params = new URLSearchParams();
       if (filterGrade) params.set("grade", filterGrade);
       return apiFetch<ClassResponse[]>(
-        `/personalization/classes?${params.toString()}`
+        `/classes?${params.toString()}`
       );
     },
   });

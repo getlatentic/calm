@@ -19,7 +19,7 @@ export function SessionHistoryCard({
   if (!latestVersion) return null;
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm animate-fade-in">
+    <div className="animate-fade-in rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:p-6">
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-semibold text-gray-900">

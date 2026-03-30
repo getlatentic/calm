@@ -7,13 +7,14 @@ import { API_BASE_URL } from "@/shared/api/client";
 export interface Workspace {
   id: string;
   course_id: string;
+  term_class_subject_id: string;
   name: string;
   subject_name: string;
   subject_code?: string;
   grade_level: string;
   term?: string;
   is_primary: boolean;
-  teacher_id: string; // From backend
+  teacher_id: string;
   settings?: Record<string, unknown>;
   created_at?: string;
 }
@@ -37,7 +38,7 @@ export function TeacherProvider({ children }: { children: ReactNode }) {
     queryKey: ["teacher", "workspaces"],
     queryFn: async () => {
       const response = await fetch(
-        `${API_BASE_URL}/personalization/teacher/workspaces`
+        `${API_BASE_URL}/teachers/workspaces`
       );
       if (!response.ok) {
         throw new Error("Failed to fetch workspaces");

@@ -43,7 +43,7 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     try {
       // Use existing endpoint to verify and fetch profile
       const profile = await apiFetch<StudentProfile>(
-        `/personalization/students/${id}`
+        `/students/${id}`
       );
       setStudent(profile);
       setStudentId(profile.student_id);

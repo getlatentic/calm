@@ -42,7 +42,7 @@ class CompilerJobStatusResponse(BaseModel):
     updated_at: datetime | None = None
 
 
-class PackResponse(BaseModel):
+class StudyPackResponse(BaseModel):
     pack_id: str
     plan_version_id: str
     student_id: str | None = None
@@ -52,12 +52,12 @@ class PackResponse(BaseModel):
     created_at: datetime | None = None
 
 
-class PackExportResponse(BaseModel):
+class StudyPackExportResponse(BaseModel):
     pack_id: str
     artifact_refs: dict[str, Any]
 
 
-class PackSummaryResponse(BaseModel):
+class StudyPackSummaryResponse(BaseModel):
     pack_id: str
     plan_version_id: str
     student_id: str | None = None
@@ -69,6 +69,12 @@ class PackSummaryResponse(BaseModel):
     topic: str | None = None
     subtopic: str | None = None
     created_at: datetime | None = None
+
+
+# ── Aliases for backward compatibility ──
+PackResponse = StudyPackResponse
+PackExportResponse = StudyPackExportResponse
+PackSummaryResponse = StudyPackSummaryResponse
 
 
 class CompilerJobListResponse(BaseModel):

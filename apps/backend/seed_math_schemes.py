@@ -8,9 +8,9 @@ sys.path.append(os.getcwd())
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from app.domains.personalization.models.structure import Course
-from app.domains.personalization.models.syllabus import SchemeOfWork, SyllabusWeek, SyllabusDay
-from app.domains.personalization.models.core import Subject, GradeLevel
+from app.domains.school.models.structure import Course
+from app.domains.curriculum.models.syllabus import SchemeOfWork
+from app.domains.school.models.core import Subject, GradeLevel
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5433/plan_to_tutor")
 

@@ -4,28 +4,44 @@ import json
 import os
 import re
 import uuid
-from typing import Any, Literal
+from typing import Any
 
 import dspy
 from pydantic import BaseModel, Field
 
+from app.domains.lesson_generator.schemas.session_plan import (
+    ContentBlock,
+)
 
-from app.domains.lesson_generator.schemas.plan_ir import ContentBlock, ExplanationBlock, VisualBlock, WorkedExampleBlock, PracticeBlock
 
 class PackItemOutput(BaseModel):
     items: list[ContentBlock] = Field(
         ...,
         min_length=1,
-        description="List of structured content blocks (explanation, visual, worked_example, practice).",
+        description=(
+            "List of structured content blocks "
+            "(explanation, visual, worked_example, practice)."
+        ),
     )
 
 
 
 class StepContext(BaseModel):
-    type: str | None
+    step_kind: str | None
+    instructional_type: str | None
     title: str | None
     content: str | None
     estimated_minutes: int | None
+    mode: str | None = None
+    teacher_activities: list[str] | None = None
+    student_activities: list[str] | None = None
+
+
+class LessonObjectiveContext(BaseModel):
+    lesson_objective_id: str | None
+    objective_text: str | None
+    curriculum_objective_id: str | None
+    curriculum_objective_text: str | None
 
 
 class LessonConstraints(BaseModel):
@@ -56,19 +72,22 @@ class GeneratePackItemsSignature(dspy.Signature):
     """
 
     step_context: StepContext = dspy.InputField(desc="Details of the specific plan step.")
-    objectives: list[str] = dspy.InputField(desc="List of learning objectives.")
+    lesson_objective: LessonObjectiveContext = dspy.InputField(
+        desc="The single lesson-plan objective tied to the step, if the step is objective-linked."
+    )
     constraints: LessonConstraints = dspy.InputField(desc="Curriculum and constraint context.")
     student_profile: StudentProfileInput = dspy.InputField(
         desc="Student personalization context.",
         default=StudentProfileInput(),
     )
-    
+
     # With typed predictors, we return the model directly
     output: PackItemOutput = dspy.OutputField(
         desc=(
             "Structure containing a list of learner-facing content blocks. "
             "1. 'explanation': Concept teaching. Markdown supported. Content MUST NOT be empty. "
-            "   - for LaTeX equations, use single backslash for standard LaTeX (e.g. `\\frac{1}{2}`). "
+            "   - for LaTeX equations, use single backslash "
+            "for standard LaTeX (e.g. `\\frac{1}{2}`). "
             "   - do NOT double-escape newlines. "
             "2. 'worked_example': Step-by-step solution. "
             "3. 'practice': Interactive question. "
@@ -99,51 +118,35 @@ class ItemWriterAgent:
         if not text:
             return text
         # Fix double-escaped backslashes
-        import re
         text = re.sub(r'\\\\', r'\\', text)
         return text
 
     async def write_items(
         self,
         step: dict[str, Any],
-        objectives: list[str],
+        lesson_objective: dict[str, Any] | None,
         context: dict[str, Any],
         student_profile: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
 
         step_idx = step.get("step_id", "unknown")
-        # Ensure step type is a valid string
-        step_type = str(step.get("type", "unknown"))
-        
-        step_context = json.dumps(
-            {
-                "step_id": step_idx,
-                "type": step_type,
-                "title": step.get("title"),
-                "content": step.get("content"),  # Provide summary/fallback
-            },
-            indent=2,
-        )
+        step_payload: dict[str, Any] = {
+            "step_id": step_idx,
+            "step_kind": step.get("step_kind"),
+            "instructional_type": step.get("instructional_type"),
+            "title": step.get("title"),
+            "content": step.get("content"),
+            "estimated_minutes": step.get("estimated_minutes"),
+        }
+        if step.get("mode"):
+            step_payload["mode"] = step["mode"]
+        if step.get("teacher_activities"):
+            step_payload["teacher_activities"] = step["teacher_activities"]
+        if step.get("student_activities"):
+            step_payload["student_activities"] = step["student_activities"]
 
-        # The original code had these lines, but the provided diff removes them
-        # step_context = StepContext(
-        #     type=step.get("type"),
-        #     title=step.get("title"),
-        #     content=step.get("content"),
-        #     estimated_minutes=step.get("estimated_minutes"),
-        # )
-        
-        # prompt_constraints = LessonConstraints(
-        #     subject=context.get("subject"),
-        #     grade=context.get("grade"),
-        #     term=context.get("term"),
-        #     week=context.get("week"),
-        #     topic=context.get("topic"),
-        #     subtopic=context.get("subtopic"),
-        #     language_level=context.get("language_level"),
-        #     pace_preference=context.get("pace_preference"),
-        #     time_budget_minutes=context.get("time_budget_minutes"),
-        # )
+        step_context = json.dumps(step_payload, indent=2)
+        objective_context = json.dumps(lesson_objective or {}, indent=2)
 
         # Build student profile input (default to empty if not provided)
         profile_data = student_profile or {}
@@ -157,7 +160,7 @@ class ItemWriterAgent:
         with dspy.settings.context(lm=self.lm):
             result = await self.predict.acall(
                 step_context=step_context,
-                objectives=json.dumps(objectives, indent=2),
+                lesson_objective=objective_context,
                 constraints=json.dumps(context, indent=2),
                 student_profile=profile_input,
             )
@@ -171,7 +174,7 @@ class ItemWriterAgent:
         for index, item in enumerate(output.items):
             # Convert Pydantic model to dict
             item_payload = item.model_dump()
-            
+
             # Clean LaTeX in string fields
             if "content" in item_payload:
                 item_payload["content"] = self._clean_latex(item_payload["content"])
@@ -195,10 +198,10 @@ class ItemWriterAgent:
                 item_payload["id"] = item_payload.pop("id")
             else:
                 item_payload["id"] = self._new_item_id(item.type[:4].upper())
-            
+
             if index == 0 and step.get("title"):
                  item_payload["metadata"] = {"title": step.get("title")}
-            
+
             response.append(item_payload)
 
         return response

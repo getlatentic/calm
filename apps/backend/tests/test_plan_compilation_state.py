@@ -1,46 +1,47 @@
 from datetime import datetime
 from types import SimpleNamespace
-from unittest.mock import MagicMock
 
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
-from app.domains.compiler.models.compiler import TutoringPack
-from app.domains.plans.models.plans import LessonPlan, PlanVersion
 from app.main import app
 
 client = TestClient(app)
 
-# Helper to mock DB query chain
-class FakeQuery:
-    def __init__(self, result=None):
+
+class FakeScalars:
+    def __init__(self, result):
         self._result = result
-
-    def filter(self, *args, **kwargs):
-        return self
-
-    def order_by(self, *args, **kwargs):
-        return self
 
     def first(self):
         return self._result
 
-    def join(self, *args, **kwargs):
-        return self
+
+class FakeResult:
+    def __init__(self, result):
+        self._result = result
+
+    def scalars(self):
+        return FakeScalars(self._result)
+
+    def first(self):
+        return self._result
+
 
 class FakeSession:
     def __init__(self, plan_result=None, pack_result=None):
         self._plan_result = plan_result
         self._pack_result = pack_result
 
-    def query(self, *models):
-        if len(models) == 1 and models[0] == TutoringPack:
-            return FakeQuery(self._pack_result)
-        # Assumes query(PlanVersion, LessonPlan)...
-        return FakeQuery(self._plan_result)
+    async def execute(self, stmt):
+        stmt_str = str(stmt)
+        if "study_packs" in stmt_str:
+            return FakeResult(self._pack_result)
+        # plan_versions + lesson_plans join query returns a tuple row
+        return FakeResult(self._plan_result)
+
 
 def test_get_plan_includes_compiled_pack_id():
-    # Setup Data
     plan_id = "LP-TEST-1"
     version_id = "LPV-TEST-1"
     pack_id = "PACK-TEST-1"
@@ -59,8 +60,7 @@ def test_get_plan_includes_compiled_pack_id():
         version_id=version_id,
         plan_id=plan_id,
         status="approved",
-        lesson_plan_text="# Plan",
-        plan_ir_json={},
+        session_plan={},
         created_at=datetime.utcnow(),
     )
 
@@ -70,8 +70,7 @@ def test_get_plan_includes_compiled_pack_id():
         created_at=datetime.utcnow(),
     )
 
-    # Mock DB
-    def _fake_db():
+    async def _fake_db():
         yield FakeSession(
             plan_result=(mock_version, mock_plan),
             pack_result=mock_pack,
@@ -79,10 +78,8 @@ def test_get_plan_includes_compiled_pack_id():
 
     app.dependency_overrides[get_db] = _fake_db
 
-    # Test
     response = client.get(f"/plans/{plan_id}")
 
-    # clean up
     app.dependency_overrides.clear()
 
     assert response.status_code == 200
@@ -91,8 +88,8 @@ def test_get_plan_includes_compiled_pack_id():
     assert data["version_id"] == version_id
     assert data["compiled_pack_id"] == pack_id
 
+
 def test_get_plan_no_pack_returns_null():
-    # Setup Data (Same as above but no pack)
     plan_id = "LP-TEST-1"
     version_id = "LPV-TEST-1"
 
@@ -110,26 +107,89 @@ def test_get_plan_no_pack_returns_null():
         version_id=version_id,
         plan_id=plan_id,
         status="approved",
-        lesson_plan_text="# Plan",
-        plan_ir_json={},
+        session_plan={},
         created_at=datetime.utcnow(),
     )
 
-    # Mock DB
-    def _fake_db():
+    async def _fake_db():
         yield FakeSession(
             plan_result=(mock_version, mock_plan),
-            pack_result=None, # No pack
+            pack_result=None,
         )
 
     app.dependency_overrides[get_db] = _fake_db
 
-    # Test
     response = client.get(f"/plans/{plan_id}")
 
-    # clean up
     app.dependency_overrides.clear()
 
     assert response.status_code == 200
     data = response.json()
     assert data["compiled_pack_id"] is None
+
+
+def test_get_plan_normalizes_saved_session_plan_content():
+    plan_id = "LP-TEST-1"
+    version_id = "LPV-TEST-1"
+
+    mock_plan = SimpleNamespace(
+        id="uuid-plan",
+        plan_id=plan_id,
+        session_id="SESSION-1",
+        subject="Math",
+        track="General",
+        grade="SS1",
+    )
+
+    mock_version = SimpleNamespace(
+        id="uuid-version",
+        version_id=version_id,
+        plan_id=plan_id,
+        status="approved",
+        session_plan={
+            "steps": [
+                {
+                    "step_id": "step-core-01",
+                    "step_kind": "core",
+                    "instructional_type": "explain_practice",
+                    "kc_type": "representation",
+                    "lesson_objective_id": "obj01",
+                    "title": "Practice",
+                    "content": r"Write \(1,000,000,000,000\)\nIn words.",
+                    "estimated_minutes": 10,
+                    "mode": "Practice",
+                    "teacher_activities": [],
+                    "student_activities": [],
+                    "blocks": [
+                        {
+                            "id": "block-pr-01",
+                            "type": "practice",
+                            "question": r"Write \(1,000,000,000,000\) in words.",
+                            "answer": r"Digits: \(1,000,000,000,000\)\nWords: one trillion",
+                            "hints": [r"Start with \(1,000,000,000,000\)."],
+                        }
+                    ],
+                }
+            ]
+        },
+        created_at=datetime.utcnow(),
+    )
+
+    async def _fake_db():
+        yield FakeSession(
+            plan_result=(mock_version, mock_plan),
+            pack_result=None,
+        )
+
+    app.dependency_overrides[get_db] = _fake_db
+
+    response = client.get(f"/plans/{plan_id}")
+
+    app.dependency_overrides.clear()
+
+    assert response.status_code == 200
+    data = response.json()
+    step = data["session_plan"]["steps"][0]
+    block = step["blocks"][0]
+    assert step["content"] == "Write $1,000,000,000,000$\nIn words."
+    assert block["answer"] == "Digits: $1,000,000,000,000$\nWords: one trillion"

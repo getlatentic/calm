@@ -4,8 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
 from app.domains.compiler.deps import get_compiler_job_runner
-from app.domains.compiler.models.compiler import CompilerJob, TutoringPack
-from app.domains.plans.models.plans import PlanVersion
+from app.domains.compiler.models.compiler import CompilerJob, StudyPack
 from app.main import app
 
 client = TestClient(app)
@@ -20,36 +19,26 @@ class DummyRunner:
         return job
 
 
-class FakeQuery:
-    def __init__(self, model, plan_version=None, pack=None, job=None):
-        self.model = model
-        self.plan_version = plan_version
-        self.pack = pack
-        self.job = job
-
-    def filter(self, *args, **kwargs):
-        return self
-
-    def one_or_none(self):
-        if self.model is PlanVersion:
-            return self.plan_version
-        if self.model is TutoringPack:
-            return self.pack
-        if self.model is CompilerJob:
-            return self.job
-        return None
-
-    def one(self):
-        result = self.one_or_none()
-        if result is None:
-            raise ValueError("not found")
-        return result
+class FakeScalars:
+    def __init__(self, result):
+        self._result = result
 
     def first(self):
-        return self.one_or_none()
+        return self._result
 
-    def order_by(self, *args, **kwargs):
-        return self
+    def all(self):
+        return [self._result] if self._result else []
+
+
+class FakeResult:
+    def __init__(self, result):
+        self._result = result
+
+    def scalars(self):
+        return FakeScalars(self._result)
+
+    def first(self):
+        return self._result
 
 
 class FakeSession:
@@ -58,31 +47,39 @@ class FakeSession:
         self.pack = pack
         self.job = job
 
-    def query(self, model):
-        return FakeQuery(model, self.plan_version, self.pack, self.job)
+    async def execute(self, stmt):
+        # Determine which model is being queried from the statement
+        stmt_str = str(stmt)
+        if "plan_versions" in stmt_str:
+            return FakeResult(self.plan_version)
+        if "study_packs" in stmt_str:
+            return FakeResult(self.pack)
+        if "compiler_jobs" in stmt_str:
+            return FakeResult(self.job)
+        return FakeResult(None)
 
     def add(self, instance):
         if isinstance(instance, CompilerJob):
             self.job = instance
-        if isinstance(instance, TutoringPack):
+        if isinstance(instance, StudyPack):
             self.pack = instance
 
-    def commit(self):
-        return None
+    async def commit(self):
+        pass
 
-    def refresh(self, instance):
-        return instance
+    async def refresh(self, instance):
+        pass
 
 
 def _override_db(plan_version=None, pack=None, job=None):
-    def _fake_db():
+    async def _fake_db():
         yield FakeSession(plan_version=plan_version, pack=pack, job=job)
 
     return _fake_db
 
 
 def test_create_compiler_job_sync_success():
-    plan_version = SimpleNamespace(version_id="LPV-123", status="approved", plan_ir_json={})
+    plan_version = SimpleNamespace(version_id="LPV-123", status="approved", session_plan={})
 
     app.dependency_overrides[get_db] = _override_db(plan_version=plan_version)
     app.dependency_overrides[get_compiler_job_runner] = lambda: DummyRunner()
@@ -101,7 +98,7 @@ def test_create_compiler_job_sync_success():
 
 
 def test_create_compiler_job_requires_approval():
-    plan_version = SimpleNamespace(version_id="LPV-123", status="draft", plan_ir_json={})
+    plan_version = SimpleNamespace(version_id="LPV-123", status="draft", session_plan={})
 
     app.dependency_overrides[get_db] = _override_db(plan_version=plan_version)
     app.dependency_overrides[get_compiler_job_runner] = lambda: DummyRunner()
@@ -129,7 +126,7 @@ def test_get_pack_success():
 
     app.dependency_overrides[get_db] = _override_db(pack=pack)
 
-    response = client.get("/compiler/packs/PK-TEST")
+    response = client.get("/compiler/study-packs/PK-TEST")
     assert response.status_code == 200
     body = response.json()
     assert body["pack_id"] == "PK-TEST"

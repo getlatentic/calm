@@ -61,7 +61,7 @@ export default function StudentLoginPage() {
         </form>
 
         <p className="mt-8 text-center text-xs text-muted">
-          Don't have a code? Ask your teacher.
+          Don&apos;t have a code? Ask your teacher.
         </p>
       </Card>
     </main>

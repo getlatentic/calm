@@ -22,9 +22,8 @@ export default function SyllabusManagementPage() {
         type: "EDIT_DAY";
         day: {
           id: string;
-          sub_topic: string;
-          description?: string;
-          day_number: number;
+          subtopic_title: string | null;
+          period_number: number;
         };
       }
   >({ type: "IDLE" });
@@ -50,8 +49,8 @@ export default function SyllabusManagementPage() {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h2 className="text-lg font-medium text-gray-900">
-                  {currentWorkspace?.course_id
-                    ? `Curriculum: ${currentWorkspace.course_id}`
+                  {currentWorkspace
+                    ? `Curriculum: ${currentWorkspace.name}`
                     : "Course Curriculum"}
                 </h2>
                 {currentWorkspace?.term && (

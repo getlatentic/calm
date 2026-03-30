@@ -1,5 +1,9 @@
 "use client";
 
+import Markdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
+import remarkMath from "remark-math";
+import rehypeMathjax from "rehype-mathjax/browser";
 import { VisualBlock as VisualBlockType } from "@/shared/types/lesson-schema";
 
 export function VisualBlock({ block }: { block: VisualBlockType }) {
@@ -17,8 +21,10 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
         </div>
       ) : null}
       {/* TODO: Implement Clock/NumberLine diagrams */}
-      <div className="mt-2 text-sm text-[color:var(--muted)] italic">
-        {block.caption}
+      <div className="mt-2 text-sm text-[color:var(--muted)] italic prose prose-sm max-w-none">
+        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeMathjax]}>
+          {block.caption || ""}
+        </Markdown>
       </div>
     </div>
   );

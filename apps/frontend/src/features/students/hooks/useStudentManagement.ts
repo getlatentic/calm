@@ -15,6 +15,7 @@ export const emptyForm = (
   defaults?: Partial<StudentFormState>
 ): StudentFormState => ({
   student_id: "",
+  code: "",
   full_name: "",
   grade: "SS1",
   track: "General",
@@ -68,7 +69,7 @@ export function useStudentManagement() {
   // Queries
   const catalogQuery = useQuery({
     queryKey: ["subjectCatalog"],
-    queryFn: () => apiFetch<SubjectCatalog>("/personalization/subjects"),
+    queryFn: () => apiFetch<SubjectCatalog>("/subjects"),
   });
 
   const studentsQuery = useQuery({
@@ -80,7 +81,7 @@ export function useStudentManagement() {
       if (filterClassId) params.set("class_id", filterClassId);
       const query = params.toString();
       return apiFetch<StudentProfile[]>(
-        `/personalization/students${query ? `?${query}` : ""}`
+        `/students${query ? `?${query}` : ""}`
       );
     },
   });
@@ -91,7 +92,7 @@ export function useStudentManagement() {
       const params = new URLSearchParams();
       if (filterGrade) params.set("grade", filterGrade);
       return apiFetch<ClassResponse[]>(
-        `/personalization/classes?${params.toString()}`
+        `/classes?${params.toString()}`
       );
     },
   });
@@ -130,7 +131,7 @@ export function useStudentManagement() {
   // Mutations
   const createMutation = useMutation({
     mutationFn: (payload: StudentFormState) =>
-      apiFetch<StudentProfile>("/personalization/students", {
+      apiFetch<StudentProfile>("/students", {
         method: "POST",
         body: JSON.stringify(payloadForApi(payload)),
       }),
@@ -149,7 +150,7 @@ export function useStudentManagement() {
   const updateMutation = useMutation({
     mutationFn: (payload: StudentFormState) =>
       apiFetch<StudentProfile>(
-        `/personalization/students/${payload.student_id}`,
+        `/students/${payload.student_id}`,
         {
           method: "PUT",
           body: JSON.stringify(payloadForApi(payload)),

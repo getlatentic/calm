@@ -50,7 +50,7 @@ describe("Student Full Flow: Pack Runner", () => {
 
   beforeEach(() => {
     // Intercept pack request
-    cy.intercept("GET", "/compiler/packs/test-pk-1", {
+    cy.intercept("GET", "/compiler/study-packs/test-pk-1", {
       statusCode: 200,
       body: {
         pack_id: "test-pk-1",

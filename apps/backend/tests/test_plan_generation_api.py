@@ -17,13 +17,14 @@ client = TestClient(app)
 
 
 class DummyGenerator:
-    def __init__(self, plan_ir):
-        self.plan_ir = plan_ir
+    def __init__(self, session_plan):
+        self.session_plan = session_plan
+        self.last_kwargs = None
 
     async def generate(self, *args, **kwargs):
+        self.last_kwargs = kwargs
         return LessonPlanGenerationResult(
-            lesson_plan_markdown="# Lesson Plan\n- Starter\n- Activity",
-            plan_ir=self.plan_ir,
+            session_plan=self.session_plan,
             run_metadata={"model": "test", "prompt_inputs": {}},
         )
 
@@ -33,26 +34,31 @@ class DummySchemaValidator:
         self.schema_errors = schema_errors or []
         self.context_errors = context_errors or []
 
-    def validate(self, plan_ir, session_context):
+    def validate(self, session_plan, session_context):
         return SchemaValidationResult(
             schema_errors=self.schema_errors,
             context_errors=self.context_errors,
         )
 
 
-def _fake_db():
+async def _fake_db():
     yield object()
 
 
-class FakeQuery:
-    def __init__(self, plan_version):
-        self.plan_version = plan_version
+class FakeScalars:
+    def __init__(self, result):
+        self._result = result
 
-    def filter(self, *args, **kwargs):
-        return self
+    def first(self):
+        return self._result
 
-    def one_or_none(self):
-        return self.plan_version
+
+class FakeResult:
+    def __init__(self, result):
+        self._result = result
+
+    def scalars(self):
+        return FakeScalars(self._result)
 
 
 class FakeSession:
@@ -60,14 +66,14 @@ class FakeSession:
         self.plan_version = plan_version
         self.committed = False
 
-    def query(self, model):
-        return FakeQuery(self.plan_version)
+    async def execute(self, stmt):
+        return FakeResult(self.plan_version)
 
-    def commit(self):
+    async def commit(self):
         self.committed = True
 
-    def refresh(self, instance):
-        return instance
+    async def refresh(self, instance):
+        pass
 
 
 def _session_context():
@@ -89,7 +95,7 @@ def _session_context():
 
 
 def test_generate_plan_success(monkeypatch):
-    valid_plan_ir = {
+    valid_session_plan = {
         "plan_id": "LP-SS1-GMATH-T1-W01-S01",
         "session_id": "SS1-GMATH-T1-W01-S01",
         "subject": "Mathematics (General)",
@@ -99,36 +105,106 @@ def test_generate_plan_success(monkeypatch):
         "week": 1,
         "topic": "Revision and number bases",
         "subtopic": "Place value and number systems",
-        "objectives": ["Convert numbers between common bases"],
-        "steps": [
+        "curriculum_objectives": [
             {
-                "step_id": "step-1",
-                "type": "explain",
-                "title": "Place value",
-                "content": "Explain place value.",
-                "estimated_minutes": 10,
+                "curriculum_objective_id": "cur_obj01",
+                "objective_text": "Convert numbers between common bases",
+                "objective_order": 1,
             }
         ],
+        "lesson_plan_objectives": [
+            {
+                "lesson_objective_id": "obj01",
+                "objective_text": "Convert numbers between common bases",
+                "objective_order": 1,
+                "curriculum_objective_id": "cur_obj01",
+                "curriculum_objective_text": "Convert numbers between common bases",
+                "kc_type": "concept",
+                "kc_focus": "convert numbers between common bases",
+            }
+        ],
+        "steps": [
+            {
+                "step_id": "step-intro",
+                "step_kind": "intro",
+                "instructional_type": None,
+                "kc_type": None,
+                "lesson_objective_id": None,
+                "title": "Introduction",
+                "content": "Review prior knowledge.",
+                "estimated_minutes": 5,
+                "teacher_activities": [],
+                "student_activities": [],
+                "blocks": [],
+            },
+            {
+                "step_id": "step-core-01",
+                "step_kind": "core",
+                "instructional_type": "explain_only",
+                "kc_type": "concept",
+                "lesson_objective_id": "obj01",
+                "title": "Place value",
+                "content": "Explain place value.",
+                "estimated_minutes": 20,
+                "teacher_activities": ["Model base conversion."],
+                "student_activities": ["Answer guided questions."],
+                "blocks": [
+                    {
+                        "id": "block-exp-01",
+                        "type": "explanation",
+                        "content": "Explain place value.",
+                    }
+                ],
+            },
+            {
+                "step_id": "step-evaluation",
+                "step_kind": "evaluation",
+                "instructional_type": "check",
+                "kc_type": None,
+                "lesson_objective_id": None,
+                "title": "Evaluation",
+                "content": "Check understanding.",
+                "estimated_minutes": 10,
+                "teacher_activities": [],
+                "student_activities": [],
+                "blocks": [
+                    {
+                        "id": "block-eval-01",
+                        "type": "practice",
+                        "question": "Convert 1010 base 2 to base 10.",
+                        "answer": "10",
+                        "lesson_objective_id": "obj01",
+                    }
+                ],
+            },
+        ]
     }
 
-    monkeypatch.setattr(plans_routes, "build_session_context", lambda *_: _session_context())
-    monkeypatch.setattr(
-        plans_routes,
-        "persist_plan_version",
-        lambda *args, **kwargs: PlanVersionInfo(
+    async def fake_build(*_):
+        return _session_context()
+
+    async def fake_persist(*args, **kwargs):
+        return PlanVersionInfo(
             plan_id="LP-SS1-GMATH-T1-W01-S01",
             version_id="LPV-123",
             status="draft",
-        ),
-    )
+        )
+
+    monkeypatch.setattr(plans_routes, "build_session_context", fake_build)
+    monkeypatch.setattr(plans_routes, "persist_plan_version", fake_persist)
+
+    dummy_generator = DummyGenerator(valid_session_plan)
 
     app.dependency_overrides[get_db] = _fake_db
-    app.dependency_overrides[get_lesson_plan_generator] = lambda: DummyGenerator(valid_plan_ir)
+    app.dependency_overrides[get_lesson_plan_generator] = lambda: dummy_generator
     app.dependency_overrides[get_schema_validator] = lambda: DummySchemaValidator()
 
     response = client.post(
         "/plans/generate",
-        json={"session_id": "SS1-GMATH-T1-W01-S01", "time_budget_minutes": 40},
+        json={
+            "session_id": "SS1-GMATH-T1-W01-S01",
+            "evidence_selection_strategy": "global_rlm",
+        },
     )
 
     assert response.status_code == 200
@@ -136,13 +212,17 @@ def test_generate_plan_success(monkeypatch):
     assert body["plan_id"] == "LP-SS1-GMATH-T1-W01-S01"
     assert body["version_id"] == "LPV-123"
     assert body["version_status"] == "draft"
-    assert "lesson_plan_markdown" in body
+    assert "session_plan" in body
+    assert dummy_generator.last_kwargs["evidence_selection_strategy"] == "global_rlm"
 
     app.dependency_overrides.clear()
 
 
 def test_generate_plan_session_missing(monkeypatch):
-    monkeypatch.setattr(plans_routes, "build_session_context", lambda *_: None)
+    async def fake_build(*_):
+        return None
+
+    monkeypatch.setattr(plans_routes, "build_session_context", fake_build)
 
     app.dependency_overrides[get_db] = _fake_db
     app.dependency_overrides[get_lesson_plan_generator] = lambda: DummyGenerator({})
@@ -154,29 +234,33 @@ def test_generate_plan_session_missing(monkeypatch):
     app.dependency_overrides.clear()
 
 
-def test_generate_plan_invalid_plan_ir(monkeypatch):
-    invalid_plan_ir = {"plan_id": "LP-1"}
+def test_generate_plan_invalid_session_plan(monkeypatch):
+    invalid_session_plan = {"plan_id": "LP-1"}
 
-    monkeypatch.setattr(plans_routes, "build_session_context", lambda *_: _session_context())
-    monkeypatch.setattr(
-        plans_routes,
-        "persist_plan_version",
-        lambda *_: PlanVersionInfo(
+    async def fake_build(*_):
+        return _session_context()
+
+    async def fake_persist(*_):
+        return PlanVersionInfo(
             plan_id="LP-SS1-GMATH-T1-W01-S01",
             version_id="LPV-123",
             status="draft",
-        ),
-    )
+        )
+
+    monkeypatch.setattr(plans_routes, "build_session_context", fake_build)
+    monkeypatch.setattr(plans_routes, "persist_plan_version", fake_persist)
 
     app.dependency_overrides[get_db] = _fake_db
-    app.dependency_overrides[get_lesson_plan_generator] = lambda: DummyGenerator(invalid_plan_ir)
+    app.dependency_overrides[get_lesson_plan_generator] = lambda: DummyGenerator(
+        invalid_session_plan,
+    )
     app.dependency_overrides[get_schema_validator] = lambda: DummySchemaValidator(
         schema_errors=[{"path": ["plan_id"], "message": "missing"}]
     )
 
     response = client.post(
         "/plans/generate",
-        json={"session_id": "SS1-GMATH-T1-W01-S01", "time_budget_minutes": 40},
+        json={"session_id": "SS1-GMATH-T1-W01-S01"},
     )
     assert response.status_code == 422
 
@@ -192,7 +276,7 @@ def test_approve_plan_version_success():
         approved_by=None,
     )
 
-    def _fake_db_session():
+    async def _fake_db_session():
         yield FakeSession(plan_version)
 
     app.dependency_overrides[get_db] = _fake_db_session
@@ -212,7 +296,7 @@ def test_approve_plan_version_success():
 
 
 def test_approve_plan_version_missing():
-    def _fake_db_session():
+    async def _fake_db_session():
         yield FakeSession(None)
 
     app.dependency_overrides[get_db] = _fake_db_session

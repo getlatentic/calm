@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.compiler.models.compiler import CompilerJob, TutoringPack
+from app.domains.compiler.models.compiler import CompilerJob, StudyPack
 from app.domains.compiler.services.compiler_service import CompilerService
 from app.domains.compiler.services.status_publisher import publish_job_status_async
 from app.domains.plans.models.plans import PlanVersion
@@ -22,7 +22,7 @@ class GenericCompileHandler:
         self,
         db: AsyncSession,
         job: CompilerJob,
-    ) -> TutoringPack:
+    ) -> StudyPack:
         """Compile the plan version as-is."""
         # Update status to running
         job.status = "running"

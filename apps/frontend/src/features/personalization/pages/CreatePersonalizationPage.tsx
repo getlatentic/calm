@@ -11,7 +11,6 @@ import {
   BatchPersonalizationResponse,
   PaginatedStudentResponse,
   PlanVersionSummary,
-  StudentSummary,
   buildPlanVersionQuery,
   buildStudentScopeQuery,
   getLessonMeta,
@@ -58,7 +57,7 @@ export default function CreatePersonalizationPage({
     queryKey: ["personalizationStudents", studentScopeQuery],
     queryFn: async () => {
       const res = await apiFetch<PaginatedStudentResponse>(
-        `/personalization/students?${studentScopeQuery}`
+        `/students?${studentScopeQuery}`
       );
       return res.data;
     },

@@ -3,7 +3,7 @@
 import Link from "next/link";
 
 import {
-  PackSummary,
+  StudyPackSummary,
   formatLessonSubtitle,
   formatLessonTitle,
   formatSubject,
@@ -11,7 +11,7 @@ import {
 } from "@/features/student/lib/studentLessons";
 
 type LessonListProps = {
-  packs: PackSummary[];
+  packs: StudyPackSummary[];
   loading?: boolean;
 };
 

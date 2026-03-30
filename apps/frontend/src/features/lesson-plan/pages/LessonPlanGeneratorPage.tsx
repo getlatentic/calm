@@ -25,6 +25,9 @@ interface LessonPlanGeneratorPageProps {
   initialPlanId?: string;
 }
 
+/**
+ * Hosts the lesson-plan generator workspace alongside the syllabus browser.
+ */
 export default function LessonPlanGeneratorPage({
   initialPlanId,
 }: LessonPlanGeneratorPageProps) {
@@ -41,7 +44,7 @@ export default function LessonPlanGeneratorPage({
     week: number;
     session_id: string;
     topic: string;
-    sub_topic: string;
+    subtopic_title: string;
   } | null>(null);
 
   // ... existing imports ...
@@ -55,9 +58,8 @@ export default function LessonPlanGeneratorPage({
     currentTopic?: string;
     day?: {
       id: string;
-      sub_topic: string;
-      description?: string;
-      day_number: number;
+      subtopic_title: string | null;
+      period_number: number;
     };
   } | null>(null);
 
@@ -68,14 +70,9 @@ export default function LessonPlanGeneratorPage({
   // Helper to resolve session details from scheme if we only have ID
   // (e.g. from URL params when starting fresh)
   const { currentWorkspace } = useTeacher();
-  // We try to use the plan's course OR the workspace course
-  const planIr = planData?.plan_ir as
-    | { course_id?: string; term?: string }
-    | undefined;
-  const courseIdToCheck = planIr?.course_id || currentWorkspace?.course_id;
-  const termToCheck = planIr?.term || currentWorkspace?.term;
+  const tcsId = currentWorkspace?.term_class_subject_id;
 
-  const { data: scheme } = useSchemeOfWork(courseIdToCheck, termToCheck);
+  const { data: scheme } = useSchemeOfWork(tcsId);
 
   // effect: Restore session context from PlanData (priority) OR URL Params
   useEffect(() => {
@@ -85,13 +82,13 @@ export default function LessonPlanGeneratorPage({
         setSelectedSession({
           session_id: planData.session_id,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          topic: (planData.plan_ir as any).topic || "Unknown Topic",
+          topic: (planData.session_plan as any).topic || "Unknown Topic",
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          sub_topic: (planData.plan_ir as any).subtopic || "Unknown Subtopic",
+          subtopic_title: (planData.session_plan as any).subtopic || "Unknown Subtopic",
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          term: (planData.plan_ir as any).term || "First Term",
+          term: (planData.session_plan as any).term || "First Term",
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          week: (planData.plan_ir as any).week || 1,
+          week: (planData.session_plan as any).week || 1,
         });
       }
       return;
@@ -101,14 +98,14 @@ export default function LessonPlanGeneratorPage({
     if (urlSessionId && scheme) {
       // Find the session in the scheme data
       for (const week of scheme.weeks || []) {
-        const day = week.days?.find((d) => d.id === urlSessionId);
+        const day = week.lesson_periods?.find((d) => d.id === urlSessionId);
         if (day) {
           // Only update if it's a different session
           if (selectedSession?.session_id !== day.id) {
             setSelectedSession({
               session_id: day.id,
-              topic: week.topic || "Unknown Topic",
-              sub_topic: day.sub_topic || "Unknown Subtopic",
+              topic: week.title || "Unknown Topic",
+              subtopic_title: day.subtopic_title || "Unknown Subtopic",
               term: scheme.term || "First Term",
               week: week.week_number || 1,
             });
@@ -122,6 +119,8 @@ export default function LessonPlanGeneratorPage({
   const { data: sessionPlans } = useSessionPlans(selectedSession?.session_id);
   const latestPlan = sessionPlans?.[0];
   const [forceNew, setForceNew] = useState(false);
+  const showSessionHistory = Boolean(latestPlan && !forceNew && !planData);
+  const showOutputPlaceholder = !planData && !isGenerating;
 
   // Reset forceNew when session changes
   useEffect(() => {
@@ -139,6 +138,11 @@ export default function LessonPlanGeneratorPage({
 
   const handleRegenerate = () => {
     resetCompiler();
+    const sid = selectedSession?.session_id || planData?.session_id;
+    if (sid) {
+      setForceNew(true);
+      router.push(`/teacher/lesson-plan/new?session_id=${sid}`);
+    }
   };
 
   const handleSessionSelect = (session: {
@@ -165,17 +169,16 @@ export default function LessonPlanGeneratorPage({
             <h2 className="font-display font-medium text-lg text-gray-900">
               Syllabus Map
             </h2>
-            {!!planData?.plan_ir?.course_id && (
+            {scheme?.term && (
               <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                {/* Could show term here if available in context */}
+                {scheme.term}
               </span>
             )}
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-4 scrollbar-thin">
           <SyllabusBrowser
-            courseId={courseIdToCheck}
-            term={termToCheck}
+            tcsId={tcsId}
             selectedSessionId={selectedSession?.session_id}
             isEditable={false}
             onSessionSelect={handleSessionSelect}
@@ -216,101 +219,87 @@ export default function LessonPlanGeneratorPage({
 
           <WorkspaceBanner />
 
-          {/* Split View: Form and Output */}
-          <div className="flex gap-6 items-start">
-            {/* Form Column (Narrower) */}
-            <div className="flex-1 basis-1/2">
-              <div className="sticky top-8">
-                {latestPlan && !forceNew && !planData ? (
-                  <SessionHistoryCard
-                    versions={sessionPlans || []}
-                    onResume={(versionId) =>
-                      router.push(`/teacher/lesson-plan/${versionId}`)
+          <div className="space-y-6">
+            {showSessionHistory ? (
+              <SessionHistoryCard
+                versions={sessionPlans || []}
+                onResume={(versionId) =>
+                  router.push(`/teacher/lesson-plan/${versionId}`)
+                }
+                onPreview={(packId) =>
+                  router.push(`/teacher/lesson-preview/${packId}`)
+                }
+                onNewVersion={() => setForceNew(true)}
+              />
+            ) : (
+              <GeneratorForm
+                onGenerate={(values) => {
+                  if (!currentWorkspace?.teacher_id) {
+                    console.error("No teacher ID found");
+                    return;
+                  }
+                  generate(
+                    {
+                      ...values,
+                      teacher_id: currentWorkspace.teacher_id,
+                    },
+                    {
+                      onSuccess: (data) => {
+                        router.replace(`/teacher/lesson-plan/${data.plan_id}`);
+                      },
                     }
-                    onPreview={(packId) =>
-                      router.push(`/teacher/lesson-preview/${packId}`)
-                    }
-                    onNewVersion={() => setForceNew(true)}
-                  />
-                ) : (
-                  <GeneratorForm
-                    onGenerate={(values) => {
-                      if (!currentWorkspace?.teacher_id) {
-                        console.error("No teacher ID found");
-                        return;
-                      }
-                      generate(
-                        {
-                          ...values,
-                          teacher_id: currentWorkspace.teacher_id,
-                        },
-                        {
-                          onSuccess: (data) => {
-                            router.replace(
-                              `/teacher/lesson-plan/${data.plan_id}`
-                            );
-                          },
-                        }
-                      );
-                    }}
-                    isGenerating={isGenerating}
-                    selectedSession={selectedSession}
-                  />
-                )}
-              </div>
-            </div>
+                  );
+                }}
+                isGenerating={isGenerating}
+                selectedSession={selectedSession}
+              />
+            )}
 
-            {/* Output Column (Wider) */}
-            <div className="flex-1 basis-1/2">
-              <div className="min-h-[600px] rounded-2xl border border-border border-dashed bg-white/50 flex flex-col relative overflow-hidden">
-                {/* If no data, show placeholder, else show output component */}
-                {!planData && !isGenerating ? (
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-8 text-muted-foreground">
-                    <div className="w-16 h-16 rounded-2xl bg-gray-100 border border-gray-200 flex items-center justify-center mb-4 transform rotate-3">
-                      <svg
-                        className="text-gray-400"
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="32"
-                        height="32"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                        <polyline points="14 2 14 8 20 8" />
-                        <line x1="16" y1="13" x2="8" y2="13" />
-                        <line x1="16" y1="17" x2="8" y2="17" />
-                        <polyline points="10 9 9 9 8 9" />
-                      </svg>
-                    </div>
-                    <h3 className="font-medium text-gray-900 mb-1">
-                      Lesson Preview
-                    </h3>
-                    <p className="text-sm max-w-xs mx-auto">
-                      Generated content will appear here after you select a
-                      topic and click generate.
-                    </p>
+            {showOutputPlaceholder ? (
+              <section className="rounded-2xl border border-border border-dashed bg-white/50">
+                <div className="flex min-h-[24rem] flex-col items-center justify-center px-8 py-12 text-center text-muted-foreground">
+                  <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-gray-200 bg-gray-100">
+                    <svg
+                      className="text-gray-400"
+                      xmlns="http://www.w3.org/2000/svg"
+                      width="32"
+                      height="32"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                      <line x1="16" y1="13" x2="8" y2="13" />
+                      <line x1="16" y1="17" x2="8" y2="17" />
+                      <polyline points="10 9 9 9 8 9" />
+                    </svg>
                   </div>
-                ) : (
-                  <div className="h-full bg-white">
-                    <GeneratorOutput
-                      planData={planData}
-                      compileJob={compileJob}
-                      isStreamConnected={isStreamConnected}
-                      isApproving={isApproving}
-                      isCompiling={isCompiling}
-                      onApprove={(id) => approve(id)}
-                      onCompile={(id) => compile({ versionId: id })}
-                      onRegenerate={handleRegenerate}
-                      compiledPackId={compiledPackId}
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
+                  <h3 className="mb-1 font-medium text-gray-900">
+                    Lesson Preview
+                  </h3>
+                  <p className="max-w-md text-sm">
+                    Generated content will appear here after you select a topic
+                    and click generate.
+                  </p>
+                </div>
+              </section>
+            ) : (
+              <GeneratorOutput
+                planData={planData}
+                compileJob={compileJob}
+                isStreamConnected={isStreamConnected}
+                isApproving={isApproving}
+                isCompiling={isCompiling}
+                onApprove={(id) => approve(id)}
+                onCompile={(id) => compile({ versionId: id })}
+                onRegenerate={handleRegenerate}
+                compiledPackId={compiledPackId}
+              />
+            )}
           </div>
         </div>
       </main>

@@ -1,4 +1,4 @@
 """Compiler models."""
-from app.domains.compiler.models.compiler import CompilerJob, TutoringPack
+from app.domains.compiler.models.compiler import CompilerJob, StudyPack
 
-__all__ = ["CompilerJob", "TutoringPack"]
+__all__ = ["CompilerJob", "StudyPack"]

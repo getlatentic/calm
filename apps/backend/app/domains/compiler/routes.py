@@ -5,28 +5,27 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.compiler.deps import get_compiler_job_runner, get_compiler_service
-from app.domains.compiler.models.compiler import CompilerJob, TutoringPack
+from app.domains.compiler.models.compiler import CompilerJob, StudyPack
 from app.domains.compiler.schemas import (
     CompilerJobCreateRequest,
     CompilerJobListResponse,
     CompilerJobResponse,
     CompilerJobStatusResponse,
-    PackExportResponse,
-    PackResponse,
-    PackSummaryResponse,
+    StudyPackExportResponse,
+    StudyPackResponse,
+    StudyPackSummaryResponse,
 )
 from app.domains.compiler.services.compiler_service import CompilerService
 from app.domains.compiler.services.job_runner import CompilerJobRunner
 from app.domains.compiler.services.status_publisher import publish_job_status
 from app.domains.compiler.tasks import run_compiler_job
-from app.domains.personalization.models.personalization import TutoringProgram
+from app.domains.personalization.models import PersonalizationProgram
 from app.domains.plans.models.plans import PlanVersion
 from app.infra.redis_client import get_async_redis_client
 
@@ -84,7 +83,9 @@ async def create_job(
     batch_id = payload.batch_id
     if program_id:
         prog_result = await db.execute(
-            select(TutoringProgram).filter(TutoringProgram.program_id == program_id)
+            select(PersonalizationProgram).filter(
+                PersonalizationProgram.program_id == program_id
+            )
         )
         program = prog_result.scalars().first()
         if program is None:
@@ -95,7 +96,6 @@ async def create_job(
             student_id = program.student_id
 
     job_id = f"CJ-{uuid.uuid4().hex[:12]}"
-    # Determine job_type based on whether personalization context is present
     job_type = "personalized" if program_id else "generic"
     job = CompilerJob(
         job_id=job_id,
@@ -201,14 +201,14 @@ async def compiler_jobs_ws(websocket: WebSocket) -> None:
         await client.close()
 
 
-@router.get("/packs/{pack_id}", response_model=PackResponse)
-async def get_pack(pack_id: str, db: AsyncSession = Depends(get_db)) -> PackResponse:
-    result = await db.execute(select(TutoringPack).filter(TutoringPack.pack_id == pack_id))
+@router.get("/study-packs/{pack_id}", response_model=StudyPackResponse)
+async def get_pack(pack_id: str, db: AsyncSession = Depends(get_db)) -> StudyPackResponse:
+    result = await db.execute(select(StudyPack).filter(StudyPack.pack_id == pack_id))
     pack = result.scalars().first()
     if pack is None:
         raise HTTPException(status_code=404, detail="pack_not_found")
 
-    return PackResponse(
+    return StudyPackResponse(
         pack_id=pack.pack_id,
         plan_version_id=pack.plan_version_id,
         student_id=pack.student_id,
@@ -219,27 +219,27 @@ async def get_pack(pack_id: str, db: AsyncSession = Depends(get_db)) -> PackResp
     )
 
 
-@router.get("/packs", response_model=list[PackSummaryResponse])
+@router.get("/study-packs", response_model=list[StudyPackSummaryResponse])
 async def list_packs(
     student_id: str | None = None,
     limit: int = 50,
     db: AsyncSession = Depends(get_db),
-) -> list[PackSummaryResponse]:
+) -> list[StudyPackSummaryResponse]:
     if not student_id:
         raise HTTPException(status_code=400, detail="student_id_required")
 
     result = await db.execute(
-        select(TutoringPack)
-        .filter(TutoringPack.student_id == student_id)
-        .order_by(TutoringPack.created_at.desc())
+        select(StudyPack)
+        .filter(StudyPack.student_id == student_id)
+        .order_by(StudyPack.created_at.desc())
         .limit(limit)
     )
     packs = result.scalars().all()
-    response: list[PackSummaryResponse] = []
+    response: list[StudyPackSummaryResponse] = []
     for pack in packs:
         manifest = pack.manifest_json or {}
         response.append(
-            PackSummaryResponse(
+            StudyPackSummaryResponse(
                 pack_id=pack.pack_id,
                 plan_version_id=pack.plan_version_id,
                 student_id=pack.student_id,
@@ -256,20 +256,20 @@ async def list_packs(
     return response
 
 
-@router.get("/packs/by-plan-version/{plan_version_id}", response_model=PackResponse)
+@router.get("/study-packs/by-plan-version/{plan_version_id}", response_model=StudyPackResponse)
 async def get_pack_by_plan_version(
     plan_version_id: str, db: AsyncSession = Depends(get_db)
-) -> PackResponse:
+) -> StudyPackResponse:
     result = await db.execute(
-        select(TutoringPack)
-        .filter(TutoringPack.plan_version_id == plan_version_id)
-        .order_by(TutoringPack.created_at.desc())
+        select(StudyPack)
+        .filter(StudyPack.plan_version_id == plan_version_id)
+        .order_by(StudyPack.created_at.desc())
     )
     pack = result.scalars().first()
     if pack is None:
         raise HTTPException(status_code=404, detail="pack_not_found")
 
-    return PackResponse(
+    return StudyPackResponse(
         pack_id=pack.pack_id,
         plan_version_id=pack.plan_version_id,
         student_id=pack.student_id,
@@ -280,28 +280,28 @@ async def get_pack_by_plan_version(
     )
 
 
-@router.post("/packs/{pack_id}/export", response_model=PackExportResponse)
+@router.post("/study-packs/{pack_id}/export", response_model=StudyPackExportResponse)
 async def export_pack(
     pack_id: str,
     db: AsyncSession = Depends(get_db),
     compiler_service: CompilerService = Depends(get_compiler_service),
-) -> PackExportResponse:
-    result = await db.execute(select(TutoringPack).filter(TutoringPack.pack_id == pack_id))
+) -> StudyPackExportResponse:
+    result = await db.execute(select(StudyPack).filter(StudyPack.pack_id == pack_id))
     pack = result.scalars().first()
     if pack is None:
         raise HTTPException(status_code=404, detail="pack_not_found")
 
     pack = await compiler_service.export_pack(db, pack)
-    return PackExportResponse(pack_id=pack.pack_id, artifact_refs=pack.artifact_refs or {})
+    return StudyPackExportResponse(pack_id=pack.pack_id, artifact_refs=pack.artifact_refs or {})
 
 
-@router.get("/packs/{pack_id}/download")
+@router.get("/study-packs/{pack_id}/download")
 async def download_pack(
     pack_id: str,
     db: AsyncSession = Depends(get_db),
     compiler_service: CompilerService = Depends(get_compiler_service),
 ) -> FileResponse:
-    result = await db.execute(select(TutoringPack).filter(TutoringPack.pack_id == pack_id))
+    result = await db.execute(select(StudyPack).filter(StudyPack.pack_id == pack_id))
     pack = result.scalars().first()
     if pack is None:
         raise HTTPException(status_code=404, detail="pack_not_found")

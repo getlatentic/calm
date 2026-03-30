@@ -55,37 +55,39 @@ class TutorService:
             "week": pack_manifest.get("week"),
             "topic": pack_manifest.get("topic"),
             "subtopic": pack_manifest.get("subtopic"),
-            "objectives": pack_manifest.get("objectives") or [],
+            "lesson_plan_objectives": pack_manifest.get("lesson_plan_objectives") or [],
         }
         step_context = {
             "step_id": step.get("step_id"),
+            "step_kind": step.get("step_kind"),
+            "instructional_type": step.get("instructional_type"),
             "type": step.get("type"),
             "title": step.get("title"),
             "estimated_minutes": step.get("estimated_minutes"),
         }
-        items = step.get("items", [])
-        items_context = [
+        blocks = step.get("blocks", [])
+        blocks_context = [
             {
-                "item_id": item.get("item_id"),
-                "type": item.get("type"),
-                "content": item.get("content"),
-                "answer": item.get("answer"),
-                "hints": item.get("hints"),
+                "id": block.get("id"),
+                "type": block.get("type"),
+                "content": block.get("content"),
+                "answer": block.get("answer"),
+                "hints": block.get("hints"),
             }
-            for item in items
+            for block in blocks
         ]
 
         with dspy.settings.context(lm=self.lm):
             result = await self.module.acall(
                 lesson_context=json.dumps(lesson_context, indent=2),
                 step_context=json.dumps(step_context, indent=2),
-                items_context=json.dumps(items_context, indent=2),
+                items_context=json.dumps(blocks_context, indent=2),
                 question=question,
                 schema_hint=self._schema_hint(),
             )
 
         payload = self._parse_payload(result.response_json)
-        item_ids = {item.get("item_id") for item in items if item.get("item_id")}
+        item_ids = {block.get("id") for block in blocks if block.get("id")}
         citations = [citation for citation in payload.citations if citation in item_ids]
 
         return TutorQueryResponse(

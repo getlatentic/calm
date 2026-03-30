@@ -1,16 +1,16 @@
 import logging
-import uuid
 import random
+import uuid
 from datetime import date
 
-from sqlalchemy import select, delete
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.personalization.models.teacher import Teacher, TeacherWorkspace
-from app.domains.personalization.models.structure import Class, Course
-from app.domains.personalization.models.core import AcademicYear, Subject, GradeLevel
-from app.domains.personalization.models.personalization import StudentProfile
-from app.domains.personalization.services.teacher_service import TeacherService
+from app.domains.school.models.core import AcademicYear, GradeLevel, Subject
+from app.domains.school.models.structure import Class, Course
+from app.domains.school.models.teacher import Teacher, TeacherWorkspace
+from app.domains.school.services.teacher_service import TeacherService
+from app.domains.students.models.student import StudentProfile
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +18,12 @@ TEACHER_SEEDS = [
     {"code": "uncle-tosin", "name": "Uncle Tosin", "subject": "Mathematics"},
     {"code": "aunty-blessing", "name": "Aunty Blessing", "subject": "English Language"},
     {"code": "dr-chika", "name": "Dr. Chika", "subject": "Physics"},
-    {"code": "synthetic-teacher-1", "auth_id": "auth0|synthetic-teacher-1", "name": "Mr. Synthetic", "subject": "Mathematics"},
+    {
+        "code": "synthetic-teacher-1",
+        "auth_id": "auth0|synthetic-teacher-1",
+        "name": "Mr. Synthetic",
+        "subject": "Mathematics",
+    },
 ]
 
 APP_SUBJECTS = [
@@ -29,7 +34,7 @@ APP_SUBJECTS = [
     {"name": "Biology", "code": "BIO", "category": "Science", "is_compulsory": False},
 ]
 
-GRADE_LEVELS = ["SS1", "SS2", "SS3"]
+GRADE_LEVELS = ["JSS1", "SS1", "SS2", "SS3"]
 
 
 class SyntheticDataSeeder:
@@ -82,10 +87,20 @@ class SyntheticDataSeeder:
                 )
             )
 
-        for idx, lvl in enumerate(GRADE_LEVELS):
-            result = await self.db.execute(select(GradeLevel).where(GradeLevel.name == lvl))
+        # Find max existing sequence to avoid unique constraint conflicts
+        from sqlalchemy import func
+        max_seq_result = await self.db.execute(
+            select(func.coalesce(func.max(GradeLevel.sequence), 0))
+        )
+        next_seq = max_seq_result.scalar() + 1
+
+        for lvl in GRADE_LEVELS:
+            result = await self.db.execute(
+                select(GradeLevel).where(GradeLevel.name == lvl)
+            )
             if not result.scalars().first():
-                self.db.add(GradeLevel(name=lvl, sequence=idx + 1))
+                self.db.add(GradeLevel(name=lvl, sequence=next_seq))
+                next_seq += 1
 
         for sub in APP_SUBJECTS:
             result = await self.db.execute(select(Subject).where(Subject.code == sub["code"]))
@@ -109,64 +124,52 @@ class SyntheticDataSeeder:
             logger.error(f"Subject {subject_name} not found for seeding!")
             return
 
-        result = await self.db.execute(select(GradeLevel).where(GradeLevel.name == "SS1"))
-        ss1 = result.scalars().first()
-        result = await self.db.execute(select(GradeLevel).where(GradeLevel.name == "SS2"))
-        ss2 = result.scalars().first()
+        # One class per grade — research prototype, no multi-class
+        grade_configs = [
+            {"grade": "JSS1", "is_primary": False, "seed_weeks": False,
+             "terms": ["First Term", "Second Term", "Third Term"]},
+            {"grade": "SS1", "is_primary": True, "seed_weeks": True,
+             "terms": ["First Term"]},
+            {"grade": "SS2", "is_primary": False, "seed_weeks": True,
+             "terms": ["First Term"]},
+        ]
 
-        course_ss1 = await self._get_or_create_course(subject, ss1)
-        course_ss2 = await self._get_or_create_course(subject, ss2)
-
-        class_a_ss1 = await self._get_or_create_class("Class A", ss1)
-        class_b_ss2 = await self._get_or_create_class("Class B", ss2)
-
-        # Cleanup deprecated workspaces (no term)
-        await self.db.execute(
-            delete(TeacherWorkspace).where(
-                TeacherWorkspace.teacher_id == teacher.id,
-                TeacherWorkspace.term.is_(None),
+        for cfg in grade_configs:
+            grade_name = cfg["grade"]
+            result = await self.db.execute(
+                select(GradeLevel).where(GradeLevel.name == grade_name)
             )
-        )
-        await self.db.commit()
+            grade = result.scalars().first()
+            if not grade:
+                continue
 
-        # Create Workspaces
-        result = await self.db.execute(
-            select(TeacherWorkspace).where(
-                TeacherWorkspace.teacher_id == teacher.id,
-                TeacherWorkspace.course_id == course_ss1.id,
-                TeacherWorkspace.term == "1st Term",
-            )
-        )
-        if not result.scalars().first():
-            await self.teacher_service.create_workspace(
-                self.db,
-                teacher_id=teacher.id,
-                course_id=course_ss1.id,
-                term="1st Term",
-                is_primary=True,
-            )
+            course = await self._get_or_create_course(subject, grade)
+            klass = await self._get_or_create_class(grade_name, grade)
 
-        result = await self.db.execute(
-            select(TeacherWorkspace).where(
-                TeacherWorkspace.teacher_id == teacher.id,
-                TeacherWorkspace.course_id == course_ss2.id,
-                TeacherWorkspace.term == "1st Term",
-            )
-        )
-        if not result.scalars().first():
-            await self.teacher_service.create_workspace(
-                self.db,
-                teacher_id=teacher.id,
-                course_id=course_ss2.id,
-                term="1st Term",
-                is_primary=False,
-            )
+            for term in cfg["terms"]:
+                # Create TCS before workspace (TCS is the source of truth)
+                tcs = await self._seed_schemes(
+                    course, term=term, seed_weeks=cfg["seed_weeks"],
+                )
 
-        await self._seed_students(class_a_ss1, 5, "A")
-        await self._seed_students(class_b_ss2, 5, "B")
+                # Create workspace linked to TCS
+                result = await self.db.execute(
+                    select(TeacherWorkspace).where(
+                        TeacherWorkspace.teacher_id == teacher.id,
+                        TeacherWorkspace.term_class_subject_id == tcs.id,
+                    )
+                )
+                if not result.scalars().first():
+                    await self.teacher_service.create_workspace(
+                        self.db,
+                        teacher_id=teacher.id,
+                        term_class_subject_id=tcs.id,
+                        is_primary=(
+                            cfg["is_primary"] and term == "First Term"
+                        ),
+                    )
 
-        await self._seed_schemes(course_ss1)
-        await self._seed_schemes(course_ss2)
+            await self._seed_students(klass, 5, grade_name)
 
     async def _get_or_create_course(self, subject: Subject, grade: GradeLevel) -> Course:
         result = await self.db.execute(
@@ -231,48 +234,59 @@ class SyntheticDataSeeder:
 
         await self.db.commit()
 
-    async def _seed_schemes(self, course: Course):
-        """Seed Scheme of Work and Syllabus for a course."""
-        from app.domains.personalization.models.syllabus import (
+    async def _seed_schemes(
+        self, course: Course, *, term: str = "First Term", seed_weeks: bool = True,
+    ):
+        """Seed TermClassSubject (and optionally SchemeOfWork/LessonPeriods) for a course.
+
+        Returns the TermClassSubject row (created or existing).
+        """
+        from app.domains.curriculum.models.syllabus import (
+            LessonPeriod,
             SchemeOfWork,
-            SyllabusWeek,
-            SyllabusDay,
+            TermClassSubject,
         )
 
         result = await self.db.execute(
-            select(SchemeOfWork).where(
-                SchemeOfWork.course_id == course.id, SchemeOfWork.term == "1st Term"
+            select(TermClassSubject).where(
+                TermClassSubject.course_id == course.id,
+                TermClassSubject.term == term,
             )
         )
-        scheme = result.scalars().first()
-        if not scheme:
-            logger.info(f"Seeding syllabus for {course.name}...")
-            scheme = SchemeOfWork(course_id=course.id, term="1st Term", year="2024/2025")
-            self.db.add(scheme)
+        tcs = result.scalars().first()
+        if tcs:
+            return tcs
+
+        logger.info(f"Seeding TCS for {course.name} ({term})...")
+        tcs = TermClassSubject(course_id=course.id, term=term, year="2024/2025")
+        self.db.add(tcs)
+        await self.db.commit()
+        await self.db.refresh(tcs)
+
+        if not seed_weeks:
+            return tcs
+
+        topics = [
+            "Number Bases", "Modular Arithmetic", "Indices and Logarithms", "Sets",
+            "Logical Reasoning", "Geometric Construction", "Algebraic Fractions",
+            "Variation", "Trigonometry", "Mensuration", "Statistics", "Probability",
+        ]
+
+        for week_num, topic in enumerate(topics, 1):
+            week = SchemeOfWork(
+                term_class_subject_id=tcs.id,
+                week_number=week_num,
+                title=topic,
+                objectives={"goals": [f"Understand {topic}", "Solve problems"]},
+            )
+            self.db.add(week)
             await self.db.commit()
 
-            topics = [
-                "Number Bases", "Modular Arithmetic", "Indices and Logarithms", "Sets",
-                "Logical Reasoning", "Geometric Construction", "Algebraic Fractions",
-                "Variation", "Trigonometry", "Mensuration", "Statistics", "Probability",
-            ]
-
-            for week_num, topic in enumerate(topics, 1):
-                week = SyllabusWeek(
-                    scheme_id=scheme.id,
-                    week_number=week_num,
-                    topic=topic,
-                    objectives={"goals": [f"Understand {topic}", "Solve problems"]},
+            for period_num in range(1, 4):
+                period = LessonPeriod(
+                    scheme_of_work_id=week.id,
+                    period_number=period_num,
                 )
-                self.db.add(week)
-                await self.db.commit()
-
-                for day_num in range(1, 4):
-                    day = SyllabusDay(
-                        week_id=week.id,
-                        day_number=day_num,
-                        sub_topic=f"Introduction to {topic} - Part {day_num}",
-                        description=f"Detailed covering of {topic} concepts.",
-                    )
-                    self.db.add(day)
-            await self.db.commit()
+                self.db.add(period)
+        await self.db.commit()
+        return tcs

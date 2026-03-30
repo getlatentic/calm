@@ -6,8 +6,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from app.domains.personalization.models.teacher import TeacherWorkspace, Teacher
-from app.domains.personalization.models.structure import Course
+from app.domains.curriculum.models.syllabus import TermClassSubject
+from app.domains.school.models.structure import Course
+from app.domains.school.models.teacher import Teacher, TeacherWorkspace
 
 
 class TeacherService:
@@ -37,8 +38,12 @@ class TeacherService:
             select(TeacherWorkspace)
             .where(TeacherWorkspace.teacher_id == teacher_id)
             .options(
-                joinedload(TeacherWorkspace.course).joinedload(Course.subject),
-                joinedload(TeacherWorkspace.course).joinedload(Course.grade_level),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.course)
+                .joinedload(Course.subject),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.course)
+                .joinedload(Course.grade_level),
             )
             .order_by(TeacherWorkspace.created_at.desc())
         )
@@ -49,15 +54,13 @@ class TeacherService:
         self,
         db: AsyncSession,
         teacher_id: uuid.UUID,
-        course_id: uuid.UUID,
-        term: str | None = "1st Term",
+        term_class_subject_id: uuid.UUID,
         is_primary: bool = False,
     ) -> TeacherWorkspace:
         """Create a new workspace for a teacher."""
         workspace = TeacherWorkspace(
             teacher_id=teacher_id,
-            course_id=course_id,
-            term=term,
+            term_class_subject_id=term_class_subject_id,
             is_primary=is_primary,
         )
         db.add(workspace)

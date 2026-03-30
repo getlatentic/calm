@@ -6,10 +6,10 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.compiler.models.compiler import CompilerJob, TutoringPack
+from app.domains.compiler.models.compiler import CompilerJob, StudyPack
 from app.domains.compiler.services.compiler_service import CompilerService
 from app.domains.compiler.services.status_publisher import publish_job_status_async
-from app.domains.personalization.models.personalization import TutoringProgram
+from app.domains.personalization.models import PersonalizationProgram
 from app.domains.plans.models.plans import PlanVersion
 
 
@@ -23,7 +23,7 @@ class PersonalizedCompileHandler:
         self,
         db: AsyncSession,
         job: CompilerJob,
-    ) -> TutoringPack:
+    ) -> StudyPack:
         """Compile with student personalization context."""
         # Update status to running
         job.status = "running"
@@ -45,7 +45,9 @@ class PersonalizedCompileHandler:
             student_id = job.student_id
             if job.program_id:
                 prog_result = await db.execute(
-                    select(TutoringProgram).filter(TutoringProgram.program_id == job.program_id)
+                    select(PersonalizationProgram).filter(
+                        PersonalizationProgram.program_id == job.program_id
+                    )
                 )
                 program = prog_result.scalars().first()
                 if program is None:

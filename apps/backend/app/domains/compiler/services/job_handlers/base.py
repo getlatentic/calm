@@ -5,7 +5,7 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.compiler.models.compiler import CompilerJob, TutoringPack
+from app.domains.compiler.models.compiler import CompilerJob, StudyPack
 
 
 class JobHandler(Protocol):
@@ -15,6 +15,6 @@ class JobHandler(Protocol):
         self,
         db: AsyncSession,
         job: CompilerJob,
-    ) -> TutoringPack:
+    ) -> StudyPack:
         """Execute the job and return the resulting pack."""
         ...

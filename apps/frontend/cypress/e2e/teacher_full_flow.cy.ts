@@ -15,7 +15,7 @@ describe("Teacher Full Flow: Login → Generate → Approve → Compile", () => 
 
   beforeEach(() => {
     // Intercept API calls to spy on them
-    cy.intercept("GET", "**/personalization/teacher/workspaces").as(
+    cy.intercept("GET", "**/teachers/workspaces").as(
       "getWorkspaces"
     );
     cy.intercept("GET", "**/plans/versions*").as("getPlans");

@@ -1,4 +1,4 @@
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Card,
@@ -7,9 +7,9 @@ import {
   CardDescription,
 } from "@/shared/components/ui/Card";
 import { Button } from "@/shared/components/ui/Button";
-import { Select, Input } from "@/shared/components/ui/Form";
+import { Select } from "@/shared/components/ui/Form";
 import { useTeacher } from "@/features/personalization/context/TeacherContext";
-import { formSchema, FormValues, PREFERENCES } from "../schemas";
+import { formSchema, FormValues } from "../schemas";
 import { useEffect } from "react";
 
 interface GeneratorFormProps {
@@ -20,10 +20,13 @@ interface GeneratorFormProps {
     week: number;
     session_id: string;
     topic: string;
-    sub_topic: string;
+    subtopic_title: string;
   } | null;
 }
 
+/**
+ * Renders the compact lesson-plan input row used above the generated output.
+ */
 export const GeneratorForm = ({
   onGenerate,
   isGenerating,
@@ -37,9 +40,6 @@ export const GeneratorForm = ({
       term: "First Term",
       week: 1,
       session_id: "",
-      time_budget_minutes: 40,
-      pedagogy_preferences: ["Worked examples", "Guided practice"],
-      language_level: "simple",
       teacher_id: "",
     },
   });
@@ -74,93 +74,77 @@ export const GeneratorForm = ({
 
   /* Removed unused subject/grade watches */
 
-  const selectedPreferences = useWatch({
-    control: form.control,
-    name: "pedagogy_preferences",
-  });
-
-  // const { data: sessions, isLoading: isLoadingSessions } = useSessions(...) - Removed in favor of SequentialNavigator
-
-  const togglePreference = (value: string) => {
-    const current = form.getValues("pedagogy_preferences");
-    const next = current.includes(value)
-      ? current.filter((item) => item !== value)
-      : [...current, value];
-    form.setValue("pedagogy_preferences", next, { shouldValidate: true });
-  };
-
   return (
-    <Card className="animate-fade-up delay-1">
-      <CardHeader>
-        <CardTitle>Plan Inputs</CardTitle>
-        <CardDescription>
-          Uses curriculum + reference textbook metadata
-        </CardDescription>
-      </CardHeader>
+    <Card padding="none" className="animate-fade-up delay-1">
+      <form
+        onSubmit={form.handleSubmit(onGenerate)}
+        className="flex flex-col gap-4 p-5 xl:flex-row xl:items-center xl:justify-between"
+      >
+        <div className="flex min-w-0 flex-1 flex-col gap-4 xl:flex-row xl:items-center">
+          <CardHeader className="mb-0 xl:w-56 xl:shrink-0">
+            <CardTitle>Plan Inputs</CardTitle>
+            <CardDescription>
+              Uses curriculum + reference textbook metadata
+            </CardDescription>
+          </CardHeader>
 
-      <form onSubmit={form.handleSubmit(onGenerate)} className="space-y-6 p-6">
-        {!currentWorkspace ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Select
-              label="Subject"
-              {...form.register("subject")}
-              error={form.formState.errors.subject?.message}
-            >
-              <option value="Mathematics (General)">
-                Mathematics (General)
-              </option>
-              <option value="Mathematics (Further)">
-                Mathematics (Further)
-              </option>
-            </Select>
-            <Select
-              label="Grade"
-              {...form.register("grade")}
-              error={form.formState.errors.grade?.message}
-            >
-              <option value="SS1">SS1</option>
-            </Select>
-          </div>
-        ) : (
-          <>
-            <input type="hidden" {...form.register("subject")} />
-            <input type="hidden" {...form.register("grade")} />
-          </>
-        )}
+          {!currentWorkspace ? (
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:w-[20rem] xl:shrink-0">
+              <Select
+                label="Subject"
+                {...form.register("subject")}
+                error={form.formState.errors.subject?.message}
+              >
+                <option value="Mathematics (General)">
+                  Mathematics (General)
+                </option>
+                <option value="Mathematics (Further)">
+                  Mathematics (Further)
+                </option>
+              </Select>
+              <Select
+                label="Grade"
+                {...form.register("grade")}
+                error={form.formState.errors.grade?.message}
+              >
+                <option value="SS1">SS1</option>
+              </Select>
+            </div>
+          ) : (
+            <>
+              <input type="hidden" {...form.register("subject")} />
+              <input type="hidden" {...form.register("grade")} />
+            </>
+          )}
 
-        <div className="space-y-6">
           {selectedSession ? (
-            <div className="animate-in fade-in space-y-4">
-              <div className="p-3 bg-orange-50/50 border border-orange-100 rounded-lg">
-                <span className="text-[10px] mobile-label text-orange-600 block mb-1">
-                  SELECTED TOPIC
-                </span>
-                <p className="font-medium text-gray-900 leading-tight">
-                  {selectedSession.sub_topic}
+            <div className="min-w-0 flex-1 animate-in fade-in">
+              <div className="rounded-xl border border-orange-100 bg-orange-50/50 px-4 py-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-[10px] mobile-label text-orange-600">
+                    SELECTED TOPIC
+                  </span>
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                    {selectedSession.term}
+                  </span>
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                    Week {selectedSession.week}
+                  </span>
+                </div>
+                <p className="mt-1 font-medium text-gray-900 leading-tight">
+                  {selectedSession.subtopic_title}
                 </p>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="mt-1 text-sm text-gray-500">
                   {selectedSession.topic}
                 </p>
               </div>
 
-              {/* Hidden Fields for Session Context */}
               <input type="hidden" {...form.register("term")} />
               <input type="hidden" {...form.register("week")} />
               <input type="hidden" {...form.register("session_id")} />
-
-              <div className="grid grid-cols-1 gap-4">
-                <Input
-                  label="Time Budget (min)"
-                  type="number"
-                  {...form.register("time_budget_minutes", {
-                    valueAsNumber: true,
-                  })}
-                  error={form.formState.errors.time_budget_minutes?.message}
-                />
-              </div>
             </div>
           ) : (
-            <div className="text-center py-12 px-4 text-muted-foreground bg-muted/5 rounded-lg border border-dashed border-border">
+            <div className="flex min-h-24 flex-1 items-center rounded-xl border border-dashed border-border bg-muted/5 px-4 text-sm text-muted-foreground">
               <p>
                 Select a lesson unit from the syllabus map to begin planning.
               </p>
@@ -168,47 +152,12 @@ export const GeneratorForm = ({
           )}
         </div>
 
-        <div className="space-y-2">
-          <label className="text-sm font-medium text-(--ink)">
-            Pedagogy Preferences
-          </label>
-          <div className="flex flex-wrap gap-2">
-            {PREFERENCES.map((pref) => {
-              const active = selectedPreferences?.includes(pref) ?? false;
-              return (
-                <button
-                  key={pref}
-                  type="button"
-                  className={`px-3 py-1.5 rounded-full text-sm border transition-all ${
-                    active
-                      ? "bg-(--accent-soft) border-(--accent) text-(--accent-deep)"
-                      : "bg-white border-(--line) text-(--muted) hover:border-(--ink)"
-                  }`}
-                  onClick={() => togglePreference(pref)}
-                >
-                  {pref}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <Select
-          label="Language Level"
-          {...form.register("language_level")}
-          error={form.formState.errors.language_level?.message}
-        >
-          <option value="simple">Simple</option>
-          <option value="standard">Standard</option>
-          <option value="advanced">Advanced</option>
-        </Select>
-
         <Button
           type="submit"
           isLoading={isGenerating}
           disabled={!selectedSession}
           size="lg"
-          className="w-full"
+          className="w-full xl:min-w-[16rem] xl:w-auto xl:shrink-0"
         >
           {isGenerating ? "Generating..." : "Generate Lesson Plan"}
         </Button>

@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from app.domains.compiler.models.compiler import CompilerJob
-from app.infra.redis_client import get_redis_client, get_async_redis_client
+from app.infra.redis_client import get_async_redis_client, get_redis_client
 
 
 def _serialize_job(job: CompilerJob) -> dict[str, Any]:

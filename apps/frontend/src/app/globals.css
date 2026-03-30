@@ -1,7 +1,6 @@
 
 @import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
-@import "katex/dist/katex.min.css";
 
 :root {
   --bg: #f7f2ea;
@@ -746,4 +745,32 @@ body {
 
 .delay-3 {
   animation-delay: 0.3s;
+}
+
+.prose mjx-container[jax="SVG"] {
+  display: inline !important;
+  margin: 0 0.06em;
+  font-size: 1em;
+  line-height: 1;
+  vertical-align: baseline;
+}
+
+.prose mjx-container[jax="SVG"] > svg {
+  display: inline;
+  width: auto;
+  height: 1em;
+  vertical-align: -0.1em;
+}
+
+.prose mjx-container[jax="SVG"][display="true"] {
+  display: block !important;
+  margin: 1rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.prose mjx-container[jax="SVG"][display="true"] > svg {
+  display: block;
+  height: auto;
+  max-width: none;
 }

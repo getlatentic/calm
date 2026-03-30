@@ -1,14 +1,14 @@
 describe("Syllabus Editing", () => {
   it("should allow editing weeks and sessions", () => {
     // Intercepts
-    cy.intercept("GET", "**/personalization/schemes*").as("getScheme");
-    cy.intercept("GET", "**/personalization/teacher/workspaces*").as(
+    cy.intercept("GET", "**/curriculum/term-class-subjects*").as("getScheme");
+    cy.intercept("GET", "**/teachers/workspaces*").as(
       "getWorkspaces"
     );
-    cy.intercept("PUT", "**/personalization/weeks/*").as("updateWeek");
-    cy.intercept("POST", "**/personalization/weeks/*/days").as("addDay");
-    cy.intercept("PUT", "**/personalization/days/*").as("updateDay");
-    cy.intercept("DELETE", "**/personalization/days/*").as("deleteDay");
+    cy.intercept("PUT", "**/curriculum/scheme-of-work/*").as("updateWeek");
+    cy.intercept("POST", "**/curriculum/scheme-of-work/*/lesson-periods").as("addDay");
+    cy.intercept("PUT", "**/curriculum/lesson-periods/*").as("updateDay");
+    cy.intercept("DELETE", "**/curriculum/lesson-periods/*").as("deleteDay");
 
     cy.visit("/teacher");
 
@@ -114,14 +114,14 @@ describe("Syllabus Editing", () => {
     // Let's just run the setup again in beforeEach.
 
     // Intercepts
-    cy.intercept("GET", "**/personalization/schemes*").as("getScheme");
-    cy.intercept("GET", "**/personalization/teacher/workspaces*").as(
+    cy.intercept("GET", "**/curriculum/term-class-subjects*").as("getScheme");
+    cy.intercept("GET", "**/teachers/workspaces*").as(
       "getWorkspaces"
     );
-    cy.intercept("PUT", "**/personalization/weeks/*").as("updateWeek");
-    cy.intercept("POST", "**/personalization/weeks/*/days").as("addDay");
-    cy.intercept("PUT", "**/personalization/days/*").as("updateDay");
-    cy.intercept("DELETE", "**/personalization/days/*").as("deleteDay");
+    cy.intercept("PUT", "**/curriculum/scheme-of-work/*").as("updateWeek");
+    cy.intercept("POST", "**/curriculum/scheme-of-work/*/lesson-periods").as("addDay");
+    cy.intercept("PUT", "**/curriculum/lesson-periods/*").as("updateDay");
+    cy.intercept("DELETE", "**/curriculum/lesson-periods/*").as("deleteDay");
 
     cy.visit("/teacher");
     cy.get('input[id="code"]').type("uncle-tosin");
@@ -200,14 +200,14 @@ describe("Syllabus Editing", () => {
 
   it.skip("should edit and delete a session", () => {
     // Intercepts
-    cy.intercept("GET", "**/personalization/schemes*").as("getScheme");
-    cy.intercept("GET", "**/personalization/teacher/workspaces*").as(
+    cy.intercept("GET", "**/curriculum/term-class-subjects*").as("getScheme");
+    cy.intercept("GET", "**/teachers/workspaces*").as(
       "getWorkspaces"
     );
-    cy.intercept("PUT", "**/personalization/weeks/*").as("updateWeek");
-    cy.intercept("POST", "**/personalization/weeks/*/days").as("addDay");
-    cy.intercept("PUT", "**/personalization/days/*").as("updateDay");
-    cy.intercept("DELETE", "**/personalization/days/*").as("deleteDay");
+    cy.intercept("PUT", "**/curriculum/scheme-of-work/*").as("updateWeek");
+    cy.intercept("POST", "**/curriculum/scheme-of-work/*/lesson-periods").as("addDay");
+    cy.intercept("PUT", "**/curriculum/lesson-periods/*").as("updateDay");
+    cy.intercept("DELETE", "**/curriculum/lesson-periods/*").as("deleteDay");
 
     cy.visit("/teacher");
     cy.get('input[id="code"]').type("uncle-tosin");

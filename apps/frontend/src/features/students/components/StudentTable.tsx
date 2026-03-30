@@ -108,7 +108,7 @@ export function StudentTable({
               Previous
             </button>
             <div className="flex items-center gap-1">
-              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+              {Array.from({ length: Math.min(5, totalPages) }, (_, _i) => {
                 // Logic to show window around current page could be complex
                 // Simple logic: just show 1..5 or generic simplified
                 // For now, let's just show current page number and simple Prev/Next

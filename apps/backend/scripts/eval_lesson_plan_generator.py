@@ -16,7 +16,7 @@ if str(BASE_DIR) not in sys.path:
 
 from app.db.session import SessionLocal  # noqa: E402
 from app.domains.lesson_generator.deps import get_lesson_plan_generator  # noqa: E402
-from app.domains.lesson_generator.validators import validate_plan_ir  # noqa: E402
+from app.domains.lesson_generator.validators import validate_session_plan  # noqa: E402
 from app.domains.plans.service import build_session_context  # noqa: E402
 
 
@@ -62,14 +62,14 @@ def main() -> None:
             constraints={"time_budget_minutes": context.duration_minutes},
         )
 
-    errors = validate_plan_ir(generation.plan_ir)
+    errors = validate_session_plan(generation.session_plan)
 
     report = {
         "session_id": session_id,
         "valid_schema": len(errors) == 0,
         "error_count": len(errors),
         "errors": errors[:5],
-        "plan_preview": generation.lesson_plan_markdown.splitlines()[:10],
+        "session_plan_steps": len((generation.session_plan or {}).get("steps", [])),
     }
 
     print(json.dumps(report, indent=2))

@@ -1,24 +1,23 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 
 class PlanGenerateRequest(BaseModel):
     session_id: str = Field(..., min_length=1)
-    time_budget_minutes: int = Field(40, ge=10, le=120)
-    language_level: str = Field("simple")
-    pedagogy_preferences: list[str] | None = Field(default=None)
     teacher_id: str | None = Field(default=None)
+    evidence_selection_strategy: Literal["per_kc_rlm", "global_rlm"] | None = Field(
+        default=None
+    )
 
 
 class PlanGenerateResponse(BaseModel):
     plan_id: str
     version_id: str
-    lesson_plan_markdown: str
-    plan_ir: dict[str, Any]
+    session_plan: dict[str, Any]
     session_id: str | None = None
     version_status: str = "draft"
     status: str = "ok"

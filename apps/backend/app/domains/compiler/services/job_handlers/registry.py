@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from app.domains.compiler.services.job_handlers.generic_handler import GenericCompileHandler
-from app.domains.compiler.services.job_handlers.personalized_handler import PersonalizedCompileHandler
-
+from app.domains.compiler.services.job_handlers.personalized_handler import (
+    PersonalizedCompileHandler,
+)
 
 # Registry mapping job_type to handler instance
 JOB_HANDLERS = {

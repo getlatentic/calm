@@ -4,13 +4,55 @@ import { FormValues } from "../schemas";
 
 import { LessonStepStructured } from "@/shared/types/lesson-schema";
 
+type CurriculumObjectiveRef = {
+  curriculum_objective_id: string;
+  objective_text: string;
+  objective_order: number;
+};
+
+type LessonPlanObjective = {
+  lesson_objective_id: string;
+  objective_text: string;
+  objective_order: number;
+  curriculum_objective_id: string;
+  curriculum_objective_text: string;
+  kc_type: "concept" | "procedure" | "representation";
+  kc_focus: string;
+  source_form?: string | null;
+  target_form?: string | null;
+};
+
+/** Response from plan generation or fetch, including optional NERDC fields. */
 export type PlanGenerationResponse = {
   plan_id: string;
   version_id: string;
-  lesson_plan_markdown: string;
-  plan_ir: {
+  session_plan: {
     steps: LessonStepStructured[];
-    course_id?: string; // Optional, might be in plan_ir
+    curriculum_objectives?: CurriculumObjectiveRef[] | null;
+    lesson_plan_objectives?: LessonPlanObjective[] | null;
+    course_id?: string;
+    /** NERDC curriculum theme. */
+    theme?: string | null;
+    /** Expected prior knowledge from the previous lesson. */
+    entry_behaviour?: string[] | null;
+    /** Teaching/learning materials and resources. */
+    instructional_materials?: string[] | null;
+    /** Textbook and reference citations. */
+    references?: string[] | null;
+    /** Subject name. */
+    subject?: string;
+    /** Grade level. */
+    grade?: string;
+    /** Academic term. */
+    term?: string;
+    /** Week number. */
+    week?: number;
+    /** Curriculum topic. */
+    topic?: string;
+    /** Curriculum subtopic. */
+    subtopic?: string;
+    /** Track/stream. */
+    track?: string;
   };
   session_id?: string;
   run_metadata?: {
@@ -33,11 +75,12 @@ type PlanApproveResponse = {
 
 export const usePlanGenerator = (initialPlanId?: string) => {
   const queryClient = useQueryClient();
+  const activePlanId = initialPlanId && initialPlanId !== "new" ? initialPlanId : undefined;
 
   const { data: fetchedPlan, isLoading: isFetching } = useQuery({
-    queryKey: ["plan", initialPlanId],
-    queryFn: () => apiFetch<PlanGenerationResponse>(`/plans/${initialPlanId}`),
-    enabled: !!initialPlanId,
+    queryKey: ["plan", activePlanId],
+    queryFn: () => apiFetch<PlanGenerationResponse>(`/plans/${activePlanId}`),
+    enabled: !!activePlanId,
   });
 
   const generateMutation = useMutation({
@@ -46,9 +89,6 @@ export const usePlanGenerator = (initialPlanId?: string) => {
         method: "POST",
         body: JSON.stringify({
           session_id: payload.session_id,
-          time_budget_minutes: payload.time_budget_minutes,
-          pedagogy_preferences: payload.pedagogy_preferences,
-          language_level: payload.language_level,
           teacher_id: payload.teacher_id,
         }),
       }),

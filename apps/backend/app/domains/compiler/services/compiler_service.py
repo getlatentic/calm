@@ -9,10 +9,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.compiler.agents.item_writer import ItemWriterAgent
 from app.domains.compiler.agents.misconception_miner import MisconceptionMinerAgent
-from app.domains.compiler.models.compiler import TutoringPack
+from app.domains.compiler.models.compiler import StudyPack
 from app.domains.compiler.services.artifact_store import ArtifactStore
 from app.domains.compiler.validators import validate_pack_manifest
 from app.domains.plans.models.plans import PlanVersion
+
+STEP_TYPE_MAP: dict[str, str] = {
+    "explain": "explain",
+    "example": "example",
+    "practice": "practice",
+    "check": "check",
+    "explain_only": "explain",
+    "explain_practice": "practice",
+    "explain_example_practice": "example",
+}
 
 
 class CompilerService:
@@ -36,13 +46,18 @@ class CompilerService:
         student_id: str | None = None,
         program_id: str | None = None,
         program_ir: dict[str, Any] | None = None,
-    ) -> TutoringPack:
-        plan_ir = plan_version.plan_ir_json or {}
-        if not plan_ir:
-            raise ValueError("plan_ir_missing")
+    ) -> StudyPack:
+        session_plan = plan_version.session_plan or {}
+        if not session_plan:
+            raise ValueError("session_plan_missing")
 
-        misconceptions = self.misconception_miner.mine(plan_ir)
-        plan_steps = {step.get("step_id"): step for step in plan_ir.get("steps", [])}
+        misconceptions = self.misconception_miner.mine(session_plan)
+        plan_steps = {step.get("step_id"): step for step in session_plan.get("steps", [])}
+        lesson_objectives = {
+            objective.get("lesson_objective_id"): objective
+            for objective in session_plan.get("lesson_plan_objectives", [])
+            if isinstance(objective, dict) and objective.get("lesson_objective_id")
+        }
 
         if program_ir:
             program_steps = program_ir.get("steps", [])
@@ -50,10 +65,11 @@ class CompilerService:
             program_steps = [
                 {
                     "step_id": step.get("step_id"),
-                    "type": step.get("type"),
-                    "status": "core",
+                    "type": step.get("instructional_type"),
+                    "status": "review" if step.get("step_kind") == "evaluation" else "core",
                 }
-                for step in plan_ir.get("steps", [])
+                for step in session_plan.get("steps", [])
+                if step.get("step_kind") in {"core", "evaluation"}
             ]
 
         student_profile = {}
@@ -61,12 +77,12 @@ class CompilerService:
             student_profile = (program_ir.get("metadata") or {}).get("student_profile") or {}
 
         item_context = {
-            "subject": plan_ir.get("subject"),
-            "grade": plan_ir.get("grade"),
-            "term": plan_ir.get("term"),
-            "week": plan_ir.get("week"),
-            "topic": plan_ir.get("topic"),
-            "subtopic": plan_ir.get("subtopic"),
+            "subject": session_plan.get("subject"),
+            "grade": session_plan.get("grade"),
+            "term": session_plan.get("term"),
+            "week": session_plan.get("week"),
+            "topic": session_plan.get("topic"),
+            "subtopic": session_plan.get("subtopic"),
             "language_level": student_profile.get("language_level"),
             "pace_preference": student_profile.get("pace_preference"),
             "time_budget_minutes": student_profile.get("time_budget_minutes"),
@@ -80,18 +96,24 @@ class CompilerService:
             step = plan_steps.get(step_id)
             if not step:
                 continue
+            if step.get("step_kind") not in {"core", "evaluation"}:
+                continue
+            lesson_objective = lesson_objectives.get(step.get("lesson_objective_id"))
+            if step.get("step_kind") == "core" and lesson_objective is None:
+                raise ValueError("session_plan_core_step_missing_lesson_objective")
             self.logger.info(
                 "LLM step generation started",
                 extra={
                     "plan_version_id": plan_version.version_id,
                     "job_id": job_id,
                     "step_id": step.get("step_id"),
-                    "step_type": step.get("type"),
+                    "step_kind": step.get("step_kind"),
+                    "instructional_type": step.get("instructional_type"),
                 },
             )
-            items = await self.item_writer.write_items(
+            blocks = await self.item_writer.write_items(
                 step,
-                plan_ir.get("objectives", []),
+                lesson_objective,
                 item_context,
                 student_profile=student_profile,
             )
@@ -101,16 +123,31 @@ class CompilerService:
                     "plan_version_id": plan_version.version_id,
                     "job_id": job_id,
                     "step_id": step.get("step_id"),
-                    "item_count": len(items),
+                    "block_count": len(blocks),
                 },
+            )
+            raw_type = step.get(
+                "instructional_type",
+                "check" if step.get("step_kind") == "evaluation" else "explain",
+            )
+            pack_type = STEP_TYPE_MAP.get(raw_type, "explain")
+            curriculum_objective_id = (
+                lesson_objective.get("curriculum_objective_id")
+                if lesson_objective
+                else None
             )
             steps.append(
                 {
                     "step_id": step.get("step_id"),
-                    "type": step.get("type"),
+                    "step_kind": step.get("step_kind"),
+                    "kc_type": step.get("kc_type"),
+                    "instructional_type": raw_type,
+                    "lesson_objective_id": step.get("lesson_objective_id"),
+                    "curriculum_objective_id": curriculum_objective_id,
+                    "type": pack_type,
                     "title": step.get("title"),
                     "estimated_minutes": step.get("estimated_minutes"),
-                    "items": items,
+                    "blocks": blocks,
                     "status": program_step.get("status", "core"),
                 }
             )
@@ -120,14 +157,15 @@ class CompilerService:
             "pack_id": pack_id,
             "plan_version_id": plan_version.version_id,
             "created_at": datetime.now(timezone.utc).isoformat(),
-            "subject": plan_ir.get("subject"),
-            "track": plan_ir.get("track"),
-            "grade": plan_ir.get("grade"),
-            "term": plan_ir.get("term"),
-            "week": plan_ir.get("week"),
-            "topic": plan_ir.get("topic"),
-            "subtopic": plan_ir.get("subtopic"),
-            "objectives": plan_ir.get("objectives") or [],
+            "subject": session_plan.get("subject"),
+            "track": session_plan.get("track"),
+            "grade": session_plan.get("grade"),
+            "term": session_plan.get("term"),
+            "week": session_plan.get("week"),
+            "topic": session_plan.get("topic"),
+            "subtopic": session_plan.get("subtopic"),
+            "curriculum_objectives": session_plan.get("curriculum_objectives") or [],
+            "lesson_plan_objectives": session_plan.get("lesson_plan_objectives") or [],
             "misconceptions": misconceptions,
             "steps": steps,
             "metadata": {
@@ -135,6 +173,12 @@ class CompilerService:
                 "job_id": job_id,
             },
         }
+
+        # Pass through NERDC plan-level fields
+        for nerdc_key in ("theme", "entry_behaviour", "instructional_materials", "references"):
+            value = session_plan.get(nerdc_key)
+            if value:
+                manifest[nerdc_key] = value
 
         if program_id:
             manifest["program_id"] = program_id
@@ -145,7 +189,7 @@ class CompilerService:
         if errors:
             raise ValueError(f"pack_manifest_invalid: {errors}")
 
-        pack = TutoringPack(
+        pack = StudyPack(
             pack_id=pack_id,
             plan_version_id=plan_version.version_id,
             manifest_json=manifest,
@@ -158,7 +202,7 @@ class CompilerService:
         await db.refresh(pack)
         return pack
 
-    async def export_pack(self, db: AsyncSession, pack: TutoringPack) -> TutoringPack:
+    async def export_pack(self, db: AsyncSession, pack: StudyPack) -> StudyPack:
         artifact_refs = self.artifact_store.export_pack(pack.pack_id, pack.manifest_json)
         pack.artifact_refs = artifact_refs
         await db.commit()

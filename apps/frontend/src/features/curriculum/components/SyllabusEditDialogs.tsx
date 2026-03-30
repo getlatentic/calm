@@ -30,7 +30,7 @@ const EditWeekModalContent = ({
       onSubmit={(e) => {
         e.preventDefault();
         updateWeek.mutate(
-          { weekId, payload: { topic } },
+          { weekId, payload: { title: topic } },
           { onSuccess: onClose }
         );
       }}
@@ -99,9 +99,8 @@ interface EditDayModalProps {
   weekId?: string;
   day?: {
     id: string;
-    sub_topic: string;
-    description?: string;
-    day_number: number;
+    subtopic_title: string | null;
+    period_number: number;
   };
 }
 
@@ -121,14 +120,11 @@ const EditDayModalContent = ({
   updateDay: ReturnType<typeof useSyllabusMutations>["updateDay"];
   onClose: () => void;
 }) => {
-  const [subTopic, setSubTopic] = useState(
-    mode === "EDIT" && day ? day.sub_topic : ""
-  );
-  const [description, setDescription] = useState(
-    mode === "EDIT" && day ? day.description || "" : ""
+  const [subtopicId, setSubtopicId] = useState(
+    mode === "EDIT" && day ? day.subtopic_title || "" : ""
   );
   const [dayNumber, setDayNumber] = useState(
-    mode === "EDIT" && day ? day.day_number : 1
+    mode === "EDIT" && day ? day.period_number : 1
   );
 
   return (
@@ -142,9 +138,8 @@ const EditDayModalContent = ({
             {
               weekId,
               payload: {
-                day_number: dayNumber || 99,
-                sub_topic: subTopic,
-                description,
+                period_number: dayNumber || 99,
+                subtopic_id: subtopicId,
               },
             },
             { onSuccess: onClose }
@@ -155,9 +150,8 @@ const EditDayModalContent = ({
             {
               dayId: day.id,
               payload: {
-                sub_topic: subTopic,
-                description,
-                day_number: dayNumber,
+                subtopic_id: subtopicId,
+                period_number: dayNumber,
               },
             },
             { onSuccess: onClose }
@@ -167,25 +161,15 @@ const EditDayModalContent = ({
     >
       <div className="space-y-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium">Sub-Topic / Title</label>
+          <label className="text-sm font-medium">Subtopic ID</label>
           <input
             type="text"
-            value={subTopic}
-            onChange={(e) => setSubTopic(e.target.value)}
+            value={subtopicId}
+            onChange={(e) => setSubtopicId(e.target.value)}
             className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-accent/50"
-            placeholder="e.g. Solving Linear Equations"
+            placeholder="e.g. jss1-math-fractions-equivalent-fractions"
             autoFocus
             required
-          />
-        </div>
-
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Description</label>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-accent/50 min-h-[100px]"
-            placeholder="Brief description of what will be covered..."
           />
         </div>
 
@@ -219,7 +203,7 @@ export const EditDayModal = ({
   // Create a stable key based on mode and day data
   const contentKey =
     mode === "EDIT" && day
-      ? `edit-${day.id}-${day.sub_topic}`
+      ? `edit-${day.id}-${day.subtopic_title}`
       : `add-${weekId}`;
 
   return (

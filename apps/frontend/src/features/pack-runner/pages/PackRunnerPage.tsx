@@ -15,7 +15,7 @@ type PackStep = {
   type: string;
   title: string;
   estimated_minutes: number;
-  items: ContentBlock[];
+  blocks: ContentBlock[];
 };
 
 type PackManifest = {
@@ -130,7 +130,7 @@ export default function PackRunnerPage({
       setPackPlanVersionId(null);
       try {
         const response = await apiFetch<PackResponse>(
-          `/compiler/packs/${resolvedId}`
+          `/compiler/study-packs/${resolvedId}`
         );
         setPack(response.manifest);
         setPackPlanVersionId(response.plan_version_id ?? null);
@@ -526,7 +526,7 @@ export default function PackRunnerPage({
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-(--line) bg-white/85 p-4">
-                {currentStep.items.map((item, index) => (
+                {currentStep.blocks.map((item, index) => (
                   <ContentBlockRenderer
                     key={
                       item.id ||

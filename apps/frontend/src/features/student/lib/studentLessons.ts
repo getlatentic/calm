@@ -10,7 +10,7 @@ export type StudentSummary = {
   time_budget_minutes?: number | null;
 };
 
-export type PackSummary = {
+export type StudyPackSummary = {
   pack_id: string;
   plan_version_id: string;
   student_id?: string | null;
@@ -47,30 +47,30 @@ export const summarizeStudentContext = (student: StudentSummary) => {
 
 export const formatSubject = (subject?: string | null) => subject || "General studies";
 
-export const formatLessonTitle = (pack: PackSummary) =>
+export const formatLessonTitle = (pack: StudyPackSummary) =>
   pack.topic || pack.subtopic || "Lesson preview";
 
-export const formatLessonSubtitle = (pack: PackSummary) => {
+export const formatLessonSubtitle = (pack: StudyPackSummary) => {
   if (pack.subtopic && pack.topic && pack.subtopic !== pack.topic) {
     return pack.subtopic;
   }
   return pack.term ? `${pack.term}` : "";
 };
 
-export const formatTermWeek = (pack: PackSummary) => {
+export const formatTermWeek = (pack: StudyPackSummary) => {
   const term = pack.term ? pack.term : "Term";
   const week = pack.week ? `Week ${pack.week}` : "Week";
   return `${term} · ${week}`;
 };
 
-export const sortPacksByCreatedAt = (packs: PackSummary[]) =>
+export const sortPacksByCreatedAt = (packs: StudyPackSummary[]) =>
   [...packs].sort((a, b) => {
     const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
     const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;
     return bTime - aTime;
   });
 
-export const getSubjectOptions = (packs: PackSummary[]) => {
+export const getSubjectOptions = (packs: StudyPackSummary[]) => {
   const counts = new Map<string, number>();
   packs.forEach((pack) => {
     const subject = formatSubject(pack.subject);
@@ -82,7 +82,7 @@ export const getSubjectOptions = (packs: PackSummary[]) => {
   return [{ value: "all", label: "All subjects", count: packs.length }, ...options];
 };
 
-export const filterPacksBySubject = (packs: PackSummary[], subject: string) => {
+export const filterPacksBySubject = (packs: StudyPackSummary[], subject: string) => {
   if (subject === "all") return packs;
   return packs.filter((pack) => formatSubject(pack.subject) === subject);
 };

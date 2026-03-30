@@ -1,11 +1,11 @@
-import { useState } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+"use client";
+
 import { Card, CardTitle } from "@/shared/components/ui/Card";
 import { Button } from "@/shared/components/ui/Button";
 import { Badge } from "@/shared/components/ui/Badge";
 import { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import { CompilerJobStatusResponse } from "../lib/compilerJobs";
+import { SessionPlanView } from "./SessionPlanView";
 
 interface GeneratorOutputProps {
   planData: PlanGenerationResponse | null;
@@ -30,8 +30,6 @@ export const GeneratorOutput = ({
   onRegenerate,
   compiledPackId,
 }: GeneratorOutputProps) => {
-  const [viewMode, setViewMode] = useState<"rendered" | "raw">("rendered");
-
   if (!planData) {
     return (
       <Card
@@ -127,47 +125,21 @@ export const GeneratorOutput = ({
       )}
 
       <div className="mt-4">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">
-            Content Preview
-          </h3>
-          <div className="flex bg-gray-100 p-1 rounded-full">
-            <button
-              onClick={() => setViewMode("rendered")}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
-                viewMode === "rendered"
-                  ? "bg-white shadow-xs text-gray-900"
-                  : "text-gray-500"
-              }`}
-            >
-              Rendered
-            </button>
-            <button
-              onClick={() => setViewMode("raw")}
-              className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
-                viewMode === "raw"
-                  ? "bg-white shadow-xs text-gray-900"
-                  : "text-gray-500"
-              }`}
-            >
-              Raw
-            </button>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-xl border border-(--line) p-6 min-h-[400px]">
-          {viewMode === "rendered" ? (
-            <article className="prose prose-sm prose-orange max-w-none">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                {planData.lesson_plan_markdown}
-              </ReactMarkdown>
-            </article>
-          ) : (
-            <pre className="text-xs font-mono whitespace-pre-wrap text-gray-600 bg-gray-50 p-4 rounded-lg overflow-auto max-h-[600px]">
-              {planData.lesson_plan_markdown}
-            </pre>
-          )}
-        </div>
+        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
+          Content Preview
+        </h3>
+        <SessionPlanView
+          sessionPlan={planData.session_plan}
+          metadata={{
+            subject: planData.session_plan.subject,
+            grade: planData.session_plan.grade,
+            term: planData.session_plan.term,
+            week: planData.session_plan.week,
+            topic: planData.session_plan.topic,
+            subtopic: planData.session_plan.subtopic,
+            track: planData.session_plan.track,
+          }}
+        />
       </div>
     </Card>
   );

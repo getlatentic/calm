@@ -1,16 +1,14 @@
 import asyncio
 import random
-import uuid
+
 from sqlalchemy import select, update
 from sqlalchemy.orm import sessionmaker
 
 from app.db.session import engine
-from app.domains.personalization.models.personalization import (
-    StudentProfile,
-    DiagnosticResult,
-    TutoringProgram,
-)
+from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.compiler.models.compiler import CompilerJob
+from app.domains.personalization.models import PersonalizationProgram
+from app.domains.students.models.student import StudentProfile
 
 # Nigerian Names Dataset
 NIGERIAN_NAMES = {
@@ -22,14 +20,18 @@ NIGERIAN_NAMES = {
         ("Davido", "Adeleke"), ("Burna", "Ogulu"), ("Simi", "Ogunleye"), ("Falz", "Falana")
     ],
     "Igbo": [
-        ("Chinedu", "Ikedieze"), ("Nkechi", "Blessing"), ("Emeka", "Ihedioha"), ("Chioma", "Chukwuka"),
-        ("Obi", "Ezekwesili"), ("Ngozi", "Okonjo-Iweala"), ("Peter", "Obi"), ("Chukwuma", "Soludo"),
-        ("Oby", "Ezekwesili"), ("Chimamanda", "Adichie"), ("Chinua", "Achebe"), ("Flavour", "Nabania"),
+        ("Chinedu", "Ikedieze"), ("Nkechi", "Blessing"),
+        ("Emeka", "Ihedioha"), ("Chioma", "Chukwuka"),
+        ("Obi", "Ezekwesili"), ("Ngozi", "Okonjo-Iweala"),
+        ("Peter", "Obi"), ("Chukwuma", "Soludo"),
+        ("Oby", "Ezekwesili"), ("Chimamanda", "Adichie"),
+        ("Chinua", "Achebe"), ("Flavour", "Nabania"),
         ("Phyno", "Azubuike"), ("P-Square", "Okoye"), ("Don", "Jazzy"), ("Genevieve", "Nnaji"),
         ("Rita", "Dominic"), ("Pete", "Edochie"), ("Osita", "Iheme"), ("Kanayo", "Kanayo")
     ],
     "Hausa": [
-        ("Aminu", "Tambuwal"), ("Nasir", "El-Rufai"), ("Atiku", "Abubakar"), ("Muhammadu", "Buhari"),
+        ("Aminu", "Tambuwal"), ("Nasir", "El-Rufai"),
+        ("Atiku", "Abubakar"), ("Muhammadu", "Buhari"),
         ("Aisha", "Buhari"), ("Sanusi", "Lamido"), ("Umar", "Ganduje"), ("Rabiu", "Kwankwaso"),
         ("Shehu", "Sani"), ("Fatima", "Dangote"), ("Aliko", "Dangote"), ("Abdulsamad", "Rabiu"),
         ("Hadiza", "Bala-Usman"), ("Zainab", "Ahmed"), ("Sadiya", "Farouq"), ("Ali", "Nuhu"),
@@ -39,28 +41,28 @@ NIGERIAN_NAMES = {
 
 async def update_students():
     async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
-    
+
     async with async_session() as session:
         # Fetch all students
         result = await session.execute(select(StudentProfile))
         students = result.scalars().all()
-        
+
         updated_count = 0
         used_codes = set()
-        
+
         print(f"Found {len(students)} students to update.")
 
         # Flatten name list for random selection
         all_names = []
         for tribe in NIGERIAN_NAMES.values():
             all_names.extend(tribe)
-        
+
         random.shuffle(all_names)
 
         for i, student in enumerate(students):
             # Pick a name
             first, last = all_names[i % len(all_names)]
-            
+
             # Generate friendly ID (code)
             base_code = f"{first.lower()}-{last.lower()}"
             code = base_code
@@ -68,41 +70,41 @@ async def update_students():
             while code in used_codes:
                 code = f"{base_code}-{counter}"
                 counter += 1
-            
+
             used_codes.add(code)
-            
+
             old_id = student.student_id
             new_id = code
             new_name = f"{first} {last}"
-            
+
             print(f"Updating {student.full_name} ({old_id}) -> {new_name} ({new_id})")
-            
+
             # Update Student Profile
             student.full_name = new_name
             student.student_id = new_id
-            
+
             # Cascade Update (Manually, since no foreign keys in code)
-            # 1. DiagnosticResult
+            # 1. ExitTicketSubmission
             await session.execute(
-                update(DiagnosticResult)
-                .where(DiagnosticResult.student_id == old_id)
+                update(ExitTicketSubmission)
+                .where(ExitTicketSubmission.student_id == old_id)
                 .values(student_id=new_id)
             )
-            
-            # 2. TutoringProgram
+
+            # 2. PersonalizationProgram
             await session.execute(
-                update(TutoringProgram)
-                .where(TutoringProgram.student_id == old_id)
+                update(PersonalizationProgram)
+                .where(PersonalizationProgram.student_id == old_id)
                 .values(student_id=new_id)
             )
-            
+
             # 3. CompilerJob
             await session.execute(
                 update(CompilerJob)
                 .where(CompilerJob.student_id == old_id)
                 .values(student_id=new_id)
             )
-            
+
             updated_count += 1
 
         await session.commit()

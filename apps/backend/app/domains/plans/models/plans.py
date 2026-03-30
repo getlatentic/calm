@@ -2,7 +2,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, text
+from sqlalchemy import DateTime, ForeignKey, String, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -35,10 +35,7 @@ class PlanVersion(Base):
     plan_id: Mapped[str] = mapped_column(String(64), ForeignKey("lesson_plans.plan_id"), index=True)
     source_type: Mapped[str] = mapped_column(String(32))
     parent_version_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    lesson_plan_text_ref: Mapped[str] = mapped_column(String(256))
-    plan_ir_ref: Mapped[str] = mapped_column(String(256))
-    lesson_plan_text: Mapped[str | None] = mapped_column(Text, nullable=True)
-    plan_ir_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    session_plan: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     run_metadata: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     status: Mapped[str] = mapped_column(
         String(16), default="draft", server_default=text("'draft'")

@@ -1,3 +1,4 @@
+"""Service to adapt student data for the compiler context."""
 from __future__ import annotations
 
 from typing import Any
@@ -5,7 +6,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.personalization.models.personalization import StudentProfile
+from app.domains.students.models.student import StudentProfile
 
 
 class StudentProfileAdapter:

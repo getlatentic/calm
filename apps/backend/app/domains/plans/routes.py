@@ -4,19 +4,21 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import cast, select, String, or_
+from sqlalchemy import String, cast, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.domains.compiler.models.compiler import TutoringPack
+from app.domains.compiler.models.compiler import StudyPack
+from app.domains.curriculum.models.syllabus import LessonPeriod, SchemeOfWork, TermClassSubject
 from app.domains.lesson_generator.agents.schema_validator import SchemaValidatorAgent
 from app.domains.lesson_generator.deps import (
     get_lesson_plan_generator,
     get_schema_validator,
 )
-from app.domains.lesson_generator.normalizers import normalize_plan_ir
-from app.domains.lesson_generator.services.generator import LessonPlanGenerator
-from app.domains.personalization.models.syllabus import SyllabusDay, SyllabusWeek, SchemeOfWork
+from app.domains.lesson_generator.services.generator import (
+    LessonPlanGenerator,
+    normalize_session_plan_payload,
+)
 from app.domains.plans.models.plans import LessonPlan, PlanVersion
 from app.domains.plans.schemas import (
     PlanApproveRequest,
@@ -29,6 +31,22 @@ from app.domains.plans.service import build_session_context, persist_plan_versio
 
 router = APIRouter(prefix="/plans", tags=["plans"])
 logger = logging.getLogger(__name__)
+
+
+def _build_curriculum_objective_refs(session_context) -> list[dict[str, object]]:
+    source_objectives = (
+        list(session_context.performance_objectives or [])
+        or list(session_context.session_objectives or [])
+    )
+    return [
+        {
+            "curriculum_objective_id": f"cur_obj{index:02d}",
+            "objective_text": objective,
+            "objective_order": index,
+        }
+        for index, objective in enumerate(source_objectives, start=1)
+        if isinstance(objective, str) and objective.strip()
+    ]
 
 
 @router.post("/approve", response_model=PlanApproveResponse)
@@ -70,13 +88,28 @@ async def generate_plan(
     if session_context is None:
         raise HTTPException(status_code=404, detail="session not found")
 
-    constraints = {
-        "time_budget_minutes": payload.time_budget_minutes,
-        "pedagogy_preferences": payload.pedagogy_preferences,
-        "language_level": payload.language_level,
-    }
-
     try:
+        reference_context = list(session_context.reference_materials)
+        for tb_ref in session_context.textbook_references:
+            reference_context.append(
+                {
+                    "type": "textbook_record",
+                    "record_id": tb_ref.get("record_id") or tb_ref.get("section_ref", ""),
+                    "title": tb_ref.get("title", ""),
+                    "section_ref": tb_ref.get("section_ref", ""),
+                    "content": tb_ref.get("content", ""),
+                    "retrieval_text": tb_ref.get("retrieval_text", ""),
+                    "record_type": tb_ref.get("record_type"),
+                    "primary_subtopic_id": tb_ref.get("primary_subtopic_id"),
+                    "matched_subtopic_id": tb_ref.get("matched_subtopic_id"),
+                    "source_html_path": tb_ref.get("source_html_path"),
+                    "source_anchor_id": tb_ref.get("source_anchor_id"),
+                    "asset_refs": tb_ref.get("asset_refs"),
+                }
+            )
+
+        curriculum_objectives = _build_curriculum_objective_refs(session_context)
+
         generation = await generator.generate(
             session_context={
                 "session_id": session_context.session_id,
@@ -90,14 +123,33 @@ async def generate_plan(
                 "subtopic": session_context.subtopic,
                 "duration_minutes": session_context.duration_minutes,
                 "session_objectives": session_context.session_objectives,
+                "theme": session_context.theme,
+                "performance_objectives": session_context.performance_objectives,
+                "entry_behaviour": session_context.entry_behaviour,
+                "instructional_materials": session_context.instructional_materials,
+                "average_age": session_context.average_age,
             },
             curriculum_context={
+                "subject": session_context.subject,
+                "track": session_context.track,
+                "grade": session_context.grade,
+                "term": session_context.term,
+                "week": session_context.week,
+                "theme": session_context.theme,
                 "topic": session_context.topic,
+                "subtopic": session_context.subtopic,
+                "curriculum_objectives": curriculum_objectives,
                 "general_objectives": session_context.general_objectives,
                 "session_objectives": session_context.session_objectives,
+                "performance_objectives": session_context.performance_objectives,
+                "teacher_activities": session_context.teacher_activities,
+                "student_activities": session_context.student_activities,
+                "instructional_materials": session_context.instructional_materials,
+                "evaluation_guide": session_context.evaluation_guide,
+                "entry_behaviour": session_context.entry_behaviour,
             },
-            reference_context=session_context.reference_materials,
-            constraints=constraints,
+            reference_context=reference_context,
+            evidence_selection_strategy=payload.evidence_selection_strategy,
         )
     except ValueError as exc:
         logger.exception(
@@ -112,9 +164,8 @@ async def generate_plan(
         )
         raise HTTPException(status_code=502, detail="generation_failed") from exc
 
-    generation.plan_ir = normalize_plan_ir(generation.plan_ir, session_context)
     validation = schema_validator.validate(
-        generation.plan_ir,
+        generation.session_plan,
         {
             "session_id": session_context.session_id,
             "subject": session_context.subject,
@@ -138,8 +189,7 @@ async def generate_plan(
     return PlanGenerateResponse(
         plan_id=plan_version.plan_id,
         version_id=plan_version.version_id,
-        lesson_plan_markdown=generation.lesson_plan_markdown,
-        plan_ir=generation.plan_ir,
+        session_plan=generation.session_plan,
         session_id=session_context.session_id,
         version_status=plan_version.status,
     )
@@ -159,11 +209,11 @@ async def list_plan_versions(
     db: AsyncSession = Depends(get_db),
 ) -> list[PlanVersionSummary]:
     stmt = (
-        select(PlanVersion, LessonPlan, SyllabusDay, SyllabusWeek, SchemeOfWork)
+        select(PlanVersion, LessonPlan, LessonPeriod, SchemeOfWork, TermClassSubject)
         .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
-        .outerjoin(SyllabusDay, LessonPlan.session_id == cast(SyllabusDay.id, String))
-        .outerjoin(SyllabusWeek, SyllabusDay.week_id == SyllabusWeek.id)
-        .outerjoin(SchemeOfWork, SyllabusWeek.scheme_id == SchemeOfWork.id)
+        .outerjoin(LessonPeriod, LessonPlan.session_id == cast(LessonPeriod.id, String))
+        .outerjoin(SchemeOfWork, LessonPeriod.scheme_of_work_id == SchemeOfWork.id)
+        .outerjoin(TermClassSubject, SchemeOfWork.term_class_subject_id == TermClassSubject.id)
     )
 
     if subject:
@@ -173,9 +223,9 @@ async def list_plan_versions(
     if grade:
         stmt = stmt.filter(LessonPlan.grade == grade)
     if term:
-        stmt = stmt.filter(SchemeOfWork.term == term)
+        stmt = stmt.filter(TermClassSubject.term == term)
     if week:
-        stmt = stmt.filter(SyllabusWeek.week_number == week)
+        stmt = stmt.filter(SchemeOfWork.week_number == week)
     if session_id:
         stmt = stmt.filter(LessonPlan.session_id == session_id)
     if teacher_id:
@@ -195,9 +245,9 @@ async def list_plan_versions(
     pack_map: dict[str, str] = {}
     if version_ids:
         packs_result = await db.execute(
-            select(TutoringPack)
-            .filter(TutoringPack.plan_version_id.in_(version_ids))
-            .order_by(TutoringPack.created_at.desc())
+            select(StudyPack)
+            .filter(StudyPack.plan_version_id.in_(version_ids))
+            .order_by(StudyPack.created_at.desc())
         )
         packs = packs_result.scalars().all()
         for pack in packs:
@@ -212,22 +262,25 @@ async def list_plan_versions(
         week_new = row[3]
         scheme_new = row[4]
 
-        plan_ir = plan_version.plan_ir_json or {}
+        session_plan = plan_version.session_plan or {}
 
-        term_val = scheme_new.term if scheme_new else plan_ir.get("term", "Term 1")
-        week_val = week_new.week_number if week_new else plan_ir.get("week", 1)
-        topic_val = week_new.topic if week_new else plan_ir.get("topic", "Legacy Topic")
-        subtopic_val = day_new.sub_topic if day_new else plan_ir.get("subtopic", "Legacy Unit")
-        day_index_val = day_new.day_number if day_new else 1
+        term_val = scheme_new.term if scheme_new else session_plan.get("term", "Term 1")
+        week_val = week_new.week_number if week_new else session_plan.get("week", 1)
+        topic_val = week_new.title if week_new else session_plan.get("topic", "Legacy Topic")
+        subtopic_val = (
+            day_new.subtopic.title if day_new and day_new.subtopic
+            else session_plan.get("subtopic", "Legacy Unit")
+        )
+        day_index_val = day_new.period_number if day_new else 1
 
         summaries.append(
             PlanVersionSummary(
                 plan_id=plan.plan_id,
                 version_id=plan_version.version_id,
                 session_id=plan.session_id,
-                subject=plan_ir.get("subject") or plan.subject,
-                track=plan_ir.get("track") or plan.track,
-                grade=plan_ir.get("grade") or plan.grade,
+                subject=session_plan.get("subject") or plan.subject,
+                track=session_plan.get("track") or plan.track,
+                grade=session_plan.get("grade") or plan.grade,
                 term=term_val,
                 week=week_val,
                 day_index=day_index_val,
@@ -263,17 +316,16 @@ async def get_plan(
     plan_version, plan = row
 
     pack_result = await db.execute(
-        select(TutoringPack)
-        .filter(TutoringPack.plan_version_id == plan_version.version_id)
-        .order_by(TutoringPack.created_at.desc())
+        select(StudyPack)
+        .filter(StudyPack.plan_version_id == plan_version.version_id)
+        .order_by(StudyPack.created_at.desc())
     )
     compiled_pack = pack_result.scalars().first()
 
     return PlanGenerateResponse(
         plan_id=plan_version.plan_id,
         version_id=plan_version.version_id,
-        lesson_plan_markdown=plan_version.lesson_plan_text or "",
-        plan_ir=plan_version.plan_ir_json or {},
+        session_plan=normalize_session_plan_payload(plan_version.session_plan or {}),
         session_id=plan.session_id,
         version_status=plan_version.status,
         compiled_pack_id=compiled_pack.pack_id if compiled_pack else None,

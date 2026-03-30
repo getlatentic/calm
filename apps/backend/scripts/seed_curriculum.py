@@ -132,8 +132,7 @@ def seed_dataset(dataset: dict) -> None:
                     "plan_id": plan["plan_id"],
                     "source_type": plan.get("source_type", "generated"),
                     "parent_version_id": version.get("parent_version_id"),
-                    "lesson_plan_text_ref": version["lesson_plan_text_ref"],
-                    "plan_ir_ref": version["plan_ir_ref"],
+                    "session_plan": version.get("session_plan"),
                     "created_at": created_at or datetime.utcnow(),
                 }
                 session.execute(

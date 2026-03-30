@@ -20,6 +20,9 @@ export interface VisualBlock extends BaseContentBlock {
   caption?: string;
   data?: Record<string, unknown>; // For dynamic diagrams (e.g., { hour: 13, divisor: 12 })
   url?: string; // For static images
+  source_record_id?: string;
+  source_html_path?: string;
+  source_anchor_id?: string;
 }
 
 export interface WorkedExampleBlock extends BaseContentBlock {
@@ -37,6 +40,7 @@ export interface PracticeBlock extends BaseContentBlock {
   question: string;
   answer: string;
   hints?: string[];
+  lesson_objective_id?: string | null;
 }
 
 export type ContentBlock =
@@ -48,7 +52,26 @@ export type ContentBlock =
 export interface LessonStepStructured {
   step_id: string;
   type: string;
+  step_kind?: "intro" | "core" | "evaluation";
+  instructional_type?:
+    | "explain"
+    | "example"
+    | "practice"
+    | "check"
+    | "explain_only"
+    | "explain_practice"
+    | "explain_example_practice"
+    | null;
+  kc_type?: "concept" | "procedure" | "representation" | null;
+  lesson_objective_id?: string | null;
   title: string;
-  duration_minutes: number;
-  blocks: ContentBlock[];
+  duration_minutes?: number;
+  estimated_minutes?: number;
+  blocks?: ContentBlock[];
+  /** NERDC instructional mode (e.g., "Discussion", "Demonstration", "Group Work"). */
+  mode?: string;
+  /** NERDC teacher activities for this step. */
+  teacher_activities?: string[];
+  /** NERDC student activities for this step. */
+  student_activities?: string[];
 }

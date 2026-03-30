@@ -1,30 +1,27 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
-import { SyllabusWeek, SyllabusDay } from "./useSchemeOfWork";
+import { SchemeOfWork, LessonPeriod } from "./useSchemeOfWork";
 
 export interface UpdateWeekPayload {
-  topic?: string;
+  title?: string;
   objectives?: Record<string, unknown>;
 }
 
-export interface AddDayPayload {
-  day_number: number;
-  sub_topic: string;
-  description?: string;
+export interface AddLessonPeriodPayload {
+  period_number: number;
+  subtopic_id: string;
 }
 
-export interface UpdateDayPayload {
-  sub_topic?: string;
-  description?: string;
-  day_number?: number;
+export interface UpdateLessonPeriodPayload {
+  subtopic_id?: string;
+  period_number?: number;
 }
 
 export const useSyllabusMutations = () => {
   const queryClient = useQueryClient();
 
-  // Invalidate scheme queries to refresh UI
   const invalidateScheme = () => {
-    queryClient.invalidateQueries({ queryKey: ["personalization", "scheme"] });
+    queryClient.invalidateQueries({ queryKey: ["curriculum", "term-class-subject"] });
   };
 
   const updateWeek = useMutation({
@@ -35,7 +32,7 @@ export const useSyllabusMutations = () => {
       weekId: string;
       payload: UpdateWeekPayload;
     }) => {
-      return apiFetch<SyllabusWeek>(`/personalization/weeks/${weekId}`, {
+      return apiFetch<SchemeOfWork>(`/curriculum/scheme-of-work/${weekId}`, {
         method: "PUT",
         body: JSON.stringify(payload),
       });
@@ -49,9 +46,9 @@ export const useSyllabusMutations = () => {
       payload,
     }: {
       weekId: string;
-      payload: AddDayPayload;
+      payload: AddLessonPeriodPayload;
     }) => {
-      return apiFetch<SyllabusDay>(`/personalization/weeks/${weekId}/days`, {
+      return apiFetch<LessonPeriod>(`/curriculum/scheme-of-work/${weekId}/lesson-periods`, {
         method: "POST",
         body: JSON.stringify(payload),
       });
@@ -65,9 +62,9 @@ export const useSyllabusMutations = () => {
       payload,
     }: {
       dayId: string;
-      payload: UpdateDayPayload;
+      payload: UpdateLessonPeriodPayload;
     }) => {
-      return apiFetch<SyllabusDay>(`/personalization/days/${dayId}`, {
+      return apiFetch<LessonPeriod>(`/curriculum/lesson-periods/${dayId}`, {
         method: "PUT",
         body: JSON.stringify(payload),
       });
@@ -77,7 +74,7 @@ export const useSyllabusMutations = () => {
 
   const deleteDay = useMutation({
     mutationFn: async (dayId: string) => {
-      return apiFetch<void>(`/personalization/days/${dayId}`, {
+      return apiFetch<void>(`/curriculum/lesson-periods/${dayId}`, {
         method: "DELETE",
       });
     },

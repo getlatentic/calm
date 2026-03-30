@@ -13,7 +13,8 @@
     "week",
     "topic",
     "subtopic",
-    "objectives",
+    "curriculum_objectives",
+    "lesson_plan_objectives",
     "steps"
   ],
   "properties": {
@@ -55,12 +56,15 @@
     "subtopic": {
       "type": "string"
     },
-    "objectives": {
+    "curriculum_objectives": {
       "type": "array",
       "minItems": 1,
-      "items": {
-        "type": "string"
-      }
+      "items": { "type": "object" }
+    },
+    "lesson_plan_objectives": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object" }
     },
     "misconceptions": {
       "type": "array",
@@ -75,14 +79,47 @@
         "type": "object",
         "required": [
           "step_id",
+          "step_kind",
           "type",
           "title",
           "estimated_minutes",
-          "items"
+          "blocks"
         ],
         "properties": {
           "step_id": {
             "type": "string"
+          },
+          "step_kind": {
+            "type": "string",
+            "enum": [
+              "core",
+              "evaluation"
+            ]
+          },
+          "instructional_type": {
+            "type": "string",
+            "enum": [
+              "explain",
+              "example",
+              "practice",
+              "check",
+              "review",
+              "explain_only",
+              "explain_practice",
+              "explain_example_practice"
+            ]
+          },
+          "lesson_objective_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "curriculum_objective_id": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "type": {
             "type": "string",
@@ -109,7 +146,7 @@
               "skip"
             ]
           },
-          "items": {
+          "blocks": {
             "type": "array",
             "minItems": 1,
             "items": {

@@ -3,8 +3,8 @@ import collections
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from app.db.base import Base
-from app.domains.personalization.models.teacher import TeacherWorkspace, Teacher
-from app.domains.personalization.models.structure import Course
+from app.domains.school.models.teacher import Teacher, TeacherWorkspace
+from app.domains.curriculum.models.syllabus import TermClassSubject
 
 # Setup DB connection
 SQLALCHEMY_DATABASE_URL = "postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5433/plan_to_tutor"
@@ -23,7 +23,7 @@ def debug_db():
         workspaces = db.scalars(
             select(TeacherWorkspace).join(Teacher).order_by(Teacher.full_name)
         ).all()
-        
+
         by_teacher = collections.defaultdict(list)
         for ws in workspaces:
             by_teacher[ws.teacher.full_name].append(ws)
@@ -31,9 +31,11 @@ def debug_db():
         for teacher_name, ws_list in by_teacher.items():
             print(f"\nTeacher: {teacher_name}")
             for ws in ws_list:
-                c_name = ws.course.name if ws.course else "???"
-                print(f"  - WS ID: {ws.id} | Course: {c_name} | Term: {ws.term}")
-                
+                tcs = ws.term_class_subject
+                c_name = tcs.course.name if tcs and tcs.course else "???"
+                term = tcs.term if tcs else "???"
+                print(f"  - WS ID: {ws.id} | Course: {c_name} | Term: {term}")
+
     finally:
         db.close()
 

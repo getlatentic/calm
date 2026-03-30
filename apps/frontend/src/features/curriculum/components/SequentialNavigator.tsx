@@ -6,37 +6,31 @@ import { Card } from "@/shared/components/ui/Card";
 import { Select } from "@/shared/components/ui/Form";
 
 interface SequentialNavigatorProps {
-  courseId?: string;
-  term?: string; // New: optional locked term
+  tcsId?: string;
   onSessionSelect: (session: {
     term: string;
     week: number;
-    session_id: string; // syllabus_day_id
+    session_id: string; // lesson_period_id
     topic: string;
-    sub_topic: string;
+    subtopic_title: string;
   }) => void;
 }
 
 export const SequentialNavigator = ({
-  courseId,
-  term: lockedTerm,
+  tcsId,
   onSessionSelect,
 }: SequentialNavigatorProps) => {
-  // Navigation State
-  const [localTerm, setLocalTerm] = useState<string>("1st Term");
-  const term = lockedTerm || localTerm;
   const [week, setWeek] = useState<number>(1);
 
   // Data Fetching
-  const { data: scheme, isLoading } = useSchemeOfWork(courseId);
+  const { data: scheme, isLoading } = useSchemeOfWork(tcsId);
+  const term = scheme?.term ?? "";
 
   // Derived State
   const currentWeek = useMemo(() => {
     if (!scheme) return null;
-    return scheme.weeks.find(
-      (w) => w.week_number === week && scheme.term === term
-    );
-  }, [scheme, term, week]);
+    return scheme.weeks.find((w) => w.week_number === week);
+  }, [scheme, week]);
 
   const objectives = useMemo(() => {
     if (!currentWeek?.objectives) return [];
@@ -50,18 +44,6 @@ export const SequentialNavigator = ({
     <div className="space-y-6 animate-fade-in">
       {/* Navigation Controls */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {!lockedTerm && (
-          <Select
-            label="Term"
-            value={term}
-            onChange={(e) => setLocalTerm(e.target.value)}
-          >
-            <option value="1st Term">1st Term</option>
-            <option value="2nd Term">2nd Term</option>
-            <option value="3rd Term">3rd Term</option>
-          </Select>
-        )}
-
         <Select
           label="Week"
           value={week.toString()}
@@ -84,7 +66,7 @@ export const SequentialNavigator = ({
         ) : currentWeek ? (
           <div>
             <h3 className="text-lg font-semibold text-(--ink) mb-2">
-              {currentWeek.topic}
+              {currentWeek.title}
             </h3>
             <div className="flex flex-wrap gap-2 mb-4">
               {objectives.slice(0, 3).map((obj, i) => (
@@ -118,9 +100,9 @@ export const SequentialNavigator = ({
               />
             ))}
           </div>
-        ) : currentWeek && currentWeek.days.length > 0 ? (
+        ) : currentWeek && currentWeek.lesson_periods.length > 0 ? (
           <div className="grid gap-3">
-            {currentWeek.days.map((day) => (
+            {currentWeek.lesson_periods.map((day) => (
               <button
                 key={day.id}
                 type="button"
@@ -129,8 +111,8 @@ export const SequentialNavigator = ({
                     term: term,
                     week: week,
                     session_id: day.id,
-                    topic: currentWeek.topic,
-                    sub_topic: day.sub_topic,
+                    topic: currentWeek.title || "",
+                    subtopic_title: day.subtopic_title || "",
                   })
                 }
                 className="group relative flex items-start p-4 text-left bg-white border border-transparent rounded-xl hover:border-(--accent) hover:shadow-lg hover:shadow-orange-500/5 transition-all duration-200"
@@ -138,15 +120,12 @@ export const SequentialNavigator = ({
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
                     <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 uppercase">
-                      Day {day.day_number}
+                      Period {day.period_number}
                     </span>
                     <span className="text-xs font-medium text-(--accent)">
-                      {day.sub_topic}
+                      {day.title || day.subtopic_title || "Unassigned"}
                     </span>
                   </div>
-                  <p className="text-sm text-(--ink) line-clamp-2">
-                    {day.description}
-                  </p>
                 </div>
                 <div className="ml-4 opacity-0 group-hover:opacity-100 transition-opacity self-center text-(--accent)">
                   <svg
