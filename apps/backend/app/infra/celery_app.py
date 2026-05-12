@@ -21,6 +21,6 @@ celery_app = Celery(
 )
 celery_app.conf.task_track_started = True
 celery_app.conf.task_routes = {
-    "compiler.run_job": {"queue": "compiler"},
+    "artefacts.run_build_job": {"queue": "artefacts"},
 }
-celery_app.autodiscover_tasks(["app.domains.compiler"])
+celery_app.autodiscover_tasks(["app.domains.artefacts.core"])

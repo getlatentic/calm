@@ -1,4 +1,5 @@
 """Event telemetry models."""
+
 import uuid
 from datetime import datetime
 
@@ -7,6 +8,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.shared.time import utc_now
 
 
 class Event(Base):
@@ -15,10 +17,15 @@ class Event(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     event_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     student_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
-    pack_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
+    artefact_id: Mapped[str | None] = mapped_column(
+        "pack_id",
+        String(64),
+        index=True,
+        nullable=True,
+    )
     event_type: Mapped[str] = mapped_column(String(64), index=True)
     payload: Mapped[dict] = mapped_column(JSONB)
-    event_timestamp: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    event_timestamp: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, server_default=text("now()")
+        DateTime, default=utc_now, server_default=text("now()")
     )

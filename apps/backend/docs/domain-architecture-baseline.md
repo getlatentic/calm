@@ -1,0 +1,441 @@
+# Backend Domain Architecture Baseline
+
+This document is the baseline for backend organization after the
+artefacts-first refactor. New code should follow these rules unless there is an
+explicit architectural reason not to.
+
+## Design Goals
+
+- Keep HTTP transport separate from business orchestration.
+- Keep persistence separate from use-case orchestration.
+- Keep SQLAlchemy, Pydantic, and internal typed records distinct.
+- Make precompute and request-time generation boundaries explicit.
+- Keep modules narrow enough that the main public method reads as orchestration,
+  not low-level parsing.
+
+## Layer Taxonomy
+
+Use these meanings consistently across domains.
+
+### `api/`
+
+HTTP-only transport code.
+
+Allowed responsibilities:
+
+- FastAPI routes
+- request parsing
+- response mapping
+- status codes
+- dependency injection wiring for HTTP entrypoints
+
+Not allowed:
+
+- business workflow orchestration
+- persistence queries
+- DSPy calls
+
+### `application/`
+
+Use-case orchestration.
+
+Allowed responsibilities:
+
+- run a business workflow from validated inputs
+- call ports, repositories, validators, and domain services
+- coordinate transactions and side effects at the use-case level
+
+Not allowed:
+
+- FastAPI request/response concerns
+- raw SQLAlchemy model definitions
+- schema duplication
+
+### `domain/`
+
+Pure business concepts and transformations.
+
+Allowed responsibilities:
+
+- business rules
+- normalization helpers
+- typed input preparation
+- pure helpers that describe domain meaning
+
+Prefer this layer to stay free of HTTP, database, and framework-specific
+knowledge where possible.
+
+### `infrastructure/`
+
+Adapters to external mechanisms.
+
+Allowed responsibilities:
+
+- SQLAlchemy repositories and ORM models
+- DSPy modules and signatures
+- filesystem cache adapters
+- service adapters around external libraries
+
+Infrastructure should serve the application layer, not own the use-case.
+
+### `validation/`
+
+Validation services and typed validation results.
+
+Use this when validation deserves its own package and is used by multiple
+application flows. Keep validation behavior separate from HTTP and separate from
+Pydantic request/response contracts.
+
+## Naming Taxonomy
+
+These names are strict.
+
+- `models/`: SQLAlchemy ORM classes only
+- `schemas/`: Pydantic contracts only
+- `types.py`: internal typed records only (`TypedDict`, `Protocol`, dataclass,
+  aliases)
+- `deps.py`: dependency wiring only
+
+Do not put SQLAlchemy models in `schemas`.
+Do not put Pydantic request/response contracts in `types.py`.
+Do not create duplicate schema classes in multiple packages.
+
+## Canonical Shared Contracts
+
+`artefacts/types/lesson_plan/drafting/schemas/session_plan.py` is the canonical
+lesson-plan contract.
+
+Examples that must come from this file instead of local duplicates:
+
+- `SessionPlan`
+- `SessionPlanContent`
+- `CurriculumObjectiveRef`
+- `SessionPlan` nested structures
+
+If another package needs the lesson-plan shape, import the canonical schema.
+Do not recreate a structurally similar local copy.
+
+## Domain Boundaries
+
+## Canonical Domain Map
+
+Use this domain map for new backend work.
+
+- `users`: authentication identity, email, role membership, basic profile data
+- `school`: academic year, term, class/cohort structure, roster membership, and
+  who teaches what in a given term
+- `curriculum`: canonical syllabus structure and subject-offering policy only
+- `teaching`: teacher workspace, scheme of work, lesson periods, deliveries,
+  and class-teaching workflow context
+- `learners`: stable learner profile data used for personalization
+- `learner_state`: changing evidence and inferred learner state
+- `assessments`: item authoring, submissions, and scoring artifacts
+- `expert_content`: textbook packets, textbook records, and retrieval metadata
+- `artefacts`: the artefact kernel plus concrete artefact types, generated
+  artefact plans, rendered artefacts, and build jobs
+- `experiments`: lesson-scoped research containers, executions, condition runs,
+  focal cases, and blinded evaluation packets
+
+Ownership and artefact-kind are separate axes. A domain may own an artefact kind
+without the entire artefact runtime owning the authoring workflow.
+
+## Artefact Taxonomy
+
+`artefact` is the generic layer.
+
+Current first-class artefact kinds:
+
+- `lesson_plan`: authored teaching artefact, owned by
+  `artefacts/types/lesson_plan`
+- `lesson_note`: authored teaching artefact, owned by
+  `artefacts/types/lesson_note`
+- `post_class_review_pack`: derived adaptive artefact, owned by
+  `artefacts/types/post_class_review_pack`
+
+Do not use `review` as the generic abstraction. Review packs are one artefact
+kind among several possible kinds.
+
+### `artefacts`
+
+Owns:
+
+- `core/`: shared artefact lifecycle vocabulary, registry, build jobs,
+  persistence, export/download orchestration
+- `types/`: concrete artefact-type packages
+- artefact type taxonomy
+- shared artefact lifecycle vocabulary
+- rendered artefact persistence
+- artefact build-job orchestration
+- export and download behavior
+
+Does not own:
+
+- every artefact type's drafting logic
+- teaching workflow concerns
+- curriculum ownership
+- experiment orchestration
+
+### `experiments`
+
+Owns:
+
+- lesson-scoped experiment containers keyed by workspace and plan version
+- H1 and H2 execution orchestration
+- condition-profile definitions
+- focal-case selection and learner-state snapshot capture
+- blinded evaluation packet exports
+
+Does not own:
+
+- generic artefact taxonomy
+- teaching workspace authoring
+- later-stage rubric scoring or statistical analysis
+
+### `artefacts/types/lesson_plan`
+
+Owns:
+
+- lesson-plan HTTP endpoints
+- lesson-plan generate/approve/list/get workflows
+- lesson-plan persistence and versioning
+- lesson-plan drafting subsystem under `drafting/`
+
+### `artefacts/types/post_class_review_pack`
+
+Owns:
+
+- learner-level review-pack plan creation
+- review-pack batch plan creation
+- review-pack rendering
+- review-pack-specific validation and drafting helpers
+
+### Cross-domain interaction
+
+Cross-domain calls should go through application-facing ports or services, not
+route imports and not direct coupling to another domain's transport layer.
+
+`artefacts/types/lesson_plan/application` talks to
+`artefacts/types/lesson_plan/drafting/application` through explicit ports.
+
+## `artefacts/types/lesson_plan/drafting` Folder Baseline
+
+```
+artefacts/types/lesson_plan/drafting/
+  application/
+    precompute/
+    runtime/
+  domain/
+  infrastructure/
+    dspy/
+      modules/
+      signatures/
+  schemas/
+  validation/
+  deps.py
+```
+
+### `application/precompute/`
+
+Ahead-of-time infrastructure building only.
+
+Put these concerns here:
+
+- objective-context assembly
+- cache read/write
+- infrastructure planning pipeline
+- quality reporting
+- verification of decomposition quality
+
+This flow is keyed by subtopic and is designed for offline reuse.
+
+### `application/runtime/`
+
+Per-request lesson drafting only.
+
+Put these concerns here:
+
+- load prepared generation inputs
+- read cached planning infrastructure
+- assemble runtime drafting artifacts
+- semantic validation and diagnostics for a drafted lesson
+
+Runtime should reuse precomputed artifacts instead of redoing broad evidence
+selection or KC planning work.
+
+### `infrastructure/dspy/signatures/`
+
+One signature module per task.
+
+Current examples:
+
+- objective atomization
+- KC extraction
+- assessment design
+- core-step drafting
+- global-step drafting
+
+### `infrastructure/dspy/modules/`
+
+One module class per task.
+
+The public `.forward()` should read like:
+
+1. build prompt input
+2. call DSPy
+3. translate output into domain/schema objects
+
+Low-level parsing, fallback behavior, and identifier construction should live in
+private helpers or dedicated typed helper records, not inline inside a long
+`.forward()`.
+
+## `artefacts/types/lesson_plan` Folder Baseline
+
+```
+artefacts/types/lesson_plan/
+  api/
+  application/
+  domain/
+  infrastructure/
+    models/
+```
+
+### `api/`
+
+Routes and HTTP schemas only.
+
+### `application/`
+
+Use cases, orchestration services, and ports.
+
+### `domain/`
+
+Plan-specific internal typed records and plan-specific business helpers.
+
+### `infrastructure/`
+
+Repositories, ORM models, and persistence-oriented services.
+
+## Module Quality Baseline
+
+These are the default review questions for any new file or refactor.
+
+- Does this file have one clear reason to change?
+- Does the main class know only what it needs to know?
+- Does `.forward()` or the main public method read as intent, not plumbing?
+- Are parsing and coercion details hidden behind small helpers?
+- Are identifiers and fallback rules built in one place instead of repeated?
+- Is the file small enough that a reader can hold it in working memory?
+
+If the answer is no, split the file or move the lower-level detail down a
+layer.
+
+## Persistence and Cache Rules
+
+- Database-backed persistence belongs in infrastructure repositories.
+- Precompute lesson infrastructure is file-backed cache, not plan DB
+  persistence.
+- Request-time generation may read cached planning artifacts but should not
+  rebuild the full infrastructure unless explicitly running the precompute path.
+
+## Shared Typing Rules
+
+Use `app/shared/json_types.py` for shared JSON aliases.
+
+When stronger types are available, prefer them over raw JSON payloads. Use
+`Any` only as a last resort.
+
+## String Literal Policy
+
+Do not default to extracting every repeated string into a constant. That creates
+indirection without adding meaning.
+
+Use this order of preference:
+
+1. Replace raw dict access with a typed model or typed record.
+2. If a raw payload is unavoidable, extract the repeated key into a local
+   constant only when it is used enough times to represent real coupling.
+3. If the repeated value is one of a fixed set of domain states or kinds, prefer
+   `Literal`, `StrEnum`, or a schema field over a plain constant.
+
+### When to extract a key constant
+
+Extract a constant when at least one of these is true:
+
+- the same key is used repeatedly in one module and the key names encode a local
+  contract
+- the key is shared across multiple files in the same domain
+- a typo would create a silent bug
+- the key belongs to an external persisted or serialized contract
+
+Do not extract a constant when:
+
+- the key is used once or twice in a tiny local transformation
+- the constant name would be less readable than the string itself
+- the real problem is that the data should be typed instead of passed around as
+  raw `dict`
+
+### Placement rules
+
+- function-local or file-local payload contract: module-level constant in that
+  module
+- subdomain-local contract reused by nearby modules: `types.py` or
+  `constants.py` inside that package
+- domain-wide contract: domain-level `constants.py` or canonical schema module
+- cross-domain contract: only promote to `app/shared/` when multiple domains
+  truly share the same contract
+
+Keep constants as close as possible to the owner of the contract.
+
+### Preferred forms
+
+- finite domain values: `Literal` or `StrEnum`
+- repeated JSON object keys: `Final[str]` constants
+- structured payloads: `TypedDict`, dataclass, or Pydantic schema
+
+Example:
+
+- good candidate: repeated manifest keys like `lesson_plan_objectives`,
+  `curriculum_objectives`, `step_id`
+- bad candidate: one-off keys in a short serializer
+
+The best fix for repeated keys is usually to stop passing loose dictionaries in
+the first place.
+
+## Route Vocabulary Hard-Cut
+
+The old compatibility route families are removed from the live app:
+
+| Removed route family | Canonical replacement |
+| --- | --- |
+| `/plans/*` | `/artefacts/lesson-plans/*` |
+| `/compiler/*` | `/artefacts/post-class-review-packs/jobs`, `/artefacts/post-class-review-packs` |
+| `/personalization/*` | `/artefacts/post-class-review-packs/plans`, `/artefacts/post-class-review-packs/plans/batches` |
+| `/teachers/workspaces` | `/teaching/workspaces` |
+| `/students/*` | `/learners/*` |
+| `/classes` | `/school/classes` |
+| `/subjects` | `/school/subject-offerings` |
+| `/curriculum/term-class-subjects/*` | `/teaching/term-class-subjects/*` |
+| `/curriculum/scheme-of-work/*` | `/teaching/scheme-of-work/*` |
+| `/curriculum/lesson-periods/*` | `/teaching/lesson-periods/*` |
+
+Canonical public identifiers:
+
+- `artefact_build_job_id`
+- `artefact_plan_id`
+- `artefact_id`
+- `artefact_type`
+- `scope`
+
+Do not reintroduce `program_id`, `pack_id`, `study-pack`, or `compiler job`
+into new HTTP contracts.
+
+## Current Reference Modules
+
+Use these modules as the current style baseline:
+
+- `artefacts/types/lesson_plan/application/service.py`
+- `artefacts/types/lesson_plan/drafting/application/runtime/service.py`
+- `artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/generator.py`
+- `artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/objective_atomizer.py`
+- `artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/kc_extractor.py`
+- `artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/assessment_designer.py`

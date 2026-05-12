@@ -1,4 +1,5 @@
 """Curriculum theme model."""
+
 import uuid
 from datetime import datetime
 
@@ -7,6 +8,7 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.shared.time import utc_now
 
 
 class CurriculumTheme(Base):
@@ -16,5 +18,5 @@ class CurriculumTheme(Base):
     theme_key: Mapped[str] = mapped_column(String(64), unique=True)
     title: Mapped[str] = mapped_column(String(256))
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, server_default=text("now()")
+        DateTime, default=utc_now, server_default=text("now()")
     )

@@ -1,16 +1,22 @@
 """Export tutoring pack manifests to disk."""
+
 from app.db.session import SessionLocal
-from app.domains.compiler.models.compiler import TutoringPack
-from app.domains.compiler.services.artifact_store import ArtifactStore
+from app.domains.artefacts.core.domain.types import ArtefactType
+from app.domains.artefacts.core.infrastructure.artefact_store import ArtefactStore
+from app.domains.artefacts.core.infrastructure.models import Artefact
 
 
 def main() -> None:
-    store = ArtifactStore()
+    store = ArtefactStore()
     with SessionLocal() as session:
-        packs = session.query(TutoringPack).all()
+        packs = (
+            session.query(Artefact)
+            .filter(Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value)
+            .all()
+        )
         for pack in packs:
-            refs = store.export_pack(pack.pack_id, pack.manifest_json)
-            pack.artifact_refs = refs
+            refs = store.export_review_pack(pack.artefact_id, pack.manifest_json)
+            pack.artefact_refs = refs
         session.commit()
 
 

@@ -1,0 +1,284 @@
+/** Supported experiment hypotheses. */
+export const EXPERIMENT_HYPOTHESES = ["H1", "H2"] as const;
+
+/** Supported condition codes across H1 and H2. */
+export const CONDITION_CODES = ["C0", "C1", "C2", "C3", "P0", "P1"] as const;
+
+/** Known execution status values. */
+export const EXECUTION_STATUSES = [
+  "draft",
+  "queued",
+  "running",
+  "succeeded",
+  "failed",
+  "cancelled",
+] as const;
+
+/** Hypothesis identifier. */
+export type Hypothesis = (typeof EXPERIMENT_HYPOTHESES)[number];
+
+/** Condition identifier. */
+export type ConditionCode = (typeof CONDITION_CODES)[number];
+
+/** Execution state identifier. */
+export type ExecutionStatus = (typeof EXECUTION_STATUSES)[number];
+
+/** Packet export state. */
+export type PacketStatus = "draft" | "queued" | "exported" | "failed" | "ready";
+
+/** Persisted focal-case category. */
+export type FocalCaseType =
+  | "remediate"
+  | "reinforce"
+  | "extend"
+  | "mixed_or_misconception";
+
+/** Human-facing readiness flags for an experiment. */
+export type ExperimentReadiness = {
+  lesson_approved: boolean;
+  baseline_selected: boolean;
+  h1_ready: boolean;
+  base_pack_ready: boolean;
+  learner_evidence_ready: boolean;
+  h2_ready: boolean;
+};
+
+/** Hypothesis-specific experiment summary used by split H1/H2 pages. */
+export type ExperimentHypothesisSummary = {
+  ready: boolean;
+  execution_count: number;
+  latest_execution_id?: string | null;
+  latest_execution_status?: string | null;
+  latest_attempt_number?: number | null;
+};
+
+/** Filter values used by the experiment list page. */
+export type ExperimentFilters = {
+  schoolId?: string;
+  teacherWorkspaceId?: string;
+  experimentCode?: string;
+  query?: string;
+  hypothesis?: Hypothesis | "";
+  status?: string;
+};
+
+/** Payload used when creating an experiment container. */
+export type ExperimentCreateRequest = {
+  teacher_workspace_id: string;
+  plan_version_id: string;
+};
+
+/** Selector option for researcher-facing workspace picking. */
+export type ExperimentWorkspaceOption = {
+  teacher_workspace_id: string;
+  term_class_subject_id: string;
+  school_id: string;
+  school_name: string;
+  school_code: string;
+  class_id: string;
+  class_name: string;
+  subject_name: string;
+  subject_code: string;
+  grade_level: string;
+  term: string;
+  academic_year: string;
+  teacher_id: string;
+  teacher_name?: string | null;
+  workspace_name: string;
+  is_primary: boolean;
+};
+
+/** Selector option for lesson picking inside a workspace. */
+export type ExperimentLessonOption = {
+  lesson_period_id: string;
+  week_number: number;
+  period_number: number;
+  lesson_title: string;
+  lesson_subtitle?: string | null;
+  approved_version_count: number;
+  latest_approved_version_id?: string | null;
+  latest_approved_version_label?: string | null;
+};
+
+/** Selector option for approved baseline version picking. */
+export type ExperimentApprovedVersion = {
+  plan_id: string;
+  plan_version_id: string;
+  lesson_period_id?: string | null;
+  lesson_title: string;
+  lesson_subtitle?: string | null;
+  version_label: string;
+  approved_at?: string | null;
+  approved_by?: string | null;
+};
+
+/** Candidate learner that can be saved for H2. */
+export type ExperimentFocalLearnerOption = {
+  learner_id: string;
+  learner_name: string;
+  latest_diagnostic_id?: string | null;
+  has_evidence: boolean;
+  latest_submitted_at?: string | null;
+};
+
+/** Summary row shown in the experiments list. */
+export type ExperimentSummary = {
+  experiment_id: string;
+  experiment_code: string;
+  teacher_workspace_id: string;
+  workspace_name?: string | null;
+  teacher_id?: string | null;
+  teacher_name?: string | null;
+  school_id?: string | null;
+  school_name?: string | null;
+  school_code?: string | null;
+  class_id?: string | null;
+  class_name?: string | null;
+  subject_name?: string | null;
+  subject_code?: string | null;
+  grade_level?: string | null;
+  term?: string | null;
+  academic_year?: string | null;
+  plan_version_id: string;
+  baseline_version_label?: string | null;
+  lesson_period_id?: string | null;
+  lesson_title?: string | null;
+  lesson_subtitle?: string | null;
+  learner_count: number;
+  diagnostic_count: number;
+  focal_learner_count: number;
+  readiness: ExperimentReadiness;
+  h1_summary: ExperimentHypothesisSummary;
+  h2_summary: ExperimentHypothesisSummary;
+  hypothesis?: Hypothesis | null;
+  status: string;
+  execution_count?: number | null;
+  latest_execution_status?: string | null;
+  created_at?: string | null;
+};
+
+/** Execution launch payload. */
+export type ExperimentExecutionCreateRequest = {
+  hypothesis: Hypothesis;
+  focal_case_count?: number;
+  runtime_snapshot?: Record<string, unknown>;
+};
+
+/** Experiment condition run detail. */
+export type ExperimentConditionRun = {
+  condition_run_id: string;
+  execution_id: string;
+  condition_code: ConditionCode;
+  hypothesis: Hypothesis;
+  status: string;
+  artefact_plan_id?: string | null;
+  artefact_build_job_id?: string | null;
+  artefact_id?: string | null;
+  learner_id?: string | null;
+  focal_case_id?: string | null;
+  error_message?: string | null;
+};
+
+/** Experiment focal-case detail. */
+export type ExperimentFocalCase = {
+  focal_case_id: string;
+  execution_id: string;
+  learner_id: string;
+  learner_name?: string | null;
+  focal_type: FocalCaseType;
+  learner_state_snapshot?: Record<string, unknown> | null;
+  selection_metadata?: Record<string, unknown> | null;
+};
+
+/** Exported evaluation packet detail. */
+export type EvaluationPacket = {
+  packet_id: string;
+  packet_code: string;
+  execution_id: string;
+  hypothesis: Hypothesis;
+  status: PacketStatus | string;
+  primary_condition_run_id: string;
+  experiment_focal_case_id?: string | null;
+  condition_run_ids?: string[] | null;
+  export_refs?: Record<string, unknown> | null;
+  artefact_ids?: string[] | null;
+};
+
+/** Execution detail shown in the experiment page. */
+export type ExperimentExecution = {
+  execution_id: string;
+  experiment_id: string;
+  hypothesis: Hypothesis;
+  attempt_number: number;
+  status: ExecutionStatus | string;
+  focal_case_count?: number | null;
+  started_at?: string | null;
+  finished_at?: string | null;
+  error_message?: string | null;
+  runtime_snapshot?: Record<string, unknown> | null;
+  condition_runs?: ExperimentConditionRun[];
+  focal_cases?: ExperimentFocalCase[];
+  packets?: EvaluationPacket[];
+};
+
+/** Full experiment detail contract. */
+export type ExperimentDetail = ExperimentSummary & {
+  executions?: ExperimentExecution[];
+  focal_learner_candidates?: ExperimentFocalLearnerOption[];
+  selected_focal_learners?: ExperimentFocalLearnerOption[];
+};
+
+/** Packet export response contract. */
+export type ExperimentPacketExportResponse = {
+  execution_id: string;
+  hypothesis: Hypothesis;
+  packet_count: number;
+  packets: EvaluationPacket[];
+};
+
+/** Builds the query string for the experiment list API. */
+export const buildExperimentQuery = (filters: ExperimentFilters) => {
+  const params = new URLSearchParams();
+  if (filters.schoolId) params.set("school_id", filters.schoolId);
+  if (filters.teacherWorkspaceId) {
+    params.set("teacher_workspace_id", filters.teacherWorkspaceId);
+  }
+  if (filters.experimentCode) params.set("experiment_code", filters.experimentCode);
+  if (filters.query) params.set("query", filters.query);
+  if (filters.hypothesis) params.set("hypothesis", filters.hypothesis);
+  if (filters.status) params.set("status", filters.status);
+  return params.toString();
+};
+
+/** Returns the primary human-facing experiment title. */
+export const experimentTitle = (experiment: ExperimentSummary | null) =>
+  experiment?.lesson_title?.trim() ||
+  experiment?.lesson_subtitle?.trim() ||
+  experiment?.experiment_code ||
+  "Experiment";
+
+/** Returns the human-facing subtitle shown under experiment titles. */
+export const experimentSubtitle = (experiment: ExperimentSummary | null) => {
+  const parts = [
+    experiment?.school_name,
+    experiment?.class_name,
+    experiment?.subject_name,
+    experiment?.teacher_name,
+  ]
+    .map((part) => part?.trim())
+    .filter((part): part is string => Boolean(part));
+  return parts.join(" • ");
+};
+
+/** Returns the tone token used for status pills. */
+export const executionStatusTone = (status: string) => {
+  const value = status.toLowerCase();
+  if (value.includes("fail")) return "danger";
+  if (value.includes("run")) return "warning";
+  if (value.includes("succeed") || value.includes("complete")) return "success";
+  return "muted";
+};
+
+/** Returns the expected condition set for a hypothesis. */
+export const conditionCodesForHypothesis = (hypothesis: Hypothesis) =>
+  hypothesis === "H1" ? ["C0", "C1", "C2", "C3"] : ["P0", "P1"];

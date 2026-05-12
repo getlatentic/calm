@@ -66,7 +66,7 @@ export default function StudentWorkspacePage() {
               We couldn’t load lessons right now. Please refresh in a moment.
             </div>
           )}
-          <LessonList packs={packs} loading={packsQuery.isLoading} />
+          <LessonList artefacts={packs} loading={packsQuery.isLoading} />
         </div>
       </section>
     </main>

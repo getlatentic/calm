@@ -7,6 +7,7 @@ interface ModalProps {
   title: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  maxWidthClassName?: string;
 }
 
 export const Modal = ({
@@ -15,6 +16,7 @@ export const Modal = ({
   title,
   children,
   footer,
+  maxWidthClassName = "max-w-lg",
 }: ModalProps) => {
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => {
@@ -38,9 +40,9 @@ export const Modal = ({
   // portal is standard.
 
   const content = (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm animate-in fade-in duration-200 sm:py-8">
       <div
-        className="bg-white rounded-xl shadow-xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200"
+        className={`w-full overflow-hidden rounded-xl bg-white shadow-xl animate-in zoom-in-95 duration-200 ${maxWidthClassName}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-4 border-b">
@@ -67,7 +69,7 @@ export const Modal = ({
           </button>
         </div>
 
-        <div className="p-4 overflow-y-auto max-h-[70vh]">{children}</div>
+        <div className="max-h-[80vh] overflow-y-auto p-4">{children}</div>
 
         {footer && (
           <div className="p-4 border-t bg-gray-50 flex justify-end gap-2">

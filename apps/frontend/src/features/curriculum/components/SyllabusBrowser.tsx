@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import { useSchemeOfWork } from "../hooks/useSchemeOfWork";
 import { useCoursePlanStatuses } from "../hooks/useCoursePlanStatuses";
-import { useTeacher } from "@/features/personalization/context/TeacherContext";
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
 interface SyllabusBrowserProps {
   tcsId?: string;
@@ -37,7 +37,7 @@ export const SyllabusBrowser = ({
   onEditDay,
   onDeleteDay,
 }: SyllabusBrowserProps) => {
-  const { currentWorkspace, teacherId } = useTeacher();
+  const { currentWorkspace, teacherId } = useTeachingWorkspace();
   const effectiveTcsId = tcsId || currentWorkspace?.term_class_subject_id;
   const { data: scheme, isLoading } = useSchemeOfWork(effectiveTcsId);
   const [expandedWeek, setExpandedWeek] = useState<number | null>(1); // Default to week 1

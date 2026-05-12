@@ -1,0 +1,554 @@
+from __future__ import annotations
+
+from typing import Literal, cast
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class ContentBase(StrictModel):
+    id: str = Field(..., description="Unique identifier for React keys.")
+    type: Literal["explanation", "visual", "worked_example", "practice"]
+
+
+class ExplanationBlock(ContentBase):
+    type: Literal["explanation"]
+    content: str = Field(..., description="Markdown explanation text.")
+
+
+class VisualBlock(ContentBase):
+    type: Literal["visual"]
+    variant: Literal["image", "diagram_clock", "diagram_number_line"]
+    caption: str | None = None
+    url: str | None = None
+    data: dict | None = None
+    source_record_id: str | None = None
+    source_html_path: str | None = None
+    source_anchor_id: str | None = None
+
+    @model_validator(mode="after")
+    def _validate_grounded_image(self) -> "VisualBlock":
+        if self.variant == "image":
+            if not self.url:
+                raise ValueError("image visuals require grounded url")
+            if not self.source_record_id:
+                raise ValueError("image visuals require source_record_id")
+        return self
+
+
+class PlannerVisualBlock(ContentBase):
+    type: Literal["visual"]
+    variant: Literal["image", "diagram_clock", "diagram_number_line"]
+    caption: str | None = None
+    url: str | None = None
+    data: dict | None = None
+    source_record_id: str | None = None
+    source_html_path: str | None = None
+    source_anchor_id: str | None = None
+
+
+class WorkedExampleStep(StrictModel):
+    label: str = Field(..., description="Step label (e.g., 'Step 1').")
+    content: str = Field(..., description="Markdown content for the step.")
+
+
+class WorkedExampleBlock(ContentBase):
+    type: Literal["worked_example"]
+    problem: str = Field(..., description="The problem statement.")
+    steps: list[WorkedExampleStep]
+    final_answer: str
+
+
+class PracticeBlock(ContentBase):
+    type: Literal["practice"]
+    question: str = Field(..., description="The practice question.")
+    answer: str = Field(..., description="The correct answer (hidden initially).")
+    hints: list[str] | None = None
+    lesson_objective_id: str | None = Field(
+        default=None,
+        description="Linked lesson objective for evaluation coverage tracking.",
+    )
+
+
+ContentBlock = ExplanationBlock | VisualBlock | WorkedExampleBlock | PracticeBlock
+PlannerContentBlock = ExplanationBlock | PlannerVisualBlock | WorkedExampleBlock | PracticeBlock
+
+BlockType = Literal["explanation", "worked_example", "practice"]
+BloomLevel = Literal["remember", "understand", "apply", "analyze"]
+CoreInstructionalType = Literal[
+    "explain_only",
+    "explain_practice",
+    "explain_example_practice",
+]
+InstructionalType = Literal[
+    "explain",
+    "example",
+    "practice",
+    "check",
+    "explain_only",
+    "explain_practice",
+    "explain_example_practice",
+]
+
+
+class CurriculumObjectiveRef(StrictModel):
+    curriculum_objective_id: str = Field(..., min_length=1)
+    objective_text: str = Field(..., min_length=1)
+    objective_order: int = Field(..., ge=1)
+
+
+class LessonPlanObjective(StrictModel):
+    lesson_objective_id: str = Field(..., min_length=1)
+    objective_text: str = Field(..., min_length=1)
+    objective_order: int = Field(..., ge=1)
+    curriculum_objective_id: str = Field(..., min_length=1)
+    curriculum_objective_text: str = Field(..., min_length=1)
+    kc_type: Literal["concept", "procedure", "representation"] = Field(...)
+    kc_focus: str = Field(..., min_length=1)
+    source_form: str | None = None
+    target_form: str | None = None
+
+
+class AtomicObjective(StrictModel):
+    atomic_objective_id: str = Field(..., min_length=1)
+    curriculum_objective_id: str = Field(..., min_length=1)
+    objective_text: str = Field(..., min_length=1)
+    bloom_verb: str = Field(..., min_length=1)
+    bloom_level: BloomLevel = Field(...)
+    objective_order: int = Field(..., ge=1)
+
+
+def required_block_types_for_kc(
+    kc_type: Literal["concept", "procedure", "representation"],
+) -> list[BlockType]:
+    if kc_type == "concept":
+        return ["explanation"]
+    return ["explanation", "worked_example", "practice"]
+
+
+class CoreStepBlueprint(StrictModel):
+    step_id: str = Field(..., min_length=1)
+    lesson_objective_id: str = Field(..., min_length=1)
+    kc_type: Literal["concept", "procedure", "representation"] = Field(...)
+    required_block_types: list[BlockType] = Field(..., min_length=1)
+
+    @model_validator(mode="after")
+    def _validate_required_block_types(self) -> "CoreStepBlueprint":
+        expected = required_block_types_for_kc(self.kc_type)
+        if list(self.required_block_types) != expected:
+            raise ValueError(f"{self.kc_type} core steps must use required_block_types={expected}")
+        return self
+
+
+class CandidateKC(StrictModel):
+    kc_id: str = Field(..., min_length=1)
+    kc_type: Literal["concept", "procedure", "representation"] = Field(...)
+    objective_text: str = Field(..., min_length=1)
+    curriculum_objective_id: str = Field(..., min_length=1)
+    kc_focus: str = Field(..., min_length=1)
+    source_form: str | None = None
+    target_form: str | None = None
+    supporting_record_ids: list[str] = Field(..., min_length=1)
+    ordering_notes: str | None = None
+    bloom_level: BloomLevel = Field(
+        default="apply",
+        description=(
+            "Cognitive process level from Bloom's revised taxonomy. "
+            "Determines the instructional strategy and assessment depth."
+        ),
+    )
+    prerequisite_kc_ids: list[str] = Field(
+        default_factory=list,
+        description=(
+            "IDs of other KCs in this plan that must be taught first. "
+            "Forms a DAG. Empty list means no prerequisites."
+        ),
+    )
+    is_prior_knowledge: bool = Field(
+        default=False,
+        description=(
+            "True if this KC covers content from a prior subtopic. "
+            "Activated in the intro rather than taught from scratch."
+        ),
+    )
+
+
+def _normalize_key(value: str | None) -> str:
+    return " ".join(str(value or "").strip().lower().split())
+
+
+class CandidateKCPlan(StrictModel):
+    candidate_kcs: list[CandidateKC] = Field(..., min_length=1)
+    misconceptions: list[str] = Field(default_factory=list)
+    theme: str | None = None
+    entry_behaviour: list[str] = Field(default_factory=list)
+    instructional_materials: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _validate_candidate_kc_distinctness(self) -> "CandidateKCPlan":
+        seen_kc_ids: set[str] = set()
+        grouped: dict[str, list[tuple[str, tuple[str, str], str]]] = {}
+
+        for candidate_kc in self.candidate_kcs:
+            if candidate_kc.kc_id in seen_kc_ids:
+                raise ValueError(
+                    f"candidate_kcs must contain unique kc_id values: {candidate_kc.kc_id}"
+                )
+            seen_kc_ids.add(candidate_kc.kc_id)
+
+            grouped.setdefault(candidate_kc.curriculum_objective_id, []).append(
+                (
+                    _normalize_key(candidate_kc.kc_focus),
+                    (
+                        _normalize_key(candidate_kc.source_form),
+                        _normalize_key(candidate_kc.target_form),
+                    ),
+                    _normalize_key(candidate_kc.objective_text),
+                )
+            )
+
+        for curriculum_objective_id, siblings in grouped.items():
+            for index, (focus, form_pair, objective_text) in enumerate(siblings):
+                for other_focus, other_form_pair, other_objective_text in siblings[index + 1 :]:
+                    if focus and focus == other_focus and form_pair == other_form_pair:
+                        raise ValueError(
+                            "sibling candidate_kcs for curriculum objective "
+                            f"{curriculum_objective_id} must differ in kc_focus or "
+                            "(source_form, target_form)"
+                        )
+                    if focus and focus == other_focus and objective_text == other_objective_text:
+                        raise ValueError(
+                            "split candidate_kcs may not keep the same broad objective_text and "
+                            f"kc_focus for curriculum objective {curriculum_objective_id}"
+                        )
+
+        return self
+
+    @model_validator(mode="after")
+    def _validate_prerequisite_graph(self) -> "CandidateKCPlan":
+        kc_ids = {candidate_kc.kc_id for candidate_kc in self.candidate_kcs}
+        for candidate_kc in self.candidate_kcs:
+            for prerequisite_kc_id in candidate_kc.prerequisite_kc_ids:
+                if prerequisite_kc_id not in kc_ids:
+                    raise ValueError(
+                        f"KC '{candidate_kc.kc_id}' references prerequisite "
+                        f"'{prerequisite_kc_id}' which does not exist."
+                    )
+            if candidate_kc.kc_id in candidate_kc.prerequisite_kc_ids:
+                raise ValueError(f"KC '{candidate_kc.kc_id}' lists itself as a prerequisite.")
+        return self
+
+    @model_validator(mode="after")
+    def _validate_bloom_coverage(self) -> "CandidateKCPlan":
+        if not any(not candidate_kc.is_prior_knowledge for candidate_kc in self.candidate_kcs):
+            raise ValueError("At least one KC must be new learning, not prior knowledge.")
+        return self
+
+
+class AssessmentItem(StrictModel):
+    kc_id: str = Field(..., min_length=1)
+    lesson_objective_id: str | None = Field(default=None, min_length=1)
+    question: str = Field(..., min_length=1)
+    expected_answer: str = Field(..., min_length=1)
+    bloom_justification: str = Field(..., min_length=1)
+
+
+class StepEvidencePlan(StrictModel):
+    lesson_objective_id: str = Field(..., min_length=1)
+    selected_record_ids: list[str] = Field(..., min_length=1)
+    concept_record_ids: list[str] = Field(default_factory=list)
+    modeling_record_ids: list[str] = Field(default_factory=list)
+    practice_record_ids: list[str] = Field(default_factory=list)
+    visual_record_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _validate_record_groups(self) -> "StepEvidencePlan":
+        selected_ids = set(self.selected_record_ids)
+        for group_name in (
+            "concept_record_ids",
+            "modeling_record_ids",
+            "practice_record_ids",
+            "visual_record_ids",
+        ):
+            for record_id in getattr(self, group_name):
+                if record_id not in selected_ids:
+                    raise ValueError(f"{group_name} must be a subset of selected_record_ids")
+        return self
+
+
+def _block_types(
+    blocks: list[ContentBlock] | list[PlannerContentBlock],
+) -> set[str]:
+    return {block.type for block in blocks}
+
+
+def derive_core_instructional_type(
+    blocks: list[ContentBlock] | list[PlannerContentBlock],
+) -> CoreInstructionalType:
+    block_types = _block_types(blocks)
+    if "worked_example" in block_types:
+        return "explain_example_practice"
+    if "practice" in block_types:
+        return "explain_practice"
+    return "explain_only"
+
+
+def _validate_core_blocks_for_kc(
+    kc_type: Literal["concept", "procedure", "representation"],
+    blocks: list[ContentBlock] | list[PlannerContentBlock],
+) -> None:
+    block_types = _block_types(blocks)
+    if "explanation" not in block_types:
+        raise ValueError("core steps require at least one explanation block")
+
+    if kc_type == "concept":
+        if "worked_example" in block_types:
+            raise ValueError("concept core steps must not include worked_example blocks")
+        return
+
+    required_types = {"explanation", "worked_example", "practice"}
+    missing = sorted(required_types - block_types)
+    if missing:
+        raise ValueError(f"{kc_type} core steps require blocks: {', '.join(missing)}")
+
+
+class PlanStep(StrictModel):
+    step_id: str = Field(..., min_length=1, description="Unique identifier for the step.")
+    step_kind: Literal["intro", "core", "evaluation"] = Field(
+        ...,
+        description="Structural role of the step within the lesson plan.",
+    )
+    instructional_type: InstructionalType | None = Field(
+        default=None,
+        description="Derived instructional pattern for rendered plan steps.",
+    )
+    kc_type: Literal["concept", "procedure", "representation"] | None = Field(
+        default=None,
+        description="Knowledge-component type for core steps only.",
+    )
+    lesson_objective_id: str | None = Field(
+        default=None,
+        description="Parent lesson-plan objective for core steps only.",
+    )
+    title: str = Field(..., min_length=1, description="Short label for the step.")
+    content: str = Field(..., min_length=1, description="Teacher-facing summary of the step.")
+    blocks: list[ContentBlock] = Field(
+        default_factory=list,
+        description="Structured content blocks when the plan explicitly includes them.",
+    )
+    estimated_minutes: int = Field(..., ge=1, description="Estimated time for the step in minutes.")
+    mode: str | None = Field(
+        default=None,
+        description="Instructional mode (e.g., Discussion, Demonstration, Group Work).",
+    )
+    teacher_activities: list[str] = Field(
+        default_factory=list,
+        description="Teacher activities for this step.",
+    )
+    student_activities: list[str] = Field(
+        default_factory=list,
+        description="Student activities for this step.",
+    )
+
+    @model_validator(mode="after")
+    def _validate_structure(self) -> "PlanStep":
+        if self.step_kind == "core":
+            if not self.lesson_objective_id:
+                raise ValueError("core steps require lesson_objective_id")
+            if self.kc_type is None:
+                raise ValueError("core steps require kc_type")
+            if not self.blocks:
+                raise ValueError("core steps require at least one structured block")
+            _validate_core_blocks_for_kc(self.kc_type, self.blocks)
+            self.instructional_type = derive_core_instructional_type(self.blocks)
+            return self
+
+        if self.lesson_objective_id is not None:
+            raise ValueError("only core steps may define lesson_objective_id")
+        if self.kc_type is not None:
+            raise ValueError("only core steps may define kc_type")
+
+        if self.step_kind == "evaluation":
+            self.instructional_type = "check"
+            if not self.blocks:
+                raise ValueError("evaluation steps require at least one practice block")
+            for block in self.blocks:
+                if block.type != "practice":
+                    raise ValueError("evaluation steps may only contain practice blocks")
+                practice_block = cast(PracticeBlock, block)
+                if not practice_block.lesson_objective_id:
+                    raise ValueError("evaluation practice blocks require lesson_objective_id")
+            return self
+
+        self.instructional_type = None
+
+        return self
+
+
+class PlannerPlanStep(StrictModel):
+    step_id: str = Field(..., min_length=1, description="Unique identifier for the step.")
+    step_kind: Literal["intro", "core", "evaluation"] = Field(
+        ...,
+        description="Structural role of the step within the lesson plan.",
+    )
+    instructional_type: InstructionalType | None = Field(
+        default=None,
+        description="Derived instructional pattern for rendered plan steps.",
+    )
+    kc_type: Literal["concept", "procedure", "representation"] | None = Field(
+        default=None,
+        description="Knowledge-component type for core steps only.",
+    )
+    lesson_objective_id: str | None = Field(
+        default=None,
+        description="Parent lesson-plan objective for core steps only.",
+    )
+    title: str = Field(..., min_length=1, description="Short label for the step.")
+    content: str = Field(..., min_length=1, description="Teacher-facing summary of the step.")
+    blocks: list[PlannerContentBlock] = Field(
+        default_factory=list,
+        description="Structured content blocks when the plan explicitly includes them.",
+    )
+    estimated_minutes: int = Field(..., ge=1, description="Estimated time for the step in minutes.")
+    mode: str | None = Field(
+        default=None,
+        description="Instructional mode (e.g., Discussion, Demonstration, Group Work).",
+    )
+    teacher_activities: list[str] = Field(
+        default_factory=list,
+        description="Teacher activities for this step.",
+    )
+    student_activities: list[str] = Field(
+        default_factory=list,
+        description="Student activities for this step.",
+    )
+
+    @model_validator(mode="after")
+    def _validate_structure(self) -> "PlannerPlanStep":
+        if self.step_kind == "core":
+            if not self.lesson_objective_id:
+                raise ValueError("core steps require lesson_objective_id")
+            if self.kc_type is None:
+                raise ValueError("core steps require kc_type")
+            if not self.blocks:
+                raise ValueError("core steps require at least one structured block")
+            _validate_core_blocks_for_kc(self.kc_type, self.blocks)
+            self.instructional_type = derive_core_instructional_type(self.blocks)
+            return self
+
+        if self.lesson_objective_id is not None:
+            raise ValueError("only core steps may define lesson_objective_id")
+        if self.kc_type is not None:
+            raise ValueError("only core steps may define kc_type")
+
+        if self.step_kind == "evaluation":
+            self.instructional_type = "check"
+            if not self.blocks:
+                raise ValueError("evaluation steps require at least one practice block")
+            for block in self.blocks:
+                if block.type != "practice":
+                    raise ValueError("evaluation steps may only contain practice blocks")
+                practice_block = cast(PracticeBlock, block)
+                if not practice_block.lesson_objective_id:
+                    raise ValueError("evaluation practice blocks require lesson_objective_id")
+            return self
+
+        self.instructional_type = None
+
+        return self
+
+
+class PlanAssessment(StrictModel):
+    question: str = Field(..., min_length=1, description="Assessment prompt or question.")
+    answer: str = Field(..., min_length=1, description="Expected answer or solution.")
+    rubric: str | None = Field(
+        default=None,
+        description="Optional scoring guidance for the assessment.",
+    )
+
+
+class SessionPlan(StrictModel):
+    plan_id: str = Field(..., min_length=1, description="Unique identifier for the plan.")
+    session_id: str = Field(..., min_length=1, description="Curriculum session identifier.")
+    subject: str = Field(..., min_length=1, description="Subject name for the lesson.")
+    track: str = Field(..., min_length=1, description="Track or stream within the subject.")
+    grade: str = Field(..., min_length=1, description="Grade level.")
+    term: str = Field(..., min_length=1, description="Academic term name.")
+    week: int = Field(..., ge=1, description="Week number in the term.")
+    topic: str = Field(..., min_length=1, description="Curriculum topic title.")
+    subtopic: str = Field(..., min_length=1, description="Curriculum subtopic title.")
+    curriculum_objectives: list[CurriculumObjectiveRef] = Field(
+        ...,
+        min_length=1,
+        description="Curriculum objectives that constrain the lesson plan.",
+    )
+    lesson_plan_objectives: list[LessonPlanObjective] = Field(
+        ...,
+        min_length=1,
+        description="Teacher-facing lesson-plan objectives.",
+    )
+    misconceptions: list[str] = Field(
+        default_factory=list,
+        description="Common misconceptions to address during instruction.",
+    )
+    steps: list[PlanStep] = Field(..., min_length=1, description="Sequenced instructional steps.")
+    assessments: list[PlanAssessment] = Field(
+        default_factory=list,
+        description="Optional checks or assessments aligned to objectives.",
+    )
+    theme: str | None = Field(default=None, description="NERDC curriculum theme.")
+    entry_behaviour: list[str] = Field(
+        default_factory=list,
+        description="Expected prior knowledge from the previous lesson.",
+    )
+    instructional_materials: list[str] = Field(
+        default_factory=list,
+        description="Teaching/learning materials and resources.",
+    )
+    references: list[str] = Field(
+        default_factory=list,
+        description="Textbook and reference citations derived from the selected evidence.",
+    )
+
+
+class SessionPlanContent(StrictModel):
+    curriculum_objectives: list[CurriculumObjectiveRef] = Field(
+        ...,
+        min_length=1,
+        description="Curriculum objectives available to the planner.",
+    )
+    lesson_plan_objectives: list[LessonPlanObjective] = Field(
+        ...,
+        min_length=1,
+        description="Teacher-facing lesson-plan objectives.",
+    )
+    misconceptions: list[str] = Field(
+        default_factory=list,
+        description="Common misconceptions to address during instruction.",
+    )
+    steps: list[PlanStep] = Field(..., min_length=1, description="Sequenced instructional steps.")
+    assessments: list[PlanAssessment] = Field(
+        default_factory=list,
+        description="Optional checks or assessments aligned to objectives.",
+    )
+    theme: str | None = Field(default=None, description="NERDC curriculum theme.")
+    entry_behaviour: list[str] = Field(
+        default_factory=list,
+        description="Expected prior knowledge from the previous lesson.",
+    )
+    instructional_materials: list[str] = Field(
+        default_factory=list,
+        description="Teaching/learning materials and resources.",
+    )
+    references: list[str] = Field(
+        default_factory=list,
+        description="Textbook and reference citations derived from the selected evidence.",
+    )
+
+
+class GlobalStepSet(StrictModel):
+    intro_step: PlannerPlanStep
+    evaluation_step: PlannerPlanStep

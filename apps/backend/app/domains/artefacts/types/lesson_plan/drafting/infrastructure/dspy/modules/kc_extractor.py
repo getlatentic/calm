@@ -1,0 +1,353 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import dspy
+from dspy import Prediction
+
+from app.shared.json_types import JsonObject
+
+from ....application.precompute.types import ObjectiveContext
+from ....domain.textbook import textbook_record_id
+from ....schemas.session_plan import CandidateKC, CandidateKCPlan
+from ..signatures.kc_extraction import ExtractKCsSignature
+
+
+def _string_list(value: object) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item).strip()]
+
+
+def _nested_string_lists(value: object) -> list[list[str]]:
+    if not isinstance(value, list):
+        return []
+    nested: list[list[str]] = []
+    for item in value:
+        if not isinstance(item, list):
+            nested.append([])
+            continue
+        nested.append([str(entry).strip() for entry in item if str(entry).strip()])
+    return nested
+
+
+def _nested_int_lists(value: object) -> list[list[int]]:
+    if not isinstance(value, list):
+        return []
+    nested: list[list[int]] = []
+    for item in value:
+        if not isinstance(item, list):
+            nested.append([])
+            continue
+        values: list[int] = []
+        for entry in item:
+            if not isinstance(entry, (int, float, str)):
+                continue
+            try:
+                values.append(int(entry))
+            except (TypeError, ValueError):
+                continue
+        nested.append(values)
+    return nested
+
+
+@dataclass(frozen=True)
+class TextbookRecordSummary:
+    record_id: str
+    record_type: str
+    content: str
+
+    def to_prompt_object(self) -> JsonObject:
+        return {
+            "record_id": self.record_id,
+            "record_type": self.record_type,
+            "content": self.content,
+        }
+
+
+@dataclass(frozen=True)
+class KCExtractionDraft:
+    ordinal: int
+    kc_name: str
+    objective_text: str
+    kc_type: str
+    bloom_level: str
+    kc_focus: str
+    supporting_record_ids: list[str]
+    prerequisite_indices: list[int]
+    is_prior_knowledge: bool
+
+
+class KCExtractor(dspy.Module):
+    def __init__(self) -> None:
+        super().__init__()
+        self.extract = dspy.ChainOfThought(ExtractKCsSignature)
+        self.last_llm_calls = 0
+
+    def forward(self, *, objective_context: ObjectiveContext) -> CandidateKCPlan:
+        self.last_llm_calls = 1
+        record_summaries = self._record_summaries(objective_context.primary_records)
+        prediction = self.extract(
+            objective_text=objective_context.atomic_objective.objective_text,
+            target_bloom_level=objective_context.atomic_objective.bloom_level,
+            prior_objectives=objective_context.prior_subtopic_objectives,
+            textbook_records=[summary.to_prompt_object() for summary in record_summaries],
+        )
+        return self._build_candidate_kc_plan(
+            prediction=prediction,
+            objective_context=objective_context,
+        )
+
+    def _record_summaries(
+        self,
+        textbook_records: list[JsonObject],
+    ) -> list[TextbookRecordSummary]:
+        summaries: list[TextbookRecordSummary] = []
+        for record in textbook_records:
+            record_id = textbook_record_id(record)
+            if not record_id:
+                continue
+            summaries.append(
+                TextbookRecordSummary(
+                    record_id=record_id,
+                    record_type=str(record.get("record_type") or "").strip() or "unknown",
+                    content=(
+                        str(record.get("content") or "").strip()
+                        or str(record.get("answer_text") or "").strip()
+                        or str(record.get("prompt_text") or "").strip()
+                        or str(record.get("retrieval_text") or "").strip()
+                    ),
+                )
+            )
+        return summaries
+
+    def _build_candidate_kc_plan(
+        self,
+        *,
+        prediction: Prediction,
+        objective_context: ObjectiveContext,
+    ) -> CandidateKCPlan:
+        available_record_ids = self._available_record_ids(objective_context.primary_records)
+        exercise_record_ids = self._exercise_record_ids(
+            prediction=prediction,
+            available_record_ids=available_record_ids,
+        )
+        kc_drafts = self._read_kc_drafts(
+            prediction=prediction,
+            objective_context=objective_context,
+            available_record_ids=available_record_ids,
+            exercise_record_ids=exercise_record_ids,
+        )
+        if not kc_drafts:
+            return self._fallback_plan(
+                objective_context=objective_context,
+                available_record_ids=available_record_ids,
+                exercise_record_ids=exercise_record_ids,
+            )
+
+        candidate_kcs = [
+            self._build_candidate_kc(
+                draft=draft,
+                objective_context=objective_context,
+                total_kcs=len(kc_drafts),
+            )
+            for draft in kc_drafts
+        ]
+        return CandidateKCPlan.model_validate(
+            {"candidate_kcs": [candidate_kc.model_dump() for candidate_kc in candidate_kcs]}
+        )
+
+    def _available_record_ids(self, textbook_records: list[JsonObject]) -> set[str]:
+        return {
+            record_id for record in textbook_records if (record_id := textbook_record_id(record))
+        }
+
+    def _exercise_record_ids(
+        self,
+        *,
+        prediction: Prediction,
+        available_record_ids: set[str],
+    ) -> list[str]:
+        return [
+            record_id
+            for record_id in _string_list(getattr(prediction, "exercise_record_ids", None))
+            if record_id in available_record_ids
+        ]
+
+    def _read_kc_drafts(
+        self,
+        *,
+        prediction: Prediction,
+        objective_context: ObjectiveContext,
+        available_record_ids: set[str],
+        exercise_record_ids: list[str],
+    ) -> list[KCExtractionDraft]:
+        kc_names = _string_list(getattr(prediction, "kc_names", None))
+        if not kc_names:
+            return []
+
+        kc_descriptions = _string_list(getattr(prediction, "kc_descriptions", None))
+        kc_types = _string_list(getattr(prediction, "kc_types", None))
+        kc_bloom_levels = _string_list(getattr(prediction, "kc_bloom_levels", None))
+        kc_source_record_ids = _nested_string_lists(
+            getattr(prediction, "kc_source_record_ids", None)
+        )
+        kc_prerequisite_indices = _nested_int_lists(
+            getattr(prediction, "kc_prerequisite_indices", None)
+        )
+        kc_focuses = _string_list(getattr(prediction, "kc_focuses", None))
+        kc_is_prior = list(getattr(prediction, "kc_is_prior", []) or [])
+
+        return [
+            KCExtractionDraft(
+                ordinal=index,
+                kc_name=kc_name,
+                objective_text=self._objective_text_for_kc(
+                    kc_descriptions=kc_descriptions,
+                    index=index,
+                    objective_context=objective_context,
+                ),
+                kc_type=self._kc_type_for_kc(kc_types=kc_types, index=index),
+                bloom_level=self._bloom_level_for_kc(
+                    kc_bloom_levels=kc_bloom_levels,
+                    index=index,
+                    objective_context=objective_context,
+                ),
+                kc_focus=self._focus_for_kc(kc_focuses=kc_focuses, index=index, kc_name=kc_name),
+                supporting_record_ids=self._supporting_record_ids_for_kc(
+                    kc_source_record_ids=kc_source_record_ids,
+                    index=index,
+                    available_record_ids=available_record_ids,
+                    exercise_record_ids=exercise_record_ids,
+                ),
+                prerequisite_indices=(
+                    kc_prerequisite_indices[index - 1]
+                    if index - 1 < len(kc_prerequisite_indices)
+                    else []
+                ),
+                is_prior_knowledge=(
+                    bool(kc_is_prior[index - 1]) if index - 1 < len(kc_is_prior) else False
+                ),
+            )
+            for index, kc_name in enumerate(kc_names, start=1)
+        ]
+
+    def _objective_text_for_kc(
+        self,
+        *,
+        kc_descriptions: list[str],
+        index: int,
+        objective_context: ObjectiveContext,
+    ) -> str:
+        if index - 1 < len(kc_descriptions) and kc_descriptions[index - 1]:
+            return kc_descriptions[index - 1]
+        return objective_context.atomic_objective.objective_text
+
+    def _kc_type_for_kc(self, *, kc_types: list[str], index: int) -> str:
+        if index - 1 < len(kc_types) and kc_types[index - 1]:
+            return kc_types[index - 1].lower()
+        return "concept"
+
+    def _bloom_level_for_kc(
+        self,
+        *,
+        kc_bloom_levels: list[str],
+        index: int,
+        objective_context: ObjectiveContext,
+    ) -> str:
+        if index - 1 < len(kc_bloom_levels) and kc_bloom_levels[index - 1]:
+            return kc_bloom_levels[index - 1].lower()
+        return objective_context.atomic_objective.bloom_level
+
+    def _focus_for_kc(self, *, kc_focuses: list[str], index: int, kc_name: str) -> str:
+        if index - 1 < len(kc_focuses) and kc_focuses[index - 1]:
+            return kc_focuses[index - 1]
+        return kc_name
+
+    def _supporting_record_ids_for_kc(
+        self,
+        *,
+        kc_source_record_ids: list[list[str]],
+        index: int,
+        available_record_ids: set[str],
+        exercise_record_ids: list[str],
+    ) -> list[str]:
+        source_record_ids = (
+            kc_source_record_ids[index - 1] if index - 1 < len(kc_source_record_ids) else []
+        )
+        supporting_record_ids = [
+            record_id
+            for record_id in [*source_record_ids, *exercise_record_ids]
+            if record_id in available_record_ids
+        ]
+        if supporting_record_ids:
+            return supporting_record_ids
+        return sorted(available_record_ids)
+
+    def _build_candidate_kc(
+        self,
+        *,
+        draft: KCExtractionDraft,
+        objective_context: ObjectiveContext,
+        total_kcs: int,
+    ) -> CandidateKC:
+        atomic_objective = objective_context.atomic_objective
+        return CandidateKC.model_validate(
+            {
+                "kc_id": f"{atomic_objective.atomic_objective_id}-kc{draft.ordinal:02d}",
+                "kc_type": draft.kc_type,
+                "objective_text": draft.objective_text,
+                "curriculum_objective_id": atomic_objective.curriculum_objective_id,
+                "kc_focus": draft.kc_focus,
+                "supporting_record_ids": draft.supporting_record_ids,
+                "bloom_level": draft.bloom_level,
+                "prerequisite_kc_ids": self._prerequisite_kc_ids(
+                    atomic_objective_id=atomic_objective.atomic_objective_id,
+                    prerequisite_indices=draft.prerequisite_indices,
+                    current_index=draft.ordinal,
+                    total_kcs=total_kcs,
+                ),
+                "is_prior_knowledge": draft.is_prior_knowledge,
+            }
+        )
+
+    def _prerequisite_kc_ids(
+        self,
+        *,
+        atomic_objective_id: str,
+        prerequisite_indices: list[int],
+        current_index: int,
+        total_kcs: int,
+    ) -> list[str]:
+        return [
+            f"{atomic_objective_id}-kc{prerequisite_index:02d}"
+            for prerequisite_index in prerequisite_indices
+            if 0 < prerequisite_index <= total_kcs and prerequisite_index != current_index
+        ]
+
+    def _fallback_plan(
+        self,
+        *,
+        objective_context: ObjectiveContext,
+        available_record_ids: set[str],
+        exercise_record_ids: list[str],
+    ) -> CandidateKCPlan:
+        fallback_focus = objective_context.atomic_objective.objective_text
+        support_ids = sorted(available_record_ids)[:1] or exercise_record_ids[:1]
+        return CandidateKCPlan.model_validate(
+            {
+                "candidate_kcs": [
+                    {
+                        "kc_id": f"{objective_context.atomic_objective.atomic_objective_id}-kc01",
+                        "kc_type": "concept",
+                        "objective_text": fallback_focus,
+                        "curriculum_objective_id": (
+                            objective_context.atomic_objective.curriculum_objective_id
+                        ),
+                        "kc_focus": fallback_focus,
+                        "supporting_record_ids": support_ids,
+                        "bloom_level": objective_context.atomic_objective.bloom_level,
+                    }
+                ]
+            }
+        )

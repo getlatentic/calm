@@ -4,6 +4,7 @@ Revision ID: 20260301_session_plan
 Revises: 20260301_avg_age
 Create Date: 2026-03-01
 """
+
 from alembic import op
 
 revision = "20260301_session_plan"

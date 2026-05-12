@@ -4,9 +4,11 @@ Revision ID: 20260329_textbook_records
 Revises: 20260301_session_plan
 Create Date: 2026-03-29
 """
-from alembic import op
+
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB, UUID
+
+from alembic import op
 
 revision = "20260329_textbook_records"
 down_revision = "20260301_session_plan"
@@ -157,7 +159,9 @@ def upgrade() -> None:
         ),
     )
 
-    op.create_index("ix_textbook_records_packet_id", "textbook_records", ["packet_id"], unique=False)
+    op.create_index(
+        "ix_textbook_records_packet_id", "textbook_records", ["packet_id"], unique=False
+    )
     op.create_index(
         "ix_textbook_records_record_type",
         "textbook_records",
@@ -231,8 +235,12 @@ def downgrade() -> None:
         sa.ForeignKeyConstraint(["subtopic_id"], ["curriculum_subtopics.subtopic_id"]),
     )
 
-    op.drop_index("ix_textbook_record_subtopics_subtopic_primary", table_name="textbook_record_subtopics")
-    op.drop_index("ix_textbook_record_subtopics_subtopic_id", table_name="textbook_record_subtopics")
+    op.drop_index(
+        "ix_textbook_record_subtopics_subtopic_primary", table_name="textbook_record_subtopics"
+    )
+    op.drop_index(
+        "ix_textbook_record_subtopics_subtopic_id", table_name="textbook_record_subtopics"
+    )
     op.drop_index("ix_textbook_record_subtopics_record_id", table_name="textbook_record_subtopics")
     op.drop_index("ix_textbook_records_primary_subtopic_id", table_name="textbook_records")
     op.drop_index("ix_textbook_records_record_type", table_name="textbook_records")

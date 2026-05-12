@@ -1,0 +1,29 @@
+from __future__ import annotations
+
+import uuid
+from enum import Enum
+
+
+class PublicIdPrefix(str, Enum):
+    LESSON_PLAN = "LP"
+    LESSON_PLAN_VERSION = "LPV"
+    LESSON_NOTE = "LN"
+    ARTEFACT_PLAN = "ATP"
+    ARTEFACT = "AT"
+    ARTEFACT_BUILD_JOB = "ABJ"
+    ARTEFACT_BATCH = "ATB"
+    EXPERIMENT = "EXP"
+    EXPERIMENT_EXECUTION = "EXE"
+    EXPERIMENT_CONDITION_RUN = "ECR"
+    EXPERIMENT_FOCAL_CASE = "EFC"
+    EVALUATION_PACKET = "EPK"
+    EVALUATION_RATER = "EVR"
+    EVALUATION_RATING = "EVS"
+    LEARNER = "ST"
+    DIAGNOSTIC = "DG"
+    EVENT = "EVT"
+
+
+def new_public_id(prefix: PublicIdPrefix | str) -> str:
+    normalized_prefix = prefix.value if isinstance(prefix, PublicIdPrefix) else prefix
+    return f"{normalized_prefix}-{uuid.uuid4().hex}"

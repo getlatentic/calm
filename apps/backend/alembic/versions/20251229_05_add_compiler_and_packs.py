@@ -4,6 +4,7 @@ Revision ID: 20251229_05
 Revises: 20251229_04
 Create Date: 2025-12-29
 """
+
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
@@ -46,9 +47,7 @@ def upgrade() -> None:
         sa.Column("updated_at", sa.DateTime(), server_default=sa.text("now()"), nullable=False),
     )
     op.create_index("ix_compiler_jobs_job_id", "compiler_jobs", ["job_id"], unique=True)
-    op.create_index(
-        "ix_compiler_jobs_plan_version_id", "compiler_jobs", ["plan_version_id"]
-    )
+    op.create_index("ix_compiler_jobs_plan_version_id", "compiler_jobs", ["plan_version_id"])
 
     op.create_table(
         "tutoring_packs",
@@ -65,9 +64,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(), server_default=sa.text("now()"), nullable=False),
     )
     op.create_index("ix_tutoring_packs_pack_id", "tutoring_packs", ["pack_id"], unique=True)
-    op.create_index(
-        "ix_tutoring_packs_plan_version_id", "tutoring_packs", ["plan_version_id"]
-    )
+    op.create_index("ix_tutoring_packs_plan_version_id", "tutoring_packs", ["plan_version_id"])
 
 
 def downgrade() -> None:

@@ -5,6 +5,7 @@ Usage:
     uv run python scripts/verify_seeded_textbook_records.py
     uv run python scripts/verify_seeded_textbook_records.py --packet packet-0001
 """
+
 from __future__ import annotations
 
 import argparse
@@ -12,21 +13,32 @@ import asyncio
 import json
 import sys
 from pathlib import Path
+from typing import TypedDict
 
 from sqlalchemy import select
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from textbook_corpus_lib import build_expected_snapshot
+
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
-from app.domains.curriculum.models.textbook import (
+from app.domains.expert_content.models import (
     TextbookPacket,
     TextbookRecord,
     TextbookRecordSubtopic,
 )
-from textbook_corpus_lib import build_expected_snapshot
 
 REPORT_PATH = Path("/tmp/textbook_seed_verification_report.json")
+
+
+class SnapshotReport(TypedDict):
+    packet_ids: list[str]
+    record_ids: list[str]
+    record_subtopic_pairs: list[tuple[str, str]]
+    packet_count: int
+    record_count: int
+    link_count: int
 
 
 def parse_args() -> argparse.Namespace:
@@ -38,7 +50,7 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-async def build_actual_snapshot(packet_id: str | None = None) -> dict[str, object]:
+async def build_actual_snapshot(packet_id: str | None = None) -> SnapshotReport:
     async with AsyncSessionLocal() as db:
         packet_stmt = select(TextbookPacket.packet_id)
         record_stmt = select(TextbookRecord.record_id)
@@ -47,12 +59,10 @@ async def build_actual_snapshot(packet_id: str | None = None) -> dict[str, objec
         if packet_id:
             packet_stmt = packet_stmt.where(TextbookPacket.packet_id == packet_id)
             record_stmt = record_stmt.where(TextbookRecord.packet_id == packet_id)
-            link_stmt = (
-                link_stmt.join(
-                    TextbookRecord,
-                    TextbookRecord.record_id == TextbookRecordSubtopic.record_id,
-                ).where(TextbookRecord.packet_id == packet_id)
-            )
+            link_stmt = link_stmt.join(
+                TextbookRecord,
+                TextbookRecord.record_id == TextbookRecordSubtopic.record_id,
+            ).where(TextbookRecord.packet_id == packet_id)
 
         packet_ids = sorted((await db.execute(packet_stmt)).scalars().all())
         record_ids = sorted((await db.execute(record_stmt)).scalars().all())

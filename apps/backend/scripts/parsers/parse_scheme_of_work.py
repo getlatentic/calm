@@ -3,6 +3,7 @@
 Input:  dataset/processed/scheme-of-work/JSS1 Lagos State Math Scheme-of-Work - *.md
 Output: jss1_scheme.json
 """
+
 from __future__ import annotations
 
 import json
@@ -82,7 +83,7 @@ def _extract_rows(html: str) -> list[tuple[str, str, str]]:
         clean_week = week_num_match.group(1)
 
         # If week cell has extra text, it's the topic bleeding in
-        extra = week_raw[len(clean_week):].strip()
+        extra = week_raw[len(clean_week) :].strip()
         if extra:
             topic_raw = extra + " " + _clean_text(topic_raw)
 
@@ -95,9 +96,7 @@ def _parse_term(filepath: Path) -> list[dict]:
     """Parse a single term file into weekly entries."""
     content = filepath.read_text(encoding="utf-8")
     # Use only the first <table> block (1st term file has all 3 terms)
-    table_match = re.search(
-        r"<table>(.*?)</table>", content, re.DOTALL
-    )
+    table_match = re.search(r"<table>(.*?)</table>", content, re.DOTALL)
     if not table_match:
         return []
     raw_rows = _extract_rows(table_match.group(0))
@@ -116,9 +115,7 @@ def _parse_term(filepath: Path) -> list[dict]:
         # Fix known malformed entries (2nd term weeks 9-10)
         if re.match(r"^PROCESSES\s+ALGEBRAIC", topic):
             topic = "ALGEBRAIC PROCESSES"
-        if re.match(
-            r"^ALGEBRAIC\s+PROCESSES\s+COUNDED", topic
-        ):
+        if re.match(r"^ALGEBRAIC\s+PROCESSES\s+COUNDED", topic):
             topic = "ALGEBRAIC PROCESSES CONTINUED"
         # Strip leading week number if duplicated in topic
         topic = re.sub(r"^\d+\s+", "", topic)
@@ -129,11 +126,13 @@ def _parse_term(filepath: Path) -> list[dict]:
 
         breakdown = _split_breakdown(breakdown_html)
 
-        weeks.append({
-            "week": week_num,
-            "topic": topic,
-            "breakdown": breakdown,
-        })
+        weeks.append(
+            {
+                "week": week_num,
+                "topic": topic,
+                "breakdown": breakdown,
+            }
+        )
 
     return weeks
 

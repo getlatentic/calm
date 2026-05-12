@@ -4,6 +4,7 @@ Revision ID: 20251229_07
 Revises: 20251229_06
 Create Date: 2025-12-29
 """
+
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
@@ -33,9 +34,7 @@ def upgrade() -> None:
     op.add_column(
         "student_profiles", sa.Column("pace_preference", sa.String(length=32), nullable=True)
     )
-    op.add_column(
-        "student_profiles", sa.Column("time_budget_minutes", sa.Integer(), nullable=True)
-    )
+    op.add_column("student_profiles", sa.Column("time_budget_minutes", sa.Integer(), nullable=True))
 
 
 def downgrade() -> None:

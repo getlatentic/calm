@@ -62,7 +62,7 @@ export type PlanGenerationResponse = {
   version_status?: string;
   approved_at?: string | null;
   approved_by?: string | null;
-  compiled_pack_id?: string;
+  artefact_id?: string;
 };
 
 type PlanApproveResponse = {
@@ -79,13 +79,14 @@ export const usePlanGenerator = (initialPlanId?: string) => {
 
   const { data: fetchedPlan, isLoading: isFetching } = useQuery({
     queryKey: ["plan", activePlanId],
-    queryFn: () => apiFetch<PlanGenerationResponse>(`/plans/${activePlanId}`),
+    queryFn: () =>
+      apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${activePlanId}`),
     enabled: !!activePlanId,
   });
 
   const generateMutation = useMutation({
     mutationFn: (payload: FormValues) =>
-      apiFetch<PlanGenerationResponse>("/plans/generate", {
+      apiFetch<PlanGenerationResponse>("/artefacts/lesson-plans/generate", {
         method: "POST",
         body: JSON.stringify({
           session_id: payload.session_id,
@@ -100,10 +101,13 @@ export const usePlanGenerator = (initialPlanId?: string) => {
 
   const approveMutation = useMutation({
     mutationFn: (versionId: string) =>
-      apiFetch<PlanApproveResponse>("/plans/approve", {
-        method: "POST",
-        body: JSON.stringify({ version_id: versionId, approved_by: "teacher" }),
-      }),
+      apiFetch<PlanApproveResponse>(
+        `/artefacts/lesson-plans/versions/${versionId}/approve`,
+        {
+          method: "POST",
+          body: JSON.stringify({ approved_by: "teacher" }),
+        }
+      ),
     onSuccess: (data) => {
       // Update the *current* query data (we assume we are viewing the plan we approved)
       // Since version_id is unique, we could search for it, but typically we approve the *active* plan.

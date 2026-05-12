@@ -15,14 +15,12 @@ describe("Teacher Full Flow: Login → Generate → Approve → Compile", () => 
 
   beforeEach(() => {
     // Intercept API calls to spy on them
-    cy.intercept("GET", "**/teachers/workspaces").as(
-      "getWorkspaces"
-    );
-    cy.intercept("GET", "**/plans/versions*").as("getPlans");
-    cy.intercept("POST", "**/plans/generate").as("generatePlan");
-    cy.intercept("POST", "**/plans/approve").as("approvePlan");
-    cy.intercept("POST", "**/compiler/jobs").as("compileJob");
-    cy.intercept("GET", "**/compiler/jobs/*").as("getJobStatus");
+    cy.intercept("GET", "**/teaching-workspaces").as("getWorkspaces");
+    cy.intercept("GET", "**/artefacts/lesson-plans*").as("getPlans");
+    cy.intercept("POST", "**/artefacts/lesson-plans/generate").as("generatePlan");
+    cy.intercept("POST", "**/artefacts/lesson-plans/versions/*/approve").as("approvePlan");
+    cy.intercept("POST", "**/artefacts/post-class-review-packs/jobs").as("artefactJob");
+    cy.intercept("GET", "**/artefacts/post-class-review-packs/jobs/*").as("getArtefactJobStatus");
   });
 
   it("should complete the full teacher workflow with screenshots", () => {
@@ -144,7 +142,7 @@ describe("Teacher Full Flow: Login → Generate → Approve → Compile", () => 
       .click();
 
     // Wait for compile job to start
-    cy.wait("@compileJob", { timeout: 30000 })
+    cy.wait("@artefactJob", { timeout: 30000 })
       .its("response.statusCode")
       .should("eq", 200);
 

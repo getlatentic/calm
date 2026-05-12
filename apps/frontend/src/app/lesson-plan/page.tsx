@@ -1,12 +1,12 @@
 "use client";
 
-import { TeacherProvider } from "@/features/personalization/context/TeacherContext";
+import { TeachingWorkspaceProvider } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
 
 export default function Page() {
   return (
-    <TeacherProvider>
+    <TeachingWorkspaceProvider>
       <LessonPlanGeneratorPage />
-    </TeacherProvider>
+    </TeachingWorkspaceProvider>
   );
 }

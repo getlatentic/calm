@@ -1,4 +1,5 @@
 """Curriculum and session models."""
+
 import uuid
 from datetime import datetime
 
@@ -7,6 +8,7 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.shared.time import utc_now
 
 
 class CurriculumTopic(Base):
@@ -25,7 +27,7 @@ class CurriculumTopic(Base):
         UUID(as_uuid=True), ForeignKey("curriculum_themes.id"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, server_default=text("now()")
+        DateTime, default=utc_now, server_default=text("now()")
     )
 
     subtopics: Mapped[list["CurriculumSubtopic"]] = relationship(

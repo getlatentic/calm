@@ -1,6 +1,6 @@
 describe("Student Full Flow: Pack Runner", () => {
   const mockPack = {
-    pack_id: "test-pk-1",
+    artefact_id: "test-pk-1",
     plan_version_id: "test-ver-1",
     subject: "Mathematics",
     track: "General",
@@ -50,10 +50,10 @@ describe("Student Full Flow: Pack Runner", () => {
 
   beforeEach(() => {
     // Intercept pack request
-    cy.intercept("GET", "/compiler/study-packs/test-pk-1", {
+    cy.intercept("GET", "/artefacts/test-pk-1", {
       statusCode: 200,
       body: {
-        pack_id: "test-pk-1",
+        artefact_id: "test-pk-1",
         plan_version_id: "test-ver-1",
         manifest: mockPack,
       },
@@ -71,14 +71,14 @@ describe("Student Full Flow: Pack Runner", () => {
     }).as("getSessions");
 
     // Intercept versions (used for library, return empty or mock)
-    cy.intercept("GET", "/plans/versions*", {
+    cy.intercept("GET", "/artefacts/lesson-plans*", {
       body: [],
     }).as("getVersions");
   });
 
   it("should complete the full student learning flow", () => {
-    // 1. Visit page with pack_id param
-    cy.visit("/student/pack-runner?pack_id=test-pk-1");
+    // 1. Visit page with artefact_id param
+    cy.visit("/student/pack-runner?artefact_id=test-pk-1");
 
     // Wait for pack to load
     cy.wait("@getPack");

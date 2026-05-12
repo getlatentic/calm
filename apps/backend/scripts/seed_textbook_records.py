@@ -5,6 +5,7 @@ Usage:
     uv run python scripts/seed_textbook_records.py
     uv run python scripts/seed_textbook_records.py --packet packet-0001
 """
+
 from __future__ import annotations
 
 import argparse
@@ -16,24 +17,25 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import app.db.metadata  # noqa: F401
-from app.domains.curriculum.models.textbook import (
-    TextbookPacket,
-    TextbookRecord,
-    TextbookRecordSubtopic,
-    TextbookSeedRun,
-)
-from app.db.session import AsyncSessionLocal
 from textbook_corpus_lib import (
     build_expected_snapshot,
     iter_packets,
     linked_manifest_path,
     verify_corpus,
+)
+
+import app.db.metadata  # noqa: F401
+from app.db.session import AsyncSessionLocal
+from app.domains.expert_content.models import (
+    TextbookPacket,
+    TextbookRecord,
+    TextbookRecordSubtopic,
+    TextbookSeedRun,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
@@ -111,9 +113,12 @@ async def seed_packets(db: AsyncSession, packet_id: str | None = None) -> tuple[
     inserted_link_count = 0
 
     for packet in packets:
+        source_response_path = _coerce_text(
+            packet.get("source_response_path") or packet["_source_path"]
+        )
         packet_row = TextbookPacket(
             packet_id=packet["packet_id"],
-            source_response_path=_coerce_text(packet.get("source_response_path") or packet["_source_path"]) or "",
+            source_response_path=source_response_path or "",
             source_packet_manifest=_coerce_text(packet.get("source_packet_manifest")),
             record_count=len(packet.get("records") or []),
         )
@@ -180,11 +185,13 @@ async def main() -> None:
             )
         if inserted_packet_count != expected["packet_count"]:
             raise RuntimeError(
-                f"Inserted packet count {inserted_packet_count} != expected {expected['packet_count']}"
+                "Inserted packet count "
+                f"{inserted_packet_count} != expected {expected['packet_count']}"
             )
         if inserted_record_count != expected["record_count"]:
             raise RuntimeError(
-                f"Inserted record count {inserted_record_count} != expected {expected['record_count']}"
+                "Inserted record count "
+                f"{inserted_record_count} != expected {expected['record_count']}"
             )
         if inserted_link_count != expected["link_count"]:
             raise RuntimeError(

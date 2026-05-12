@@ -3,15 +3,26 @@
 import { useState, useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  TeacherProvider,
-  useTeacher,
-} from "@/features/personalization/context/TeacherContext";
-import { getAuthCode } from "@/features/personalization/lib/auth";
+  TeachingWorkspaceProvider,
+  useTeachingWorkspace,
+} from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
+import { getAuthCode } from "@/features/teaching-workspace/lib/auth";
+import { formatTeachingWorkspaceLabel } from "@/features/teaching-workspace/lib/labels";
 
 function WorkspaceSelector() {
-  const { workspaces, currentWorkspace, setWorkspace } = useTeacher();
+  const pathname = usePathname();
+  const router = useRouter();
+  const { workspaces, currentWorkspace, setWorkspace, isLoading } =
+    useTeachingWorkspace();
 
-  if (workspaces.length === 0) return null;
+  if (isLoading) return null;
+  if (workspaces.length === 0) {
+    return (
+      <div className="text-xs font-medium text-muted-foreground">
+        No canonical teacher workspace available.
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-2 text-sm">
@@ -21,12 +32,22 @@ function WorkspaceSelector() {
         value={currentWorkspace?.id || ""}
         onChange={(e) => {
           const ws = workspaces.find((w) => w.id === e.target.value);
-          if (ws) setWorkspace(ws);
+          if (!ws) return;
+
+          setWorkspace(ws);
+
+          if (pathname.startsWith("/teacher/lesson-plan")) {
+            router.replace("/teacher/lesson-plan");
+            return;
+          }
+          if (pathname.startsWith("/teacher/lesson-preview")) {
+            router.replace("/teacher/lesson-preview");
+          }
         }}
       >
         {workspaces.map((ws) => (
           <option key={ws.id} value={ws.id}>
-            {ws.name}
+            {formatTeachingWorkspaceLabel(ws)}
           </option>
         ))}
       </select>
@@ -35,9 +56,16 @@ function WorkspaceSelector() {
 }
 
 function TeacherToolbar() {
-  const { currentWorkspace } = useTeacher();
+  const { currentWorkspace, isLoading, workspaces } = useTeachingWorkspace();
 
-  // Only show if we have a workspace (meaning we are loaded/logged in)
+  if (isLoading) return null;
+  if (!currentWorkspace && workspaces.length === 0) {
+    return (
+      <div className="bg-surface border-b border-line px-6 py-2 flex items-center justify-end">
+        <WorkspaceSelector />
+      </div>
+    );
+  }
   if (!currentWorkspace) return null;
 
   return (
@@ -105,10 +133,10 @@ export default function TeacherLayout({
   children: React.ReactNode;
 }) {
   return (
-    <TeacherProvider>
+    <TeachingWorkspaceProvider>
       <div className="min-h-screen flex flex-col bg-surface-soft">
         <TeacherAuthGuard>{children}</TeacherAuthGuard>
       </div>
-    </TeacherProvider>
+    </TeachingWorkspaceProvider>
   );
 }

@@ -3,6 +3,7 @@
 Input:  dataset/processed/curriculum/THEME *.md (5 pipe-delimited tables)
 Output: jss1_themes.json, jss1_topics.json
 """
+
 from __future__ import annotations
 
 import json
@@ -106,29 +107,35 @@ def parse_curriculum() -> tuple[list[dict], list[dict]]:
             for st_title in subtopic_items:
                 st_slug = _slugify(st_title)
                 subtopic_id = f"{topic_key}-{st_slug}"
-                subtopics.append({
-                    "subtopic_id": subtopic_id,
-                    "title": st_title,
-                })
+                subtopics.append(
+                    {
+                        "subtopic_id": subtopic_id,
+                        "title": st_title,
+                    }
+                )
 
             topic_titles.append(topic_name)
-            topics.append({
-                "theme_key": theme_key,
-                "topic": topic_name,
-                "topic_key": topic_key,
-                "objectives": objectives,
-                "subtopics": subtopics,
-                "teacher_activities": teacher_activities,
-                "student_activities": student_activities,
-                "tlm": tlm,
-                "eval_guide": eval_guide,
-            })
+            topics.append(
+                {
+                    "theme_key": theme_key,
+                    "topic": topic_name,
+                    "topic_key": topic_key,
+                    "objectives": objectives,
+                    "subtopics": subtopics,
+                    "teacher_activities": teacher_activities,
+                    "student_activities": student_activities,
+                    "tlm": tlm,
+                    "eval_guide": eval_guide,
+                }
+            )
 
-        themes.append({
-            "key": theme_key,
-            "title": theme_title,
-            "topic_titles": topic_titles,
-        })
+        themes.append(
+            {
+                "key": theme_key,
+                "title": theme_title,
+                "topic_titles": topic_titles,
+            }
+        )
 
     return themes, topics
 
@@ -140,18 +147,11 @@ def main():
     themes_path = OUT_DIR / "jss1_themes.json"
     topics_path = OUT_DIR / "jss1_topics.json"
 
-    themes_path.write_text(
-        json.dumps(themes, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
-    topics_path.write_text(
-        json.dumps(topics, indent=2, ensure_ascii=False), encoding="utf-8"
-    )
+    themes_path.write_text(json.dumps(themes, indent=2, ensure_ascii=False), encoding="utf-8")
+    topics_path.write_text(json.dumps(topics, indent=2, ensure_ascii=False), encoding="utf-8")
 
     total_subtopics = sum(len(t["subtopics"]) for t in topics)
-    print(
-        f"  {len(themes)} themes, {len(topics)} topics, "
-        f"{total_subtopics} subtopics"
-    )
+    print(f"  {len(themes)} themes, {len(topics)} topics, {total_subtopics} subtopics")
     print(f"  -> {themes_path.relative_to(DATASET.parent)}")
     print(f"  -> {topics_path.relative_to(DATASET.parent)}")
 

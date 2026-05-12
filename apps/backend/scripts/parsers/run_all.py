@@ -4,6 +4,7 @@ Usage:
     cd apps/backend
     uv run python scripts/parsers/run_all.py
 """
+
 import importlib
 import sys
 from pathlib import Path

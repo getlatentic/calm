@@ -4,8 +4,8 @@ describe("Sidebar Plan Detection", () => {
 
   it("should allow creating a new plan on the real backend", () => {
     // Intercept to spy, not mock. Use wildcard to match direct or proxy URL.
-    cy.intercept("GET", "**/plans/versions*").as("getPlans");
-    cy.intercept("POST", "**/plans/generate").as("generatePlan");
+    cy.intercept("GET", "**/artefacts/lesson-plans*").as("getPlans");
+    cy.intercept("POST", "**/artefacts/lesson-plans/generate").as("generatePlan");
 
     cy.visit("/teacher");
 

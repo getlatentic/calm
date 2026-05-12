@@ -1,0 +1,322 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from time import perf_counter
+
+import dspy
+
+from app.shared.json_types import JsonObject
+
+from ....application.precompute import (
+    InfrastructurePlanningPipeline,
+    KCPlanningResult,
+    LessonDraftResult,
+)
+from ....domain.generation_inputs import PreparedGenerationInputs
+from ....schemas.session_plan import (
+    AssessmentItem,
+    CandidateKC,
+    CandidateKCPlan,
+    CoreStepBlueprint,
+    GlobalStepSet,
+    LessonPlanObjective,
+    PlannerPlanStep,
+    StepEvidencePlan,
+)
+from ..pipeline_support import (
+    LessonStructure,
+    build_supported_evidence_plan,
+    ensure_evidence_matches_objective,
+    read_validated_model,
+    select_textbook_records,
+    summarize_evidence_bundle,
+)
+from ..signatures.core_step_drafting import GenerateCoreStepSignature
+from ..signatures.global_step_drafting import GenerateGlobalStepsSignature
+
+FINAL_WRITER_MODES = {"predict", "chain_of_thought"}
+
+
+@dataclass(frozen=True)
+class LessonGenerationArtifacts:
+    planning_result: KCPlanningResult
+    kc_plan: CandidateKCPlan
+    resolved_kcs: list[CandidateKC]
+    lesson_plan_objectives: list[LessonPlanObjective]
+    core_step_blueprints: list[CoreStepBlueprint]
+    assessment_items: list[AssessmentItem]
+    step_evidence_plans: dict[str, StepEvidencePlan]
+    core_steps: list[PlannerPlanStep]
+    global_steps: GlobalStepSet
+    evidence_summaries: list[JsonObject]
+    planning_duration_ms: int
+    drafting_duration_ms: int
+    drafting_llm_call_estimate: int
+
+
+def _build_final_writer(signature: type[dspy.Signature], *, mode: str) -> dspy.Module:
+    normalized_mode = str(mode or "").strip().lower()
+    if normalized_mode == "predict":
+        return dspy.Predict(signature)
+    if normalized_mode == "chain_of_thought":
+        return dspy.ChainOfThought(signature)
+    raise ValueError(f"unsupported lesson plan final writer mode: {mode}")
+
+
+class InfrastructurePlanningModule(dspy.Module):
+    """Build lesson infrastructure from one validated lesson-generation request."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.infrastructure_builder = InfrastructurePlanningPipeline()
+
+    def forward(self, *, request: PreparedGenerationInputs) -> KCPlanningResult:
+        return self.infrastructure_builder.build_infrastructure(
+            scope_context=request.scope_payload(),
+            curriculum_context=request.curriculum_payload(),
+            curriculum_objectives=request.curriculum_objective_payloads(),
+            textbook_records=request.textbook_record_payloads(),
+        )
+
+
+class LessonDraftWriter(dspy.Module):
+    """Draft lesson steps from cached planning infrastructure and grounded evidence."""
+
+    def __init__(self, *, final_writer_mode: str) -> None:
+        super().__init__()
+        self.final_writer_mode = str(final_writer_mode or "").strip().lower()
+        self.core_step_writer = _build_final_writer(
+            GenerateCoreStepSignature,
+            mode=self.final_writer_mode,
+        )
+        self.global_step_writer = _build_final_writer(
+            GenerateGlobalStepsSignature,
+            mode=self.final_writer_mode,
+        )
+
+    def _core_step_inputs(
+        self,
+        *,
+        lesson_structure: LessonStructure,
+        lesson_objective_id: str,
+        request: PreparedGenerationInputs,
+        evidence_plan: StepEvidencePlan,
+        evidence_bundle: list[JsonObject],
+        target_assessment: AssessmentItem | None,
+    ) -> JsonObject:
+        lesson_objective = lesson_structure.objectives_by_id[lesson_objective_id]
+        blueprint = next(
+            item
+            for item in lesson_structure.blueprints
+            if item.lesson_objective_id == lesson_objective_id
+        )
+        knowledge_component = lesson_structure.kcs_by_objective_id[lesson_objective_id]
+        return {
+            "scope_context": request.scope_payload(),
+            "curriculum_context": request.curriculum_payload(),
+            "lesson_objective": lesson_objective.model_dump(),
+            "knowledge_component": knowledge_component.model_dump(),
+            "step_blueprint": blueprint.model_dump(),
+            "step_evidence_plan": evidence_plan.model_dump(),
+            "evidence_bundle": {"evidence": evidence_bundle},
+            "target_assessment": (
+                target_assessment.model_dump() if target_assessment is not None else {}
+            ),
+        }
+
+    def _global_step_inputs(
+        self,
+        *,
+        lesson_structure: LessonStructure,
+        core_steps: list[PlannerPlanStep],
+        evidence_summaries: list[JsonObject],
+        request: PreparedGenerationInputs,
+        assessment_items: list[AssessmentItem],
+    ) -> JsonObject:
+        return {
+            "scope_context": request.scope_payload(),
+            "curriculum_context": request.curriculum_payload(),
+            "lesson_objectives": [item.model_dump() for item in lesson_structure.objectives],
+            "core_steps": {"core_steps": [item.model_dump() for item in core_steps]},
+            "evidence_summaries": {"evidence_summaries": evidence_summaries},
+            "assessment_items": [
+                assessment_item.model_dump() for assessment_item in assessment_items
+            ],
+        }
+
+    def _draft_core_steps(
+        self,
+        *,
+        lesson_structure: LessonStructure,
+        evidence_by_objective: dict[str, StepEvidencePlan],
+        assessment_by_objective: dict[str, AssessmentItem],
+        request: PreparedGenerationInputs,
+    ) -> tuple[list[PlannerPlanStep], list[JsonObject]]:
+        textbook_records = request.textbook_record_payloads()
+        drafted_steps: list[PlannerPlanStep] = []
+        evidence_summaries: list[JsonObject] = []
+
+        for blueprint in lesson_structure.blueprints:
+            lesson_objective_id = blueprint.lesson_objective_id
+            evidence_plan = evidence_by_objective[lesson_objective_id]
+            evidence_bundle = select_textbook_records(
+                evidence_plan.selected_record_ids,
+                textbook_records,
+            )
+            evidence_summaries.append(
+                summarize_evidence_bundle(
+                    lesson_objective_id=lesson_objective_id,
+                    evidence_bundle=evidence_bundle,
+                )
+            )
+            step_result = self.core_step_writer(
+                **self._core_step_inputs(
+                    lesson_structure=lesson_structure,
+                    lesson_objective_id=lesson_objective_id,
+                    request=request,
+                    evidence_plan=evidence_plan,
+                    evidence_bundle=evidence_bundle,
+                    target_assessment=assessment_by_objective.get(lesson_objective_id),
+                )
+            )
+            drafted_steps.append(
+                read_validated_model(
+                    step_result.core_step,
+                    label="core_step",
+                    model_type=PlannerPlanStep,
+                )
+            )
+
+        return drafted_steps, evidence_summaries
+
+    def _draft_global_steps(
+        self,
+        *,
+        lesson_structure: LessonStructure,
+        core_steps: list[PlannerPlanStep],
+        evidence_summaries: list[JsonObject],
+        request: PreparedGenerationInputs,
+        assessment_items: list[AssessmentItem],
+    ) -> GlobalStepSet:
+        global_result = self.global_step_writer(
+            **self._global_step_inputs(
+                lesson_structure=lesson_structure,
+                core_steps=core_steps,
+                evidence_summaries=evidence_summaries,
+                request=request,
+                assessment_items=assessment_items,
+            )
+        )
+        return read_validated_model(
+            global_result.global_steps,
+            label="global_steps",
+            model_type=GlobalStepSet,
+        )
+
+
+class CachedLessonDraftingModule(LessonDraftWriter):
+    """Draft a lesson from cached evidence plans, falling back only to deterministic support."""
+
+    def forward(
+        self,
+        *,
+        request: PreparedGenerationInputs,
+        planning_result: KCPlanningResult,
+    ) -> LessonDraftResult:
+        lesson_structure = planning_result.lesson_structure
+        evidence_by_objective = self._resolve_evidence_plans(
+            lesson_structure=lesson_structure,
+            planning_result=planning_result,
+            textbook_records=request.textbook_record_payloads(),
+        )
+        core_steps, evidence_summaries = self._draft_core_steps(
+            lesson_structure=lesson_structure,
+            evidence_by_objective=evidence_by_objective,
+            assessment_by_objective=planning_result.assessment_items,
+            request=request,
+        )
+        global_steps = self._draft_global_steps(
+            lesson_structure=lesson_structure,
+            core_steps=core_steps,
+            evidence_summaries=evidence_summaries,
+            request=request,
+            assessment_items=list(planning_result.assessment_items.values()),
+        )
+        return LessonDraftResult(
+            core_steps=core_steps,
+            global_steps=global_steps,
+            evidence_summaries=evidence_summaries,
+            step_evidence_by_objective=evidence_by_objective,
+        )
+
+    def _resolve_evidence_plans(
+        self,
+        *,
+        lesson_structure: LessonStructure,
+        planning_result: KCPlanningResult,
+        textbook_records: list[JsonObject],
+    ) -> dict[str, StepEvidencePlan]:
+        evidence_by_objective = dict(planning_result.step_evidence_plans)
+        for lesson_objective in lesson_structure.objectives:
+            lesson_objective_id = lesson_objective.lesson_objective_id
+            candidate_kc = lesson_structure.kcs_by_objective_id[lesson_objective_id]
+            evidence_plan = evidence_by_objective.get(lesson_objective_id)
+            if evidence_plan is None:
+                evidence_plan = build_supported_evidence_plan(
+                    lesson_objective=lesson_objective,
+                    candidate_kc=candidate_kc,
+                    textbook_records=textbook_records,
+                )
+                if evidence_plan is None:
+                    raise ValueError(
+                        f"missing cached evidence plan for lesson objective: {lesson_objective_id}"
+                    )
+            ensure_evidence_matches_objective(
+                evidence_plan,
+                lesson_objective=lesson_objective,
+                textbook_records=textbook_records,
+                candidate_kc=candidate_kc,
+            )
+            evidence_by_objective[lesson_objective_id] = evidence_plan
+        return evidence_by_objective
+
+
+class LessonGenerationModule(dspy.Module):
+    """Plan the infrastructure first, then draft the lesson from saved evidence."""
+
+    def __init__(self, *, final_writer_mode: str = "chain_of_thought") -> None:
+        super().__init__()
+        self.final_writer_mode = str(final_writer_mode or "").strip().lower()
+        if self.final_writer_mode not in FINAL_WRITER_MODES:
+            raise ValueError(f"unsupported lesson plan final writer mode: {final_writer_mode}")
+        self.infrastructure_planner = InfrastructurePlanningModule()
+        self.draft_builder = CachedLessonDraftingModule(final_writer_mode=self.final_writer_mode)
+
+    def forward(self, *, request: PreparedGenerationInputs) -> LessonGenerationArtifacts:
+        planning_started_at = perf_counter()
+        planning_result = self.infrastructure_planner(request=request)
+        planning_duration_ms = getattr(
+            planning_result,
+            "planning_duration_ms",
+            int(round((perf_counter() - planning_started_at) * 1000)),
+        )
+
+        drafting_started_at = perf_counter()
+        draft_result = self.draft_builder(request=request, planning_result=planning_result)
+        drafting_duration_ms = int(round((perf_counter() - drafting_started_at) * 1000))
+
+        return LessonGenerationArtifacts(
+            planning_result=planning_result,
+            kc_plan=planning_result.combined_kc_plan,
+            resolved_kcs=planning_result.resolved_kcs,
+            lesson_plan_objectives=planning_result.lesson_structure.objectives,
+            core_step_blueprints=planning_result.lesson_structure.blueprints,
+            assessment_items=list(planning_result.assessment_items.values()),
+            step_evidence_plans=draft_result.step_evidence_by_objective,
+            core_steps=draft_result.core_steps,
+            global_steps=draft_result.global_steps,
+            evidence_summaries=draft_result.evidence_summaries,
+            planning_duration_ms=planning_duration_ms,
+            drafting_duration_ms=drafting_duration_ms,
+            drafting_llm_call_estimate=len(planning_result.lesson_structure.objectives) + 1,
+        )

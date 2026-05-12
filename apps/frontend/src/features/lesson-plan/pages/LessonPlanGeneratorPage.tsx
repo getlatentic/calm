@@ -1,14 +1,13 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { usePlanGenerator } from "../hooks/usePlanGenerator";
-import { usePlanCompiler } from "../hooks/usePlanCompiler";
+import { useArtefactJob } from "../hooks/useArtefactJob";
 import { useSessionPlans } from "../hooks/useSessionPlans";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
-import { useSyllabusMutations } from "@/features/curriculum/hooks/useSyllabusMutations";
-import { useTeacher } from "@/features/personalization/context/TeacherContext";
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
 import { GeneratorForm } from "../components/GeneratorForm";
 import { GeneratorOutput } from "../components/GeneratorOutput";
@@ -16,10 +15,6 @@ import { WorkspaceBanner } from "../components/WorkspaceBanner";
 import { SessionHistoryCard } from "../components/SessionHistoryCard";
 
 import { SyllabusBrowser } from "@/features/curriculum/components/SyllabusBrowser";
-import {
-  EditWeekModal,
-  EditDayModal,
-} from "@/features/curriculum/components/SyllabusEditDialogs";
 
 interface LessonPlanGeneratorPageProps {
   initialPlanId?: string;
@@ -47,32 +42,22 @@ export default function LessonPlanGeneratorPage({
     subtopic_title: string;
   } | null>(null);
 
-  // ... existing imports ...
-
-  // ... inside component ...
-
-  /* Syllabus Editing State */
-  const [editState, setEditState] = useState<{
-    type: "WEEK" | "ADD_DAY" | "EDIT_DAY";
-    weekId?: string;
-    currentTopic?: string;
-    day?: {
-      id: string;
-      subtopic_title: string | null;
-      period_number: number;
-    };
-  } | null>(null);
-
-  // ... (rest of code)
-
-  const { deleteDay } = useSyllabusMutations();
-
   // Helper to resolve session details from scheme if we only have ID
   // (e.g. from URL params when starting fresh)
-  const { currentWorkspace } = useTeacher();
+  const { currentWorkspace } = useTeachingWorkspace();
   const tcsId = currentWorkspace?.term_class_subject_id;
+  const previousWorkspaceId = useRef<string | null>(currentWorkspace?.id || null);
+  const [forceNew, setForceNew] = useState(false);
 
   const { data: scheme } = useSchemeOfWork(tcsId);
+  const {
+    compile,
+    isCompiling,
+    artefactJob,
+    isStreamConnected,
+    compiledArtefactId,
+    reset: resetArtefactJob,
+  } = useArtefactJob(planData?.version_id, planData?.artefact_id);
 
   // effect: Restore session context from PlanData (priority) OR URL Params
   useEffect(() => {
@@ -81,14 +66,11 @@ export default function LessonPlanGeneratorPage({
       if (selectedSession?.session_id !== planData.session_id) {
         setSelectedSession({
           session_id: planData.session_id,
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          topic: (planData.session_plan as any).topic || "Unknown Topic",
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          subtopic_title: (planData.session_plan as any).subtopic || "Unknown Subtopic",
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          term: (planData.session_plan as any).term || "First Term",
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          week: (planData.session_plan as any).week || 1,
+          topic: planData.session_plan.topic || "Unknown Topic",
+          subtopic_title:
+            planData.session_plan.subtopic || "Unknown Subtopic",
+          term: planData.session_plan.term || "First Term",
+          week: planData.session_plan.week || 1,
         });
       }
       return;
@@ -113,12 +95,38 @@ export default function LessonPlanGeneratorPage({
           return;
         }
       }
+
+      setSelectedSession(null);
     }
   }, [planData, urlSessionId, scheme, selectedSession?.session_id]);
 
+  useEffect(() => {
+    const nextWorkspaceId = currentWorkspace?.id || null;
+    const didWorkspaceChange =
+      previousWorkspaceId.current !== null &&
+      previousWorkspaceId.current !== nextWorkspaceId;
+
+    if (didWorkspaceChange) {
+      setSelectedSession(null);
+      setForceNew(false);
+      resetArtefactJob();
+
+      if (initialPlanId || urlSessionId) {
+        router.replace("/teacher/lesson-plan");
+      }
+    }
+
+    previousWorkspaceId.current = nextWorkspaceId;
+  }, [
+    currentWorkspace?.id,
+    initialPlanId,
+    resetArtefactJob,
+    router,
+    urlSessionId,
+  ]);
+
   const { data: sessionPlans } = useSessionPlans(selectedSession?.session_id);
   const latestPlan = sessionPlans?.[0];
-  const [forceNew, setForceNew] = useState(false);
   const showSessionHistory = Boolean(latestPlan && !forceNew && !planData);
   const showOutputPlaceholder = !planData && !isGenerating;
 
@@ -127,17 +135,8 @@ export default function LessonPlanGeneratorPage({
     setForceNew(false);
   }, [selectedSession?.session_id]);
 
-  const {
-    compile,
-    isCompiling,
-    compileJob,
-    isStreamConnected,
-    compiledPackId,
-    reset: resetCompiler,
-  } = usePlanCompiler(planData?.version_id, planData?.compiled_pack_id);
-
   const handleRegenerate = () => {
-    resetCompiler();
+    resetArtefactJob();
     const sid = selectedSession?.session_id || planData?.session_id;
     if (sid) {
       setForceNew(true);
@@ -182,18 +181,6 @@ export default function LessonPlanGeneratorPage({
             selectedSessionId={selectedSession?.session_id}
             isEditable={false}
             onSessionSelect={handleSessionSelect}
-            // Edit handlers no longer needed here as isEditable is false, but keeping them harmless or remove?
-            // Removing them to cleaner code since they are dead code here.
-            // Actually, keep them as undefined or no-ops if required by type?
-            // The prop interface has them as optional. So I can remove them.
-            onEditWeek={(weekId, topic) =>
-              setEditState({ type: "WEEK", weekId, currentTopic: topic })
-            }
-            onAddDay={(weekId, _weekNumber) =>
-              setEditState({ type: "ADD_DAY", weekId })
-            }
-            onEditDay={(day) => setEditState({ type: "EDIT_DAY", day })}
-            onDeleteDay={(dayId) => deleteDay.mutate(dayId)}
           />
         </div>
       </aside>
@@ -290,39 +277,19 @@ export default function LessonPlanGeneratorPage({
             ) : (
               <GeneratorOutput
                 planData={planData}
-                compileJob={compileJob}
+                artefactJob={artefactJob}
                 isStreamConnected={isStreamConnected}
                 isApproving={isApproving}
                 isCompiling={isCompiling}
                 onApprove={(id) => approve(id)}
                 onCompile={(id) => compile({ versionId: id })}
                 onRegenerate={handleRegenerate}
-                compiledPackId={compiledPackId}
+                compiledArtefactId={compiledArtefactId}
               />
             )}
           </div>
         </div>
       </main>
-
-      {/* Edit Modals */}
-      {editState?.type === "WEEK" && (
-        <EditWeekModal
-          isOpen={true}
-          onClose={() => setEditState(null)}
-          weekId={editState.weekId!}
-          currentTopic={editState.currentTopic!}
-        />
-      )}
-
-      {(editState?.type === "ADD_DAY" || editState?.type === "EDIT_DAY") && (
-        <EditDayModal
-          isOpen={true}
-          onClose={() => setEditState(null)}
-          mode={editState.type === "ADD_DAY" ? "ADD" : "EDIT"}
-          weekId={editState.weekId}
-          day={editState.day}
-        />
-      )}
     </div>
   );
 }

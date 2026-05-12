@@ -1,7 +1,7 @@
-import { useTeacher } from "@/features/personalization/context/TeacherContext";
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 
 export const WorkspaceBanner = () => {
-  const { currentWorkspace } = useTeacher();
+  const { currentWorkspace } = useTeachingWorkspace();
 
   if (!currentWorkspace) return null;
 
@@ -36,6 +36,22 @@ export const WorkspaceBanner = () => {
       <div className="h-8 w-px bg-(--line)" />
 
       <div className="flex gap-6">
+        <div className="flex flex-col">
+          <span className="text-[9px] uppercase tracking-wider font-bold text-(--muted) leading-none mb-0.5">
+            School
+          </span>
+          <div className="font-medium text-(--ink) text-sm leading-none">
+            {currentWorkspace.school_name || "Unknown"}
+          </div>
+        </div>
+        <div className="flex flex-col">
+          <span className="text-[9px] uppercase tracking-wider font-bold text-(--muted) leading-none mb-0.5">
+            Class
+          </span>
+          <div className="font-medium text-(--ink) text-sm leading-none">
+            {currentWorkspace.class_name || "Unknown"}
+          </div>
+        </div>
         <div className="flex flex-col">
           <span className="text-[9px] uppercase tracking-wider font-bold text-(--muted) leading-none mb-0.5">
             Grade

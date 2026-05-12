@@ -8,7 +8,7 @@ import {
 } from "@/shared/components/ui/Card";
 import { Button } from "@/shared/components/ui/Button";
 import { Select } from "@/shared/components/ui/Form";
-import { useTeacher } from "@/features/personalization/context/TeacherContext";
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { formSchema, FormValues } from "../schemas";
 import { useEffect } from "react";
 
@@ -44,7 +44,7 @@ export const GeneratorForm = ({
     },
   });
 
-  const { currentWorkspace } = useTeacher();
+  const { currentWorkspace } = useTeachingWorkspace();
 
   // Auto-sync form with workspace
   useEffect(() => {

@@ -8,11 +8,11 @@ import {
   ReactNode,
 } from "react";
 import { apiFetch } from "@/shared/api/client";
-import { StudentProfile } from "@/features/students/types";
+import { LearnerProfile } from "@/features/learners/types";
 
 interface StudentContextType {
   studentId: string | null;
-  student: StudentProfile | null;
+  student: LearnerProfile | null;
   isLoading: boolean;
   error: string | null;
   login: (code: string) => Promise<void>;
@@ -23,7 +23,7 @@ const StudentContext = createContext<StudentContextType | undefined>(undefined);
 
 export function StudentProvider({ children }: { children: ReactNode }) {
   const [studentId, setStudentId] = useState<string | null>(null);
-  const [student, setStudent] = useState<StudentProfile | null>(null);
+  const [student, setStudent] = useState<LearnerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,8 +42,8 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     setError(null);
     try {
       // Use existing endpoint to verify and fetch profile
-      const profile = await apiFetch<StudentProfile>(
-        `/students/${id}`
+      const profile = await apiFetch<LearnerProfile>(
+        `/learners/${id}`
       );
       setStudent(profile);
       setStudentId(profile.student_id);

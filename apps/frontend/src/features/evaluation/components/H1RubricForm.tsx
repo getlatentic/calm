@@ -1,0 +1,251 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { z } from "zod";
+
+import { Button } from "@/shared/components/ui/Button";
+
+import { CompactScoreField } from "./CompactScoreField";
+import { EvaluationDisclosure } from "./EvaluationDisclosure";
+import { ScoreChipField } from "./ScoreChipField";
+import { EvaluationNoteFields, H1PacketDetail } from "../types";
+
+const H1_SCORE_OPTIONS = [
+  { value: 1, label: "1 Poor" },
+  { value: 2, label: "2 Weak" },
+  { value: 3, label: "3 Adequate" },
+  { value: 4, label: "4 Strong" },
+  { value: 5, label: "5 Excellent" },
+];
+
+const schema = z.object({
+  rubric_scores: z.record(z.string(), z.number().int().min(1).max(5).optional()),
+  notes: z.object({
+    strengths: z.string().optional(),
+    concerns: z.string().optional(),
+    recommendation: z.string().optional(),
+  }),
+});
+
+type FormValues = z.infer<typeof schema>;
+
+type H1RubricFormProps = {
+  detail: H1PacketDetail;
+  isSaving: boolean;
+  compact?: boolean;
+  nextPacketHref?: string;
+  onSubmit: (payload: {
+    rubric_scores: Record<string, number>;
+    notes?: EvaluationNoteFields | null;
+  }) => Promise<void>;
+};
+
+const noteSummary = (notes: FormValues["notes"]) => {
+  const count = [notes.strengths, notes.concerns, notes.recommendation].filter(
+    (value) => value && value.trim()
+  ).length;
+  if (count === 0) {
+    return "Optional rater comments";
+  }
+  return `${count} comment field${count === 1 ? "" : "s"} added`;
+};
+
+const formatSavedLabel = (timestamp: string | null) => {
+  if (!timestamp) {
+    return "No changes saved yet";
+  }
+
+  return `Saved at ${new Intl.DateTimeFormat(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  }).format(new Date(timestamp))}`;
+};
+
+const isValidH1Score = (value: unknown): value is number =>
+  typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
+
+/** Saves thesis H1 packet scores using the fixed four-dimension rubric. */
+export function H1RubricForm({
+  detail,
+  isSaving,
+  compact = false,
+  nextPacketHref,
+  onSubmit,
+}: H1RubricFormProps) {
+  const router = useRouter();
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(
+    detail.existing_rating?.submitted_at ?? detail.existing_rating?.updated_at ?? null
+  );
+  const [hasSavedRating, setHasSavedRating] = useState(Boolean(detail.existing_rating));
+
+  const form = useForm<FormValues>({
+    resolver: zodResolver(schema),
+    mode: "onChange",
+    defaultValues: {
+      rubric_scores: Object.fromEntries(
+        detail.rubric.map((criterion) => [
+          criterion.criterion_id,
+          detail.existing_rating?.rubric_scores?.[criterion.criterion_id] ?? undefined,
+        ])
+      ),
+      notes: {
+        strengths: String(detail.existing_rating?.notes?.strengths ?? ""),
+        concerns: String(detail.existing_rating?.notes?.concerns ?? ""),
+        recommendation: String(detail.existing_rating?.notes?.recommendation ?? ""),
+      },
+    },
+  });
+
+  const notes = useWatch({
+    control: form.control,
+    name: "notes",
+  });
+  const rubricScores = useWatch({
+    control: form.control,
+    name: "rubric_scores",
+  });
+  const canSave = detail.rubric.every((criterion) =>
+    isValidH1Score(rubricScores?.[criterion.criterion_id])
+  );
+  const hasUnsavedChanges = form.formState.isDirty;
+  const showSaveAction = !hasSavedRating || hasUnsavedChanges;
+  const showNextAction = Boolean(nextPacketHref && hasSavedRating);
+  const nextActionLabel = hasUnsavedChanges ? "Save and open next packet" : "Open next packet";
+  const statusMessage = !canSave
+    ? "Select a score for each criterion before saving"
+    : showNextAction && !showSaveAction
+    ? "This rating is saved. Open the next packet when you are ready."
+    : hasUnsavedChanges
+    ? "Unsaved changes"
+    : formatSavedLabel(lastSavedAt);
+
+  const saveValues = async (values: FormValues, navigateToNext: boolean) => {
+    const rubricScoresPayload = Object.fromEntries(
+      detail.rubric.map((criterion) => [
+        criterion.criterion_id,
+        values.rubric_scores[criterion.criterion_id] as number,
+      ])
+    );
+
+    await onSubmit({
+      rubric_scores: rubricScoresPayload,
+      notes: values.notes,
+    });
+    const savedAt = new Date().toISOString();
+    setLastSavedAt(savedAt);
+    setHasSavedRating(true);
+    form.reset(values);
+    if (navigateToNext && nextPacketHref) {
+      router.push(nextPacketHref);
+    }
+  };
+
+  return (
+    <form
+      className={compact ? "space-y-4" : "space-y-6"}
+      onSubmit={form.handleSubmit(async (values) => {
+        await saveValues(values, false);
+      })}
+    >
+      {compact ? null : (
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-[color:var(--muted)]">Evaluation rubric</p>
+          <h2 className="text-xl font-semibold text-[color:var(--ink)]">
+            Score curriculum alignment
+          </h2>
+          <p className="text-sm leading-6 text-[color:var(--muted)]">
+            Use the rubric while reading the student teacher&apos;s note so you do not need to
+            hold the criteria in memory.
+          </p>
+        </div>
+      )}
+
+      <div className={compact ? "space-y-3" : "space-y-6"}>
+        {detail.rubric.map((criterion) => (
+          <Controller
+            key={criterion.criterion_id}
+            control={form.control}
+            name={`rubric_scores.${criterion.criterion_id}` as const}
+            render={({ field }) => (
+              compact ? (
+                <CompactScoreField
+                  label={criterion.label}
+                  onChange={(nextValue) => field.onChange(nextValue as number)}
+                  options={H1_SCORE_OPTIONS}
+                  value={field.value}
+                />
+              ) : (
+                <ScoreChipField
+                  columnsClassName="grid-cols-2"
+                  description={criterion.description}
+                  label={criterion.label}
+                  onChange={(nextValue) => field.onChange(nextValue as number)}
+                  options={H1_SCORE_OPTIONS}
+                  value={field.value}
+                />
+              )
+            )}
+          />
+        ))}
+      </div>
+
+      <EvaluationDisclosure
+        defaultOpen={false}
+        summary={noteSummary(notes)}
+        title="Add comments"
+      >
+        <div className="space-y-3">
+          <textarea
+            className="min-h-24 w-full rounded-[1.5rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+            placeholder="Strengths"
+            {...form.register("notes.strengths")}
+          />
+          <textarea
+            className="min-h-24 w-full rounded-[1.5rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+            placeholder="Concerns"
+            {...form.register("notes.concerns")}
+          />
+          <textarea
+            className="min-h-24 w-full rounded-[1.5rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+            placeholder="Recommendation"
+            {...form.register("notes.recommendation")}
+          />
+        </div>
+      </EvaluationDisclosure>
+
+      <div
+        className={`sticky bottom-0 ${
+          compact ? "-mx-4 px-4" : "-mx-6 px-6"
+        } border-t border-[color:var(--line)] bg-white/95 pb-2 pt-4 backdrop-blur`}
+      >
+        <div className="space-y-3">
+          <p className="text-sm text-[color:var(--muted)]">{statusMessage}</p>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {showSaveAction ? (
+              <Button disabled={!canSave} isLoading={isSaving} size="sm" type="submit">
+                Save rating
+              </Button>
+            ) : null}
+            {showNextAction ? (
+              <Button
+                disabled={!canSave}
+                isLoading={isSaving}
+                onClick={form.handleSubmit(async (values) => {
+                  await saveValues(values, true);
+                })}
+                size="sm"
+                type="button"
+                variant="outline"
+              >
+                {nextActionLabel}
+              </Button>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}

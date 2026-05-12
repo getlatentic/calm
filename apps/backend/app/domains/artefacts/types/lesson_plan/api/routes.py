@@ -1,0 +1,103 @@
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.deps import get_db
+from app.domains.artefacts.types.lesson_plan.api.schemas import (
+    PlanApproveRequest,
+    PlanApproveResponse,
+    PlanGenerateRequest,
+    PlanGenerateResponse,
+    PlanVersionSummary,
+)
+from app.domains.artefacts.types.lesson_plan.application.service import (
+    GenerationFailedError,
+    LessonPlanApplicationService,
+    PlanLookupNotFoundError,
+    PlanValidationError,
+    PlanVersionNotFoundError,
+    SessionNotFoundError,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+    get_lesson_generation_service,
+    get_session_plan_validator,
+)
+
+router = APIRouter(prefix="/artefacts/lesson-plans", tags=["lesson-plans"])
+
+
+def get_lesson_plan_application_service(
+    db: AsyncSession = Depends(get_db),
+    generator=Depends(get_lesson_generation_service),
+    validator=Depends(get_session_plan_validator),
+) -> LessonPlanApplicationService:
+    return LessonPlanApplicationService(
+        db=db,
+        generator=generator,
+        validator=validator,
+    )
+
+
+@router.post("/versions/{version_id}/approve", response_model=PlanApproveResponse)
+async def approve_plan_version(
+    version_id: str,
+    payload: PlanApproveRequest,
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> PlanApproveResponse:
+    try:
+        return await service.approve(version_id=version_id, approved_by=payload.approved_by)
+    except PlanVersionNotFoundError:
+        raise HTTPException(status_code=404, detail="plan_version_not_found")
+
+
+@router.post("/generate", response_model=PlanGenerateResponse)
+async def generate_plan(
+    payload: PlanGenerateRequest,
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> PlanGenerateResponse:
+    try:
+        return await service.generate(payload)
+    except SessionNotFoundError:
+        raise HTTPException(status_code=404, detail="session not found")
+    except PlanValidationError as exc:
+        raise HTTPException(status_code=422, detail=exc.detail) from exc
+    except GenerationFailedError as exc:
+        raise HTTPException(status_code=502, detail="generation_failed") from exc
+
+
+@router.get("", response_model=list[PlanVersionSummary])
+async def list_lesson_plan_versions(
+    subject: str | None = None,
+    track: str | None = None,
+    grade: str | None = None,
+    term: str | None = None,
+    week: int | None = None,
+    session_id: str | None = None,
+    teacher_id: str | None = None,
+    latest_only: bool = False,
+    limit: int = Query(50, ge=1, le=200),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> list[PlanVersionSummary]:
+    return await service.list_versions(
+        subject=subject,
+        track=track,
+        grade=grade,
+        term=term,
+        week=week,
+        session_id=session_id,
+        teacher_id=teacher_id,
+        latest_only=latest_only,
+        limit=limit,
+    )
+
+
+@router.get("/{plan_id}", response_model=PlanGenerateResponse)
+async def get_lesson_plan(
+    plan_id: str,
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> PlanGenerateResponse:
+    try:
+        return await service.get_plan(plan_id=plan_id)
+    except PlanLookupNotFoundError:
+        raise HTTPException(status_code=404, detail="plan not found")

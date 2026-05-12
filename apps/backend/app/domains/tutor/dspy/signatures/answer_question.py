@@ -5,9 +5,7 @@ class TutorAnswerSignature(dspy.Signature):
     """Answer student questions using only the current step context."""
 
     lesson_context = dspy.InputField(
-        desc=(
-            "JSON with lesson metadata: subject, grade, term, week, topic, subtopic, objectives."
-        )
+        desc=("JSON with lesson metadata: subject, grade, term, week, topic, subtopic, objectives.")
     )
     step_context = dspy.InputField(
         desc="JSON with step metadata: step_id, type, title, estimated_minutes."

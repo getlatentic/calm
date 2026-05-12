@@ -14,7 +14,6 @@ import asyncio
 import json
 import os
 import re
-import sys
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from difflib import SequenceMatcher
@@ -25,42 +24,50 @@ from typing import Any
 import dspy
 from dotenv import load_dotenv
 from sqlalchemy import select
-
-load_dotenv(override=True)
-
-BASE_DIR = Path(__file__).resolve().parents[1]
-if str(BASE_DIR) not in sys.path:
-    sys.path.append(str(BASE_DIR))
-
-from textbook_corpus_lib import (  # noqa: E402
+from textbook_corpus_lib import (
     linked_records_path,
     linked_subtopic_catalog_path,
     load_json,
     load_jsonl,
 )
 
-import app.db.metadata  # noqa: F401, E402
-from app.db.session import AsyncSessionLocal  # noqa: E402
-from app.domains.curriculum.models.curriculum import ClassSession  # noqa: E402
-from app.domains.lesson_generator.dspy.pipeline_support import (  # noqa: E402
+import app.db.metadata  # noqa: F401
+from app.db.session import AsyncSessionLocal
+from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
+    KCPlanningResult,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+    LessonGenerationService,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+    PreparedGenerationInputs,
+    prepare_generation_inputs,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import textbook_record_id
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
+    LessonGenerationArtifacts,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
     build_lesson_structure_from_kcs,
     build_supported_evidence_plan,
     normalize_candidate_kcs_for_support,
 )
-from app.domains.lesson_generator.generation_inputs import (  # noqa: E402
-    PreparedGenerationInputs,
-    format_prompt_context,
-    prepare_generation_inputs,
-)
-from app.domains.lesson_generator.schemas.session_plan import (  # noqa: E402
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     CandidateKC,
     CandidateKCPlan,
     StepEvidencePlan,
 )
-from app.domains.lesson_generator.services.generator import LessonPlanGenerator  # noqa: E402
-from app.domains.lesson_generator.textbook import textbook_record_id  # noqa: E402
-from app.domains.lesson_generator.validators import validate_session_plan  # noqa: E402
-from app.domains.plans.service import build_session_context  # noqa: E402
+from app.domains.artefacts.types.lesson_plan.drafting.validation.service import (
+    validate_session_plan,
+)
+from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
+    build_session_context,
+)
+from app.domains.curriculum.models.curriculum import ClassSession
+
+load_dotenv(override=True)
+
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 DEFAULT_OUTPUT_ROOT = BASE_DIR / ".diagnostics" / "final-writer-comparisons"
 FINAL_WRITER_MODES = ("predict", "chain_of_thought")
@@ -174,6 +181,34 @@ class FinalWriterScaffold:
     scope_context: dict[str, Any]
     curriculum_context: dict[str, Any]
     scaffold_path: str
+
+
+def _json_list_len(value: object) -> int:
+    return len(value) if isinstance(value, list) else 0
+
+
+def _json_optional_str(value: object) -> str | None:
+    return value if isinstance(value, str) else None
+
+
+def _scaffold_planning_result(scaffold: FinalWriterScaffold) -> KCPlanningResult:
+    scope_payload = scaffold.inputs.scope_payload()
+    return KCPlanningResult(
+        subtopic_id=str(
+            scope_payload.get("subtopic_id") or scope_payload.get("subtopic") or "unknown"
+        ),
+        topic_key=str(scope_payload.get("topic_key") or scope_payload.get("topic") or "unknown"),
+        atomic_objectives=[],
+        kc_plans={},
+        step_evidence_plans=dict(scaffold.step_evidence_by_objective),
+        assessment_items_by_atomic_objective={},
+        assessment_items={},
+        lesson_structure=scaffold.lesson_structure,
+        combined_kc_plan=scaffold.kc_plan,
+        resolved_kcs=list(scaffold.kc_plan.candidate_kcs),
+        planning_duration_ms=0,
+        llm_calls_planning=0,
+    )
 
 
 def parse_args() -> argparse.Namespace:
@@ -578,20 +613,21 @@ def _build_scaffold_candidate_kc_plan(
     inputs: PreparedGenerationInputs,
 ) -> CandidateKCPlan:
     candidate_kcs: list[CandidateKC] = []
+    textbook_record_payloads = inputs.textbook_record_payloads()
     textbook_record_map = {
         textbook_record_id(record): record
-        for record in inputs.textbook_records
+        for record in textbook_record_payloads
         if textbook_record_id(record)
     }
 
     for index, objective in enumerate(inputs.curriculum_objectives[:4], start=1):
-        objective_text = str(objective["objective_text"]).strip()
+        objective_text = objective.objective_text
         supporting_record_ids = _pick_supporting_record_ids(
             objective_text,
-            inputs.textbook_records,
+            textbook_record_payloads,
         )
-        if not supporting_record_ids and inputs.textbook_records:
-            supporting_record_ids = [textbook_record_id(inputs.textbook_records[0])]
+        if not supporting_record_ids and textbook_record_payloads:
+            supporting_record_ids = [textbook_record_id(textbook_record_payloads[0])]
 
         source_form, target_form = _infer_source_target_forms(objective_text)
         supporting_records = [
@@ -612,7 +648,7 @@ def _build_scaffold_candidate_kc_plan(
                     "kc_id": f"kc{index:02d}",
                     "kc_type": kc_type,
                     "objective_text": objective_text,
-                    "curriculum_objective_id": str(objective["curriculum_objective_id"]),
+                    "curriculum_objective_id": objective.curriculum_objective_id,
                     "kc_focus": objective_text,
                     "source_form": source_form if kc_type == "representation" else None,
                     "target_form": target_form if kc_type == "representation" else None,
@@ -624,15 +660,14 @@ def _build_scaffold_candidate_kc_plan(
 
     normalized_kcs = normalize_candidate_kcs_for_support(
         candidate_kcs,
-        textbook_records=inputs.textbook_records,
+        textbook_records=textbook_record_payloads,
     )
     return CandidateKCPlan.model_validate(
         {
             "candidate_kcs": [item.model_dump() for item in normalized_kcs],
             "theme": session_context.get("theme"),
-            "entry_behaviour": inputs.curriculum_context.get("entry_behaviour") or [],
-            "instructional_materials": inputs.curriculum_context.get("instructional_materials")
-            or [],
+            "entry_behaviour": inputs.curriculum.entry_behaviour,
+            "instructional_materials": inputs.curriculum.instructional_materials,
         }
     )
 
@@ -723,13 +758,13 @@ def _build_final_writer_scaffold(
 ) -> FinalWriterScaffold:
     session_payload = _session_payload(session_context)
     curriculum_payload = _curriculum_payload(session_context)
-    generator = LessonPlanGenerator(final_writer_mode="predict")
+    generator = LessonGenerationService(final_writer_mode="predict")
     inputs = prepare_generation_inputs(
         session_context=session_payload,
         curriculum_context=curriculum_payload,
         reference_context=_reference_context(session_context),
         requested_strategy=evidence_strategy,
-        default_strategy=generator.evidence_selection_strategy,
+        default_strategy=generator.default_evidence_selection_strategy,
     )
 
     kc_plan = _build_scaffold_candidate_kc_plan(
@@ -738,7 +773,7 @@ def _build_final_writer_scaffold(
     )
     lesson_structure = build_lesson_structure_from_kcs(
         kc_plan.candidate_kcs,
-        curriculum_objectives=inputs.curriculum_objectives,
+        curriculum_objectives=inputs.curriculum_objective_payloads(),
     )
 
     step_evidence_by_objective: dict[str, StepEvidencePlan] = {}
@@ -747,18 +782,18 @@ def _build_final_writer_scaffold(
         evidence_plan = build_supported_evidence_plan(
             lesson_objective=lesson_objective,
             candidate_kc=candidate_kc,
-            textbook_records=inputs.textbook_records,
+            textbook_records=inputs.textbook_record_payloads(),
         )
         if evidence_plan is None:
             evidence_plan = _fallback_evidence_plan(
                 lesson_objective_id=lesson_objective.lesson_objective_id,
                 supporting_record_ids=candidate_kc.supporting_record_ids,
-                textbook_records=inputs.textbook_records,
+                textbook_records=inputs.textbook_record_payloads(),
             )
         step_evidence_by_objective[lesson_objective.lesson_objective_id] = evidence_plan
 
     scaffold_payload = {
-        "curriculum_objectives": inputs.curriculum_objectives,
+        "curriculum_objectives": inputs.curriculum_objective_payloads(),
         "candidate_kcs": [item.model_dump() for item in kc_plan.candidate_kcs],
         "lesson_plan_objectives": [item.model_dump() for item in lesson_structure.objectives],
         "core_step_blueprints": [item.model_dump() for item in lesson_structure.blueprints],
@@ -780,8 +815,8 @@ def _build_final_writer_scaffold(
         kc_plan=kc_plan,
         lesson_structure=lesson_structure,
         step_evidence_by_objective=step_evidence_by_objective,
-        scope_context=format_prompt_context("scope", inputs.scope_context),
-        curriculum_context=format_prompt_context("curriculum", inputs.curriculum_context),
+        scope_context=inputs.scope_payload(),
+        curriculum_context=inputs.curriculum_payload(),
         scaffold_path=str(scaffold_path),
     )
 
@@ -793,7 +828,7 @@ async def _run_end_to_end_mode(
     mode: str,
     evidence_strategy: str,
 ) -> tuple[ModeRunSummary, dict[str, Any] | None]:
-    generator = LessonPlanGenerator(final_writer_mode=mode)
+    generator = LessonGenerationService(final_writer_mode=mode)
     started_at = perf_counter()
     try:
         result = await generator.generate(
@@ -830,10 +865,10 @@ async def _run_end_to_end_mode(
         latency_ms=latency_ms,
         valid_schema=not errors,
         error_count=len(errors),
-        step_count=len(result.session_plan.get("steps", [])),
-        lesson_objective_count=len(result.session_plan.get("lesson_plan_objectives", [])),
+        step_count=_json_list_len(result.session_plan.get("steps")),
+        lesson_objective_count=_json_list_len(result.session_plan.get("lesson_plan_objectives")),
         total_step_content_chars=_total_step_content_chars(result.session_plan),
-        diagnostic_log_path=result.run_metadata.get("diagnostic_log_path"),
+        diagnostic_log_path=_json_optional_str(result.run_metadata.get("diagnostic_log_path")),
         output_path=str(output_path),
     )
     return summary, result.session_plan
@@ -846,55 +881,57 @@ async def _run_final_writer_only_mode(
     mode: str,
     scaffold: FinalWriterScaffold,
 ) -> tuple[ModeRunSummary, dict[str, Any] | None]:
-    generator = LessonPlanGenerator(final_writer_mode=mode)
-    strategy_module = generator.lesson_plan_module._strategy_module_for(
-        scaffold.inputs.evidence_selection_strategy
-    )
-    if strategy_module is None:
-        raise ValueError(
-            "unsupported lesson plan evidence selection strategy: "
-            f"{scaffold.inputs.evidence_selection_strategy}"
-        )
+    generator = LessonGenerationService(final_writer_mode=mode)
+    draft_builder = generator.generation_program.draft_builder
 
     started_at = perf_counter()
     try:
         core_started_at = perf_counter()
-        raw_core_steps, evidence_summaries = strategy_module._draft_core_steps(
+        raw_core_steps, evidence_summaries = draft_builder._draft_core_steps(
             lesson_structure=scaffold.lesson_structure,
             evidence_by_objective=scaffold.step_evidence_by_objective,
-            scope_context=scaffold.scope_context,
-            curriculum_context=scaffold.curriculum_context,
-            textbook_records=scaffold.inputs.textbook_records,
+            assessment_by_objective={},
+            request=scaffold.inputs,
         )
         core_draft_latency_ms = round((perf_counter() - core_started_at) * 1000, 1)
 
         global_started_at = perf_counter()
-        raw_global_steps = strategy_module._draft_global_steps(
+        raw_global_steps = draft_builder._draft_global_steps(
             lesson_structure=scaffold.lesson_structure,
             core_steps=raw_core_steps,
             evidence_summaries=evidence_summaries,
-            scope_context=scaffold.scope_context,
-            curriculum_context=scaffold.curriculum_context,
+            request=scaffold.inputs,
+            assessment_items=[],
         )
         global_draft_latency_ms = round((perf_counter() - global_started_at) * 1000, 1)
 
-        core_steps = generator._normalize_core_steps(
-            raw_core_steps=raw_core_steps,
-            step_evidence_by_objective=scaffold.step_evidence_by_objective,
-            textbook_records=scaffold.inputs.textbook_records,
-        )
-        global_steps = generator._normalize_global_steps(raw_global_steps)
-        session_plan_content = generator._build_session_plan_content(
-            session_context=_session_payload(session_context),
-            inputs=scaffold.inputs,
+        artifacts = LessonGenerationArtifacts(
+            planning_result=_scaffold_planning_result(scaffold),
             kc_plan=scaffold.kc_plan,
-            lesson_plan_objectives=scaffold.lesson_structure.objectives,
+            resolved_kcs=list(scaffold.kc_plan.candidate_kcs),
+            lesson_plan_objectives=list(scaffold.lesson_structure.objectives),
+            core_step_blueprints=list(scaffold.lesson_structure.blueprints),
+            assessment_items=[],
+            step_evidence_plans=scaffold.step_evidence_by_objective,
+            core_steps=raw_core_steps,
+            global_steps=raw_global_steps,
             evidence_summaries=evidence_summaries,
-            core_steps=core_steps,
-            global_steps=global_steps,
+            planning_duration_ms=0,
+            drafting_duration_ms=int(core_draft_latency_ms + global_draft_latency_ms),
+            drafting_llm_call_estimate=0,
         )
-        session_plan = generator._assemble_session_plan(
-            session_context=_session_payload(session_context),
+        normalized_draft = generator.session_plan_assembler.normalize_draft(
+            artifacts=artifacts,
+            inputs=scaffold.inputs,
+        )
+        session_plan_content = generator.session_plan_assembler.build_content(
+            session=scaffold.inputs.session,
+            inputs=scaffold.inputs,
+            artifacts=artifacts,
+            draft=normalized_draft,
+        )
+        session_plan = generator.session_plan_assembler.assemble(
+            session=scaffold.inputs.session,
             session_plan_content=session_plan_content,
         )
     except Exception as exc:
@@ -943,8 +980,8 @@ async def _run_final_writer_only_mode(
         global_draft_latency_ms=global_draft_latency_ms,
         valid_schema=not errors,
         error_count=len(errors),
-        step_count=len(session_plan.get("steps", [])),
-        lesson_objective_count=len(session_plan.get("lesson_plan_objectives", [])),
+        step_count=_json_list_len(session_plan.get("steps")),
+        lesson_objective_count=_json_list_len(session_plan.get("lesson_plan_objectives")),
         total_step_content_chars=_total_step_content_chars(session_plan),
         diagnostic_log_path=None,
         output_path=str(output_path),
@@ -1087,6 +1124,7 @@ async def main() -> None:
     plans_by_mode: dict[str, dict[str, Any]] = {}
     for mode in FINAL_WRITER_MODES:
         if args.comparison_scope == "final_writer_only":
+            assert scaffold is not None
             summary, session_plan = await _run_final_writer_only_mode(
                 session_context=session_context,
                 output_dir=output_dir,

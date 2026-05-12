@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { JobUpdatePayload } from "@/features/lesson-plan/lib/compilerJobs";
+import { JobUpdatePayload } from "@/features/lesson-plan/lib/artefactJobs";
 
 type MessageHandlers = Record<string, (payload: JobUpdatePayload) => void>;
 

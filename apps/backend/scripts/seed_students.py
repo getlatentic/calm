@@ -1,4 +1,5 @@
 """Seed synthetic student profiles from JSON."""
+
 from __future__ import annotations
 
 import json
@@ -16,7 +17,7 @@ if str(BASE_DIR) not in sys.path:
 from sqlalchemy.dialects.postgresql import insert as pg_insert  # noqa: E402
 
 from app.db.session import SessionLocal  # noqa: E402
-from app.domains.students.models.student import StudentProfile  # noqa: E402
+from app.domains.learners.models import LearnerProfile  # noqa: E402
 
 
 def load_dataset(path: Path) -> dict:
@@ -40,7 +41,7 @@ def seed_students(dataset: dict) -> None:
                 "time_budget_minutes": student.get("time_budget_minutes"),
             }
             session.execute(
-                pg_insert(StudentProfile)
+                pg_insert(LearnerProfile)
                 .values(**values)
                 .on_conflict_do_nothing(index_elements=["student_id"])
             )

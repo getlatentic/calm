@@ -1,4 +1,5 @@
 """Core school infrastructure models."""
+
 import uuid
 from datetime import datetime
 
@@ -7,10 +8,12 @@ from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.shared.time import utc_now
 
 
 class Subject(Base):
     """The pure domain of study (e.g., Mathematics)."""
+
     __tablename__ = "subjects"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -20,12 +23,13 @@ class Subject(Base):
     is_trade: Mapped[bool] = mapped_column(Boolean, default=False)
     is_compulsory: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, server_default=text("now()")
+        DateTime, default=utc_now, server_default=text("now()")
     )
 
 
 class GradeLevel(Base):
     """The academic level (e.g., SS1, JSS1)."""
+
     __tablename__ = "grade_levels"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -34,12 +38,13 @@ class GradeLevel(Base):
     sequence: Mapped[int] = mapped_column(Integer, unique=True)
     average_age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, server_default=text("now()")
+        DateTime, default=utc_now, server_default=text("now()")
     )
 
 
 class AcademicYear(Base):
     """Global school year (e.g., 2024/2025)."""
+
     __tablename__ = "academic_years"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -48,12 +53,13 @@ class AcademicYear(Base):
     end_date: Mapped[datetime] = mapped_column(Date)
     is_current: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, server_default=text("now()")
+        DateTime, default=utc_now, server_default=text("now()")
     )
 
 
 class Term(Base):
     """Academic Term (e.g., 1st Term)."""
+
     __tablename__ = "terms"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

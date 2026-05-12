@@ -4,6 +4,7 @@ Revision ID: 20251228_03
 Revises: 20251228_02
 Create Date: 2025-12-28
 """
+
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 

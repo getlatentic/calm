@@ -1,0 +1,567 @@
+from __future__ import annotations
+
+import uuid
+from collections.abc import Sequence
+from typing import cast
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import joinedload
+
+from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.infrastructure.models import (
+    Artefact,
+    ArtefactBuildJob,
+    ArtefactPlan,
+)
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+)
+from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.experiments.domain.types import Hypothesis
+from app.domains.experiments.infrastructure.models import (
+    EvaluationPacket,
+    Experiment,
+    ExperimentConditionRun,
+    ExperimentExecution,
+    ExperimentFocalCase,
+)
+from app.domains.learners.models import LearnerProfile
+from app.domains.school.models.structure import Class, Course
+from app.domains.school.models.subject_offerings import TermClassSubject
+from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
+
+
+class ExperimentRepository:
+    async def get_workspace(
+        self,
+        db: AsyncSession,
+        workspace_id: uuid.UUID,
+    ) -> TeacherWorkspace | None:
+        result = await db.execute(
+            select(TeacherWorkspace)
+            .where(TeacherWorkspace.id == workspace_id)
+            .options(
+                joinedload(TeacherWorkspace.teacher),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.classroom)
+                .joinedload(Class.school),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.course)
+                .joinedload(Course.subject),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.course)
+                .joinedload(Course.grade_level),
+            )
+        )
+        return result.scalars().first()
+
+    async def list_researcher_workspaces(
+        self,
+        db: AsyncSession,
+        *,
+        school_id: uuid.UUID | None = None,
+    ) -> Sequence[TeacherWorkspace]:
+        stmt = (
+            select(TeacherWorkspace)
+            .join(TeacherWorkspace.term_class_subject)
+            .join(TermClassSubject.classroom)
+            .join(Class.school)
+            .options(
+                joinedload(TeacherWorkspace.teacher),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.classroom)
+                .joinedload(Class.school),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.course)
+                .joinedload(Course.subject),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.course)
+                .joinedload(Course.grade_level),
+            )
+            .order_by(TeacherWorkspace.created_at.desc())
+        )
+        if school_id is not None:
+            stmt = stmt.where(Class.school_id == school_id)
+        result = await db.execute(stmt)
+        return result.scalars().unique().all()
+
+    async def list_lessons_for_term_class_subject(
+        self,
+        db: AsyncSession,
+        *,
+        term_class_subject_id: uuid.UUID,
+    ) -> list[LessonPeriod]:
+        result = await db.execute(
+            select(LessonPeriod)
+            .join(LessonPeriod.scheme_of_work)
+            .where(SchemeOfWork.term_class_subject_id == term_class_subject_id)
+            .options(
+                joinedload(LessonPeriod.subtopic),
+                joinedload(LessonPeriod.scheme_of_work),
+            )
+            .order_by(SchemeOfWork.week_number.asc(), LessonPeriod.period_number.asc())
+        )
+        return list(result.scalars().all())
+
+    async def get_lesson_period(
+        self,
+        db: AsyncSession,
+        lesson_period_id: uuid.UUID,
+    ) -> LessonPeriod | None:
+        result = await db.execute(
+            select(LessonPeriod)
+            .where(LessonPeriod.id == lesson_period_id)
+            .options(
+                joinedload(LessonPeriod.subtopic),
+                joinedload(LessonPeriod.scheme_of_work),
+            )
+        )
+        return result.scalars().first()
+
+    async def list_approved_plan_versions_for_session(
+        self,
+        db: AsyncSession,
+        *,
+        session_id: str,
+    ) -> list[tuple[PlanVersion, LessonPlan]]:
+        result = await db.execute(
+            select(PlanVersion, LessonPlan)
+            .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
+            .where(
+                LessonPlan.session_id == session_id,
+                PlanVersion.status == "approved",
+            )
+            .order_by(
+                PlanVersion.approved_at.desc().nullslast(),
+                PlanVersion.created_at.desc(),
+            )
+        )
+        return cast(list[tuple[PlanVersion, LessonPlan]], list(result.all()))
+
+    async def get_plan_version(
+        self,
+        db: AsyncSession,
+        plan_version_id: str,
+    ) -> PlanVersion | None:
+        result = await db.execute(
+            select(PlanVersion).where(PlanVersion.version_id == plan_version_id)
+        )
+        return result.scalars().first()
+
+    async def get_plan_version_plan(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+    ) -> tuple[PlanVersion, LessonPlan] | None:
+        result = await db.execute(
+            select(PlanVersion, LessonPlan)
+            .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
+            .where(PlanVersion.version_id == plan_version_id)
+        )
+        row = result.first()
+        return cast(tuple[PlanVersion, LessonPlan] | None, row)
+
+    async def save_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment:
+        db.add(experiment)
+        await db.commit()
+        await db.refresh(experiment)
+        return experiment
+
+    async def update_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment:
+        db.add(experiment)
+        await db.commit()
+        await db.refresh(experiment)
+        return experiment
+
+    async def get_experiment(
+        self,
+        db: AsyncSession,
+        experiment_id: str,
+    ) -> Experiment | None:
+        result = await db.execute(
+            select(Experiment).where(Experiment.experiment_id == experiment_id)
+        )
+        return result.scalars().first()
+
+    async def get_experiment_for_workspace_plan(
+        self,
+        db: AsyncSession,
+        *,
+        teacher_workspace_id: uuid.UUID,
+        plan_version_id: str,
+    ) -> Experiment | None:
+        result = await db.execute(
+            select(Experiment).where(
+                Experiment.teacher_workspace_id == teacher_workspace_id,
+                Experiment.plan_version_id == plan_version_id,
+            )
+        )
+        return result.scalars().first()
+
+    async def list_experiments(
+        self,
+        db: AsyncSession,
+        *,
+        teacher_id: uuid.UUID | None,
+        workspace_id: uuid.UUID | None,
+        plan_version_id: str | None,
+        experiment_code: str | None,
+        hypothesis: str | None,
+        status: str | None,
+        limit: int,
+    ) -> Sequence[Experiment]:
+        stmt = (
+            select(Experiment)
+            .join(TeacherWorkspace, Experiment.teacher_workspace_id == TeacherWorkspace.id)
+            .order_by(Experiment.created_at.desc())
+        )
+        if workspace_id is not None:
+            stmt = stmt.where(Experiment.teacher_workspace_id == workspace_id)
+        if plan_version_id is not None:
+            stmt = stmt.where(Experiment.plan_version_id == plan_version_id)
+        if teacher_id is not None:
+            stmt = stmt.where(TeacherWorkspace.teacher_id == teacher_id)
+        if experiment_code is not None:
+            stmt = stmt.where(Experiment.experiment_code.ilike(f"%{experiment_code.strip()}%"))
+        if hypothesis is not None or status is not None:
+            stmt = stmt.join(
+                ExperimentExecution,
+                ExperimentExecution.experiment_db_id == Experiment.id,
+            )
+        if hypothesis is not None:
+            stmt = stmt.where(ExperimentExecution.hypothesis == hypothesis)
+        if status is not None:
+            stmt = stmt.where(ExperimentExecution.status == status)
+        result = await db.execute(stmt.limit(limit))
+        return result.scalars().unique().all()
+
+    async def get_experiment_by_db_id(
+        self,
+        db: AsyncSession,
+        experiment_db_id: uuid.UUID,
+    ) -> Experiment | None:
+        result = await db.execute(select(Experiment).where(Experiment.id == experiment_db_id))
+        return result.scalars().first()
+
+    async def save_execution(
+        self,
+        db: AsyncSession,
+        execution: ExperimentExecution,
+    ) -> ExperimentExecution:
+        db.add(execution)
+        await db.commit()
+        await db.refresh(execution)
+        return execution
+
+    async def save_condition_run(
+        self,
+        db: AsyncSession,
+        condition_run: ExperimentConditionRun,
+    ) -> ExperimentConditionRun:
+        db.add(condition_run)
+        await db.commit()
+        await db.refresh(condition_run)
+        return condition_run
+
+    async def save_focal_case(
+        self,
+        db: AsyncSession,
+        focal_case: ExperimentFocalCase,
+    ) -> ExperimentFocalCase:
+        db.add(focal_case)
+        await db.commit()
+        await db.refresh(focal_case)
+        return focal_case
+
+    async def save_packet(
+        self,
+        db: AsyncSession,
+        packet: EvaluationPacket,
+    ) -> EvaluationPacket:
+        db.add(packet)
+        await db.commit()
+        await db.refresh(packet)
+        return packet
+
+    async def save_packets(
+        self,
+        db: AsyncSession,
+        *,
+        packets: list[EvaluationPacket],
+    ) -> list[EvaluationPacket]:
+        db.add_all(packets)
+        await db.commit()
+        for packet in packets:
+            await db.refresh(packet)
+        return packets
+
+    async def delete_packets(
+        self,
+        db: AsyncSession,
+        *,
+        packet_ids: list[uuid.UUID],
+    ) -> None:
+        if not packet_ids:
+            return
+        result = await db.execute(
+            select(EvaluationPacket).where(EvaluationPacket.id.in_(packet_ids))
+        )
+        for packet in result.scalars().all():
+            await db.delete(packet)
+        await db.commit()
+
+    async def update_execution(self, db: AsyncSession, execution: ExperimentExecution) -> None:
+        db.add(execution)
+        await db.commit()
+        await db.refresh(execution)
+
+    async def update_condition_run(self, db: AsyncSession, run: ExperimentConditionRun) -> None:
+        db.add(run)
+        await db.commit()
+        await db.refresh(run)
+
+    async def get_execution(
+        self,
+        db: AsyncSession,
+        execution_id: str,
+    ) -> ExperimentExecution | None:
+        result = await db.execute(
+            select(ExperimentExecution).where(ExperimentExecution.execution_id == execution_id)
+        )
+        return result.scalars().first()
+
+    async def get_execution_by_db_id(
+        self,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+    ) -> ExperimentExecution | None:
+        result = await db.execute(
+            select(ExperimentExecution).where(ExperimentExecution.id == execution_db_id)
+        )
+        return result.scalars().first()
+
+    async def list_executions_for_experiment(
+        self,
+        db: AsyncSession,
+        experiment_db_id: uuid.UUID,
+    ) -> list[ExperimentExecution]:
+        result = await db.execute(
+            select(ExperimentExecution)
+            .where(ExperimentExecution.experiment_db_id == experiment_db_id)
+            .order_by(ExperimentExecution.created_at.desc())
+        )
+        return list(result.scalars().all())
+
+    async def list_condition_runs(
+        self,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+    ) -> list[ExperimentConditionRun]:
+        result = await db.execute(
+            select(ExperimentConditionRun)
+            .where(ExperimentConditionRun.execution_db_id == execution_db_id)
+            .order_by(ExperimentConditionRun.created_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def list_focal_cases(
+        self,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+    ) -> list[ExperimentFocalCase]:
+        result = await db.execute(
+            select(ExperimentFocalCase)
+            .where(ExperimentFocalCase.execution_db_id == execution_db_id)
+            .order_by(ExperimentFocalCase.created_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def list_packets(
+        self,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+    ) -> list[EvaluationPacket]:
+        result = await db.execute(
+            select(EvaluationPacket)
+            .where(EvaluationPacket.execution_db_id == execution_db_id)
+            .order_by(EvaluationPacket.created_at.desc())
+        )
+        return list(result.scalars().all())
+
+    async def next_attempt_number(
+        self,
+        db: AsyncSession,
+        *,
+        experiment_db_id: uuid.UUID,
+        hypothesis: Hypothesis,
+    ) -> int:
+        result = await db.execute(
+            select(func.coalesce(func.max(ExperimentExecution.attempt_number), 0)).where(
+                ExperimentExecution.experiment_db_id == experiment_db_id,
+                ExperimentExecution.hypothesis == hypothesis.value,
+            )
+        )
+        return int(result.scalar() or 0) + 1
+
+    async def next_experiment_code_sequence(
+        self,
+        db: AsyncSession,
+        *,
+        code_prefix: str,
+    ) -> int:
+        result = await db.execute(
+            select(Experiment.experiment_code).where(
+                Experiment.experiment_code.like(f"{code_prefix}-%")
+            )
+        )
+        sequences = []
+        for value in result.scalars().all():
+            try:
+                sequences.append(int(value.rsplit("-", 1)[-1]))
+            except (TypeError, ValueError):
+                continue
+        return (max(sequences) if sequences else 0) + 1
+
+    async def list_learners_for_class(
+        self,
+        db: AsyncSession,
+        *,
+        class_id: uuid.UUID,
+        limit: int,
+    ) -> list[LearnerProfile]:
+        result = await db.execute(
+            select(LearnerProfile)
+            .where(LearnerProfile.class_id == class_id)
+            .order_by(LearnerProfile.full_name.asc())
+            .limit(limit)
+        )
+        return list(result.scalars().all())
+
+    async def list_all_learners_for_class(
+        self,
+        db: AsyncSession,
+        *,
+        class_id: uuid.UUID,
+    ) -> list[LearnerProfile]:
+        result = await db.execute(
+            select(LearnerProfile)
+            .where(LearnerProfile.class_id == class_id)
+            .order_by(LearnerProfile.full_name.asc())
+        )
+        return list(result.scalars().all())
+
+    async def count_learners_for_class(
+        self,
+        db: AsyncSession,
+        *,
+        class_id: uuid.UUID,
+    ) -> int:
+        result = await db.execute(
+            select(func.count(LearnerProfile.student_id)).where(LearnerProfile.class_id == class_id)
+        )
+        return int(result.scalar() or 0)
+
+    async def count_diagnostics_for_class_plan(
+        self,
+        db: AsyncSession,
+        *,
+        class_id: uuid.UUID,
+        plan_version_id: str,
+    ) -> int:
+        result = await db.execute(
+            select(func.count(ExitTicketSubmission.id))
+            .join(
+                LearnerProfile,
+                LearnerProfile.student_id == ExitTicketSubmission.student_id,
+            )
+            .where(
+                LearnerProfile.class_id == class_id,
+                ExitTicketSubmission.plan_version_id == plan_version_id,
+            )
+        )
+        return int(result.scalar() or 0)
+
+    async def latest_diagnostic_for_learner(
+        self,
+        db: AsyncSession,
+        *,
+        learner_id: str,
+        plan_version_id: str,
+    ) -> ExitTicketSubmission | None:
+        result = await db.execute(
+            select(ExitTicketSubmission)
+            .where(
+                ExitTicketSubmission.student_id == learner_id,
+                ExitTicketSubmission.plan_version_id == plan_version_id,
+            )
+            .order_by(ExitTicketSubmission.created_at.desc())
+        )
+        return result.scalars().first()
+
+    async def get_latest_class_level_artefact(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+    ) -> Artefact | None:
+        result = await db.execute(
+            select(Artefact)
+            .where(
+                Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
+                Artefact.scope == ArtefactScope.CLASS_LEVEL.value,
+                Artefact.plan_version_id == plan_version_id,
+            )
+            .order_by(Artefact.created_at.desc())
+        )
+        return result.scalars().first()
+
+    async def get_latest_class_level_plan(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+    ) -> ArtefactPlan | None:
+        result = await db.execute(
+            select(ArtefactPlan)
+            .where(
+                ArtefactPlan.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
+                ArtefactPlan.scope == ArtefactScope.CLASS_LEVEL.value,
+                ArtefactPlan.plan_version_id == plan_version_id,
+                ArtefactPlan.student_id.is_(None),
+            )
+            .order_by(ArtefactPlan.created_at.desc())
+        )
+        return result.scalars().first()
+
+    async def get_artefact_plan(
+        self,
+        db: AsyncSession,
+        artefact_plan_id: str,
+    ) -> ArtefactPlan | None:
+        result = await db.execute(
+            select(ArtefactPlan).where(ArtefactPlan.artefact_plan_id == artefact_plan_id)
+        )
+        return result.scalars().first()
+
+    async def get_artefact(
+        self,
+        db: AsyncSession,
+        artefact_id: str,
+    ) -> Artefact | None:
+        result = await db.execute(select(Artefact).where(Artefact.artefact_id == artefact_id))
+        return result.scalars().first()
+
+    async def get_build_job(
+        self,
+        db: AsyncSession,
+        artefact_build_job_id: str,
+    ) -> ArtefactBuildJob | None:
+        result = await db.execute(
+            select(ArtefactBuildJob).where(
+                ArtefactBuildJob.artefact_build_job_id == artefact_build_job_id
+            )
+        )
+        return result.scalars().first()

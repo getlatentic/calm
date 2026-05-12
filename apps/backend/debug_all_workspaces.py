@@ -1,15 +1,16 @@
-
 import collections
+
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
-from app.db.base import Base
-from app.domains.school.models.teacher import Teacher, TeacherWorkspace
-from app.domains.curriculum.models.syllabus import TermClassSubject
+
+from app.domains.teaching.models import TeacherWorkspace
+from app.domains.users.models import Teacher
 
 # Setup DB connection
 SQLALCHEMY_DATABASE_URL = "postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5433/plan_to_tutor"
 engine = create_engine(SQLALCHEMY_DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
 
 def debug_db():
     db = SessionLocal()
@@ -38,6 +39,7 @@ def debug_db():
 
     finally:
         db.close()
+
 
 if __name__ == "__main__":
     debug_db()

@@ -1,4 +1,5 @@
 """Script to clean up orphaned student class_ids before foreign key migration."""
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -26,11 +27,13 @@ def cleanup_orphans():
         # WHERE class_id NOT IN (SELECT id::text FROM classes)
 
         # Count orphans first
-        count_result = db.execute(text(
-            "SELECT count(*) FROM student_profiles "
-            "WHERE class_id IS NOT NULL "
-            "AND class_id NOT IN (SELECT id::text FROM classes)"
-        ))
+        count_result = db.execute(
+            text(
+                "SELECT count(*) FROM student_profiles "
+                "WHERE class_id IS NOT NULL "
+                "AND class_id NOT IN (SELECT id::text FROM classes)"
+            )
+        )
         orphan_count = count_result.scalar()
 
         if orphan_count == 0:
@@ -41,15 +44,19 @@ def cleanup_orphans():
 
         # 3. Update orphans to fallback
         # Explicitly casting fallback_id to text to match current schema
-        db.execute(text(
-            "UPDATE student_profiles "
-            "SET class_id = :fallback "
-            "WHERE class_id IS NOT NULL "
-            "AND class_id NOT IN (SELECT id::text FROM classes)"
-        ), {"fallback": fallback_id})
+        db.execute(
+            text(
+                "UPDATE student_profiles "
+                "SET class_id = :fallback "
+                "WHERE class_id IS NOT NULL "
+                "AND class_id NOT IN (SELECT id::text FROM classes)"
+            ),
+            {"fallback": fallback_id},
+        )
 
         db.commit()
         print(f"Successfully updated {orphan_count} orphaned students to class {fallback_id}")
+
 
 if __name__ == "__main__":
     cleanup_orphans()

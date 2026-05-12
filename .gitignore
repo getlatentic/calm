@@ -31,7 +31,8 @@ dist/
 .env.*.local
 
 # IDE
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .idea/
 *.swp
 *.swo
@@ -40,4 +41,8 @@ apps/frontend/.ruff_cache
 apps/frontend/cypress/screenshots
 .turbo/
 docs
+!apps/backend/docs/
+!apps/backend/docs/data-migrations/
+!apps/backend/docs/data-migrations/lesson_plan_payload_audit.json
+!apps/backend/docs/data-migrations/lesson_plan_payload_repairs.jsonl
 dataset

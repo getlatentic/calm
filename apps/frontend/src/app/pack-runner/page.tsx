@@ -16,5 +16,5 @@ export default function Page({ searchParams }: PageProps) {
     });
   }
   const query = params.toString();
-  redirect(`/student/pack-runner${query ? `?${query}` : ""}`);
+  redirect(`/experiments${query ? `?${query}` : ""}`);
 }

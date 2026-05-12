@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, Field
+
+from app.shared.json_types import JsonObject
+
+
+class TeachingWorkspaceResponse(BaseModel):
+    id: uuid.UUID
+    course_id: uuid.UUID
+    term_class_subject_id: uuid.UUID
+    class_id: uuid.UUID | None = None
+    class_name: str | None = None
+    school_id: uuid.UUID | None = None
+    school_name: str | None = None
+    name: str
+    subject_name: str | None
+    subject_code: str | None
+    grade_level: str | None
+    term: str | None
+    is_primary: bool
+    teacher_id: str
+    settings: JsonObject | None = None
+    created_at: datetime | None = None
+
+
+class LessonPeriodResponse(BaseModel):
+    id: uuid.UUID
+    scheme_of_work_id: uuid.UUID
+    period_number: int
+    title: str | None = None
+    subtopic_id: str | None
+    subtopic_title: str | None = None
+
+
+class SchemeOfWorkResponse(BaseModel):
+    id: uuid.UUID
+    term_class_subject_id: uuid.UUID
+    week_number: int
+    title: str
+    objectives: JsonObject | None
+    lesson_periods: list[LessonPeriodResponse] = Field(default_factory=list)
+
+
+class TermClassSubjectResponse(BaseModel):
+    id: uuid.UUID
+    course_id: uuid.UUID
+    term: str
+    year: str
+    weeks: list[SchemeOfWorkResponse] = Field(default_factory=list)
+    created_at: datetime | None
+
+
+class SchemeOfWorkUpdateRequest(BaseModel):
+    title: str | None = Field(default=None, min_length=1)
+    objectives: JsonObject | None = None
+
+
+class LessonPeriodCreateRequest(BaseModel):
+    period_number: int = Field(..., ge=1)
+    subtopic_id: str = Field(..., min_length=1)
+
+
+class LessonPeriodUpdateRequest(BaseModel):
+    subtopic_id: str | None = Field(default=None, min_length=1)
+    period_number: int | None = Field(default=None, ge=1)

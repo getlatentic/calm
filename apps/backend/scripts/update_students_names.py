@@ -2,68 +2,102 @@ import asyncio
 import random
 
 from sqlalchemy import select, update
-from sqlalchemy.orm import sessionmaker
 
-from app.db.session import engine
+from app.db.session import AsyncSessionLocal
+from app.domains.artefacts.core.infrastructure.models import ArtefactBuildJob, ArtefactPlan
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.compiler.models.compiler import CompilerJob
-from app.domains.personalization.models import PersonalizationProgram
-from app.domains.students.models.student import StudentProfile
+from app.domains.learners.models import LearnerProfile
 
 # Nigerian Names Dataset
 NIGERIAN_NAMES = {
     "Yoruba": [
-        ("Ade", "Adeyemi"), ("Bolu", "Balogun"), ("Tosin", "Adeleke"), ("Femi", "Otedola"),
-        ("Tayo", "Ayeni"), ("Seyi", "Makinde"), ("Funke", "Akindele"), ("Kemi", "Adeosun"),
-        ("Yemi", "Osinbajo"), ("Bola", "Tinubu"), ("Remi", "Tinubu"), ("Babajide", "Sanwo-Olu"),
-        ("Folake", "Coker"), ("Kunle", "Afolayan"), ("Tiwa", "Savage"), ("Wizkid", "Balogun"),
-        ("Davido", "Adeleke"), ("Burna", "Ogulu"), ("Simi", "Ogunleye"), ("Falz", "Falana")
+        ("Ade", "Adeyemi"),
+        ("Bolu", "Balogun"),
+        ("Tosin", "Adeleke"),
+        ("Femi", "Otedola"),
+        ("Tayo", "Ayeni"),
+        ("Seyi", "Makinde"),
+        ("Funke", "Akindele"),
+        ("Kemi", "Adeosun"),
+        ("Yemi", "Osinbajo"),
+        ("Bola", "Tinubu"),
+        ("Remi", "Tinubu"),
+        ("Babajide", "Sanwo-Olu"),
+        ("Folake", "Coker"),
+        ("Kunle", "Afolayan"),
+        ("Tiwa", "Savage"),
+        ("Wizkid", "Balogun"),
+        ("Davido", "Adeleke"),
+        ("Burna", "Ogulu"),
+        ("Simi", "Ogunleye"),
+        ("Falz", "Falana"),
     ],
     "Igbo": [
-        ("Chinedu", "Ikedieze"), ("Nkechi", "Blessing"),
-        ("Emeka", "Ihedioha"), ("Chioma", "Chukwuka"),
-        ("Obi", "Ezekwesili"), ("Ngozi", "Okonjo-Iweala"),
-        ("Peter", "Obi"), ("Chukwuma", "Soludo"),
-        ("Oby", "Ezekwesili"), ("Chimamanda", "Adichie"),
-        ("Chinua", "Achebe"), ("Flavour", "Nabania"),
-        ("Phyno", "Azubuike"), ("P-Square", "Okoye"), ("Don", "Jazzy"), ("Genevieve", "Nnaji"),
-        ("Rita", "Dominic"), ("Pete", "Edochie"), ("Osita", "Iheme"), ("Kanayo", "Kanayo")
+        ("Chinedu", "Ikedieze"),
+        ("Nkechi", "Blessing"),
+        ("Emeka", "Ihedioha"),
+        ("Chioma", "Chukwuka"),
+        ("Obi", "Ezekwesili"),
+        ("Ngozi", "Okonjo-Iweala"),
+        ("Peter", "Obi"),
+        ("Chukwuma", "Soludo"),
+        ("Oby", "Ezekwesili"),
+        ("Chimamanda", "Adichie"),
+        ("Chinua", "Achebe"),
+        ("Flavour", "Nabania"),
+        ("Phyno", "Azubuike"),
+        ("P-Square", "Okoye"),
+        ("Don", "Jazzy"),
+        ("Genevieve", "Nnaji"),
+        ("Rita", "Dominic"),
+        ("Pete", "Edochie"),
+        ("Osita", "Iheme"),
+        ("Kanayo", "Kanayo"),
     ],
     "Hausa": [
-        ("Aminu", "Tambuwal"), ("Nasir", "El-Rufai"),
-        ("Atiku", "Abubakar"), ("Muhammadu", "Buhari"),
-        ("Aisha", "Buhari"), ("Sanusi", "Lamido"), ("Umar", "Ganduje"), ("Rabiu", "Kwankwaso"),
-        ("Shehu", "Sani"), ("Fatima", "Dangote"), ("Aliko", "Dangote"), ("Abdulsamad", "Rabiu"),
-        ("Hadiza", "Bala-Usman"), ("Zainab", "Ahmed"), ("Sadiya", "Farouq"), ("Ali", "Nuhu"),
-        ("Rahama", "Sadau"), ("Nuhu", "Ribadu"), ("Mansur", "Dan-Ali"), ("Boss", "Mustapha")
-    ]
+        ("Aminu", "Tambuwal"),
+        ("Nasir", "El-Rufai"),
+        ("Atiku", "Abubakar"),
+        ("Muhammadu", "Buhari"),
+        ("Aisha", "Buhari"),
+        ("Sanusi", "Lamido"),
+        ("Umar", "Ganduje"),
+        ("Rabiu", "Kwankwaso"),
+        ("Shehu", "Sani"),
+        ("Fatima", "Dangote"),
+        ("Aliko", "Dangote"),
+        ("Abdulsamad", "Rabiu"),
+        ("Hadiza", "Bala-Usman"),
+        ("Zainab", "Ahmed"),
+        ("Sadiya", "Farouq"),
+        ("Ali", "Nuhu"),
+        ("Rahama", "Sadau"),
+        ("Nuhu", "Ribadu"),
+        ("Mansur", "Dan-Ali"),
+        ("Boss", "Mustapha"),
+    ],
 }
 
-async def update_students():
-    async_session = sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
 
-    async with async_session() as session:
-        # Fetch all students
-        result = await session.execute(select(StudentProfile))
-        students = result.scalars().all()
+async def update_students():
+    async with AsyncSessionLocal() as session:
+        result = await session.execute(select(LearnerProfile))
+        learners = result.scalars().all()
 
         updated_count = 0
         used_codes = set()
 
-        print(f"Found {len(students)} students to update.")
+        print(f"Found {len(learners)} learners to update.")
 
-        # Flatten name list for random selection
         all_names = []
         for tribe in NIGERIAN_NAMES.values():
             all_names.extend(tribe)
 
         random.shuffle(all_names)
 
-        for i, student in enumerate(students):
-            # Pick a name
+        for i, learner in enumerate(learners):
             first, last = all_names[i % len(all_names)]
 
-            # Generate friendly ID (code)
             base_code = f"{first.lower()}-{last.lower()}"
             code = base_code
             counter = 1
@@ -73,45 +107,38 @@ async def update_students():
 
             used_codes.add(code)
 
-            old_id = student.student_id
+            old_id = learner.student_id
             new_id = code
             new_name = f"{first} {last}"
 
-            print(f"Updating {student.full_name} ({old_id}) -> {new_name} ({new_id})")
+            print(f"Updating {learner.full_name} ({old_id}) -> {new_name} ({new_id})")
 
-            # Update Student Profile
-            student.full_name = new_name
-            student.student_id = new_id
+            learner.full_name = new_name
+            learner.student_id = new_id
 
-            # Cascade Update (Manually, since no foreign keys in code)
-            # 1. ExitTicketSubmission
             await session.execute(
                 update(ExitTicketSubmission)
                 .where(ExitTicketSubmission.student_id == old_id)
                 .values(student_id=new_id)
             )
-
-            # 2. PersonalizationProgram
             await session.execute(
-                update(PersonalizationProgram)
-                .where(PersonalizationProgram.student_id == old_id)
+                update(ArtefactPlan)
+                .where(ArtefactPlan.student_id == old_id)
                 .values(student_id=new_id)
             )
-
-            # 3. CompilerJob
             await session.execute(
-                update(CompilerJob)
-                .where(CompilerJob.student_id == old_id)
+                update(ArtefactBuildJob)
+                .where(ArtefactBuildJob.student_id == old_id)
                 .values(student_id=new_id)
             )
 
             updated_count += 1
 
         await session.commit()
-        print(f"Successfully updated {updated_count} students.")
+        print(f"Successfully updated {updated_count} learners.")
+
 
 if __name__ == "__main__":
-    from sqlalchemy.ext.asyncio import AsyncSession
     try:
         asyncio.run(update_students())
     except Exception as e:

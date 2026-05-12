@@ -1,4 +1,5 @@
 """Main FastAPI application."""
+
 from dotenv import load_dotenv
 
 load_dotenv(override=True)
@@ -13,42 +14,46 @@ import mlflow  # noqa: E402
 os.environ["LITELLM_TELEMETRY"] = "False"
 import litellm  # noqa: E402
 
-litellm.telemetry = False
-litellm.success_callback = []
-litellm.failure_callback = []
+setattr(litellm, "telemetry", False)
+setattr(litellm, "success_callback", [])
+setattr(litellm, "failure_callback", [])
 
 from contextlib import asynccontextmanager  # noqa: E402
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.db.session import AsyncSessionLocal  # noqa: E402
-from app.domains.assessments.routes import router as assessments_router  # noqa: E402
-from app.domains.compiler.routes import router as compiler_router  # noqa: E402
-from app.domains.curriculum.routes import router as curriculum_router  # noqa: E402
-from app.domains.evaluation.routes import router as evaluation_router  # noqa: E402
-from app.domains.events.routes import router as events_router  # noqa: E402
-from app.domains.lesson_generator.services.generator import (  # noqa: E402
-    LessonPlanStatusLoggingCallback,
-    _env_flag,
+from app.db.bootstrap_schema import ensure_runtime_schema  # noqa: E402
+from app.db.metadata import target_metadata  # noqa: F401,E402
+from app.db.session import AsyncSessionLocal, engine  # noqa: E402
+from app.domains.artefacts.core.api.routes import router as artefacts_router  # noqa: E402
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (  # noqa: E402
+    DspyStatusLogger,
+    env_flag,
 )
-from app.domains.personalization.routes import router as personalization_router  # noqa: E402
-from app.domains.personalization.services.seeder import SyntheticDataSeeder  # noqa: E402
-from app.domains.plans.routes import router as plans_router  # noqa: E402
-from app.domains.students.routes import router as students_router  # noqa: E402
-from app.domains.teachers.routes import router as teachers_router  # noqa: E402
-from app.domains.tutor.routes import router as tutor_router  # noqa: E402
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status import (  # noqa: E402
+    DspyStatusMessageProvider,
+)
+from app.domains.assessments.api.routes import router as assessments_router  # noqa: E402
+from app.domains.curriculum.api.routes import router as curriculum_router  # noqa: E402
+from app.domains.evaluation.api.routes import router as evaluation_router  # noqa: E402
+from app.domains.events.api.routes import router as events_router  # noqa: E402
+from app.domains.experiments.api.routes import router as experiments_router  # noqa: E402
+from app.domains.learners.api.routes import router as learners_router  # noqa: E402
+from app.domains.school.api.routes import router as school_router  # noqa: E402
+from app.domains.teaching.api.routes import router as teaching_router  # noqa: E402
+from app.domains.tutor.api.routes import router as tutor_router  # noqa: E402
 
 lesson_plan_callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
-if _env_flag("LESSON_PLAN_DSPY_STATUS", default=True) and not any(
-    isinstance(callback, LessonPlanStatusLoggingCallback)
-    for callback in lesson_plan_callbacks
+if env_flag("LESSON_PLAN_DSPY_STATUS", default=True) and not any(
+    isinstance(callback, DspyStatusLogger) for callback in lesson_plan_callbacks
 ):
     lesson_plan_callbacks.append(
-        LessonPlanStatusLoggingCallback(
+        DspyStatusLogger(
             logger=logging.getLogger(
-                "app.domains.lesson_generator.services.generator"
-            )
+                "app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status"
+            ),
+            provider=DspyStatusMessageProvider(),
         )
     )
 
@@ -57,7 +62,7 @@ dspy.configure(
     callbacks=lesson_plan_callbacks,
 )
 
-if _env_flag("LESSON_PLAN_RLM_VERBOSE", default=True):
+if env_flag("LESSON_PLAN_RLM_VERBOSE", default=True):
     logging.getLogger("dspy.predict.rlm").setLevel(logging.INFO)
 
 mlflow.set_tracking_uri("http://127.0.0.1:5000")
@@ -68,10 +73,8 @@ mlflow.set_experiment("DSPy")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Seed data using async session
     async with AsyncSessionLocal() as db:
-        seeder = SyntheticDataSeeder(db)
-        await seeder.seed()
+        await ensure_runtime_schema(engine=engine, session=db)
     yield
     # Shutdown logic if any
 
@@ -88,14 +91,14 @@ app.add_middleware(
 )
 
 app.include_router(assessments_router)
+app.include_router(artefacts_router)
 app.include_router(curriculum_router)
-app.include_router(compiler_router)
 app.include_router(evaluation_router)
 app.include_router(events_router)
-app.include_router(personalization_router)
-app.include_router(plans_router)
-app.include_router(students_router)
-app.include_router(teachers_router)
+app.include_router(experiments_router)
+app.include_router(learners_router)
+app.include_router(school_router)
+app.include_router(teaching_router)
 app.include_router(tutor_router)
 
 

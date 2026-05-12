@@ -1,4 +1,5 @@
 """Shared helpers for textbook corpus verification and seeding."""
+
 from __future__ import annotations
 
 import json
@@ -128,12 +129,12 @@ def verify_corpus(packet_id: str | None = None) -> dict[str, Any]:
 
     seen_record_subtopic_pairs: set[tuple[str, str]] = set()
     packet_record_counts: dict[str, int] = {}
-    known_packet_ids = {packet.get("packet_id") for packet in packets}
 
     for packet in packets:
         current_packet_id = packet.get("packet_id")
         packet_records = packet.get("records") or []
-        packet_record_counts[current_packet_id] = len(packet_records)
+        if isinstance(current_packet_id, str):
+            packet_record_counts[current_packet_id] = len(packet_records)
         if not packet_records:
             empty_packets.append(str(current_packet_id))
         for record in packet_records:
@@ -192,11 +193,7 @@ def verify_corpus(packet_id: str | None = None) -> dict[str, Any]:
         )
     )
     blocked_packets = sorted(
-        {
-            packet_id
-            for packet_id, count in packet_record_counts.items()
-            if count == 0
-        }
+        {packet_id for packet_id, count in packet_record_counts.items() if count == 0}
     )
 
     checks: list[bool] = [
@@ -228,8 +225,12 @@ def verify_corpus(packet_id: str | None = None) -> dict[str, Any]:
         "status": status,
         "packet_count": len(packets),
         "record_count": len(record_ids),
-        "manifest_packet_count": manifest.get("packet_count") if isinstance(manifest, dict) else None,
-        "manifest_record_count": manifest.get("record_count") if isinstance(manifest, dict) else None,
+        "manifest_packet_count": (
+            manifest.get("packet_count") if isinstance(manifest, dict) else None
+        ),
+        "manifest_record_count": (
+            manifest.get("record_count") if isinstance(manifest, dict) else None
+        ),
         "duplicate_packet_ids": sorted(str(item) for item in duplicate_packet_ids if item),
         "duplicate_record_ids": sorted(duplicate_record_ids),
         "invalid_link_status_records": sorted(invalid_link_status_records),

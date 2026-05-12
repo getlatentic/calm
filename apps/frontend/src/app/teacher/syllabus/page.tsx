@@ -1,16 +1,17 @@
 "use client";
 
 import { SyllabusBrowser } from "@/features/curriculum/components/SyllabusBrowser";
-import { useTeacher } from "@/features/personalization/context/TeacherContext";
+import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import {
   EditWeekModal,
   EditDayModal,
 } from "@/features/curriculum/components/SyllabusEditDialogs";
 import { useState } from "react";
 import { useSyllabusMutations } from "@/features/curriculum/hooks/useSyllabusMutations";
+import { formatTeachingWorkspaceLabel } from "@/features/teaching-workspace/lib/labels";
 
 export default function SyllabusManagementPage() {
-  const { currentWorkspace } = useTeacher();
+  const { currentWorkspace } = useTeachingWorkspace();
   const { deleteDay } = useSyllabusMutations();
 
   // Edit State
@@ -50,7 +51,7 @@ export default function SyllabusManagementPage() {
               <div>
                 <h2 className="text-lg font-medium text-gray-900">
                   {currentWorkspace
-                    ? `Curriculum: ${currentWorkspace.name}`
+                    ? `Curriculum: ${formatTeachingWorkspaceLabel(currentWorkspace)}`
                     : "Course Curriculum"}
                 </h2>
                 {currentWorkspace?.term && (

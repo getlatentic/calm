@@ -1,0 +1,144 @@
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import BaseModel, Field
+
+from app.domains.experiments.domain.types import FocalCaseType, Hypothesis, PacketStatus
+from app.shared.json_types import JsonObject
+
+
+class EvaluationRaterSessionRequest(BaseModel):
+    display_name: str = Field(..., min_length=2, max_length=128)
+
+
+class EvaluationRaterResponse(BaseModel):
+    rater_id: str
+    display_name: str
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+
+
+class EvaluationRubricCriterionResponse(BaseModel):
+    criterion_id: str
+    label: str
+    description: str
+    scale_min: int
+    scale_max: int
+
+
+class EvaluationObjectiveResponse(BaseModel):
+    lesson_objective_id: str
+    objective_text: str | None = None
+
+
+class EvaluationReferenceSheetResponse(BaseModel):
+    subject: str | None = None
+    grade: str | None = None
+    term: str | None = None
+    week: int | None = None
+    topic: str | None = None
+    subtopic: str | None = None
+    theme: str | None = None
+    curriculum_objectives: list[str] = Field(default_factory=list)
+    instructional_materials: list[str] = Field(default_factory=list)
+    references: list[str] = Field(default_factory=list)
+
+
+class EvaluationReviewPackResponse(BaseModel):
+    scope: str
+    manifest: JsonObject
+
+
+class EvaluationLearnerStateCardResponse(BaseModel):
+    focal_case_type: FocalCaseType
+    curriculum_profile: JsonObject | None = None
+    preferences: JsonObject | None = None
+    mastered_sections: list[JsonObject] = Field(default_factory=list)
+    selection_metadata: JsonObject | None = None
+
+
+class EvaluationH2SectionContextResponse(BaseModel):
+    section_id: str
+    step_id: str
+    title: str | None = None
+    step_kind: str | None = None
+    instructional_type: str | None = None
+    lesson_objective_id: str
+    objective_text: str | None = None
+    base_step: JsonObject
+    candidate_step: JsonObject
+
+
+class EvaluationRatingResponse(BaseModel):
+    rating_id: str
+    evaluation_packet_id: str
+    rater_id: str
+    hypothesis: Hypothesis
+    overall_score: float
+    rubric_scores: dict[str, float | None] = Field(default_factory=dict)
+    section_scores: JsonObject | None = None
+    diagnostic_scores: JsonObject | None = None
+    notes: JsonObject | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    submitted_at: datetime | None = None
+
+
+class EvaluationPacketQueueItemResponse(BaseModel):
+    evaluation_packet_id: str
+    packet_code: str
+    hypothesis: Hypothesis
+    status: PacketStatus
+    created_at: datetime | None = None
+    rating: EvaluationRatingResponse | None = None
+
+
+class H1PacketDetailResponse(BaseModel):
+    evaluation_packet_id: str
+    packet_code: str
+    hypothesis: Hypothesis
+    status: PacketStatus
+    lesson_title: str | None = None
+    lesson_subtitle: str | None = None
+    objectives: list[EvaluationObjectiveResponse] = Field(default_factory=list)
+    reference_sheet: EvaluationReferenceSheetResponse
+    candidate_pack: EvaluationReviewPackResponse
+    rubric: list[EvaluationRubricCriterionResponse] = Field(default_factory=list)
+    existing_rating: EvaluationRatingResponse | None = None
+
+
+class H2PacketDetailResponse(BaseModel):
+    evaluation_packet_id: str
+    packet_code: str
+    hypothesis: Hypothesis
+    status: PacketStatus
+    lesson_title: str | None = None
+    lesson_subtitle: str | None = None
+    objectives: list[EvaluationObjectiveResponse] = Field(default_factory=list)
+    base_pack: EvaluationReviewPackResponse
+    focal_learner: EvaluationLearnerStateCardResponse
+    candidate_pack: EvaluationReviewPackResponse
+    sections: list[EvaluationH2SectionContextResponse] = Field(default_factory=list)
+    rubric: list[EvaluationRubricCriterionResponse] = Field(default_factory=list)
+    clarity_diagnostic: EvaluationRubricCriterionResponse
+    existing_rating: EvaluationRatingResponse | None = None
+
+
+class H1PacketRatingSaveRequest(BaseModel):
+    rubric_scores: dict[str, int] = Field(default_factory=dict)
+    notes: JsonObject | None = None
+
+
+class H2SectionRatingSaveRequest(BaseModel):
+    section_id: str = Field(..., min_length=1)
+    learner_state_suitability: int = Field(..., ge=1, le=4)
+    scaffolding_or_didactical_appropriateness: int = Field(..., ge=1, le=4)
+    misconception_targeted_support: int | None = Field(default=None, ge=1, le=4)
+    objective_preservation: int = Field(..., ge=1, le=4)
+
+
+class H2PacketRatingSaveRequest(BaseModel):
+    section_scores: list[H2SectionRatingSaveRequest] = Field(..., min_length=1)
+    clarity: int = Field(..., ge=1, le=4)
+    notes: JsonObject | None = None

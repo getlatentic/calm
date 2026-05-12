@@ -1,13 +1,10 @@
 const DEFAULT_API_BASE = "http://localhost:8000";
-import { getAuthCode } from "@/features/personalization/lib/auth";
+import { getAuthCode } from "@/features/teaching-workspace/lib/auth";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE;
 
-export async function apiFetch<T>(
-  path: string,
-  options?: RequestInit
-): Promise<T> {
+function buildApiHeaders(options?: RequestInit): Headers {
   const method = options?.method ?? "GET";
   const headers = new Headers(options?.headers);
   const hasBody = options?.body != null;
@@ -25,6 +22,13 @@ export async function apiFetch<T>(
     headers.set("x-teacher-code", token);
   }
 
+  return headers;
+}
+
+async function apiRequest(path: string, options?: RequestInit): Promise<Response> {
+  const method = options?.method ?? "GET";
+  const headers = buildApiHeaders(options);
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     method,
@@ -36,5 +40,26 @@ export async function apiFetch<T>(
     throw new Error(message || `Request failed: ${response.status}`);
   }
 
+  return response;
+}
+
+export async function apiFetch<T>(
+  path: string,
+  options?: RequestInit
+): Promise<T> {
+  const response = await apiRequest(path, options);
+
   return (await response.json()) as T;
+}
+
+/** Fetches a binary API payload while keeping the original response headers. */
+export async function apiFetchBlob(
+  path: string,
+  options?: RequestInit
+): Promise<{ blob: Blob; response: Response }> {
+  const response = await apiRequest(path, options);
+  return {
+    blob: await response.blob(),
+    response,
+  };
 }

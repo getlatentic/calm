@@ -3,11 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
 import {
-  StudyPackSummary,
+  ArtefactSummary,
   SubjectFilterOption,
-  filterPacksBySubject,
+  filterArtefactsBySubject,
   getSubjectOptions,
-  sortPacksByCreatedAt,
+  sortArtefactsByCreatedAt,
 } from "@/features/student/lib/studentLessons";
 
 // Optional: accept a forced student ID (e.g. from context)
@@ -18,10 +18,10 @@ export const useStudentWorkspace = (forcedStudentId?: string | null) => {
 
   // Only fetch packs if we have an ID
   const packsQuery = useQuery({
-    queryKey: ["studentWorkspacePacks", resolvedStudentId],
+    queryKey: ["studentWorkspaceArtefacts", resolvedStudentId],
     queryFn: () =>
-      apiFetch<StudyPackSummary[]>(
-        `/compiler/study-packs?student_id=${resolvedStudentId}`
+      apiFetch<ArtefactSummary[]>(
+        `/artefacts?student_id=${resolvedStudentId}`
       ),
     enabled: Boolean(resolvedStudentId),
   });
@@ -39,16 +39,16 @@ export const useStudentWorkspace = (forcedStudentId?: string | null) => {
   }, [subjectFilter, subjectOptions]);
 
   const packs = useMemo(
-    () => sortPacksByCreatedAt(packsQuery.data ?? []),
+    () => sortArtefactsByCreatedAt(packsQuery.data ?? []),
     [packsQuery.data]
   );
   const filteredPacks = useMemo(
-    () => filterPacksBySubject(packs, activeSubject),
+    () => filterArtefactsBySubject(packs, activeSubject),
     [packs, activeSubject]
   );
 
   return {
-    selectedStudentId: resolvedStudentId ?? "",
+    selectedLearnerId: resolvedStudentId ?? "",
     packsQuery,
     packs: filteredPacks,
     subjectOptions,

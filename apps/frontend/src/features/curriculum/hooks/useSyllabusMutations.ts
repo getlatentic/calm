@@ -21,7 +21,7 @@ export const useSyllabusMutations = () => {
   const queryClient = useQueryClient();
 
   const invalidateScheme = () => {
-    queryClient.invalidateQueries({ queryKey: ["curriculum", "term-class-subject"] });
+    queryClient.invalidateQueries({ queryKey: ["teaching", "term-class-subject"] });
   };
 
   const updateWeek = useMutation({
@@ -32,7 +32,7 @@ export const useSyllabusMutations = () => {
       weekId: string;
       payload: UpdateWeekPayload;
     }) => {
-      return apiFetch<SchemeOfWork>(`/curriculum/scheme-of-work/${weekId}`, {
+      return apiFetch<SchemeOfWork>(`/teaching/scheme-of-work/${weekId}`, {
         method: "PUT",
         body: JSON.stringify(payload),
       });
@@ -48,7 +48,7 @@ export const useSyllabusMutations = () => {
       weekId: string;
       payload: AddLessonPeriodPayload;
     }) => {
-      return apiFetch<LessonPeriod>(`/curriculum/scheme-of-work/${weekId}/lesson-periods`, {
+      return apiFetch<LessonPeriod>(`/teaching/scheme-of-work/${weekId}/lesson-periods`, {
         method: "POST",
         body: JSON.stringify(payload),
       });
@@ -64,7 +64,7 @@ export const useSyllabusMutations = () => {
       dayId: string;
       payload: UpdateLessonPeriodPayload;
     }) => {
-      return apiFetch<LessonPeriod>(`/curriculum/lesson-periods/${dayId}`, {
+      return apiFetch<LessonPeriod>(`/teaching/lesson-periods/${dayId}`, {
         method: "PUT",
         body: JSON.stringify(payload),
       });
@@ -74,7 +74,7 @@ export const useSyllabusMutations = () => {
 
   const deleteDay = useMutation({
     mutationFn: async (dayId: string) => {
-      return apiFetch<void>(`/curriculum/lesson-periods/${dayId}`, {
+      return apiFetch<void>(`/teaching/lesson-periods/${dayId}`, {
         method: "DELETE",
       });
     },

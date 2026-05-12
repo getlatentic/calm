@@ -5,7 +5,7 @@ import { Button } from "@/shared/components/ui/Button";
 interface SessionHistoryCardProps {
   versions: PlanVersionSummary[];
   onResume: (versionId: string) => void;
-  onPreview: (packId: string) => void;
+  onPreview: (artefactId: string) => void;
   onNewVersion: () => void;
 }
 
@@ -41,7 +41,7 @@ export function SessionHistoryCard({
       <div className="space-y-3">
         {versions.map((version) => {
           const isApproved = version.status === "approved";
-          const hasPack = version.pack_id;
+          const hasPack = version.artefact_id;
           return (
             <div
               key={version.version_id}
@@ -75,7 +75,7 @@ export function SessionHistoryCard({
                     variant="secondary"
                     size="sm"
                     className="h-7 text-xs"
-                    onClick={() => onPreview(version.pack_id!)}
+                    onClick={() => onPreview(version.artefact_id!)}
                   >
                     Preview Pack
                   </Button>

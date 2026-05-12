@@ -32,12 +32,10 @@ export type TermClassSubject = {
  */
 export const useSchemeOfWork = (tcsId: string | undefined) => {
   return useQuery({
-    queryKey: ["curriculum", "term-class-subject", tcsId],
+    queryKey: ["teaching", "term-class-subject", tcsId],
     queryFn: () => {
       if (!tcsId) throw new Error("TCS ID required");
-      return apiFetch<TermClassSubject>(
-        `/curriculum/term-class-subjects/by-id/${tcsId}`
-      );
+      return apiFetch<TermClassSubject>(`/teaching/term-class-subjects/by-id/${tcsId}`);
     },
     enabled: !!tcsId,
   });

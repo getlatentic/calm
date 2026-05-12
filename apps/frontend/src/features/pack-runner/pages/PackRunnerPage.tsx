@@ -19,7 +19,7 @@ type PackStep = {
 };
 
 type PackManifest = {
-  pack_id: string;
+  artefact_id: string;
   plan_version_id: string;
   subject: string;
   track: string;
@@ -34,7 +34,7 @@ type PackManifest = {
 };
 
 type PackResponse = {
-  pack_id: string;
+  artefact_id: string;
   plan_version_id: string;
   manifest: PackManifest;
 };
@@ -70,7 +70,7 @@ type PlanVersionSummary = {
   topic?: string | null;
   subtopic?: string | null;
   status: string;
-  pack_id?: string | null;
+  artefact_id?: string | null;
 };
 
 type PackRunnerPageProps = {
@@ -130,7 +130,7 @@ export default function PackRunnerPage({
       setPackPlanVersionId(null);
       try {
         const response = await apiFetch<PackResponse>(
-          `/compiler/study-packs/${resolvedId}`
+          `/artefacts/post-class-review-packs/${resolvedId}`
         );
         setPack(response.manifest);
         setPackPlanVersionId(response.plan_version_id ?? null);
@@ -153,7 +153,7 @@ export default function PackRunnerPage({
       const response = await apiFetch<TutorResponse>("/tutor/query", {
         method: "POST",
         body: JSON.stringify({
-          pack_id: pack.pack_id,
+          artefact_id: pack.artefact_id,
           step_id: currentStep.step_id,
           question: question.trim(),
         }),
@@ -207,13 +207,13 @@ export default function PackRunnerPage({
         params.set("session_id", effectiveSessionId);
       }
       return apiFetch<PlanVersionSummary[]>(
-        `/plans/versions?${params.toString()}`
+        `/artefacts/lesson-plans?${params.toString()}`
       );
     },
   });
 
   useEffect(() => {
-    const paramId = initialPackId ?? searchParams.get("pack_id");
+    const paramId = initialPackId ?? searchParams.get("artefact_id");
     if (paramId) {
       setPackId(paramId);
       loadPack(paramId);
@@ -221,7 +221,7 @@ export default function PackRunnerPage({
   }, [initialPackId, searchParams, loadPack]);
 
   const compiledVersions =
-    planVersionsQuery.data?.filter((version) => version.pack_id) ?? [];
+    planVersionsQuery.data?.filter((version) => version.artefact_id) ?? [];
 
   const goPrev = () => {
     setStepIndex((prev) => Math.max(prev - 1, 0));
@@ -385,15 +385,15 @@ export default function PackRunnerPage({
                     <div className={`status-pill ${version.status}`}>
                       {version.status.toUpperCase()}
                     </div>
-                    {version.pack_id && (
-                      <p className="meta-note">Pack {version.pack_id}</p>
+                    {version.artefact_id && (
+                      <p className="meta-note">Pack {version.artefact_id}</p>
                     )}
                   </div>
                   <div className="library-actions">
                     <button
                       type="button"
                       className="btn btn--ghost"
-                      onClick={() => loadPack(version.pack_id)}
+                      onClick={() => loadPack(version.artefact_id)}
                       disabled={loading}
                     >
                       {isTeacher ? "Preview Pack" : "Load Pack"}
@@ -479,7 +479,7 @@ export default function PackRunnerPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     className="btn btn--primary"
-                    href={`/teacher/create-personalization/${packPlanVersionId}`}
+                    href={`/teacher/create-post-class-review-pack/${packPlanVersionId}`}
                   >
                     Personalize this lesson
                   </Link>

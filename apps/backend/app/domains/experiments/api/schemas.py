@@ -1,0 +1,216 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+
+from pydantic import BaseModel, Field
+
+from app.domains.experiments.domain.types import (
+    ConditionCode,
+    ExecutionStatus,
+    FocalCaseType,
+    Hypothesis,
+    PacketStatus,
+)
+from app.shared.json_types import JsonObject
+
+
+class ExperimentCreateRequest(BaseModel):
+    teacher_workspace_id: uuid.UUID
+    plan_version_id: str = Field(..., min_length=1)
+
+
+class ExperimentReadinessResponse(BaseModel):
+    lesson_approved: bool
+    baseline_selected: bool
+    h1_ready: bool
+    base_pack_ready: bool
+    learner_evidence_ready: bool
+    h2_ready: bool
+
+
+class ExperimentHypothesisSummaryResponse(BaseModel):
+    ready: bool
+    execution_count: int = 0
+    latest_execution_id: str | None = None
+    latest_execution_status: str | None = None
+    latest_attempt_number: int | None = None
+
+
+class ExperimentResponse(BaseModel):
+    experiment_id: str
+    experiment_code: str
+    teacher_workspace_id: uuid.UUID
+    workspace_name: str | None = None
+    teacher_id: uuid.UUID | None = None
+    teacher_name: str | None = None
+    school_id: uuid.UUID | None = None
+    school_name: str | None = None
+    school_code: str | None = None
+    class_id: uuid.UUID | None = None
+    class_name: str | None = None
+    subject_name: str | None = None
+    subject_code: str | None = None
+    grade_level: str | None = None
+    term: str | None = None
+    academic_year: str | None = None
+    plan_version_id: str
+    baseline_version_label: str | None = None
+    lesson_period_id: uuid.UUID | None = None
+    lesson_title: str | None = None
+    lesson_subtitle: str | None = None
+    learner_count: int = 0
+    diagnostic_count: int = 0
+    focal_learner_count: int = 0
+    readiness: ExperimentReadinessResponse
+    h1_summary: ExperimentHypothesisSummaryResponse
+    h2_summary: ExperimentHypothesisSummaryResponse
+    hypothesis: Hypothesis | None = None
+    status: str = "created"
+    execution_count: int | None = None
+    latest_execution_status: str | None = None
+    created_at: datetime | None = None
+
+
+class ExperimentWorkspaceOptionResponse(BaseModel):
+    teacher_workspace_id: uuid.UUID
+    term_class_subject_id: uuid.UUID
+    school_id: uuid.UUID
+    school_name: str
+    school_code: str
+    class_id: uuid.UUID
+    class_name: str
+    subject_name: str
+    subject_code: str
+    grade_level: str
+    term: str
+    academic_year: str
+    teacher_id: uuid.UUID
+    teacher_name: str | None = None
+    workspace_name: str
+    is_primary: bool
+
+
+class ExperimentLessonOptionResponse(BaseModel):
+    lesson_period_id: uuid.UUID
+    week_number: int
+    period_number: int
+    lesson_title: str
+    lesson_subtitle: str | None = None
+    approved_version_count: int = 0
+    latest_approved_version_id: str | None = None
+    latest_approved_version_label: str | None = None
+
+
+class ExperimentApprovedVersionResponse(BaseModel):
+    plan_id: str
+    plan_version_id: str
+    lesson_period_id: uuid.UUID | None = None
+    lesson_title: str
+    lesson_subtitle: str | None = None
+    version_label: str
+    approved_at: datetime | None = None
+    approved_by: str | None = None
+
+
+class ExperimentFocalLearnerOptionResponse(BaseModel):
+    learner_id: str
+    learner_name: str
+    latest_diagnostic_id: str | None = None
+    has_evidence: bool
+    latest_submitted_at: datetime | None = None
+
+
+class ExperimentFocalLearnerUpdateRequest(BaseModel):
+    learner_ids: list[str] = Field(..., min_length=1, max_length=8)
+
+
+class ExperimentFocalLearnerSelectionResponse(BaseModel):
+    experiment_id: str
+    learner_ids: list[str]
+    candidates: list[ExperimentFocalLearnerOptionResponse] = Field(default_factory=list)
+
+
+class ExperimentConditionRunResponse(BaseModel):
+    experiment_condition_run_id: str
+    hypothesis: Hypothesis
+    condition_code: ConditionCode
+    learner_id: str | None = None
+    artefact_plan_id: str | None = None
+    artefact_build_job_id: str | None = None
+    artefact_id: str | None = None
+    status: ExecutionStatus
+    error_message: str | None = None
+
+
+class ExperimentFocalCaseResponse(BaseModel):
+    experiment_focal_case_id: str
+    learner_id: str
+    focal_case_type: FocalCaseType
+    learner_state_snapshot: JsonObject
+    selection_metadata: JsonObject | None = None
+
+
+class EvaluationPacketResponse(BaseModel):
+    evaluation_packet_id: str
+    packet_code: str
+    hypothesis: Hypothesis
+    status: PacketStatus
+    primary_condition_run_id: str
+    experiment_focal_case_id: str | None = None
+    export_refs: JsonObject | None = None
+    condition_run_ids: list[str]
+
+
+class EvaluationPacketExportResponse(BaseModel):
+    execution_id: str
+    hypothesis: Hypothesis
+    packet_count: int
+    packets: list[EvaluationPacketResponse] = Field(default_factory=list)
+
+
+class ExperimentExecutionCreateRequest(BaseModel):
+    hypothesis: Hypothesis
+    runtime_snapshot: JsonObject | None = None
+    focal_case_count: int = Field(4, ge=1, le=8)
+
+
+class ExperimentExecutionResponse(BaseModel):
+    execution_id: str
+    experiment_id: str
+    hypothesis: Hypothesis
+    attempt_number: int
+    status: ExecutionStatus
+    runtime_snapshot: JsonObject | None = None
+    error_message: str | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    condition_runs: list[ExperimentConditionRunResponse] = Field(default_factory=list)
+    focal_cases: list[ExperimentFocalCaseResponse] = Field(default_factory=list)
+    packets: list[EvaluationPacketResponse] = Field(default_factory=list)
+
+
+class ExperimentResultSummary(BaseModel):
+    execution_id: str
+    hypothesis: Hypothesis
+    attempt_number: int
+    status: ExecutionStatus
+    condition_run_count: int
+    focal_case_count: int
+    packet_count: int
+    status_counts: dict[str, int]
+    condition_runs: list[JsonObject]
+    focal_cases: list[JsonObject]
+    packets: list[JsonObject]
+
+
+class ExperimentDetailResponse(BaseModel):
+    experiment: ExperimentResponse
+    executions: list[ExperimentExecutionResponse]
+    focal_learner_candidates: list[ExperimentFocalLearnerOptionResponse] = Field(
+        default_factory=list
+    )
+    selected_focal_learners: list[ExperimentFocalLearnerOptionResponse] = Field(
+        default_factory=list
+    )
+    latest_summary: ExperimentResultSummary | None = None

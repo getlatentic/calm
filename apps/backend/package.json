@@ -6,7 +6,7 @@
     "postinstall": "uv sync",
     "dev": "uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload",
     "start": "uv run uvicorn app.main:app --host 0.0.0.0 --port 8000",
-    "worker": "uv run celery -A app.infra.celery_app.celery_app worker -Q compiler -l info --pool=threads --concurrency=4",
+    "worker": "uv run celery -A app.infra.celery_app.celery_app worker -Q compiler,artefacts -l info --pool=solo",
     "flower": "uv run celery -A app.infra.celery_app.celery_app flower --port=5555",
     "db": "docker compose up -d postgres redis",
     "test": "uv run pytest",

@@ -17,14 +17,15 @@ def test_metadata_has_renamed_tables():
     assert "term_class_subjects" in tables
     assert "scheme_of_work" in tables
     assert "lesson_periods" in tables
-    assert "study_packs" in tables
     assert "exit_ticket_submissions" in tables
-    assert "personalization_programs" in tables
     assert "lesson_deliveries" in tables
 
 
 def test_metadata_has_new_tables():
     tables = set(target_metadata.tables.keys())
+    assert "artefact_plans" in tables
+    assert "artefacts" in tables
+    assert "artefact_build_jobs" in tables
     assert "curriculum_themes" in tables
     assert "knowledge_components" in tables
     assert "lesson_notes" in tables

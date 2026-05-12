@@ -1,4 +1,5 @@
 import os
+
 from app.db.session import SessionLocal
 from app.domains.curriculum.models.curriculum import ClassSession
 

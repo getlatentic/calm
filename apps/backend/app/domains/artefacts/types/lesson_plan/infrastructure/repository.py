@@ -1,0 +1,560 @@
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+from typing import cast as typing_cast
+
+from sqlalchemy import String, cast, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionInfo, SessionContext
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+)
+from app.domains.artefacts.types.lesson_plan.infrastructure.textbook_retrieval import (
+    build_query_text,
+    rank_bm25,
+    truncate_text,
+)
+from app.domains.curriculum.models.curriculum import (
+    ClassSession,
+    CurriculumSubtopic,
+    CurriculumTopic,
+    ReferenceMaterial,
+)
+from app.domains.curriculum.models.themes import CurriculumTheme
+from app.domains.expert_content.models import TextbookRecord, TextbookRecordSubtopic
+from app.domains.school.models.subject_offerings import TermClassSubject
+from app.domains.teaching.models import LessonPeriod, SchemeOfWork
+from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.json_types import JsonObject
+
+PlanVersionRow = tuple[
+    PlanVersion,
+    LessonPlan,
+    LessonPeriod | None,
+    SchemeOfWork | None,
+    TermClassSubject | None,
+]
+
+
+def _summarize_textbook_title(record: TextbookRecord) -> str:
+    heading = ""
+    if isinstance(record.heading_path, list) and record.heading_path:
+        heading = " > ".join(str(part) for part in record.heading_path if part)
+    elif isinstance(record.heading_path, dict):
+        heading = str(record.heading_path.get("label") or record.heading_path.get("title") or "")
+
+    title_parts = [part for part in [record.chapter_title, heading] if part]
+    if title_parts:
+        return " - ".join(title_parts)
+    if record.chapter_title:
+        return record.chapter_title
+    if heading:
+        return heading
+    return record.record_type.replace("_", " ").title()
+
+
+async def _load_textbook_references(
+    db: AsyncSession,
+    subtopic_id: str,
+    *,
+    query_text: str | None = None,
+    max_records: int = 24,
+    max_chars: int = 2000,
+) -> list[JsonObject]:
+    """Load record-level textbook evidence mapped to a subtopic and rank with BM25."""
+    result = await db.execute(
+        select(TextbookRecord, TextbookRecordSubtopic)
+        .join(
+            TextbookRecordSubtopic,
+            TextbookRecord.record_id == TextbookRecordSubtopic.record_id,
+        )
+        .filter(TextbookRecordSubtopic.subtopic_id == subtopic_id)
+    )
+
+    refs: list[JsonObject] = []
+    for record, record_link in result.all():
+        refs.append(
+            {
+                "title": _summarize_textbook_title(record),
+                "section_ref": record.record_id,
+                "content": truncate_text(
+                    record.retrieval_text or record.content_text or record.prompt_text or "",
+                    max_chars=max_chars,
+                ),
+                "retrieval_text": (
+                    record.retrieval_text or record.content_text or record.prompt_text or ""
+                ).strip(),
+                "record_type": record.record_type,
+                "primary_subtopic_id": record.primary_subtopic_id,
+                "matched_subtopic_id": record_link.subtopic_id,
+                "source_html_path": record.source_html_path,
+                "source_anchor_id": record.source_anchor_id,
+                "asset_refs": record.asset_refs,
+                "is_primary": bool(record_link.is_primary),
+            }
+        )
+
+    ranked = rank_bm25(
+        query_text or "",
+        refs,
+        text_getter=lambda ref: " ".join(
+            str(ref.get(key) or "")
+            for key in ["title", "retrieval_text", "record_type", "matched_subtopic_id"]
+        ),
+        score_boost=lambda ref: 0.2 if ref.get("is_primary") else 0.0,
+    )
+    ordered = [ref for _, ref in ranked]
+    if not query_text:
+        ordered.sort(
+            key=lambda ref: (
+                not bool(ref.get("is_primary")),
+                str(ref.get("record_type") or ""),
+                str(ref.get("section_ref") or ""),
+            )
+        )
+    return ordered[:max_records]
+
+
+async def build_session_context(db: AsyncSession, session_id: str) -> SessionContext | None:
+    # 1. Try Legacy ClassSession (String ID)
+    result = await db.execute(select(ClassSession).filter(ClassSession.session_id == session_id))
+    session_row = result.scalars().first()
+
+    if session_row:
+        topic_result = await db.execute(
+            select(CurriculumTopic).filter(CurriculumTopic.topic_key == session_row.topic_key)
+        )
+        topic_row = topic_result.scalars().first()
+
+        subtopic_result = await db.execute(
+            select(CurriculumSubtopic).filter(
+                CurriculumSubtopic.subtopic_id == session_row.subtopic_id
+            )
+        )
+        subtopic_row = subtopic_result.scalars().first()
+
+        if topic_row and subtopic_row:
+            ref_result = await db.execute(
+                select(ReferenceMaterial).filter(
+                    ReferenceMaterial.subject == session_row.subject,
+                    ReferenceMaterial.track == session_row.track,
+                    ReferenceMaterial.grade == session_row.grade,
+                )
+            )
+            reference_rows = ref_result.scalars().all()
+            reference_materials: list[JsonObject] = [
+                typing_cast(
+                    JsonObject,
+                    {
+                        "source_id": ref.source_id,
+                        "type": ref.type,
+                        "title": ref.title,
+                        "topics": ref.topics,
+                        "chunk_refs": ref.chunk_refs,
+                    },
+                )
+                for ref in reference_rows
+            ]
+
+            # Load theme
+            theme_title = ""
+            if topic_row.theme_id:
+                theme_result = await db.execute(
+                    select(CurriculumTheme).filter(CurriculumTheme.id == topic_row.theme_id)
+                )
+                theme_row = theme_result.scalars().first()
+                if theme_row:
+                    theme_title = theme_row.title
+
+            # Load textbook references
+            textbook_refs = await _load_textbook_references(
+                db,
+                subtopic_row.subtopic_id,
+                query_text=build_query_text(
+                    topic_row.topic,
+                    subtopic_row.title,
+                    subtopic_row.performance_objectives or [],
+                    session_row.session_objectives or [],
+                ),
+            )
+
+            # Derive entry behaviour from previous session
+            entry_behaviour: list[str] = []
+            prev_result = await db.execute(
+                select(ClassSession).filter(
+                    ClassSession.topic_key == session_row.topic_key,
+                    ClassSession.sequence_in_topic == session_row.sequence_in_topic - 1,
+                )
+            )
+            prev_session = prev_result.scalars().first()
+            if prev_session:
+                prev_sub_result = await db.execute(
+                    select(CurriculumSubtopic).filter(
+                        CurriculumSubtopic.subtopic_id == prev_session.subtopic_id
+                    )
+                )
+                prev_sub = prev_sub_result.scalars().first()
+                if prev_sub and prev_sub.performance_objectives:
+                    entry_behaviour = list(prev_sub.performance_objectives)
+
+            return SessionContext(
+                session_id=session_row.session_id,
+                subject=session_row.subject,
+                track=session_row.track,
+                grade=session_row.grade,
+                term=session_row.term,
+                week=session_row.week,
+                day_index=session_row.day_index,
+                topic=topic_row.topic,
+                subtopic=subtopic_row.title,
+                duration_minutes=session_row.duration_minutes,
+                session_objectives=list(session_row.session_objectives or []),
+                general_objectives=list(topic_row.general_objectives or []),
+                reference_materials=reference_materials,
+                theme=theme_title,
+                performance_objectives=list(subtopic_row.performance_objectives or []),
+                teacher_activities=list(subtopic_row.teacher_activities or []),
+                student_activities=list(subtopic_row.student_activities or []),
+                instructional_materials=list(subtopic_row.teaching_learning_materials or []),
+                evaluation_guide=list(subtopic_row.evaluation_guide or []),
+                textbook_references=textbook_refs,
+                entry_behaviour=entry_behaviour,
+            )
+
+    # 2. Try LessonPeriod (UUID)
+    try:
+        uuid_obj = uuid.UUID(session_id)
+    except ValueError:
+        return None
+
+    from app.domains.school.models.structure import Course
+
+    day_result = await db.execute(
+        select(LessonPeriod)
+        .options(
+            selectinload(LessonPeriod.scheme_of_work)
+            .selectinload(SchemeOfWork.term_class_subject)
+            .selectinload(TermClassSubject.course)
+            .selectinload(Course.subject),
+            selectinload(LessonPeriod.scheme_of_work)
+            .selectinload(SchemeOfWork.term_class_subject)
+            .selectinload(TermClassSubject.course)
+            .selectinload(Course.grade_level),
+        )
+        .filter(LessonPeriod.id == uuid_obj)
+    )
+    day_row = day_result.scalars().first()
+
+    if not day_row:
+        return None
+
+    week_row = day_row.scheme_of_work
+    scheme_row = week_row.term_class_subject
+    course_row = scheme_row.course
+    subject_row = course_row.subject
+    grade_row = course_row.grade_level
+
+    ref_result = await db.execute(
+        select(ReferenceMaterial).filter(
+            ReferenceMaterial.subject == subject_row.name,
+            ReferenceMaterial.grade == grade_row.name,
+        )
+    )
+    reference_rows = ref_result.scalars().all()
+    reference_materials = [
+        typing_cast(
+            JsonObject,
+            {
+                "source_id": ref.source_id,
+                "type": ref.type,
+                "title": ref.title,
+                "topics": ref.topics,
+                "chunk_refs": ref.chunk_refs,
+            },
+        )
+        for ref in reference_rows
+    ]
+
+    objectives = []
+    if week_row.objectives and isinstance(week_row.objectives, dict):
+        objectives = week_row.objectives.get("goals", [])
+
+    # Extract NERDC fields from subtopic
+    subtopic_obj = day_row.subtopic
+    performance_objectives: list[str] = []
+    teacher_activities: list[str] = []
+    student_activities: list[str] = []
+    instructional_materials: list[str] = []
+    evaluation_guide: list[str] = []
+    textbook_refs: list[JsonObject] = []
+    entry_behaviour: list[str] = []
+    theme_title = ""
+
+    if subtopic_obj:
+        performance_objectives = list(subtopic_obj.performance_objectives or [])
+        teacher_activities = list(subtopic_obj.teacher_activities or [])
+        student_activities = list(subtopic_obj.student_activities or [])
+        instructional_materials = list(subtopic_obj.teaching_learning_materials or [])
+        evaluation_guide = list(subtopic_obj.evaluation_guide or [])
+
+        # Load theme via topic
+        topic_result = await db.execute(
+            select(CurriculumTopic).filter(CurriculumTopic.topic_key == subtopic_obj.topic_key)
+        )
+        topic_row = topic_result.scalars().first()
+        if topic_row and topic_row.theme_id:
+            theme_result = await db.execute(
+                select(CurriculumTheme).filter(CurriculumTheme.id == topic_row.theme_id)
+            )
+            theme_row = theme_result.scalars().first()
+            if theme_row:
+                theme_title = theme_row.title
+
+        # Load textbook references
+        textbook_refs = await _load_textbook_references(
+            db,
+            subtopic_obj.subtopic_id,
+            query_text=build_query_text(
+                week_row.title,
+                subtopic_obj.title,
+                subtopic_obj.performance_objectives or [],
+                objectives,
+            ),
+        )
+
+        # Derive entry behaviour from previous period
+        if day_row.period_number > 1:
+            prev_period_result = await db.execute(
+                select(LessonPeriod).filter(
+                    LessonPeriod.scheme_of_work_id == day_row.scheme_of_work_id,
+                    LessonPeriod.period_number == day_row.period_number - 1,
+                )
+            )
+            prev_period = prev_period_result.scalars().first()
+            if prev_period and prev_period.subtopic:
+                entry_behaviour = list(prev_period.subtopic.performance_objectives or [])
+
+    return SessionContext(
+        session_id=str(day_row.id),
+        subject=subject_row.name,
+        track="General",
+        grade=grade_row.name,
+        term=scheme_row.term,
+        week=week_row.week_number,
+        day_index=day_row.period_number,
+        topic=week_row.title,
+        subtopic=(day_row.subtopic.title if day_row.subtopic else day_row.subtopic_id or ""),
+        duration_minutes=45,
+        session_objectives=performance_objectives,
+        general_objectives=objectives,
+        reference_materials=reference_materials,
+        theme=theme_title,
+        performance_objectives=performance_objectives,
+        teacher_activities=teacher_activities,
+        student_activities=student_activities,
+        instructional_materials=instructional_materials,
+        evaluation_guide=evaluation_guide,
+        textbook_references=textbook_refs,
+        entry_behaviour=entry_behaviour,
+        average_age=grade_row.average_age,
+    )
+
+
+async def persist_plan_version(
+    db: AsyncSession,
+    session_context: SessionContext,
+    generation: GeneratedLessonPlan,
+    created_by: str | None = None,
+) -> PlanVersionInfo:
+    plan_id = new_public_id(PublicIdPrefix.LESSON_PLAN)
+    strict_session_plan = typing_cast(
+        JsonObject,
+        SessionPlan.model_validate(generation.session_plan).model_dump(
+            mode="json",
+            exclude_none=True,
+        ),
+    )
+
+    result = await db.execute(select(LessonPlan).filter(LessonPlan.plan_id == plan_id))
+    existing_plan = result.scalars().first()
+
+    if existing_plan is None:
+        plan = LessonPlan(
+            plan_id=plan_id,
+            session_id=session_context.session_id,
+            title=(
+                f"{session_context.grade} {session_context.subject} "
+                f"Week {session_context.week} Session {session_context.day_index}: "
+                f"{session_context.subtopic}"
+            ),
+            subject=session_context.subject,
+            track=session_context.track,
+            grade=session_context.grade,
+            created_by=created_by,
+        )
+        db.add(plan)
+    else:
+        plan = existing_plan
+
+    version_id = new_public_id(PublicIdPrefix.LESSON_PLAN_VERSION)
+    strict_session_plan["plan_id"] = plan.plan_id
+    plan_version = PlanVersion(
+        version_id=version_id,
+        plan_id=plan.plan_id,
+        source_type="generated",
+        parent_version_id=None,
+        session_plan=strict_session_plan,
+        run_metadata=generation.run_metadata,
+    )
+    db.add(plan_version)
+    await db.commit()
+
+    return PlanVersionInfo(plan_id=plan.plan_id, version_id=version_id, status=plan_version.status)
+
+
+async def approve_plan_version(
+    db: AsyncSession,
+    *,
+    version_id: str,
+    approved_by: str | None,
+) -> PlanVersion | None:
+    result = await db.execute(select(PlanVersion).filter(PlanVersion.version_id == version_id))
+    plan_version = result.scalars().first()
+    if plan_version is None:
+        return None
+
+    plan_version.status = "approved"
+    plan_version.approved_at = datetime.now(timezone.utc)
+    plan_version.approved_by = approved_by
+    await db.commit()
+    await db.refresh(plan_version)
+    return plan_version
+
+
+async def list_plan_version_rows(
+    db: AsyncSession,
+    *,
+    subject: str | None,
+    track: str | None,
+    grade: str | None,
+    term: str | None,
+    week: int | None,
+    session_id: str | None,
+    teacher_id: str | None,
+    latest_only: bool,
+    limit: int,
+) -> list[PlanVersionRow]:
+    stmt = (
+        select(PlanVersion, LessonPlan, LessonPeriod, SchemeOfWork, TermClassSubject)
+        .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
+        .outerjoin(LessonPeriod, LessonPlan.session_id == cast(LessonPeriod.id, String))
+        .outerjoin(SchemeOfWork, LessonPeriod.scheme_of_work_id == SchemeOfWork.id)
+        .outerjoin(TermClassSubject, SchemeOfWork.term_class_subject_id == TermClassSubject.id)
+    )
+
+    if subject:
+        stmt = stmt.filter(LessonPlan.subject == subject)
+    if track:
+        stmt = stmt.filter(LessonPlan.track == track)
+    if grade:
+        stmt = stmt.filter(LessonPlan.grade == grade)
+    if term:
+        stmt = stmt.filter(TermClassSubject.term == term)
+    if week:
+        stmt = stmt.filter(SchemeOfWork.week_number == week)
+    if session_id:
+        stmt = stmt.filter(LessonPlan.session_id == session_id)
+    if teacher_id:
+        stmt = stmt.filter(LessonPlan.created_by == teacher_id)
+
+    if latest_only:
+        stmt = stmt.distinct(LessonPlan.plan_id)
+        stmt = stmt.order_by(LessonPlan.plan_id, PlanVersion.created_at.desc())
+    else:
+        stmt = stmt.order_by(PlanVersion.created_at.desc())
+
+    stmt = stmt.limit(limit)
+    result = await db.execute(stmt)
+    rows: list[PlanVersionRow] = []
+    for plan_version, plan, lesson_period, scheme, term_subject in result.all():
+        rows.append(
+            (
+                plan_version,
+                plan,
+                lesson_period,
+                scheme,
+                term_subject,
+            )
+        )
+    return rows
+
+
+async def latest_compiled_artefact_ids(
+    db: AsyncSession,
+    *,
+    version_ids: list[str],
+) -> dict[str, str]:
+    if not version_ids:
+        return {}
+
+    artefacts_result = await db.execute(
+        select(Artefact)
+        .filter(Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value)
+        .filter(Artefact.scope == ArtefactScope.CLASS_LEVEL.value)
+        .filter(Artefact.plan_version_id.in_(version_ids))
+        .order_by(Artefact.created_at.desc())
+    )
+    artefact_map: dict[str, str] = {}
+    for artefact in artefacts_result.scalars().all():
+        if artefact.plan_version_id not in artefact_map:
+            artefact_map[artefact.plan_version_id] = artefact.artefact_id
+    return artefact_map
+
+
+async def get_plan_row(
+    db: AsyncSession,
+    *,
+    plan_or_version_id: str,
+) -> tuple[PlanVersion, LessonPlan] | None:
+    stmt = (
+        select(PlanVersion, LessonPlan)
+        .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
+        .filter(
+            or_(
+                PlanVersion.version_id == plan_or_version_id,
+                PlanVersion.plan_id == plan_or_version_id,
+            )
+        )
+        .order_by(PlanVersion.created_at.desc())
+    )
+    result = await db.execute(stmt)
+    row = result.first()
+    if row is None:
+        return None
+    return row[0], row[1]
+
+
+async def latest_compiled_artefact_id(
+    db: AsyncSession,
+    *,
+    version_id: str,
+) -> str | None:
+    artefact_result = await db.execute(
+        select(Artefact)
+        .filter(Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value)
+        .filter(Artefact.scope == ArtefactScope.CLASS_LEVEL.value)
+        .filter(Artefact.plan_version_id == version_id)
+        .order_by(Artefact.created_at.desc())
+    )
+    compiled_artefact = artefact_result.scalars().first()
+    if compiled_artefact is None:
+        return None
+    return compiled_artefact.artefact_id

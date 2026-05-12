@@ -4,6 +4,7 @@ Revision ID: 20251229_04
 Revises: 20251228_03
 Create Date: 2025-12-29
 """
+
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 
@@ -24,9 +25,7 @@ def upgrade() -> None:
         ),
     )
     op.add_column("plan_versions", sa.Column("approved_at", sa.DateTime(), nullable=True))
-    op.add_column(
-        "plan_versions", sa.Column("approved_by", sa.String(length=128), nullable=True)
-    )
+    op.add_column("plan_versions", sa.Column("approved_by", sa.String(length=128), nullable=True))
     op.add_column(
         "plan_versions",
         sa.Column("run_metadata", postgresql.JSONB(astext_type=sa.Text()), nullable=True),

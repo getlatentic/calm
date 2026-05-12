@@ -1,29 +1,30 @@
 """Seed curriculum and plan data from sample JSON files."""
+
 from __future__ import annotations
 
 import json
 import re
-import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from dotenv import load_dotenv
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-load_dotenv(override=True)
-
-BASE_DIR = Path(__file__).resolve().parents[1]
-if str(BASE_DIR) not in sys.path:
-    sys.path.append(str(BASE_DIR))
-from sqlalchemy.dialects.postgresql import insert as pg_insert  # noqa: E402
-
-from app.db.session import SessionLocal  # noqa: E402
-from app.domains.curriculum.models.curriculum import (  # noqa: E402
+from app.db.session import SessionLocal
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+)
+from app.domains.curriculum.models.curriculum import (
     ClassSession,
     CurriculumSubtopic,
     CurriculumTopic,
     ReferenceMaterial,
 )
-from app.domains.plans.models.plans import LessonPlan, PlanVersion  # noqa: E402
+
+load_dotenv(override=True)
+
+BASE_DIR = Path(__file__).resolve().parents[1]
 
 
 def slugify(value: str) -> str:
@@ -133,7 +134,7 @@ def seed_dataset(dataset: dict) -> None:
                     "source_type": plan.get("source_type", "generated"),
                     "parent_version_id": version.get("parent_version_id"),
                     "session_plan": version.get("session_plan"),
-                    "created_at": created_at or datetime.utcnow(),
+                    "created_at": created_at or datetime.now(timezone.utc),
                 }
                 session.execute(
                     pg_insert(PlanVersion)

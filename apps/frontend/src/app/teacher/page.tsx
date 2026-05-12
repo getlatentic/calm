@@ -39,13 +39,13 @@ export default function TeacherHomePage() {
                   Open Lesson Preview
                 </Button>
               </Link>
-              <Link href="/teacher/students">
+              <Link href="/teacher/learners">
                 <Button
                   variant="secondary"
                   size="lg"
                   className="text-lg px-8 h-12 bg-white border border-(--line) hover:border-(--accent-soft)"
                 >
-                  Manage Students
+                  Manage Learners
                 </Button>
               </Link>
             </div>

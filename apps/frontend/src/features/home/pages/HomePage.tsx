@@ -7,14 +7,17 @@ const RoleTile = ({
   role,
   onSelect,
 }: {
-  role: "teacher" | "student";
+  role: "teacher" | "student" | "rater";
   onSelect: () => void;
 }) => {
   const isTeacher = role === "teacher";
-  const title = isTeacher ? "Teacher" : "Student";
+  const isRater = role === "rater";
+  const title = isTeacher ? "Teacher" : isRater ? "Rater" : "Student";
   const desc = isTeacher
-    ? "Build lesson plans, personlization, and manage students."
-    : "Access your tutoring packs and run interactive lessons.";
+    ? "Build lesson plans, generate packs, and manage your class roster."
+    : isRater
+    ? "Review blinded H1 and H2 packets with the right rubric for each study lane."
+    : "Access classwork and take-home review packs assigned to you.";
 
   return (
     <div
@@ -35,6 +38,20 @@ const RoleTile = ({
                 strokeLinejoin="round"
                 strokeWidth={2}
                 d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+              />
+            </svg>
+          ) : isRater ? (
+            <svg
+              className="w-8 h-8"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z"
               />
             </svg>
           ) : (
@@ -76,7 +93,7 @@ const RoleTile = ({
 export default function HomePage() {
   const router = useRouter();
 
-  const handleSelect = (role: "teacher" | "student") => {
+  const handleSelect = (role: "teacher" | "student" | "rater") => {
     router.push(`/${role}`);
   };
 
@@ -92,9 +109,10 @@ export default function HomePage() {
           </p>
         </div>
 
-        <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
+        <div className="grid gap-6 md:grid-cols-3 max-w-5xl mx-auto">
           <RoleTile role="teacher" onSelect={() => handleSelect("teacher")} />
           <RoleTile role="student" onSelect={() => handleSelect("student")} />
+          <RoleTile role="rater" onSelect={() => handleSelect("rater")} />
         </div>
 
         <p className="text-center text-xs text-(--muted) opacity-60">

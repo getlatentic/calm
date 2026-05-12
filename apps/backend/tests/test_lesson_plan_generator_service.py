@@ -3,17 +3,54 @@ import logging
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
+from typing import cast
 
 import pytest
 
-from app.domains.lesson_generator.normalizers import clean_latex as _clean_latex
-from app.domains.lesson_generator.schemas.session_plan import PlannerPlanStep
-from app.domains.lesson_generator.services import generator as generator_module
-from app.domains.lesson_generator.services.generator import (
-    LessonPlanGenerator,
-    LessonPlanStatusLoggingCallback,
+from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import KCPlanningResult
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+    DspyStatusLogger,
+    LessonGenerationService,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+    service as generation_service_module,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
+    clean_latex as _clean_latex,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     normalize_session_plan_payload,
 )
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
+    LessonGenerationArtifacts,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
+    build_lesson_structure_from_kcs,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+    AssessmentItem,
+    CandidateKC,
+    CandidateKCPlan,
+    ExplanationBlock,
+    GlobalStepSet,
+    PlannerPlanStep,
+    PracticeBlock,
+    SessionPlan,
+    StepEvidencePlan,
+    VisualBlock,
+    WorkedExampleBlock,
+)
+from app.shared.json_types import JsonObject
+
+
+def _json_object(value: object) -> JsonObject:
+    assert isinstance(value, dict)
+    return cast(JsonObject, value)
+
+
+def _json_object_list(value: object) -> list[JsonObject]:
+    assert isinstance(value, list)
+    return [_json_object(item) for item in value if isinstance(item, dict)]
 
 
 def test_clean_latex_repairs_array_rows_before_hline():
@@ -35,42 +72,46 @@ def test_clean_latex_decodes_escaped_newlines_and_delimiters():
 
 
 def test_normalize_session_plan_payload_normalizes_saved_steps():
-    session_plan = {
-        "steps": [
-            {
-                "step_id": "step-core-01",
-                "step_kind": "core",
-                "instructional_type": "explain_practice",
-                "kc_type": "representation",
-                "lesson_objective_id": "obj01",
-                "title": "Practice",
-                "content": r"Write \(1,000,000,000,000\)\nIn words.",
-                "estimated_minutes": 10,
-                "mode": "Practice",
-                "teacher_activities": [],
-                "student_activities": [],
-                "blocks": [
-                    {
-                        "id": "block-exp-01",
-                        "type": "explanation",
-                        "content": r"A trillion is \(1,000,000,000,000\).",
-                    },
-                    {
-                        "id": "block-pr-01",
-                        "type": "practice",
-                        "question": r"Write \(1,000,000,000,000\) in words.",
-                        "answer": r"Digits: \(1,000,000,000,000\)\nWords: one trillion",
-                        "hints": [r"Start with \(1,000,000,000,000\)."],
-                    },
-                ],
-            }
-        ]
-    }
+    session_plan = cast(
+        JsonObject,
+        {
+            "steps": [
+                {
+                    "step_id": "step-core-01",
+                    "step_kind": "core",
+                    "instructional_type": "explain_practice",
+                    "kc_type": "representation",
+                    "lesson_objective_id": "obj01",
+                    "title": "Practice",
+                    "content": r"Write \(1,000,000,000,000\)\nIn words.",
+                    "estimated_minutes": 10,
+                    "mode": "Practice",
+                    "teacher_activities": [],
+                    "student_activities": [],
+                    "blocks": [
+                        {
+                            "id": "block-exp-01",
+                            "type": "explanation",
+                            "content": r"A trillion is \(1,000,000,000,000\).",
+                        },
+                        {
+                            "id": "block-pr-01",
+                            "type": "practice",
+                            "question": r"Write \(1,000,000,000,000\) in words.",
+                            "answer": r"Digits: \(1,000,000,000,000\)\nWords: one trillion",
+                            "hints": [r"Start with \(1,000,000,000,000\)."],
+                        },
+                    ],
+                }
+            ]
+        },
+    )
 
     normalized = normalize_session_plan_payload(session_plan)
-    block = normalized["steps"][0]["blocks"][1]
+    normalized_step = _json_object_list(normalized["steps"])[0]
+    block = _json_object_list(normalized_step["blocks"])[1]
 
-    assert normalized["steps"][0]["content"] == "Write $1,000,000,000,000$\nIn words."
+    assert normalized_step["content"] == "Write $1,000,000,000,000$\nIn words."
     assert block["question"] == "Write $1,000,000,000,000$ in words."
     assert block["answer"] == "Digits: $1,000,000,000,000$\nWords: one trillion"
     assert block["hints"] == ["Start with $1,000,000,000,000$."]
@@ -151,38 +192,36 @@ def test_planner_step_derives_instructional_type_from_blocks():
     assert step.instructional_type == "explain_only"
 
 
-def test_lesson_plan_generator_does_not_configure_dspy(monkeypatch):
+def test_lesson_generation_service_does_not_configure_dspy(monkeypatch):
     configure_calls: list[dict[str, object]] = []
     settings = SimpleNamespace(lm=object(), callbacks=[])
     created_modules: list[dict[str, object]] = []
 
-    monkeypatch.setattr(generator_module.dspy, "settings", settings)
+    monkeypatch.setattr(generation_service_module.dspy, "settings", settings)
     monkeypatch.setattr(
-        generator_module.dspy,
+        generation_service_module.dspy,
         "configure",
         lambda **kwargs: configure_calls.append(kwargs),
     )
     monkeypatch.setattr(
-        generator_module,
-        "LessonPlanGeneratorModule",
+        generation_service_module,
+        "LessonGenerationModule",
         lambda **kwargs: created_modules.append(kwargs) or {"module_kwargs": kwargs},
     )
 
-    first = LessonPlanGenerator()
-    second = LessonPlanGenerator(final_writer_mode="predict")
+    first = LessonGenerationService()
+    second = LessonGenerationService(final_writer_mode="predict")
 
     assert not configure_calls
     assert first.lm is settings.lm
     assert second.lm is settings.lm
-    assert first.rlm_sub_lm is None
-    assert second.rlm_sub_lm is None
     assert created_modules[0]["final_writer_mode"] == "chain_of_thought"
     assert created_modules[1]["final_writer_mode"] == "predict"
 
 
 def test_status_callback_logs_handled_chatadapter_parse_fallback_as_info(caplog):
-    logger = logging.getLogger("tests.lesson_generator.status")
-    callback = LessonPlanStatusLoggingCallback(logger=logger)
+    logger = logging.getLogger("tests.lesson_plan_drafting.status")
+    callback = DspyStatusLogger(logger=logger)
     adapter = type("ChatAdapter", (), {"use_json_adapter_fallback": True})()
 
     caplog.set_level(logging.INFO, logger=logger.name)
@@ -204,8 +243,8 @@ def test_status_callback_logs_handled_chatadapter_parse_fallback_as_info(caplog)
 
 
 def test_status_callback_keeps_non_fallback_adapter_parse_failures_as_warnings(caplog):
-    logger = logging.getLogger("tests.lesson_generator.status.no_fallback")
-    callback = LessonPlanStatusLoggingCallback(logger=logger)
+    logger = logging.getLogger("tests.lesson_plan_drafting.status.no_fallback")
+    callback = DspyStatusLogger(logger=logger)
     adapter = type("ChatAdapter", (), {"use_json_adapter_fallback": False})()
 
     caplog.set_level(logging.INFO, logger=logger.name)
@@ -243,9 +282,52 @@ class _AsyncResponder:
         return self.payload
 
 
+def _planning_fixture(
+    *,
+    candidate_kcs: list[CandidateKC],
+    curriculum_objectives: list[dict[str, object]],
+    step_evidence_plans: dict[str, StepEvidencePlan],
+    assessment_items: dict[str, AssessmentItem] | None = None,
+    entry_behaviour: list[str] | None = None,
+    instructional_materials: list[str] | None = None,
+    from_cache: bool = True,
+) -> tuple[KCPlanningResult, CandidateKCPlan]:
+    combined_kc_plan = CandidateKCPlan.model_validate(
+        {
+            "candidate_kcs": [candidate_kc.model_dump() for candidate_kc in candidate_kcs],
+            "entry_behaviour": entry_behaviour or [],
+            "instructional_materials": instructional_materials or [],
+        }
+    )
+    lesson_structure = build_lesson_structure_from_kcs(
+        candidate_kcs,
+        curriculum_objectives=curriculum_objectives,
+    )
+    planning_result = KCPlanningResult(
+        subtopic_id="test-subtopic",
+        topic_key="test-topic",
+        atomic_objectives=[],
+        kc_plans={},
+        step_evidence_plans=step_evidence_plans,
+        assessment_items_by_atomic_objective={},
+        assessment_items=assessment_items or {},
+        lesson_structure=lesson_structure,
+        combined_kc_plan=combined_kc_plan,
+        resolved_kcs=candidate_kcs,
+        violations_by_atomic_objective={},
+        violations=[],
+        from_cache=from_cache,
+    )
+    return planning_result, combined_kc_plan
+
+
 def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
-    monkeypatch.setattr(generator_module.dspy, "LM", lambda *args, **kwargs: object())
-    monkeypatch.setattr(generator_module.dspy.settings, "context", lambda **kwargs: nullcontext())
+    monkeypatch.setattr(generation_service_module.dspy, "LM", lambda *args, **kwargs: object())
+    monkeypatch.setattr(
+        generation_service_module.dspy.settings,
+        "context",
+        lambda **kwargs: nullcontext(),
+    )
     monkeypatch.setenv("LESSON_PLAN_DIAGNOSTICS_DIR", str(tmp_path))
 
     kc_plan = {
@@ -270,23 +352,6 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
         "theme": "Number and Numeration",
         "entry_behaviour": ["Recall equivalent fractions."],
         "instructional_materials": ["Board", "Textbook"],
-    }
-    lesson_plan_objective = {
-        "lesson_objective_id": "lop01",
-        "objective_text": "Convert simple fractions to decimals",
-        "objective_order": 1,
-        "curriculum_objective_id": "cur_obj01",
-        "curriculum_objective_text": "Convert fractions to decimals",
-        "kc_type": "procedure",
-        "kc_focus": "convert simple fractions to decimals",
-        "source_form": "fraction",
-        "target_form": "decimal",
-    }
-    step_blueprint = {
-        "step_id": "step01",
-        "lesson_objective_id": "lop01",
-        "kc_type": "procedure",
-        "required_block_types": ["explanation", "worked_example", "practice"],
     }
     step_evidence_plan = {
         "lesson_objective_id": "lop01",
@@ -391,14 +456,32 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
         },
     }
 
+    candidate_kc = CandidateKC.model_validate(kc_plan["candidate_kcs"][0])
+    step_evidence_plans = {"lop01": StepEvidencePlan.model_validate(step_evidence_plan)}
+    planning_result, combined_kc_plan = _planning_fixture(
+        candidate_kcs=[candidate_kc],
+        curriculum_objectives=[
+            {
+                "curriculum_objective_id": "cur_obj01",
+                "objective_text": "Convert fractions to decimals",
+                "objective_order": 1,
+            }
+        ],
+        step_evidence_plans=step_evidence_plans,
+        entry_behaviour=["Recall equivalent fractions"],
+        instructional_materials=["Board"],
+    )
     fake_lesson_plan_module = _AsyncResponder(
-        SimpleNamespace(
-            kc_plan=kc_plan,
-            lesson_plan_objectives=[lesson_plan_objective],
-            core_step_blueprints=[step_blueprint],
-            step_evidence_plans={"evidence_plans": [step_evidence_plan]},
-            core_steps=[core_step],
-            global_steps=global_steps,
+        LessonGenerationArtifacts(
+            planning_result=planning_result,
+            kc_plan=combined_kc_plan,
+            resolved_kcs=[candidate_kc],
+            lesson_plan_objectives=planning_result.lesson_structure.objectives,
+            core_step_blueprints=planning_result.lesson_structure.blueprints,
+            assessment_items=[],
+            step_evidence_plans=step_evidence_plans,
+            core_steps=[PlannerPlanStep.model_validate(core_step)],
+            global_steps=GlobalStepSet.model_validate(global_steps),
             evidence_summaries=[
                 {
                     "lesson_objective_id": "lop01",
@@ -417,11 +500,14 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
                     ],
                 }
             ],
+            planning_duration_ms=0,
+            drafting_duration_ms=0,
+            drafting_llm_call_estimate=0,
         )
     )
 
-    generator = LessonPlanGenerator()
-    generator.lesson_plan_module = fake_lesson_plan_module
+    generator = LessonGenerationService()
+    generator.generation_program = fake_lesson_plan_module
 
     result = asyncio.run(
         generator.generate(
@@ -506,42 +592,43 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
         )
     )
 
-    assert result.session_plan["lesson_plan_objectives"][0]["lesson_objective_id"] == "lop01"
-    assert result.session_plan["lesson_plan_objectives"][0]["kc_type"] == "procedure"
-    assert result.session_plan["lesson_plan_objectives"][0]["kc_focus"] == (
-        "convert simple fractions to decimals"
-    )
-    assert [step["step_kind"] for step in result.session_plan["steps"]] == [
+    session_plan = SessionPlan.model_validate(result.session_plan)
+    first_objective = session_plan.lesson_plan_objectives[0]
+    assert first_objective.lesson_objective_id == "lop01"
+    assert first_objective.kc_type == "procedure"
+    assert first_objective.kc_focus == ("convert simple fractions to decimals")
+    assert [step.step_kind for step in session_plan.steps] == [
         "intro",
         "core",
         "evaluation",
     ]
-    assert result.session_plan["references"] == ["Fractions to decimals (tb-decimals-model)"]
-    core_blocks = result.session_plan["steps"][1]["blocks"]
-    assert core_blocks[0]["content"] == (
+    assert session_plan.references == ["Fractions to decimals (tb-decimals-model)"]
+    core_blocks = session_plan.steps[1].blocks
+    explanation_block = cast(ExplanationBlock, core_blocks[0])
+    worked_example_block = cast(WorkedExampleBlock, core_blocks[1])
+    practice_block = cast(PracticeBlock, core_blocks[2])
+    visual_block = cast(VisualBlock, core_blocks[3])
+    assert explanation_block.content == (
         "A fraction like $\\frac{1}{2}$ can be written as a decimal.\n\n$$\n"
         "\\begin{array}{|c|c|}\\hline \\text{t} & \\text{u} \\\\ \\hline 1 & 0 "
         "\\\\ \\hline \\end{array}\n$$\n\n"
     )
-    assert core_blocks[1]["problem"] == "Convert $\\frac{1}{2}$ to a decimal."
-    assert core_blocks[1]["final_answer"] == "$0.5$"
-    assert core_blocks[2]["question"] == "Convert $\\frac{3}{4}$ to a decimal."
-    assert core_blocks[2]["answer"] == "$0.75$"
-    assert core_blocks[3]["url"] == (
+    assert worked_example_block.problem == "Convert $\\frac{1}{2}$ to a decimal."
+    assert worked_example_block.final_answer == "$0.5$"
+    assert practice_block.question == "Convert $\\frac{3}{4}$ to a decimal."
+    assert practice_block.answer == "$0.75$"
+    assert visual_block.url == (
         "https://electricbookworks.github.io/siyavula-open-textbooks-images/items/images/web/ebw-jss1-fractions-01.png"
     )
-    assert core_blocks[3]["source_record_id"] == "tb-decimals-model"
-    assert core_blocks[3]["caption"] == "A grounded textbook visual for $\\frac{1}{2}$."
-    assert core_blocks[3]["type"] == "visual"
-    assert "kc_derivation_manifest" in fake_lesson_plan_module.calls[0]
-    assert (
-        fake_lesson_plan_module.calls[0]["kc_derivation_manifest"]["_context_name"]
-        == "kc_derivation_manifest"
-    )
-    assert fake_lesson_plan_module.calls[0]["evidence_selection_strategy"] == "per_kc_rlm"
-    assert result.run_metadata["prompt_inputs"]["final_writer_mode"] == "chain_of_thought"
-    diagnostic_log_path = result.run_metadata["diagnostic_log_path"]
-    assert diagnostic_log_path is not None
+    assert visual_block.source_record_id == "tb-decimals-model"
+    assert visual_block.caption == "A grounded textbook visual for $\\frac{1}{2}$."
+    assert visual_block.type == "visual"
+    assert sorted(fake_lesson_plan_module.calls[0]) == ["request"]
+    prompt_inputs = _json_object(result.run_metadata.get("prompt_inputs") or {})
+    assert prompt_inputs["final_writer_mode"] == "chain_of_thought"
+    assert prompt_inputs["evidence_selection_strategy"] == "cached"
+    diagnostic_log_path = result.run_metadata.get("diagnostic_log_path")
+    assert isinstance(diagnostic_log_path, str)
     diagnostic_log = Path(diagnostic_log_path).read_text(encoding="utf-8")
     assert "## Original Input" in diagnostic_log
     assert "**Subject**" in diagnostic_log
@@ -551,8 +638,6 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
     assert "Try the examples" in diagnostic_log
     assert "## Original Curriculum Objectives" in diagnostic_log
     assert "Convert fractions to decimals" in diagnostic_log
-    assert "### Record Catalog" in diagnostic_log
-    assert "### KC Derivation Manifest" in diagnostic_log
     assert "## Original Subtopic Textbook Content" in diagnostic_log
     assert (
         "A fraction can be written as a decimal by dividing the numerator by the denominator."
@@ -576,9 +661,233 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
     assert "step01" in diagnostic_log
 
 
+def test_lesson_plan_generator_uses_typed_planning_result(monkeypatch, tmp_path):
+    monkeypatch.setattr(generation_service_module.dspy, "LM", lambda *args, **kwargs: object())
+    monkeypatch.setattr(
+        generation_service_module.dspy.settings,
+        "context",
+        lambda **kwargs: nullcontext(),
+    )
+    monkeypatch.setenv("LESSON_PLAN_DIAGNOSTICS_DIR", str(tmp_path))
+
+    candidate_kc = CandidateKC.model_validate(
+        {
+            "kc_id": "kc01",
+            "kc_type": "concept",
+            "objective_text": "Explain what percentage means",
+            "curriculum_objective_id": "cur_obj01",
+            "kc_focus": "meaning of percentage",
+            "supporting_record_ids": ["tb-def-01"],
+            "bloom_level": "understand",
+        }
+    )
+    combined_kc_plan = CandidateKCPlan.model_validate(
+        {
+            "candidate_kcs": [candidate_kc.model_dump()],
+            "entry_behaviour": ["Recall fractions as parts of a whole."],
+            "instructional_materials": ["Board"],
+        }
+    )
+    lesson_structure = build_lesson_structure_from_kcs(
+        [candidate_kc],
+        curriculum_objectives=[
+            {
+                "curriculum_objective_id": "cur_obj01",
+                "objective_text": "Explain percentages",
+                "objective_order": 1,
+            }
+        ],
+    )
+    assessment_item = AssessmentItem.model_validate(
+        {
+            "kc_id": "kc01",
+            "lesson_objective_id": "lop01",
+            "question": "What does 25% mean?",
+            "expected_answer": "Twenty-five out of one hundred.",
+            "bloom_justification": "Checks conceptual understanding of percentage.",
+        }
+    )
+    planning_result = KCPlanningResult(
+        subtopic_id="jss1-math-percentages-meaning",
+        topic_key="jss1-math-percentages",
+        atomic_objectives=[],
+        kc_plans={},
+        step_evidence_plans={
+            "lop01": StepEvidencePlan.model_validate(
+                {
+                    "lesson_objective_id": "lop01",
+                    "selected_record_ids": ["tb-def-01"],
+                    "concept_record_ids": ["tb-def-01"],
+                }
+            )
+        },
+        assessment_items_by_atomic_objective={},
+        assessment_items={"lop01": assessment_item},
+        lesson_structure=lesson_structure,
+        combined_kc_plan=combined_kc_plan,
+        resolved_kcs=[candidate_kc],
+        violations_by_atomic_objective={},
+        violations=[],
+        from_cache=True,
+    )
+    fake_lesson_plan_module = _AsyncResponder(
+        LessonGenerationArtifacts(
+            planning_result=planning_result,
+            kc_plan=combined_kc_plan,
+            resolved_kcs=[candidate_kc],
+            lesson_plan_objectives=lesson_structure.objectives,
+            core_step_blueprints=lesson_structure.blueprints,
+            assessment_items=[assessment_item],
+            step_evidence_plans=dict(planning_result.step_evidence_plans),
+            core_steps=[
+                PlannerPlanStep.model_validate(
+                    {
+                        "step_id": "step01",
+                        "step_kind": "core",
+                        "instructional_type": "explain_only",
+                        "kc_type": "concept",
+                        "lesson_objective_id": "lop01",
+                        "title": "Meaning of percentage",
+                        "content": "Explain percentage as parts out of one hundred.",
+                        "estimated_minutes": 15,
+                        "mode": "Discussion",
+                        "teacher_activities": ["Explain percentage meaning."],
+                        "student_activities": ["Listen and answer examples."],
+                        "blocks": [
+                            {
+                                "id": "block-exp-01",
+                                "type": "explanation",
+                                "content": "A percentage means parts out of one hundred.",
+                            }
+                        ],
+                    }
+                )
+            ],
+            global_steps=GlobalStepSet.model_validate(
+                {
+                    "intro_step": {
+                        "step_id": "intro01",
+                        "step_kind": "intro",
+                        "instructional_type": None,
+                        "kc_type": None,
+                        "lesson_objective_id": None,
+                        "title": "Warm-up",
+                        "content": "Recall fractions from previous lessons.",
+                        "estimated_minutes": 5,
+                        "mode": "Discussion",
+                        "teacher_activities": ["Ask recall questions."],
+                        "student_activities": ["Respond orally."],
+                        "blocks": [],
+                    },
+                    "evaluation_step": {
+                        "step_id": "eval01",
+                        "step_kind": "evaluation",
+                        "instructional_type": "check",
+                        "kc_type": None,
+                        "lesson_objective_id": None,
+                        "title": "Exit ticket",
+                        "content": "Check understanding of percentage.",
+                        "estimated_minutes": 5,
+                        "mode": "Questioning",
+                        "teacher_activities": ["Ask the exit-ticket question."],
+                        "student_activities": ["Answer the exit-ticket question."],
+                        "blocks": [
+                            {
+                                "id": "block-eval-01",
+                                "type": "practice",
+                                "question": "What does 25% mean?",
+                                "answer": "Twenty-five out of one hundred.",
+                                "lesson_objective_id": "lop01",
+                            }
+                        ],
+                    },
+                }
+            ),
+            evidence_summaries=[
+                {
+                    "lesson_objective_id": "lop01",
+                    "records": [
+                        {
+                            "title": "Meaning of percentage",
+                            "section_ref": "tb-def-01",
+                            "record_type": "definition",
+                            "asset_refs": [],
+                        }
+                    ],
+                }
+            ],
+            planning_duration_ms=0,
+            drafting_duration_ms=0,
+            drafting_llm_call_estimate=0,
+        )
+    )
+
+    generator = LessonGenerationService()
+    generator.generation_program = fake_lesson_plan_module
+
+    result = asyncio.run(
+        generator.generate(
+            session_context={
+                "session_id": "S2",
+                "subject": "Mathematics",
+                "track": "General",
+                "grade": "JSS1",
+                "term": "First Term",
+                "week": 1,
+                "topic": "Percentages",
+                "subtopic": "Meaning of percentage",
+                "duration_minutes": 25,
+                "session_objectives": ["Explain percentages"],
+                "theme": "Number",
+            },
+            curriculum_context={
+                "performance_objectives": ["Explain percentages"],
+                "teacher_activities": ["Explain percentages."],
+                "student_activities": ["Answer examples."],
+                "instructional_materials": ["Board"],
+                "evaluation_guide": ["Ask one exit-ticket question."],
+            },
+            reference_context=[
+                {
+                    "type": "textbook_record",
+                    "record_id": "tb-def-01",
+                    "title": "Meaning of percentage",
+                    "section_ref": "tb-def-01",
+                    "retrieval_text": "A percentage means parts out of one hundred.",
+                    "content": "A percentage means parts out of one hundred.",
+                    "record_type": "definition",
+                    "asset_refs": [],
+                }
+            ],
+            evidence_selection_strategy="per_kc_rlm",
+        )
+    )
+
+    session_plan = cast(dict[str, object], result.session_plan)
+    assert session_plan["assessments"] == [
+        {
+            "question": "What does 25% mean?",
+            "answer": "Twenty-five out of one hundred.",
+            "rubric": "Checks conceptual understanding of percentage.",
+        }
+    ]
+    generation_metrics = cast(
+        dict[str, object],
+        result.run_metadata.get("generation_metrics") or {},
+    )
+    assert generation_metrics.get("cached_planning") is True
+    assert generation_metrics.get("assessment_item_count") == 1
+    assert generation_metrics.get("llm_calls_planning") == 0
+    assert generation_metrics.get("planning_duration_ms") == 0
+
+
 def test_lesson_plan_generator_rejects_model_authored_references(monkeypatch):
-    monkeypatch.setattr(generator_module.dspy, "LM", lambda *args, **kwargs: object())
-    monkeypatch.setattr(generator_module.dspy.settings, "context", lambda **kwargs: nullcontext())
+    monkeypatch.setattr(generation_service_module.dspy, "LM", lambda *args, **kwargs: object())
+    monkeypatch.setattr(
+        generation_service_module.dspy.settings,
+        "context",
+        lambda **kwargs: nullcontext(),
+    )
 
     kc_plan = {
         "candidate_kcs": [
@@ -596,10 +905,10 @@ def test_lesson_plan_generator_rejects_model_authored_references(monkeypatch):
 
     fake_lesson_plan_module = _AsyncResponder(SimpleNamespace(kc_plan=kc_plan))
 
-    generator = LessonPlanGenerator()
-    generator.lesson_plan_module = fake_lesson_plan_module
+    generator = LessonGenerationService()
+    generator.generation_program = fake_lesson_plan_module
 
-    with pytest.raises(ValueError, match="kc plan validation failed"):
+    with pytest.raises(ValueError, match="lesson_generation_program returned unsupported payload"):
         asyncio.run(
             generator.generate(
                 session_context={
@@ -632,8 +941,12 @@ def test_lesson_plan_generator_rejects_model_authored_references(monkeypatch):
 
 
 def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
-    monkeypatch.setattr(generator_module.dspy, "LM", lambda *args, **kwargs: object())
-    monkeypatch.setattr(generator_module.dspy.settings, "context", lambda **kwargs: nullcontext())
+    monkeypatch.setattr(generation_service_module.dspy, "LM", lambda *args, **kwargs: object())
+    monkeypatch.setattr(
+        generation_service_module.dspy.settings,
+        "context",
+        lambda **kwargs: nullcontext(),
+    )
 
     kc_plan = {
         "candidate_kcs": [
@@ -658,7 +971,7 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
         ],
     }
     all_step_evidence_plans = {
-        "evidence_plans": [
+        "lop01": StepEvidencePlan.model_validate(
             {
                 "lesson_objective_id": "lop01",
                 "selected_record_ids": ["tb-fractions-01"],
@@ -666,7 +979,9 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
                 "modeling_record_ids": [],
                 "practice_record_ids": [],
                 "visual_record_ids": [],
-            },
+            }
+        ),
+        "lop02": StepEvidencePlan.model_validate(
             {
                 "lesson_objective_id": "lop02",
                 "selected_record_ids": ["tb-fractions-02-note", "tb-fractions-02-item"],
@@ -674,8 +989,8 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
                 "modeling_record_ids": ["tb-fractions-02-item"],
                 "practice_record_ids": ["tb-fractions-02-item"],
                 "visual_record_ids": [],
-            },
-        ]
+            }
+        ),
     }
     core_steps = [
         {
@@ -784,50 +1099,32 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
         },
     }
 
-    lesson_plan_objectives = [
-        {
-            "lesson_objective_id": "lop01",
-            "objective_text": "Explain the meaning of a fraction",
-            "objective_order": 1,
-            "curriculum_objective_id": "cur_obj01",
-            "curriculum_objective_text": "Explain the meaning of a fraction",
-            "kc_type": "concept",
-            "kc_focus": "meaning of a fraction",
-        },
-        {
-            "lesson_objective_id": "lop02",
-            "objective_text": "Write simple fractions in words and symbols",
-            "objective_order": 2,
-            "curriculum_objective_id": "cur_obj01",
-            "curriculum_objective_text": "Explain the meaning of a fraction",
-            "kc_type": "representation",
-            "kc_focus": "write simple fractions in words and symbols",
-            "source_form": "words",
-            "target_form": "symbols",
-        },
+    candidate_kcs = [
+        CandidateKC.model_validate(candidate_payload)
+        for candidate_payload in kc_plan["candidate_kcs"]
     ]
-    step_blueprints = [
-        {
-            "step_id": "step01",
-            "lesson_objective_id": "lop01",
-            "kc_type": "concept",
-            "required_block_types": ["explanation"],
-        },
-        {
-            "step_id": "step02",
-            "lesson_objective_id": "lop02",
-            "kc_type": "representation",
-            "required_block_types": ["explanation", "worked_example", "practice"],
-        },
-    ]
+    planning_result, combined_kc_plan = _planning_fixture(
+        candidate_kcs=candidate_kcs,
+        curriculum_objectives=[
+            {
+                "curriculum_objective_id": "cur_obj01",
+                "objective_text": "Explain the meaning of a fraction",
+                "objective_order": 1,
+            }
+        ],
+        step_evidence_plans=all_step_evidence_plans,
+    )
     fake_lesson_plan_module = _AsyncResponder(
-        SimpleNamespace(
-            kc_plan=kc_plan,
-            lesson_plan_objectives=lesson_plan_objectives,
-            core_step_blueprints=step_blueprints,
+        LessonGenerationArtifacts(
+            planning_result=planning_result,
+            kc_plan=combined_kc_plan,
+            resolved_kcs=candidate_kcs,
+            lesson_plan_objectives=planning_result.lesson_structure.objectives,
+            core_step_blueprints=planning_result.lesson_structure.blueprints,
+            assessment_items=[],
             step_evidence_plans=all_step_evidence_plans,
-            core_steps=core_steps,
-            global_steps=global_steps,
+            core_steps=[PlannerPlanStep.model_validate(core_step) for core_step in core_steps],
+            global_steps=GlobalStepSet.model_validate(global_steps),
             evidence_summaries=[
                 {
                     "lesson_objective_id": "lop01",
@@ -852,11 +1149,14 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
                     ],
                 },
             ],
+            planning_duration_ms=0,
+            drafting_duration_ms=0,
+            drafting_llm_call_estimate=0,
         )
     )
 
-    generator = LessonPlanGenerator()
-    generator.lesson_plan_module = fake_lesson_plan_module
+    generator = LessonGenerationService()
+    generator.generation_program = fake_lesson_plan_module
 
     result = asyncio.run(
         generator.generate(
@@ -916,7 +1216,10 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
         )
     )
 
-    assert result.run_metadata["prompt_inputs"]["evidence_selection_strategy"] == "global_rlm"
-    assert len(result.session_plan["lesson_plan_objectives"]) == 2
+    prompt_inputs = cast(dict[str, object], result.run_metadata.get("prompt_inputs") or {})
+    session_plan = cast(dict[str, object], result.session_plan)
+    lesson_objectives = cast(list[object], session_plan.get("lesson_plan_objectives") or [])
+    assert prompt_inputs.get("evidence_selection_strategy") == "cached"
+    assert len(lesson_objectives) == 2
     assert fake_lesson_plan_module.calls
-    assert fake_lesson_plan_module.calls[0]["evidence_selection_strategy"] == "global_rlm"
+    assert "request" in fake_lesson_plan_module.calls[0]

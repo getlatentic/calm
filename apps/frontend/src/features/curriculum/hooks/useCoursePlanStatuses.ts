@@ -39,10 +39,10 @@ export const useCoursePlanStatuses = ({
       params.append("limit", "200"); // Valid limit
       params.append("latest_only", "true");
 
-      // NOTE: backend api path for 'list_plan_versions' is /plans/versions
+      // NOTE: backend api path for 'list_plan_versions' is /artefacts/lesson-plans
       // But we need to use apiFetch.
       return apiFetch<PlanStatusSummary[]>(
-        `/plans/versions?${params.toString()}`
+        `/artefacts/lesson-plans?${params.toString()}`
       );
     },
     // Only fetch if we have some context

@@ -1,4 +1,5 @@
-"""Exit-ticket submission model — assessment input to the personalization pipeline."""
+"""Exit-ticket submission model for learner-state evidence."""
+
 import uuid
 from datetime import datetime
 
@@ -7,10 +8,12 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.shared.time import utc_now
 
 
 class ExitTicketSubmission(Base):
     """Exit ticket submission record (was diagnostic_results)."""
+
     __tablename__ = "exit_ticket_submissions"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -21,5 +24,5 @@ class ExitTicketSubmission(Base):
     )
     results_json: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=datetime.utcnow, server_default=text("now()")
+        DateTime, default=utc_now, server_default=text("now()")
     )

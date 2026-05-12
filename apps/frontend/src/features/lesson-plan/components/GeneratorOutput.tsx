@@ -4,31 +4,31 @@ import { Card, CardTitle } from "@/shared/components/ui/Card";
 import { Button } from "@/shared/components/ui/Button";
 import { Badge } from "@/shared/components/ui/Badge";
 import { PlanGenerationResponse } from "../hooks/usePlanGenerator";
-import { CompilerJobStatusResponse } from "../lib/compilerJobs";
+import { ArtefactJobStatusResponse } from "../lib/artefactJobs";
 import { SessionPlanView } from "./SessionPlanView";
 
 interface GeneratorOutputProps {
   planData: PlanGenerationResponse | null;
-  compileJob: CompilerJobStatusResponse | null;
+  artefactJob: ArtefactJobStatusResponse | null;
   isStreamConnected: boolean;
   isApproving: boolean;
   isCompiling: boolean;
   onApprove: (id: string) => void;
   onCompile: (id: string) => void;
   onRegenerate: () => void;
-  compiledPackId: string | null;
+  compiledArtefactId: string | null;
 }
 
 export const GeneratorOutput = ({
   planData,
-  compileJob,
+  artefactJob,
   isStreamConnected,
   isApproving,
   isCompiling,
   onApprove,
   onCompile,
   onRegenerate,
-  compiledPackId,
+  compiledArtefactId,
 }: GeneratorOutputProps) => {
   if (!planData) {
     return (
@@ -74,7 +74,7 @@ export const GeneratorOutput = ({
               onClick={() => onCompile(planData.version_id)}
               isLoading={isCompiling}
             >
-              Compile Pack
+              Create Pack
             </Button>
           )}
           <Button variant="ghost" onClick={onRegenerate}>
@@ -83,43 +83,45 @@ export const GeneratorOutput = ({
         </div>
       </div>
 
-      {compileJob && (
+      {artefactJob && (
         <div className="bg-gray-50 rounded-xl p-4 border border-(--line)">
           <div className="flex justify-between items-center mb-2">
-            <span className="text-sm font-semibold">Compilation Job</span>
+            <span className="text-sm font-semibold">Artefact Job</span>
             <Badge
               variant={
-                compileJob.status === "completed" ? "success" : "warning"
+                artefactJob.status === "completed" ? "success" : "warning"
               }
             >
-              {compileJob.status}
+              {artefactJob.status}
             </Badge>
           </div>
-          <p className="text-xs text-gray-500 font-mono">{compileJob.job_id}</p>
-          {compileJob.error_message && (
+          <p className="text-xs text-gray-500 font-mono">
+            {artefactJob.artefact_build_job_id}
+          </p>
+          {artefactJob.error_message && (
             <p className="text-xs text-rose-500 mt-1">
-              {compileJob.error_message}
+              {artefactJob.error_message}
             </p>
           )}
         </div>
       )}
 
-      {compiledPackId && (
+      {compiledArtefactId && (
         <div className="bg-emerald-50 rounded-xl p-4 border border-emerald-100 flex items-center justify-between">
           <div>
             <p className="text-green-800 font-semibold mb-1">
               Pack Compiled Successfully!
             </p>
-            <p className="text-green-600 text-sm">ID: {compiledPackId}</p>
+            <p className="text-green-600 text-sm">ID: {compiledArtefactId}</p>
           </div>
           <Button
             variant="primary"
             size="sm"
             onClick={() =>
-              (window.location.href = `/teacher/lesson-preview/${compiledPackId}`)
+              (window.location.href = `/teacher/lesson-preview/${compiledArtefactId}`)
             }
           >
-            Preview Lesson
+            Preview Pack
           </Button>
         </div>
       )}

@@ -1,10 +1,10 @@
-import { TeacherProvider } from "@/features/personalization/context/TeacherContext";
+import { TeachingWorkspaceProvider } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
 
 export default function LessonPlanNewPage() {
   return (
-    <TeacherProvider>
+    <TeachingWorkspaceProvider>
       <LessonPlanGeneratorPage />
-    </TeacherProvider>
+    </TeachingWorkspaceProvider>
   );
 }

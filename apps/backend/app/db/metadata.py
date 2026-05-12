@@ -1,7 +1,16 @@
 """Aggregate model metadata for migrations."""
+
 from app.db.base import Base
+from app.domains.artefacts.core.infrastructure.models import Artefact as BuiltArtefact
+from app.domains.artefacts.core.infrastructure.models import ArtefactBuildJob as ArtefactBuildJob
+from app.domains.artefacts.core.infrastructure.models import ArtefactPlan
+from app.domains.artefacts.types.lesson_note.infrastructure.models import LessonNote
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+)
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.compiler.models.compiler import CompilerJob, StudyPack
+from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.curriculum.models.curriculum import (
     ClassSession,
     CurriculumSubtopic,
@@ -10,63 +19,76 @@ from app.domains.curriculum.models.curriculum import (
 )
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.curriculum.models.knowledge_components import KnowledgeComponent
-from app.domains.curriculum.models.lesson_notes import LessonNote
-from app.domains.curriculum.models.mastery import SubtopicMasteryState
-from app.domains.curriculum.models.student_responses import StudentItemResponse
-from app.domains.curriculum.models.syllabus import (
-    LessonDelivery,
-    LessonPeriod,
-    SchemeOfWork,
-    TermClassSubject,
+from app.domains.curriculum.models.themes import CurriculumTheme
+from app.domains.evaluation.infrastructure import EvaluationRater, EvaluationRating
+from app.domains.events.models.events import Event
+from app.domains.experiments.infrastructure import (
+    EvaluationPacket,
+    Experiment,
+    ExperimentConditionRun,
+    ExperimentExecution,
+    ExperimentFocalCase,
 )
-from app.domains.curriculum.models.textbook import (
+from app.domains.expert_content.models import (
     TextbookPacket,
     TextbookRecord,
     TextbookRecordSubtopic,
     TextbookSeedRun,
 )
-from app.domains.curriculum.models.themes import CurriculumTheme
-from app.domains.events.models.events import Event
-from app.domains.personalization.models import PersonalizationProgram
-from app.domains.plans.models.plans import LessonPlan, PlanVersion
+from app.domains.learner_state.infrastructure import SubtopicMasteryState
+from app.domains.learners.models import LearnerProfile
 from app.domains.school.models import (
     AcademicYear,
     Class,
     Course,
     GradeLevel,
+    School,
     Subject,
-    Teacher,
-    TeacherWorkspace,
     Term,
+    TermClassSubject,
 )
-from app.domains.students.models import StudentProfile
+from app.domains.teaching.models import (
+    LessonDelivery,
+    LessonPeriod,
+    SchemeOfWork,
+    TeacherWorkspace,
+)
+from app.domains.users.models import Teacher
 
 __all__ = [
     "AcademicYear",
+    "ArtefactBuildJob",
+    "ArtefactPlan",
     "Base",
+    "BuiltArtefact",
     "Class",
     "ClassSession",
-    "CompilerJob",
     "Course",
     "CurriculumSubtopic",
     "CurriculumTheme",
     "CurriculumTopic",
     "Event",
+    "EvaluationPacket",
+    "EvaluationRater",
+    "EvaluationRating",
+    "Experiment",
+    "ExperimentConditionRun",
+    "ExperimentExecution",
+    "ExperimentFocalCase",
     "ExitTicketItem",
     "ExitTicketSubmission",
     "GradeLevel",
+    "School",
     "KnowledgeComponent",
+    "LearnerProfile",
     "LessonDelivery",
     "LessonNote",
     "LessonPeriod",
     "LessonPlan",
-    "PersonalizationProgram",
     "PlanVersion",
     "ReferenceMaterial",
     "SchemeOfWork",
     "StudentItemResponse",
-    "StudentProfile",
-    "StudyPack",
     "Subject",
     "SubtopicMasteryState",
     "Teacher",

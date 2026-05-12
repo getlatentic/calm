@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from fastapi.testclient import TestClient
@@ -35,16 +35,86 @@ class FakeSession:
 
     async def execute(self, stmt):
         stmt_str = str(stmt)
-        if "study_packs" in stmt_str:
+        if "artefacts" in stmt_str:
             return FakeResult(self._pack_result)
         # plan_versions + lesson_plans join query returns a tuple row
         return FakeResult(self._plan_result)
 
 
-def test_get_plan_includes_compiled_pack_id():
+def _session_plan_payload() -> dict:
+    return {
+        "plan_id": "LP-TEST-1",
+        "session_id": "SESSION-1",
+        "subject": "Math",
+        "track": "General",
+        "grade": "SS1",
+        "term": "First Term",
+        "week": 1,
+        "topic": "Number Bases",
+        "subtopic": "Binary Conversion",
+        "curriculum_objectives": [
+            {
+                "curriculum_objective_id": "curr-1",
+                "objective_text": "Convert binary numbers to base 10",
+                "objective_order": 1,
+            }
+        ],
+        "lesson_plan_objectives": [
+            {
+                "lesson_objective_id": "obj01",
+                "objective_text": "Convert binary numbers to base 10",
+                "objective_order": 1,
+                "curriculum_objective_id": "curr-1",
+                "curriculum_objective_text": "Convert binary numbers to base 10",
+                "kc_type": "representation",
+                "kc_focus": "Convert binary numbers to base 10",
+                "source_form": "base 2",
+                "target_form": "base 10",
+            }
+        ],
+        "steps": [
+            {
+                "step_id": "step-core-01",
+                "step_kind": "core",
+                "instructional_type": "explain_only",
+                "kc_type": "representation",
+                "lesson_objective_id": "obj01",
+                "title": "Practice",
+                "content": "Convert 1010 to base 10.",
+                "estimated_minutes": 10,
+                "mode": "Practice",
+                "teacher_activities": [],
+                "student_activities": [],
+                "blocks": [
+                    {
+                        "id": "block-exp-01",
+                        "type": "explanation",
+                        "content": "Convert $1010_2$ to base 10.",
+                    },
+                    {
+                        "id": "block-example-01",
+                        "type": "worked_example",
+                        "problem": "Convert 1010 in base 2 to base 10.",
+                        "steps": [{"label": "Step 1", "content": "Expand using place values."}],
+                        "final_answer": "10",
+                    },
+                    {
+                        "id": "block-practice-01",
+                        "type": "practice",
+                        "question": "Convert 1100 in base 2 to base 10.",
+                        "answer": "12",
+                        "lesson_objective_id": "obj01",
+                    },
+                ],
+            }
+        ],
+    }
+
+
+def test_get_plan_includes_compiled_artefact_id():
     plan_id = "LP-TEST-1"
     version_id = "LPV-TEST-1"
-    pack_id = "PACK-TEST-1"
+    artefact_id = "ARTEFACT-TEST-1"
 
     mock_plan = SimpleNamespace(
         id="uuid-plan",
@@ -60,14 +130,14 @@ def test_get_plan_includes_compiled_pack_id():
         version_id=version_id,
         plan_id=plan_id,
         status="approved",
-        session_plan={},
-        created_at=datetime.utcnow(),
+        session_plan=_session_plan_payload(),
+        created_at=datetime.now(timezone.utc),
     )
 
     mock_pack = SimpleNamespace(
-        pack_id=pack_id,
+        artefact_id=artefact_id,
         plan_version_id=version_id,
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(timezone.utc),
     )
 
     async def _fake_db():
@@ -78,7 +148,7 @@ def test_get_plan_includes_compiled_pack_id():
 
     app.dependency_overrides[get_db] = _fake_db
 
-    response = client.get(f"/plans/{plan_id}")
+    response = client.get(f"/artefacts/lesson-plans/{plan_id}")
 
     app.dependency_overrides.clear()
 
@@ -86,10 +156,10 @@ def test_get_plan_includes_compiled_pack_id():
     data = response.json()
     assert data["plan_id"] == plan_id
     assert data["version_id"] == version_id
-    assert data["compiled_pack_id"] == pack_id
+    assert data["compiled_artefact_id"] == artefact_id
 
 
-def test_get_plan_no_pack_returns_null():
+def test_get_plan_no_artefact_returns_null():
     plan_id = "LP-TEST-1"
     version_id = "LPV-TEST-1"
 
@@ -107,8 +177,8 @@ def test_get_plan_no_pack_returns_null():
         version_id=version_id,
         plan_id=plan_id,
         status="approved",
-        session_plan={},
-        created_at=datetime.utcnow(),
+        session_plan=_session_plan_payload(),
+        created_at=datetime.now(timezone.utc),
     )
 
     async def _fake_db():
@@ -119,13 +189,13 @@ def test_get_plan_no_pack_returns_null():
 
     app.dependency_overrides[get_db] = _fake_db
 
-    response = client.get(f"/plans/{plan_id}")
+    response = client.get(f"/artefacts/lesson-plans/{plan_id}")
 
     app.dependency_overrides.clear()
 
     assert response.status_code == 200
     data = response.json()
-    assert data["compiled_pack_id"] is None
+    assert data["compiled_artefact_id"] is None
 
 
 def test_get_plan_normalizes_saved_session_plan_content():
@@ -141,38 +211,38 @@ def test_get_plan_normalizes_saved_session_plan_content():
         grade="SS1",
     )
 
+    session_plan = _session_plan_payload()
+    session_plan["steps"][0]["content"] = r"Write \(1,000,000,000,000\)\nIn words."
+    session_plan["steps"][0]["blocks"] = [
+        {
+            "id": "block-exp-01",
+            "type": "explanation",
+            "content": r"Write \(1,000,000,000,000\)\nIn words.",
+        },
+        {
+            "id": "block-example-01",
+            "type": "worked_example",
+            "problem": "Read 1,000,000,000,000 aloud.",
+            "steps": [{"label": "Step 1", "content": "Group digits into periods."}],
+            "final_answer": "One trillion",
+        },
+        {
+            "id": "block-pr-01",
+            "type": "practice",
+            "question": r"Write \(1,000,000,000,000\) in words.",
+            "answer": r"Digits: \(1,000,000,000,000\)\nWords: one trillion",
+            "hints": [r"Start with \(1,000,000,000,000\)."],
+            "lesson_objective_id": "obj01",
+        },
+    ]
+
     mock_version = SimpleNamespace(
         id="uuid-version",
         version_id=version_id,
         plan_id=plan_id,
         status="approved",
-        session_plan={
-            "steps": [
-                {
-                    "step_id": "step-core-01",
-                    "step_kind": "core",
-                    "instructional_type": "explain_practice",
-                    "kc_type": "representation",
-                    "lesson_objective_id": "obj01",
-                    "title": "Practice",
-                    "content": r"Write \(1,000,000,000,000\)\nIn words.",
-                    "estimated_minutes": 10,
-                    "mode": "Practice",
-                    "teacher_activities": [],
-                    "student_activities": [],
-                    "blocks": [
-                        {
-                            "id": "block-pr-01",
-                            "type": "practice",
-                            "question": r"Write \(1,000,000,000,000\) in words.",
-                            "answer": r"Digits: \(1,000,000,000,000\)\nWords: one trillion",
-                            "hints": [r"Start with \(1,000,000,000,000\)."],
-                        }
-                    ],
-                }
-            ]
-        },
-        created_at=datetime.utcnow(),
+        session_plan=session_plan,
+        created_at=datetime.now(timezone.utc),
     )
 
     async def _fake_db():
@@ -183,13 +253,13 @@ def test_get_plan_normalizes_saved_session_plan_content():
 
     app.dependency_overrides[get_db] = _fake_db
 
-    response = client.get(f"/plans/{plan_id}")
+    response = client.get(f"/artefacts/lesson-plans/{plan_id}")
 
     app.dependency_overrides.clear()
 
     assert response.status_code == 200
     data = response.json()
     step = data["session_plan"]["steps"][0]
-    block = step["blocks"][0]
+    practice_block = next(block for block in step["blocks"] if block["type"] == "practice")
     assert step["content"] == "Write $1,000,000,000,000$\nIn words."
-    assert block["answer"] == "Digits: $1,000,000,000,000$\nWords: one trillion"
+    assert practice_block["answer"] == "Digits: $1,000,000,000,000$\nWords: one trillion"

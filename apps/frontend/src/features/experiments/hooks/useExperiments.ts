@@ -1,0 +1,153 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import {
+  createExperiment,
+  exportExperimentPackets,
+  getExperiment,
+  getExperimentExecution,
+  launchExperimentExecution,
+  listExperimentApprovedVersions,
+  listExperimentWorkspaceLessons,
+  listExperimentWorkspaces,
+  listExperiments,
+  updateExperimentFocalLearners,
+} from "../lib/api";
+import {
+  ExperimentCreateRequest,
+  ExperimentExecutionCreateRequest,
+  ExperimentFilters,
+} from "../lib/experiments";
+
+const experimentKey = (experimentId: string) => ["experiment", experimentId] as const;
+const executionKey = (executionId: string) => ["experimentExecution", executionId] as const;
+
+/** Lists experiment containers using the current filter state. */
+export const useExperiments = (filters: ExperimentFilters) =>
+  useQuery({
+    queryKey: [
+      "experiments",
+      filters.schoolId,
+      filters.teacherWorkspaceId,
+      filters.experimentCode,
+      filters.query,
+      filters.hypothesis,
+      filters.status,
+    ],
+    queryFn: () => listExperiments(filters),
+    placeholderData: (previousData) => previousData,
+  });
+
+/** Fetches a single experiment detail payload. */
+export const useExperiment = (experimentId: string | null) =>
+  useQuery({
+    queryKey: experimentId ? experimentKey(experimentId) : ["experiment", "empty"],
+    queryFn: () => getExperiment(experimentId ?? ""),
+    enabled: Boolean(experimentId),
+  });
+
+/** Fetches a single execution detail payload. */
+export const useExperimentExecution = (executionId: string | null) =>
+  useQuery({
+    queryKey: executionId ? executionKey(executionId) : ["experimentExecution", "empty"],
+    queryFn: () => getExperimentExecution(executionId ?? ""),
+    enabled: Boolean(executionId),
+  });
+
+/** Lists workspace options for experiment creation and filtering. */
+export const useExperimentWorkspaces = (schoolId?: string) =>
+  useQuery({
+    queryKey: ["experimentWorkspaces", schoolId ?? "all"],
+    queryFn: () => listExperimentWorkspaces(schoolId),
+  });
+
+/** Lists lesson options for a selected workspace. */
+export const useExperimentWorkspaceLessons = (workspaceId: string | null) =>
+  useQuery({
+    queryKey: ["experimentWorkspaceLessons", workspaceId ?? "empty"],
+    queryFn: () => listExperimentWorkspaceLessons(workspaceId ?? ""),
+    enabled: Boolean(workspaceId),
+  });
+
+/** Lists approved baseline versions for a selected workspace lesson. */
+export const useExperimentApprovedVersions = (
+  workspaceId: string | null,
+  lessonPeriodId: string | null
+) =>
+  useQuery({
+    queryKey: [
+      "experimentApprovedVersions",
+      workspaceId ?? "empty",
+      lessonPeriodId ?? "empty",
+    ],
+    queryFn: () =>
+      listExperimentApprovedVersions(workspaceId ?? "", lessonPeriodId ?? ""),
+    enabled: Boolean(workspaceId && lessonPeriodId),
+  });
+
+/** Creates a new experiment and refreshes the list cache. */
+export const useCreateExperiment = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ExperimentCreateRequest) => createExperiment(payload),
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      void queryClient.setQueryData(experimentKey(data.experiment_id), data);
+    },
+  });
+};
+
+/** Launches an execution for the current experiment. */
+export const useLaunchExperimentExecution = (experimentId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: ExperimentExecutionCreateRequest) => {
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
+      return launchExperimentExecution(experimentId, payload);
+    },
+    onSuccess: (data) => {
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      if (experimentId) {
+        void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      }
+      void queryClient.setQueryData(executionKey(data.execution_id), data);
+    },
+  });
+};
+
+/** Saves focal learners and refreshes the experiment detail cache. */
+export const useUpdateExperimentFocalLearners = (experimentId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (learnerIds: string[]) => {
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
+      return updateExperimentFocalLearners(experimentId, learnerIds);
+    },
+    onSuccess: () => {
+      if (experimentId) {
+        void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      }
+    },
+  });
+};
+
+/** Exports evaluation packets for the current execution. */
+export const useExportExperimentPackets = (executionId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => {
+      if (!executionId) {
+        throw new Error("execution_not_selected");
+      }
+      return exportExperimentPackets(executionId);
+    },
+    onSuccess: () => {
+      if (executionId) {
+        void queryClient.invalidateQueries({ queryKey: executionKey(executionId) });
+      }
+    },
+  });
+};

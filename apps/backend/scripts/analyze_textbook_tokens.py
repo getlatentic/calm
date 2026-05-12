@@ -76,9 +76,7 @@ def markdown_table(rows: list[dict[str, Any]], *, encoding_name: str) -> str:
     for row in rows:
         lines.append(
             "| {subtopic_id} | {subtopic_title} | {topic_title} | {chunk_count} | "
-            "{total_chunk_tokens} | {avg_chunk_tokens:.1f} | {max_chunk_tokens} |".format(
-                **row
-            )
+            "{total_chunk_tokens} | {avg_chunk_tokens:.1f} | {max_chunk_tokens} |".format(**row)
         )
     return "\n".join(lines) + "\n"
 
@@ -107,9 +105,7 @@ def main() -> None:
         subtopic_id = str(subtopic.get("subtopic_id") or "").strip()
         if not subtopic_id:
             continue
-        chunk_tokens = [
-            item["token_count"] for item in records_by_subtopic.get(subtopic_id, [])
-        ]
+        chunk_tokens = [item["token_count"] for item in records_by_subtopic.get(subtopic_id, [])]
         chunk_count = len(chunk_tokens)
         total_chunk_tokens = sum(chunk_tokens)
         avg_chunk_tokens = total_chunk_tokens / chunk_count if chunk_count else 0.0

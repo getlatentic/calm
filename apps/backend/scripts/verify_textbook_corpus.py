@@ -5,6 +5,7 @@ Usage:
     uv run python scripts/verify_textbook_corpus.py
     uv run python scripts/verify_textbook_corpus.py --packet packet-0001
 """
+
 from __future__ import annotations
 
 import argparse

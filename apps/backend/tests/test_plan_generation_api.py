@@ -3,14 +3,16 @@ from types import SimpleNamespace
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
-from app.domains.lesson_generator.agents.schema_validator import SchemaValidationResult
-from app.domains.lesson_generator.deps import (
-    get_lesson_plan_generator,
-    get_schema_validator,
+from app.domains.artefacts.types.lesson_plan.application import service as plans_application_service
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionInfo, SessionContext
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
+from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+    get_lesson_generation_service,
+    get_session_plan_validator,
 )
-from app.domains.lesson_generator.services.generator import LessonPlanGenerationResult
-from app.domains.plans import routes as plans_routes
-from app.domains.plans.service import PlanVersionInfo, SessionContext
+from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
+    SessionPlanValidationResult,
+)
 from app.main import app
 
 client = TestClient(app)
@@ -23,7 +25,7 @@ class DummyGenerator:
 
     async def generate(self, *args, **kwargs):
         self.last_kwargs = kwargs
-        return LessonPlanGenerationResult(
+        return GeneratedLessonPlan(
             session_plan=self.session_plan,
             run_metadata={"model": "test", "prompt_inputs": {}},
         )
@@ -35,7 +37,7 @@ class DummySchemaValidator:
         self.context_errors = context_errors or []
 
     def validate(self, session_plan, session_context):
-        return SchemaValidationResult(
+        return SessionPlanValidationResult(
             schema_errors=self.schema_errors,
             context_errors=self.context_errors,
         )
@@ -177,7 +179,7 @@ def test_generate_plan_success(monkeypatch):
                     }
                 ],
             },
-        ]
+        ],
     }
 
     async def fake_build(*_):
@@ -190,17 +192,17 @@ def test_generate_plan_success(monkeypatch):
             status="draft",
         )
 
-    monkeypatch.setattr(plans_routes, "build_session_context", fake_build)
-    monkeypatch.setattr(plans_routes, "persist_plan_version", fake_persist)
+    monkeypatch.setattr(plans_application_service, "build_session_context", fake_build)
+    monkeypatch.setattr(plans_application_service, "persist_plan_version", fake_persist)
 
     dummy_generator = DummyGenerator(valid_session_plan)
 
     app.dependency_overrides[get_db] = _fake_db
-    app.dependency_overrides[get_lesson_plan_generator] = lambda: dummy_generator
-    app.dependency_overrides[get_schema_validator] = lambda: DummySchemaValidator()
+    app.dependency_overrides[get_lesson_generation_service] = lambda: dummy_generator
+    app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator()
 
     response = client.post(
-        "/plans/generate",
+        "/artefacts/lesson-plans/generate",
         json={
             "session_id": "SS1-GMATH-T1-W01-S01",
             "evidence_selection_strategy": "global_rlm",
@@ -213,6 +215,7 @@ def test_generate_plan_success(monkeypatch):
     assert body["version_id"] == "LPV-123"
     assert body["version_status"] == "draft"
     assert "session_plan" in body
+    assert dummy_generator.last_kwargs is not None
     assert dummy_generator.last_kwargs["evidence_selection_strategy"] == "global_rlm"
 
     app.dependency_overrides.clear()
@@ -222,13 +225,13 @@ def test_generate_plan_session_missing(monkeypatch):
     async def fake_build(*_):
         return None
 
-    monkeypatch.setattr(plans_routes, "build_session_context", fake_build)
+    monkeypatch.setattr(plans_application_service, "build_session_context", fake_build)
 
     app.dependency_overrides[get_db] = _fake_db
-    app.dependency_overrides[get_lesson_plan_generator] = lambda: DummyGenerator({})
-    app.dependency_overrides[get_schema_validator] = lambda: DummySchemaValidator()
+    app.dependency_overrides[get_lesson_generation_service] = lambda: DummyGenerator({})
+    app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator()
 
-    response = client.post("/plans/generate", json={"session_id": "missing"})
+    response = client.post("/artefacts/lesson-plans/generate", json={"session_id": "missing"})
     assert response.status_code == 404
 
     app.dependency_overrides.clear()
@@ -247,19 +250,19 @@ def test_generate_plan_invalid_session_plan(monkeypatch):
             status="draft",
         )
 
-    monkeypatch.setattr(plans_routes, "build_session_context", fake_build)
-    monkeypatch.setattr(plans_routes, "persist_plan_version", fake_persist)
+    monkeypatch.setattr(plans_application_service, "build_session_context", fake_build)
+    monkeypatch.setattr(plans_application_service, "persist_plan_version", fake_persist)
 
     app.dependency_overrides[get_db] = _fake_db
-    app.dependency_overrides[get_lesson_plan_generator] = lambda: DummyGenerator(
+    app.dependency_overrides[get_lesson_generation_service] = lambda: DummyGenerator(
         invalid_session_plan,
     )
-    app.dependency_overrides[get_schema_validator] = lambda: DummySchemaValidator(
+    app.dependency_overrides[get_session_plan_validator] = lambda: DummySchemaValidator(
         schema_errors=[{"path": ["plan_id"], "message": "missing"}]
     )
 
     response = client.post(
-        "/plans/generate",
+        "/artefacts/lesson-plans/generate",
         json={"session_id": "SS1-GMATH-T1-W01-S01"},
     )
     assert response.status_code == 422
@@ -282,8 +285,8 @@ def test_approve_plan_version_success():
     app.dependency_overrides[get_db] = _fake_db_session
 
     response = client.post(
-        "/plans/approve",
-        json={"version_id": "LPV-123", "approved_by": "teacher"},
+        "/artefacts/lesson-plans/versions/LPV-123/approve",
+        json={"approved_by": "teacher"},
     )
 
     assert response.status_code == 200
@@ -301,7 +304,10 @@ def test_approve_plan_version_missing():
 
     app.dependency_overrides[get_db] = _fake_db_session
 
-    response = client.post("/plans/approve", json={"version_id": "missing"})
+    response = client.post(
+        "/artefacts/lesson-plans/versions/missing/approve",
+        json={},
+    )
 
     assert response.status_code == 404
 

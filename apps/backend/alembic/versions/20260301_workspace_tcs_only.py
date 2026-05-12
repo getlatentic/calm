@@ -4,6 +4,7 @@ Revision ID: 20260301_workspace_tcs
 Revises: 20260228_schema_refactor
 Create Date: 2026-03-01
 """
+
 import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -126,7 +127,5 @@ def downgrade() -> None:
 
     # Drop term_class_subject_id FK, index, and column
     op.drop_constraint("fk_teacher_workspaces_tcs_id", "teacher_workspaces")
-    op.drop_index(
-        "ix_teacher_workspaces_term_class_subject_id", "teacher_workspaces"
-    )
+    op.drop_index("ix_teacher_workspaces_term_class_subject_id", "teacher_workspaces")
     op.drop_column("teacher_workspaces", "term_class_subject_id")

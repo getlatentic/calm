@@ -4,6 +4,7 @@ Revision ID: 20260301_avg_age
 Revises: 20260301_workspace_tcs
 Create Date: 2026-03-01
 """
+
 import sqlalchemy as sa
 
 from alembic import op
@@ -33,11 +34,7 @@ def upgrade() -> None:
         sa.column("average_age", sa.Integer),
     )
     for name, age in _SEED.items():
-        op.execute(
-            grade_levels.update()
-            .where(grade_levels.c.name == name)
-            .values(average_age=age)
-        )
+        op.execute(grade_levels.update().where(grade_levels.c.name == name).values(average_age=age))
 
 
 def downgrade() -> None:

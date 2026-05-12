@@ -1,16 +1,18 @@
 """Assessment domain schemas — exit-ticket submissions."""
+
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
 
 from pydantic import BaseModel, Field
+
+from app.shared.json_types import JsonObject
 
 
 class ExitTicketSubmissionCreateRequest(BaseModel):
     student_id: str = Field(..., min_length=1)
     plan_version_id: str = Field(..., min_length=1)
-    results: dict[str, Any]
+    results: JsonObject
     diagnostic_id: str | None = Field(default=None, min_length=1)
 
 

@@ -19,7 +19,7 @@ type PlanVersionSummary = {
   topic?: string | null;
   subtopic?: string | null;
   status: string;
-  pack_id?: string | null;
+  artefact_id?: string | null;
 };
 
 export default function TeacherLessonPreviewPage() {
@@ -44,12 +44,12 @@ export default function TeacherLessonPreviewPage() {
       if (term) params.set("term", term);
       if (week) params.set("week", week);
       const query = params.toString();
-      return apiFetch<PlanVersionSummary[]>(`/plans/versions${query ? `?${query}` : ""}`);
+      return apiFetch<PlanVersionSummary[]>(`/artefacts/lesson-plans${query ? `?${query}` : ""}`);
     },
   });
 
   const compiledVersions = useMemo(
-    () => planVersionsQuery.data?.filter((version) => version.pack_id) ?? [],
+    () => planVersionsQuery.data?.filter((version) => version.artefact_id) ?? [],
     [planVersionsQuery.data]
   );
 
@@ -182,14 +182,14 @@ export default function TeacherLessonPreviewPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-sm text-(--muted)">
-                      {version.pack_id ?? "—"}
+                      {version.artefact_id ?? "—"}
                     </td>
                     <td className="px-4 py-3">
-                      {version.pack_id && (
-                        <Link
-                          className="btn btn--ghost"
-                          href={`/teacher/lesson-preview/${version.pack_id}`}
-                        >
+                    {version.artefact_id && (
+                      <Link
+                        className="btn btn--ghost"
+                        href={`/teacher/lesson-preview/${version.artefact_id}`}
+                      >
                           Preview
                         </Link>
                       )}

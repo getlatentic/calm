@@ -1,4 +1,4 @@
-from app.domains.plans.textbook_retrieval import rank_bm25
+from app.domains.artefacts.types.lesson_plan.infrastructure.textbook_retrieval import rank_bm25
 
 
 def test_rank_bm25_prefers_stronger_objective_match():
