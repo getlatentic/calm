@@ -1,0 +1,97 @@
+"""No-LLM tests for the bake-off strategy cells.
+
+The generation service is stubbed with scripted ScoredGeneration outputs, so the
+strategy control flow (best-by-OPT-reward selection, early stop, cost
+aggregation) is tested deterministically without any LLM call.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from experiments.strategy_bakeoff.generation import ScoredGeneration
+from experiments.strategy_bakeoff.strategies import (
+    run_baseline,
+    run_best_of_n,
+)
+
+
+class _StubService:
+    """Returns scripted ScoredGeneration objects in order, counting calls."""
+
+    def __init__(self, scripted: list[ScoredGeneration]) -> None:
+        self._scripted = scripted
+        self.calls = 0
+
+    async def generate_scored(self, **_kwargs: object) -> ScoredGeneration:
+        result = self._scripted[min(self.calls, len(self._scripted) - 1)]
+        self.calls += 1
+        return result
+
+
+def _gen(violations: list[str], *, llm_calls: int = 5, latency: float = 100.0) -> ScoredGeneration:
+    return ScoredGeneration(
+        session_plan=None if violations and "generation_error" in violations[0] else {"ok": True},
+        violations=violations,
+        latency_ms=latency,
+        llm_calls=llm_calls,
+    )
+
+
+_PAYLOADS = ({"s": 1}, {"c": 1}, [{"r": 1}])
+
+
+@pytest.mark.asyncio
+async def test_baseline_single_attempt() -> None:
+    service = _StubService([_gen([])])
+    result = await run_baseline(service=service, payloads=_PAYLOADS)  # type: ignore[arg-type]
+    assert service.calls == 1
+    assert result.attempts == 1
+    assert result.fully_passed is True
+    assert result.opt_reward == 1.0
+
+
+@pytest.mark.asyncio
+async def test_best_of_n_stops_early_when_clean() -> None:
+    # First attempt already OPT-clean -> should stop after 1 despite n=3.
+    service = _StubService([_gen([]), _gen(["reused_modeling_record: x"])])
+    result = await run_best_of_n(service=service, payloads=_PAYLOADS, n=3)  # type: ignore[arg-type]
+    assert service.calls == 1
+    assert result.attempts == 1
+    assert result.opt_passed is True
+
+
+@pytest.mark.asyncio
+async def test_best_of_n_keeps_best_when_none_clean() -> None:
+    # Two OPT violations, then one, then two -> best is the middle (reward higher).
+    service = _StubService(
+        [
+            _gen(["reused_modeling_record: a", "mixed_direction_evidence: b"]),
+            _gen(["reused_modeling_record: a"]),
+            _gen(["reused_modeling_record: a", "mixed_direction_evidence: b"]),
+        ]
+    )
+    result = await run_best_of_n(
+        service=service,  # type: ignore[arg-type]
+        payloads=_PAYLOADS,
+        n=3,
+        stop_when_clean=True,
+    )
+    assert service.calls == 3  # never clean -> uses all N
+    assert result.attempts == 3
+    assert result.opt_passed is False
+    # best kept attempt has exactly one OPT violation
+    assert len(result.split.opt) == 1
+    # cost aggregates across all attempts
+    assert result.total_llm_calls == 15
+
+
+@pytest.mark.asyncio
+async def test_held_out_violation_does_not_block_opt_pass() -> None:
+    # OPT-clean but a held-out violation present: opt passes, fully does not.
+    service = _StubService([_gen(["ungrounded_evaluation_material: worksheet"])])
+    result = await run_best_of_n(service=service, payloads=_PAYLOADS, n=3)  # type: ignore[arg-type]
+    assert service.calls == 1  # opt-clean -> early stop
+    assert result.opt_passed is True
+    assert result.held_out_passed is False
+    assert result.fully_passed is False
