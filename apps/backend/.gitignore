@@ -8,3 +8,6 @@ wheels/
 
 # Virtual environments
 .venv
+
+# MLflow tracking server artifacts (local dev only)
+.mlflow/
