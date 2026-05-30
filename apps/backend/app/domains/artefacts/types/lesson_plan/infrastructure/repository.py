@@ -17,11 +17,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     LessonPlan,
     PlanVersion,
 )
-from app.domains.artefacts.types.lesson_plan.infrastructure.textbook_retrieval import (
-    build_query_text,
-    rank_bm25,
-    truncate_text,
-)
 from app.domains.curriculum.models.curriculum import (
     ClassSession,
     CurriculumSubtopic,
@@ -29,7 +24,12 @@ from app.domains.curriculum.models.curriculum import (
     ReferenceMaterial,
 )
 from app.domains.curriculum.models.themes import CurriculumTheme
-from app.domains.expert_content.models import TextbookRecord, TextbookRecordSubtopic
+from app.domains.expert_content.models import (
+    AoTextbookLinkage,
+    AoTextbookObjectiveLink,
+    AoTextbookRecordLink,
+    TextbookRecord,
+)
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -61,66 +61,100 @@ def _summarize_textbook_title(record: TextbookRecord) -> str:
     return record.record_type.replace("_", " ").title()
 
 
-async def _load_textbook_references(
+def _textbook_record_ref(record: TextbookRecord, subtopic_id: str) -> JsonObject:
+    """Shape a TextbookRecord into the reference dict the pipeline consumes."""
+    content = (record.content_text or "").strip()
+    retrieval_text = (
+        record.retrieval_text or record.content_text or record.prompt_text or ""
+    ).strip()
+    return {
+        "title": _summarize_textbook_title(record),
+        "section_ref": record.record_id,
+        "record_id": record.record_id,
+        "content": content,
+        "prompt_text": (record.prompt_text or "").strip(),
+        "answer_text": (record.answer_text or "").strip(),
+        "retrieval_text": retrieval_text,
+        "record_type": record.record_type,
+        "primary_subtopic_id": record.primary_subtopic_id,
+        "matched_subtopic_id": subtopic_id,
+        "source_html_path": record.source_html_path,
+        "source_anchor_id": record.source_anchor_id,
+        "asset_refs": record.asset_refs,
+        "is_primary": True,
+    }
+
+
+async def _load_ao_linkage_references(
     db: AsyncSession,
     subtopic_id: str,
-    *,
-    query_text: str | None = None,
-    max_records: int = 24,
-    max_chars: int = 2000,
-) -> list[JsonObject]:
-    """Load record-level textbook evidence mapped to a subtopic and rank with BM25."""
-    result = await db.execute(
-        select(TextbookRecord, TextbookRecordSubtopic)
-        .join(
-            TextbookRecordSubtopic,
-            TextbookRecord.record_id == TextbookRecordSubtopic.record_id,
-        )
-        .filter(TextbookRecordSubtopic.subtopic_id == subtopic_id)
-    )
+) -> tuple[str, list[JsonObject]]:
+    """Load expert-validated AO->textbook links for a subtopic.
 
-    refs: list[JsonObject] = []
-    for record, record_link in result.all():
-        refs.append(
-            {
-                "title": _summarize_textbook_title(record),
-                "section_ref": record.record_id,
-                "content": truncate_text(
-                    record.retrieval_text or record.content_text or record.prompt_text or "",
-                    max_chars=max_chars,
-                ),
-                "retrieval_text": (
-                    record.retrieval_text or record.content_text or record.prompt_text or ""
-                ).strip(),
-                "record_type": record.record_type,
-                "primary_subtopic_id": record.primary_subtopic_id,
-                "matched_subtopic_id": record_link.subtopic_id,
-                "source_html_path": record.source_html_path,
-                "source_anchor_id": record.source_anchor_id,
-                "asset_refs": record.asset_refs,
-                "is_primary": bool(record_link.is_primary),
-            }
-        )
-
-    ranked = rank_bm25(
-        query_text or "",
-        refs,
-        text_getter=lambda ref: " ".join(
-            str(ref.get(key) or "")
-            for key in ["title", "retrieval_text", "record_type", "matched_subtopic_id"]
-        ),
-        score_boost=lambda ref: 0.2 if ref.get("is_primary") else 0.0,
-    )
-    ordered = [ref for _, ref in ranked]
-    if not query_text:
-        ordered.sort(
-            key=lambda ref: (
-                not bool(ref.get("is_primary")),
-                str(ref.get("record_type") or ""),
-                str(ref.get("section_ref") or ""),
+    Returns (grounding_mode, references). grounding_mode is "manual_linkage"
+    when a linkage row exists for the subtopic, otherwise "curriculum_only"
+    (the caller cold-starts from curriculum text). References are de-duplicated
+    by record_id, ordered shared-foundation first then by atomic-objective and
+    link order, so the curated scope replaces BM25 ranking.
+    """
+    linkage = (
+        await db.execute(
+            select(AoTextbookLinkage).filter(
+                AoTextbookLinkage.subtopic_id == subtopic_id
             )
         )
-    return ordered[:max_records]
+    ).scalars().first()
+    if linkage is None:
+        return "curriculum_only", []
+
+    ordered_record_ids: list[str] = []
+    seen: set[str] = set()
+
+    shared = linkage.shared_foundation_record_ids
+    if isinstance(shared, list):
+        for record_id in shared:
+            record_id = str(record_id or "").strip()
+            if record_id and record_id not in seen:
+                seen.add(record_id)
+                ordered_record_ids.append(record_id)
+
+    link_rows = (
+        await db.execute(
+            select(AoTextbookRecordLink)
+            .join(
+                AoTextbookObjectiveLink,
+                (AoTextbookRecordLink.subtopic_id == AoTextbookObjectiveLink.subtopic_id)
+                & (AoTextbookRecordLink.ao_id == AoTextbookObjectiveLink.ao_id),
+            )
+            .filter(AoTextbookRecordLink.subtopic_id == subtopic_id)
+            .order_by(
+                AoTextbookObjectiveLink.ao_order,
+                AoTextbookRecordLink.link_order,
+            )
+        )
+    ).scalars().all()
+    for link in link_rows:
+        record_id = str(link.record_id or "").strip()
+        if record_id and record_id not in seen:
+            seen.add(record_id)
+            ordered_record_ids.append(record_id)
+
+    if not ordered_record_ids:
+        return "manual_linkage", []
+
+    records = (
+        await db.execute(
+            select(TextbookRecord).filter(TextbookRecord.record_id.in_(ordered_record_ids))
+        )
+    ).scalars().all()
+    record_by_id = {record.record_id: record for record in records}
+
+    references = [
+        _textbook_record_ref(record_by_id[record_id], subtopic_id)
+        for record_id in ordered_record_ids
+        if record_id in record_by_id
+    ]
+    return "manual_linkage", references
 
 
 async def build_session_context(db: AsyncSession, session_id: str) -> SessionContext | None:
@@ -174,16 +208,10 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
                 if theme_row:
                     theme_title = theme_row.title
 
-            # Load textbook references
-            textbook_refs = await _load_textbook_references(
+            # Load expert-validated AO->textbook linkage (no BM25 retrieval).
+            grounding_mode, textbook_refs = await _load_ao_linkage_references(
                 db,
                 subtopic_row.subtopic_id,
-                query_text=build_query_text(
-                    topic_row.topic,
-                    subtopic_row.title,
-                    subtopic_row.performance_objectives or [],
-                    session_row.session_objectives or [],
-                ),
             )
 
             # Derive entry behaviour from previous session
@@ -226,6 +254,7 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
                 instructional_materials=list(subtopic_row.teaching_learning_materials or []),
                 evaluation_guide=list(subtopic_row.evaluation_guide or []),
                 textbook_references=textbook_refs,
+                grounding_mode=grounding_mode,
                 entry_behaviour=entry_behaviour,
             )
 
@@ -318,16 +347,10 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
             if theme_row:
                 theme_title = theme_row.title
 
-        # Load textbook references
-        textbook_refs = await _load_textbook_references(
+        # Load expert-validated AO->textbook linkage (no BM25 retrieval).
+        grounding_mode, textbook_refs = await _load_ao_linkage_references(
             db,
             subtopic_obj.subtopic_id,
-            query_text=build_query_text(
-                week_row.title,
-                subtopic_obj.title,
-                subtopic_obj.performance_objectives or [],
-                objectives,
-            ),
         )
 
         # Derive entry behaviour from previous period
@@ -363,6 +386,7 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
         instructional_materials=instructional_materials,
         evaluation_guide=evaluation_guide,
         textbook_references=textbook_refs,
+        grounding_mode=grounding_mode,
         entry_behaviour=entry_behaviour,
         average_age=grade_row.average_age,
     )

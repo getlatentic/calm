@@ -1,4 +1,8 @@
 from app.domains.expert_content.models import (
+    AoTextbookLinkage,
+    AoTextbookLinkageSeedRun,
+    AoTextbookObjectiveLink,
+    AoTextbookRecordLink,
     TextbookPacket,
     TextbookRecord,
     TextbookRecordSubtopic,
@@ -6,6 +10,10 @@ from app.domains.expert_content.models import (
 )
 
 __all__ = [
+    "AoTextbookLinkage",
+    "AoTextbookLinkageSeedRun",
+    "AoTextbookObjectiveLink",
+    "AoTextbookRecordLink",
     "TextbookPacket",
     "TextbookRecord",
     "TextbookRecordSubtopic",

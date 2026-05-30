@@ -27,6 +27,7 @@ class SessionContext:
     instructional_materials: list[str] = field(default_factory=list)
     evaluation_guide: list[str] = field(default_factory=list)
     textbook_references: list[JsonObject] = field(default_factory=list)
+    grounding_mode: str = "manual_linkage"
     entry_behaviour: list[str] = field(default_factory=list)
     average_age: int | None = None
 

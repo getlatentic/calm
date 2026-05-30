@@ -91,6 +91,8 @@ class SessionContextPayloadBuilder:
                     "title": textbook_ref.get("title", ""),
                     "section_ref": textbook_ref.get("section_ref", ""),
                     "content": textbook_ref.get("content", ""),
+                    "prompt_text": textbook_ref.get("prompt_text", ""),
+                    "answer_text": textbook_ref.get("answer_text", ""),
                     "retrieval_text": textbook_ref.get("retrieval_text", ""),
                     "record_type": textbook_ref.get("record_type"),
                     "primary_subtopic_id": textbook_ref.get("primary_subtopic_id"),
