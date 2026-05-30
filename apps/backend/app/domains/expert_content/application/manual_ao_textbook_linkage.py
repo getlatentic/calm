@@ -30,6 +30,28 @@ InstructionalType = Literal[
     "explain_practice",
     "explain_example_practice",
 ]
+ReviewCategory = Literal[
+    "ambiguous_record_scope",
+    "ao_no_evidence",
+    "candidate_new_atomic_objective",
+    "no_reused_assessment",
+    "corpus_gap",
+    "curriculum_textbook_mismatch",
+    "prerequisite_only_evidence",
+]
+AOEvidenceClassification = Literal["direct", "prerequisite_only", "none"]
+CandidateAtomicObjectiveKind = Literal[
+    "prerequisite",
+    "missing_direct_objective",
+    "extension_or_enrichment",
+    "curriculum_textbook_mismatch",
+]
+CandidateAtomicObjectiveStatus = Literal["candidate_for_expert_review"]
+CandidateAtomicObjectiveReviewVerdict = Literal[
+    "has_candidates",
+    "no_candidate_records",
+    "no_source_records",
+]
 
 ATOMIC_OBJECTIVE_PLACEHOLDER = "{{ATOMIC_OBJECTIVES}}"
 TEXTBOOK_RECORDS_PLACEHOLDER = "{{TEXTBOOK_RECORDS}}"
@@ -160,6 +182,30 @@ class ReviewItem(StrictModel):
     rationale: str = Field(..., min_length=1)
 
 
+class CategoryReason(StrictModel):
+    category: ReviewCategory
+    reason: str = Field(..., min_length=1)
+
+
+class CandidateAtomicObjective(StrictModel):
+    candidate_ao_id: str = Field(..., min_length=1)
+    candidate_kind: CandidateAtomicObjectiveKind
+    proposed_objective_text: str = Field(..., min_length=1)
+    bloom_verb: str = Field(..., min_length=1)
+    bloom_level: BloomLevel
+    source_record_ids: list[str] = Field(..., min_length=1)
+    evidence_quote: str = Field(..., min_length=1)
+    closest_existing_ao_ids: list[str] = Field(default_factory=list)
+    rationale: str = Field(..., min_length=1)
+    status: CandidateAtomicObjectiveStatus
+
+
+class CandidateAtomicObjectiveReview(StrictModel):
+    reviewed: bool
+    verdict: CandidateAtomicObjectiveReviewVerdict
+    rationale: str = Field(..., min_length=1)
+
+
 class AtomicObjectiveLinkage(StrictModel):
     ao_id: str = Field(..., min_length=1)
     ao_order: int = Field(..., ge=1)
@@ -172,6 +218,8 @@ class AtomicObjectiveLinkage(StrictModel):
     practice_record_ids: list[str] = Field(default_factory=list)
     step_blueprint: StepBlueprint
     assessment: Assessment | None = None
+    evidence_classification: AOEvidenceClassification | None = None
+    review_categories: list[ReviewCategory] = Field(default_factory=list)
 
 
 class ManualSubtopicLinkageRow(StrictModel):
@@ -182,7 +230,11 @@ class ManualSubtopicLinkageRow(StrictModel):
     shared_foundation_record_ids: list[str] = Field(default_factory=list)
     excluded_records: list[ExcludedRecord] = Field(default_factory=list)
     review_items: list[ReviewItem] = Field(default_factory=list)
+    candidate_atomic_objectives: list[CandidateAtomicObjective] = Field(default_factory=list)
+    candidate_atomic_objective_review: CandidateAtomicObjectiveReview | None = None
     atomic_objectives: list[AtomicObjectiveLinkage] = Field(default_factory=list)
+    review_categories: list[ReviewCategory] = Field(default_factory=list)
+    category_reasons: list[CategoryReason] = Field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -362,11 +414,15 @@ def validate_manual_linkage_row(
     linked_ids = [link.record_id for ao in row.atomic_objectives for link in ao.record_links]
     excluded_ids = [item.record_id for item in row.excluded_records]
     review_ids = [item.record_id for item in row.review_items]
+    candidate_ids = [
+        item.candidate_ao_id for item in row.candidate_atomic_objectives
+    ]
 
     duplicate_shared = _unique_duplicates(shared_ids)
     duplicate_linked = _unique_duplicates(linked_ids)
     duplicate_excluded = _unique_duplicates(excluded_ids)
     duplicate_review = _unique_duplicates(review_ids)
+    duplicate_candidates = _unique_duplicates(candidate_ids)
     if duplicate_shared:
         errors.append(f"shared_foundation_record_ids contains duplicates: {duplicate_shared}")
     if duplicate_linked:
@@ -375,6 +431,10 @@ def validate_manual_linkage_row(
         errors.append(f"excluded_records contains duplicates: {duplicate_excluded}")
     if duplicate_review:
         errors.append(f"review_items contains duplicates: {duplicate_review}")
+    if duplicate_candidates:
+        errors.append(
+            f"candidate_atomic_objectives contains duplicate ids: {duplicate_candidates}"
+        )
 
     shared_set = set(shared_ids)
     linked_set = set(linked_ids)
@@ -423,6 +483,124 @@ def validate_manual_linkage_row(
         errors.append("status must be 'no_records' when the source record set is empty")
     if source_record_ids and row.status == "no_records":
         errors.append("status='no_records' is invalid when source records exist")
+
+    row_category_set = set(row.review_categories)
+    if row.candidate_atomic_objectives:
+        if "candidate_new_atomic_objective" not in row_category_set:
+            errors.append(
+                "candidate_atomic_objectives require "
+                "review_categories to include candidate_new_atomic_objective"
+            )
+        if row.candidate_atomic_objective_review is None:
+            errors.append("candidate_atomic_objectives require candidate review metadata")
+        elif row.candidate_atomic_objective_review.verdict != "has_candidates":
+            errors.append(
+                "candidate_atomic_objective_review verdict must be "
+                "'has_candidates' when candidate proposals exist"
+            )
+    elif "candidate_new_atomic_objective" in row_category_set:
+        errors.append(
+            "review category candidate_new_atomic_objective requires at least "
+            "one candidate_atomic_objectives entry"
+        )
+    elif (
+        row.candidate_atomic_objective_review is not None
+        and row.candidate_atomic_objective_review.verdict == "has_candidates"
+    ):
+        errors.append(
+            "candidate_atomic_objective_review verdict 'has_candidates' requires "
+            "candidate proposals"
+        )
+
+    if row.status == "needs_review":
+        if row.candidate_atomic_objective_review is None:
+            errors.append("needs_review rows require candidate review metadata")
+        elif not row.candidate_atomic_objective_review.reviewed:
+            errors.append("candidate_atomic_objective_review.reviewed must be true")
+
+    category_reason_set = {item.category for item in row.category_reasons}
+    missing_category_reasons = sorted(row_category_set - category_reason_set)
+    if missing_category_reasons:
+        errors.append(
+            "review_categories missing category_reasons entries: "
+            f"{missing_category_reasons}"
+        )
+
+    for candidate in row.candidate_atomic_objectives:
+        candidate_source_ids = list(candidate.source_record_ids)
+        duplicate_candidate_source_ids = _unique_duplicates(candidate_source_ids)
+        if duplicate_candidate_source_ids:
+            errors.append(
+                "candidate "
+                f"{candidate.candidate_ao_id} source_record_ids contains duplicates: "
+                f"{duplicate_candidate_source_ids}"
+            )
+
+        unknown_candidate_source_ids = sorted(
+            set(candidate_source_ids) - source_record_id_set
+        )
+        if unknown_candidate_source_ids:
+            errors.append(
+                f"candidate {candidate.candidate_ao_id} contains unknown "
+                f"source_record_ids: {unknown_candidate_source_ids}"
+            )
+
+        excluded_candidate_source_ids = sorted(set(candidate_source_ids) & excluded_set)
+        if excluded_candidate_source_ids:
+            errors.append(
+                f"candidate {candidate.candidate_ao_id} references excluded "
+                f"record ids: {excluded_candidate_source_ids}"
+            )
+
+        candidate_evidence_sources = [
+            source_record_map[record_id]
+            for record_id in candidate_source_ids
+            if record_id in source_record_map
+        ]
+        candidate_evidence_text = "\n".join(
+            "\n".join(
+                [
+                    str(record.get("content_text") or ""),
+                    str(record.get("prompt_text") or ""),
+                    str(record.get("answer_text") or ""),
+                ]
+            )
+            for record in candidate_evidence_sources
+        )
+        if (
+            candidate_evidence_sources
+            and candidate.evidence_quote not in candidate_evidence_text
+        ):
+            errors.append(
+                f"candidate {candidate.candidate_ao_id} evidence_quote must appear "
+                "in one of its source records"
+            )
+
+        unknown_closest_ao_ids = sorted(
+            set(candidate.closest_existing_ao_ids) - set(source_ao_ids)
+        )
+        if unknown_closest_ao_ids:
+            errors.append(
+                f"candidate {candidate.candidate_ao_id} contains unknown "
+                f"closest_existing_ao_ids: {unknown_closest_ao_ids}"
+            )
+
+        expected_candidate_bloom_verb = infer_bloom_verb(
+            candidate.proposed_objective_text
+        )
+        expected_candidate_bloom_level = infer_bloom_level(
+            candidate.proposed_objective_text
+        )
+        if candidate.bloom_verb != expected_candidate_bloom_verb:
+            errors.append(
+                f"candidate {candidate.candidate_ao_id} bloom_verb should be "
+                f"'{expected_candidate_bloom_verb}'"
+            )
+        if candidate.bloom_level != expected_candidate_bloom_level:
+            errors.append(
+                f"candidate {candidate.candidate_ao_id} bloom_level should be "
+                f"'{expected_candidate_bloom_level}'"
+            )
 
     for expected_ao, actual_ao in zip(source_atomic_objectives, row.atomic_objectives):
         if actual_ao.ao_order != int(expected_ao["ao_order"]):
