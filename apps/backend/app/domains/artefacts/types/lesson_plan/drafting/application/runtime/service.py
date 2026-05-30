@@ -132,6 +132,8 @@ class LessonGenerationService:
         curriculum_context: JsonObject,
         reference_context: list[JsonObject],
         evidence_selection_strategy: str | None = None,
+        *,
+        raise_on_semantic_failure: bool = True,
     ) -> GeneratedLessonPlan:
         inputs = prepare_generation_inputs(
             session_context=session_context,
@@ -157,8 +159,7 @@ class LessonGenerationService:
             artifacts=artifacts,
             inputs=inputs,
         )
-        consistency_checks = self.semantic_validator.validate(
-            session_id=inputs.session.session_id,
+        consistency_checks = self.semantic_validator.collect_issues(
             lesson_plan_objectives=artifacts.lesson_plan_objectives,
             resolved_kcs=artifacts.resolved_kcs,
             step_evidence_by_objective=artifacts.step_evidence_plans,
@@ -166,6 +167,16 @@ class LessonGenerationService:
             textbook_records=inputs.textbook_records,
             curriculum_context=inputs.curriculum,
         )
+        if consistency_checks and raise_on_semantic_failure:
+            self.logger.warning(
+                "%s lesson-plan semantic validation failed session_id=%s checks=%s",
+                log_timestamp(),
+                inputs.session.session_id,
+                consistency_checks,
+            )
+            raise ValueError(
+                "lesson_plan semantic validation failed: " + "; ".join(consistency_checks)
+            )
         session_plan_content = self.session_plan_assembler.build_content(
             session=inputs.session,
             inputs=inputs,
@@ -204,6 +215,8 @@ class LessonGenerationService:
             ],
             "assessment_item_count": len(artifacts.assessment_items),
         }
+        run_metadata["semantic_violations"] = list(consistency_checks)
+        run_metadata["semantic_valid"] = not consistency_checks
 
         try:
             run_metadata["diagnostic_log_path"] = self.diagnostic_writer.write(
