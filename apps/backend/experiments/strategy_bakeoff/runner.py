@@ -272,9 +272,18 @@ async def main_async(args: argparse.Namespace) -> int:
         "eval_rows": len(eval_rows),
     }
 
+    # Prefetch ALL payloads up front so the long LLM loop never touches the DB.
+    # (The DB connection dropping mid-loop — e.g. a container restart — would
+    # otherwise crash the whole grid; payloads are static, so fetch once.)
+    payloads_by_period: dict[str, tuple | None] = {}
+    for row in eval_rows:
+        period_id = row["lesson_period_id"]
+        if period_id not in payloads_by_period:
+            payloads_by_period[period_id] = await _payloads_for(period_id)
+
     cells: list[dict] = []
     for row in eval_rows:
-        payloads = await _payloads_for(row["lesson_period_id"])
+        payloads = payloads_by_period[row["lesson_period_id"]]
         for (backend, reasoning), service in services.items():
             for strategy in strategies:
                 results: list[StrategyResult] = []
