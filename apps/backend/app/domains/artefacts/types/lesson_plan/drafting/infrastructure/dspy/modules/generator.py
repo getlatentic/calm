@@ -12,6 +12,10 @@ from ....application.precompute import (
     KCPlanningResult,
     LessonDraftResult,
 )
+from ....application.precompute.curated_planning import build_curated_planning
+from ....application.precompute.curated_planning_adapter import (
+    curated_artifacts_to_kc_planning_result,
+)
 from ....domain.generation_inputs import PreparedGenerationInputs
 from ....schemas.session_plan import (
     AssessmentItem,
@@ -292,9 +296,29 @@ class LessonGenerationModule(dspy.Module):
         self.infrastructure_planner = InfrastructurePlanningModule()
         self.draft_builder = CachedLessonDraftingModule(final_writer_mode=self.final_writer_mode)
 
+    def _plan(self, request: PreparedGenerationInputs) -> KCPlanningResult:
+        """Authoritative curated planning for the manual-linkage path; otherwise
+        the LLM planning stage. Falls back to LLM planning if the curated rows
+        carry no usable textbook evidence."""
+        if request.grounding_mode == "manual_linkage" and request.curated_objectives:
+            try:
+                curated = build_curated_planning(
+                    curated_objectives=request.curated_objectives,
+                    theme=request.curriculum.theme,
+                    entry_behaviour=request.curriculum.entry_behaviour,
+                    instructional_materials=request.curriculum.instructional_materials,
+                )
+            except ValueError:
+                # No grounded curated objective -> fall back to LLM planning.
+                return self.infrastructure_planner(request=request)
+            return curated_artifacts_to_kc_planning_result(
+                curated, scope_context=request.scope_payload()
+            )
+        return self.infrastructure_planner(request=request)
+
     def forward(self, *, request: PreparedGenerationInputs) -> LessonGenerationArtifacts:
         planning_started_at = perf_counter()
-        planning_result = self.infrastructure_planner(request=request)
+        planning_result = self._plan(request)
         planning_duration_ms = getattr(
             planning_result,
             "planning_duration_ms",
