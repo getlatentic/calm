@@ -21,6 +21,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.whole_lesson_generator import (  # noqa: E501
     WholeLessonArtifacts,
+    WholeLessonGenerationModule,
     adapt_whole_plan_prediction,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
@@ -118,6 +119,29 @@ def test_cold_start_injects_synthetic_record_for_curriculum_only() -> None:
     assert ids == [COLD_START_RECORD_ID]
     # content is curriculum-derived
     assert "180" in inputs.textbook_records[0].content
+
+
+def test_whole_lesson_module_defaults_to_unoptimized() -> None:
+    module = WholeLessonGenerationModule()
+    assert module.optimized_loaded is False
+
+
+def test_whole_lesson_module_loads_bundled_gepa_program() -> None:
+    baseline = WholeLessonGenerationModule().writer.predict.signature.instructions
+    module = WholeLessonGenerationModule(use_optimized=True)
+    assert module.optimized_loaded is True
+    optimized = module.writer.predict.signature.instructions
+    # Loading swaps in the GEPA-optimized (instruction-only) prompt.
+    assert optimized != baseline
+    assert len(optimized) > len(baseline)
+
+
+def test_whole_lesson_module_missing_optimized_artifact_raises(tmp_path) -> None:
+    with pytest.raises(FileNotFoundError, match="GEPA-optimized program not found"):
+        WholeLessonGenerationModule(
+            use_optimized=True,
+            optimized_program_path=str(tmp_path / "does_not_exist.json"),
+        )
 
 
 def test_no_records_without_curriculum_only_still_raises() -> None:

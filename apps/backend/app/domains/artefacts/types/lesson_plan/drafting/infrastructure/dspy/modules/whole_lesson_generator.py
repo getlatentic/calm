@@ -10,7 +10,9 @@ staged planner/drafter or a heavy `KCPlanningResult`.
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import dspy
 
@@ -91,11 +93,47 @@ def adapt_whole_plan_prediction(
 
 
 class WholeLessonGenerationModule(dspy.Module):
-    """One-call drafter (chain-of-thought — the confirmed bake-off winner)."""
+    """One-call drafter (chain-of-thought — the confirmed bake-off winner).
 
-    def __init__(self, *, final_writer_mode: str = "chain_of_thought") -> None:
+    Optionally loads the GEPA-optimized prompt (instruction-only, no demos) in
+    place of the default signature instructions. The artifact was saved from a
+    bare ``ChainOfThought`` over the same signature, so its ``predict`` state
+    maps directly onto ``self.writer``.
+    """
+
+    def __init__(
+        self,
+        *,
+        final_writer_mode: str = "chain_of_thought",
+        use_optimized: bool = False,
+        optimized_program_path: str | None = None,
+    ) -> None:
         super().__init__()
+        self.logger = logging.getLogger(__name__)
         self.writer = dspy.ChainOfThought(DraftWholeLessonPlanSignature)
+        self.optimized_loaded = False
+        if use_optimized:
+            path = (
+                Path(optimized_program_path)
+                if optimized_program_path
+                else self._default_optimized_path()
+            )
+            if not path.exists():
+                raise FileNotFoundError(
+                    f"GEPA-optimized program not found at {path}; set "
+                    "lesson_plan.use_optimized_program=False or fix "
+                    "optimized_program_path."
+                )
+            self.writer.load(str(path))
+            self.optimized_loaded = True
+            self.logger.info(
+                "whole_lesson_generator loaded GEPA-optimized program from %s", path
+            )
+
+    @staticmethod
+    def _default_optimized_path() -> Path:
+        # infrastructure/dspy/optimized/whole_lesson_gepa.json (sibling of modules/).
+        return Path(__file__).resolve().parent.parent / "optimized" / "whole_lesson_gepa.json"
 
     def forward(
         self,

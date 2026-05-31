@@ -60,6 +60,8 @@ class LessonGenerationService:
         # bounded refine loop below.
         self.no_linkage_program = WholeLessonGenerationModule(
             final_writer_mode=self.final_writer_mode,
+            use_optimized=CONFIG.lesson_plan.use_optimized_program,
+            optimized_program_path=CONFIG.lesson_plan.optimized_program_path,
         )
         self.max_refine_attempts = CONFIG.lesson_plan.max_refine_attempts
         self.default_evidence_selection_strategy = CONFIG.lesson_plan.evidence_selection_strategy
