@@ -132,8 +132,15 @@ class WholeLessonGenerationModule(dspy.Module):
 
     @staticmethod
     def _default_optimized_path() -> Path:
-        # infrastructure/dspy/optimized/whole_lesson_gepa.json (sibling of modules/).
-        return Path(__file__).resolve().parent.parent / "optimized" / "whole_lesson_gepa.json"
+        # No-linkage-safe variant of the GEPA artifact: the raw GEPA prompt froze
+        # a grounded worksheet demonstration that hallucinates on cold-start, so
+        # the bundled default neutralises it (see build_nolinkage_optimized_program.py).
+        # The raw whole_lesson_gepa.json is kept for provenance / explicit override.
+        return (
+            Path(__file__).resolve().parent.parent
+            / "optimized"
+            / "whole_lesson_gepa_nolinkage.json"
+        )
 
     def forward(
         self,

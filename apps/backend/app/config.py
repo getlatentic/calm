@@ -27,13 +27,15 @@ class LessonPlanConfig:
     dspy_status_logging: bool = True
     rlm_verbose: bool = True
     # No-linkage (monolithic) layer: load the GEPA-optimized program instead of
-    # the default un-optimized one. Default False until the optimized variant is
-    # confirmed better than baseline on the no-linkage stratum (GEPA improved
-    # structural compliance but the small-n judge score regressed, so this is a
-    # deliberate, reviewable choice — not an automatic win).
-    use_optimized_program: bool = False
-    # None -> the artifact bundled next to the monolithic module
-    # (infrastructure/dspy/optimized/whole_lesson_gepa.json).
+    # the default un-optimized one. Enabled after manual review on the no-linkage
+    # JSS1-maths stratum (n=3): the *cleaned* GEPA artifact is 3/3 clean (vs 2/3
+    # baseline) and adds worked-examples + gradual release on 3/3 (vs 1/3) at
+    # comparable cost. The raw GEPA artifact's grounded "worksheet" hallucination
+    # was removed first (see whole_lesson_gepa_nolinkage.json). Expert eval is the
+    # final arbiter; flip back to False to compare against baseline.
+    use_optimized_program: bool = True
+    # None -> the no-linkage-safe artifact bundled next to the monolithic module
+    # (infrastructure/dspy/optimized/whole_lesson_gepa_nolinkage.json).
     optimized_program_path: str | None = None
 
 
