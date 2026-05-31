@@ -18,6 +18,10 @@ from ...infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,
     LessonGenerationModule,
 )
+from ...infrastructure.dspy.modules.whole_lesson_generator import (
+    WholeLessonArtifacts,
+    WholeLessonGenerationModule,
+)
 from ..precompute import GenerationMetrics
 from .assembly import SessionPlanAssembler
 from .diagnostics import DiagnosticLogWriter
@@ -46,6 +50,14 @@ class LessonGenerationService:
         )
         self.generation_program = LessonGenerationModule(
             final_writer_mode=self.final_writer_mode,
+        )
+        # No-linkage (curriculum_only) layer: single-call monolithic drafter +
+        # bounded refine loop (the bake-off winner for ungrounded/cold-start).
+        self.no_linkage_program = WholeLessonGenerationModule(
+            final_writer_mode=self.final_writer_mode,
+        )
+        self.no_linkage_max_attempts = max(
+            1, int(os.getenv("LESSON_PLAN_NO_LINKAGE_MAX_ATTEMPTS", "3"))
         )
         self.default_evidence_selection_strategy = (
             os.getenv("LESSON_PLAN_EVIDENCE_STRATEGY", "cached").strip() or "cached"
@@ -146,6 +158,11 @@ class LessonGenerationService:
         )
 
         lm_calls_before = self.status_logger.lm_call_count() if self.status_logger else None
+
+        # No-linkage layer: single-call monolithic + refine (bake-off winner).
+        if inputs.grounding_mode == "curriculum_only":
+            return await self._generate_no_linkage(inputs=inputs, lm_calls_before=lm_calls_before)
+
         artifacts = await self._run_generation_stage(
             stage_name="lesson_plan_generation",
             runner=self.generation_program,
@@ -221,6 +238,117 @@ class LessonGenerationService:
         except Exception as exc:
             self.logger.warning(
                 "%s lesson-plan diagnostic log write failed session_id=%s error=%s",
+                log_timestamp(),
+                inputs.session.session_id,
+                exc,
+            )
+            run_metadata["diagnostic_log_path"] = None
+
+        return GeneratedLessonPlan(
+            session_plan=session_plan,
+            run_metadata=run_metadata,
+        )
+
+    async def _generate_no_linkage(
+        self,
+        *,
+        inputs: PreparedGenerationInputs,
+        lm_calls_before: int | None,
+    ) -> GeneratedLessonPlan:
+        """No-linkage (curriculum_only / cold-start) generation: single-call
+        monolithic drafter + bounded refine. The FULL deterministic semantic check
+        is fed back into each attempt (there is no held-out split to protect in
+        production); the best attempt is kept. If violations remain after the
+        bounded attempts, the plan is persisted best-effort with a needs_review
+        flag so the expert evaluation stays unblocked, rather than hard-failing.
+        """
+        best_artifacts: WholeLessonArtifacts | None = None
+        best_draft = None
+        best_issues: list[str] | None = None
+        prior_violations: list[str] | None = None
+        attempts = 0
+        for attempt in range(self.no_linkage_max_attempts):
+            attempts = attempt + 1
+            artifacts = await self._run_generation_stage(
+                stage_name="lesson_plan_no_linkage",
+                runner=self.no_linkage_program,
+                strategy=inputs.evidence_selection_strategy,
+                record_count=len(inputs.textbook_records),
+                objective_count=len(inputs.curriculum_objectives),
+                request=inputs,
+                prior_violations=prior_violations,
+            )
+            normalized_draft = self.session_plan_assembler.normalize_draft(
+                artifacts=artifacts,
+                inputs=inputs,
+            )
+            issues = self.semantic_validator.collect_issues(
+                lesson_plan_objectives=artifacts.lesson_plan_objectives,
+                resolved_kcs=artifacts.resolved_kcs,
+                step_evidence_by_objective=artifacts.step_evidence_plans,
+                global_steps=normalized_draft.global_steps,
+                textbook_records=inputs.textbook_records,
+                curriculum_context=inputs.curriculum,
+            )
+            if best_issues is None or len(issues) < len(best_issues):
+                best_artifacts, best_draft, best_issues = artifacts, normalized_draft, issues
+            if not issues:
+                break
+            prior_violations = issues  # full violation set fed back into the next attempt
+
+        if best_artifacts is None or best_draft is None:
+            raise ValueError("no-linkage generation produced no candidate plan")
+
+        session_plan_content = self.session_plan_assembler.build_content(
+            session=inputs.session,
+            inputs=inputs,
+            artifacts=best_artifacts,
+            draft=best_draft,
+        )
+        try:
+            session_plan = self.session_plan_assembler.assemble(
+                session=inputs.session,
+                session_plan_content=session_plan_content,
+            )
+        except Exception as exc:
+            self.logger.exception(
+                "no-linkage session_plan assembly failed", extra={"model": self.model_name}
+            )
+            raise ValueError("session_plan assembly failed") from exc
+
+        run_metadata = build_run_metadata(
+            model_name=self.model_name,
+            generated_at=datetime.now(timezone.utc).isoformat(),
+            inputs=inputs,
+            final_writer_mode=self.final_writer_mode,
+            dspy_status_logging=self.status_logger is not None,
+        )
+        total_llm_calls = None
+        if self.status_logger is not None:
+            total_llm_calls = max(self.status_logger.lm_call_count() - (lm_calls_before or 0), 0)
+        residual = list(best_issues or [])
+        run_metadata["generation_metrics"] = {
+            "grounding_mode": "curriculum_only",
+            "generator": "monolithic_refine",
+            "refine_attempts": attempts,
+            "total_llm_calls": total_llm_calls,
+            "objective_count": len(best_artifacts.lesson_plan_objectives),
+            "assessment_item_count": len(best_artifacts.assessment_items),
+        }
+        run_metadata["needs_review"] = bool(residual)
+        run_metadata["semantic_violations"] = residual
+        try:
+            run_metadata["diagnostic_log_path"] = self.diagnostic_writer.write(
+                session=inputs.session,
+                inputs=inputs,
+                artifacts=best_artifacts,
+                draft=best_draft,
+                consistency_checks=residual,
+                session_plan=session_plan,
+            )
+        except Exception as exc:  # noqa: BLE001 - diagnostics are best-effort
+            self.logger.warning(
+                "%s no-linkage diagnostic write failed session_id=%s error=%s",
                 log_timestamp(),
                 inputs.session.session_id,
                 exc,

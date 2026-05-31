@@ -140,7 +140,9 @@ async def _load_ao_linkage_references(
             ordered_record_ids.append(record_id)
 
     if not ordered_record_ids:
-        return "manual_linkage", []
+        # A linkage row with no usable textbook records (e.g. status no_records)
+        # has nothing to ground on -> treat as curriculum-only (no-linkage path).
+        return "curriculum_only", []
 
     records = (
         await db.execute(

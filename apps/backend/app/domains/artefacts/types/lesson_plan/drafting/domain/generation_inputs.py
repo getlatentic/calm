@@ -295,6 +295,32 @@ def build_curriculum_objectives(
     ]
 
 
+COLD_START_RECORD_ID = "curriculum-only"
+
+
+def _synthetic_curriculum_record(
+    session: LessonGenerationSession,
+    curriculum_objectives: list[CurriculumObjectiveRef],
+) -> JsonObject:
+    """One curriculum-derived placeholder record for cold-start (no-records) subtopics.
+
+    Lets the no-linkage path ground generation in the curriculum alone. `type`
+    must be 'textbook_record' so normalize_textbook_records keeps it; `record_type`
+    'exposition' makes it a concept-style record.
+    """
+    objective_texts = [o.objective_text for o in curriculum_objectives if o.objective_text]
+    content = "\n".join(objective_texts) or f"Curriculum objectives for {session.subtopic}."
+    return {
+        "type": "textbook_record",
+        "record_id": COLD_START_RECORD_ID,
+        "section_ref": COLD_START_RECORD_ID,
+        "title": session.subtopic or "Curriculum",
+        "content": content,
+        "record_type": "exposition",
+        "is_primary": True,
+    }
+
+
 def build_scope_context(session: LessonGenerationSession) -> LessonScope:
     return LessonScope(
         subject=session.subject,
@@ -338,7 +364,15 @@ def prepare_generation_inputs(
         for record in normalize_textbook_records(reference_context)
     ]
     if not textbook_records:
-        raise ValueError("lesson_plan_generation_requires_textbook_records")
+        if grounding_mode == "curriculum_only":
+            # Cold-start: ground in the curriculum alone via a synthetic record.
+            textbook_records = [
+                TextbookRecordPayload.model_validate(
+                    _synthetic_curriculum_record(session, curriculum_objectives)
+                )
+            ]
+        else:
+            raise ValueError("lesson_plan_generation_requires_textbook_records")
 
     curriculum = LessonCurriculumContext.model_validate(
         {
