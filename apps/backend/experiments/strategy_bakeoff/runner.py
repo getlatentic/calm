@@ -19,12 +19,12 @@ the production model for the measured runs.
 
 Usage:
     cd apps/backend
-    # smoke: one subtopic, baseline only, cheap model
-    DSPY_MODEL=openrouter/openai/gpt-4o-mini \
-      uv run python -m experiments.strategy_bakeoff.runner --limit 1 --k 1 \
-        --strategies baseline
-    # fuller: all strata, baseline + best_of_3, k=3
+    # smoke: one subtopic per stratum, both architectures x cot, baseline
+    uv run python -m experiments.strategy_bakeoff.runner --limit 1 --k 1 \
+      --backends staged,monolithic --reasoning cot --strategies baseline
+    # architecture x reasoning grid, baseline + best_of_3, k=3
     uv run python -m experiments.strategy_bakeoff.runner --k 3 \
+      --backends staged,monolithic --reasoning predict,cot,rlm \
       --strategies baseline,best_of_3
 """
 
@@ -48,6 +48,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
 )
 
+from .backends import build_scored_service
 from .generation import ScoredLessonGenerationService
 from .judge import H1_CRITERIA, JudgeScore, LessonPlanJudge
 from .strategies import StrategyResult, run_baseline, run_best_of_n
@@ -180,36 +181,66 @@ def _render_markdown(report: dict) -> str:
         f"- Judge model: `{report.get('judge_model', '-')}`",
         f"- Cache: `{'on' if report['cache'] else 'off'}`",
         f"- k (repeats): `{report['k']}`",
+        f"- Backends: `{', '.join(report.get('backends', []))}`",
+        f"- Reasoning: `{', '.join(report.get('reasoning', []))}`",
         f"- Strategies: `{', '.join(report['strategies'])}`",
         "",
         "Primary outcome = blind LLM-judge rubric (overall 1-5). Secondary = "
-        "deterministic HELD-OUT pass-rate.",
+        "deterministic HELD-OUT pass-rate. Architecture = backend (staged=multi-"
+        "signature, monolithic=single-signature).",
         "",
-        "| Stratum | Subtopic | Strategy | judge overall | HELD-OUT pass | OPT pass | "
-        "Full pass | mean reward | mean ms | mean calls | violation codes |",
-        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "| Backend | Reasoning | Strategy | Stratum | Subtopic | judge overall | "
+        "HELD-OUT pass | OPT pass | Full pass | mean reward | mean ms | mean calls "
+        "| violation codes |",
+        "| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: "
+        "| ---: | --- |",
     ]
     for cell in report["cells"]:
         agg = cell["aggregate"]
         lines.append(
-            f"| {cell['stratum']} | {cell['subtopic_id'].replace('jss1-math-', '')} "
-            f"| {cell['strategy']} | {_judge_overall_cell(agg)} "
+            f"| {cell.get('backend', '-')} | {cell.get('reasoning', '-')} "
+            f"| {cell['strategy']} | {cell['stratum']} "
+            f"| {cell['subtopic_id'].replace('jss1-math-', '')} | {_judge_overall_cell(agg)} "
             f"| {agg.get('held_out_pass_rate', '-')} | {agg.get('opt_pass_rate', '-')} "
             f"| {agg.get('full_pass_rate', '-')} | {agg.get('mean_opt_reward', '-')} "
             f"| {agg.get('mean_latency_ms', '-')} | {agg.get('mean_llm_calls', '-')} "
             f"| {', '.join(agg.get('violation_codes', [])) or '-'} |"
         )
+    if report.get("skipped_cells"):
+        lines.append("")
+        lines.append("Skipped (backend, reasoning) cells:")
+        for skip in report["skipped_cells"]:
+            lines.append(f"- `{skip['backend']}/{skip['reasoning']}`: {skip['reason']}")
     return "\n".join(lines) + "\n"
+
+
+def _build_services(
+    backends: list[str], reasonings: list[str]
+) -> tuple[dict[tuple[str, str], ScoredLessonGenerationService], list[dict]]:
+    """Build one scored service per (backend, reasoning) cell; skip unsupported."""
+    services: dict[tuple[str, str], ScoredLessonGenerationService] = {}
+    skipped: list[dict] = []
+    for backend in backends:
+        for reasoning in reasonings:
+            try:
+                services[(backend, reasoning)] = build_scored_service(backend, reasoning=reasoning)
+            except (NotImplementedError, ValueError) as exc:
+                # e.g. staged+rlm / staged+react are out of scope; record, don't crash.
+                skipped.append({"backend": backend, "reasoning": reasoning, "reason": str(exc)})
+                print(f"skip cell backend={backend} reasoning={reasoning}: {exc}")
+    return services, skipped
 
 
 async def main_async(args: argparse.Namespace) -> int:
     model = _configure_lm(cache=args.cache)
     eval_rows = _load_eval_set(args.limit)
+    backends = [b.strip() for b in args.backends.split(",") if b.strip()]
+    reasonings = [r.strip() for r in args.reasoning.split(",") if r.strip()]
     strategies = [s.strip() for s in args.strategies.split(",") if s.strip()]
-    service = ScoredLessonGenerationService(final_writer_mode=args.final_writer_mode)
     # PRIMARY outcome: an independent, blind LLM-judge (pre-reg §4a). Constructed
     # once; uses JUDGE_DSPY_MODEL if set so it can differ from the generation LM.
     judge = LessonPlanJudge()
+    services, skipped_cells = _build_services(backends, reasonings)
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     output_dir = (Path(args.output_dir) if args.output_dir else DEFAULT_OUTPUT_ROOT) / timestamp
@@ -218,50 +249,54 @@ async def main_async(args: argparse.Namespace) -> int:
     cells: list[dict] = []
     for row in eval_rows:
         payloads = await _payloads_for(row["lesson_period_id"])
-        for strategy in strategies:
-            results: list[StrategyResult] = []
-            judge_scores: list[JudgeScore] = []
-            if payloads is not None:
-                for _ in range(max(1, args.k)):
-                    result = await _run_strategy(
-                        name=strategy, service=service, payloads=payloads
-                    )
-                    results.append(result)
-                    # Judge the chosen plan (fail-open: None plan -> JudgeScore error).
-                    judge_scores.append(judge.score(result.session_plan))
-            cell = {
-                "stratum": row["stratum"],
-                "subtopic_id": row["subtopic_id"],
-                "lesson_period_id": row["lesson_period_id"],
-                "strategy": strategy,
-                "payload_missing": payloads is None,
-                "aggregate": _aggregate(results, judge_scores) if results else {"repeats": 0},
-                "runs": [
-                    {
-                        "opt_reward": r.opt_reward,
-                        "attempts": r.attempts,
-                        "opt_passed": r.opt_passed,
-                        "held_out_passed": r.held_out_passed,
-                        "fully_passed": r.fully_passed,
-                        "violations": r.violations,
-                        "total_latency_ms": r.total_latency_ms,
-                        "total_llm_calls": r.total_llm_calls,
-                        "error": r.error,
-                        "judge_overall": j.overall,
-                        "judge_scores": j.scores,
-                        "judge_error": j.error,
-                    }
-                    for r, j in zip(results, judge_scores, strict=True)
-                ],
-            }
-            cells.append(cell)
-            agg = cell["aggregate"]
-            judge_overall = (agg.get("judge") or {}).get("mean_overall", "-")
-            print(
-                f"[{row['stratum']}] {row['subtopic_id'][:48]:48} {strategy:12} "
-                f"judge={judge_overall} held_out={agg.get('held_out_pass_rate', '-')} "
-                f"reward={agg.get('mean_opt_reward', '-')}"
-            )
+        for (backend, reasoning), service in services.items():
+            for strategy in strategies:
+                results: list[StrategyResult] = []
+                judge_scores: list[JudgeScore] = []
+                if payloads is not None:
+                    for _ in range(max(1, args.k)):
+                        result = await _run_strategy(
+                            name=strategy, service=service, payloads=payloads
+                        )
+                        results.append(result)
+                        # Judge the chosen plan (fail-open: None plan -> JudgeScore error).
+                        judge_scores.append(judge.score(result.session_plan))
+                cell = {
+                    "backend": backend,
+                    "reasoning": reasoning,
+                    "stratum": row["stratum"],
+                    "subtopic_id": row["subtopic_id"],
+                    "lesson_period_id": row["lesson_period_id"],
+                    "strategy": strategy,
+                    "payload_missing": payloads is None,
+                    "aggregate": _aggregate(results, judge_scores) if results else {"repeats": 0},
+                    "runs": [
+                        {
+                            "opt_reward": r.opt_reward,
+                            "attempts": r.attempts,
+                            "opt_passed": r.opt_passed,
+                            "held_out_passed": r.held_out_passed,
+                            "fully_passed": r.fully_passed,
+                            "violations": r.violations,
+                            "total_latency_ms": r.total_latency_ms,
+                            "total_llm_calls": r.total_llm_calls,
+                            "error": r.error,
+                            "judge_overall": j.overall,
+                            "judge_scores": j.scores,
+                            "judge_error": j.error,
+                        }
+                        for r, j in zip(results, judge_scores, strict=True)
+                    ],
+                }
+                cells.append(cell)
+                agg = cell["aggregate"]
+                judge_overall = (agg.get("judge") or {}).get("mean_overall", "-")
+                print(
+                    f"[{row['stratum']}] {row['subtopic_id'][:40]:40} "
+                    f"{backend}/{reasoning}/{strategy:10} "
+                    f"judge={judge_overall} held_out={agg.get('held_out_pass_rate', '-')} "
+                    f"reward={agg.get('mean_opt_reward', '-')}"
+                )
 
     report = {
         "generated_at": timestamp,
@@ -269,7 +304,10 @@ async def main_async(args: argparse.Namespace) -> int:
         "judge_model": judge.model,
         "cache": args.cache,
         "k": args.k,
+        "backends": backends,
+        "reasoning": reasonings,
         "strategies": strategies,
+        "skipped_cells": skipped_cells,
         "eval_rows": len(eval_rows),
         "cells": cells,
     }
@@ -291,9 +329,18 @@ def main() -> int:
     parser.add_argument(
         "--strategies",
         default="baseline",
-        help="Comma-separated cells, e.g. baseline,best_of_3.",
+        help="Comma-separated self-correction cells, e.g. baseline,best_of_3.",
     )
-    parser.add_argument("--final-writer-mode", default="chain_of_thought")
+    parser.add_argument(
+        "--backends",
+        default="staged",
+        help="Comma-separated architectures: staged,monolithic.",
+    )
+    parser.add_argument(
+        "--reasoning",
+        default="cot",
+        help="Comma-separated reasoning modules: predict,cot,rlm (rlm: monolithic only).",
+    )
     parser.add_argument(
         "--cache",
         action="store_true",
