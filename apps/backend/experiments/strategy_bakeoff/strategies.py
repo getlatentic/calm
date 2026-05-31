@@ -48,15 +48,17 @@ class StrategyResult:
 
     @property
     def opt_passed(self) -> bool:
-        return self.split.opt_passed
+        # A crashed attempt (error set) produced no plan -> never a pass, even
+        # though a `generation_error` carries no OPT code.
+        return self.error is None and self.split.opt_passed
 
     @property
     def held_out_passed(self) -> bool:
-        return self.split.held_out_passed
+        return self.error is None and self.split.held_out_passed
 
     @property
     def fully_passed(self) -> bool:
-        return self.split.fully_passed
+        return self.error is None and self.split.fully_passed
 
 
 GenPayloads = tuple[JsonObject, JsonObject, list[JsonObject]]

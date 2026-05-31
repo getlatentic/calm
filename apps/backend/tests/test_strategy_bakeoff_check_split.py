@@ -9,9 +9,11 @@ from __future__ import annotations
 
 from experiments.strategy_bakeoff.check_split import (
     ALL_CHECK_CODES,
+    GENERATION_ERROR_CODE,
     HELD_OUT_CHECK_CODES,
     OPT_CHECK_CODES,
     code_of,
+    is_errored,
     opt_reward,
     split_violations,
 )
@@ -65,3 +67,26 @@ def test_fully_passed_requires_both_sets_clean() -> None:
     assert split_violations([]).fully_passed is True
     assert split_violations(["reused_modeling_record: x"]).fully_passed is False
     assert split_violations(["duplicate_kc_focus: x"]).fully_passed is False
+
+
+def test_generation_error_sentinel_is_not_in_the_partition() -> None:
+    # The crash sentinel must NOT be a check code, or it would break the partition.
+    assert GENERATION_ERROR_CODE not in OPT_CHECK_CODES
+    assert GENERATION_ERROR_CODE not in HELD_OUT_CHECK_CODES
+    assert GENERATION_ERROR_CODE not in ALL_CHECK_CODES
+
+
+def test_is_errored_detects_only_the_crash_sentinel() -> None:
+    assert is_errored(["generation_error: ValueError: boom"]) is True
+    assert is_errored(["reused_modeling_record: x"]) is False
+    assert is_errored([]) is False
+
+
+def test_errored_attempt_scores_zero_reward_not_one() -> None:
+    # The bug being fixed: a generation_error carries no OPT code, so without the
+    # guard opt_reward would return 1.0 and an errored attempt would win/early-stop.
+    assert opt_reward(["generation_error: ValueError: boom"]) == 0.0
+    # An errored attempt still routes to UNKNOWN -> not held-out-clean.
+    split = split_violations(["generation_error: ValueError: boom"])
+    assert split.opt_passed is True  # no OPT code present
+    assert split.held_out_passed is False  # but unknown bucket fails held-out

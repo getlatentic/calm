@@ -49,6 +49,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
 )
 
 from .generation import ScoredLessonGenerationService
+from .judge import H1_CRITERIA, JudgeScore, LessonPlanJudge
 from .strategies import StrategyResult, run_baseline, run_best_of_n
 
 EVAL_SET_PATH = Path(__file__).resolve().parent / "eval_set.json"
@@ -110,7 +111,32 @@ async def _run_strategy(
     raise ValueError(f"unknown strategy: {name}")
 
 
-def _aggregate(results: list[StrategyResult]) -> dict:
+def _judge_aggregate(judge_scores: list[JudgeScore]) -> dict:
+    """Primary-outcome block: per-criterion + overall rubric, mean ± stdev over k.
+
+    Only judge results that scored every criterion (`ok`) feed the means; errored
+    judgements (no plan, or a judge LM failure) are counted separately so a cell
+    cannot look good merely because the judge failed to score it.
+    """
+    ok = [j for j in judge_scores if j.ok]
+    overalls = [j.overall for j in ok if j.overall is not None]
+    per_criterion: dict[str, dict] = {}
+    for cid, _ in H1_CRITERIA:
+        values = [j.scores[cid] for j in ok if cid in j.scores]
+        per_criterion[cid] = {
+            "mean": round(mean(values), 3) if values else None,
+            "stdev": round(pstdev(values), 3) if len(values) > 1 else 0.0,
+        }
+    return {
+        "judge_repeats_ok": len(ok),
+        "judge_errors": sum(1 for j in judge_scores if j.error is not None),
+        "mean_overall": round(mean(overalls), 3) if overalls else None,
+        "stdev_overall": round(pstdev(overalls), 3) if len(overalls) > 1 else 0.0,
+        "per_criterion": per_criterion,
+    }
+
+
+def _aggregate(results: list[StrategyResult], judge_scores: list[JudgeScore]) -> dict:
     """Aggregate k repeats of one (strategy, subtopic) cell."""
     opt_pass = [1.0 if r.opt_passed else 0.0 for r in results]
     held_pass = [1.0 if r.held_out_passed else 0.0 for r in results]
@@ -120,6 +146,9 @@ def _aggregate(results: list[StrategyResult]) -> dict:
     llm_calls = [r.total_llm_calls for r in results if r.total_llm_calls is not None]
     return {
         "repeats": len(results),
+        # Primary outcome (pre-registration §4a/§6): the blind LLM-judge rubric.
+        "judge": _judge_aggregate(judge_scores),
+        # Secondary outcome + diagnostics: deterministic OPT/HELD-OUT split.
         "opt_pass_rate": round(mean(opt_pass), 3) if opt_pass else 0.0,
         "held_out_pass_rate": round(mean(held_pass), 3) if held_pass else 0.0,
         "full_pass_rate": round(mean(full_pass), 3) if full_pass else 0.0,
@@ -133,27 +162,42 @@ def _aggregate(results: list[StrategyResult]) -> dict:
     }
 
 
+def _judge_overall_cell(agg: dict) -> str:
+    """Render `mean ±stdev` for the primary judge outcome, or `-` if unscored."""
+    judge = agg.get("judge") or {}
+    mean_overall = judge.get("mean_overall")
+    if mean_overall is None:
+        return "-"
+    return f"{mean_overall} ±{judge.get('stdev_overall', 0.0)}"
+
+
 def _render_markdown(report: dict) -> str:
     lines = [
         "# Strategy Bake-off Report",
         "",
         f"- Generated: `{report['generated_at']}`",
         f"- Model: `{report['model']}`",
+        f"- Judge model: `{report.get('judge_model', '-')}`",
         f"- Cache: `{'on' if report['cache'] else 'off'}`",
         f"- k (repeats): `{report['k']}`",
         f"- Strategies: `{', '.join(report['strategies'])}`",
         "",
-        "| Stratum | Subtopic | Strategy | OPT pass | HELD-OUT pass | Full pass | "
-        "mean reward | mean ms | mean calls | violation codes |",
-        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+        "Primary outcome = blind LLM-judge rubric (overall 1-5). Secondary = "
+        "deterministic HELD-OUT pass-rate.",
+        "",
+        "| Stratum | Subtopic | Strategy | judge overall | HELD-OUT pass | OPT pass | "
+        "Full pass | mean reward | mean ms | mean calls | violation codes |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for cell in report["cells"]:
         agg = cell["aggregate"]
         lines.append(
             f"| {cell['stratum']} | {cell['subtopic_id'].replace('jss1-math-', '')} "
-            f"| {cell['strategy']} | {agg['opt_pass_rate']} | {agg['held_out_pass_rate']} "
-            f"| {agg['full_pass_rate']} | {agg['mean_opt_reward']} | {agg['mean_latency_ms']} "
-            f"| {agg['mean_llm_calls']} | {', '.join(agg['violation_codes']) or '-'} |"
+            f"| {cell['strategy']} | {_judge_overall_cell(agg)} "
+            f"| {agg.get('held_out_pass_rate', '-')} | {agg.get('opt_pass_rate', '-')} "
+            f"| {agg.get('full_pass_rate', '-')} | {agg.get('mean_opt_reward', '-')} "
+            f"| {agg.get('mean_latency_ms', '-')} | {agg.get('mean_llm_calls', '-')} "
+            f"| {', '.join(agg.get('violation_codes', [])) or '-'} |"
         )
     return "\n".join(lines) + "\n"
 
@@ -163,6 +207,9 @@ async def main_async(args: argparse.Namespace) -> int:
     eval_rows = _load_eval_set(args.limit)
     strategies = [s.strip() for s in args.strategies.split(",") if s.strip()]
     service = ScoredLessonGenerationService(final_writer_mode=args.final_writer_mode)
+    # PRIMARY outcome: an independent, blind LLM-judge (pre-reg §4a). Constructed
+    # once; uses JUDGE_DSPY_MODEL if set so it can differ from the generation LM.
+    judge = LessonPlanJudge()
 
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     output_dir = (Path(args.output_dir) if args.output_dir else DEFAULT_OUTPUT_ROOT) / timestamp
@@ -173,20 +220,22 @@ async def main_async(args: argparse.Namespace) -> int:
         payloads = await _payloads_for(row["lesson_period_id"])
         for strategy in strategies:
             results: list[StrategyResult] = []
-            if payloads is None:
-                results = []
-            else:
+            judge_scores: list[JudgeScore] = []
+            if payloads is not None:
                 for _ in range(max(1, args.k)):
-                    results.append(
-                        await _run_strategy(name=strategy, service=service, payloads=payloads)
+                    result = await _run_strategy(
+                        name=strategy, service=service, payloads=payloads
                     )
+                    results.append(result)
+                    # Judge the chosen plan (fail-open: None plan -> JudgeScore error).
+                    judge_scores.append(judge.score(result.session_plan))
             cell = {
                 "stratum": row["stratum"],
                 "subtopic_id": row["subtopic_id"],
                 "lesson_period_id": row["lesson_period_id"],
                 "strategy": strategy,
                 "payload_missing": payloads is None,
-                "aggregate": _aggregate(results) if results else {"repeats": 0},
+                "aggregate": _aggregate(results, judge_scores) if results else {"repeats": 0},
                 "runs": [
                     {
                         "opt_reward": r.opt_reward,
@@ -198,21 +247,26 @@ async def main_async(args: argparse.Namespace) -> int:
                         "total_latency_ms": r.total_latency_ms,
                         "total_llm_calls": r.total_llm_calls,
                         "error": r.error,
+                        "judge_overall": j.overall,
+                        "judge_scores": j.scores,
+                        "judge_error": j.error,
                     }
-                    for r in results
+                    for r, j in zip(results, judge_scores, strict=True)
                 ],
             }
             cells.append(cell)
             agg = cell["aggregate"]
+            judge_overall = (agg.get("judge") or {}).get("mean_overall", "-")
             print(
                 f"[{row['stratum']}] {row['subtopic_id'][:48]:48} {strategy:12} "
-                f"opt={agg.get('opt_pass_rate', '-')} full={agg.get('full_pass_rate', '-')} "
+                f"judge={judge_overall} held_out={agg.get('held_out_pass_rate', '-')} "
                 f"reward={agg.get('mean_opt_reward', '-')}"
             )
 
     report = {
         "generated_at": timestamp,
         "model": model,
+        "judge_model": judge.model,
         "cache": args.cache,
         "k": args.k,
         "strategies": strategies,

@@ -30,11 +30,15 @@ class _StubService:
 
 
 def _gen(violations: list[str], *, llm_calls: int = 5, latency: float = 100.0) -> ScoredGeneration:
+    # Mirror the real generate_scored contract: a crash sets BOTH error and the
+    # generation_error violation, and yields no plan.
+    errored = bool(violations) and "generation_error" in violations[0]
     return ScoredGeneration(
-        session_plan=None if violations and "generation_error" in violations[0] else {"ok": True},
+        session_plan=None if errored else {"ok": True},
         violations=violations,
         latency_ms=latency,
         llm_calls=llm_calls,
+        error="boom" if errored else None,
     )
 
 
@@ -95,3 +99,51 @@ async def test_held_out_violation_does_not_block_opt_pass() -> None:
     assert result.opt_passed is True
     assert result.held_out_passed is False
     assert result.fully_passed is False
+
+
+@pytest.mark.asyncio
+async def test_errored_attempt_scores_as_non_pass() -> None:
+    # A crashed generation must never read as a pass, even though generation_error
+    # carries no OPT code (the bug this fix closes).
+    service = _StubService([_gen(["generation_error: ValueError: boom"])])
+    result = await run_baseline(service=service, payloads=_PAYLOADS)  # type: ignore[arg-type]
+    assert result.error is not None
+    assert result.opt_reward == 0.0
+    assert result.opt_passed is False
+    assert result.held_out_passed is False
+    assert result.fully_passed is False
+
+
+@pytest.mark.asyncio
+async def test_best_of_n_prefers_clean_attempt_over_errored() -> None:
+    # Errored first (reward 0), clean second: the clean plan must be chosen.
+    service = _StubService(
+        [_gen(["generation_error: ValueError: boom"]), _gen([])]
+    )
+    result = await run_best_of_n(
+        service=service,  # type: ignore[arg-type]
+        payloads=_PAYLOADS,
+        n=2,
+        stop_when_clean=False,
+    )
+    assert service.calls == 2
+    assert result.fully_passed is True
+    assert result.session_plan == {"ok": True}
+    assert result.error is None
+
+
+@pytest.mark.asyncio
+async def test_best_of_n_does_not_early_stop_on_errored_attempt() -> None:
+    # An errored attempt has reward 0.0, so it must NOT satisfy the clean
+    # early-stop condition; the loop continues to the clean attempt.
+    service = _StubService(
+        [_gen(["generation_error: ValueError: boom"]), _gen([])]
+    )
+    result = await run_best_of_n(
+        service=service,  # type: ignore[arg-type]
+        payloads=_PAYLOADS,
+        n=3,
+        stop_when_clean=True,
+    )
+    assert service.calls == 2  # stops on the clean attempt, not the errored one
+    assert result.opt_passed is True

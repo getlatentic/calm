@@ -51,6 +51,14 @@ HELD_OUT_CHECK_CODES: frozenset[str] = frozenset(
     }
 )
 
+# Sentinel emitted by the scored generation when an attempt CRASHES (e.g. a
+# pydantic/pipeline failure). It is deliberately NOT a member of either check set
+# — adding it would break the OPT/HELD-OUT partition. An errored attempt is
+# instead handled explicitly: zero reward and never a pass (see `opt_reward` and
+# `StrategyResult` in strategies.py). It naturally lands in the UNKNOWN bucket,
+# so `held_out_passed` already fails for it.
+GENERATION_ERROR_CODE = "generation_error"
+
 
 def _assert_partition() -> None:
     """The split must be a true partition of all codes (no overlap, no gaps)."""
@@ -109,13 +117,27 @@ def split_violations(violations: list[str]) -> SplitViolations:
     return SplitViolations(opt=opt, held_out=held_out, unknown=unknown)
 
 
+def is_errored(violations: list[str]) -> bool:
+    """True if any violation is the crash sentinel (`generation_error: ...`).
+
+    A crashed attempt produced no plan; it must never read as progress.
+    """
+    return any(code_of(v) == GENERATION_ERROR_CODE for v in violations)
+
+
 def opt_reward(violations: list[str]) -> float:
     """Reward for self-correction / GEPA: 1.0 iff no OPT-set violations.
 
     Decays per OPT violation so partial progress is visible to a refiner. Only
     OPT-set violations affect this — HELD-OUT and unknown codes are ignored here
     by design (they must not leak into the optimisation target).
+
+    A crashed attempt (`generation_error`) scores 0.0: it carries no OPT code, so
+    without this guard it would falsely score 1.0 and win best-of-N / trigger
+    early-stop despite having produced no plan.
     """
+    if is_errored(violations):
+        return 0.0
     split = split_violations(violations)
     if not split.opt:
         return 1.0
