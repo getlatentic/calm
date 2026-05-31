@@ -23,13 +23,13 @@ from contextlib import asynccontextmanager  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
+from app.config import CONFIG  # noqa: E402
 from app.db.bootstrap_schema import ensure_runtime_schema  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: F401,E402
 from app.db.session import AsyncSessionLocal, engine  # noqa: E402
 from app.domains.artefacts.core.api.routes import router as artefacts_router  # noqa: E402
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (  # noqa: E402
     DspyStatusLogger,
-    env_flag,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status import (  # noqa: E402
     DspyStatusMessageProvider,
@@ -45,7 +45,7 @@ from app.domains.teaching.api.routes import router as teaching_router  # noqa: E
 from app.domains.tutor.api.routes import router as tutor_router  # noqa: E402
 
 lesson_plan_callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
-if env_flag("LESSON_PLAN_DSPY_STATUS", default=True) and not any(
+if CONFIG.lesson_plan.dspy_status_logging and not any(
     isinstance(callback, DspyStatusLogger) for callback in lesson_plan_callbacks
 ):
     lesson_plan_callbacks.append(
@@ -58,11 +58,11 @@ if env_flag("LESSON_PLAN_DSPY_STATUS", default=True) and not any(
     )
 
 dspy.configure(
-    lm=dspy.LM(model=os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")),
+    lm=dspy.LM(model=CONFIG.dspy_model),
     callbacks=lesson_plan_callbacks,
 )
 
-if env_flag("LESSON_PLAN_RLM_VERBOSE", default=True):
+if CONFIG.lesson_plan.rlm_verbose:
     logging.getLogger("dspy.predict.rlm").setLevel(logging.INFO)
 
 mlflow.set_tracking_uri("http://127.0.0.1:5000")

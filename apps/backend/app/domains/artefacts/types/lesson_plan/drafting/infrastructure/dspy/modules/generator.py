@@ -136,6 +136,7 @@ class LessonDraftWriter(dspy.Module):
         evidence_summaries: list[JsonObject],
         request: PreparedGenerationInputs,
         assessment_items: list[AssessmentItem],
+        prior_violations: list[str] | None = None,
     ) -> JsonObject:
         return {
             "scope_context": request.scope_payload(),
@@ -146,6 +147,7 @@ class LessonDraftWriter(dspy.Module):
             "assessment_items": [
                 assessment_item.model_dump() for assessment_item in assessment_items
             ],
+            "prior_violations": prior_violations or [],
         }
 
     def _draft_core_steps(
@@ -201,6 +203,7 @@ class LessonDraftWriter(dspy.Module):
         evidence_summaries: list[JsonObject],
         request: PreparedGenerationInputs,
         assessment_items: list[AssessmentItem],
+        prior_violations: list[str] | None = None,
     ) -> GlobalStepSet:
         global_result = self.global_step_writer(
             **self._global_step_inputs(
@@ -209,6 +212,7 @@ class LessonDraftWriter(dspy.Module):
                 evidence_summaries=evidence_summaries,
                 request=request,
                 assessment_items=assessment_items,
+                prior_violations=prior_violations,
             )
         )
         return read_validated_model(
@@ -226,6 +230,7 @@ class CachedLessonDraftingModule(LessonDraftWriter):
         *,
         request: PreparedGenerationInputs,
         planning_result: KCPlanningResult,
+        prior_violations: list[str] | None = None,
     ) -> LessonDraftResult:
         lesson_structure = planning_result.lesson_structure
         evidence_by_objective = self._resolve_evidence_plans(
@@ -246,6 +251,7 @@ class CachedLessonDraftingModule(LessonDraftWriter):
             evidence_summaries=evidence_summaries,
             request=request,
             assessment_items=list(planning_result.assessment_items.values()),
+            prior_violations=prior_violations,
         )
         return LessonDraftResult(
             core_steps=core_steps,
@@ -325,7 +331,12 @@ class LessonGenerationModule(dspy.Module):
             )
         return self.infrastructure_planner(request=request)
 
-    def forward(self, *, request: PreparedGenerationInputs) -> LessonGenerationArtifacts:
+    def forward(
+        self,
+        *,
+        request: PreparedGenerationInputs,
+        prior_violations: list[str] | None = None,
+    ) -> LessonGenerationArtifacts:
         planning_started_at = perf_counter()
         planning_result = self._plan(request)
         planning_duration_ms = getattr(
@@ -335,7 +346,11 @@ class LessonGenerationModule(dspy.Module):
         )
 
         drafting_started_at = perf_counter()
-        draft_result = self.draft_builder(request=request, planning_result=planning_result)
+        draft_result = self.draft_builder(
+            request=request,
+            planning_result=planning_result,
+            prior_violations=prior_violations,
+        )
         drafting_duration_ms = int(round((perf_counter() - drafting_started_at) * 1000))
 
         return LessonGenerationArtifacts(

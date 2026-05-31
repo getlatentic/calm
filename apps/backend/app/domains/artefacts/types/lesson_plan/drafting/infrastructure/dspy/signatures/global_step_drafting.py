@@ -28,6 +28,11 @@ class GenerateGlobalStepsSignature(dspy.Signature):
     assessment_items = dspy.InputField(
         desc="Pre-designed assessment items used for the final evaluation step."
     )
+    prior_violations = dspy.InputField(
+        desc="Semantic violations from the PREVIOUS attempt's global steps (empty on "
+        "the first attempt). If non-empty, FIX every one — e.g. remove any mention "
+        "of ungrounded materials like 'worksheet' or 'answer key'."
+    )
 
     global_steps: GlobalStepSet = dspy.OutputField(
         desc=(
