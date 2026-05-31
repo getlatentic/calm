@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -212,6 +212,11 @@ class PreparedGenerationInputs:
     curriculum: LessonCurriculumContext
     textbook_records: list[TextbookRecordPayload]
     evidence_selection_strategy: str
+    # Two-layer routing: "manual_linkage" -> authoritative curated path;
+    # "curriculum_only" -> no-linkage LLM path. curated_objectives carries the
+    # per-AO curated rows (role-tagged records, assessments) for the curated path.
+    grounding_mode: str = "manual_linkage"
+    curated_objectives: list[JsonObject] = field(default_factory=list)
 
     @property
     def curriculum_objectives(self) -> list[CurriculumObjectiveRef]:
@@ -323,6 +328,8 @@ def prepare_generation_inputs(
     reference_context: Sequence[Mapping[str, object]],
     requested_strategy: str | None,
     default_strategy: str,
+    grounding_mode: str = "manual_linkage",
+    curated_objectives: Sequence[Mapping[str, object]] | None = None,
 ) -> PreparedGenerationInputs:
     session = LessonGenerationSession.model_validate(session_context)
     curriculum_objectives = build_curriculum_objectives(session_context, curriculum_context)
@@ -359,6 +366,8 @@ def prepare_generation_inputs(
             requested_strategy,
             default_strategy,
         ),
+        grounding_mode=grounding_mode,
+        curated_objectives=[dict(objective) for objective in (curated_objectives or [])],
     )
 
 

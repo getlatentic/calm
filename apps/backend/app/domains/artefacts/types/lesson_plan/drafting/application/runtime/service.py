@@ -132,6 +132,8 @@ class LessonGenerationService:
         curriculum_context: JsonObject,
         reference_context: list[JsonObject],
         evidence_selection_strategy: str | None = None,
+        grounding_mode: str = "manual_linkage",
+        curated_objectives: list[JsonObject] | None = None,
     ) -> GeneratedLessonPlan:
         inputs = prepare_generation_inputs(
             session_context=session_context,
@@ -139,6 +141,8 @@ class LessonGenerationService:
             reference_context=reference_context,
             requested_strategy=evidence_selection_strategy,
             default_strategy=self.default_evidence_selection_strategy,
+            grounding_mode=grounding_mode,
+            curated_objectives=curated_objectives,
         )
 
         lm_calls_before = self.status_logger.lm_call_count() if self.status_logger else None

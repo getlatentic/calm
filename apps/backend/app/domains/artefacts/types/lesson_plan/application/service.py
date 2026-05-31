@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,6 +61,8 @@ class PlanGenerationPayloads:
     curriculum_scope: JsonObject
     reference_context: list[JsonObject]
     validation_scope: JsonObject
+    grounding_mode: str = "manual_linkage"
+    curated_objectives: list[JsonObject] = field(default_factory=list)
 
 
 class SessionContextPayloadBuilder:
@@ -173,6 +175,8 @@ class SessionContextPayloadBuilder:
             ),
             reference_context=self._reference_context(session_context),
             validation_scope=self._validation_scope(session_context),
+            grounding_mode=session_context.grounding_mode,
+            curated_objectives=list(session_context.curated_objectives),
         )
 
 
@@ -223,6 +227,8 @@ class LessonPlanApplicationService:
                 curriculum_context=generation_payloads.curriculum_scope,
                 reference_context=generation_payloads.reference_context,
                 evidence_selection_strategy=payload.evidence_selection_strategy,
+                grounding_mode=generation_payloads.grounding_mode,
+                curated_objectives=generation_payloads.curated_objectives,
             )
         except ValueError as exc:
             logger.exception(
