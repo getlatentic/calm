@@ -90,8 +90,10 @@ def _classify(linkage, aos, links_by_ao) -> str:
 async def _load() -> tuple[list, dict, dict, dict]:
     async with AsyncSessionLocal() as db:
         linkages = (
-            await db.execute(select(AoTextbookLinkage).order_by(AoTextbookLinkage.subtopic_id))
-        ).scalars().all()
+            (await db.execute(select(AoTextbookLinkage).order_by(AoTextbookLinkage.subtopic_id)))
+            .scalars()
+            .all()
+        )
         objectives = (await db.execute(select(AoTextbookObjectiveLink))).scalars().all()
         record_links = (await db.execute(select(AoTextbookRecordLink))).scalars().all()
         periods = (

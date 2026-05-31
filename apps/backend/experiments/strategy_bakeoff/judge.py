@@ -127,8 +127,10 @@ class LessonPlanJudge:
     """Wraps the judge signature with an independent (configurable) LM."""
 
     def __init__(self, *, model: str | None = None) -> None:
-        self.model = model or os.getenv("JUDGE_DSPY_MODEL") or os.getenv(
-            "DSPY_MODEL", "openrouter/openai/gpt-oss-120b"
+        self.model = (
+            model
+            or os.getenv("JUDGE_DSPY_MODEL")
+            or os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")
         )
         self._lm = dspy.LM(model=self.model)
         self._judge = dspy.ChainOfThought(JudgeLessonPlanSignature)
