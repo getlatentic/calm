@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import re
 import uuid
 from copy import deepcopy
@@ -11,6 +10,7 @@ from typing import cast
 import dspy
 from pydantic import BaseModel, Field, TypeAdapter
 
+from app.config import CONFIG
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     ContentBlock,
     ExplanationBlock,
@@ -109,7 +109,7 @@ class DspyReviewPackItemWriter:
     """Writes learner-ready review-pack blocks for a single rendered step."""
 
     def __init__(self) -> None:
-        self.lm = dspy.LM(model=os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b"))
+        self.lm = dspy.LM(model=CONFIG.dspy_model)
         self.predict = dspy.ChainOfThought(GenerateReviewPackItemsSignature)
         self.logger = logging.getLogger(__name__)
 

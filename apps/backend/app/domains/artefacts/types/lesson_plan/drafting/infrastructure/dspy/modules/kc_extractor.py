@@ -12,6 +12,35 @@ from ....domain.textbook import textbook_record_id
 from ....schemas.session_plan import CandidateKC, CandidateKCPlan
 from ..signatures.kc_extraction import ExtractKCsSignature
 
+_VALID_KC_TYPES = {"concept", "procedure", "representation"}
+_KC_TYPE_ALIASES = {
+    "definition": "concept",
+    "fact": "concept",
+    "idea": "concept",
+    "principle": "concept",
+    "skill": "procedure",
+    "method": "procedure",
+    "algorithm": "procedure",
+    "process": "procedure",
+    "notation": "representation",
+    "diagram": "representation",
+    "model": "representation",
+    "visual": "representation",
+}
+
+
+def _coerce_kc_type(raw: str) -> str:
+    """Map an LLM-produced kc_type onto the schema's allowed values.
+
+    The extractor occasionally emits near-synonyms (e.g. 'definition') that are
+    not in the CandidateKC Literal. Map known synonyms; default unknowns to
+    'concept' so a single off-vocabulary token never fails the whole plan.
+    """
+    value = str(raw or "").strip().lower()
+    if value in _VALID_KC_TYPES:
+        return value
+    return _KC_TYPE_ALIASES.get(value, "concept")
+
 
 def _string_list(value: object) -> list[str]:
     if not isinstance(value, list):
@@ -245,7 +274,7 @@ class KCExtractor(dspy.Module):
 
     def _kc_type_for_kc(self, *, kc_types: list[str], index: int) -> str:
         if index - 1 < len(kc_types) and kc_types[index - 1]:
-            return kc_types[index - 1].lower()
+            return _coerce_kc_type(kc_types[index - 1])
         return "concept"
 
     def _bloom_level_for_kc(

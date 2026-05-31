@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -212,6 +212,11 @@ class PreparedGenerationInputs:
     curriculum: LessonCurriculumContext
     textbook_records: list[TextbookRecordPayload]
     evidence_selection_strategy: str
+    # Two-layer routing: "manual_linkage" -> authoritative curated path;
+    # "curriculum_only" -> no-linkage LLM path. curated_objectives carries the
+    # per-AO curated rows (role-tagged records, assessments) for the curated path.
+    grounding_mode: str = "manual_linkage"
+    curated_objectives: list[JsonObject] = field(default_factory=list)
 
     @property
     def curriculum_objectives(self) -> list[CurriculumObjectiveRef]:
@@ -290,6 +295,32 @@ def build_curriculum_objectives(
     ]
 
 
+COLD_START_RECORD_ID = "curriculum-only"
+
+
+def _synthetic_curriculum_record(
+    session: LessonGenerationSession,
+    curriculum_objectives: list[CurriculumObjectiveRef],
+) -> JsonObject:
+    """One curriculum-derived placeholder record for cold-start (no-records) subtopics.
+
+    Lets the no-linkage path ground generation in the curriculum alone. `type`
+    must be 'textbook_record' so normalize_textbook_records keeps it; `record_type`
+    'exposition' makes it a concept-style record.
+    """
+    objective_texts = [o.objective_text for o in curriculum_objectives if o.objective_text]
+    content = "\n".join(objective_texts) or f"Curriculum objectives for {session.subtopic}."
+    return {
+        "type": "textbook_record",
+        "record_id": COLD_START_RECORD_ID,
+        "section_ref": COLD_START_RECORD_ID,
+        "title": session.subtopic or "Curriculum",
+        "content": content,
+        "record_type": "exposition",
+        "is_primary": True,
+    }
+
+
 def build_scope_context(session: LessonGenerationSession) -> LessonScope:
     return LessonScope(
         subject=session.subject,
@@ -323,6 +354,8 @@ def prepare_generation_inputs(
     reference_context: Sequence[Mapping[str, object]],
     requested_strategy: str | None,
     default_strategy: str,
+    grounding_mode: str = "manual_linkage",
+    curated_objectives: Sequence[Mapping[str, object]] | None = None,
 ) -> PreparedGenerationInputs:
     session = LessonGenerationSession.model_validate(session_context)
     curriculum_objectives = build_curriculum_objectives(session_context, curriculum_context)
@@ -331,7 +364,15 @@ def prepare_generation_inputs(
         for record in normalize_textbook_records(reference_context)
     ]
     if not textbook_records:
-        raise ValueError("lesson_plan_generation_requires_textbook_records")
+        if grounding_mode == "curriculum_only":
+            # Cold-start: ground in the curriculum alone via a synthetic record.
+            textbook_records = [
+                TextbookRecordPayload.model_validate(
+                    _synthetic_curriculum_record(session, curriculum_objectives)
+                )
+            ]
+        else:
+            raise ValueError("lesson_plan_generation_requires_textbook_records")
 
     curriculum = LessonCurriculumContext.model_validate(
         {
@@ -359,6 +400,8 @@ def prepare_generation_inputs(
             requested_strategy,
             default_strategy,
         ),
+        grounding_mode=grounding_mode,
+        curated_objectives=[dict(objective) for objective in (curated_objectives or [])],
     )
 
 

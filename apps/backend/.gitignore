@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+
+# MLflow tracking server artifacts (local dev only)
+.mlflow/
+
+# Lesson-plan diagnostic logs + DSPy cache (local dev / run artifacts)
+.diagnostics/
+.cache/

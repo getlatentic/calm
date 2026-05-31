@@ -18,6 +18,8 @@ class LessonPlanGeneratorPort(Protocol):
         curriculum_context: JsonObject,
         reference_context: list[JsonObject],
         evidence_selection_strategy: str | None = None,
+        grounding_mode: str = "manual_linkage",
+        curated_objectives: list[JsonObject] | None = None,
     ) -> GeneratedLessonPlan: ...
 
 

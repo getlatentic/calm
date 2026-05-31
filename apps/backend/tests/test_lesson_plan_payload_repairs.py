@@ -217,6 +217,33 @@ def test_repair_jsonl_matches_committed_audit_snapshot() -> None:
     assert repair_invalid_ids == audit_invalid_ids
 
 
+_PAYLOAD_REPAIRS_REVISION = "20260401_plan_payload_repairs"
+
+
+def _payload_repairs_applied(alembic_version: str) -> bool:
+    """True if the payload-repairs migration is at or before the current DB revision.
+
+    The repairs migration cleans stored lesson-plan payloads. Any descendant
+    migration (e.g. later schema additions) leaves that cleaned state intact, so
+    we check ancestry rather than an exact version match.
+    """
+    if not alembic_version:
+        return False
+    if alembic_version == _PAYLOAD_REPAIRS_REVISION:
+        return True
+
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    script = ScriptDirectory.from_config(config)
+    try:
+        ancestry = script.iterate_revisions(alembic_version, "base")
+    except Exception:
+        return False
+    return any(revision.revision == _PAYLOAD_REPAIRS_REVISION for revision in ancestry)
+
+
 def test_live_db_audit_matches_committed_audit_snapshot() -> None:
     try:
         audit_report = build_audit_report(_load_live_snapshots())
@@ -230,7 +257,7 @@ def test_live_db_audit_matches_committed_audit_snapshot() -> None:
     committed_invalid_ids = {
         str(row["version_id"]) for row in _json_rows(_load_audit_payload().get("invalid_rows"))
     }
-    if alembic_version == "20260401_plan_payload_repairs":
+    if _payload_repairs_applied(alembic_version):
         assert live_invalid_ids == set()
     else:
         assert live_invalid_ids == committed_invalid_ids

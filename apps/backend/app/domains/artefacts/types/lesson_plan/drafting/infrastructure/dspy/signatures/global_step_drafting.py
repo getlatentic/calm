@@ -28,10 +28,20 @@ class GenerateGlobalStepsSignature(dspy.Signature):
     assessment_items = dspy.InputField(
         desc="Pre-designed assessment items used for the final evaluation step."
     )
+    prior_violations = dspy.InputField(
+        desc="Semantic violations from the PREVIOUS attempt's global steps (empty on "
+        "the first attempt). If non-empty, FIX every one — e.g. remove any mention "
+        "of ungrounded materials like 'worksheet' or 'answer key'."
+    )
 
     global_steps: GlobalStepSet = dspy.OutputField(
         desc=(
             "Return exactly one intro step and one evaluation step. "
-            "Evaluation must cover every taught lesson objective."
+            "Evaluation must cover every taught lesson objective. "
+            "Build the evaluation ONLY from the provided assessment_items and the "
+            "curriculum instructional_materials. Do NOT invent or mention ungrounded "
+            "materials/aids such as 'worksheet', 'answer key', 'attached', or "
+            "'response cards' unless that exact material is listed in the curriculum "
+            "instructional_materials."
         )
     )

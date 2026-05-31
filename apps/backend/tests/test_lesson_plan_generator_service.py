@@ -328,7 +328,11 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
         "context",
         lambda **kwargs: nullcontext(),
     )
-    monkeypatch.setenv("LESSON_PLAN_DIAGNOSTICS_DIR", str(tmp_path))
+    monkeypatch.setattr(
+        generation_service_module.DiagnosticLogWriter,
+        "output_dir",
+        lambda self: tmp_path,
+    )
 
     kc_plan = {
         "candidate_kcs": [
@@ -623,7 +627,9 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
     assert visual_block.source_record_id == "tb-decimals-model"
     assert visual_block.caption == "A grounded textbook visual for $\\frac{1}{2}$."
     assert visual_block.type == "visual"
-    assert sorted(fake_lesson_plan_module.calls[0]) == ["request"]
+    assert sorted(fake_lesson_plan_module.calls[0]) == ["prior_violations", "request"]
+    # First refine attempt feeds no prior violations back to the program.
+    assert fake_lesson_plan_module.calls[0]["prior_violations"] is None
     prompt_inputs = _json_object(result.run_metadata.get("prompt_inputs") or {})
     assert prompt_inputs["final_writer_mode"] == "chain_of_thought"
     assert prompt_inputs["evidence_selection_strategy"] == "cached"
@@ -668,7 +674,11 @@ def test_lesson_plan_generator_uses_typed_planning_result(monkeypatch, tmp_path)
         "context",
         lambda **kwargs: nullcontext(),
     )
-    monkeypatch.setenv("LESSON_PLAN_DIAGNOSTICS_DIR", str(tmp_path))
+    monkeypatch.setattr(
+        generation_service_module.DiagnosticLogWriter,
+        "output_dir",
+        lambda self: tmp_path,
+    )
 
     candidate_kc = CandidateKC.model_validate(
         {

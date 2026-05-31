@@ -12,6 +12,10 @@ from ....application.precompute import (
     KCPlanningResult,
     LessonDraftResult,
 )
+from ....application.precompute.curated_planning import build_curated_planning
+from ....application.precompute.curated_planning_adapter import (
+    curated_artifacts_to_kc_planning_result,
+)
 from ....domain.generation_inputs import PreparedGenerationInputs
 from ....schemas.session_plan import (
     AssessmentItem,
@@ -132,6 +136,7 @@ class LessonDraftWriter(dspy.Module):
         evidence_summaries: list[JsonObject],
         request: PreparedGenerationInputs,
         assessment_items: list[AssessmentItem],
+        prior_violations: list[str] | None = None,
     ) -> JsonObject:
         return {
             "scope_context": request.scope_payload(),
@@ -142,6 +147,7 @@ class LessonDraftWriter(dspy.Module):
             "assessment_items": [
                 assessment_item.model_dump() for assessment_item in assessment_items
             ],
+            "prior_violations": prior_violations or [],
         }
 
     def _draft_core_steps(
@@ -197,6 +203,7 @@ class LessonDraftWriter(dspy.Module):
         evidence_summaries: list[JsonObject],
         request: PreparedGenerationInputs,
         assessment_items: list[AssessmentItem],
+        prior_violations: list[str] | None = None,
     ) -> GlobalStepSet:
         global_result = self.global_step_writer(
             **self._global_step_inputs(
@@ -205,6 +212,7 @@ class LessonDraftWriter(dspy.Module):
                 evidence_summaries=evidence_summaries,
                 request=request,
                 assessment_items=assessment_items,
+                prior_violations=prior_violations,
             )
         )
         return read_validated_model(
@@ -222,12 +230,14 @@ class CachedLessonDraftingModule(LessonDraftWriter):
         *,
         request: PreparedGenerationInputs,
         planning_result: KCPlanningResult,
+        prior_violations: list[str] | None = None,
     ) -> LessonDraftResult:
         lesson_structure = planning_result.lesson_structure
         evidence_by_objective = self._resolve_evidence_plans(
             lesson_structure=lesson_structure,
             planning_result=planning_result,
             textbook_records=request.textbook_record_payloads(),
+            authoritative=request.grounding_mode == "manual_linkage",
         )
         core_steps, evidence_summaries = self._draft_core_steps(
             lesson_structure=lesson_structure,
@@ -241,6 +251,7 @@ class CachedLessonDraftingModule(LessonDraftWriter):
             evidence_summaries=evidence_summaries,
             request=request,
             assessment_items=list(planning_result.assessment_items.values()),
+            prior_violations=prior_violations,
         )
         return LessonDraftResult(
             core_steps=core_steps,
@@ -255,13 +266,15 @@ class CachedLessonDraftingModule(LessonDraftWriter):
         lesson_structure: LessonStructure,
         planning_result: KCPlanningResult,
         textbook_records: list[JsonObject],
+        authoritative: bool = False,
     ) -> dict[str, StepEvidencePlan]:
         evidence_by_objective = dict(planning_result.step_evidence_plans)
         for lesson_objective in lesson_structure.objectives:
             lesson_objective_id = lesson_objective.lesson_objective_id
             candidate_kc = lesson_structure.kcs_by_objective_id[lesson_objective_id]
             evidence_plan = evidence_by_objective.get(lesson_objective_id)
-            if evidence_plan is None:
+            freshly_built = evidence_plan is None
+            if freshly_built:
                 evidence_plan = build_supported_evidence_plan(
                     lesson_objective=lesson_objective,
                     candidate_kc=candidate_kc,
@@ -271,12 +284,18 @@ class CachedLessonDraftingModule(LessonDraftWriter):
                     raise ValueError(
                         f"missing cached evidence plan for lesson objective: {lesson_objective_id}"
                     )
-            ensure_evidence_matches_objective(
-                evidence_plan,
-                lesson_objective=lesson_objective,
-                textbook_records=textbook_records,
-                candidate_kc=candidate_kc,
-            )
+            # Validate freshly-built plans, and re-validate cached plans on the LLM
+            # path. The authoritative curated path is trusted as-is: the expert
+            # curation decided the per-objective roles, which need not satisfy the
+            # LLM pipeline's record-type contract (e.g. a curated objective may be
+            # taught from a worked example with no separate concept-type record).
+            if freshly_built or not authoritative:
+                ensure_evidence_matches_objective(
+                    evidence_plan,
+                    lesson_objective=lesson_objective,
+                    textbook_records=textbook_records,
+                    candidate_kc=candidate_kc,
+                )
             evidence_by_objective[lesson_objective_id] = evidence_plan
         return evidence_by_objective
 
@@ -292,9 +311,34 @@ class LessonGenerationModule(dspy.Module):
         self.infrastructure_planner = InfrastructurePlanningModule()
         self.draft_builder = CachedLessonDraftingModule(final_writer_mode=self.final_writer_mode)
 
-    def forward(self, *, request: PreparedGenerationInputs) -> LessonGenerationArtifacts:
+    def _plan(self, request: PreparedGenerationInputs) -> KCPlanningResult:
+        """Authoritative curated planning for the manual-linkage path; otherwise
+        the LLM planning stage. Falls back to LLM planning if the curated rows
+        carry no usable textbook evidence."""
+        if request.grounding_mode == "manual_linkage" and request.curated_objectives:
+            try:
+                curated = build_curated_planning(
+                    curated_objectives=request.curated_objectives,
+                    theme=request.curriculum.theme,
+                    entry_behaviour=request.curriculum.entry_behaviour,
+                    instructional_materials=request.curriculum.instructional_materials,
+                )
+            except ValueError:
+                # No grounded curated objective -> fall back to LLM planning.
+                return self.infrastructure_planner(request=request)
+            return curated_artifacts_to_kc_planning_result(
+                curated, scope_context=request.scope_payload()
+            )
+        return self.infrastructure_planner(request=request)
+
+    def forward(
+        self,
+        *,
+        request: PreparedGenerationInputs,
+        prior_violations: list[str] | None = None,
+    ) -> LessonGenerationArtifacts:
         planning_started_at = perf_counter()
-        planning_result = self.infrastructure_planner(request=request)
+        planning_result = self._plan(request)
         planning_duration_ms = getattr(
             planning_result,
             "planning_duration_ms",
@@ -302,7 +346,11 @@ class LessonGenerationModule(dspy.Module):
         )
 
         drafting_started_at = perf_counter()
-        draft_result = self.draft_builder(request=request, planning_result=planning_result)
+        draft_result = self.draft_builder(
+            request=request,
+            planning_result=planning_result,
+            prior_violations=prior_violations,
+        )
         drafting_duration_ms = int(round((perf_counter() - drafting_started_at) * 1000))
 
         return LessonGenerationArtifacts(

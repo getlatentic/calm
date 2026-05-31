@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import inspect
 import logging
-import os
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -11,12 +10,21 @@ from typing import TypeVar, cast
 
 import dspy
 
+from app.config import CONFIG
 from app.shared.json_types import JsonObject
 
-from ...domain.generation_inputs import build_run_metadata, prepare_generation_inputs
+from ...domain.generation_inputs import (
+    PreparedGenerationInputs,
+    build_run_metadata,
+    prepare_generation_inputs,
+)
 from ...infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,
     LessonGenerationModule,
+)
+from ...infrastructure.dspy.modules.whole_lesson_generator import (
+    WholeLessonArtifacts,
+    WholeLessonGenerationModule,
 )
 from ..precompute import GenerationMetrics
 from .assembly import SessionPlanAssembler
@@ -31,11 +39,11 @@ StageResultT = TypeVar("StageResultT")
 class LessonGenerationService:
     def __init__(self, *, final_writer_mode: str | None = None) -> None:
         self.logger = logging.getLogger(__name__)
-        self.model_name = os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")
+        self.model_name = CONFIG.dspy_model
         self.lm = getattr(dspy.settings, "lm", None)
         self.final_writer_mode = (
-            final_writer_mode or os.getenv("LESSON_PLAN_FINAL_WRITER_MODE", "chain_of_thought")
-        ).strip() or "chain_of_thought"
+            final_writer_mode or CONFIG.lesson_plan.final_writer_mode
+        ).strip() or CONFIG.lesson_plan.final_writer_mode
         self.status_logger = next(
             (
                 callback
@@ -47,9 +55,16 @@ class LessonGenerationService:
         self.generation_program = LessonGenerationModule(
             final_writer_mode=self.final_writer_mode,
         )
-        self.default_evidence_selection_strategy = (
-            os.getenv("LESSON_PLAN_EVIDENCE_STRATEGY", "cached").strip() or "cached"
+        # No-linkage (curriculum_only) layer: single-call monolithic drafter
+        # (the bake-off winner for ungrounded/cold-start). Both layers share the
+        # bounded refine loop below.
+        self.no_linkage_program = WholeLessonGenerationModule(
+            final_writer_mode=self.final_writer_mode,
+            use_optimized=CONFIG.lesson_plan.use_optimized_program,
+            optimized_program_path=CONFIG.lesson_plan.optimized_program_path,
         )
+        self.max_refine_attempts = CONFIG.lesson_plan.max_refine_attempts
+        self.default_evidence_selection_strategy = CONFIG.lesson_plan.evidence_selection_strategy
         self.semantic_validator = SemanticPlanValidator(logger=self.logger)
         self.session_plan_assembler = SessionPlanAssembler()
         self.diagnostic_writer = DiagnosticLogWriter()
@@ -132,6 +147,8 @@ class LessonGenerationService:
         curriculum_context: JsonObject,
         reference_context: list[JsonObject],
         evidence_selection_strategy: str | None = None,
+        grounding_mode: str = "manual_linkage",
+        curated_objectives: list[JsonObject] | None = None,
     ) -> GeneratedLessonPlan:
         inputs = prepare_generation_inputs(
             session_context=session_context,
@@ -139,40 +156,30 @@ class LessonGenerationService:
             reference_context=reference_context,
             requested_strategy=evidence_selection_strategy,
             default_strategy=self.default_evidence_selection_strategy,
+            grounding_mode=grounding_mode,
+            curated_objectives=curated_objectives,
         )
 
         lm_calls_before = self.status_logger.lm_call_count() if self.status_logger else None
-        artifacts = await self._run_generation_stage(
-            stage_name="lesson_plan_generation",
-            runner=self.generation_program,
-            strategy=inputs.evidence_selection_strategy,
-            record_count=len(inputs.textbook_records),
-            objective_count=len(inputs.curriculum_objectives),
-            request=inputs,
-        )
-        if not isinstance(artifacts, LessonGenerationArtifacts):
-            raise ValueError("lesson_generation_program returned unsupported payload")
 
-        normalized_draft = self.session_plan_assembler.normalize_draft(
-            artifacts=artifacts,
-            inputs=inputs,
+        # Two layers, one shared in-loop refine. curriculum_only -> single-call
+        # monolithic drafter; otherwise the staged/curated pipeline. Both feed the
+        # FULL semantic check back into each attempt and keep the best one.
+        if inputs.grounding_mode == "curriculum_only":
+            runner, stage_name = self.no_linkage_program, "lesson_plan_no_linkage"
+        else:
+            runner, stage_name = self.generation_program, "lesson_plan_generation"
+
+        artifacts, normalized_draft, residual, attempts = await self._refine_attempts(
+            inputs=inputs, runner=runner, stage_name=stage_name
         )
-        consistency_checks = self.semantic_validator.validate(
-            session_id=inputs.session.session_id,
-            lesson_plan_objectives=artifacts.lesson_plan_objectives,
-            resolved_kcs=artifacts.resolved_kcs,
-            step_evidence_by_objective=artifacts.step_evidence_plans,
-            global_steps=normalized_draft.global_steps,
-            textbook_records=inputs.textbook_records,
-            curriculum_context=inputs.curriculum,
-        )
+
         session_plan_content = self.session_plan_assembler.build_content(
             session=inputs.session,
             inputs=inputs,
             artifacts=artifacts,
             draft=normalized_draft,
         )
-
         try:
             session_plan = self.session_plan_assembler.assemble(
                 session=inputs.session,
@@ -192,18 +199,16 @@ class LessonGenerationService:
             final_writer_mode=self.final_writer_mode,
             dspy_status_logging=self.status_logger is not None,
         )
-        generation_metrics = self._build_generation_metrics(
-            session_subtopic=inputs.session.subtopic,
+        run_metadata["generation_metrics"] = self._refined_generation_metrics(
+            inputs=inputs,
             artifacts=artifacts,
+            attempts=attempts,
             lm_calls_before=lm_calls_before,
         )
-        run_metadata["generation_metrics"] = {
-            **asdict(generation_metrics),
-            "planning_violations": [
-                asdict(violation) for violation in artifacts.planning_result.violations
-            ],
-            "assessment_item_count": len(artifacts.assessment_items),
-        }
+        # Best-effort policy: if violations remain after bounded refine, persist
+        # with needs_review rather than hard-failing (keeps expert eval unblocked).
+        run_metadata["needs_review"] = bool(residual)
+        run_metadata["semantic_violations"] = list(residual)
 
         try:
             run_metadata["diagnostic_log_path"] = self.diagnostic_writer.write(
@@ -211,10 +216,10 @@ class LessonGenerationService:
                 inputs=inputs,
                 artifacts=artifacts,
                 draft=normalized_draft,
-                consistency_checks=consistency_checks,
+                consistency_checks=list(residual),
                 session_plan=session_plan,
             )
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 - diagnostics are best-effort
             self.logger.warning(
                 "%s lesson-plan diagnostic log write failed session_id=%s error=%s",
                 log_timestamp(),
@@ -227,3 +232,90 @@ class LessonGenerationService:
             session_plan=session_plan,
             run_metadata=run_metadata,
         )
+
+    async def _refine_attempts(
+        self,
+        *,
+        inputs: PreparedGenerationInputs,
+        runner: object,
+        stage_name: str,
+    ) -> tuple[object, object, list[str], int]:
+        """Bounded in-loop refine shared by both layers: generate -> collect_issues
+        (non-raising) -> feed the FULL violation set back -> keep the best attempt.
+        Returns (artifacts, normalized_draft, residual_issues, attempts).
+        """
+        best_artifacts = None
+        best_draft = None
+        best_issues: list[str] | None = None
+        prior_violations: list[str] | None = None
+        attempts = 0
+        for attempt in range(self.max_refine_attempts):
+            attempts = attempt + 1
+            artifacts = await self._run_generation_stage(
+                stage_name=stage_name,
+                runner=runner,
+                strategy=inputs.evidence_selection_strategy,
+                record_count=len(inputs.textbook_records),
+                objective_count=len(inputs.curriculum_objectives),
+                request=inputs,
+                prior_violations=prior_violations,
+            )
+            if not isinstance(artifacts, (LessonGenerationArtifacts, WholeLessonArtifacts)):
+                raise ValueError("lesson_generation_program returned unsupported payload")
+            normalized_draft = self.session_plan_assembler.normalize_draft(
+                artifacts=artifacts,
+                inputs=inputs,
+            )
+            issues = self.semantic_validator.collect_issues(
+                lesson_plan_objectives=artifacts.lesson_plan_objectives,
+                resolved_kcs=artifacts.resolved_kcs,
+                step_evidence_by_objective=artifacts.step_evidence_plans,
+                global_steps=normalized_draft.global_steps,
+                textbook_records=inputs.textbook_records,
+                curriculum_context=inputs.curriculum,
+            )
+            if best_issues is None or len(issues) < len(best_issues):
+                best_artifacts, best_draft, best_issues = artifacts, normalized_draft, issues
+            if not issues:
+                break
+            prior_violations = issues  # full violation set fed back into the next attempt
+
+        if best_artifacts is None or best_draft is None:
+            raise ValueError("lesson plan generation produced no candidate plan")
+        return best_artifacts, best_draft, list(best_issues or []), attempts
+
+    def _refined_generation_metrics(
+        self,
+        *,
+        inputs: PreparedGenerationInputs,
+        artifacts: object,
+        attempts: int,
+        lm_calls_before: int | None,
+    ) -> JsonObject:
+        """Generation metrics for either artifact type (staged or monolithic)."""
+        if isinstance(artifacts, LessonGenerationArtifacts):
+            metrics = self._build_generation_metrics(
+                session_subtopic=inputs.session.subtopic,
+                artifacts=artifacts,
+                lm_calls_before=lm_calls_before,
+            )
+            return {
+                **asdict(metrics),
+                "grounding_mode": inputs.grounding_mode,
+                "refine_attempts": attempts,
+                "planning_violations": [
+                    asdict(violation) for violation in artifacts.planning_result.violations
+                ],
+                "assessment_item_count": len(artifacts.assessment_items),
+            }
+        total_llm_calls = None
+        if self.status_logger is not None:
+            total_llm_calls = max(self.status_logger.lm_call_count() - (lm_calls_before or 0), 0)
+        return {
+            "grounding_mode": inputs.grounding_mode,
+            "generator": "monolithic_refine",
+            "refine_attempts": attempts,
+            "total_llm_calls": total_llm_calls,
+            "objective_count": len(artifacts.lesson_plan_objectives),
+            "assessment_item_count": len(artifacts.assessment_items),
+        }

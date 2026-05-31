@@ -30,6 +30,10 @@ from app.domains.experiments.infrastructure import (
     ExperimentFocalCase,
 )
 from app.domains.expert_content.models import (
+    AoTextbookLinkage,
+    AoTextbookLinkageSeedRun,
+    AoTextbookObjectiveLink,
+    AoTextbookRecordLink,
     TextbookPacket,
     TextbookRecord,
     TextbookRecordSubtopic,
@@ -95,6 +99,10 @@ __all__ = [
     "TeacherWorkspace",
     "Term",
     "TermClassSubject",
+    "AoTextbookLinkage",
+    "AoTextbookLinkageSeedRun",
+    "AoTextbookObjectiveLink",
+    "AoTextbookRecordLink",
     "TextbookPacket",
     "TextbookRecord",
     "TextbookRecordSubtopic",

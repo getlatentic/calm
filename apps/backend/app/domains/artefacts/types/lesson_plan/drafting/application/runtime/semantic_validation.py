@@ -58,12 +58,18 @@ class SemanticPlanValidator:
             lesson_objective.lesson_objective_id: lesson_objective
             for lesson_objective in lesson_plan_objectives
         }
+        # Positional pairing (objective[i] <-> resolved_kc[i]). The staged
+        # pipeline guarantees equal counts, but the monolithic no-linkage model
+        # can emit mismatched lists, so pair over the shorter one rather than
+        # raising — collect_issues() must stay non-raising. Any unmatched
+        # objective then surfaces a `missing_resolved_kc` issue downstream, and
+        # collect_issues() reports the count mismatch itself.
         kc_by_objective_id = {
             lesson_objective.lesson_objective_id: resolved_kc
             for lesson_objective, resolved_kc in zip(
                 lesson_plan_objectives,
                 resolved_kcs,
-                strict=True,
+                strict=False,
             )
         }
         return objective_by_id, kc_by_objective_id
@@ -219,6 +225,12 @@ class SemanticPlanValidator:
         curriculum_context: LessonCurriculumContext,
     ) -> list[str]:
         issues: list[str] = []
+        if len(lesson_plan_objectives) != len(resolved_kcs):
+            issues.append(
+                "objective_kc_count_mismatch: "
+                f"{len(lesson_plan_objectives)} lesson objectives vs "
+                f"{len(resolved_kcs)} resolved KCs (expected one KC per objective)"
+            )
         record_types = _record_type_lookup(textbook_records)
         objective_by_id, kc_by_objective_id = self._index_objectives(
             lesson_plan_objectives=lesson_plan_objectives,

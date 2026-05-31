@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import json
-import os
 
 import dspy
 from pydantic import BaseModel, Field, ValidationError
 
+from app.config import CONFIG
 from app.domains.tutor.dspy.modules.tutor import TutorModule
 from app.domains.tutor.schemas import TutorQueryResponse
 from app.shared.json_types import JsonObject
@@ -21,7 +21,7 @@ class TutorResponsePayload(BaseModel):
 
 class TutorAnswerService:
     def __init__(self) -> None:
-        self.lm = dspy.LM(model=os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b"))
+        self.lm = dspy.LM(model=CONFIG.dspy_model)
         self.module = TutorModule()
 
     async def answer_question(
