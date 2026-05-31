@@ -32,6 +32,9 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
     PreparedGenerationInputs,
     prepare_generation_inputs,
 )
+from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
+    normalize_textbook_records,
+)
 from app.shared.json_types import JsonObject
 
 from .generation import ScoredGeneration, ScoredLessonGenerationService
@@ -82,6 +85,9 @@ def synthetic_curriculum_record(
         "\n".join(objective_texts) or f"Curriculum objectives for {subtopic or 'this lesson'}."
     )
     return {
+        # `type` MUST be "textbook_record" or normalize_textbook_records drops it
+        # (and the empty-records guard in prepare_generation_inputs would fire).
+        "type": "textbook_record",
         "record_id": COLD_START_RECORD_ID,
         "section_ref": COLD_START_RECORD_ID,
         "title": subtopic or "Curriculum",
@@ -99,10 +105,17 @@ def _prepare_inputs_cold_start_tolerant(
     reference_context: list[JsonObject],
     requested_strategy: str | None,
 ) -> PreparedGenerationInputs:
-    """Production input prep, but inject a synthetic record when none exist."""
+    """Production input prep, but inject a synthetic record when none exist.
+
+    Cold-start (S3) can arrive with a non-empty reference_context that holds only
+    subject-level refs (type "textbook" with no chunks), which normalize_textbook_
+    records drops -> the empty-records guard would fire. So we inject the synthetic
+    curriculum record whenever no REAL textbook records survive normalisation, not
+    merely when the list is empty.
+    """
     references = list(reference_context)
-    if not references:
-        references = [synthetic_curriculum_record(session_context, curriculum_context)]
+    if not normalize_textbook_records(references):
+        references = [*references, synthetic_curriculum_record(session_context, curriculum_context)]
     return prepare_generation_inputs(
         session_context=session_context,
         curriculum_context=curriculum_context,
@@ -151,6 +164,14 @@ class MonolithicScoredService(ScoredLessonGenerationService):
             reasoning=reasoning,
             final_writer_mode=self.final_writer_mode,
         )
+
+    def _generation_program_kwargs(
+        self,
+        inputs: PreparedGenerationInputs,
+        prior_violations: list[str] | None,
+    ) -> dict[str, object]:
+        # The monolithic signature has a prior_violations input -> refine feedback.
+        return {"request": inputs, "prior_violations": prior_violations}
 
     def _prepare_inputs(
         self,

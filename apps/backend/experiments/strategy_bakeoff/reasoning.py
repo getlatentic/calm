@@ -25,6 +25,10 @@ _IMPLEMENTED: frozenset[str] = frozenset({"predict", "cot", "rlm"})
 RLM_MAX_ITERATIONS = 8
 RLM_MAX_LLM_CALLS = 12
 
+# Bounded ReAct loop (pre-reg §7.4). ReAct is built per-request inside the
+# monolithic module (its tools need request context), not via build_reasoning_module.
+REACT_MAX_ITERS = 4
+
 
 def normalize_reasoning(reasoning: str | None) -> str:
     name = (reasoning or "cot").strip().lower()

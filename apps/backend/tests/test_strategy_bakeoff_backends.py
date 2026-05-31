@@ -15,6 +15,9 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
     TextbookRecordPayload,
     build_scope_context,
 )
+from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
+    normalize_textbook_records,
+)
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     AssessmentItem,
     CandidateKC,
@@ -160,6 +163,9 @@ def test_synthetic_record_is_a_valid_curriculum_only_exposition() -> None:
     parsed = TextbookRecordPayload.model_validate(record)
     assert parsed.record_id == COLD_START_RECORD_ID
     assert "missing angle" in parsed.content
+    # REGRESSION GUARD: it must survive normalize_textbook_records (needs
+    # type="textbook_record"), else the empty-records guard fires on S3.
+    assert normalize_textbook_records([record]), "synthetic record was filtered out"
 
 
 def test_synthetic_record_falls_back_when_no_objectives() -> None:
@@ -171,6 +177,77 @@ def test_factory_builds_each_architecture() -> None:
     assert isinstance(build_scored_service("staged", reasoning="cot"), StagedScoredService)
     assert isinstance(build_scored_service("staged", reasoning="predict"), StagedScoredService)
     assert isinstance(build_scored_service("monolithic", reasoning="cot"), MonolithicScoredService)
+    assert isinstance(build_scored_service("monolithic", reasoning="rlm"), MonolithicScoredService)
+
+
+def test_monolithic_react_builds_request_bound_agent() -> None:
+    svc = build_scored_service("monolithic", reasoning="react")
+    module = svc.generation_program
+    # react has no static writer; the ReAct agent (with record-lookup tools) is
+    # built per forward() because its tools need the request context.
+    assert module.reasoning == "react"
+    assert module.writer is None
+
+
+_SESSION_CTX = {
+    "session_id": "s1",
+    "subject": "Mathematics",
+    "track": "core",
+    "grade": "JSS1",
+    "term": "First Term",
+    "week": 1,
+    "topic": "Angles",
+    "subtopic": "Sum of angles of a triangle",
+}
+# Curriculum context fields only (LessonCurriculumContext is extra="forbid", so no
+# session-only keys like session_id).
+_CURRICULUM_CTX = {
+    "subject": "Mathematics",
+    "track": "core",
+    "grade": "JSS1",
+    "term": "First Term",
+    "week": 1,
+    "topic": "Angles",
+    "subtopic": "Sum of angles of a triangle",
+    "curriculum_objectives": [{"objective_text": "State that angles in a triangle sum to 180"}],
+}
+
+
+def test_cold_start_injects_synthetic_when_only_nonrecord_refs_present() -> None:
+    # S3 arrives with a subject-level ref (type "textbook", no chunks) that
+    # normalize_textbook_records drops -> the synthetic record must still be added.
+    nonrecord_refs = [{"type": "textbook", "source_id": "x", "title": "Maths", "chunk_refs": []}]
+    for arch in ("staged", "monolithic"):
+        service = build_scored_service(arch, reasoning="cot")
+        inputs = service._prepare_inputs(
+            session_context=_SESSION_CTX,
+            curriculum_context=_CURRICULUM_CTX,
+            reference_context=nonrecord_refs,
+            requested_strategy=None,
+        )
+        ids = [r.record_id for r in inputs.textbook_records]
+        assert ids == [COLD_START_RECORD_ID], f"{arch}: expected synthetic record, got {ids}"
+
+
+def test_cold_start_does_not_inject_when_real_records_present() -> None:
+    real_refs = [
+        {
+            "type": "textbook_record",
+            "record_id": "ch01-b001",
+            "section_ref": "ch01-b001",
+            "content": "Angles in a triangle add up to 180 degrees.",
+            "record_type": "exposition",
+        }
+    ]
+    service = build_scored_service("staged", reasoning="cot")
+    inputs = service._prepare_inputs(
+        session_context=_SESSION_CTX,
+        curriculum_context=_CURRICULUM_CTX,
+        reference_context=real_refs,
+        requested_strategy=None,
+    )
+    ids = [r.record_id for r in inputs.textbook_records]
+    assert ids == ["ch01-b001"]  # no synthetic record added
 
 
 def test_factory_rejects_unwired_and_unknown_combinations() -> None:

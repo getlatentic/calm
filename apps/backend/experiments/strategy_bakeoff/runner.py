@@ -51,7 +51,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
 from .backends import build_scored_service
 from .generation import ScoredLessonGenerationService
 from .judge import H1_CRITERIA, JudgeScore, LessonPlanJudge
-from .strategies import StrategyResult, run_baseline, run_best_of_n
+from .strategies import StrategyResult, run_baseline, run_best_of_n, run_refine
 
 EVAL_SET_PATH = Path(__file__).resolve().parent / "eval_set.json"
 DEFAULT_OUTPUT_ROOT = Path(__file__).resolve().parents[2] / ".diagnostics" / "strategy-bakeoff"
@@ -109,6 +109,9 @@ async def _run_strategy(
     if name.startswith("best_of_"):
         n = int(name.rsplit("_", 1)[1])
         return await run_best_of_n(service=service, payloads=payloads, n=n)
+    if name == "refine" or name.startswith("refine_"):
+        n = int(name.rsplit("_", 1)[1]) if "_" in name else 3
+        return await run_refine(service=service, payloads=payloads, n=n)
     raise ValueError(f"unknown strategy: {name}")
 
 

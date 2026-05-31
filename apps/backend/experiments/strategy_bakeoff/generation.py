@@ -76,12 +76,23 @@ class ScoredLessonGenerationService(LessonGenerationService):
             default_strategy=self.default_evidence_selection_strategy,
         )
 
+    def _generation_program_kwargs(
+        self,
+        inputs: PreparedGenerationInputs,
+        prior_violations: list[str] | None,
+    ) -> dict[str, object]:
+        """Kwargs for the generation program. The staged (production) program does
+        not accept a feedback channel; the monolithic backend overrides this to
+        forward `prior_violations` (the refine self-correction signal)."""
+        return {"request": inputs}
+
     async def generate_scored(
         self,
         session_context: JsonObject,
         curriculum_context: JsonObject,
         reference_context: list[JsonObject],
         evidence_selection_strategy: str | None = None,
+        prior_violations: list[str] | None = None,
     ) -> ScoredGeneration:
         started_at = perf_counter()
         lm_calls_before = self.status_logger.lm_call_count() if self.status_logger else None
@@ -99,7 +110,7 @@ class ScoredLessonGenerationService(LessonGenerationService):
                 strategy=inputs.evidence_selection_strategy,
                 record_count=len(inputs.textbook_records),
                 objective_count=len(inputs.curriculum_objectives),
-                request=inputs,
+                **self._generation_program_kwargs(inputs, prior_violations),
             )
             # Accept the staged artifacts OR the monolithic backend's duck-typed
             # twin (both expose the same attribute surface the scorer reads).

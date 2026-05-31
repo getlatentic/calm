@@ -40,7 +40,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 )
 from app.shared.json_types import JsonObject
 
-from .reasoning import build_reasoning_module
+from .reasoning import REACT_MAX_ITERS, build_reasoning_module, normalize_reasoning
 
 
 class DraftWholeLessonPlanSignature(dspy.Signature):
@@ -92,6 +92,10 @@ class DraftWholeLessonPlanSignature(dspy.Signature):
         desc="Grounding evidence records (id, type, content). MAY BE EMPTY -> "
         "cold-start: ground in the curriculum only and use the 'curriculum-only' "
         "placeholder record id as described in the instructions."
+    )
+    prior_violations = dspy.InputField(
+        desc="Structural violations from your PREVIOUS attempt (empty on the first "
+        "attempt). If non-empty, FIX each one in this attempt."
     )
 
     lesson_plan_objectives: list[LessonPlanObjective] = dspy.OutputField(
@@ -183,8 +187,43 @@ def adapt_prediction(
     )
 
 
+def _build_react_tools(request: PreparedGenerationInputs) -> list:
+    """Record-lookup tools for the ReAct drafter (grounding, no held-out leakage).
+
+    These let the agent inspect the grounding evidence before committing to KCs
+    and evidence selection, rather than producing the whole plan blind. They never
+    expose the deterministic checks, so there is no metric leakage (pre-reg §4b).
+    """
+    records = request.textbook_record_payloads()
+    by_id = {str(r.get("record_id")): r for r in records}
+
+    def list_record_ids() -> list[str]:
+        """Return the textbook record ids you may cite. Use ONLY these ids in
+        supporting_record_ids / selected_record_ids. If empty, this is a
+        cold-start: use the 'curriculum-only' placeholder id."""
+        return list(by_id) or ["curriculum-only"]
+
+    def record_detail(record_id: str) -> str:
+        """Return the type, title, and a content snippet of one textbook record,
+        so KCs and evidence selection are grounded in real material."""
+        record = by_id.get(record_id)
+        if record is None:
+            return f"no record with id {record_id!r}; call list_record_ids first"
+        return (
+            f"record_type={record.get('record_type')} title={record.get('title')!r} "
+            f"content={str(record.get('content'))[:500]!r}"
+        )
+
+    return [list_record_ids, record_detail]
+
+
 class MonolithicLessonGenerationModule(dspy.Module):
-    """Single-call lesson-plan drafter (the single-signature architecture arm)."""
+    """Single-call lesson-plan drafter (the single-signature architecture arm).
+
+    Reasoning modes: predict/cot/rlm are drop-in writers; `react` is a tool-using
+    agent built PER REQUEST (its record-lookup tools need the request context),
+    bounded at REACT_MAX_ITERS.
+    """
 
     def __init__(
         self, *, reasoning: str = "cot", final_writer_mode: str = "chain_of_thought"
@@ -192,14 +231,36 @@ class MonolithicLessonGenerationModule(dspy.Module):
         super().__init__()
         # final_writer_mode is accepted for signature parity with the staged
         # module; the monolithic arm's reasoning is governed by `reasoning`.
-        self.reasoning = reasoning
-        self.writer = build_reasoning_module(DraftWholeLessonPlanSignature, reasoning=reasoning)
+        self.reasoning = normalize_reasoning(reasoning)
+        # react is rebuilt per forward() (tools are request-bound); others are
+        # static drop-in writers.
+        self.writer = (
+            None
+            if self.reasoning == "react"
+            else build_reasoning_module(DraftWholeLessonPlanSignature, reasoning=self.reasoning)
+        )
 
-    def forward(self, *, request: PreparedGenerationInputs) -> MonolithicArtifacts:
-        prediction = self.writer(
+    def _writer_for(self, request: PreparedGenerationInputs) -> dspy.Module:
+        if self.reasoning == "react":
+            return dspy.ReAct(
+                DraftWholeLessonPlanSignature,
+                tools=_build_react_tools(request),
+                max_iters=REACT_MAX_ITERS,
+            )
+        return self.writer
+
+    def forward(
+        self,
+        *,
+        request: PreparedGenerationInputs,
+        prior_violations: list[str] | None = None,
+    ) -> MonolithicArtifacts:
+        writer = self._writer_for(request)
+        prediction = writer(
             scope_context=request.scope_payload(),
             curriculum_context=request.curriculum_payload(),
             curriculum_objectives=request.curriculum_objective_payloads(),
             textbook_records=request.textbook_record_payloads(),
+            prior_violations=prior_violations or [],
         )
         return adapt_prediction(prediction, request)

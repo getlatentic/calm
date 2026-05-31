@@ -13,6 +13,7 @@ from experiments.strategy_bakeoff.generation import ScoredGeneration
 from experiments.strategy_bakeoff.strategies import (
     run_baseline,
     run_best_of_n,
+    run_refine,
 )
 
 
@@ -24,6 +25,23 @@ class _StubService:
         self.calls = 0
 
     async def generate_scored(self, **_kwargs: object) -> ScoredGeneration:
+        result = self._scripted[min(self.calls, len(self._scripted) - 1)]
+        self.calls += 1
+        return result
+
+
+class _RecordingService:
+    """Like _StubService, but records the prior_violations each call received."""
+
+    def __init__(self, scripted: list[ScoredGeneration]) -> None:
+        self._scripted = scripted
+        self.calls = 0
+        self.prior_violations_seen: list[list[str] | None] = []
+
+    async def generate_scored(
+        self, *, prior_violations: list[str] | None = None, **_kwargs: object
+    ) -> ScoredGeneration:
+        self.prior_violations_seen.append(prior_violations)
         result = self._scripted[min(self.calls, len(self._scripted) - 1)]
         self.calls += 1
         return result
@@ -130,6 +148,42 @@ async def test_best_of_n_prefers_clean_attempt_over_errored() -> None:
     assert result.fully_passed is True
     assert result.session_plan == {"ok": True}
     assert result.error is None
+
+
+@pytest.mark.asyncio
+async def test_refine_feeds_opt_violations_into_next_attempt() -> None:
+    # attempt 1 has an OPT violation, attempt 2 is clean.
+    service = _RecordingService([_gen(["reused_modeling_record: x"]), _gen([])])
+    result = await run_refine(service=service, payloads=_PAYLOADS, n=3)  # type: ignore[arg-type]
+    assert service.calls == 2  # stops after the clean attempt
+    assert service.prior_violations_seen[0] is None  # first attempt: no feedback
+    # second attempt receives the OPT violation as feedback
+    assert service.prior_violations_seen[1] == ["reused_modeling_record: x"]
+    assert result.fully_passed is True
+
+
+@pytest.mark.asyncio
+async def test_refine_early_stops_on_clean_first_attempt() -> None:
+    service = _RecordingService([_gen([])])
+    result = await run_refine(service=service, payloads=_PAYLOADS, n=3)  # type: ignore[arg-type]
+    assert service.calls == 1
+    assert result.opt_passed is True
+
+
+@pytest.mark.asyncio
+async def test_refine_does_not_feed_held_out_violations_forward() -> None:
+    # Held-out violations must NOT leak into the optimisation signal (§4b).
+    service = _RecordingService(
+        [_gen(["ungrounded_evaluation_material: worksheet"]), _gen([])]
+    )
+    await run_refine(
+        service=service,  # type: ignore[arg-type]
+        payloads=_PAYLOADS,
+        n=2,
+        stop_when_clean=False,
+    )
+    # OPT set is empty for a held-out-only attempt -> no feedback fed forward.
+    assert service.prior_violations_seen[1] is None
 
 
 @pytest.mark.asyncio

@@ -136,3 +136,44 @@ async def run_best_of_n(
         if stop_when_clean and opt_reward(attempt.violations) >= 1.0:
             break
     return _result_from(f"best_of_{n}", attempts)
+
+
+async def run_refine(
+    *,
+    service: ScoredLessonGenerationService,
+    payloads: GenPayloads,
+    n: int = 3,
+    evidence_strategy: str | None = None,
+    stop_when_clean: bool = True,
+    seed_attempt: ScoredGeneration | None = None,
+) -> StrategyResult:
+    """Feedback-injecting self-correction (pre-reg axis A, hypothesis E1).
+
+    Unlike best_of_n (blind re-sampling), each attempt's OPT-set violations are
+    fed into the NEXT attempt as guidance, so the model can target what it got
+    wrong. Bounded at N<=3 (pre-reg §7.4). Only OPT-set violations are fed forward
+    — HELD-OUT checks never leak into the optimisation signal (§4b).
+
+    The feedback channel is honoured by backends whose generation program accepts
+    `prior_violations` (the monolithic arm). On the staged arm the prod signatures
+    have no feedback field, so this degrades to best_of_n-style re-sampling.
+    """
+    session_context, curriculum_context, reference_context = payloads
+    attempts: list[ScoredGeneration] = []
+    prior: list[str] = []
+    for index in range(max(1, n)):
+        if index == 0 and seed_attempt is not None:
+            attempt = seed_attempt  # pre-reg §7.3 shared initial draft, when provided
+        else:
+            attempt = await service.generate_scored(
+                session_context=session_context,
+                curriculum_context=curriculum_context,
+                reference_context=reference_context,
+                evidence_selection_strategy=evidence_strategy,
+                prior_violations=prior or None,
+            )
+        attempts.append(attempt)
+        if stop_when_clean and opt_reward(attempt.violations) >= 1.0:
+            break
+        prior = split_violations(attempt.violations).opt
+    return _result_from(f"refine_{n}", attempts)
