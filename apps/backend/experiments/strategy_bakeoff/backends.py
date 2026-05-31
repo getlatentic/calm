@@ -182,12 +182,15 @@ def build_scored_service(
     name = normalize_reasoning(reasoning)
     if arch == "staged":
         # The staged pipeline's reasoning is its final-writer mode (predict/cot).
-        # react/rlm over the multi-signature pipeline are wired in Phase 2.
+        # rlm is evaluated on the single-signature arm only (per-step RLM over the
+        # multi-signature pipeline is not long-context and not meaningful); react
+        # is a self-correction strategy cell, not a staged reasoning mode.
         if name in {"predict", "cot"}:
             mode = "predict" if name == "predict" else "chain_of_thought"
             return StagedScoredService(final_writer_mode=mode)
         raise NotImplementedError(
-            f"staged backend + reasoning '{name}' is not yet wired (Phase 2)."
+            f"staged backend + reasoning '{name}' is out of scope "
+            "(rlm runs on the monolithic arm; react is a strategy cell)."
         )
     if arch == "monolithic":
         return MonolithicScoredService(

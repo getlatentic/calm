@@ -17,7 +17,13 @@ import dspy
 # Names accepted on the reasoning axis. `react`/`rlm` are recognised here so the
 # CLI/validation can list them, but only become runnable in Phase 2.
 REASONERS: frozenset[str] = frozenset({"predict", "cot", "react", "rlm"})
-_IMPLEMENTED: frozenset[str] = frozenset({"predict", "cot"})
+_IMPLEMENTED: frozenset[str] = frozenset({"predict", "cot", "rlm"})
+
+# Bounded RLM loops (pre-registration §7.4: engineer within a budget; latency was
+# the original blocker). RLM drives a code-interpreter REPL with sub-LLM calls, so
+# these caps keep cost/latency in check during the bake-off.
+RLM_MAX_ITERATIONS = 8
+RLM_MAX_LLM_CALLS = 12
 
 
 def normalize_reasoning(reasoning: str | None) -> str:
@@ -46,8 +52,15 @@ def build_reasoning_module(
         return dspy.Predict(signature)
     if name == "cot":
         return dspy.ChainOfThought(signature)
-    # react / rlm: implemented in Phase 2 (ReAct needs a verify tool; RLM needs a
-    # code interpreter — Deno is available on this machine).
+    if name == "rlm":
+        # Long-context recursive reasoner over a sandboxed REPL (Deno interpreter).
+        return dspy.RLM(
+            signature,
+            max_iterations=RLM_MAX_ITERATIONS,
+            max_llm_calls=RLM_MAX_LLM_CALLS,
+        )
+    # react is a tool-using self-correction module; it is wired as a strategy cell
+    # (run_react) in the self-correction axis, not as a drop-in reasoner here.
     raise NotImplementedError(
-        f"reasoning '{name}' is not yet wired (Phase 2). Implemented: {sorted(_IMPLEMENTED)}."
+        f"reasoning '{name}' is not a drop-in module here. Implemented: {sorted(_IMPLEMENTED)}."
     )
