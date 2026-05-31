@@ -135,6 +135,27 @@ def test_clean_plan_scores_one_and_passes() -> None:
     assert result.score == 1.0
 
 
+def test_objective_kc_count_mismatch_does_not_crash_and_is_flagged() -> None:
+    # The monolithic no-linkage model can emit more resolved_kcs than lesson
+    # objectives. The non-raising scorer must report the mismatch (so refine can
+    # feed it back) rather than crash on a strict positional zip.
+    objectives, kcs = _two_distinct_objectives()
+    kcs = [*kcs, _kc("lop03", "Extra unmatched KC", "decimal", ["ch04-b044"])]
+    result = score_session_plan(
+        lesson_plan_objectives=objectives,  # 2 objectives
+        resolved_kcs=kcs,  # 3 resolved KCs
+        step_evidence_by_objective={
+            "lop01": _evidence("lop01", ["ch04-b044"], ["ch04-b044"]),
+            "lop02": _evidence("lop02", ["ch04-b039"], ["ch04-b039"]),
+        },
+        global_steps=_global_steps("Solve the exercises below.", ["lop01", "lop02"]),
+        textbook_records=_TEXTBOOK,
+        curriculum_context=_ctx(),
+    )
+    assert result.passed is False
+    assert any("objective_kc_count_mismatch" in v for v in result.violations)
+
+
 def test_reused_modeling_record_is_flagged() -> None:
     # Both objectives point modeling at ch04-b039, but each KC also supports an
     # alternative worked example -> reuse-despite-alternatives must fire.
