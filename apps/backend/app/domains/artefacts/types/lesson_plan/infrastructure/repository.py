@@ -157,6 +157,63 @@ async def _load_ao_linkage_references(
     return "manual_linkage", references
 
 
+async def _load_curated_objectives(
+    db: AsyncSession,
+    subtopic_id: str,
+) -> list[JsonObject]:
+    """Load per-AO curated planning rows in the `build_curated_planning` shape.
+
+    One dict per atomic objective, carrying the role-tagged record links and the
+    reused assessment, so the authoritative curated path can build the lesson
+    structure directly from expert curation (no LLM re-derivation). Empty when no
+    linkage exists for the subtopic.
+    """
+    objective_rows = (
+        await db.execute(
+            select(AoTextbookObjectiveLink)
+            .filter(AoTextbookObjectiveLink.subtopic_id == subtopic_id)
+            .order_by(AoTextbookObjectiveLink.ao_order)
+        )
+    ).scalars().all()
+    if not objective_rows:
+        return []
+
+    record_links = (
+        await db.execute(
+            select(AoTextbookRecordLink)
+            .filter(AoTextbookRecordLink.subtopic_id == subtopic_id)
+            .order_by(AoTextbookRecordLink.ao_id, AoTextbookRecordLink.link_order)
+        )
+    ).scalars().all()
+    links_by_ao: dict[str, list[JsonObject]] = {}
+    for link in record_links:
+        links_by_ao.setdefault(link.ao_id, []).append(
+            {
+                "record_id": link.record_id,
+                "role": link.role,
+                "link_order": link.link_order,
+            }
+        )
+
+    curated: list[JsonObject] = []
+    for row in objective_rows:
+        practice = row.practice_record_ids if isinstance(row.practice_record_ids, list) else []
+        assessment = row.assessment if isinstance(row.assessment, dict) else None
+        curated.append(
+            {
+                "ao_id": row.ao_id,
+                "ao_order": row.ao_order,
+                "curriculum_objective_id": row.curriculum_objective_id,
+                "objective_text": row.objective_text,
+                "bloom_level": row.bloom_level,
+                "assessment": assessment,
+                "record_links": links_by_ao.get(row.ao_id, []),
+                "practice_record_ids": practice,
+            }
+        )
+    return curated
+
+
 async def build_session_context(db: AsyncSession, session_id: str) -> SessionContext | None:
     # 1. Try Legacy ClassSession (String ID)
     result = await db.execute(select(ClassSession).filter(ClassSession.session_id == session_id))
@@ -213,6 +270,11 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
                 db,
                 subtopic_row.subtopic_id,
             )
+            curated_objectives = (
+                await _load_curated_objectives(db, subtopic_row.subtopic_id)
+                if grounding_mode == "manual_linkage"
+                else []
+            )
 
             # Derive entry behaviour from previous session
             entry_behaviour: list[str] = []
@@ -255,6 +317,7 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
                 evaluation_guide=list(subtopic_row.evaluation_guide or []),
                 textbook_references=textbook_refs,
                 grounding_mode=grounding_mode,
+                curated_objectives=curated_objectives,
                 entry_behaviour=entry_behaviour,
             )
 
@@ -326,6 +389,8 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
     textbook_refs: list[JsonObject] = []
     entry_behaviour: list[str] = []
     theme_title = ""
+    grounding_mode = "curriculum_only"
+    curated_objectives: list[JsonObject] = []
 
     if subtopic_obj:
         performance_objectives = list(subtopic_obj.performance_objectives or [])
@@ -352,6 +417,8 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
             db,
             subtopic_obj.subtopic_id,
         )
+        if grounding_mode == "manual_linkage":
+            curated_objectives = await _load_curated_objectives(db, subtopic_obj.subtopic_id)
 
         # Derive entry behaviour from previous period
         if day_row.period_number > 1:
@@ -387,6 +454,7 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
         evaluation_guide=evaluation_guide,
         textbook_references=textbook_refs,
         grounding_mode=grounding_mode,
+        curated_objectives=curated_objectives,
         entry_behaviour=entry_behaviour,
         average_age=grade_row.average_age,
     )

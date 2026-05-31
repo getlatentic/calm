@@ -28,6 +28,9 @@ class SessionContext:
     evaluation_guide: list[str] = field(default_factory=list)
     textbook_references: list[JsonObject] = field(default_factory=list)
     grounding_mode: str = "manual_linkage"
+    # Per-AO curated planning rows (roles, assessments) for the authoritative
+    # curated path; populated only when grounding_mode == "manual_linkage".
+    curated_objectives: list[JsonObject] = field(default_factory=list)
     entry_behaviour: list[str] = field(default_factory=list)
     average_age: int | None = None
 
