@@ -27,6 +27,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.servic
     LessonGenerationService,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+    PreparedGenerationInputs,
     build_run_metadata,
     prepare_generation_inputs,
 )
@@ -34,6 +35,8 @@ from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.module
     LessonGenerationArtifacts,
 )
 from app.shared.json_types import JsonObject
+
+from .monolithic_signature import MonolithicArtifacts
 
 
 @dataclass
@@ -55,6 +58,24 @@ class ScoredGeneration:
 class ScoredLessonGenerationService(LessonGenerationService):
     """Production generation, but scored (non-raising) for the bake-off."""
 
+    def _prepare_inputs(
+        self,
+        *,
+        session_context: JsonObject,
+        curriculum_context: JsonObject,
+        reference_context: list[JsonObject],
+        requested_strategy: str | None,
+    ) -> PreparedGenerationInputs:
+        """Build generation inputs. Overridden by the cold-start backend to inject
+        a synthetic curriculum-derived record when no textbook records exist."""
+        return prepare_generation_inputs(
+            session_context=session_context,
+            curriculum_context=curriculum_context,
+            reference_context=reference_context,
+            requested_strategy=requested_strategy,
+            default_strategy=self.default_evidence_selection_strategy,
+        )
+
     async def generate_scored(
         self,
         session_context: JsonObject,
@@ -66,12 +87,11 @@ class ScoredLessonGenerationService(LessonGenerationService):
         lm_calls_before = self.status_logger.lm_call_count() if self.status_logger else None
 
         try:
-            inputs = prepare_generation_inputs(
+            inputs = self._prepare_inputs(
                 session_context=session_context,
                 curriculum_context=curriculum_context,
                 reference_context=reference_context,
                 requested_strategy=evidence_selection_strategy,
-                default_strategy=self.default_evidence_selection_strategy,
             )
             artifacts = await self._run_generation_stage(
                 stage_name="lesson_plan_generation",
@@ -81,7 +101,9 @@ class ScoredLessonGenerationService(LessonGenerationService):
                 objective_count=len(inputs.curriculum_objectives),
                 request=inputs,
             )
-            if not isinstance(artifacts, LessonGenerationArtifacts):
+            # Accept the staged artifacts OR the monolithic backend's duck-typed
+            # twin (both expose the same attribute surface the scorer reads).
+            if not isinstance(artifacts, (LessonGenerationArtifacts, MonolithicArtifacts)):
                 raise ValueError("lesson_generation_program returned unsupported payload")
 
             normalized_draft = self.session_plan_assembler.normalize_draft(
