@@ -234,6 +234,16 @@ def _build_services(
     return services, skipped
 
 
+def _write_report(
+    output_dir: Path, report_meta: dict, cells: list[dict], *, complete: bool
+) -> dict:
+    """Write report.json + report.md from the cells gathered so far (idempotent)."""
+    report = {**report_meta, "complete": complete, "cells": cells}
+    (output_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (output_dir / "report.md").write_text(_render_markdown(report), encoding="utf-8")
+    return report
+
+
 async def main_async(args: argparse.Namespace) -> int:
     model = _configure_lm(cache=args.cache)
     eval_rows = _load_eval_set(args.limit)
@@ -248,6 +258,19 @@ async def main_async(args: argparse.Namespace) -> int:
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
     output_dir = (Path(args.output_dir) if args.output_dir else DEFAULT_OUTPUT_ROOT) / timestamp
     output_dir.mkdir(parents=True, exist_ok=True)
+
+    report_meta = {
+        "generated_at": timestamp,
+        "model": model,
+        "judge_model": judge.model,
+        "cache": args.cache,
+        "k": args.k,
+        "backends": backends,
+        "reasoning": reasonings,
+        "strategies": strategies,
+        "skipped_cells": skipped_cells,
+        "eval_rows": len(eval_rows),
+    }
 
     cells: list[dict] = []
     for row in eval_rows:
@@ -300,22 +323,11 @@ async def main_async(args: argparse.Namespace) -> int:
                     f"judge={judge_overall} held_out={agg.get('held_out_pass_rate', '-')} "
                     f"reward={agg.get('mean_opt_reward', '-')}"
                 )
+                # Write the report after EVERY cell so a long grid is crash-safe
+                # and inspectable mid-run (not all-or-nothing at the end).
+                _write_report(output_dir, report_meta, cells, complete=False)
 
-    report = {
-        "generated_at": timestamp,
-        "model": model,
-        "judge_model": judge.model,
-        "cache": args.cache,
-        "k": args.k,
-        "backends": backends,
-        "reasoning": reasonings,
-        "strategies": strategies,
-        "skipped_cells": skipped_cells,
-        "eval_rows": len(eval_rows),
-        "cells": cells,
-    }
-    (output_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    (output_dir / "report.md").write_text(_render_markdown(report), encoding="utf-8")
+    _write_report(output_dir, report_meta, cells, complete=True)
     print(f"\nWrote {output_dir}/report.md")
     return 0
 
