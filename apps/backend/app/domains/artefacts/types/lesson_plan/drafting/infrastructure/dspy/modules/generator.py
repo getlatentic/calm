@@ -232,6 +232,7 @@ class CachedLessonDraftingModule(LessonDraftWriter):
             lesson_structure=lesson_structure,
             planning_result=planning_result,
             textbook_records=request.textbook_record_payloads(),
+            authoritative=request.grounding_mode == "manual_linkage",
         )
         core_steps, evidence_summaries = self._draft_core_steps(
             lesson_structure=lesson_structure,
@@ -259,13 +260,15 @@ class CachedLessonDraftingModule(LessonDraftWriter):
         lesson_structure: LessonStructure,
         planning_result: KCPlanningResult,
         textbook_records: list[JsonObject],
+        authoritative: bool = False,
     ) -> dict[str, StepEvidencePlan]:
         evidence_by_objective = dict(planning_result.step_evidence_plans)
         for lesson_objective in lesson_structure.objectives:
             lesson_objective_id = lesson_objective.lesson_objective_id
             candidate_kc = lesson_structure.kcs_by_objective_id[lesson_objective_id]
             evidence_plan = evidence_by_objective.get(lesson_objective_id)
-            if evidence_plan is None:
+            freshly_built = evidence_plan is None
+            if freshly_built:
                 evidence_plan = build_supported_evidence_plan(
                     lesson_objective=lesson_objective,
                     candidate_kc=candidate_kc,
@@ -275,12 +278,18 @@ class CachedLessonDraftingModule(LessonDraftWriter):
                     raise ValueError(
                         f"missing cached evidence plan for lesson objective: {lesson_objective_id}"
                     )
-            ensure_evidence_matches_objective(
-                evidence_plan,
-                lesson_objective=lesson_objective,
-                textbook_records=textbook_records,
-                candidate_kc=candidate_kc,
-            )
+            # Validate freshly-built plans, and re-validate cached plans on the LLM
+            # path. The authoritative curated path is trusted as-is: the expert
+            # curation decided the per-objective roles, which need not satisfy the
+            # LLM pipeline's record-type contract (e.g. a curated objective may be
+            # taught from a worked example with no separate concept-type record).
+            if freshly_built or not authoritative:
+                ensure_evidence_matches_objective(
+                    evidence_plan,
+                    lesson_objective=lesson_objective,
+                    textbook_records=textbook_records,
+                    candidate_kc=candidate_kc,
+                )
             evidence_by_objective[lesson_objective_id] = evidence_plan
         return evidence_by_objective
 

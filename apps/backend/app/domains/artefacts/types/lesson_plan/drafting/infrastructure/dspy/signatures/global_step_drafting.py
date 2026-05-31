@@ -32,6 +32,11 @@ class GenerateGlobalStepsSignature(dspy.Signature):
     global_steps: GlobalStepSet = dspy.OutputField(
         desc=(
             "Return exactly one intro step and one evaluation step. "
-            "Evaluation must cover every taught lesson objective."
+            "Evaluation must cover every taught lesson objective. "
+            "Build the evaluation ONLY from the provided assessment_items and the "
+            "curriculum instructional_materials. Do NOT invent or mention ungrounded "
+            "materials/aids such as 'worksheet', 'answer key', 'attached', or "
+            "'response cards' unless that exact material is listed in the curriculum "
+            "instructional_materials."
         )
     )
