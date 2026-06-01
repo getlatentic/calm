@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import ContentBlock
+from app.domains.learner_state.domain.models import ObjectiveLearnerState
 from app.shared.json_types import JsonObject
 
 ReviewPackBlock = ContentBlock
@@ -96,6 +97,7 @@ class LearnerLevelPostClassReviewPackPlan(BaseModel):
     lesson_objective_ids: list[str] = Field(..., min_length=1)
     steps: list[ReviewPackStepPlan] = Field(..., min_length=1)
     learner_context: ReviewPackLearnerContext
+    objective_states: list[ObjectiveLearnerState] = Field(default_factory=list)
 
     def to_json_object(self) -> JsonObject:
         return self.model_dump(mode="json", exclude_none=True)
@@ -112,6 +114,9 @@ class ReviewPackStep(BaseModel):
     estimated_minutes: int | None = None
     blocks: list[ContentBlock] = Field(default_factory=list)
     status: str | None = None
+    # Objective indexing + personalisation provenance (P1).
+    lesson_objective_id: str | None = None
+    personalisation_band: str | None = None
 
 
 class PostClassReviewPack(BaseModel):

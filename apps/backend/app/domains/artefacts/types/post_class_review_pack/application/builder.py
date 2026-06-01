@@ -17,6 +17,13 @@ from app.domains.artefacts.types.post_class_review_pack.application.item_writer 
 from app.domains.artefacts.types.post_class_review_pack.application.misconception_seeder import (
     ReviewPackMisconceptionSeeder,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.personalisation import (
+    policy_for_objective_state,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.personaliser import (
+    BaseStudyPackSection,
+    StudyPackPersonaliser,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.types import (
     SelectedReviewPackStep,
 )
@@ -32,7 +39,7 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
 from app.domains.artefacts.types.post_class_review_pack.validation import (
     validate_review_pack_manifest,
 )
-from app.domains.learner_state.domain.models import LearnerState
+from app.domains.learner_state.domain.models import LearnerState, ObjectiveLearnerState
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import (
     LessonPlanObjectiveView,
@@ -70,9 +77,11 @@ class PostClassReviewPackBuilder(
         self,
         block_writer: ReviewPackBlockWriter | None = None,
         misconception_seeder: ReviewPackMisconceptionSeeder | None = None,
+        personaliser: StudyPackPersonaliser | None = None,
     ) -> None:
         self.block_writer = block_writer or DspyReviewPackItemWriter()
         self.misconception_seeder = misconception_seeder or ReviewPackMisconceptionSeeder()
+        self.personaliser = personaliser or StudyPackPersonaliser()
         self.logger = logging.getLogger(__name__)
 
     def build_class_level_plan(
@@ -133,6 +142,7 @@ class PostClassReviewPackBuilder(
                 pace_preference=learner_state.preferences.pace_preference,
                 time_budget_minutes=learner_state.preferences.time_budget_minutes,
             ),
+            objective_states=list(learner_state.objective_states),
         )
 
     async def render_artefact(
@@ -147,6 +157,11 @@ class PostClassReviewPackBuilder(
         learner_context = (
             plan.learner_context if isinstance(plan, LearnerLevelPostClassReviewPackPlan) else None
         )
+        objective_states: dict[str, ObjectiveLearnerState] = (
+            {state.lesson_objective_id: state for state in plan.objective_states}
+            if isinstance(plan, LearnerLevelPostClassReviewPackPlan)
+            else {}
+        )
         item_context = self._item_context(
             lesson_context=plan.lesson_context,
             learner_context=learner_context,
@@ -159,10 +174,19 @@ class PostClassReviewPackBuilder(
                 lesson_context=plan.lesson_context,
                 item_context=item_context,
                 learner_context=learner_context,
+                objective_state=objective_states.get(step_plan.lesson_objective_id or ""),
             )
             for step_plan in plan.steps
             if step_plan.status != "skip"
         ]
+        # P1 objective preservation: every objective with a learner state must
+        # appear in the rendered pack (we never drop personalised sections).
+        rendered_objective_ids = {
+            step.lesson_objective_id for step in rendered_steps if step.lesson_objective_id
+        }
+        missing = set(objective_states) - rendered_objective_ids
+        if missing:
+            raise ValueError(f"personalisation_dropped_objectives: {sorted(missing)}")
 
         manifest = PostClassReviewPack.model_validate(
             {
@@ -303,7 +327,12 @@ class PostClassReviewPackBuilder(
         steps: list[ReviewPackStepPlan],
         learner_state: LearnerState,
     ) -> list[ReviewPackStepPlan]:
-        mastered_step_ids = set(learner_state.mastered_step_ids)
+        # Objective-indexed personalisation (P1) preserves every objective — the
+        # band-driven section policy adapts each section instead of skipping it.
+        # Only the legacy no-objective-state path still skips mastered steps.
+        mastered_step_ids = (
+            set() if learner_state.objective_states else set(learner_state.mastered_step_ids)
+        )
         adapted_steps = [
             step.model_copy(
                 update={
@@ -401,6 +430,7 @@ class PostClassReviewPackBuilder(
         lesson_context: ReviewPackLessonContext,
         item_context: ReviewPackRenderContext,
         learner_context: ReviewPackLearnerContext | None,
+        objective_state: ObjectiveLearnerState | None = None,
     ) -> ReviewPackStep:
         source_step = self._session_plan_step(step_plan)
         lesson_objective = self._lesson_objective(lesson_context, step_plan.lesson_objective_id)
@@ -421,12 +451,35 @@ class PostClassReviewPackBuilder(
                 "instructional_type": step_plan.instructional_type,
             },
         )
+        # P0/base: generate the approved base blocks for this section.
         blocks = await self.block_writer.write_items(
             source_step,
             lesson_objective,
             item_context,
             learner_context=learner_context,
         )
+        band: str | None = None
+        # P1: personalise the base section under the band-derived policy. Core
+        # (objective) sections only; the evaluation section is left as the base.
+        if objective_state is not None and step_plan.step_kind == CORE_STEP_KIND:
+            policy = policy_for_objective_state(objective_state)
+            base_section = BaseStudyPackSection(
+                section_id=step_plan.step_id,
+                lesson_objective_id=step_plan.lesson_objective_id,
+                objective_text=(lesson_objective.objective_text if lesson_objective else None),
+                title=source_step.title,
+                subject=lesson_context.subject,
+                grade=lesson_context.grade,
+                topic=lesson_context.topic,
+                subtopic=lesson_context.subtopic,
+                blocks=blocks,
+            )
+            blocks = await self.personaliser.personalise(
+                base_section=base_section,
+                objective_state=objective_state,
+                policy=policy,
+            )
+            band = objective_state.band
         self.logger.info(
             "LLM step generation completed",
             extra={
@@ -434,6 +487,7 @@ class PostClassReviewPackBuilder(
                 "job_id": job_id,
                 "step_id": step_plan.step_id,
                 "block_count": len(blocks),
+                "personalisation_band": band,
             },
         )
         return ReviewPackStep(
@@ -445,6 +499,8 @@ class PostClassReviewPackBuilder(
             estimated_minutes=selected_step.source_step.estimated_minutes,
             blocks=[REVIEW_PACK_BLOCK_ADAPTER.validate_python(block) for block in blocks],
             status=selected_step.status,
+            lesson_objective_id=step_plan.lesson_objective_id,
+            personalisation_band=band,
         )
 
     def _lesson_objective(
