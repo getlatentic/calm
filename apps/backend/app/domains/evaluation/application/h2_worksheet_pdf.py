@@ -9,7 +9,6 @@ Mirrors the H1 worksheet PDF; shares its visual language.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from io import BytesIO
 from typing import cast
@@ -32,6 +31,7 @@ from reportlab.platypus import (
 )
 
 from app.shared.json_types import JsonObject
+from app.shared.pdf_text import pdf_paragraph
 
 
 def render_h2_packet_worksheet_pdf(detail: Mapping[str, object]) -> bytes:
@@ -516,13 +516,7 @@ def _styles() -> dict[str, ParagraphStyle]:
 
 
 def _text(value: str) -> str:
-    text = value.strip()
-    if not text:
-        return "—"
-    normalized = re.sub(r"(?m)^#{1,6}\s*", "", text.replace("\r\n", "\n"))
-    normalized = re.sub(r"\*\*(.*?)\*\*", r"\1", normalized)
-    normalized = normalized.replace("‑", "-").replace("–", "-").replace(" ", " ")
-    return escape(normalized).replace("\n", "<br/>")
+    return pdf_paragraph(value)
 
 
 def _value_or_dash(value: object) -> str:

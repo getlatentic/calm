@@ -40,8 +40,10 @@ export const summarizeStudentContext = (student: StudentSummary) => {
   const context: { label: string; value: string }[] = [];
   if (student.grade) context.push({ label: "Grade", value: student.grade });
   if (student.track) context.push({ label: "Track", value: student.track });
-  if (student.class_id) context.push({ label: "Class", value: student.class_id });
   if (student.field_of_study) context.push({ label: "Field", value: student.field_of_study });
+  if (student.language_level)
+    context.push({ label: "Language level", value: student.language_level });
+  // Note: class_id is an internal identifier and is intentionally not shown to students.
   return context;
 };
 

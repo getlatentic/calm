@@ -8,7 +8,6 @@ This is the learner-facing offline counterpart to the rater worksheet PDF.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from io import BytesIO
 from typing import cast
@@ -29,6 +28,7 @@ from reportlab.platypus import (
 )
 
 from app.shared.json_types import JsonObject
+from app.shared.pdf_text import pdf_bullets, pdf_paragraph
 
 
 def render_study_pack_pdf(manifest: Mapping[str, object]) -> bytes:
@@ -323,47 +323,11 @@ def _styles() -> dict[str, ParagraphStyle]:
 
 
 def _text(value: str) -> str:
-    text = value.strip()
-    if not text:
-        return "—"
-    return _rich(_normalize_markdown(text))
+    return pdf_paragraph(value)
 
 
 def _bullets(items: list[object]) -> str:
-    texts = [str(item).strip() for item in items if str(item).strip()]
-    if not texts:
-        return "—"
-    return "<br/>".join(f"- {_rich(_normalize_markdown(text))}" for text in texts)
-
-
-# Unicode punctuation the base-14 Helvetica font cannot render -> ASCII fallbacks.
-_GLYPH_FALLBACKS = {
-    "‑": "-",  # non-breaking hyphen
-    "‐": "-",  # hyphen
-    "‒": "-",  # figure dash
-    "–": "-",  # en dash
-    "—": "—",  # em dash (Helvetica renders this)
-    " ": " ",  # non-breaking space
-    "−": "-",  # minus sign
-}
-
-
-def _normalize_markdown(text: str) -> str:
-    normalized = text.replace("\r\n", "\n")
-    for glyph, replacement in _GLYPH_FALLBACKS.items():
-        normalized = normalized.replace(glyph, replacement)
-    normalized = re.sub(r"(?m)^#{1,6}\s*", "", normalized)
-    normalized = re.sub(r"\*\*(.*?)\*\*", r"\1", normalized)
-    normalized = re.sub(r"__(.*?)__", r"\1", normalized)
-    normalized = re.sub(r"`([^`]*)`", r"\1", normalized)
-    normalized = normalized.replace("\\(", "(").replace("\\)", ")")
-    normalized = normalized.replace("\\[", "[").replace("\\]", "]")
-    normalized = normalized.replace("\\*", "*")
-    return normalized
-
-
-def _rich(value: str) -> str:
-    return escape(value.strip() or "—").replace("\n", "<br/>")
+    return pdf_bullets(items)
 
 
 def _value_or_dash(value: object) -> str:

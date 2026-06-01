@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping
 from io import BytesIO
 from typing import cast
@@ -22,6 +21,7 @@ from reportlab.platypus import (
 )
 
 from app.shared.json_types import JsonObject
+from app.shared.pdf_text import pdf_bullets, pdf_markup, pdf_paragraph
 
 
 def render_h1_packet_worksheet_pdf(detail: Mapping[str, object]) -> bytes:
@@ -646,17 +646,11 @@ def _styles() -> dict[str, ParagraphStyle]:
 
 
 def _paragraph_text(value: str) -> str:
-    text = value.strip()
-    if not text:
-        return "—"
-    return _rich_text(_normalize_markdown(text))
+    return pdf_paragraph(value)
 
 
 def _bullet_text(items: list[object]) -> str:
-    texts = [str(item).strip() for item in items if str(item).strip()]
-    if not texts:
-        return "—"
-    return "<br/>".join(f"- {_rich_text(_normalize_markdown(text))}" for text in texts)
+    return pdf_bullets(items)
 
 
 def _table_label(text: str, styles: dict[str, ParagraphStyle]) -> Paragraph:
@@ -676,24 +670,8 @@ def _table_value(
     return Paragraph(text, styles["table_value"])
 
 
-def _normalize_markdown(text: str) -> str:
-    normalized = text.replace("\r\n", "\n")
-    normalized = re.sub(r"(?m)^#{1,6}\s*", "", normalized)
-    normalized = re.sub(r"\*\*(.*?)\*\*", r"\1", normalized)
-    normalized = re.sub(r"__(.*?)__", r"\1", normalized)
-    normalized = re.sub(r"`([^`]*)`", r"\1", normalized)
-    normalized = normalized.replace("\\(", "(").replace("\\)", ")")
-    normalized = normalized.replace("\\[", "[").replace("\\]", "]")
-    normalized = normalized.replace("\\*", "*")
-    return normalized
-
-
 def _rich_text(value: str, *, allow_breaks: bool = False) -> str:
-    escaped = escape(value.strip() or "—")
-    if allow_breaks:
-        for token in ("/", ".", "-", "_", "?", "&", "="):
-            escaped = escaped.replace(token, f"{token}\u200b")
-    return escaped.replace("\n", "<br/>")
+    return pdf_markup(value, allow_breaks=allow_breaks)
 
 
 def _value_or_dash(value: object) -> str:
