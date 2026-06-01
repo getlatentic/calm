@@ -15,10 +15,10 @@ from __future__ import annotations
 
 import logging
 import uuid
-from typing import cast
+from typing import Literal, cast
 
 import dspy
-from pydantic import BaseModel, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from app.config import CONFIG
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
@@ -26,6 +26,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     ExplanationBlock,
     PracticeBlock,
     WorkedExampleBlock,
+    WorkedExampleStep,
 )
 from app.domains.learner_state.domain.models import ObjectiveLearnerState
 from app.domains.learner_state.domain.personalisation_policy import (
@@ -61,10 +62,55 @@ class LearnerStateCard(BaseModel):
     misconception_description: str | None = None
 
 
+class _LenientExplanationBlock(BaseModel):
+    """Explanation block tolerant of stray LLM fields (normalised downstream)."""
+
+    model_config = ConfigDict(extra="ignore")
+    type: Literal["explanation"] = "explanation"
+    id: str | None = None
+    content: str = ""
+
+
+class _LenientWorkedExampleStep(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    label: str = ""
+    content: str = ""
+
+
+class _LenientWorkedExampleBlock(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    type: Literal["worked_example"] = "worked_example"
+    id: str | None = None
+    problem: str = ""
+    steps: list[_LenientWorkedExampleStep] = Field(default_factory=list)
+    final_answer: str = ""
+
+
+class _LenientPracticeBlock(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    type: Literal["practice"] = "practice"
+    id: str | None = None
+    question: str = ""
+    answer: str = ""
+    hints: list[str] | None = None
+    lesson_objective_id: str | None = None
+
+
 class PersonalisedSectionOutput(BaseModel):
-    blocks: list[ExplanationBlock | WorkedExampleBlock | PracticeBlock] = Field(
-        ...,
-        min_length=1,
+    """Personalised blocks tolerant of extra LLM fields.
+
+    The blocks are deliberately lenient (extra fields ignored, type-discriminated)
+    so a single stray key the model emits — e.g. a ``title`` on an explanation —
+    does not invalidate the whole personalisation and force a base-pack fallback.
+    They are normalised to canonical, strict ContentBlocks downstream.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    blocks: list[
+        _LenientExplanationBlock | _LenientWorkedExampleBlock | _LenientPracticeBlock
+    ] = Field(
+        default_factory=list,
         description=(
             "Personalised learner-facing blocks for the SAME objective. "
             "Use explanation, worked_example, or practice blocks only."
@@ -123,8 +169,9 @@ class StudyPackSectionPersonaliser:
                     learner_state=self._learner_state_card(base_section, objective_state),
                     section_policy=resolved_policy,
                 )
-            if result.output.blocks:
-                return self._normalize_blocks(result.output.blocks)
+            normalized = self._normalize_blocks(result.output.blocks)
+            if normalized:
+                return normalized
         except Exception:
             self.logger.exception(
                 "study_pack_section_personalise_failed",
@@ -149,16 +196,61 @@ class StudyPackSectionPersonaliser:
 
     def _normalize_blocks(
         self,
-        blocks: list[ExplanationBlock | WorkedExampleBlock | PracticeBlock],
+        blocks: list[
+            _LenientExplanationBlock | _LenientWorkedExampleBlock | _LenientPracticeBlock
+        ],
     ) -> list[JsonObject]:
+        """Coerce lenient LLM blocks into canonical, strict ContentBlock payloads.
+
+        Degenerate blocks (e.g. an explanation with empty content) are dropped
+        rather than emitted, so the section either personalises into valid blocks
+        or the caller falls back to the approved base blocks.
+        """
         normalized: list[JsonObject] = []
         for block in blocks:
-            payload = cast(JsonObject, block.model_dump(mode="json"))
-            block_type = str(payload.get("type") or "ITEM")
-            if not payload.get("id"):
-                payload["id"] = f"{block_type[:4].upper()}-{uuid.uuid4().hex}"
-            normalized.append(payload)
+            canonical = self._canonical_block(block)
+            if canonical is not None:
+                normalized.append(canonical)
         return normalized
+
+    def _canonical_block(
+        self,
+        block: _LenientExplanationBlock | _LenientWorkedExampleBlock | _LenientPracticeBlock,
+    ) -> JsonObject | None:
+        block_id = block.id or f"{block.type[:4].upper()}-{uuid.uuid4().hex}"
+        if isinstance(block, _LenientExplanationBlock):
+            if not block.content.strip():
+                return None
+            model: ContentBlock = ExplanationBlock(
+                id=block_id, type="explanation", content=block.content
+            )
+        elif isinstance(block, _LenientWorkedExampleBlock):
+            steps = [
+                WorkedExampleStep(label=step.label or "Step", content=step.content)
+                for step in block.steps
+                if step.content.strip()
+            ]
+            if not block.problem.strip() or not steps or not block.final_answer.strip():
+                return None
+            model = WorkedExampleBlock(
+                id=block_id,
+                type="worked_example",
+                problem=block.problem,
+                steps=steps,
+                final_answer=block.final_answer,
+            )
+        else:
+            if not block.question.strip() or not block.answer.strip():
+                return None
+            model = PracticeBlock(
+                id=block_id,
+                type="practice",
+                question=block.question,
+                answer=block.answer,
+                hints=block.hints,
+                lesson_objective_id=block.lesson_objective_id,
+            )
+        return cast(JsonObject, model.model_dump(mode="json"))
 
     def _base_blocks(self, base_section: BaseSectionContext) -> list[JsonObject]:
         return [cast(JsonObject, block.model_dump(mode="json")) for block in base_section.blocks]

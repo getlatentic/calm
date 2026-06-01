@@ -53,6 +53,34 @@ class _StubPredictor:
 
 
 @pytest.mark.asyncio
+async def test_personalise_tolerates_stray_llm_fields_and_normalises():
+    """The LLM sometimes emits a stray 'title' on a block; the lenient output must
+    accept it (not fall back) and normalise to a canonical, strict ContentBlock."""
+    personaliser = StudyPackSectionPersonaliser()
+    personaliser.personalise = _StubPredictor(
+        output=PersonalisedSectionOutput(
+            blocks=[
+                {
+                    "type": "explanation",
+                    "content": "## Area\n\nArea is the space inside a shape.",
+                    "title": "Explanation",  # stray field that strict blocks reject
+                }
+            ]
+        )
+    )
+    state = ObjectiveLearnerState(lesson_objective_id="lop01", band="remediate", mastery_score=0.2)
+    blocks = await personaliser.personalise_section(
+        base_section=_base_section(), objective_state=state
+    )
+    assert len(blocks) == 1
+    block = blocks[0]
+    assert block["type"] == "explanation"
+    assert "title" not in block  # normalised away
+    assert block["id"]  # synthesised id
+    assert "Area" in block["content"]
+
+
+@pytest.mark.asyncio
 async def test_personalise_success_returns_generated_blocks():
     personaliser = StudyPackSectionPersonaliser()
     personaliser.personalise = _StubPredictor(
