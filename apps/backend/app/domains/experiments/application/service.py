@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from typing import cast
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
@@ -18,6 +19,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     PlanVersion,
 )
 from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.experiments.application.study_pack_validator import StudyPackValidator
 from app.domains.experiments.domain import (
     H1_CONDITION_PROFILES,
     ConditionCode,
@@ -543,6 +545,7 @@ class ExperimentApplicationService:
                 condition_run.artefact_id = next_artefact_id
                 condition_run.error_message = next_error
                 condition_run.updated_at = utc_now()
+                await self._validate_condition_run(db, condition_run, condition_runs)
                 await self.repository.update_condition_run(db, condition_run)
                 changed = True
 
@@ -570,6 +573,67 @@ class ExperimentApplicationService:
             if refreshed is not None:
                 return refreshed
         return execution
+
+    async def _validate_condition_run(
+        self,
+        db: AsyncSession,
+        condition_run: ExperimentConditionRun,
+        condition_runs: list[ExperimentConditionRun],
+    ) -> None:
+        """Run the profile's validation checks against a just-succeeded run (C3/P1).
+
+        Reconstructs the executable ConditionProfile from condition_profile_json,
+        runs StudyPackValidator over the rendered manifest, and persists
+        validation_result_json (eval-plan §20/§23). Best-effort: a validation
+        failure is recorded, never raised, so it cannot stall the experiment.
+        """
+        if (
+            condition_run.status != ExecutionStatus.SUCCEEDED.value
+            or not condition_run.artefact_id
+            or not isinstance(condition_run.condition_profile_json, dict)
+        ):
+            return
+        try:
+            profile = ConditionProfile.model_validate(condition_run.condition_profile_json)
+        except ValidationError:
+            return
+        if not profile.validation.enabled or not profile.validation.checks:
+            return
+
+        manifest = await self._artefact_manifest(db, condition_run.artefact_id)
+        if manifest is None:
+            return
+        base_manifest = await self._base_pack_manifest(db, condition_run, condition_runs)
+        result = StudyPackValidator().validate(
+            profile=profile,
+            pack=manifest,
+            base_pack=base_manifest,
+        )
+        condition_run.validation_result_json = result.to_json()
+
+    async def _artefact_manifest(self, db: AsyncSession, artefact_id: str) -> JsonObject | None:
+        artefact = await self.repository.get_artefact(db, artefact_id)
+        if artefact is None or not isinstance(artefact.manifest_json, dict):
+            return None
+        return cast(JsonObject, artefact.manifest_json)
+
+    async def _base_pack_manifest(
+        self,
+        db: AsyncSession,
+        condition_run: ExperimentConditionRun,
+        condition_runs: list[ExperimentConditionRun],
+    ) -> JsonObject | None:
+        """For a P1 run, the base pack is its focal case's P0 run artefact."""
+        if condition_run.condition_code != ConditionCode.P1.value:
+            return None
+        for other in condition_runs:
+            if (
+                other.focal_case_db_id == condition_run.focal_case_db_id
+                and other.condition_code == ConditionCode.P0.value
+                and other.artefact_id
+            ):
+                return await self._artefact_manifest(db, other.artefact_id)
+        return None
 
     async def export_packets(
         self,
