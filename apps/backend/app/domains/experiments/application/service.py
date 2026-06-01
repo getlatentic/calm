@@ -532,6 +532,12 @@ class ExperimentApplicationService:
         execution: ExperimentExecution,
     ) -> ExperimentExecution:
         condition_runs = await self.repository.list_condition_runs(db, execution.id)
+        # Conditioned executions have no build jobs — the background task generates
+        # synchronously and owns the terminal status. It commits per learner, so
+        # recomputing from partial runs would flip the execution to SUCCEEDED
+        # before every focal learner is done. Trust the task's status instead.
+        if condition_runs and not any(run.artefact_build_job_id for run in condition_runs):
+            return execution
         changed = False
         synchronized_statuses: list[str] = []
 
