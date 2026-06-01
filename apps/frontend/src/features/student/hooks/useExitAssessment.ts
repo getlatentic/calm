@@ -7,6 +7,7 @@ import {
   type SignalLevel,
   createBuildJob,
   createLearnerPlan,
+  generateDiagnostic,
   getExitAssessmentQuestions,
   listLessons,
   submitExitAssessment,
@@ -15,11 +16,11 @@ import {
 /** Wizard step for the exit-assessment flow. */
 export type ExitAssessmentStep = "select" | "assess" | "generated";
 
-/** Per-item self-report (react-hook-form field). */
-export type AssessmentItemField = {
+/** Per-item selected option (react-hook-form field). */
+export type AssessmentAnswerField = {
+  item_id: string;
   lesson_objective_id: string;
-  item_id: string | null;
-  is_correct: boolean;
+  selected_option: string;
 };
 
 /** Per-objective survey (react-hook-form field). */
@@ -29,17 +30,17 @@ export type AssessmentSurveyField = {
   perceived_difficulty: SignalLevel;
 };
 
-/** The full react-hook-form value shape for the assessment. */
+/** The full react-hook-form value shape. */
 export type AssessmentFormValues = {
-  items: AssessmentItemField[];
+  answers: AssessmentAnswerField[];
   survey: AssessmentSurveyField[];
 };
 
 /**
- * Glue hook for the student exit-assessment flow: lesson + question queries,
- * a react-hook-form for the graded responses + survey, and the submit/generate
- * mutations. UI/wizard state (step, selected lesson) uses local state; all
- * form inputs are managed by react-hook-form.
+ * Glue hook for the student MCQ exit-assessment: lesson + question queries, a
+ * react-hook-form for the selected options + survey, diagnostic generation (if
+ * the lesson has no items yet), submission (graded server-side), and pack
+ * generation. UI/wizard state uses local state; form inputs use react-hook-form.
  */
 export const useExitAssessment = (studentId: string | null, grade?: string) => {
   const [step, setStep] = useState<ExitAssessmentStep>("select");
@@ -63,14 +64,15 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
     () => questionsQuery.data?.objectives ?? [],
     [questionsQuery.data]
   );
+  const hasItems = objectives.some((objective) => objective.items.length > 0);
 
   const formValues = useMemo<AssessmentFormValues>(
     () => ({
-      items: objectives.flatMap((objective) =>
+      answers: objectives.flatMap((objective) =>
         objective.items.map((item) => ({
-          lesson_objective_id: objective.lesson_objective_id,
           item_id: item.item_id,
-          is_correct: false,
+          lesson_objective_id: objective.lesson_objective_id,
+          selected_option: "",
         }))
       ),
       survey: objectives.map((objective) => ({
@@ -94,17 +96,22 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
     return offsets;
   }, [objectives]);
 
-  const watchedItems = useWatch({ control: form.control, name: "items" });
-  const perObjectiveScore = useMemo(() => {
-    const out: Record<string, { score: number; max: number }> = {};
-    for (const item of watchedItems ?? []) {
-      const tally = out[item.lesson_objective_id] ?? { score: 0, max: 0 };
-      tally.max += 1;
-      if (item.is_correct) tally.score += 1;
-      out[item.lesson_objective_id] = tally;
+  const watchedAnswers = useWatch({ control: form.control, name: "answers" });
+  const answeredByObjective = useMemo(() => {
+    const out: Record<string, { answered: number; total: number }> = {};
+    for (const answer of watchedAnswers ?? []) {
+      const tally = out[answer.lesson_objective_id] ?? { answered: 0, total: 0 };
+      tally.total += 1;
+      if (answer.selected_option) tally.answered += 1;
+      out[answer.lesson_objective_id] = tally;
     }
     return out;
-  }, [watchedItems]);
+  }, [watchedAnswers]);
+
+  const generateDiagnosticMutation = useMutation({
+    mutationFn: () => generateDiagnostic(planVersionId as string),
+    onSuccess: () => questionsQuery.refetch(),
+  });
 
   const submitMutation = useMutation({
     mutationFn: () => {
@@ -112,14 +119,14 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
       return submitExitAssessment({
         student_id: studentId as string,
         plan_version_id: planVersionId as string,
-        item_responses: values.items,
+        answers: values.answers.filter((answer) => answer.selected_option),
         survey: values.survey,
       });
     },
     onSuccess: (data) => setDiagnosticId(data.diagnostic_id),
   });
 
-  const generateMutation = useMutation({
+  const generatePackMutation = useMutation({
     mutationFn: async () => {
       const plan = await createLearnerPlan(
         studentId as string,
@@ -134,26 +141,30 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
     },
   });
 
-  const selectLesson = (versionId: string) => {
-    setPlanVersionId(versionId);
-    setStep("assess");
-  };
-
   return {
     step,
     objectives,
+    hasItems,
     itemOffsets,
     form,
     lessonsQuery,
     questionsQuery,
-    perObjectiveScore,
+    answeredByObjective,
     diagnosticId,
     artefactId,
-    selectLesson,
+    selectLesson: (versionId: string) => {
+      setPlanVersionId(versionId);
+      setStep("assess");
+    },
+    prepareDiagnostic: generateDiagnosticMutation.mutate,
+    isPreparing: generateDiagnosticMutation.isPending,
     submit: submitMutation.mutate,
-    generate: generateMutation.mutate,
     isSubmitting: submitMutation.isPending,
-    isGenerating: generateMutation.isPending,
-    hasError: submitMutation.isError || generateMutation.isError,
+    generatePack: generatePackMutation.mutate,
+    isGeneratingPack: generatePackMutation.isPending,
+    hasError:
+      submitMutation.isError ||
+      generatePackMutation.isError ||
+      generateDiagnosticMutation.isError,
   };
 };

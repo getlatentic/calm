@@ -14,7 +14,7 @@ type Props = {
 
 const SIGNALS = ["low", "medium", "high"] as const;
 
-/** One objective's items (self-marked right/wrong) plus its confidence/difficulty survey. */
+/** One objective's MCQ items (option radios) plus its confidence/difficulty survey. */
 export function ExitAssessmentObjectiveCard({
   objective,
   itemStartIndex,
@@ -27,36 +27,38 @@ export function ExitAssessmentObjectiveCard({
       <h3 className="mb-3 font-semibold text-(--ink)">
         {objective.objective_text ?? objective.lesson_objective_id}
       </h3>
-      <ul className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-4">
         {objective.items.map((item, index) => (
-          <li key={item.item_id ?? index} className="rounded-xl bg-(--accent-soft)/40 p-3">
-            <p className="text-sm text-(--ink)">{item.question ?? "(question)"}</p>
+          <li key={item.item_id} className="rounded-xl bg-(--accent-soft)/40 p-3">
+            <p className="text-sm font-medium text-(--ink)">{item.stem}</p>
             <Controller
               control={control}
-              name={`items.${itemStartIndex + index}.is_correct`}
+              name={`answers.${itemStartIndex + index}.selected_option`}
               render={({ field }) => (
-                <div className="mt-2 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => field.onChange(true)}
-                    className={`rounded-full border px-3 py-1 text-sm ${field.value ? "border-(--accent) bg-(--accent) text-white" : "border-(--line) text-(--muted)"}`}
-                  >
-                    I got it right
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => field.onChange(false)}
-                    className={`rounded-full border px-3 py-1 text-sm ${!field.value ? "border-(--accent-deep) bg-(--accent-deep) text-white" : "border-(--line) text-(--muted)"}`}
-                  >
-                    I got it wrong
-                  </button>
+                <div className="mt-2 flex flex-col gap-1">
+                  {Object.entries(item.options).map(([key, text]) => (
+                    <label
+                      key={key}
+                      className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${field.value === key ? "border-(--accent) bg-(--accent-soft)" : "border-(--line)"}`}
+                    >
+                      <input
+                        type="radio"
+                        className="mt-1"
+                        checked={field.value === key}
+                        onChange={() => field.onChange(key)}
+                      />
+                      <span className="text-(--ink)">
+                        <span className="font-semibold">{key}.</span> {text}
+                      </span>
+                    </label>
+                  ))}
                 </div>
               )}
             />
           </li>
         ))}
         {objective.items.length === 0 && (
-          <li className="text-sm text-(--muted)">No practice items for this objective.</li>
+          <li className="text-sm text-(--muted)">No items for this objective.</li>
         )}
       </ul>
       <div className="mt-4 flex flex-wrap gap-4">

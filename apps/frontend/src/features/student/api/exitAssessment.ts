@@ -3,21 +3,22 @@ import { apiFetch } from "@/shared/api/client";
 /** Discrete self-report scale for survey signals. */
 export type SignalLevel = "low" | "medium" | "high";
 
-/** One assessment item served to the student (question text only — no answer). */
+/** One MCQ item served to the student (stem + options only — no answer/tags). */
 export type ExitAssessmentItem = {
-  item_id: string | null;
-  type: string | null;
-  question: string | null;
+  item_id: string;
+  stem: string;
+  options: Record<string, string>;
+  difficulty?: string | null;
 };
 
-/** A lesson objective with its assessment items. */
+/** A lesson objective with its MCQ items. */
 export type ExitAssessmentObjective = {
   lesson_objective_id: string;
   objective_text: string | null;
   items: ExitAssessmentItem[];
 };
 
-/** The lesson's per-objective assessment, returned by the questions endpoint. */
+/** The lesson's per-objective MCQ assessment. */
 export type ExitAssessmentQuestions = {
   plan_version_id: string;
   subject?: string | null;
@@ -26,26 +27,24 @@ export type ExitAssessmentQuestions = {
   objectives: ExitAssessmentObjective[];
 };
 
-/** One graded item response in a submission. */
-export type ExitAssessmentItemResponse = {
-  lesson_objective_id: string;
-  item_id?: string | null;
-  is_correct: boolean;
-  misconception_code?: string | null;
+/** One MCQ answer: the option key the student selected. */
+export type ExitAssessmentAnswer = {
+  item_id: string;
+  selected_option: string;
 };
 
-/** Per-objective post-class survey signal. */
+/** Per-objective post-class survey (emotive state). */
 export type ExitAssessmentObjectiveSurvey = {
   lesson_objective_id: string;
   confidence?: SignalLevel | null;
   perceived_difficulty?: SignalLevel | null;
 };
 
-/** Body for submitting a graded exit assessment. */
+/** Body for submitting MCQ answers (graded server-side). */
 export type ExitAssessmentSubmitRequest = {
   student_id: string;
   plan_version_id: string;
-  item_responses: ExitAssessmentItemResponse[];
+  answers: ExitAssessmentAnswer[];
   survey: ExitAssessmentObjectiveSurvey[];
 };
 
@@ -54,6 +53,12 @@ export type ExitAssessmentSubmitResponse = {
   diagnostic_id: string;
   student_id: string;
   plan_version_id: string;
+};
+
+/** Result of generating the MCQ diagnostic for a lesson. */
+export type GenerateDiagnosticResponse = {
+  plan_version_id: string;
+  items_written: number;
 };
 
 /** A lesson-plan version summary, used for lesson selection. */
@@ -79,6 +84,7 @@ export type CreatedBuildJob = {
 };
 
 const REVIEW_PACK = "/artefacts/post-class-review-packs";
+const EXIT = "/assessments/exit-assessment";
 
 /** List lesson-plan versions for a grade/subject (lesson selection). */
 export const listLessons = (grade?: string, subject?: string) => {
@@ -89,15 +95,20 @@ export const listLessons = (grade?: string, subject?: string) => {
   return apiFetch<LessonVersionSummary[]>(`/artefacts/lesson-plans?${params.toString()}`);
 };
 
-/** Fetch the lesson's per-objective assessment items (no answers). */
-export const getExitAssessmentQuestions = (planVersionId: string) =>
-  apiFetch<ExitAssessmentQuestions>(
-    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/questions`
+/** Generate + persist the MCQ diagnostic for a lesson (idempotent). */
+export const generateDiagnostic = (planVersionId: string) =>
+  apiFetch<GenerateDiagnosticResponse>(
+    `${EXIT}/${encodeURIComponent(planVersionId)}/generate`,
+    { method: "POST" }
   );
 
-/** Submit graded responses; the server scores them into the diagnostic. */
+/** Fetch the lesson's per-objective MCQ items (no answers). */
+export const getExitAssessmentQuestions = (planVersionId: string) =>
+  apiFetch<ExitAssessmentQuestions>(`${EXIT}/${encodeURIComponent(planVersionId)}/questions`);
+
+/** Submit selected options; the server grades them into the diagnostic. */
 export const submitExitAssessment = (body: ExitAssessmentSubmitRequest) =>
-  apiFetch<ExitAssessmentSubmitResponse>("/assessments/exit-assessment", {
+  apiFetch<ExitAssessmentSubmitResponse>(EXIT, {
     method: "POST",
     body: JSON.stringify(body),
   });

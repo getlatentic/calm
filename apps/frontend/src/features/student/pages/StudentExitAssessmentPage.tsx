@@ -14,9 +14,10 @@ import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useExitAssessment } from "@/features/student/hooks/useExitAssessment";
 
 /**
- * Student-facing exit assessment: pick the finished lesson, self-mark the
- * lesson's objective items + a confidence/difficulty survey, submit (scored into
- * the objective-indexed diagnostic), then generate the personalised study pack.
+ * Student-facing MCQ exit assessment: pick the finished lesson, answer the
+ * objective-tagged multiple-choice items + a confidence/difficulty survey, submit
+ * (graded server-side into the objective-indexed diagnostic), then generate the
+ * personalised study pack.
  */
 export default function StudentExitAssessmentPage() {
   const { student } = useStudentAuth();
@@ -37,18 +38,21 @@ export default function StudentExitAssessmentPage() {
   const {
     step,
     objectives,
+    hasItems,
     itemOffsets,
     form,
     lessonsQuery,
     questionsQuery,
-    perObjectiveScore,
+    answeredByObjective,
     diagnosticId,
     artefactId,
     selectLesson,
+    prepareDiagnostic,
+    isPreparing,
     submit,
-    generate,
     isSubmitting,
-    isGenerating,
+    generatePack,
+    isGeneratingPack,
     hasError,
   } = assessment;
 
@@ -73,29 +77,41 @@ export default function StudentExitAssessmentPage() {
       {step === "assess" && (
         <section className="flex flex-col gap-6">
           {questionsQuery.isLoading && <p className="text-(--muted)">Loading questions…</p>}
-          {objectives.map((objective, index) => (
-            <ExitAssessmentObjectiveCard
-              key={objective.lesson_objective_id}
-              objective={objective}
-              itemStartIndex={itemOffsets[index] ?? 0}
-              surveyIndex={index}
-              form={form}
-            />
-          ))}
 
-          {!diagnosticId ? (
-            <Button
-              variant="primary"
-              onClick={() => submit()}
-              disabled={isSubmitting || objectives.length === 0}
-            >
+          {questionsQuery.isSuccess && !hasItems && (
+            <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
+              <p className="text-(--ink)">This lesson doesn&apos;t have an assessment yet.</p>
+              <Button
+                variant="primary"
+                onClick={() => prepareDiagnostic()}
+                disabled={isPreparing}
+              >
+                {isPreparing ? "Preparing…" : "Prepare my assessment"}
+              </Button>
+            </div>
+          )}
+
+          {hasItems &&
+            objectives.map((objective, index) => (
+              <ExitAssessmentObjectiveCard
+                key={objective.lesson_objective_id}
+                objective={objective}
+                itemStartIndex={itemOffsets[index] ?? 0}
+                surveyIndex={index}
+                form={form}
+              />
+            ))}
+
+          {hasItems && !diagnosticId && (
+            <Button variant="primary" onClick={() => submit()} disabled={isSubmitting}>
               {isSubmitting ? "Submitting…" : "Submit my answers"}
             </Button>
-          ) : (
+          )}
+          {diagnosticId && (
             <ExitAssessmentSubmittedPanel
-              perObjectiveScore={perObjectiveScore}
-              onGenerate={() => generate()}
-              isGenerating={isGenerating}
+              answeredByObjective={answeredByObjective}
+              onGenerate={() => generatePack()}
+              isGenerating={isGeneratingPack}
             />
           )}
           {hasError && (

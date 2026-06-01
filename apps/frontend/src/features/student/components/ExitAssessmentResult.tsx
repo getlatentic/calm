@@ -5,24 +5,24 @@ import Link from "next/link";
 import { Button } from "@/shared/components/ui/Button";
 
 type Props = {
-  perObjectiveScore: Record<string, { score: number; max: number }>;
+  answeredByObjective: Record<string, { answered: number; total: number }>;
   onGenerate: () => void;
   isGenerating: boolean;
 };
 
-/** Post-submit panel: per-objective score recap + "generate my pack". */
+/** Post-submit panel: per-objective answered recap + "generate my pack". */
 export function ExitAssessmentSubmittedPanel({
-  perObjectiveScore,
+  answeredByObjective,
   onGenerate,
   isGenerating,
 }: Props) {
   return (
     <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
-      <p className="font-medium text-(--ink)">Recorded ✓</p>
+      <p className="font-medium text-(--ink)">Recorded ✓ — your answers were graded.</p>
       <ul className="my-2 text-sm text-(--muted)">
-        {Object.entries(perObjectiveScore).map(([objectiveId, tally]) => (
+        {Object.entries(answeredByObjective).map(([objectiveId, tally]) => (
           <li key={objectiveId}>
-            {objectiveId}: {tally.score}/{tally.max} correct
+            {objectiveId}: {tally.answered}/{tally.total} answered
           </li>
         ))}
       </ul>
