@@ -8,14 +8,15 @@ from dataclasses import dataclass
 from typing import cast
 
 import dspy
-from pydantic import BaseModel, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from app.config import CONFIG
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     ContentBlock,
-    ExplanationBlock,
-    PracticeBlock,
-    WorkedExampleBlock,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.lenient_blocks import (
+    LenientBlock,
+    normalize_lenient_blocks,
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import ReviewPackLearnerContext
 from app.shared.json_types import JsonObject
@@ -38,9 +39,14 @@ class ReviewPackRenderContext:
 
 
 class ReviewPackItemOutput(BaseModel):
-    items: list[ExplanationBlock | WorkedExampleBlock | PracticeBlock] = Field(
-        ...,
-        min_length=1,
+    # Lenient, type-discriminated blocks (extra LLM fields ignored) so a stray key
+    # the model emits — e.g. a 'title' on an explanation — does not invalidate the
+    # whole step and silently fall back to ungenerated source content. Normalised
+    # into canonical strict ContentBlocks downstream (see lenient_blocks).
+    model_config = ConfigDict(extra="ignore")
+
+    items: list[LenientBlock] = Field(
+        default_factory=list,
         description=(
             "Structured learner-facing content blocks. "
             "Use explanation, worked_example, or practice blocks only."
@@ -128,8 +134,9 @@ class DspyReviewPackItemWriter:
                     constraints=LessonConstraints.model_validate(context.__dict__),
                     learner_profile=self._learner_profile(learner_context),
                 )
-            if result.output.items:
-                return self._normalize_items(result.output, title=step.title)
+            normalized = self._normalize_items(result.output, title=step.title)
+            if normalized:
+                return normalized
         except Exception:
             self.logger.exception(
                 "review_pack_item_writer_invalid_output",
@@ -184,7 +191,7 @@ class DspyReviewPackItemWriter:
         *,
         title: str | None,
     ) -> list[JsonObject]:
-        item_payloads = [cast(JsonObject, item.model_dump(mode="json")) for item in output.items]
+        item_payloads = normalize_lenient_blocks(output.items)
         return self._normalize_payload_items(item_payloads, title=title)
 
     def _fallback_items(self, *, step: SessionPlanStepView, title: str | None) -> list[JsonObject]:
