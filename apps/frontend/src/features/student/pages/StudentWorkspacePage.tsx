@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import StudentContextSummary from "@/features/student/components/StudentContextSummary";
 import SubjectFilterPills from "@/features/student/components/SubjectFilterPills";
 import LessonList from "@/features/student/components/LessonList";
@@ -28,12 +30,17 @@ export default function StudentWorkspacePage() {
             </p>
           </div>
 
-          <button
-            onClick={logout}
-            className="btn btn--sm btn--ghost text-muted hover:text-rose-600"
-          >
-            Log out
-          </button>
+          <div className="flex items-center gap-3">
+            <Link href="/student/exit-assessment" className="btn btn--sm btn--primary">
+              Take exit assessment
+            </Link>
+            <button
+              onClick={logout}
+              className="btn btn--sm btn--ghost text-muted hover:text-rose-600"
+            >
+              Log out
+            </button>
+          </div>
         </div>
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[100%]">
