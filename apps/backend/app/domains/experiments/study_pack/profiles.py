@@ -1,0 +1,202 @@
+"""Condition profiles — the source of truth for what each ablation condition allows.
+
+eval-plan §7, §9-11. Each profile declares, per condition, which lesson-plan
+context is passed, whether scoped textbook evidence is retrieved and required,
+whether deterministic validation/retry runs, and whether personalisation is
+active. The request builder and validator read these; DSPy never decides what a
+condition means.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+
+# What a single generation unit represents under a condition.
+GenerationUnit = Literal["objective", "lesson_step"]
+# How widely scoped textbook evidence is attached.
+EvidenceScope = Literal["none", "unit", "objective", "step"]
+# How a candidate pack relates to the approved base pack.
+PersonalisationMode = Literal["none", "reuse_base", "objective_indexed"]
+# Deterministic post-generation checks (run outside DSPy).
+ValidationCheck = Literal[
+    "objective_coverage",
+    "scope_compliance",
+    "source_refs_present",
+    "source_refs_valid",
+    "objective_preservation",
+]
+
+
+class ContextPolicy(BaseModel):
+    """Which slices of the teacher-confirmed lesson plan reach the generator."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    generation_unit: GenerationUnit
+
+    include_global_lesson_context: bool = True
+    include_lesson_objectives: bool = True
+
+    include_lesson_step_structure: bool = False
+    include_step_title: bool = False
+    include_step_content: bool = False
+    include_teacher_student_activities: bool = False
+    include_assessment_points: bool = False
+    include_materials: bool = False
+    include_timing: bool = False
+
+
+class RetrievalPolicy(BaseModel):
+    """Whether explicit scoped textbook evidence is provided and required."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    enabled: bool = False
+    evidence_scope: EvidenceScope = "none"
+    max_evidence_items_per_unit: int = 0
+    require_source_refs: bool = False
+    use_only_provided_sources: bool = False
+    restrict_to_approved_scope: bool = True
+
+
+class ValidationPolicy(BaseModel):
+    """Deterministic checks + retry that distinguish the validated condition."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    enabled: bool = False
+    checks: tuple[ValidationCheck, ...] = ()
+    retry_on_failure: bool = False
+    max_retries: int = 0
+
+
+class PersonalisationPolicy(BaseModel):
+    """How a candidate pack adapts to a focal learner (H2 only)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    mode: PersonalisationMode = "none"
+    use_objective_indexed_state: bool = False
+    preserve_base_objectives: bool = True
+    allow_section_dropping: bool = False
+
+
+class ConditionProfile(BaseModel):
+    """A complete, JSON-serialisable description of one ablation condition."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    hypothesis: Hypothesis
+    condition_code: ConditionCode
+    description: str
+
+    context: ContextPolicy
+    retrieval: RetrievalPolicy = Field(default_factory=RetrievalPolicy)
+    validation: ValidationPolicy = Field(default_factory=ValidationPolicy)
+    personalisation: PersonalisationPolicy = Field(default_factory=PersonalisationPolicy)
+
+
+_FULL_LESSON_PLAN_CONTEXT = ContextPolicy(
+    generation_unit="lesson_step",
+    include_global_lesson_context=True,
+    include_lesson_objectives=True,
+    include_lesson_step_structure=True,
+    include_step_title=True,
+    include_step_content=True,
+    include_teacher_student_activities=True,
+    include_assessment_points=True,
+    include_materials=True,
+    include_timing=True,
+)
+
+_SCOPED_RETRIEVAL = RetrievalPolicy(
+    enabled=True,
+    evidence_scope="objective",
+    max_evidence_items_per_unit=3,
+    require_source_refs=True,
+    use_only_provided_sources=True,
+    restrict_to_approved_scope=True,
+)
+
+
+H1_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
+    ConditionCode.C0: ConditionProfile(
+        hypothesis=Hypothesis.H1,
+        condition_code=ConditionCode.C0,
+        description="Objective-only baseline.",
+        context=ContextPolicy(generation_unit="objective"),
+    ),
+    ConditionCode.C1: ConditionProfile(
+        hypothesis=Hypothesis.H1,
+        condition_code=ConditionCode.C1,
+        description="Teacher-confirmed lesson-plan condition.",
+        context=_FULL_LESSON_PLAN_CONTEXT,
+    ),
+    ConditionCode.C2: ConditionProfile(
+        hypothesis=Hypothesis.H1,
+        condition_code=ConditionCode.C2,
+        description="Lesson-plan condition with explicit scoped textbook grounding.",
+        context=_FULL_LESSON_PLAN_CONTEXT,
+        retrieval=_SCOPED_RETRIEVAL,
+    ),
+    ConditionCode.C3: ConditionProfile(
+        hypothesis=Hypothesis.H1,
+        condition_code=ConditionCode.C3,
+        description="Full constrained condition: lesson plan, grounding, validation, retry.",
+        context=_FULL_LESSON_PLAN_CONTEXT,
+        retrieval=_SCOPED_RETRIEVAL,
+        validation=ValidationPolicy(
+            enabled=True,
+            checks=(
+                "objective_coverage",
+                "scope_compliance",
+                "source_refs_present",
+                "source_refs_valid",
+            ),
+            retry_on_failure=True,
+            max_retries=1,
+        ),
+    ),
+}
+
+
+H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
+    ConditionCode.P0: ConditionProfile(
+        hypothesis=Hypothesis.H2,
+        condition_code=ConditionCode.P0,
+        description="Approved base pack reused unchanged for the focal learner.",
+        context=_FULL_LESSON_PLAN_CONTEXT,
+        personalisation=PersonalisationPolicy(mode="reuse_base"),
+    ),
+    ConditionCode.P1: ConditionProfile(
+        hypothesis=Hypothesis.H2,
+        condition_code=ConditionCode.P1,
+        description="Personalised pack from approved base pack + objective-indexed state.",
+        context=_FULL_LESSON_PLAN_CONTEXT,
+        retrieval=_SCOPED_RETRIEVAL,
+        validation=ValidationPolicy(
+            enabled=True,
+            checks=("objective_preservation", "source_refs_valid"),
+            retry_on_failure=True,
+            max_retries=1,
+        ),
+        personalisation=PersonalisationPolicy(
+            mode="objective_indexed",
+            use_objective_indexed_state=True,
+            preserve_base_objectives=True,
+        ),
+    ),
+}
+
+
+def profile_for(hypothesis: Hypothesis, condition_code: ConditionCode) -> ConditionProfile:
+    """Look up the condition profile for a hypothesis + condition code."""
+    table = H1_CONDITION_PROFILES if hypothesis == Hypothesis.H1 else H2_CONDITION_PROFILES
+    profile = table.get(condition_code)
+    if profile is None:
+        raise KeyError(f"no condition profile for {hypothesis.value}/{condition_code.value}")
+    return profile

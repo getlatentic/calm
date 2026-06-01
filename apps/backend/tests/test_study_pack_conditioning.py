@@ -1,0 +1,209 @@
+"""Unit tests for the conditioned study-pack spine (eval-plan §8-20).
+
+These prove C0-C3 are *real executable differences* without touching the LLM or
+DB: the request builder hands each condition a different request, and the
+validator enforces the C3/P1 checks.
+"""
+
+from __future__ import annotations
+
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.study_pack.profiles import (
+    H1_CONDITION_PROFILES,
+    H2_CONDITION_PROFILES,
+    profile_for,
+)
+from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
+from app.domains.experiments.study_pack.requests import (
+    StudyPackBlock,
+    StudyPackSectionOutput,
+)
+from app.domains.experiments.study_pack.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
+    PUBLICATION_CONFIG,
+)
+from app.domains.experiments.study_pack.validator import StudyPackValidator
+
+SESSION_PLAN = {
+    "subject": "Mathematics",
+    "grade": "JSS1",
+    "topic": "Area of plane shapes",
+    "subtopic": "Area",
+    "theme": "Mensuration",
+    "lesson_plan_objectives": [
+        {"lesson_objective_id": "lop01", "objective_text": "Find the area of rectangles."},
+        {"lesson_objective_id": "lop02", "objective_text": "Find the area of real-life objects."},
+    ],
+    "references": ["Textbook p.42: area = length x width", "Textbook p.43: worked example"],
+    "instructional_materials": ["ruler", "grid paper"],
+    "steps": [
+        {
+            "step_id": "s1",
+            "step_kind": "core",
+            "lesson_objective_id": "lop01",
+            "title": "Rectangle area",
+            "content": "Area equals length times width.",
+            "instructional_type": "explanation",
+            "estimated_minutes": 10,
+            "teacher_activities": ["demonstrate"],
+            "student_activities": ["practise"],
+        },
+        {
+            "step_id": "s2",
+            "step_kind": "core",
+            "lesson_objective_id": "lop02",
+            "title": "Real-life area",
+            "content": "Apply the formula to gardens.",
+            "instructional_type": "practice",
+            "estimated_minutes": 8,
+            "teacher_activities": ["guide"],
+            "student_activities": ["solve"],
+        },
+        {"step_id": "s3", "step_kind": "evaluation", "title": "Exit", "content": "quiz"},
+    ],
+}
+
+BUILDER = StudyPackConditionRequestBuilder()
+
+
+def _h1_request(condition: ConditionCode):
+    return BUILDER.build_h1_request(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=SESSION_PLAN,
+        profile=profile_for(Hypothesis.H1, condition),
+    )
+
+
+def test_study_design_packet_counts() -> None:
+    assert PILOT_ONE_LESSON_CONFIG.expected_h1_packets() == 4
+    assert PILOT_ONE_LESSON_CONFIG.expected_h2_packets() == 8
+    assert PUBLICATION_CONFIG.expected_h1_packets() == 48
+    assert PUBLICATION_CONFIG.expected_h2_packets() == 96
+
+
+def test_c0_is_objective_only_no_evidence() -> None:
+    request = _h1_request(ConditionCode.C0)
+    assert len(request.units) == 2
+    assert all(unit.unit_id.startswith("objective:") for unit in request.units)
+    assert all(unit.step_content is None for unit in request.units)
+    assert all(unit.source_evidence == [] for unit in request.units)
+
+
+def test_c1_has_step_context_but_no_evidence() -> None:
+    request = _h1_request(ConditionCode.C1)
+    assert len(request.units) == 2  # only core steps
+    assert all(unit.unit_id.startswith("step:") for unit in request.units)
+    assert request.units[0].step_content == "Area equals length times width."
+    assert request.units[0].teacher_activities == ["demonstrate"]
+    assert all(unit.source_evidence == [] for unit in request.units)
+
+
+def test_c2_adds_scoped_source_evidence() -> None:
+    request = _h1_request(ConditionCode.C2)
+    assert all(len(unit.source_evidence) == 2 for unit in request.units)
+    assert request.units[0].source_evidence[0].source_ref == "REF-1"
+    assert request.policy.require_source_refs is True
+    assert request.policy.use_only_provided_sources is True
+
+
+def test_c3_differs_from_c2_only_by_validation() -> None:
+    c2 = profile_for(Hypothesis.H1, ConditionCode.C2)
+    c3 = profile_for(Hypothesis.H1, ConditionCode.C3)
+    assert c2.validation.enabled is False
+    assert c3.validation.enabled is True
+    assert c3.validation.retry_on_failure is True
+    assert c2.context == c3.context and c2.retrieval == c3.retrieval
+
+
+def test_h2_p0_reuse_p1_personalises() -> None:
+    assert H2_CONDITION_PROFILES[ConditionCode.P0].personalisation.mode == "reuse_base"
+    assert H2_CONDITION_PROFILES[ConditionCode.P1].personalisation.mode == "objective_indexed"
+    assert H2_CONDITION_PROFILES[ConditionCode.P1].validation.enabled is True
+
+
+def _good_sections() -> list[StudyPackSectionOutput]:
+    return [
+        StudyPackSectionOutput(
+            section_id=f"sec-{obj}",
+            title=f"Section {obj}",
+            lesson_objective_id=obj,
+            blocks=[
+                StudyPackBlock(
+                    block_id=f"b-{obj}",
+                    block_type="explanation",
+                    text="...",
+                    lesson_objective_id=obj,
+                    source_refs=["REF-1"],
+                )
+            ],
+            source_refs=["REF-1"],
+        )
+        for obj in ("lop01", "lop02")
+    ]
+
+
+def test_validator_passes_on_good_c3_pack() -> None:
+    request = _h1_request(ConditionCode.C3)
+    result = StudyPackValidator().validate(
+        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+        sections=_good_sections(),
+        request=request,
+    )
+    assert result.passed is True
+    assert {check.check for check in result.checks} == {
+        "objective_coverage",
+        "scope_compliance",
+        "source_refs_present",
+        "source_refs_valid",
+    }
+
+
+def test_validator_fails_on_missing_objective() -> None:
+    request = _h1_request(ConditionCode.C3)
+    sections = _good_sections()[:1]  # drop lop02
+    result = StudyPackValidator().validate(
+        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+        sections=sections,
+        request=request,
+    )
+    assert result.passed is False
+    coverage = next(c for c in result.checks if c.check == "objective_coverage")
+    assert coverage.passed is False and "lop02" in coverage.details["missing"]
+
+
+def test_validator_fails_on_invalid_source_ref() -> None:
+    request = _h1_request(ConditionCode.C3)
+    sections = _good_sections()
+    sections[0].blocks[0].source_refs = ["REF-99"]
+    sections[0].source_refs = ["REF-99"]
+    result = StudyPackValidator().validate(
+        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+        sections=sections,
+        request=request,
+    )
+    refs_valid = next(c for c in result.checks if c.check == "source_refs_valid")
+    assert refs_valid.passed is False and "REF-99" in refs_valid.details["invalid_refs"]
+
+
+def test_validator_objective_preservation_for_p1() -> None:
+    request = _h1_request(ConditionCode.C3)  # reuse units for objectives
+    base = _good_sections()
+    candidate = _good_sections()[:1]  # personalisation dropped lop02
+    result = StudyPackValidator().validate(
+        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+        sections=candidate,
+        request=request,
+        base_sections=base,
+    )
+    preservation = next(c for c in result.checks if c.check == "objective_preservation")
+    assert preservation.passed is False and "lop02" in preservation.details["dropped"]
+
+
+def test_all_h1_conditions_have_profiles() -> None:
+    assert set(H1_CONDITION_PROFILES) == {
+        ConditionCode.C0,
+        ConditionCode.C1,
+        ConditionCode.C2,
+        ConditionCode.C3,
+    }

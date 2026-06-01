@@ -1,0 +1,150 @@
+"""Deterministic post-generation validation — the C3/P1 enforcement layer.
+
+eval-plan §20. These checks run *outside* DSPy so that the validated conditions
+(C3, P1) are real executable differences from their unvalidated siblings (C2, P0):
+a pack that fails is retried/repaired, and the result is persisted for the paper.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.domains.experiments.study_pack.profiles import ConditionProfile, ValidationCheck
+from app.domains.experiments.study_pack.requests import (
+    StudyPackGenerationRequest,
+    StudyPackSectionOutput,
+)
+
+
+class CheckResult(BaseModel):
+    """Outcome of a single validation check."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    check: ValidationCheck
+    passed: bool
+    message: str | None = None
+    details: dict = Field(default_factory=dict)
+
+
+class ValidationResult(BaseModel):
+    """Aggregate validation outcome for a generated/personalised pack."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    passed: bool
+    checks: list[CheckResult]
+
+
+def _section_source_refs(section: StudyPackSectionOutput) -> set[str]:
+    refs = set(section.source_refs)
+    for block in section.blocks:
+        refs.update(block.source_refs)
+    return {ref for ref in refs if ref}
+
+
+class StudyPackValidator:
+    """Runs the checks declared by a condition profile against a generated pack."""
+
+    def validate(
+        self,
+        *,
+        profile: ConditionProfile,
+        sections: list[StudyPackSectionOutput],
+        request: StudyPackGenerationRequest,
+        base_sections: list[StudyPackSectionOutput] | None = None,
+    ) -> ValidationResult:
+        """Evaluate every check the profile enables; pass iff all pass."""
+        dispatch = {
+            "objective_coverage": lambda: self._objective_coverage(sections, request),
+            "scope_compliance": lambda: self._scope_compliance(sections, request),
+            "source_refs_present": lambda: self._source_refs_present(sections),
+            "source_refs_valid": lambda: self._source_refs_valid(sections, request),
+            "objective_preservation": lambda: self._objective_preservation(
+                sections, base_sections
+            ),
+        }
+        results = [dispatch[check]() for check in profile.validation.checks if check in dispatch]
+        return ValidationResult(passed=all(item.passed for item in results), checks=results)
+
+    def _objective_coverage(
+        self,
+        sections: list[StudyPackSectionOutput],
+        request: StudyPackGenerationRequest,
+    ) -> CheckResult:
+        expected = {unit.lesson_objective_id for unit in request.units}
+        covered = {section.lesson_objective_id for section in sections}
+        missing = sorted(expected - covered)
+        return CheckResult(
+            check="objective_coverage",
+            passed=not missing,
+            message=None if not missing else f"missing objectives: {missing}",
+            details={"missing": missing},
+        )
+
+    def _scope_compliance(
+        self,
+        sections: list[StudyPackSectionOutput],
+        request: StudyPackGenerationRequest,
+    ) -> CheckResult:
+        allowed = {unit.lesson_objective_id for unit in request.units}
+        extra = sorted({section.lesson_objective_id for section in sections} - allowed)
+        return CheckResult(
+            check="scope_compliance",
+            passed=not extra,
+            message=None if not extra else f"out-of-scope objectives: {extra}",
+            details={"out_of_scope": extra},
+        )
+
+    def _source_refs_present(
+        self,
+        sections: list[StudyPackSectionOutput],
+    ) -> CheckResult:
+        missing = sorted(
+            section.lesson_objective_id
+            for section in sections
+            if not _section_source_refs(section)
+        )
+        return CheckResult(
+            check="source_refs_present",
+            passed=not missing,
+            message=None if not missing else f"sections without source refs: {missing}",
+            details={"sections_without_refs": missing},
+        )
+
+    def _source_refs_valid(
+        self,
+        sections: list[StudyPackSectionOutput],
+        request: StudyPackGenerationRequest,
+    ) -> CheckResult:
+        allowed = {
+            evidence.source_ref
+            for unit in request.units
+            for evidence in unit.source_evidence
+            if evidence.source_ref
+        }
+        used: set[str] = set()
+        for section in sections:
+            used.update(_section_source_refs(section))
+        invalid = sorted(used - allowed)
+        return CheckResult(
+            check="source_refs_valid",
+            passed=not invalid,
+            message=None if not invalid else f"refs not in provided evidence: {invalid}",
+            details={"invalid_refs": invalid, "allowed_count": len(allowed)},
+        )
+
+    def _objective_preservation(
+        self,
+        sections: list[StudyPackSectionOutput],
+        base_sections: list[StudyPackSectionOutput] | None,
+    ) -> CheckResult:
+        base_objectives = {section.lesson_objective_id for section in (base_sections or [])}
+        candidate_objectives = {section.lesson_objective_id for section in sections}
+        dropped = sorted(base_objectives - candidate_objectives)
+        return CheckResult(
+            check="objective_preservation",
+            passed=not dropped,
+            message=None if not dropped else f"dropped base objectives: {dropped}",
+            details={"dropped": dropped},
+        )
