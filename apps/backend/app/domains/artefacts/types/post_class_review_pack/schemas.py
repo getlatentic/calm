@@ -70,6 +70,10 @@ class ReviewPackStepPlan(BaseModel):
     # rather than skipping the step. Absent on the non-personalised class-level plan.
     objective_band: str | None = None
     personalisation_policy: JsonObject | None = None
+    # Full objective-indexed state snapshot (band/misconception/confidence/difficulty)
+    # for this section's objective, so the P1 render step can personalise without
+    # reaching back to the learner-state record. Absent for P0 / class-level.
+    objective_state: JsonObject | None = None
 
 
 class ClassLevelPostClassReviewPackPlan(BaseModel):

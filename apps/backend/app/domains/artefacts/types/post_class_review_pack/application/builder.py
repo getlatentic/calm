@@ -9,13 +9,22 @@ from pydantic import TypeAdapter, ValidationError
 
 from app.domains.artefacts.core.domain.base import ArtefactBuilder
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import ContentBlock
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+    ContentBlock,
+    ExplanationBlock,
+    PracticeBlock,
+    WorkedExampleBlock,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.item_writer import (
     DspyReviewPackItemWriter,
     ReviewPackRenderContext,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.misconception_seeder import (
     ReviewPackMisconceptionSeeder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.section_personaliser import (
+    BaseSectionContext,
+    StudyPackSectionPersonaliser,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.types import (
     SelectedReviewPackStep,
@@ -32,7 +41,7 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
 from app.domains.artefacts.types.post_class_review_pack.validation import (
     validate_review_pack_manifest,
 )
-from app.domains.learner_state.domain.models import LearnerState
+from app.domains.learner_state.domain.models import LearnerState, ObjectiveLearnerState
 from app.domains.learner_state.domain.personalisation_policy import (
     policy_for_objective_state,
 )
@@ -73,10 +82,19 @@ class PostClassReviewPackBuilder(
         self,
         block_writer: ReviewPackBlockWriter | None = None,
         misconception_seeder: ReviewPackMisconceptionSeeder | None = None,
+        section_personaliser: StudyPackSectionPersonaliser | None = None,
     ) -> None:
         self.block_writer = block_writer or DspyReviewPackItemWriter()
         self.misconception_seeder = misconception_seeder or ReviewPackMisconceptionSeeder()
+        # P1 personaliser is created lazily (it constructs a dspy.LM); only built
+        # the first time a section actually carries an objective state to adapt.
+        self._section_personaliser = section_personaliser
         self.logger = logging.getLogger(__name__)
+
+    def _personaliser(self) -> StudyPackSectionPersonaliser:
+        if self._section_personaliser is None:
+            self._section_personaliser = StudyPackSectionPersonaliser()
+        return self._section_personaliser
 
     def build_class_level_plan(
         self,
@@ -353,6 +371,7 @@ class PostClassReviewPackBuilder(
                 "status": "core",
                 "objective_band": objective_state.band,
                 "personalisation_policy": policy.model_dump(mode="json"),
+                "objective_state": objective_state.model_dump(mode="json"),
             }
         )
 
@@ -470,6 +489,11 @@ class PostClassReviewPackBuilder(
                 "block_count": len(blocks),
             },
         )
+        blocks = await self._personalise_blocks(
+            step_plan=step_plan,
+            lesson_objective=lesson_objective,
+            base_blocks=blocks,
+        )
         return ReviewPackStep(
             step_id=selected_step.source_step.step_id,
             step_kind=selected_step.source_step.step_kind,
@@ -479,6 +503,49 @@ class PostClassReviewPackBuilder(
             estimated_minutes=selected_step.source_step.estimated_minutes,
             blocks=[REVIEW_PACK_BLOCK_ADAPTER.validate_python(block) for block in blocks],
             status=selected_step.status,
+        )
+
+    async def _personalise_blocks(
+        self,
+        *,
+        step_plan: ReviewPackStepPlan,
+        lesson_objective: LessonPlanObjectiveView | None,
+        base_blocks: list[JsonObject],
+    ) -> list[JsonObject]:
+        """Adapt base blocks for the learner (P1) when the section carries state.
+
+        Only runs for sections that were objective-indexed (carry an
+        objective_state); P0 / class-level sections pass through unchanged. On any
+        failure the personaliser returns the base blocks, so the objective is
+        never dropped.
+        """
+        if not step_plan.objective_state or step_plan.lesson_objective_id is None:
+            return base_blocks
+        try:
+            objective_state = ObjectiveLearnerState.model_validate(step_plan.objective_state)
+        except ValidationError:
+            self.logger.warning(
+                "invalid_objective_state_skipping_personalisation",
+                extra={"step_id": step_plan.step_id},
+            )
+            return base_blocks
+        base_section = BaseSectionContext(
+            section_id=step_plan.step_id,
+            lesson_objective_id=step_plan.lesson_objective_id,
+            objective_text=lesson_objective.objective_text if lesson_objective else None,
+            title=step_plan.title,
+            blocks=[
+                cast(
+                    ExplanationBlock | WorkedExampleBlock | PracticeBlock,
+                    REVIEW_PACK_BLOCK_ADAPTER.validate_python(block),
+                )
+                for block in base_blocks
+                if isinstance(block, dict) and block.get("type") != "visual"
+            ],
+        )
+        return await self._personaliser().personalise_section(
+            base_section=base_section,
+            objective_state=objective_state,
         )
 
     def _lesson_objective(
