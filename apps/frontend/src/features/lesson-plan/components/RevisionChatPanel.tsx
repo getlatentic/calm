@@ -4,7 +4,6 @@ import { useForm } from "react-hook-form";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
-import { Card, CardTitle } from "@/shared/components/ui/Card";
 
 import { useRevisionChat } from "../hooks/useRevisionChat";
 import { useTextSelection } from "../hooks/useTextSelection";
@@ -33,9 +32,9 @@ export function RevisionChatPanel({ planId }: { planId: string }) {
   });
 
   return (
-    <Card className="space-y-4">
+    <section className="space-y-4 border-t border-(--line) pt-6">
       <div className="flex items-center justify-between">
-        <CardTitle>Revise with feedback</CardTitle>
+        <h3 className="text-base font-semibold text-(--ink)">Revise with feedback</h3>
         <Badge variant="accent">
           {turns.length} turn{turns.length === 1 ? "" : "s"}
         </Badge>
@@ -77,6 +76,6 @@ export function RevisionChatPanel({ planId }: { planId: string }) {
           Send revision
         </Button>
       </div>
-    </Card>
+    </section>
   );
 }
