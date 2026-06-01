@@ -33,6 +33,9 @@ from app.domains.artefacts.types.post_class_review_pack.validation import (
     validate_review_pack_manifest,
 )
 from app.domains.learner_state.domain.models import LearnerState
+from app.domains.learner_state.domain.personalisation_policy import (
+    policy_for_objective_state,
+)
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import (
     LessonPlanObjectiveView,
@@ -303,15 +306,22 @@ class PostClassReviewPackBuilder(
         steps: list[ReviewPackStepPlan],
         learner_state: LearnerState,
     ) -> list[ReviewPackStepPlan]:
-        mastered_step_ids = set(learner_state.mastered_step_ids)
-        adapted_steps = [
-            step.model_copy(
-                update={
-                    "status": self._step_status(step, mastered_step_ids),
-                }
-            )
-            for step in steps
-        ]
+        # Objective-indexed personalisation (docs/learner-state-plan.md §6): when
+        # per-objective state is available, every objective is PRESERVED — sections
+        # are adapted by band, never skipped. Falls back to the legacy
+        # mastered_step_ids skipping only when no objective state exists.
+        if learner_state.objective_states:
+            adapted_steps = [
+                self._adapt_step_for_objective_state(step, learner_state) for step in steps
+            ]
+        else:
+            mastered_step_ids = set(learner_state.mastered_step_ids)
+            adapted_steps = [
+                step.model_copy(
+                    update={"status": self._legacy_step_status(step, mastered_step_ids)}
+                )
+                for step in steps
+            ]
         self._apply_pace_preference(
             adapted_steps,
             learner_state.preferences.pace_preference,
@@ -322,7 +332,31 @@ class PostClassReviewPackBuilder(
         )
         return adapted_steps
 
-    def _step_status(
+    def _adapt_step_for_objective_state(
+        self,
+        step: ReviewPackStepPlan,
+        learner_state: LearnerState,
+    ) -> ReviewPackStepPlan:
+        if step.step_kind == "evaluation":
+            return step.model_copy(update={"status": "review"})
+        objective_state = (
+            learner_state.objective_state_for(step.lesson_objective_id)
+            if step.lesson_objective_id
+            else None
+        )
+        if objective_state is None:
+            # Objective has no diagnostic evidence -> keep the base section as-is.
+            return step.model_copy(update={"status": "core"})
+        policy = policy_for_objective_state(objective_state)
+        return step.model_copy(
+            update={
+                "status": "core",
+                "objective_band": objective_state.band,
+                "personalisation_policy": policy.model_dump(mode="json"),
+            }
+        )
+
+    def _legacy_step_status(
         self,
         step: ReviewPackStepPlan,
         mastered_step_ids: set[str],

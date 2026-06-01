@@ -64,6 +64,12 @@ class ReviewPackStepPlan(BaseModel):
     student_activities: list[str] | None = None
     type: ReviewPackStepType
     status: ReviewPackStepStatus
+    # Objective-indexed personalisation (docs/learner-state-plan.md §6–§7). When the
+    # learner has a per-objective state, the band is recorded and the derived section
+    # policy is carried (serialised) so render-time adaptation preserves the objective
+    # rather than skipping the step. Absent on the non-personalised class-level plan.
+    objective_band: str | None = None
+    personalisation_policy: JsonObject | None = None
 
 
 class ClassLevelPostClassReviewPackPlan(BaseModel):
