@@ -4,10 +4,12 @@ import asyncio
 import os
 from typing import Any, cast
 
-os.environ["LITELLM_TELEMETRY"] = "False"
+from app.config import CONFIG
+
+os.environ["LITELLM_TELEMETRY"] = str(CONFIG.litellm_telemetry)
 import litellm  # noqa: E402
 
-cast(Any, litellm).telemetry = False
+cast(Any, litellm).telemetry = CONFIG.litellm_telemetry
 cast(Any, litellm).success_callback = []
 cast(Any, litellm).failure_callback = []
 

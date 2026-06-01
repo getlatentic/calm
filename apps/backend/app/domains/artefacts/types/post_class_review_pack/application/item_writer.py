@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import re
 import uuid
 from copy import deepcopy
 from dataclasses import dataclass
@@ -11,6 +10,7 @@ import dspy
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
 from app.config import CONFIG
+from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import clean_latex
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     ContentBlock,
 )
@@ -257,4 +257,7 @@ class DspyReviewPackItemWriter:
         return f"{prefix}-{uuid.uuid4().hex}"
 
     def _clean_latex(self, text: str) -> str:
-        return re.sub(r"\\\\", r"\\", text)
+        # Reuse the lesson-plan LaTeX normaliser so study-pack content renders the
+        # same way: \(...\) -> $...$, \[...\] -> $$, repaired array environments,
+        # rather than leaking raw \text{}/\times into the rendered pack.
+        return clean_latex(text)

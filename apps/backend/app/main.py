@@ -11,10 +11,16 @@ import os  # noqa: E402
 import dspy  # noqa: E402
 import mlflow  # noqa: E402
 
-os.environ["LITELLM_TELEMETRY"] = "False"
+from app.config import (  # noqa: E402
+    CONFIG,
+    cors_allow_origin_regex,
+    cors_allowed_origins,
+)
+
+os.environ["LITELLM_TELEMETRY"] = str(CONFIG.litellm_telemetry)
 import litellm  # noqa: E402
 
-setattr(litellm, "telemetry", False)
+setattr(litellm, "telemetry", CONFIG.litellm_telemetry)
 setattr(litellm, "success_callback", [])
 setattr(litellm, "failure_callback", [])
 
@@ -23,7 +29,6 @@ from contextlib import asynccontextmanager  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
-from app.config import CONFIG  # noqa: E402
 from app.db.bootstrap_schema import ensure_runtime_schema  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: F401,E402
 from app.db.session import AsyncSessionLocal, engine  # noqa: E402
@@ -86,8 +91,8 @@ app = FastAPI(title="Backend API", version="0.1.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_origin_regex=r"http://localhost:\\d+",
+    allow_origins=cors_allowed_origins(),
+    allow_origin_regex=cors_allow_origin_regex(),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

@@ -75,12 +75,33 @@ class ReproducibilityConfig:
     corpus_version: str = "jss1-math-2026-05"
 
 
+def cors_allowed_origins() -> list[str]:
+    """CORS allowed origins (deployment-dependent -> env).
+
+    Set CORS_ALLOWED_ORIGINS to a comma-separated list in deployment; defaults to
+    the local dev frontend. Deployment-varying like the DB/Redis URLs, so it lives
+    in the environment rather than CONFIG.
+    """
+    raw = os.getenv("CORS_ALLOWED_ORIGINS")
+    if raw:
+        return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    return ["http://localhost:3000", "http://127.0.0.1:3000"]
+
+
+def cors_allow_origin_regex() -> str:
+    """CORS origin regex (deployment-dependent -> env, defaults to local dev)."""
+    return os.getenv("CORS_ALLOW_ORIGIN_REGEX") or r"http://localhost:\d+"
+
+
 @dataclass(frozen=True)
 class AppConfig:
     """Top-level non-secret application config."""
 
     # DSPy / LLM model id used across the app (the API key is a secret, in env).
     dspy_model: str = "openrouter/openai/gpt-oss-120b"
+    # Disable litellm usage telemetry (stable app behaviour; set into the env that
+    # litellm reads, at import time, from this single source of truth).
+    litellm_telemetry: bool = False
     lesson_plan: LessonPlanConfig = field(default_factory=LessonPlanConfig)
     reproducibility: ReproducibilityConfig = field(default_factory=ReproducibilityConfig)
     mlflow: MlflowConfig = field(
