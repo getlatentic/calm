@@ -103,6 +103,23 @@ class EvaluationRepository:
         )
         return list(result.scalars().all())
 
+    async def list_all_ratings_for_packets(
+        self,
+        db: AsyncSession,
+        *,
+        evaluation_packet_db_ids: list,
+    ) -> list[EvaluationRating]:
+        """All ratings (across every rater) for a set of packets — for aggregation."""
+        if not evaluation_packet_db_ids:
+            return []
+        result = await db.execute(
+            select(EvaluationRating).where(
+                EvaluationRating.evaluation_packet_db_id.in_(evaluation_packet_db_ids),
+                EvaluationRating.archived_reason.is_(None),
+            )
+        )
+        return list(result.scalars().all())
+
     async def save_rating(
         self,
         db: AsyncSession,

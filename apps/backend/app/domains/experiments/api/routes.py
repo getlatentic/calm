@@ -27,6 +27,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentResultSummary,
     ExperimentWorkspaceOptionResponse,
 )
+from app.domains.experiments.application.research_results import ResearchResultsService
 from app.domains.experiments.application.service import (
     ExperimentApplicationError,
     ExperimentApplicationService,
@@ -558,6 +559,26 @@ async def get_experiment(
         selected_focal_learners=selected_focal_learners,
         latest_summary=latest_summary,
     )
+
+
+@router.get("/{experiment_id}/results")
+async def get_experiment_results(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> dict:
+    """Research-view results: per-condition rater-score aggregates + replay records.
+
+    Syncs execution progress first so just-finished builds are reflected, then
+    returns graph-ready H1/H2 series + the reproducibility/replay data.
+    """
+    service = ExperimentApplicationService()
+    try:
+        experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    for execution in await service.repository.list_executions_for_experiment(db, experiment.id):
+        await service.sync_execution_progress(db=db, execution=execution)
+    return await ResearchResultsService().build(db=db, experiment_id=experiment_id)
 
 
 @router.post("/{experiment_id}/executions", response_model=ExperimentExecutionResponse)
