@@ -13,6 +13,8 @@ from app.domains.assessments.application.service import (
     AssessmentApplicationService,
 )
 from app.domains.assessments.schemas import (
+    ExitAssessmentQuestionsResponse,
+    ExitAssessmentSubmitRequest,
     ExitTicketSubmissionCreateRequest,
     ExitTicketSubmissionResponse,
 )
@@ -22,6 +24,15 @@ router = APIRouter(prefix="/assessments", tags=["assessments"])
 
 def _raise_http_error(error: AssessmentApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
+
+
+def _submission_response(submission) -> ExitTicketSubmissionResponse:
+    return ExitTicketSubmissionResponse(
+        diagnostic_id=submission.diagnostic_id,
+        student_id=submission.student_id,
+        plan_version_id=submission.plan_version_id,
+        created_at=submission.created_at,
+    )
 
 
 @router.post("/exit-ticket-submissions", response_model=ExitTicketSubmissionResponse)
@@ -34,9 +45,35 @@ async def create_exit_ticket_submission(
         submission = await service.create_exit_ticket_submission(db=db, payload=payload)
     except AssessmentApplicationError as error:
         _raise_http_error(error)
-    return ExitTicketSubmissionResponse(
-        diagnostic_id=submission.diagnostic_id,
-        student_id=submission.student_id,
-        plan_version_id=submission.plan_version_id,
-        created_at=submission.created_at,
-    )
+    return _submission_response(submission)
+
+
+@router.get(
+    "/exit-assessment/{plan_version_id}/questions",
+    response_model=ExitAssessmentQuestionsResponse,
+)
+async def get_exit_assessment_questions(
+    plan_version_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> ExitAssessmentQuestionsResponse:
+    """Per-objective assessment items for a lesson (student-facing, no answers)."""
+    service = AssessmentApplicationService()
+    try:
+        return await service.get_exit_assessment_questions(db=db, plan_version_id=plan_version_id)
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.post("/exit-assessment", response_model=ExitTicketSubmissionResponse)
+async def submit_exit_assessment(
+    payload: ExitAssessmentSubmitRequest,
+    db: AsyncSession = Depends(get_db),
+) -> ExitTicketSubmissionResponse:
+    """Student submits graded responses; the server scores them into the
+    objective-indexed diagnostic that personalises the review pack."""
+    service = AssessmentApplicationService()
+    try:
+        submission = await service.submit_exit_assessment(db=db, payload=payload)
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+    return _submission_response(submission)

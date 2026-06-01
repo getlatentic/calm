@@ -1,0 +1,61 @@
+"""Score a student's exit assessment into the objective-indexed diagnostic shape.
+
+Turns per-item student responses (+ an optional per-objective confidence/difficulty
+survey) into exactly the `results_json` the personalisation pipeline consumes:
+
+    {"objectives": [{"lesson_objective_id","score","max_score",
+                     "confidence?","perceived_difficulty?","misconception_code?"}, ...]}
+
+This is the bridge from the student-facing exit assessment to ObjectiveLearnerState
+(LearnerStateService) -> SectionPersonalisationPolicy -> P1 personalisation.
+"""
+
+from __future__ import annotations
+
+from collections import OrderedDict
+
+from app.domains.assessments.schemas import (
+    ExitAssessmentItemResponse,
+    ExitAssessmentObjectiveSurvey,
+)
+from app.shared.json_types import JsonObject
+
+
+def score_objective_diagnostic(
+    item_responses: list[ExitAssessmentItemResponse],
+    survey: list[ExitAssessmentObjectiveSurvey] | None = None,
+) -> JsonObject:
+    """Aggregate item responses by objective into the diagnostic results shape."""
+    survey_by_objective = {entry.lesson_objective_id: entry for entry in (survey or [])}
+
+    aggregates: OrderedDict[str, dict] = OrderedDict()
+    for response in item_responses:
+        agg = aggregates.setdefault(
+            response.lesson_objective_id,
+            {"score": 0, "max_score": 0, "misconceptions": []},
+        )
+        agg["max_score"] += 1
+        if response.is_correct:
+            agg["score"] += 1
+        elif response.misconception_code:
+            # A missed item's flagged misconception is the diagnostic signal.
+            agg["misconceptions"].append(response.misconception_code)
+
+    objectives: list[JsonObject] = []
+    for objective_id, agg in aggregates.items():
+        objective: JsonObject = {
+            "lesson_objective_id": objective_id,
+            "score": agg["score"],
+            "max_score": agg["max_score"],
+        }
+        survey_entry = survey_by_objective.get(objective_id)
+        if survey_entry and survey_entry.confidence:
+            objective["confidence"] = survey_entry.confidence
+        if survey_entry and survey_entry.perceived_difficulty:
+            objective["perceived_difficulty"] = survey_entry.perceived_difficulty
+        # Only surface a misconception when the objective is not fully mastered.
+        if agg["misconceptions"] and agg["score"] < agg["max_score"]:
+            objective["misconception_code"] = agg["misconceptions"][0]
+        objectives.append(objective)
+
+    return {"objectives": objectives}
