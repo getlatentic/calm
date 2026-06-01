@@ -70,12 +70,20 @@ export default function LessonList({ artefacts, loading = false }: LessonListPro
                     {formatTermWeek(artefact)}
                   </td>
                   <td className="px-3 py-3">
-                    <Link
-                      href={`/student/pack-runner?artefact_id=${artefact.artefact_id}`}
-                      className="rounded-full border border-[color:var(--line)] px-4 py-2 text-xs font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
-                    >
-                      Open lesson
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        href={`/student/check-in?artefact_id=${artefact.artefact_id}`}
+                        className="rounded-full bg-[color:var(--accent)] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
+                      >
+                        Check in &amp; review
+                      </Link>
+                      <Link
+                        href={`/student/pack-runner?artefact_id=${artefact.artefact_id}`}
+                        className="rounded-full border border-[color:var(--line)] px-4 py-2 text-xs font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+                      >
+                        Open lesson
+                      </Link>
+                    </div>
                   </td>
                 </tr>
               ))}
