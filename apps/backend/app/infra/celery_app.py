@@ -25,3 +25,8 @@ celery_app.conf.task_routes = {
     "experiments.run_conditioned_execution": {"queue": "artefacts"},
 }
 celery_app.autodiscover_tasks(["app.domains.artefacts.core", "app.domains.experiments"])
+
+# Register every ORM model so the worker can resolve relationship() string
+# targets (e.g. LessonPeriod -> CurriculumSubtopic) before mappers configure.
+# Imported last so celery_app is fully defined before the model chain loads.
+import app.db.metadata  # noqa: E402,F401
