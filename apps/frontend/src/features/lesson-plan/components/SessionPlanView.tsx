@@ -82,7 +82,7 @@ export function SessionPlanView({
   }, [mathJaxReady, sessionPlan]);
 
   return (
-    <div ref={containerRef} className="space-y-6">
+    <div ref={containerRef} id="lesson-plan-content" className="space-y-6">
       <script
         dangerouslySetInnerHTML={{
           __html: `
@@ -155,7 +155,7 @@ export function SessionPlanView({
 
 /** Renders plan-level fields: objectives, entry behaviour, materials, references. */
 function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
-  const sections: { label: string; items: string[] }[] = [];
+  const sections: { label: string; items: string[]; ids?: (string | undefined)[] }[] = [];
 
   if (sessionPlan.curriculum_objectives?.length) {
     sections.push({
@@ -167,6 +167,7 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
     sections.push({
       label: "Lesson Plan Objectives",
       items: sessionPlan.lesson_plan_objectives.map((objective) => objective.objective_text),
+      ids: sessionPlan.lesson_plan_objectives.map((objective) => objective.lesson_objective_id),
     });
   }
   if (sessionPlan.entry_behaviour?.length) {
@@ -199,7 +200,11 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
           </h3>
           <ul className="space-y-1">
             {section.items.map((item, i) => (
-              <li key={i} className="text-sm text-gray-700 flex gap-2">
+              <li
+                key={i}
+                data-objective-id={section.ids?.[i]}
+                className="text-sm text-gray-700 flex gap-2"
+              >
                 <span className="text-gray-300 shrink-0">&#8226;</span>
                 {item}
               </li>
@@ -236,7 +241,10 @@ function StepCard({
   const hasContent = Boolean((step as unknown as { content?: string }).content?.trim());
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white overflow-hidden">
+    <div
+      data-step-id={step.step_id}
+      className="rounded-xl border border-gray-200 bg-white overflow-hidden"
+    >
       {/* Step header */}
       <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3 bg-gray-50/50">
         <div className="flex items-center gap-2">
@@ -305,10 +313,9 @@ function StepCard({
       {hasBlocks ? (
         <div className="p-4 space-y-3">
           {blocks.map((block: ContentBlock, i: number) => (
-            <ContentBlockRenderer
-              key={block.id || `block-${i}`}
-              block={block}
-            />
+            <div key={block.id || `block-${i}`} data-block-id={block.id}>
+              <ContentBlockRenderer block={block} />
+            </div>
           ))}
         </div>
       ) : null}

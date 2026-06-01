@@ -6,6 +6,7 @@ import { Badge } from "@/shared/components/ui/Badge";
 import { PlanGenerationResponse } from "../hooks/usePlanGenerator";
 import { ArtefactJobStatusResponse } from "../lib/artefactJobs";
 import { SessionPlanView } from "./SessionPlanView";
+import { RevisionChatPanel } from "./RevisionChatPanel";
 
 interface GeneratorOutputProps {
   planData: PlanGenerationResponse | null;
@@ -143,6 +144,12 @@ export const GeneratorOutput = ({
           }}
         />
       </div>
+
+      {!isApproved && (
+        <div className="mt-2">
+          <RevisionChatPanel planId={planData.plan_id} />
+        </div>
+      )}
     </Card>
   );
 };
