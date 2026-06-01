@@ -102,6 +102,13 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
     section_policy: SectionPersonalisationPolicy = dspy.InputField(
         desc="Allowed adaptation policy derived from the learner objective state."
     )
+    prior_violations: list[str] = dspy.InputField(
+        desc=(
+            "Problems with your previous attempt to fix this time (empty on the first "
+            "attempt). Address each one while still preserving the objective."
+        ),
+        default=[],
+    )
     output: PersonalisedSectionOutput = dspy.OutputField(
         desc="Personalised section preserving the same lesson objective."
     )
@@ -122,28 +129,68 @@ class StudyPackSectionPersonaliser:
         objective_state: ObjectiveLearnerState,
         policy: SectionPersonalisationPolicy | None = None,
     ) -> list[JsonObject]:
-        """Return personalised blocks for one section, preserving its objective.
+        """Personalise one section with a bounded in-loop refine (cot + refine).
 
-        Falls back to the base section's own blocks on any failure or empty output
-        — the objective is never dropped.
+        Each attempt is checked against the same objective-preservation contract the
+        validator enforces; any violations are fed back into the next attempt
+        (prior_violations) and the best (fewest-violations) attempt is kept. This
+        mirrors the lesson-plan pipeline's self-correction — the bake-off winner was
+        cot+refine, not cot alone. Falls back to the approved base blocks if no
+        attempt produces usable, objective-preserving content (the objective is
+        never dropped).
         """
         resolved_policy = policy or policy_for_objective_state(objective_state)
+        learner_card = self._learner_state_card(base_section, objective_state)
+        best_blocks: list[JsonObject] | None = None
+        best_violations: list[str] | None = None
+        prior_violations: list[str] = []
+
+        for _ in range(max(1, CONFIG.lesson_plan.max_refine_attempts)):
+            blocks = await self._attempt(
+                base_section=base_section,
+                learner_card=learner_card,
+                policy=resolved_policy,
+                prior_violations=prior_violations,
+            )
+            if not blocks:
+                continue
+            violations = validate_objective_preservation(
+                base_section=base_section, personalised_blocks=blocks
+            )
+            if best_violations is None or len(violations) < len(best_violations):
+                best_blocks, best_violations = blocks, violations
+            if not violations:
+                return blocks
+            prior_violations = violations  # feed the full violation set back
+
+        if best_blocks is not None and not best_violations:
+            return best_blocks
+        # No clean attempt -> preserve the objective by reusing the approved base.
+        return self._base_blocks(base_section)
+
+    async def _attempt(
+        self,
+        *,
+        base_section: BaseSectionContext,
+        learner_card: LearnerStateCard,
+        policy: SectionPersonalisationPolicy,
+        prior_violations: list[str],
+    ) -> list[JsonObject]:
         try:
             with dspy.settings.context(lm=self.lm):
                 result = await self.personalise.acall(
                     base_section=base_section,
-                    learner_state=self._learner_state_card(base_section, objective_state),
-                    section_policy=resolved_policy,
+                    learner_state=learner_card,
+                    section_policy=policy,
+                    prior_violations=prior_violations,
                 )
-            normalized = self._normalize_blocks(result.output.blocks)
-            if normalized:
-                return normalized
+            return self._normalize_blocks(result.output.blocks)
         except Exception:
             self.logger.exception(
                 "study_pack_section_personalise_failed",
                 extra={"lesson_objective_id": base_section.lesson_objective_id},
             )
-        return self._base_blocks(base_section)
+            return []
 
     def _learner_state_card(
         self,

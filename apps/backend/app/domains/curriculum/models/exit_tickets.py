@@ -22,6 +22,9 @@ class ExitTicketItem(Base):
         UUID(as_uuid=True), ForeignKey("knowledge_components.id"), nullable=True
     )
     plan_version_id: Mapped[str] = mapped_column(String(64), ForeignKey("plan_versions.version_id"))
+    # The lesson objective this question assesses (lopNN), so a graded submission
+    # yields per-objective mastery for the objective-indexed learner state.
+    lesson_objective_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     stem: Mapped[str] = mapped_column(Text)
     correct_option: Mapped[str] = mapped_column(String(16))
     options: Mapped[dict] = mapped_column(JSONB)
