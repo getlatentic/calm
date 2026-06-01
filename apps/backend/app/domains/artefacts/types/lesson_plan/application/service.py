@@ -29,6 +29,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     list_plan_version_rows,
     persist_plan_version,
 )
+from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
@@ -240,14 +241,22 @@ class LessonPlanApplicationService:
         generation_payloads = self._payload_builder.build(session_context)
 
         try:
-            generation = await self._generator.generate(
-                session_context=generation_payloads.session_scope,
-                curriculum_context=generation_payloads.curriculum_scope,
-                reference_context=generation_payloads.reference_context,
-                evidence_selection_strategy=payload.evidence_selection_strategy,
+            with replay_context(
+                kind="lesson_plan",
+                correlation_id=session_context.session_id,
+                session_id=session_context.session_id,
+                subject=session_context.subject,
+                topic=session_context.topic,
                 grounding_mode=generation_payloads.grounding_mode,
-                curated_objectives=generation_payloads.curated_objectives,
-            )
+            ):
+                generation = await self._generator.generate(
+                    session_context=generation_payloads.session_scope,
+                    curriculum_context=generation_payloads.curriculum_scope,
+                    reference_context=generation_payloads.reference_context,
+                    evidence_selection_strategy=payload.evidence_selection_strategy,
+                    grounding_mode=generation_payloads.grounding_mode,
+                    curated_objectives=generation_payloads.curated_objectives,
+                )
         except ValueError as exc:
             logger.exception(
                 "Plan generation validation error",

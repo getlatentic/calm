@@ -9,7 +9,6 @@ import logging  # noqa: E402
 import os  # noqa: E402
 
 import dspy  # noqa: E402
-import mlflow  # noqa: E402
 
 os.environ["LITELLM_TELEMETRY"] = "False"
 import litellm  # noqa: E402
@@ -40,6 +39,8 @@ from app.domains.evaluation.api.routes import router as evaluation_router  # noq
 from app.domains.events.api.routes import router as events_router  # noqa: E402
 from app.domains.experiments.api.routes import router as experiments_router  # noqa: E402
 from app.domains.learners.api.routes import router as learners_router  # noqa: E402
+from app.domains.replay.api.routes import router as replay_router  # noqa: E402
+from app.domains.replay.application import GenerationReplayRecorder  # noqa: E402
 from app.domains.school.api.routes import router as school_router  # noqa: E402
 from app.domains.teaching.api.routes import router as teaching_router  # noqa: E402
 from app.domains.tutor.api.routes import router as tutor_router  # noqa: E402
@@ -57,6 +58,12 @@ if CONFIG.lesson_plan.dspy_status_logging and not any(
         )
     )
 
+# Replay log: persist every LM call to the DB (replaces mlflow's tracking role).
+if CONFIG.replay_logging and not any(
+    isinstance(callback, GenerationReplayRecorder) for callback in lesson_plan_callbacks
+):
+    lesson_plan_callbacks.append(GenerationReplayRecorder())
+
 dspy.configure(
     lm=dspy.LM(model=CONFIG.dspy_model),
     callbacks=lesson_plan_callbacks,
@@ -64,11 +71,6 @@ dspy.configure(
 
 if CONFIG.lesson_plan.rlm_verbose:
     logging.getLogger("dspy.predict.rlm").setLevel(logging.INFO)
-
-mlflow.set_tracking_uri("http://127.0.0.1:5000")
-# Create a unique name for your experiment.
-mlflow.autolog()
-mlflow.set_experiment("DSPy")
 
 
 @asynccontextmanager
@@ -97,6 +99,7 @@ app.include_router(evaluation_router)
 app.include_router(events_router)
 app.include_router(experiments_router)
 app.include_router(learners_router)
+app.include_router(replay_router)
 app.include_router(school_router)
 app.include_router(teaching_router)
 app.include_router(tutor_router)

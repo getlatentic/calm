@@ -41,6 +41,7 @@ from app.domains.expert_content.models import (
 )
 from app.domains.learner_state.infrastructure import SubtopicMasteryState
 from app.domains.learners.models import LearnerProfile
+from app.domains.replay.models import GenerationEvent
 from app.domains.school.models import (
     AcademicYear,
     Class,
@@ -81,6 +82,7 @@ __all__ = [
     "ExperimentFocalCase",
     "ExitTicketItem",
     "ExitTicketSubmission",
+    "GenerationEvent",
     "GradeLevel",
     "School",
     "KnowledgeComponent",

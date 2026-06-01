@@ -46,6 +46,10 @@ class AppConfig:
     # DSPy / LLM model id used across the app (the API key is a secret, in env).
     dspy_model: str = "openrouter/openai/gpt-oss-120b"
     lesson_plan: LessonPlanConfig = field(default_factory=LessonPlanConfig)
+    # Persist every LLM call to the generation_events table (replay log). Enables
+    # replaying offline generation during the presentation (cutting live latency)
+    # and serves as additional research data. Replaces mlflow's tracking role.
+    replay_logging: bool = True
 
 
 CONFIG = AppConfig()

@@ -40,6 +40,7 @@ from app.domains.artefacts.types.post_class_review_pack.validation import (
     validate_review_pack_manifest,
 )
 from app.domains.learner_state.domain.models import LearnerState, ObjectiveLearnerState
+from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import (
     LessonPlanObjectiveView,
@@ -166,19 +167,25 @@ class PostClassReviewPackBuilder(
             lesson_context=plan.lesson_context,
             learner_context=learner_context,
         )
-        rendered_steps = [
-            await self._render_step(
-                plan_version_id=plan_version_id,
-                job_id=job_id,
-                step_plan=step_plan,
-                lesson_context=plan.lesson_context,
-                item_context=item_context,
-                learner_context=learner_context,
-                objective_state=objective_states.get(step_plan.lesson_objective_id or ""),
-            )
-            for step_plan in plan.steps
-            if step_plan.status != "skip"
-        ]
+        with replay_context(
+            kind="personalise_section",
+            correlation_id=plan_version_id,
+            plan_version_id=plan_version_id,
+            artefact_id=artefact_id,
+        ):
+            rendered_steps = [
+                await self._render_step(
+                    plan_version_id=plan_version_id,
+                    job_id=job_id,
+                    step_plan=step_plan,
+                    lesson_context=plan.lesson_context,
+                    item_context=item_context,
+                    learner_context=learner_context,
+                    objective_state=objective_states.get(step_plan.lesson_objective_id or ""),
+                )
+                for step_plan in plan.steps
+                if step_plan.status != "skip"
+            ]
         # P1 objective preservation: every objective with a learner state must
         # appear in the rendered pack (we never drop personalised sections).
         rendered_objective_ids = {
@@ -474,11 +481,15 @@ class PostClassReviewPackBuilder(
                 subtopic=lesson_context.subtopic,
                 blocks=blocks,
             )
-            blocks = await self.personaliser.personalise(
-                base_section=base_section,
-                objective_state=objective_state,
-                policy=policy,
-            )
+            with replay_context(
+                lesson_objective_id=step_plan.lesson_objective_id,
+                personalisation_band=objective_state.band,
+            ):
+                blocks = await self.personaliser.personalise(
+                    base_section=base_section,
+                    objective_state=objective_state,
+                    policy=policy,
+                )
             band = objective_state.band
         self.logger.info(
             "LLM step generation completed",

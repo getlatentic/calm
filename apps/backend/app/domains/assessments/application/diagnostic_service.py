@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.assessments.application.diagnostic_generator import DiagnosticItemGenerator
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
+from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
@@ -73,14 +74,47 @@ class DiagnosticGenerationService:
         )
 
         written = 0
-        for objective in objectives:
-            items = await self.generator.generate(
-                objective_text=str(objective.get("objective_text") or ""),
+        with replay_context(
+            kind="diagnostic",
+            correlation_id=plan_version_id,
+            plan_version_id=plan_version_id,
+            subtopic_id=subtopic_id,
+        ):
+            written = await self._generate_objectives(
+                db=db,
+                objectives=objectives,
+                subtopic_id=subtopic_id,
+                plan_version_id=plan_version_id,
                 subject=subject,
                 grade=grade,
                 topic=topic,
                 item_count=item_count,
             )
+        await db.commit()
+        return written
+
+    async def _generate_objectives(
+        self,
+        *,
+        db: AsyncSession,
+        objectives: list[JsonObject],
+        subtopic_id: str,
+        plan_version_id: str,
+        subject: str,
+        grade: str,
+        topic: str,
+        item_count: int,
+    ) -> int:
+        written = 0
+        for objective in objectives:
+            with replay_context(lesson_objective_id=str(objective["lesson_objective_id"])):
+                items = await self.generator.generate(
+                    objective_text=str(objective.get("objective_text") or ""),
+                    subject=subject,
+                    grade=grade,
+                    topic=topic,
+                    item_count=item_count,
+                )
             for item in items:
                 if item.correct_option not in item.options:
                     continue  # skip malformed item
@@ -102,5 +136,4 @@ class DiagnosticGenerationService:
                     )
                 )
                 written += 1
-        await db.commit()
         return written
