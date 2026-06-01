@@ -6,12 +6,19 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import CONFIG
 from app.domains.artefacts.core.application.job_runner import ArtefactJobRunner
+from app.domains.artefacts.core.application.replay_log import build_replay_log
 from app.domains.artefacts.core.application.service import ArtefactApplicationService
 from app.domains.artefacts.core.application.status_publisher import publish_build_job_status
-from app.domains.artefacts.core.infrastructure.models import Artefact, ArtefactBuildJob
+from app.domains.artefacts.core.infrastructure.models import (
+    Artefact,
+    ArtefactBuildJob,
+    ArtefactPlan,
+)
 from app.domains.artefacts.core.tasks import run_artefact_build_job
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.shared.json_types import JsonObject
 
 
 @dataclass
@@ -67,14 +74,23 @@ class ArtefactLifecycleManager:
                 experiment_condition_run_id=experiment_condition_run_id,
             )
 
+        requested_at = datetime.now(timezone.utc).isoformat()
         run_metadata = {
-            "requested_at": datetime.now(timezone.utc).isoformat(),
+            "requested_at": requested_at,
             "run_sync": run_sync,
             "max_retries": max_retries,
             "source": source,
         }
         if extra_run_metadata:
             run_metadata.update(extra_run_metadata)
+        # Replayable production log (owner mandate): stamp full provenance so any
+        # artefact can be deterministically re-derived or audited.
+        run_metadata["replay_log"] = self._build_replay_log(
+            artefact_plan=artefact_plan,
+            plan_version=plan_version,
+            generated_at=requested_at,
+            experiment_condition_run_id=experiment_condition_run_id,
+        )
 
         job = await self.artefact_service.create_build_job(
             db=db,
@@ -98,6 +114,47 @@ class ArtefactLifecycleManager:
         except Exception as exc:  # pragma: no cover - Redis/Celery dependency
             raise ArtefactLifecycleError(503, "queue_unavailable") from exc
         return job
+
+    def _build_replay_log(
+        self,
+        *,
+        artefact_plan: ArtefactPlan,
+        plan_version: PlanVersion,
+        generated_at: str,
+        experiment_condition_run_id: str | None,
+    ) -> JsonObject:
+        """Assemble the replayable provenance record for this build (owner mandate).
+
+        Captures the resolved inputs (the teacher-confirmed session plan + the
+        artefact plan), the model/prompt/corpus versions, and — for personalised
+        packs — the learner-state snapshot, so the artefact can be re-derived or
+        audited from run_metadata alone.
+        """
+        learner_state = (
+            artefact_plan.learner_state_snapshot_json
+            if isinstance(artefact_plan.learner_state_snapshot_json, dict)
+            else None
+        )
+        inputs: JsonObject = {
+            "session_plan": plan_version.session_plan or {},
+            "artefact_plan_json": artefact_plan.plan_json or {},
+        }
+        return build_replay_log(
+            artefact_type=artefact_plan.artefact_type,
+            scope=artefact_plan.scope,
+            plan_version_id=artefact_plan.plan_version_id,
+            model_name=CONFIG.dspy_model,
+            prompt_version=CONFIG.reproducibility.prompt_version,
+            corpus_version=CONFIG.reproducibility.corpus_version,
+            generated_at=generated_at,
+            inputs=inputs,
+            condition_profile=None,
+            learner_state=learner_state,
+            outputs={
+                "artefact_plan_id": artefact_plan.artefact_plan_id,
+                "experiment_condition_run_id": experiment_condition_run_id,
+            },
+        )
 
     async def get_build_job(
         self,

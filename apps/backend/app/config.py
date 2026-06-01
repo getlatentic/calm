@@ -63,12 +63,26 @@ def _env_flag(name: str, default: bool) -> bool:
 
 
 @dataclass(frozen=True)
+class ReproducibilityConfig:
+    """Versions stamped into the replayable production log (eval-plan §23).
+
+    Bump these when the prompt set or the textbook corpus changes so a replay can
+    detect it would not reproduce a historical artefact. Kept in code (not env) so
+    every run is stamped consistently and the version is discoverable here.
+    """
+
+    prompt_version: str = "2026-06-01"
+    corpus_version: str = "jss1-math-2026-05"
+
+
+@dataclass(frozen=True)
 class AppConfig:
     """Top-level non-secret application config."""
 
     # DSPy / LLM model id used across the app (the API key is a secret, in env).
     dspy_model: str = "openrouter/openai/gpt-oss-120b"
     lesson_plan: LessonPlanConfig = field(default_factory=LessonPlanConfig)
+    reproducibility: ReproducibilityConfig = field(default_factory=ReproducibilityConfig)
     mlflow: MlflowConfig = field(
         default_factory=lambda: MlflowConfig(enabled=_env_flag("MLFLOW_ENABLED", False))
     )
