@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 
+import { Button } from "@/shared/components/ui/Button";
 import {
   Card,
   CardContent,
@@ -10,6 +12,7 @@ import {
 } from "@/shared/components/ui/Card";
 
 import { ExperimentReplayPanel } from "../components/ExperimentReplayPanel";
+import { ReplayWalkthrough } from "../components/ReplayWalkthrough";
 import { ScoreComparisonChart } from "../components/ScoreComparisonChart";
 import { useExperimentResults } from "../hooks/useExperimentResults";
 
@@ -34,6 +37,7 @@ const Stat = ({ label, value }: { label: string; value: string | number }) => (
 export function ExperimentResultsPage({ experimentId }: ExperimentResultsPageProps) {
   const resultsQuery = useExperimentResults(experimentId);
   const results = resultsQuery.data;
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10">
@@ -65,6 +69,21 @@ export function ExperimentResultsPage({ experimentId }: ExperimentResultsPagePro
         </p>
       ) : (
         <>
+          <Card
+            padding="lg"
+            className="flex flex-wrap items-center justify-between gap-4 bg-[color:var(--accent-soft)]"
+          >
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-[color:var(--ink)]">
+                Presenting this work?
+              </p>
+              <p className="text-sm text-[color:var(--muted)]">
+                Walk an audience through the whole experiment, one step at a time.
+              </p>
+            </div>
+            <Button onClick={() => setWalkthroughOpen(true)}>▶ Step through replay</Button>
+          </Card>
+
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Executions" value={results.execution_count} />
             <Stat label="Condition runs" value={results.condition_run_count} />
@@ -98,6 +117,10 @@ export function ExperimentResultsPage({ experimentId }: ExperimentResultsPagePro
               <ExperimentReplayPanel replay={results.replay} />
             </CardContent>
           </Card>
+
+          {walkthroughOpen && (
+            <ReplayWalkthrough results={results} onClose={() => setWalkthroughOpen(false)} />
+          )}
         </>
       )}
     </main>
