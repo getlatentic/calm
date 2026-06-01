@@ -15,6 +15,9 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import PostClass
 from app.domains.evaluation.application.h1_worksheet_pdf import (
     render_h1_packet_worksheet_pdf,
 )
+from app.domains.evaluation.application.h2_worksheet_pdf import (
+    render_h2_packet_worksheet_pdf,
+)
 from app.domains.evaluation.infrastructure.models import EvaluationRater, EvaluationRating
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.service import (
@@ -294,6 +297,23 @@ class EvaluationApplicationService:
             rater_id=rater_id,
         )
         pdf_bytes = render_h1_packet_worksheet_pdf(detail)
+        packet_code = str(detail.get("packet_code") or evaluation_packet_id)
+        return pdf_bytes, f"{packet_code}-worksheet.pdf"
+
+    async def export_h2_packet_worksheet(
+        self,
+        *,
+        db: AsyncSession,
+        evaluation_packet_id: str,
+        rater_id: str,
+    ) -> tuple[bytes, str]:
+        detail = await self.get_packet_detail(
+            db=db,
+            hypothesis=Hypothesis.H2,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+        )
+        pdf_bytes = render_h2_packet_worksheet_pdf(detail)
         packet_code = str(detail.get("packet_code") or evaluation_packet_id)
         return pdf_bytes, f"{packet_code}-worksheet.pdf"
 
@@ -798,8 +818,38 @@ class EvaluationApplicationService:
             "curriculum_profile": curriculum_profile,
             "preferences": preferences,
             "mastered_sections": mastered_sections,
+            # Objective-indexed state (band/misconception/confidence/difficulty) — what
+            # the H2 rater scores "learner-state suitability" against. Empty for legacy
+            # diagnostics that predate objective-indexed capture.
+            "objective_states": self._objective_states_card(snapshot, objective_text_by_id),
             "selection_metadata": focal_case.selection_metadata_json,
         }
+
+    def _objective_states_card(
+        self,
+        snapshot: JsonObject,
+        objective_text_by_id: dict[str, str],
+    ) -> list[JsonObject]:
+        raw_states = snapshot.get("objective_states")
+        if not isinstance(raw_states, list):
+            return []
+        cards: list[JsonObject] = []
+        for state in raw_states:
+            if not isinstance(state, dict):
+                continue
+            objective_id = str(state.get("lesson_objective_id") or "").strip()
+            cards.append(
+                {
+                    "lesson_objective_id": objective_id,
+                    "objective_text": objective_text_by_id.get(objective_id),
+                    "band": state.get("band"),
+                    "mastery_score": state.get("mastery_score"),
+                    "confidence": state.get("confidence"),
+                    "perceived_difficulty": state.get("perceived_difficulty"),
+                    "misconception_code": state.get("misconception_code"),
+                }
+            )
+        return cards
 
     def _objective_text_by_id(self, session_plan: SessionPlanView) -> dict[str, str]:
         texts: dict[str, str] = {}
