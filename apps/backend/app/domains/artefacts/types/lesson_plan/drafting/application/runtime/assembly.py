@@ -85,6 +85,48 @@ class SessionPlanAssembler:
             textbook_records=inputs.textbook_record_payloads(),
         )
 
+    @staticmethod
+    def _aligned_curriculum_objectives(
+        *,
+        inputs: PreparedGenerationInputs,
+        artifacts: LessonGenerationArtifacts,
+    ) -> list[JsonObject]:
+        """Curriculum objectives consistent with the lesson objectives that cite them.
+
+        The session-plan validator requires every
+        ``lesson_plan_objective.curriculum_objective_id`` to appear in the plan's
+        ``curriculum_objectives[]``. On the LLM path both lists derive from the
+        request, so the request payload already satisfies this. On the
+        authoritative curated path the lesson objectives carry the expert-curated
+        ``curriculum_objective_id`` (a different namespace from the request's
+        ``cur_objNN`` ids), so any cited id missing from the request list is
+        appended here using the lesson objective's own curriculum-objective text.
+        This keeps the curated planning authoritative without re-deriving anything
+        and is a no-op whenever the request already covers the cited ids.
+        """
+        objectives = list(inputs.curriculum_objective_payloads())
+        known_ids = {
+            str(item.get("curriculum_objective_id") or "").strip() for item in objectives
+        }
+        next_order = max(
+            (int(item.get("objective_order") or 0) for item in objectives),
+            default=0,
+        )
+        for lesson_objective in artifacts.lesson_plan_objectives:
+            curriculum_objective_id = lesson_objective.curriculum_objective_id.strip()
+            if not curriculum_objective_id or curriculum_objective_id in known_ids:
+                continue
+            known_ids.add(curriculum_objective_id)
+            next_order += 1
+            objectives.append(
+                {
+                    "curriculum_objective_id": curriculum_objective_id,
+                    "objective_text": lesson_objective.curriculum_objective_text,
+                    "objective_order": next_order,
+                }
+            )
+        return objectives
+
     def build_content(
         self,
         *,
@@ -94,7 +136,10 @@ class SessionPlanAssembler:
         draft: NormalizedLessonDraft,
     ) -> JsonObject:
         return {
-            "curriculum_objectives": inputs.curriculum_objective_payloads(),
+            "curriculum_objectives": self._aligned_curriculum_objectives(
+                inputs=inputs,
+                artifacts=artifacts,
+            ),
             "lesson_plan_objectives": [
                 item.model_dump() for item in artifacts.lesson_plan_objectives
             ],
