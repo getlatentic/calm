@@ -1,0 +1,161 @@
+"""Artefact-revision orchestration: threads, turns, and per-type executor dispatch."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefact_revision.application.lesson_plan_executor import (
+    LessonPlanRevisionExecutor,
+    RevisionExecutionOutcome,
+)
+from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
+from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
+from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.json_types import JsonObject
+from app.shared.time import utc_now
+
+
+@dataclass(frozen=True)
+class ArtefactRevisionError(Exception):
+    status_code: int
+    detail: str
+
+
+@dataclass(frozen=True)
+class ThreadView:
+    """A thread plus its turns and the current artefact (the chat seed)."""
+
+    thread: RevisionThread
+    turns: list[RevisionTurn]
+    current_version_id: str | None
+    current_session_plan: JsonObject | None
+
+
+class ArtefactRevisionService:
+    """One chat-style revision conversation per artefact, dispatched by type."""
+
+    def __init__(self) -> None:
+        executors = (LessonPlanRevisionExecutor(),)
+        self._executors = {executor.artefact_type: executor for executor in executors}
+
+    async def get_or_create_thread(
+        self, *, db: AsyncSession, artefact_type: str, subject_id: str, created_by: str | None
+    ) -> RevisionThread:
+        if artefact_type not in self._executors:
+            raise ArtefactRevisionError(422, f"unsupported_artefact_type:{artefact_type}")
+        existing = (
+            await db.execute(
+                select(RevisionThread)
+                .where(RevisionThread.artefact_type == artefact_type)
+                .where(RevisionThread.subject_id == subject_id)
+            )
+        ).scalars().first()
+        if existing is not None:
+            return existing
+        thread = RevisionThread(
+            revision_thread_id=new_public_id(PublicIdPrefix.REVISION_THREAD),
+            artefact_type=artefact_type,
+            subject_id=subject_id,
+            created_by=created_by,
+            created_at=utc_now(),
+        )
+        db.add(thread)
+        await db.commit()
+        await db.refresh(thread)
+        return thread
+
+    async def get_thread_view(self, *, db: AsyncSession, thread_id: str) -> ThreadView:
+        thread = await self._thread_or_error(db=db, thread_id=thread_id)
+        turns = await self._turns(db=db, thread=thread)
+        current_version_id, current_session_plan = await self._current_artefact(
+            db=db, thread=thread
+        )
+        return ThreadView(
+            thread=thread,
+            turns=turns,
+            current_version_id=current_version_id,
+            current_session_plan=current_session_plan,
+        )
+
+    async def submit_turn(
+        self,
+        *,
+        db: AsyncSession,
+        thread_id: str,
+        instruction: str,
+        highlight: JsonObject | None,
+    ) -> tuple[RevisionTurn, RevisionExecutionOutcome]:
+        thread = await self._thread_or_error(db=db, thread_id=thread_id)
+        executor = self._executors.get(thread.artefact_type)
+        if executor is None:
+            raise ArtefactRevisionError(422, f"unsupported_artefact_type:{thread.artefact_type}")
+
+        prior_turns = await self._turns(db=db, thread=thread)
+        try:
+            outcome = await executor.revise(
+                db=db,
+                subject_id=thread.subject_id,
+                thread_id=thread.revision_thread_id,
+                instruction=instruction,
+                highlight=highlight,
+                conversation_summary=self._conversation_summary(prior_turns),
+            )
+        except LookupError as error:
+            raise ArtefactRevisionError(404, str(error)) from error
+
+        turn = RevisionTurn(
+            revision_turn_id=new_public_id(PublicIdPrefix.REVISION_TURN),
+            thread_db_id=thread.id,
+            turn_number=len(prior_turns) + 1,
+            instruction=instruction,
+            highlight_json=highlight,
+            base_version_id=outcome.base_version_id,
+            result_version_id=outcome.result_version_id,
+            summary=outcome.change_summary,
+            validation_passed=outcome.validation_passed,
+            created_at=utc_now(),
+        )
+        db.add(turn)
+        await db.commit()
+        await db.refresh(turn)
+        return turn, outcome
+
+    async def _thread_or_error(self, *, db: AsyncSession, thread_id: str) -> RevisionThread:
+        thread = (
+            await db.execute(
+                select(RevisionThread).where(RevisionThread.revision_thread_id == thread_id)
+            )
+        ).scalars().first()
+        if thread is None:
+            raise ArtefactRevisionError(404, "revision_thread_not_found")
+        return thread
+
+    async def _turns(self, *, db: AsyncSession, thread: RevisionThread) -> list[RevisionTurn]:
+        rows = await db.execute(
+            select(RevisionTurn)
+            .where(RevisionTurn.thread_db_id == thread.id)
+            .order_by(RevisionTurn.turn_number.asc())
+        )
+        return list(rows.scalars().all())
+
+    async def _current_artefact(
+        self, *, db: AsyncSession, thread: RevisionThread
+    ) -> tuple[str | None, JsonObject | None]:
+        if thread.artefact_type != "lesson_plan":
+            return None, None
+        row = await get_plan_row(db, plan_or_version_id=thread.subject_id)
+        if row is None:
+            return None, None
+        plan_version, _plan = row
+        return plan_version.version_id, plan_version.session_plan
+
+    def _conversation_summary(self, turns: list[RevisionTurn]) -> str:
+        if not turns:
+            return ""
+        return "\n".join(
+            f"{turn.turn_number}. asked: {turn.instruction} -> {turn.summary or 'revised'}"
+            for turn in turns
+        )

@@ -26,6 +26,9 @@ from app.config import CONFIG  # noqa: E402
 from app.db.bootstrap_schema import ensure_runtime_schema  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: F401,E402
 from app.db.session import AsyncSessionLocal, engine  # noqa: E402
+from app.domains.artefact_revision.api.routes import (  # noqa: E402
+    router as artefact_revision_router,
+)
 from app.domains.artefacts.core.api.routes import router as artefacts_router  # noqa: E402
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (  # noqa: E402
     DspyStatusLogger,
@@ -94,6 +97,7 @@ app.add_middleware(
 
 app.include_router(assessments_router)
 app.include_router(artefacts_router)
+app.include_router(artefact_revision_router)
 app.include_router(curriculum_router)
 app.include_router(evaluation_router)
 app.include_router(events_router)

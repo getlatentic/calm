@@ -514,6 +514,44 @@ async def persist_plan_version(
     return PlanVersionInfo(plan_id=plan.plan_id, version_id=version_id, status=plan_version.status)
 
 
+async def persist_revised_plan_version(
+    db: AsyncSession,
+    *,
+    plan_id: str,
+    revised_session_plan: JsonObject,
+    parent_version_id: str,
+    run_metadata: JsonObject | None = None,
+    created_by: str | None = None,
+) -> PlanVersionInfo:
+    """Persist a new draft version of an EXISTING plan produced by a revision turn.
+
+    Unlike ``persist_plan_version`` (which mints a new plan), this chains onto an
+    existing ``plan_id`` with ``source_type="revised"`` and ``parent_version_id``
+    set, so the revision history forms a parent-linked chain under one plan.
+    """
+    del created_by  # provenance lives on the revision turn, not a new plan row
+    strict_session_plan = typing_cast(
+        JsonObject,
+        SessionPlan.model_validate(revised_session_plan).model_dump(
+            mode="json",
+            exclude_none=True,
+        ),
+    )
+    strict_session_plan["plan_id"] = plan_id
+    version_id = new_public_id(PublicIdPrefix.LESSON_PLAN_VERSION)
+    plan_version = PlanVersion(
+        version_id=version_id,
+        plan_id=plan_id,
+        source_type="revised",
+        parent_version_id=parent_version_id,
+        session_plan=strict_session_plan,
+        run_metadata=run_metadata or {},
+    )
+    db.add(plan_version)
+    await db.commit()
+    return PlanVersionInfo(plan_id=plan_id, version_id=version_id, status=plan_version.status)
+
+
 async def approve_plan_version(
     db: AsyncSession,
     *,

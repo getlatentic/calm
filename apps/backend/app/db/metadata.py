@@ -1,6 +1,7 @@
 """Aggregate model metadata for migrations."""
 
 from app.db.base import Base
+from app.domains.artefact_revision.models import RevisionThread, RevisionTurn
 from app.domains.artefacts.core.infrastructure.models import Artefact as BuiltArtefact
 from app.domains.artefacts.core.infrastructure.models import ArtefactBuildJob as ArtefactBuildJob
 from app.domains.artefacts.core.infrastructure.models import ArtefactPlan
@@ -93,6 +94,8 @@ __all__ = [
     "LessonPlan",
     "PlanVersion",
     "ReferenceMaterial",
+    "RevisionThread",
+    "RevisionTurn",
     "SchemeOfWork",
     "StudentItemResponse",
     "Subject",
