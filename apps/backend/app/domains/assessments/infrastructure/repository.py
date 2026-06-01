@@ -5,10 +5,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.learners.models import LearnerProfile
 
 
 class AssessmentRepository:
+    async def get_exit_ticket_items(
+        self,
+        db: AsyncSession,
+        plan_version_id: str,
+    ) -> list[ExitTicketItem]:
+        result = await db.execute(
+            select(ExitTicketItem).filter(ExitTicketItem.plan_version_id == plan_version_id)
+        )
+        return list(result.scalars().all())
+
     async def get_student(
         self,
         db: AsyncSession,

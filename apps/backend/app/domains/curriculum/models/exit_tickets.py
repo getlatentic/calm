@@ -22,9 +22,14 @@ class ExitTicketItem(Base):
         UUID(as_uuid=True), ForeignKey("knowledge_components.id"), nullable=True
     )
     plan_version_id: Mapped[str] = mapped_column(String(64), ForeignKey("plan_versions.version_id"))
+    # Objective this item assesses (drives objective-indexed scoring).
+    lesson_objective_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     stem: Mapped[str] = mapped_column(Text)
     correct_option: Mapped[str] = mapped_column(String(16))
     options: Mapped[dict] = mapped_column(JSONB)
+    # Per-distractor misconception map {option_key: misconception_code}: selecting
+    # a tagged distractor reveals that misconception.
+    option_misconceptions: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     difficulty: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")

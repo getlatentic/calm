@@ -1,14 +1,21 @@
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.assessments.application.diagnostic_service import (
+    DiagnosticGenerationError,
+    DiagnosticGenerationService,
+)
 from app.domains.assessments.application.scoring import score_objective_diagnostic
 from app.domains.assessments.infrastructure.repository import AssessmentRepository
 from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.assessments.schemas import (
+    ExitAssessmentItemResponse,
     ExitAssessmentObjectiveQuestions,
     ExitAssessmentQuestionsResponse,
     ExitAssessmentSubmitRequest,
@@ -16,8 +23,6 @@ from app.domains.assessments.schemas import (
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
-
-_PRACTICE_BLOCK_TYPES = {"practice", "worked_example"}
 
 
 @dataclass(frozen=True)
@@ -27,8 +32,13 @@ class AssessmentApplicationError(Exception):
 
 
 class AssessmentApplicationService:
-    def __init__(self, repository: AssessmentRepository | None = None) -> None:
+    def __init__(
+        self,
+        repository: AssessmentRepository | None = None,
+        diagnostic_service: DiagnosticGenerationService | None = None,
+    ) -> None:
         self.repository = repository or AssessmentRepository()
+        self._diagnostic_service = diagnostic_service
 
     async def create_exit_ticket_submission(
         self,
@@ -45,23 +55,21 @@ class AssessmentApplicationService:
             diagnostic_id=payload.diagnostic_id,
         )
 
-    async def submit_exit_assessment(
+    async def generate_diagnostic(
         self,
         *,
         db: AsyncSession,
-        payload: ExitAssessmentSubmitRequest,
-    ) -> ExitTicketSubmission:
-        """Score a student's graded responses into the objective-indexed
-        diagnostic and persist it — the input that drives P1 personalisation."""
-        await self._require_student_and_plan(db, payload.student_id, payload.plan_version_id)
-        results = score_objective_diagnostic(payload.item_responses, payload.survey)
-        return await self._persist_submission(
-            db,
-            student_id=payload.student_id,
-            plan_version_id=payload.plan_version_id,
-            results=results,
-            diagnostic_id=payload.diagnostic_id,
-        )
+        plan_version_id: str,
+        item_count: int = 2,
+    ) -> int:
+        """Generate + persist the MCQ diagnostic (tagged distractors) for a lesson."""
+        service = self._diagnostic_service or DiagnosticGenerationService()
+        try:
+            return await service.generate_for_plan(
+                db=db, plan_version_id=plan_version_id, item_count=item_count
+            )
+        except DiagnosticGenerationError as error:
+            raise AssessmentApplicationError(404, str(error)) from error
 
     async def get_exit_assessment_questions(
         self,
@@ -69,15 +77,98 @@ class AssessmentApplicationService:
         db: AsyncSession,
         plan_version_id: str,
     ) -> ExitAssessmentQuestionsResponse:
-        """Serve the lesson's per-objective assessment items for the student tool
-        to render (questions only — answers are not exposed)."""
+        """Serve the generated MCQ items grouped by objective (no answers/tags)."""
         plan_version = await self.repository.get_plan_version(db, plan_version_id)
         if plan_version is None:
             raise AssessmentApplicationError(404, "plan_version_not_found")
         session_plan = (
             plan_version.session_plan if isinstance(plan_version.session_plan, dict) else {}
         )
-        return self._questions_from_session_plan(plan_version_id, session_plan)
+        objective_text = {
+            str(obj.get("lesson_objective_id")): obj.get("objective_text")
+            for obj in session_plan.get("lesson_plan_objectives", [])
+            if isinstance(obj, dict) and obj.get("lesson_objective_id")
+        }
+
+        items = await self.repository.get_exit_ticket_items(db, plan_version_id)
+        grouped: OrderedDict[str, list[JsonObject]] = OrderedDict()
+        for item in items:
+            objective_id = item.lesson_objective_id or "unassigned"
+            grouped.setdefault(objective_id, []).append(
+                {
+                    "item_id": str(item.id),
+                    "stem": item.stem,
+                    "options": item.options,
+                    "difficulty": item.difficulty,
+                }
+            )
+
+        objectives = [
+            ExitAssessmentObjectiveQuestions(
+                lesson_objective_id=objective_id,
+                objective_text=objective_text.get(objective_id),
+                items=item_list,
+            )
+            for objective_id, item_list in grouped.items()
+        ]
+        return ExitAssessmentQuestionsResponse(
+            plan_version_id=plan_version_id,
+            subject=session_plan.get("subject"),
+            topic=session_plan.get("topic"),
+            subtopic=session_plan.get("subtopic"),
+            objectives=objectives,
+        )
+
+    async def submit_exit_assessment(
+        self,
+        *,
+        db: AsyncSession,
+        payload: ExitAssessmentSubmitRequest,
+    ) -> ExitTicketSubmission:
+        """Grade the student's selected options (correctness + misconception from
+        the chosen distractor), score into the objective-indexed diagnostic, and
+        persist it (the input that drives P1 personalisation)."""
+        await self._require_student_and_plan(db, payload.student_id, payload.plan_version_id)
+        items = await self.repository.get_exit_ticket_items(db, payload.plan_version_id)
+        items_by_id = {str(item.id): item for item in items}
+
+        responses: list[ExitAssessmentItemResponse] = []
+        for answer in payload.answers:
+            item = items_by_id.get(answer.item_id)
+            if item is None or not item.lesson_objective_id:
+                continue
+            is_correct = answer.selected_option == item.correct_option
+            misconception = None
+            if not is_correct and isinstance(item.option_misconceptions, dict):
+                misconception = item.option_misconceptions.get(answer.selected_option)
+            responses.append(
+                ExitAssessmentItemResponse(
+                    lesson_objective_id=item.lesson_objective_id,
+                    item_id=answer.item_id,
+                    is_correct=is_correct,
+                    misconception_code=misconception,
+                )
+            )
+            db.add(
+                StudentItemResponse(
+                    item_id=item.id,
+                    student_id=payload.student_id,
+                    choice=answer.selected_option,
+                    is_correct=is_correct,
+                    score=1.0 if is_correct else 0.0,
+                )
+            )
+        if not responses:
+            raise AssessmentApplicationError(422, "no_gradable_answers")
+
+        results = score_objective_diagnostic(responses, payload.survey)
+        return await self._persist_submission(
+            db,
+            student_id=payload.student_id,
+            plan_version_id=payload.plan_version_id,
+            results=results,
+            diagnostic_id=payload.diagnostic_id,
+        )
 
     async def _require_student_and_plan(
         self, db: AsyncSession, student_id: str, plan_version_id: str
@@ -107,47 +198,3 @@ class AssessmentApplicationService:
             created_at=datetime.now(timezone.utc),
         )
         return await self.repository.save_submission(db, submission)
-
-    @staticmethod
-    def _questions_from_session_plan(
-        plan_version_id: str, session_plan: JsonObject
-    ) -> ExitAssessmentQuestionsResponse:
-        objectives_meta = {
-            str(obj.get("lesson_objective_id")): obj
-            for obj in session_plan.get("lesson_plan_objectives", [])
-            if isinstance(obj, dict) and obj.get("lesson_objective_id")
-        }
-        items_by_objective: dict[str, list[JsonObject]] = {oid: [] for oid in objectives_meta}
-        for step in session_plan.get("steps", []):
-            if not isinstance(step, dict):
-                continue
-            step_objective = step.get("lesson_objective_id")
-            for block in step.get("blocks", []):
-                if not isinstance(block, dict) or block.get("type") not in _PRACTICE_BLOCK_TYPES:
-                    continue
-                objective_id = block.get("lesson_objective_id") or step_objective
-                if objective_id not in items_by_objective:
-                    continue
-                items_by_objective[objective_id].append(
-                    {
-                        "item_id": block.get("id"),
-                        "type": block.get("type"),
-                        "question": block.get("question") or block.get("problem"),
-                    }
-                )
-
-        objectives = [
-            ExitAssessmentObjectiveQuestions(
-                lesson_objective_id=oid,
-                objective_text=objectives_meta[oid].get("objective_text"),
-                items=items,
-            )
-            for oid, items in items_by_objective.items()
-        ]
-        return ExitAssessmentQuestionsResponse(
-            plan_version_id=plan_version_id,
-            subject=session_plan.get("subject"),
-            topic=session_plan.get("topic"),
-            subtopic=session_plan.get("subtopic"),
-            objectives=objectives,
-        )

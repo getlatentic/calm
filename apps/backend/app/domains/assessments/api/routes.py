@@ -17,6 +17,7 @@ from app.domains.assessments.schemas import (
     ExitAssessmentSubmitRequest,
     ExitTicketSubmissionCreateRequest,
     ExitTicketSubmissionResponse,
+    GenerateDiagnosticResponse,
 )
 
 router = APIRouter(prefix="/assessments", tags=["assessments"])
@@ -46,6 +47,26 @@ async def create_exit_ticket_submission(
     except AssessmentApplicationError as error:
         _raise_http_error(error)
     return _submission_response(submission)
+
+
+@router.post(
+    "/exit-assessment/{plan_version_id}/generate",
+    response_model=GenerateDiagnosticResponse,
+)
+async def generate_exit_assessment(
+    plan_version_id: str,
+    item_count: int = 2,
+    db: AsyncSession = Depends(get_db),
+) -> GenerateDiagnosticResponse:
+    """Generate + persist the MCQ diagnostic (tagged distractors) for a lesson."""
+    service = AssessmentApplicationService()
+    try:
+        written = await service.generate_diagnostic(
+            db=db, plan_version_id=plan_version_id, item_count=item_count
+        )
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+    return GenerateDiagnosticResponse(plan_version_id=plan_version_id, items_written=written)
 
 
 @router.get(
