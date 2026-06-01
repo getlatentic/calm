@@ -65,10 +65,13 @@ dspy.configure(
 if CONFIG.lesson_plan.rlm_verbose:
     logging.getLogger("dspy.predict.rlm").setLevel(logging.INFO)
 
-mlflow.set_tracking_uri("http://127.0.0.1:5000")
-# Create a unique name for your experiment.
-mlflow.autolog()
-mlflow.set_experiment("DSPy")
+# MLflow tracking is opt-in (CONFIG.mlflow.enabled / env MLFLOW_ENABLED). Guarded
+# so the app and the test suite start without a running MLflow server on :5000;
+# enable it for an experiment session where the server is up.
+if CONFIG.mlflow.enabled:
+    mlflow.set_tracking_uri(CONFIG.mlflow.tracking_uri)
+    mlflow.autolog()
+    mlflow.set_experiment(CONFIG.mlflow.experiment_name)
 
 
 @asynccontextmanager

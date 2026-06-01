@@ -10,6 +10,7 @@ Import the singleton `CONFIG`; do not read these values from `os.getenv`.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 
 
@@ -40,12 +41,37 @@ class LessonPlanConfig:
 
 
 @dataclass(frozen=True)
+class MlflowConfig:
+    """MLflow tracking tunables.
+
+    `enabled` gates the import-time tracking-URI + autolog setup in app.main. It
+    defaults to False so the app (and the test suite) start without a running
+    MLflow server; set MLFLOW_ENABLED=1 in the environment to turn it on for an
+    experiment session where the server is up on `tracking_uri`.
+    """
+
+    enabled: bool = False
+    tracking_uri: str = "http://127.0.0.1:5000"
+    experiment_name: str = "DSPy"
+
+
+def _env_flag(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+@dataclass(frozen=True)
 class AppConfig:
     """Top-level non-secret application config."""
 
     # DSPy / LLM model id used across the app (the API key is a secret, in env).
     dspy_model: str = "openrouter/openai/gpt-oss-120b"
     lesson_plan: LessonPlanConfig = field(default_factory=LessonPlanConfig)
+    mlflow: MlflowConfig = field(
+        default_factory=lambda: MlflowConfig(enabled=_env_flag("MLFLOW_ENABLED", False))
+    )
 
 
 CONFIG = AppConfig()

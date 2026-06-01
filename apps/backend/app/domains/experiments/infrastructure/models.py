@@ -105,6 +105,15 @@ class ExperimentConditionRun(Base):
     artefact_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     status: Mapped[str] = mapped_column(String(16), index=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Reproducibility (eval-plan §23): the exact executable condition profile,
+    # the validation outcome, and the model/prompt/corpus versions used for this
+    # run — so the paper can prove C0-C3/P0-P1 were real differences, not labels.
+    condition_profile_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    validation_result_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    runtime_snapshot_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    model_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    prompt_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    retrieval_corpus_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

@@ -9,6 +9,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import CONFIG
 from app.domains.artefacts.core.application.build_jobs import ArtefactLifecycleManager
 from app.domains.artefacts.core.application.service import ArtefactApplicationService
 from app.domains.artefacts.core.infrastructure.models import Artefact, ArtefactPlan
@@ -20,10 +21,12 @@ from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.experiments.domain import (
     H1_CONDITION_PROFILES,
     ConditionCode,
+    ConditionProfile,
     ExecutionStatus,
     FocalCaseType,
     Hypothesis,
     PacketStatus,
+    profile_for,
 )
 from app.domains.experiments.infrastructure.models import (
     EvaluationPacket,
@@ -863,13 +866,17 @@ class ExperimentApplicationService:
                     artefact_id=None,
                     status=ExecutionStatus.CREATED.value,
                     error_message=None,
+                    # Reproducibility (eval-plan §23): persist the exact executable
+                    # profile + model version this run used.
+                    condition_profile_json=profile.to_json(),
+                    model_name=CONFIG.dspy_model,
                     created_at=utc_now(),
                     updated_at=utc_now(),
                 ),
             )
             conditioned_plan = self._conditioned_session_plan(
                 session_plan_payload,
-                profile.condition_code,
+                profile,
             )
             artefact_plan = await self.artefact_service.get_or_create_class_level_plan(
                 db=db,
@@ -1060,6 +1067,8 @@ class ExperimentApplicationService:
                 artefact_id=base_artefact.artefact_id,
                 status=ExecutionStatus.SUCCEEDED.value,
                 error_message=None,
+                condition_profile_json=profile_for(ConditionCode.P0).to_json(),
+                model_name=CONFIG.dspy_model,
                 created_at=utc_now(),
                 updated_at=utc_now(),
             ),
@@ -1091,6 +1100,8 @@ class ExperimentApplicationService:
                 artefact_id=None,
                 status=ExecutionStatus.CREATED.value,
                 error_message=None,
+                condition_profile_json=profile_for(ConditionCode.P1).to_json(),
+                model_name=CONFIG.dspy_model,
                 created_at=utc_now(),
                 updated_at=utc_now(),
             ),
@@ -1308,12 +1319,27 @@ class ExperimentApplicationService:
     def _conditioned_session_plan(
         self,
         session_plan_payload: JsonObject,
-        condition_code: ConditionCode,
+        profile: ConditionProfile,
     ) -> JsonObject:
+        """Build the condition-specific session plan from the profile's policies.
+
+        The mutations are DERIVED from the ConditionProfile, so C0-C3 are real
+        executable differences, not hardcoded labels:
+
+        - ``context.generation_unit == "objective"`` (C0): strip everything beyond
+          objectives — no lesson-step structure, activities, materials, theme, or
+          references; core-step content/blocks cleared.
+        - lesson-step context without retrieval (C1): keep step structure but drop
+          textbook-grounded references + materials (no scoped evidence yet).
+        - ``retrieval.enabled`` (C2/C3): keep the full grounded plan including
+          references and materials.
+        """
         conditioned_payload = deepcopy(session_plan_payload)
         empty_json_list: list[JsonValue] = []
+        context = profile.context
 
-        if condition_code == ConditionCode.C0:
+        if context.generation_unit == "objective":
+            # C0: objective-only baseline.
             conditioned_payload["references"] = list(empty_json_list)
             conditioned_payload["instructional_materials"] = list(empty_json_list)
             conditioned_payload["entry_behaviour"] = list(empty_json_list)
@@ -1326,7 +1352,8 @@ class ExperimentApplicationService:
                     step["content"] = ""
             return conditioned_payload
 
-        if condition_code == ConditionCode.C1:
+        if not profile.retrieval.enabled:
+            # C1: lesson-plan structure without explicit textbook grounding.
             conditioned_payload["references"] = list(empty_json_list)
             conditioned_payload["instructional_materials"] = list(empty_json_list)
             conditioned_payload["entry_behaviour"] = list(empty_json_list)
