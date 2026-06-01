@@ -31,9 +31,30 @@ ATOMIC_OBJECTIVES_PATH = (
 TEXTBOOK_RECORDS_PATH = (
     REPO_ROOT / "dataset" / "processed" / "textbook" / "jsonl" / "linked" / "records.jsonl"
 )
-PROMPT_TEMPLATE_PATH = (
-    REPO_ROOT / "docs" / "version-latest" / "manual_ao_textbook_linkage_prompt.md"
-)
+def _resolve_prompt_template_path() -> Path:
+    """Locate the linkage prompt across the versioned docs layout.
+
+    The docs were reorganised from a single `version-latest/` folder into dated
+    `version-<month>-<year>/` folders. Prefer `version-latest/` if present, else
+    fall back to the most recent dated folder that carries the prompt, so the
+    test survives further doc reshuffles.
+    """
+    docs_root = REPO_ROOT / "docs"
+    candidate = docs_root / "version-latest" / "manual_ao_textbook_linkage_prompt.md"
+    if candidate.exists():
+        return candidate
+    versioned = sorted(
+        (
+            path / "manual_ao_textbook_linkage_prompt.md"
+            for path in docs_root.glob("version-*")
+            if (path / "manual_ao_textbook_linkage_prompt.md").exists()
+        ),
+        reverse=True,
+    )
+    return versioned[0] if versioned else candidate
+
+
+PROMPT_TEMPLATE_PATH = _resolve_prompt_template_path()
 MANUAL_LINKAGE_DIR = REPO_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 MANIFEST_PATH = MANUAL_LINKAGE_DIR / "manifest.json"
 REVIEW_TRIAGE_PATH = MANUAL_LINKAGE_DIR / "review_triage.json"
