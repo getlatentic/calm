@@ -207,3 +207,35 @@ def test_all_h1_conditions_have_profiles() -> None:
         ConditionCode.C2,
         ConditionCode.C3,
     }
+
+
+def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
+    from datetime import datetime, timezone
+
+    from app.domains.artefacts.core.domain.types import ArtefactScope
+    from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+    from app.domains.experiments.study_pack.artefact_adapter import (
+        sections_to_review_pack_manifest,
+    )
+    from app.domains.experiments.study_pack.requests import LessonContextForGeneration
+
+    manifest = sections_to_review_pack_manifest(
+        sections=_good_sections(),
+        artefact_id="AT-test",
+        plan_version_id="LPV-1",
+        scope=ArtefactScope.CLASS_LEVEL,
+        lesson_context=LessonContextForGeneration(
+            subject="Mathematics",
+            grade_level="JSS1",
+            topic="Area",
+            lesson_objectives=["lop01", "lop02"],
+        ),
+        created_at=datetime(2026, 6, 1, tzinfo=timezone.utc),
+        lesson_plan_objectives=[{"lesson_objective_id": "lop01", "objective_text": "..."}],
+    )
+    # The manifest must validate as a PostClassReviewPack so the rater UI renders it.
+    pack = PostClassReviewPack.model_validate(manifest)
+    assert len(pack.steps) == 2
+    assert {step.lesson_objective_id for step in pack.steps} == {"lop01", "lop02"}
+    assert all(block.type == "explanation" for step in pack.steps for block in step.blocks)
+    assert "REF-1" in pack.steps[0].blocks[0].content  # source ref surfaced for raters

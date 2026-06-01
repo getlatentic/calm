@@ -846,59 +846,16 @@ class ExperimentApplicationService:
         execution: ExperimentExecution,
         session_plan_payload: JsonObject,
     ) -> None:
-        for profile in H1_CONDITION_PROFILES:
-            condition_run = await self.repository.save_condition_run(
-                db,
-                ExperimentConditionRun(
-                    experiment_condition_run_id=new_public_id(
-                        PublicIdPrefix.EXPERIMENT_CONDITION_RUN
-                    ),
-                    execution_db_id=execution.id,
-                    focal_case_db_id=None,
-                    hypothesis=profile.hypothesis.value,
-                    condition_code=profile.condition_code.value,
-                    learner_id=None,
-                    artefact_plan_id=None,
-                    artefact_build_job_id=None,
-                    artefact_id=None,
-                    status=ExecutionStatus.CREATED.value,
-                    error_message=None,
-                    created_at=utc_now(),
-                    updated_at=utc_now(),
-                ),
-            )
-            conditioned_plan = self._conditioned_session_plan(
-                session_plan_payload,
-                profile.condition_code,
-            )
-            artefact_plan = await self.artefact_service.get_or_create_class_level_plan(
-                db=db,
-                plan_version_id=experiment.plan_version_id,
-                session_plan_payload=conditioned_plan,
-                experiment_condition_run_id=condition_run.experiment_condition_run_id,
-            )
-            job = await self.lifecycle_manager.create_build_job(
-                db=db,
-                plan_version_id=experiment.plan_version_id,
-                artefact_plan_id=artefact_plan.artefact_plan_id,
-                run_sync=False,
-                allow_unapproved=False,
-                max_retries=1,
-                batch_id=execution.execution_id,
-                source="experiments_h1",
-                experiment_condition_run_id=condition_run.experiment_condition_run_id,
-                extra_run_metadata={
-                    "experiment_id": experiment.experiment_id,
-                    "execution_id": execution.execution_id,
-                    "hypothesis": profile.hypothesis.value,
-                    "condition_code": profile.condition_code.value,
-                },
-            )
-            condition_run.artefact_plan_id = artefact_plan.artefact_plan_id
-            condition_run.artefact_build_job_id = job.artefact_build_job_id
-            condition_run.status = job.status
-            condition_run.updated_at = utc_now()
-            await self.repository.update_condition_run(db, condition_run)
+        # Spec-faithful conditioned generation (eval-plan §8-23) runs in the
+        # background on the artefacts queue: each H1 condition (C0-C3) becomes a
+        # reproducible ExperimentConditionRun with a materialised
+        # PostClassReviewPack artefact, so raters evaluate genuinely different
+        # conditions. The task re-reads the plan version, so the payload is unused.
+        del session_plan_payload, experiment
+        from app.domains.experiments.tasks import run_conditioned_execution
+
+        await db.commit()  # make the execution row visible to the worker
+        run_conditioned_execution.delay(execution.execution_id)
 
     async def _start_h2_execution(
         self,

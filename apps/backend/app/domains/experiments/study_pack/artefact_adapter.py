@@ -1,0 +1,96 @@
+"""Render conditioned sections as a PostClassReviewPack manifest.
+
+The rater UI loads a packet's pack from ``artefacts.manifest_json`` (a
+``PostClassReviewPack``) via the condition run's ``artefact_id``. Materialising
+the spec-pipeline output into that shape lets the entire existing evaluation flow
+display the conditioned packs unchanged — raters see C0-C3/P0-P1 packs exactly
+where they already look.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.types.post_class_review_pack.schemas import (
+    PostClassReviewPack,
+    ReviewPackStep,
+)
+from app.domains.experiments.study_pack.requests import (
+    LessonContextForGeneration,
+    StudyPackBlock,
+    StudyPackSectionOutput,
+)
+from app.shared.json_types import JsonObject
+
+_BLOCK_LABELS = {
+    "worked_example": "**Worked example**\n\n",
+    "practice": "**Practice**\n\n",
+    "reflection": "**Reflection**\n\n",
+}
+
+
+def _block_markdown(block: StudyPackBlock) -> str:
+    text = f"{_BLOCK_LABELS.get(block.block_type, '')}{block.text}"
+    if block.source_refs:
+        text += f"\n\n_Sources: {', '.join(block.source_refs)}_"
+    return text
+
+
+def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
+    # Map every spec block to an ExplanationBlock (always valid + renderable);
+    # the original block_type is preserved as a markdown label and in the raw
+    # generated_pack_json for research.
+    return {
+        "id": block.block_id or f"{section_id}:b{index}",
+        "type": "explanation",
+        "content": _block_markdown(block),
+    }
+
+
+def sections_to_review_pack_manifest(
+    *,
+    sections: list[StudyPackSectionOutput],
+    artefact_id: str,
+    plan_version_id: str,
+    scope: ArtefactScope,
+    lesson_context: LessonContextForGeneration,
+    created_at: datetime,
+    lesson_plan_objectives: list[JsonObject] | None = None,
+    student_id: str | None = None,
+    personalisation_bands: dict[str, str] | None = None,
+) -> JsonObject:
+    """Build a validated PostClassReviewPack manifest dict from spec sections."""
+    bands = personalisation_bands or {}
+    steps = [
+        ReviewPackStep(
+            step_id=section.section_id,
+            step_kind="core",
+            type="review",
+            title=section.title,
+            blocks=[
+                _explanation_block(block, section.section_id, index)
+                for index, block in enumerate(section.blocks)
+            ],
+            status="generated",
+            lesson_objective_id=section.lesson_objective_id,
+            personalisation_band=bands.get(section.lesson_objective_id),
+        )
+        for section in sections
+    ]
+    pack = PostClassReviewPack(
+        artefact_id=artefact_id,
+        artefact_type=ArtefactType.POST_CLASS_REVIEW_PACK,
+        scope=scope,
+        plan_version_id=plan_version_id,
+        created_at=created_at,
+        subject=lesson_context.subject or None,
+        grade=lesson_context.grade_level or None,
+        topic=lesson_context.topic or None,
+        subtopic=lesson_context.subtopic,
+        theme=lesson_context.curriculum_scope,
+        lesson_plan_objectives=lesson_plan_objectives or [],
+        steps=steps,
+        student_id=student_id,
+    )
+    return pack.to_json_object()

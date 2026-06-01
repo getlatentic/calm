@@ -14,8 +14,11 @@ import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
+from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.experiments.domain.types import ConditionCode, ExecutionStatus, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.study_pack.artefact_adapter import sections_to_review_pack_manifest
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
@@ -56,6 +59,7 @@ class ConditionedExperimentRunner:
         execution_id: str,
         experiment_id: str,
         lesson_id: str,
+        plan_version_id: str,
         session_plan: JsonObject,
         study_config: StudyDesignConfig,
     ) -> list[ExperimentConditionRun]:
@@ -84,6 +88,8 @@ class ConditionedExperimentRunner:
                     condition_code=code,
                     profile=profile,
                     result=result,
+                    plan_version_id=plan_version_id,
+                    scope=ArtefactScope.CLASS_LEVEL,
                     learner_id=None,
                     focal_case_db_id=None,
                 )
@@ -99,6 +105,7 @@ class ConditionedExperimentRunner:
         execution_id: str,
         experiment_id: str,
         lesson_id: str,
+        plan_version_id: str,
         session_plan: JsonObject,
         base_sections: list[StudyPackSectionOutput],
         learner_states: dict[str, ObjectiveLearnerState],
@@ -151,6 +158,8 @@ class ConditionedExperimentRunner:
                     condition_code=code,
                     profile=profile,
                     result=result,
+                    plan_version_id=plan_version_id,
+                    scope=ArtefactScope.LEARNER_LEVEL,
                     learner_id=focal_learner_id,
                     focal_case_db_id=focal_case_db_id,
                 )
@@ -167,6 +176,8 @@ class ConditionedExperimentRunner:
         condition_code: ConditionCode,
         profile,
         result: ConditionedGenerationResult,
+        plan_version_id: str,
+        scope: ArtefactScope,
         learner_id: str | None,
         focal_case_db_id: uuid.UUID | None,
     ) -> ExperimentConditionRun:
@@ -178,13 +189,23 @@ class ConditionedExperimentRunner:
             if validation is None or validation.passed
             else "needs_review"
         )
+        condition_run_id = new_public_id(PublicIdPrefix.EXPERIMENT_CONDITION_RUN)
+        artefact_id = self._materialise_artefact(
+            db=db,
+            condition_run_id=condition_run_id,
+            result=result,
+            plan_version_id=plan_version_id,
+            scope=scope,
+            learner_id=learner_id,
+        )
         run = ExperimentConditionRun(
-            experiment_condition_run_id=new_public_id(PublicIdPrefix.EXPERIMENT_CONDITION_RUN),
+            experiment_condition_run_id=condition_run_id,
             execution_db_id=execution_db_id,
             focal_case_db_id=focal_case_db_id,
             hypothesis=hypothesis.value,
             condition_code=condition_code.value,
             learner_id=learner_id,
+            artefact_id=artefact_id,
             status=status,
             error_message=None,
             condition_profile_json=profile.model_dump(mode="json"),
@@ -197,3 +218,51 @@ class ConditionedExperimentRunner:
         )
         db.add(run)
         return run
+
+    def _materialise_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        condition_run_id: str,
+        result: ConditionedGenerationResult,
+        plan_version_id: str,
+        scope: ArtefactScope,
+        learner_id: str | None,
+    ) -> str:
+        """Render the conditioned sections as a PostClassReviewPack artefact so the
+        existing rater UI displays them by artefact_id."""
+        artefact_id = new_public_id(PublicIdPrefix.ARTEFACT)
+        units = result.request.units
+        manifest = sections_to_review_pack_manifest(
+            sections=result.sections,
+            artefact_id=artefact_id,
+            plan_version_id=plan_version_id,
+            scope=scope,
+            lesson_context=result.request.lesson_context,
+            created_at=utc_now(),
+            lesson_plan_objectives=[
+                {
+                    "lesson_objective_id": unit.lesson_objective_id,
+                    "objective_text": unit.objective_text,
+                }
+                for unit in units
+            ],
+            student_id=learner_id,
+            personalisation_bands={
+                unit.lesson_objective_id: unit.objective_learner_state.status
+                for unit in units
+                if unit.objective_learner_state is not None
+            },
+        )
+        db.add(
+            Artefact(
+                artefact_id=artefact_id,
+                artefact_type=ArtefactType.POST_CLASS_REVIEW_PACK.value,
+                scope=scope.value,
+                plan_version_id=plan_version_id,
+                student_id=learner_id,
+                experiment_condition_run_id=condition_run_id,
+                manifest_json=manifest,
+            )
+        )
+        return artefact_id

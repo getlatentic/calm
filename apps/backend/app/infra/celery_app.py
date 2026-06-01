@@ -22,5 +22,6 @@ celery_app = Celery(
 celery_app.conf.task_track_started = True
 celery_app.conf.task_routes = {
     "artefacts.run_build_job": {"queue": "artefacts"},
+    "experiments.run_conditioned_execution": {"queue": "artefacts"},
 }
-celery_app.autodiscover_tasks(["app.domains.artefacts.core"])
+celery_app.autodiscover_tasks(["app.domains.artefacts.core", "app.domains.experiments"])

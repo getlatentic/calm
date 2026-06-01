@@ -1,0 +1,123 @@
+"""Celery task: run a conditioned experiment execution via the spec pipeline.
+
+H1 generation is multi-call and slow, so it runs in the background (the
+``artefacts`` queue) exactly like the artefact build jobs. The async core is a
+plain function so it can also be invoked directly in tests without a worker.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+from typing import Any, cast
+
+os.environ["LITELLM_TELEMETRY"] = "False"
+import litellm  # noqa: E402
+
+cast(Any, litellm).telemetry = False
+cast(Any, litellm).success_callback = []
+cast(Any, litellm).failure_callback = []
+
+from sqlalchemy import select  # noqa: E402
+
+from app.db.session import AsyncSessionLocal  # noqa: E402
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (  # noqa: E402
+    PlanVersion,
+)
+from app.domains.experiments.domain.types import ExecutionStatus, Hypothesis  # noqa: E402
+from app.domains.experiments.infrastructure.models import (  # noqa: E402
+    Experiment,
+    ExperimentExecution,
+)
+from app.domains.experiments.study_pack.runner import ConditionedExperimentRunner  # noqa: E402
+from app.domains.experiments.study_pack.study_design import (  # noqa: E402
+    PILOT_ONE_LESSON_CONFIG,
+    StudyDesignConfig,
+)
+from app.infra.celery_app import celery_app  # noqa: E402
+
+logger = logging.getLogger(__name__)
+
+
+def _reset_litellm_logging_worker() -> None:
+    try:
+        from litellm.litellm_core_utils.logging_worker import GLOBAL_LOGGING_WORKER
+
+        GLOBAL_LOGGING_WORKER._queue = None
+        GLOBAL_LOGGING_WORKER._worker_task = None
+        GLOBAL_LOGGING_WORKER._sem = None
+        GLOBAL_LOGGING_WORKER._running_tasks = set()
+    except ImportError:
+        pass
+
+
+async def run_conditioned_execution_async(
+    execution_id: str, study_config: StudyDesignConfig | None = None
+) -> None:
+    """Generate all H1 conditions for an execution via the spec pipeline.
+
+    Each condition becomes a reproducible ExperimentConditionRun with a
+    materialised PostClassReviewPack artefact; the execution is then marked
+    succeeded. H2 still uses the legacy path until its spec wiring lands.
+    """
+    config = study_config or PILOT_ONE_LESSON_CONFIG
+    async with AsyncSessionLocal() as db:
+        execution = (
+            await db.execute(
+                select(ExperimentExecution).where(
+                    ExperimentExecution.execution_id == execution_id
+                )
+            )
+        ).scalars().first()
+        if execution is None:
+            logger.warning("conditioned execution not found: %s", execution_id)
+            return
+        if execution.hypothesis != Hypothesis.H1.value:
+            return  # H2 handled by the legacy path for now
+
+        experiment = (
+            await db.execute(
+                select(Experiment).where(Experiment.id == execution.experiment_db_id)
+            )
+        ).scalars().first()
+        plan_version = (
+            await db.execute(
+                select(PlanVersion).where(
+                    PlanVersion.version_id == experiment.plan_version_id
+                )
+            )
+        ).scalars().first()
+        if experiment is None or plan_version is None or not isinstance(
+            plan_version.session_plan, dict
+        ):
+            execution.status = ExecutionStatus.FAILED.value
+            execution.error_message = "conditioned_execution_inputs_missing"
+            await db.commit()
+            return
+
+        try:
+            await ConditionedExperimentRunner().run_h1(
+                db=db,
+                execution_db_id=execution.id,
+                execution_id=execution.execution_id,
+                experiment_id=experiment.experiment_id,
+                lesson_id=experiment.plan_version_id,
+                plan_version_id=experiment.plan_version_id,
+                session_plan=plan_version.session_plan,
+                study_config=config,
+            )
+            execution.status = ExecutionStatus.SUCCEEDED.value
+            execution.error_message = None
+        except Exception as exc:  # noqa: BLE001 - record failure on the execution
+            logger.exception("conditioned execution failed: %s", execution_id)
+            execution.status = ExecutionStatus.FAILED.value
+            execution.error_message = str(exc)
+        await db.commit()
+
+
+@celery_app.task(name="experiments.run_conditioned_execution")
+def run_conditioned_execution(execution_id: str) -> None:
+    """Celery entrypoint — runs the async core in the worker."""
+    _reset_litellm_logging_worker()
+    asyncio.run(run_conditioned_execution_async(execution_id))
