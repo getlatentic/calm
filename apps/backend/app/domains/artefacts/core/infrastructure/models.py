@@ -69,6 +69,15 @@ class Artefact(Base):
     manifest_json: Mapped[dict] = mapped_column(JSONB)
     artefact_refs: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     orphaned: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    # Teacher approval gate for auto-generated learner packs: a per-student pack is
+    # "pending" until a teacher approves it, and only approved packs are shown to
+    # the student. Defaults to "approved" so existing/non-student artefacts stay
+    # visible.
+    review_status: Mapped[str] = mapped_column(
+        String(16), default="approved", server_default=text("'approved'"), index=True
+    )
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
     )
