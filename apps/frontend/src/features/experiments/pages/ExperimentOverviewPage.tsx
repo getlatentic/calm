@@ -149,6 +149,22 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
 
       <Card variant="glass" padding="lg" className="space-y-3">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+          Research view
+        </p>
+        <p className="text-sm text-[color:var(--muted)]">
+          Replay the experiment and compare rater scores across conditions (H1 C0-C3 and
+          H2 P0/P1) with the reproducible per-run provenance.
+        </p>
+        <Link
+          href={`/research/experiments/${experiment.experiment_id}/results`}
+          className="inline-flex rounded-full bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+        >
+          Open results &amp; replay
+        </Link>
+      </Card>
+
+      <Card variant="glass" padding="lg" className="space-y-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
           Study context
         </p>
         <p className="text-sm text-[color:var(--muted)]">
