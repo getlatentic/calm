@@ -35,6 +35,9 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learner_state import LearnerStateService
 from app.domains.learner_state.domain.models import LearnerState
+from app.domains.learner_state.domain.models import (
+    ObjectiveLearnerState as LearnerObjectiveState,
+)
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -126,6 +129,23 @@ def _term_code(term: str | None) -> str:
     if "third" in normalized or "3rd" in normalized or normalized.endswith("3"):
         return "T3"
     return _normalize_segment(term, "TERM")
+
+
+def _to_spec_objective_state(state: LearnerObjectiveState):
+    """Map a production objective-indexed learner state to the spec H2 contract."""
+    from app.domains.experiments.study_pack.requests import (
+        ObjectiveLearnerState as SpecObjectiveLearnerState,
+    )
+
+    return SpecObjectiveLearnerState(
+        lesson_objective_id=state.lesson_objective_id,
+        status=state.band,
+        mastery_score=state.mastery_score,
+        confidence=state.confidence,
+        difficulty=state.perceived_difficulty,
+        misconceptions=[state.misconception_code] if state.misconception_code else [],
+        evidence_refs=list(state.evidence_refs),
+    )
 
 
 class ExperimentApplicationService:
@@ -866,59 +886,83 @@ class ExperimentApplicationService:
         workspace: TeacherWorkspace,
         focal_case_count: int,
     ) -> None:
-        del focal_case_count
+        # Spec-faithful P0/P1 generation runs in the background (artefacts queue):
+        # the task calls run_h2_conditioned (approved C3 base -> P0 reuse + P1
+        # personalised per focal learner). Validation/selection happens there.
+        del workspace, focal_case_count, experiment
+        from app.domains.experiments.tasks import run_conditioned_execution
 
-        base_artefact = await self.artefact_service.get_latest_class_level_artefact(
-            db=db,
-            plan_version_id=experiment.plan_version_id,
+        await db.commit()  # make the execution row visible to the worker
+        run_conditioned_execution.delay(execution.execution_id)
+
+    async def run_h2_conditioned(
+        self,
+        *,
+        db: AsyncSession,
+        execution: ExperimentExecution,
+    ) -> None:
+        """Spec-faithful H2: one approved C3 base pack, then P0 (reuse) + P1
+        (objective-indexed personalisation) per selected focal learner."""
+        from app.domains.experiments.study_pack.profiles import (
+            profile_for as study_pack_profile_for,
         )
-        if base_artefact is None:
-            raise ExperimentApplicationError(409, "approved_base_artefact_not_found")
+        from app.domains.experiments.study_pack.runner import ConditionedExperimentRunner
+        from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+        from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
 
+        experiment = await self.repository.get_experiment_by_db_id(db, execution.experiment_db_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        context = await self.get_experiment_context(db=db, experiment=experiment)
+        session_plan = _json_object_or_none(context.plan_version.session_plan)
+        if session_plan is None:
+            raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
         class_id = (
-            workspace.term_class_subject.class_id
-            if workspace.term_class_subject is not None
+            context.workspace.term_class_subject.class_id
+            if context.workspace.term_class_subject is not None
             else None
         )
         if class_id is None:
             raise ExperimentApplicationError(409, "workspace_class_not_found")
-
         learners = await self._selected_focal_learners(
-            db=db,
-            experiment=experiment,
-            class_id=class_id,
+            db=db, experiment=experiment, class_id=class_id
         )
         if not learners:
             raise ExperimentApplicationError(409, "focal_learners_not_selected")
 
-        class_level_plan = await self._resolve_class_level_plan(
-            db=db,
-            base_artefact=base_artefact,
-            experiment=experiment,
+        service = ConditionedStudyPackService()
+        runner = ConditionedExperimentRunner(service)
+        # The approved full-system base pack (C3), generated once and shared by
+        # every focal learner's P0 (reuse) and P1 (personalise).
+        base_result = await service.generate_base(
+            experiment_id=experiment.experiment_id,
+            lesson_id=experiment.plan_version_id,
+            session_plan=session_plan,
+            profile=study_pack_profile_for(Hypothesis.H1, ConditionCode.C3),
         )
-
+        base_pack_id = f"c3-base:{execution.execution_id}"
         for index, learner in enumerate(learners):
             learner_state, focal_case = await self._create_focal_case(
-                db=db,
-                execution=execution,
-                experiment=experiment,
-                learner=learner,
-                rank=index,
+                db=db, execution=execution, experiment=experiment, learner=learner, rank=index
             )
-            await self._create_p0_run(
+            learner_states = {
+                objective.lesson_objective_id: _to_spec_objective_state(objective)
+                for objective in learner_state.objective_states
+            }
+            await runner.run_h2_for_learner(
                 db=db,
-                execution=execution,
-                focal_case=focal_case,
-                base_artefact=base_artefact,
-                class_level_plan=class_level_plan,
-            )
-            await self._create_p1_run(
-                db=db,
-                experiment=experiment,
-                execution=execution,
-                focal_case=focal_case,
-                learner_state=learner_state,
-                class_level_plan=class_level_plan,
+                execution_db_id=execution.id,
+                execution_id=execution.execution_id,
+                experiment_id=experiment.experiment_id,
+                lesson_id=experiment.plan_version_id,
+                plan_version_id=experiment.plan_version_id,
+                session_plan=session_plan,
+                base_sections=base_result.sections,
+                learner_states=learner_states,
+                base_pack_id=base_pack_id,
+                focal_learner_id=learner.student_id,
+                focal_case_db_id=focal_case.id,
+                study_config=PILOT_ONE_LESSON_CONFIG,
             )
 
     async def _selected_focal_learners(

@@ -55,11 +55,11 @@ def _reset_litellm_logging_worker() -> None:
 async def run_conditioned_execution_async(
     execution_id: str, study_config: StudyDesignConfig | None = None
 ) -> None:
-    """Generate all H1 conditions for an execution via the spec pipeline.
+    """Run an experiment execution via the spec pipeline (H1 ablation or H2 P0/P1).
 
     Each condition becomes a reproducible ExperimentConditionRun with a
     materialised PostClassReviewPack artefact; the execution is then marked
-    succeeded. H2 still uses the legacy path until its spec wiring lands.
+    succeeded (or failed, with the error recorded).
     """
     config = study_config or PILOT_ONE_LESSON_CONFIG
     async with AsyncSessionLocal() as db:
@@ -73,40 +73,20 @@ async def run_conditioned_execution_async(
         if execution is None:
             logger.warning("conditioned execution not found: %s", execution_id)
             return
-        if execution.hypothesis != Hypothesis.H1.value:
-            return  # H2 handled by the legacy path for now
-
-        experiment = (
-            await db.execute(
-                select(Experiment).where(Experiment.id == execution.experiment_db_id)
-            )
-        ).scalars().first()
-        plan_version = (
-            await db.execute(
-                select(PlanVersion).where(
-                    PlanVersion.version_id == experiment.plan_version_id
-                )
-            )
-        ).scalars().first()
-        if experiment is None or plan_version is None or not isinstance(
-            plan_version.session_plan, dict
-        ):
-            execution.status = ExecutionStatus.FAILED.value
-            execution.error_message = "conditioned_execution_inputs_missing"
-            await db.commit()
-            return
 
         try:
-            await ConditionedExperimentRunner().run_h1(
-                db=db,
-                execution_db_id=execution.id,
-                execution_id=execution.execution_id,
-                experiment_id=experiment.experiment_id,
-                lesson_id=experiment.plan_version_id,
-                plan_version_id=experiment.plan_version_id,
-                session_plan=plan_version.session_plan,
-                study_config=config,
-            )
+            if execution.hypothesis == Hypothesis.H1.value:
+                await _run_h1(db=db, execution=execution, config=config)
+            elif execution.hypothesis == Hypothesis.H2.value:
+                from app.domains.experiments.application.service import (
+                    ExperimentApplicationService,
+                )
+
+                await ExperimentApplicationService().run_h2_conditioned(
+                    db=db, execution=execution
+                )
+            else:
+                return
             execution.status = ExecutionStatus.SUCCEEDED.value
             execution.error_message = None
         except Exception as exc:  # noqa: BLE001 - record failure on the execution
@@ -114,6 +94,33 @@ async def run_conditioned_execution_async(
             execution.status = ExecutionStatus.FAILED.value
             execution.error_message = str(exc)
         await db.commit()
+
+
+async def _run_h1(*, db, execution, config: StudyDesignConfig) -> None:
+    experiment = (
+        await db.execute(select(Experiment).where(Experiment.id == execution.experiment_db_id))
+    ).scalars().first()
+    plan_version = (
+        await db.execute(
+            select(PlanVersion).where(PlanVersion.version_id == experiment.plan_version_id)
+        )
+    ).scalars().first()
+    if (
+        experiment is None
+        or plan_version is None
+        or not isinstance(plan_version.session_plan, dict)
+    ):
+        raise RuntimeError("conditioned_execution_inputs_missing")
+    await ConditionedExperimentRunner().run_h1(
+        db=db,
+        execution_db_id=execution.id,
+        execution_id=execution.execution_id,
+        experiment_id=experiment.experiment_id,
+        lesson_id=experiment.plan_version_id,
+        plan_version_id=experiment.plan_version_id,
+        session_plan=plan_version.session_plan,
+        study_config=config,
+    )
 
 
 @celery_app.task(name="experiments.run_conditioned_execution")

@@ -82,7 +82,11 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
     learner_state: ObjectiveLearnerState = dspy.InputField(desc="Objective-indexed learner state.")
     source_evidence: list[SourceEvidenceItem] = dspy.InputField()
     output: StudyPackSectionOutput = dspy.OutputField(
-        desc="Personalised section preserving the same lesson objective."
+        desc=(
+            "Personalised section preserving the same lesson objective. Return ALL "
+            "content blocks (adapt each block's text to the learner; never return an "
+            "empty blocks list)."
+        )
     )
 
 

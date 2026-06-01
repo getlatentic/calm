@@ -19,6 +19,7 @@ from app.domains.experiments.study_pack.request_builder import StudyPackConditio
 from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
     StudyPackGenerationRequest,
+    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.validator import (
@@ -37,6 +38,15 @@ class ConditionedGenerationResult(BaseModel):
     sections: list[StudyPackSectionOutput]
     validation: ValidationResult | None = None
     repaired: bool = False
+
+
+def _unit_for_section(section: StudyPackSectionOutput) -> StudyPackGenerationUnit:
+    """Minimal generation unit when no lesson-step unit maps to a base section."""
+    return StudyPackGenerationUnit(
+        unit_id=section.section_id,
+        lesson_objective_id=section.lesson_objective_id,
+        objective_text=section.title,
+    )
 
 
 def _issue_messages(validation: ValidationResult) -> list[str]:
@@ -103,24 +113,30 @@ class ConditionedStudyPackService:
             learner_states=learner_states,
             profile=profile,
         )
-        base_by_objective = {section.lesson_objective_id: section for section in base_sections}
-        sections: list[StudyPackSectionOutput] = []
+        # Personalise per BASE section (the unit of an approved pack), not per
+        # lesson-step: this preserves every base objective regardless of how many
+        # steps map to it. Each section keeps the base unless the learner has a
+        # state for that objective.
+        units_by_objective: dict[str, StudyPackGenerationUnit] = {}
         for unit in request.units:
-            base_section = base_by_objective.get(unit.lesson_objective_id)
-            state = unit.objective_learner_state
-            if base_section is None:
-                continue
+            units_by_objective.setdefault(unit.lesson_objective_id, unit)
+        sections: list[StudyPackSectionOutput] = []
+        for base_section in base_sections:
+            state = learner_states.get(base_section.lesson_objective_id)
             if state is None:
-                sections.append(base_section)  # no evidence to personalise -> preserve base
+                sections.append(base_section)  # no learner state -> preserve base
                 continue
-            sections.append(
-                await self.personaliser.personalise_section(
-                    request=request,
-                    unit=unit,
-                    base_section=base_section,
-                    learner_state=state,
-                )
+            unit = units_by_objective.get(base_section.lesson_objective_id) or _unit_for_section(
+                base_section
             )
+            personalised = await self.personaliser.personalise_section(
+                request=request,
+                unit=unit,
+                base_section=base_section,
+                learner_state=state,
+            )
+            # Never emit an empty personalised section — preserve the base content.
+            sections.append(personalised if personalised.blocks else base_section)
         return await self._finalise(
             profile=profile, request=request, sections=sections, base_sections=base_sections
         )
