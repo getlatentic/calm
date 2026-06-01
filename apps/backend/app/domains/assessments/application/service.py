@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from collections import OrderedDict
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -162,13 +163,26 @@ class AssessmentApplicationService:
             raise AssessmentApplicationError(422, "no_gradable_answers")
 
         results = score_objective_diagnostic(responses, payload.survey)
-        return await self._persist_submission(
+        submission = await self._persist_submission(
             db,
             student_id=payload.student_id,
             plan_version_id=payload.plan_version_id,
             results=results,
             diagnostic_id=payload.diagnostic_id,
         )
+        # Auto-generate the student's personalised pack in the background; it lands
+        # as a pending artefact for the teacher to review + approve before the
+        # student sees it. Best-effort — never block the submission.
+        try:
+            from app.domains.assessments.tasks import generate_student_pack
+
+            generate_student_pack.delay(payload.student_id, payload.plan_version_id)
+        except Exception:  # noqa: BLE001 - enqueue failure must not fail the submit
+            logging.getLogger(__name__).warning(
+                "failed to enqueue student pack generation for %s", payload.student_id,
+                exc_info=True,
+            )
+        return submission
 
     async def _require_student_and_plan(
         self, db: AsyncSession, student_id: str, plan_version_id: str

@@ -23,8 +23,11 @@ celery_app.conf.task_track_started = True
 celery_app.conf.task_routes = {
     "artefacts.run_build_job": {"queue": "artefacts"},
     "experiments.run_conditioned_execution": {"queue": "artefacts"},
+    "assessments.generate_student_pack": {"queue": "artefacts"},
 }
-celery_app.autodiscover_tasks(["app.domains.artefacts.core", "app.domains.experiments"])
+celery_app.autodiscover_tasks(
+    ["app.domains.artefacts.core", "app.domains.experiments", "app.domains.assessments"]
+)
 
 # Register every ORM model so the worker can resolve relationship() string
 # targets (e.g. LessonPeriod -> CurriculumSubtopic) before mappers configure.

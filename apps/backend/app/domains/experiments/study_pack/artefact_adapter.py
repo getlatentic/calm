@@ -23,6 +23,35 @@ from app.domains.experiments.study_pack.requests import (
 )
 from app.shared.json_types import JsonObject
 
+
+def review_pack_manifest_to_sections(manifest: JsonObject) -> list[StudyPackSectionOutput]:
+    """Reverse of ``sections_to_review_pack_manifest`` — recover spec sections from a
+    stored PostClassReviewPack manifest (e.g. to reuse a cached C3 base for P1)."""
+    sections: list[StudyPackSectionOutput] = []
+    for step in manifest.get("steps", []):
+        if not isinstance(step, dict):
+            continue
+        objective_id = str(step.get("lesson_objective_id") or step.get("step_id") or "")
+        blocks = [
+            StudyPackBlock(
+                block_id=str(block.get("id") or f"{step.get('step_id', '')}:b{index}"),
+                block_type="explanation",
+                text=str(block.get("content") or ""),
+                lesson_objective_id=objective_id,
+            )
+            for index, block in enumerate(step.get("blocks", []))
+            if isinstance(block, dict)
+        ]
+        sections.append(
+            StudyPackSectionOutput(
+                section_id=str(step.get("step_id") or objective_id),
+                title=str(step.get("title") or ""),
+                lesson_objective_id=objective_id,
+                blocks=blocks,
+            )
+        )
+    return sections
+
 _BLOCK_LABELS = {
     "worked_example": "**Worked example**\n\n",
     "practice": "**Practice**\n\n",
