@@ -295,6 +295,46 @@ def build_curriculum_objectives(
     ]
 
 
+def _normalize_objective_text(text: object) -> str:
+    return " ".join(str(text or "").lower().split()).rstrip(".")
+
+
+def _align_curated_curriculum_ids(
+    curated_objectives: list[JsonObject],
+    curriculum_objectives: list[CurriculumObjectiveRef],
+) -> list[JsonObject]:
+    """Remap curated objectives' canonical curriculum_objective_id (e.g.
+    '<subtopic>-po01') to the synthetic ids the plan exposes ('cur_obj01'),
+    matching by objective text then by objective order.
+
+    The curated path bypasses the LLM and carries the linkage rows' canonical
+    ids, while the plan's `curriculum_objectives` are synthesised as `cur_objNN`.
+    Without this remap the curated lesson objectives reference ids absent from
+    the plan's curriculum_objectives and fail SessionPlanValidator
+    (`curriculum_objective_id must match a curriculum objective in the plan`).
+    """
+    by_text = {
+        _normalize_objective_text(ref.objective_text): ref.curriculum_objective_id
+        for ref in curriculum_objectives
+    }
+    by_order = {
+        ref.objective_order: ref.curriculum_objective_id for ref in curriculum_objectives
+    }
+    aligned: list[JsonObject] = []
+    for objective in curated_objectives:
+        mapped = by_text.get(_normalize_objective_text(objective.get("objective_text")))
+        if mapped is None:
+            order = objective.get("ao_order") or objective.get("objective_order")
+            try:
+                mapped = by_order.get(int(order)) if order is not None else None
+            except (TypeError, ValueError):
+                mapped = None
+        aligned.append(
+            objective if mapped is None else {**objective, "curriculum_objective_id": mapped}
+        )
+    return aligned
+
+
 COLD_START_RECORD_ID = "curriculum-only"
 
 
@@ -401,7 +441,10 @@ def prepare_generation_inputs(
             default_strategy,
         ),
         grounding_mode=grounding_mode,
-        curated_objectives=[dict(objective) for objective in (curated_objectives or [])],
+        curated_objectives=_align_curated_curriculum_ids(
+            [dict(objective) for objective in (curated_objectives or [])],
+            curriculum_objectives,
+        ),
     )
 
 

@@ -109,3 +109,62 @@ def test_all_ungrounded_curated_objectives_raise() -> None:
     ]
     with pytest.raises(ValueError):
         build_curated_planning(curated_objectives=ungrounded)
+
+
+def test_prepare_inputs_aligns_curated_curriculum_ids() -> None:
+    """The curated path's canonical curriculum_objective_id (e.g. '...-po01') is
+    remapped to the plan's synthetic ids ('cur_obj01') so the curated lesson
+    objectives pass SessionPlanValidator (matching by text, period-insensitive)."""
+    from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
+        prepare_generation_inputs,
+    )
+
+    inputs = prepare_generation_inputs(
+        session_context={
+            "session_id": "s1",
+            "subject": "Mathematics",
+            "track": "core",
+            "grade": "JSS1",
+            "term": "First Term",
+            "week": 1,
+            "topic": "Plane shapes",
+            "subtopic": "Area of plane shapes",
+        },
+        curriculum_context={
+            "performance_objectives": [
+                "Find the area of plane shapes",
+                "Find the area of real life objects.",  # note trailing period
+            ],
+            "instructional_materials": ["ruler"],
+        },
+        reference_context=[
+            {
+                "type": "textbook_record",
+                "record_id": "r1",
+                "record_type": "exposition",
+                "content": "area of shapes",
+                "retrieval_text": "area of shapes",
+            }
+        ],
+        requested_strategy=None,
+        default_strategy="cached",
+        grounding_mode="manual_linkage",
+        curated_objectives=[
+            {
+                "ao_id": "ao1",
+                "ao_order": 1,
+                "curriculum_objective_id": "jss1-...-area-po01",
+                "objective_text": "Find the area of plane shapes",
+            },
+            {
+                "ao_id": "ao2",
+                "ao_order": 2,
+                "curriculum_objective_id": "jss1-...-area-po02",
+                "objective_text": "Find the area of real life objects",  # no period
+            },
+        ],
+    )
+    plan_ids = {ref.curriculum_objective_id for ref in inputs.curriculum_objectives}
+    curated_ids = {obj["curriculum_objective_id"] for obj in inputs.curated_objectives}
+    assert plan_ids == {"cur_obj01", "cur_obj02"}
+    assert curated_ids == {"cur_obj01", "cur_obj02"}  # remapped from -po01/-po02
