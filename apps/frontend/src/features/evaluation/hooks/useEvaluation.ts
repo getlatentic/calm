@@ -2,11 +2,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   downloadH1PacketWorksheet,
+  downloadPacketWorksheet,
   getEvaluationPacket,
   listEvaluationPackets,
   saveEvaluationRating,
 } from "../api";
 import { EvaluationHypothesis, EvaluationRatingSaveRequest } from "../types";
+
+/** Triggers a local browser save of a fetched worksheet PDF blob. */
+const saveBlob = ({ blob, filename }: { blob: Blob; filename: string }) => {
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(objectUrl);
+};
 
 /** Lists packet queue items for the active rater and hypothesis lane. */
 export const useEvaluationQueue = (
@@ -56,12 +67,13 @@ export const useSaveEvaluationRating = (
 export const useDownloadH1Worksheet = (packetId?: string, raterId?: string) =>
   useMutation({
     mutationFn: async () => downloadH1PacketWorksheet(packetId ?? "", raterId ?? ""),
-    onSuccess: ({ blob, filename }) => {
-      const objectUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = objectUrl;
-      anchor.download = filename;
-      anchor.click();
-      URL.revokeObjectURL(objectUrl);
-    },
+    onSuccess: saveBlob,
+  });
+
+/** Downloads a packet worksheet PDF for either lane and saves it locally. */
+export const useDownloadWorksheet = (hypothesis: EvaluationHypothesis, raterId?: string) =>
+  useMutation({
+    mutationFn: async (packetId: string) =>
+      downloadPacketWorksheet(hypothesis, packetId, raterId ?? ""),
+    onSuccess: saveBlob,
   });

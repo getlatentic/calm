@@ -18,7 +18,9 @@ type RaterQueuePageProps = {
 export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
   const { session, isHydrated, createSession } = useRaterSession();
   const queueQuery = useEvaluationQueue(hypothesis, session?.rater_id);
-  const nextPacket = queueQuery.data?.find((packet) => !packet.rating);
+  const packets = queueQuery.data ?? [];
+  const nextPacket = packets.find((packet) => !packet.rating);
+  const scoredCount = packets.filter((packet) => packet.rating).length;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
@@ -46,7 +48,7 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
                 Queue
               </p>
               <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-                {queueQuery.data?.length ?? 0} packets available
+                {scoredCount} of {packets.length} packets scored
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -55,8 +57,12 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
                   className="inline-flex items-center rounded-full bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
                   href={`/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`}
                 >
-                  Continue next packet
+                  {scoredCount > 0 ? "Continue next packet" : "Start scoring"}
                 </Link>
+              ) : packets.length > 0 ? (
+                <span className="inline-flex items-center rounded-full bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-700">
+                  All packets scored ✓
+                </span>
               ) : null}
               <Link
                 className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
@@ -66,7 +72,11 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
               </Link>
             </div>
           </div>
-          <RaterQueueTable hypothesis={hypothesis} packets={queueQuery.data ?? []} />
+          <RaterQueueTable
+            hypothesis={hypothesis}
+            packets={packets}
+            raterId={session.rater_id}
+          />
         </Card>
       )}
     </main>

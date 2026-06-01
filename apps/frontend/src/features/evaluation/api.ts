@@ -60,10 +60,14 @@ const filenameFromDisposition = (headerValue: string | null, fallback: string) =
   return match?.[1] ?? fallback;
 };
 
-/** Downloads one H1 worksheet PDF for offline expert rating. */
-export const downloadH1PacketWorksheet = async (packetId: string, raterId: string) => {
+/** Downloads one worksheet PDF (H1 or H2 lane) for offline expert rating. */
+export const downloadPacketWorksheet = async (
+  hypothesis: EvaluationHypothesis,
+  packetId: string,
+  raterId: string
+) => {
   const { blob, response } = await apiFetchBlob(
-    `/evaluation/h1/packets/${packetId}/worksheet.pdf?rater_id=${raterId}`
+    `/evaluation/${lane(hypothesis)}/packets/${packetId}/worksheet.pdf?rater_id=${raterId}`
   );
   return {
     blob,
@@ -73,3 +77,7 @@ export const downloadH1PacketWorksheet = async (packetId: string, raterId: strin
     ),
   };
 };
+
+/** Downloads one H1 worksheet PDF for offline expert rating. */
+export const downloadH1PacketWorksheet = async (packetId: string, raterId: string) =>
+  downloadPacketWorksheet("H1", packetId, raterId);
