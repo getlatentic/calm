@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,6 +33,9 @@ from app.domains.artefacts.core.infrastructure.models import (
 from app.domains.artefacts.types.post_class_review_pack.application.service import (
     PostClassReviewPackApplicationError,
     PostClassReviewPackPlanService,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.study_pack_pdf import (
+    render_study_pack_pdf,
 )
 from app.infra.redis_client import get_async_redis_client
 
@@ -286,6 +289,30 @@ async def export_review_pack(
     return ArtefactExportResponse(
         artefact_id=artefact.artefact_id,
         artefact_refs=artefact.artefact_refs or {},
+    )
+
+
+@router.get("/{artefact_id}/study-pack.pdf")
+async def download_study_pack_pdf(
+    artefact_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Self-contained offline study-pack PDF for a rendered review-pack artefact."""
+    manager = ArtefactLifecycleManager()
+    try:
+        artefact = await manager.get_artefact(db=db, artefact_id=artefact_id)
+    except ArtefactLifecycleError as error:
+        _raise_http_error(error)
+    manifest = artefact.manifest_json
+    if not isinstance(manifest, dict):
+        raise HTTPException(status_code=409, detail="artefact_manifest_unavailable")
+    pdf_bytes = render_study_pack_pdf(manifest)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{artefact.artefact_id}-study-pack.pdf"'
+        },
     )
 
 
