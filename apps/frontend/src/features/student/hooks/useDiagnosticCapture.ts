@@ -1,114 +1,114 @@
 /**
- * Glue hook for the student diagnostic + survey capture flow.
+ * Glue hook for the student graded-assessment + survey flow.
  *
- * Loads the lesson context (React Query), drives the per-objective + survey form
- * (react-hook-form + zod), and submits an objective-indexed exit-ticket (mutation).
- * Pure UI lives in the components; pure transforms live in services/captureModel.
+ * Loads the assessment (generating it on demand if a teacher hasn't yet), drives
+ * the MCQ answers + survey form, and submits the answers for server-side grading.
+ * Grading yields per-objective mastery -> objective-indexed learner state -> P1.
  */
 
-import { useMemo } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { z } from "zod";
 
 import {
-  fetchCaptureLessonContext,
-  submitExitTicket,
+  fetchAssessment,
+  generateAssessment,
+  gradeAssessment,
 } from "@/features/student/api/captureApi";
-import {
-  buildExitTicketResults,
-  isCaptureComplete,
-} from "@/features/student/services/captureModel";
+import { allAnswered } from "@/features/student/services/captureModel";
 import type {
-  CaptureLessonContext,
-  ExitTicketSubmissionResponse,
+  AssessmentView,
+  GradeAssessmentResponse,
 } from "@/features/student/types/capture";
 
-const confidenceEnum = z.enum(["low", "medium", "high"]);
-const difficultyEnum = z.enum(["low", "medium", "high"]);
-
-const captureSchema = z.object({
-  objectives: z
-    .array(
-      z.object({
-        lessonObjectiveId: z.string().min(1),
-        confidence: confidenceEnum,
-        perceivedDifficulty: difficultyEnum,
-      })
-    )
-    .min(1),
-  survey: z.object({
-    overallConfidence: confidenceEnum,
-    pacePreference: z.enum(["slow", "moderate", "fast"]),
-    notes: z.string().optional(),
-  }),
-});
-
-/** Form values for the capture flow (per-objective answers + lesson survey). */
-export type CaptureFormValues = z.infer<typeof captureSchema>;
-
-function defaultValues(lesson: CaptureLessonContext | undefined): CaptureFormValues {
-  return {
-    objectives: (lesson?.objectives ?? []).map((objective) => ({
-      lessonObjectiveId: objective.lessonObjectiveId,
-      confidence: "medium" as const,
-      perceivedDifficulty: "medium" as const,
-    })),
-    survey: { overallConfidence: "medium", pacePreference: "moderate", notes: "" },
+/** Form values: a chosen option key per item + the lesson survey. */
+export type CaptureFormValues = {
+  answers: Record<string, string>;
+  survey: {
+    overallConfidence: "low" | "medium" | "high";
+    pacePreference: "slow" | "moderate" | "fast";
+    notes?: string;
   };
-}
+};
+
+const DEFAULT_VALUES: CaptureFormValues = {
+  answers: {},
+  survey: { overallConfidence: "medium", pacePreference: "moderate", notes: "" },
+};
 
 /**
- * Diagnostic-capture controller for one lesson artefact + student.
+ * Assessment-capture controller for one lesson + student.
  *
- * Returns the lesson query, the form, the submit handler, and submission state. The
- * caller renders the form; on success it can route the student to the study pack.
+ * Returns the assessment query, an on-demand generate action, the form, the submit
+ * handler, and submission state. On success the caller routes to the study pack.
  */
 export function useDiagnosticCapture(params: {
-  artefactId: string;
+  planVersionId: string;
   studentId: string;
-  onSubmitted?: (response: ExitTicketSubmissionResponse) => void;
+  onSubmitted?: (response: GradeAssessmentResponse) => void;
 }) {
-  const { artefactId, studentId, onSubmitted } = params;
+  const { planVersionId, studentId, onSubmitted } = params;
+  const [generating, setGenerating] = useState(false);
 
-  const lessonQuery = useQuery({
-    queryKey: ["studentCaptureLesson", artefactId],
-    queryFn: () => fetchCaptureLessonContext(artefactId),
-    enabled: Boolean(artefactId),
+  const assessmentQuery = useQuery({
+    queryKey: ["studentAssessment", planVersionId],
+    queryFn: () => fetchAssessment(planVersionId),
+    enabled: Boolean(planVersionId),
+    retry: false,
   });
 
-  const lesson = lessonQuery.data;
-  const form = useForm<CaptureFormValues>({
-    resolver: zodResolver(captureSchema),
-    values: defaultValues(lesson),
+  const assessment: AssessmentView | undefined = assessmentQuery.data;
+  const form = useForm<CaptureFormValues>({ values: DEFAULT_VALUES });
+
+  const generate = useMutation({
+    mutationFn: async () => {
+      setGenerating(true);
+      await generateAssessment(planVersionId);
+    },
+    onSettled: () => {
+      setGenerating(false);
+      void assessmentQuery.refetch();
+    },
   });
 
-  const mutation = useMutation({
+  const grade = useMutation({
     mutationFn: (values: CaptureFormValues) => {
-      if (!lesson) {
-        throw new Error("Lesson context not loaded");
-      }
-      const results = buildExitTicketResults({
-        lesson,
-        objectiveResponses: values.objectives,
-        survey: values.survey,
-      });
-      return submitExitTicket({
+      const items = assessment?.items ?? [];
+      return gradeAssessment({
         student_id: studentId,
-        plan_version_id: lesson.planVersionId,
-        results,
+        plan_version_id: planVersionId,
+        answers: items.map((item) => ({
+          item_id: item.item_id,
+          choice: values.answers[item.item_id] ?? "",
+        })),
+        survey: {
+          overall_confidence: values.survey.overallConfidence,
+          pace_preference: values.survey.pacePreference,
+          notes: values.survey.notes ?? "",
+        },
       });
     },
     onSuccess: (response) => onSubmitted?.(response),
   });
 
-  const submit = form.handleSubmit((values) => mutation.mutate(values));
+  const submit = form.handleSubmit((values) => grade.mutate(values));
 
-  const canSubmit = useMemo(
-    () => Boolean(lesson) && isCaptureComplete(lesson!, form.getValues().objectives),
-    [lesson, form]
-  );
+  const answers = useWatch({ control: form.control, name: "answers" });
+  const canSubmit = Boolean(assessment) && allAnswered(assessment?.items ?? [], answers ?? {});
 
-  return { lessonQuery, lesson, form, submit, mutation, canSubmit };
+  // A missing assessment (404) is the "not generated yet" signal, not a hard error.
+  const notGenerated =
+    assessmentQuery.isError && !assessmentQuery.isLoading && !assessment;
+
+  return {
+    assessmentQuery,
+    assessment,
+    notGenerated,
+    generate,
+    generating,
+    form,
+    submit,
+    grade,
+    canSubmit,
+  };
 }

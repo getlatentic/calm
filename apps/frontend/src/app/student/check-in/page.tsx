@@ -14,6 +14,7 @@ function CheckInRoot() {
   const { student, isLoading } = useStudentAuth();
   const searchParams = useSearchParams();
   const artefactId = searchParams.get("artefact_id") ?? "";
+  const planVersionId = searchParams.get("plan_version_id") ?? "";
 
   if (isLoading) {
     return (
@@ -25,7 +26,7 @@ function CheckInRoot() {
   if (!student) {
     return <StudentLoginPage />;
   }
-  return <DiagnosticCapturePage artefactId={artefactId} />;
+  return <DiagnosticCapturePage planVersionId={planVersionId} artefactId={artefactId} />;
 }
 
 export default function Page() {

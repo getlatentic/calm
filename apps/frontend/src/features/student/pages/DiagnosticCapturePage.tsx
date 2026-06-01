@@ -6,34 +6,60 @@ import { Button } from "@/shared/components/ui/Button";
 import { Card, CardContent } from "@/shared/components/ui/Card";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useDiagnosticCapture } from "@/features/student/hooks/useDiagnosticCapture";
-import { DiagnosticObjectives } from "@/features/student/components/DiagnosticObjectives";
+import { AssessmentQuestions } from "@/features/student/components/AssessmentQuestions";
 import { SurveySection } from "@/features/student/components/SurveySection";
 
 /**
- * Student capture flow for one lesson: do the post-class diagnostic (per-objective
- * self-assessment) + a short survey, then continue to the study pack. The submitted
- * exit-ticket feeds objective-indexed learner state used for P1 personalisation.
+ * Student flow for one lesson: take the graded check (real questions), answer a
+ * short survey, then continue to the study pack. Grading the answers feeds the
+ * objective-indexed learner state that personalises the pack (assessment first,
+ * pack after). `planVersionId` identifies the lesson; `artefactId` the pack to open.
  */
-export function DiagnosticCapturePage({ artefactId }: { artefactId: string }) {
+export function DiagnosticCapturePage({
+  planVersionId,
+  artefactId,
+}: {
+  planVersionId: string;
+  artefactId: string;
+}) {
   const router = useRouter();
   const { studentId } = useStudentAuth();
-  const { lessonQuery, lesson, form, submit, mutation } = useDiagnosticCapture({
-    artefactId,
+  const {
+    assessmentQuery,
+    assessment,
+    notGenerated,
+    generate,
+    generating,
+    form,
+    submit,
+    grade,
+    canSubmit,
+  } = useDiagnosticCapture({
+    planVersionId,
     studentId: studentId ?? "",
     onSubmitted: () =>
       router.push(`/student/pack-runner?artefact_id=${artefactId}&captured=1`),
   });
 
-  if (lessonQuery.isLoading) {
-    return <CenteredNote text="Loading your lesson…" />;
-  }
-  if (lessonQuery.isError || !lesson) {
-    return <CenteredNote text="We couldn't load this lesson. Please go back and try again." />;
-  }
-  if (lesson.objectives.length === 0) {
+  if (assessmentQuery.isLoading || generating) {
     return (
-      <CenteredNote text="This lesson has no objectives to review yet. You can open the study pack directly." />
+      <CenteredNote text={generating ? "Preparing your questions…" : "Loading your check…"} />
     );
+  }
+  if (notGenerated) {
+    return (
+      <div className="mx-auto w-[92%] max-w-xl space-y-4 py-16 text-center">
+        <p className="text-sm text-(--muted)">
+          Your check-in questions haven&apos;t been prepared yet.
+        </p>
+        <Button onClick={() => generate.mutate()} isLoading={generate.isPending}>
+          Prepare my questions
+        </Button>
+      </div>
+    );
+  }
+  if (!assessment || assessment.items.length === 0) {
+    return <CenteredNote text="No questions are available for this lesson yet." />;
   }
 
   return (
@@ -41,30 +67,36 @@ export function DiagnosticCapturePage({ artefactId }: { artefactId: string }) {
       <header className="space-y-1">
         <p className="text-sm font-medium text-(--accent)">Before your study pack</p>
         <h1 className="text-2xl font-semibold text-(--ink)">
-          {lesson.subtopic ?? "Review check-in"}
+          {assessment.subtopic ?? "Lesson check"}
         </h1>
         <p className="text-sm text-(--muted)">
-          Tell us how the lesson went so we can tailor your take-home review.
+          Answer these questions so we can tailor your take-home review to what you need.
         </p>
       </header>
 
-      <DiagnosticObjectives objectives={lesson.objectives} form={form} />
+      <AssessmentQuestions items={assessment.items} form={form} />
       <SurveySection form={form} />
 
-      {mutation.isError && (
+      {grade.isError && (
         <p className="text-sm font-medium text-rose-500">
-          {mutation.error instanceof Error
-            ? mutation.error.message
+          {grade.error instanceof Error
+            ? grade.error.message
             : "Something went wrong submitting your answers."}
         </p>
       )}
 
       <Card>
-        <CardContent className="flex items-center justify-between gap-4">
+        <CardContent className="flex flex-wrap items-center justify-between gap-4">
           <p className="text-sm text-(--muted)">
-            Your answers personalise your study pack. You can change them next time.
+            {canSubmit
+              ? "Your answers personalise your study pack."
+              : "Answer every question to continue."}
           </p>
-          <Button onClick={submit} isLoading={mutation.isPending} disabled={!studentId}>
+          <Button
+            onClick={submit}
+            isLoading={grade.isPending}
+            disabled={!studentId || !canSubmit}
+          >
             Submit &amp; open my study pack
           </Button>
         </CardContent>

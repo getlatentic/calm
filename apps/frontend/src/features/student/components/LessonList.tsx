@@ -72,7 +72,7 @@ export default function LessonList({ artefacts, loading = false }: LessonListPro
                   <td className="px-3 py-3">
                     <div className="flex flex-wrap items-center gap-2">
                       <Link
-                        href={`/student/check-in?artefact_id=${artefact.artefact_id}`}
+                        href={`/student/check-in?artefact_id=${artefact.artefact_id}&plan_version_id=${artefact.plan_version_id}`}
                         className="rounded-full bg-[color:var(--accent)] px-4 py-2 text-xs font-semibold text-white transition hover:opacity-90"
                       >
                         Check in &amp; review

@@ -1,56 +1,70 @@
 /**
- * Types for the student diagnostic + survey capture flow.
+ * Types for the student graded-assessment + survey capture flow.
  *
- * The capture produces an exit-ticket submission whose `results` payload is the
- * objective-indexed shape the backend `LearnerStateService` consumes (per-objective
- * score/max_score + confidence/difficulty/misconception), which in turn drives P1
- * personalisation.
+ * The student answers real multiple-choice questions (the exit-ticket assessment);
+ * grading produces per-objective mastery on the server, which becomes the
+ * objective-indexed learner state that drives P1 personalisation of the study pack.
  */
 
-/** A lesson objective the student self-assesses against. */
-export type CaptureObjective = {
-  lessonObjectiveId: string;
-  objectiveText: string;
+/** One answer option shown to the student (no correct flag). */
+export type AssessmentOption = {
+  key: string;
+  text: string;
 };
 
-/** The minimal pack/lesson context the capture page renders against. */
-export type CaptureLessonContext = {
-  artefactId: string;
-  planVersionId: string;
+/** One assessment question (the correct answer is never sent to the client). */
+export type AssessmentItem = {
+  item_id: string;
+  lesson_objective_id: string | null;
+  objective_text: string | null;
+  stem: string;
+  options: AssessmentOption[];
+};
+
+/** The student-facing assessment for a lesson. */
+export type AssessmentView = {
+  plan_version_id: string;
   subject: string | null;
   subtopic: string | null;
-  objectives: CaptureObjective[];
+  item_count: number;
+  items: AssessmentItem[];
 };
 
-/** Self-assessed confidence per objective (maps to a 0..maxScore mastery signal). */
-export type ObjectiveConfidence = "low" | "medium" | "high";
-
-/** One per-objective diagnostic answer captured from the student. */
-export type ObjectiveResponse = {
-  lessonObjectiveId: string;
-  confidence: ObjectiveConfidence;
-  perceivedDifficulty: "low" | "medium" | "high";
-};
-
-/** Lesson-level survey answers (preferences + overall reflection). */
+/** Lesson-level survey answers (preferences + reflection) folded into the result. */
 export type SurveyResponse = {
-  overallConfidence: ObjectiveConfidence;
+  overallConfidence: "low" | "medium" | "high";
   pacePreference: "slow" | "moderate" | "fast";
   notes?: string;
 };
 
-/** The exit-ticket submission request body (matches the backend contract). */
-export type ExitTicketSubmissionRequest = {
-  student_id: string;
-  plan_version_id: string;
-  results: Record<string, unknown>;
-  diagnostic_id?: string;
+/** A student's answer to one item. */
+export type AssessmentAnswer = {
+  item_id: string;
+  choice: string;
 };
 
-/** The exit-ticket submission response. */
-export type ExitTicketSubmissionResponse = {
+/** The grade request body (matches the backend contract). */
+export type GradeAssessmentRequest = {
+  student_id: string;
+  plan_version_id: string;
+  answers: AssessmentAnswer[];
+  survey?: Record<string, unknown>;
+};
+
+/** Per-objective grading outcome. */
+export type ObjectiveScore = {
+  lesson_objective_id: string;
+  correct: number;
+  total: number;
+  mastery: number;
+};
+
+/** The grade response. */
+export type GradeAssessmentResponse = {
   diagnostic_id: string;
   student_id: string;
   plan_version_id: string;
-  created_at: string | null;
+  total_correct: number;
+  total_items: number;
+  objective_scores: ObjectiveScore[];
 };
