@@ -2,6 +2,7 @@
 
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 import { Badge } from "@/shared/components/ui/Badge";
+import { dedupeReferenceLabels } from "@/shared/utils/references";
 
 import { ExperimentStoryLessonPlan } from "../lib/experiments";
 
@@ -53,7 +54,10 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
       <div className="grid gap-4 sm:grid-cols-2">
         <FieldList label="Entry behaviour" items={plan.entry_behaviour} />
         <FieldList label="Instructional materials" items={plan.instructional_materials} />
-        <FieldList label="References" items={plan.references} />
+        <FieldList
+          label="References"
+          items={plan.references ? dedupeReferenceLabels(plan.references) : undefined}
+        />
       </div>
 
       {steps.length > 0 ? (

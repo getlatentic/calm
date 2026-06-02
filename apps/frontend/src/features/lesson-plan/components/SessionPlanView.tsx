@@ -8,6 +8,7 @@ import remarkMath from "remark-math";
 import rehypeMathjax from "rehype-mathjax/browser";
 import { LessonStepStructured, ContentBlock } from "@/shared/types/lesson-schema";
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
+import { dedupeReferenceLabels } from "@/shared/utils/references";
 
 declare global {
   interface Window {
@@ -245,7 +246,8 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   if (hasMaterials || hasRefs) {
     const subSections: { label: string; items: string[] }[] = [];
     if (hasMaterials) subSections.push({ label: "Materials", items: sessionPlan.instructional_materials! });
-    if (hasRefs) subSections.push({ label: "References", items: sessionPlan.references! });
+    if (hasRefs)
+      subSections.push({ label: "References", items: dedupeReferenceLabels(sessionPlan.references!) });
     sections.push({ label: "Resources", subSections });
   }
 
