@@ -9,6 +9,8 @@ export type JourneySlide = {
   title: string;
   subtitle?: string;
   body: ReactNode;
+  /** Optional per-step drill-down (e.g. "how this was generated") shown below the card. */
+  trace?: ReactNode;
 };
 
 /**
@@ -71,6 +73,8 @@ export function JourneySlides({ slides }: { slides: JourneySlide[] }) {
         </header>
         <div className="max-h-[62vh] overflow-y-auto p-5">{slide.body}</div>
       </div>
+
+      {slide.trace ? <div key={`trace-${current}`}>{slide.trace}</div> : null}
 
       <div className="flex items-center justify-between gap-3">
         <Button

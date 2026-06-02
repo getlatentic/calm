@@ -9,10 +9,12 @@ import { Button } from "@/shared/components/ui/Button";
 import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
 import { JourneySlide, JourneySlides } from "../components/JourneySlides";
+import { StoryStepTrace } from "../components/StoryStepTrace";
 import { useDiagnosticQuestions } from "../hooks/useDiagnosticQuestions";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
 import { useExperimentRatings } from "../hooks/useExperimentResults";
+import { useExperimentStory } from "../hooks/useExperimentStory";
 
 const BAND_LABEL: Record<string, string> = {
   remediate: "Remediate",
@@ -22,15 +24,17 @@ const BAND_LABEL: Record<string, string> = {
 };
 
 /**
- * Rendered student journey for one representative learner, presented as a progressive
- * slide deck (one step at a time, not a long scroll): lesson → exit diagnostic → the
- * learner's band → class base pack → their personalised pack → the experiment's
- * ratings. The presentation counterpart to the raw /replay log: artefacts, not logs.
+ * The Experiment Story: one experiment's pipeline as a progressive slide deck —
+ * lesson → exit diagnostic → learner band → class base pack → personalised pack →
+ * ratings — rendered with the real artefacts. Each LLM-backed step carries a
+ * "Show how this was generated" drill-down that replays the generation log that
+ * produced it, so the story is both readable and traceable to the raw LLM calls.
  */
-export default function StudentJourneyPage({ experimentId }: { experimentId: string }) {
+export default function ExperimentStoryPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
   const comparison = useExperimentComparison(experimentId);
   const ratings = useExperimentRatings(experimentId);
+  const story = useExperimentStory(experimentId);
   const planVersionId = experimentQuery.data?.plan_version_id;
   const diagnostic = useDiagnosticQuestions(planVersionId);
 
@@ -42,10 +46,27 @@ export default function StudentJourneyPage({ experimentId }: { experimentId: str
   const lessonTitle = experiment?.lesson_title ?? band?.base?.topic ?? "Lesson";
   const bandLabel = band ? (BAND_LABEL[band.band] ?? band.band) : "the learner";
 
+  const stageByKey = Object.fromEntries(
+    (story.data?.stages ?? []).map((stage) => [stage.key, stage] as const)
+  );
+  const traceFor = (key: string) => {
+    const stage = stageByKey[key];
+    if (!stage) return undefined;
+    const correlationIds = stage.correlation_ids;
+    return (
+      <StoryStepTrace
+        correlationId={correlationIds[correlationIds.length - 1] ?? null}
+        runCount={correlationIds.length}
+        note={stage.note}
+      />
+    );
+  };
+
   const slides: JourneySlide[] = [
     {
-      title: "Lesson",
+      title: "Lesson plan",
       subtitle: [experiment?.subject_name, experiment?.grade_level].filter(Boolean).join(" · "),
+      trace: traceFor("lesson_plan"),
       body: (
         <div>
           <p className="text-sm text-(--ink)">{lessonTitle}</p>
@@ -62,11 +83,13 @@ export default function StudentJourneyPage({ experimentId }: { experimentId: str
     {
       title: "Exit assessment (MCQ diagnostic)",
       subtitle: "What the student answered",
+      trace: traceFor("diagnostic"),
       body: <JourneyDiagnostic objectives={diagnostic.data?.objectives ?? []} />,
     },
     {
-      title: "Learner state",
+      title: "Learner band",
       subtitle: band?.learner_id,
+      trace: traceFor("learner_state"),
       body: band ? (
         <div className="flex items-center gap-2">
           <span className="text-sm text-(--ink)">Diagnostic placed this learner in band:</span>
@@ -79,16 +102,19 @@ export default function StudentJourneyPage({ experimentId }: { experimentId: str
     {
       title: "Class base study pack",
       subtitle: "The shared C3 base (P0)",
+      trace: traceFor("base"),
       body: <JourneyPack manifest={band?.base ?? null} />,
     },
     {
       title: "Personalised study pack",
       subtitle: `P1 — adapted for ${bandLabel}`,
+      trace: traceFor("personalised"),
       body: <JourneyPack manifest={band?.personalised ?? null} />,
     },
     {
       title: "Expert ratings",
       subtitle: "From the blinded evaluation",
+      trace: traceFor("ratings"),
       body: ratings.data ? (
         <div className="flex flex-wrap gap-4 text-sm">
           <span>
@@ -112,11 +138,12 @@ export default function StudentJourneyPage({ experimentId }: { experimentId: str
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-            Student journey
+            Experiment story
           </p>
           <h1 className="text-2xl font-semibold text-(--ink)">{lessonTitle}</h1>
           <p className="text-sm text-(--muted)">
-            One representative learner, end to end — rendered, not logged.
+            The pipeline end to end — rendered artefacts, with every generated step traceable
+            to its raw LLM calls.
           </p>
         </div>
         <div className="flex items-center gap-2">

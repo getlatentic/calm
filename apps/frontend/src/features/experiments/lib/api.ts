@@ -13,6 +13,7 @@ import {
   ExperimentLessonOption,
   ExperimentPacketExportResponse,
   ExperimentRatingsSummary,
+  ExperimentStory,
   ExperimentSummary,
   ExperimentWorkspaceOption,
   EvaluationPacket,
@@ -308,3 +309,9 @@ export const getDiagnosticQuestions = async (
   apiFetch<DiagnosticQuestions>(
     `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/questions`
   );
+
+/** Fetches an experiment's pipeline as an ordered, log-traceable story. */
+export const getExperimentStory = async (
+  experimentId: string
+): Promise<ExperimentStory> =>
+  apiFetch<ExperimentStory>(`/experiments/${encodeURIComponent(experimentId)}/story`);

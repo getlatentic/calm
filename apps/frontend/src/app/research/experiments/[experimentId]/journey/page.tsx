@@ -1,14 +1,11 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import { use } from "react";
-
-import StudentJourneyPage from "@/features/experiments/pages/StudentJourneyPage";
-
-export default function ResearchStudentJourneyPage({
+/** Legacy route — the "student journey" is now the unified Experiment Story. */
+export default async function ResearchStudentJourneyRedirect({
   params,
 }: {
   params: Promise<{ experimentId: string }>;
 }) {
-  const { experimentId } = use(params);
-  return <StudentJourneyPage experimentId={experimentId} />;
+  const { experimentId } = await params;
+  redirect(`/research/experiments/${experimentId}/story`);
 }

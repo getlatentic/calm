@@ -447,3 +447,21 @@ export const executionStatusTone = (status: string) => {
 /** Returns the expected condition set for a hypothesis. */
 export const conditionCodesForHypothesis = (hypothesis: Hypothesis) =>
   hypothesis === "H1" ? ["C0", "C1", "C2", "C3"] : ["P0", "P1"];
+
+/** One pipeline step of an experiment, with its generation-log trace (if any). */
+export type ExperimentStoryStage = {
+  key: string;
+  title: string;
+  llm: boolean;
+  correlation_ids: string[];
+  event_count: number;
+  note: string | null;
+};
+
+/** An experiment's pipeline as an ordered, log-traceable story. */
+export type ExperimentStory = {
+  experiment_id: string;
+  plan_version_id: string;
+  lesson_title: string | null;
+  stages: ExperimentStoryStage[];
+};
