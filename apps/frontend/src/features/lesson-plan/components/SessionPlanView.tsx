@@ -2,10 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
-import Markdown from "react-markdown";
-import remarkBreaks from "remark-breaks";
-import remarkMath from "remark-math";
-import rehypeMathjax from "rehype-mathjax/browser";
 import { LessonStepStructured, ContentBlock } from "@/shared/types/lesson-schema";
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
@@ -321,9 +317,7 @@ function StepCard({
   index: number;
 }) {
   const blocks = step.blocks ?? [];
-  const minutes =
-    step.duration_minutes ??
-    (step as unknown as { estimated_minutes?: number }).estimated_minutes;
+  const minutes = step.duration_minutes ?? step.estimated_minutes;
   const badgeLabel =
     step.instructional_type ??
     step.step_kind ??
@@ -332,7 +326,6 @@ function StepCard({
     (step.teacher_activities?.length ?? 0) || (step.student_activities?.length ?? 0)
   );
   const hasBlocks = blocks.length > 0;
-  const hasContent = Boolean((step as unknown as { content?: string }).content?.trim());
 
   return (
     <div
@@ -390,20 +383,7 @@ function StepCard({
         </div>
       ) : null}
 
-      {hasContent ? (
-        <div className="p-4 border-b border-gray-100">
-          <div className="prose prose-slate max-w-none text-[color:var(--ink)]">
-            <Markdown
-              remarkPlugins={[remarkBreaks, remarkMath]}
-              rehypePlugins={[rehypeMathjax]}
-            >
-              {(step as unknown as { content?: string }).content || ""}
-            </Markdown>
-          </div>
-        </div>
-      ) : null}
-
-      {/* Content blocks (fallback to `items` for plans saved before the rename) */}
+      {/* Content blocks */}
       {hasBlocks ? (
         <div className="p-4 space-y-3">
           {blocks.map((block: ContentBlock, i: number) => (
