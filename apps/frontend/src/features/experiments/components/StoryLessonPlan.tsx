@@ -1,8 +1,8 @@
 "use client";
 
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
+import { SourceReferences } from "@/shared/components/references/SourceReferences";
 import { Badge } from "@/shared/components/ui/Badge";
-import { dedupeReferenceLabels } from "@/shared/utils/references";
 
 import { ExperimentStoryLessonPlan } from "../lib/experiments";
 
@@ -54,11 +54,18 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
       <div className="grid gap-4 sm:grid-cols-2">
         <FieldList label="Entry behaviour" items={plan.entry_behaviour} />
         <FieldList label="Instructional materials" items={plan.instructional_materials} />
-        <FieldList
-          label="References"
-          items={plan.references ? dedupeReferenceLabels(plan.references) : undefined}
-        />
       </div>
+
+      {plan.references?.length ? (
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-(--muted)">
+            References
+          </p>
+          <div className="mt-1">
+            <SourceReferences references={plan.references} />
+          </div>
+        </div>
+      ) : null}
 
       {steps.length > 0 ? (
         <div className="space-y-3">

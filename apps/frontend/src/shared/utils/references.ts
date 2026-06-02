@@ -26,3 +26,28 @@ export function dedupeReferenceLabels(refs: string[]): string[] {
   }
   return labels;
 }
+
+/** A chapter and the individual source records cited from it. */
+export type ReferenceGroup = {
+  label: string;
+  records: { recordId: string; raw: string }[];
+};
+
+/**
+ * Groups a flat reference list by chapter label, collecting each chapter's source
+ * record ids — so the UI can show one collapsible entry per chapter, expandable to
+ * its individual (clickable) source chunks.
+ */
+export function groupReferencesByChapter(refs: string[]): ReferenceGroup[] {
+  const groups = new Map<string, ReferenceGroup>();
+  for (const ref of refs) {
+    const { label, recordId } = parseReference(ref);
+    const key = label || ref;
+    const group = groups.get(key) ?? { label: key, records: [] };
+    if (recordId && !group.records.some((r) => r.recordId === recordId)) {
+      group.records.push({ recordId, raw: ref });
+    }
+    groups.set(key, group);
+  }
+  return [...groups.values()];
+}

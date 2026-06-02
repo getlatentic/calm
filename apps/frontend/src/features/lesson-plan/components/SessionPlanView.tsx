@@ -8,7 +8,7 @@ import remarkMath from "remark-math";
 import rehypeMathjax from "rehype-mathjax/browser";
 import { LessonStepStructured, ContentBlock } from "@/shared/types/lesson-schema";
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
-import { dedupeReferenceLabels } from "@/shared/utils/references";
+import { SourceReferences } from "@/shared/components/references/SourceReferences";
 
 declare global {
   interface Window {
@@ -241,21 +241,21 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
     sections.push({ label: "Entry Behaviour", items: sessionPlan.entry_behaviour });
   }
 
-  const hasMaterials = !!sessionPlan.instructional_materials?.length;
-  const hasRefs = !!sessionPlan.references?.length;
-  if (hasMaterials || hasRefs) {
-    const subSections: { label: string; items: string[] }[] = [];
-    if (hasMaterials) subSections.push({ label: "Materials", items: sessionPlan.instructional_materials! });
-    if (hasRefs)
-      subSections.push({ label: "References", items: dedupeReferenceLabels(sessionPlan.references!) });
-    sections.push({ label: "Resources", subSections });
+  if (sessionPlan.instructional_materials?.length) {
+    sections.push({
+      label: "Instructional Materials",
+      items: sessionPlan.instructional_materials,
+    });
   }
+  const hasRefs = !!sessionPlan.references?.length;
 
-  if (sections.length === 0) return null;
+  if (sections.length === 0 && !hasRefs) return null;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      {sections.map((section) => (
+    <div className="space-y-4">
+      {sections.length ? (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {sections.map((section) => (
         <div key={section.label} className="rounded-xl border border-gray-100 bg-white p-4">
           <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
             {section.label}
@@ -297,7 +297,17 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
             </ul>
           )}
         </div>
-      ))}
+          ))}
+        </div>
+      ) : null}
+      {hasRefs ? (
+        <div className="rounded-xl border border-gray-100 bg-white p-4">
+          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+            References
+          </h3>
+          <SourceReferences references={sessionPlan.references!} />
+        </div>
+      ) : null}
     </div>
   );
 }
