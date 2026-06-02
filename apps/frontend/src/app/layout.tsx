@@ -18,40 +18,19 @@ export default function RootLayout({
     : isStudentRoute
     ? "student"
     : "root";
-  const isReviewPackWorkspace = pathname.startsWith(
-    "/teacher/create-post-class-review-pack"
-  );
-  const teacherNav = isReviewPackWorkspace
-    ? [
-        {
-          href: "/teacher/lesson-plan",
-          title: "Lesson Plan",
-          subtitle: "Phase 1",
-        },
-        {
-          href: "/teacher/lesson-preview",
-          title: "Lesson Preview",
-          subtitle: "Phase 2",
-        },
-        {
-          href: "/teacher/create-post-class-review-pack",
-          title: "Review Packs",
-          subtitle: "Phase 3",
-        },
-      ]
-    : [
-        {
-          href: "/teacher/lesson-plan",
-          title: "Lesson Plan",
-          subtitle: "Phase 1",
-        },
-        {
-          href: "/teacher/lesson-preview",
-          title: "Lesson Preview",
-          subtitle: "Phase 2",
-        },
-        { href: "/teacher/learners", title: "Learners", subtitle: "Phase 3" },
-      ];
+  const teacherNav = [
+    {
+      href: "/teacher/lesson-plan",
+      title: "Lesson Plan",
+      subtitle: "Phase 1",
+    },
+    {
+      href: "/teacher/lesson-preview",
+      title: "Lesson Preview",
+      subtitle: "Phase 2",
+    },
+    { href: "/teacher/learners", title: "Learners", subtitle: "Phase 3" },
+  ];
   const studentNav = [
     { href: "/student/pack-runner", title: "Pack Runner", subtitle: "Start" },
   ];

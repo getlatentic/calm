@@ -89,9 +89,6 @@ export default function PackRunnerPage({
   const isTeacher = mode ? mode === "teacher" : pathname.startsWith("/teacher");
   const [packId, setPackId] = useState("");
   const [pack, setPack] = useState<PackManifest | null>(null);
-  const [packPlanVersionId, setPackPlanVersionId] = useState<string | null>(
-    null
-  );
   const [stepIndex, setStepIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,13 +124,11 @@ export default function PackRunnerPage({
       if (!resolvedId) return;
       setLoading(true);
       setError(null);
-      setPackPlanVersionId(null);
       try {
         const response = await apiFetch<PackResponse>(
           `/artefacts/post-class-review-packs/${resolvedId}`
         );
         setPack(response.manifest);
-        setPackPlanVersionId(response.plan_version_id ?? null);
         setStepIndex(0);
         resetTutorState();
       } catch (err) {
@@ -475,16 +470,6 @@ export default function PackRunnerPage({
                   </div>
                 )}
               </div>
-              {isTeacher && packPlanVersionId && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <Link
-                    className="btn btn--primary"
-                    href={`/teacher/create-post-class-review-pack/${packPlanVersionId}`}
-                  >
-                    Personalize this lesson
-                  </Link>
-                </div>
-              )}
             </div>
           </div>
 

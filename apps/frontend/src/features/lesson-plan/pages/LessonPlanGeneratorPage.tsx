@@ -4,7 +4,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { usePlanGenerator } from "../hooks/usePlanGenerator";
-import { useArtefactJob } from "../hooks/useArtefactJob";
 import { useSessionPlans } from "../hooks/useSessionPlans";
 import { useSchemeOfWork } from "@/features/curriculum/hooks/useSchemeOfWork";
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
@@ -50,14 +49,6 @@ export default function LessonPlanGeneratorPage({
   const [forceNew, setForceNew] = useState(false);
 
   const { data: scheme } = useSchemeOfWork(tcsId);
-  const {
-    compile,
-    isCompiling,
-    artefactJob,
-    isStreamConnected,
-    compiledArtefactId,
-    reset: resetArtefactJob,
-  } = useArtefactJob(planData?.version_id, planData?.artefact_id);
 
   // effect: Restore session context from PlanData (priority) OR URL Params
   useEffect(() => {
@@ -109,7 +100,6 @@ export default function LessonPlanGeneratorPage({
     if (didWorkspaceChange) {
       setSelectedSession(null);
       setForceNew(false);
-      resetArtefactJob();
 
       if (initialPlanId || urlSessionId) {
         router.replace("/teacher/lesson-plan");
@@ -120,7 +110,6 @@ export default function LessonPlanGeneratorPage({
   }, [
     currentWorkspace?.id,
     initialPlanId,
-    resetArtefactJob,
     router,
     urlSessionId,
   ]);
@@ -135,7 +124,6 @@ export default function LessonPlanGeneratorPage({
   }, [selectedSession?.session_id]);
 
   const handleRegenerate = () => {
-    resetArtefactJob();
     const sid = selectedSession?.session_id || planData?.session_id;
     if (sid) {
       setForceNew(true);
@@ -249,14 +237,9 @@ export default function LessonPlanGeneratorPage({
             ) : (
               <GeneratorOutput
                 planData={planData}
-                artefactJob={artefactJob}
-                isStreamConnected={isStreamConnected}
                 isApproving={isApproving}
-                isCompiling={isCompiling}
                 onApprove={(id) => approve(id)}
-                onCompile={(id) => compile({ versionId: id })}
                 onRegenerate={handleRegenerate}
-                compiledArtefactId={compiledArtefactId}
               />
             )}
           </div>
