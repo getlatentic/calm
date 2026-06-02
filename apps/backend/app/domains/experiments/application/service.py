@@ -8,8 +8,6 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.application.build_jobs import ArtefactLifecycleManager
-from app.domains.artefacts.core.application.service import ArtefactApplicationService
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -145,13 +143,9 @@ class ExperimentApplicationService:
     def __init__(
         self,
         repository: ExperimentRepository | None = None,
-        artefact_service: ArtefactApplicationService | None = None,
-        lifecycle_manager: ArtefactLifecycleManager | None = None,
         learner_state_service: LearnerStateService | None = None,
     ) -> None:
         self.repository = repository or ExperimentRepository()
-        self.artefact_service = artefact_service or ArtefactApplicationService()
-        self.lifecycle_manager = lifecycle_manager or ArtefactLifecycleManager()
         self.learner_state_service = learner_state_service or LearnerStateService()
 
     async def create_or_get_experiment(
@@ -679,67 +673,9 @@ class ExperimentApplicationService:
         db: AsyncSession,
         execution: ExperimentExecution,
     ) -> ExperimentExecution:
-        condition_runs = await self.repository.list_condition_runs(db, execution.id)
-        # Conditioned executions have no build jobs — the background task generates
-        # synchronously and owns the terminal status. It commits per learner, so
-        # recomputing from partial runs would flip the execution to SUCCEEDED
-        # before every focal learner is done. Trust the task's status instead.
-        if condition_runs and not any(run.artefact_build_job_id for run in condition_runs):
-            return execution
-        changed = False
-        synchronized_statuses: list[str] = []
-
-        for condition_run in condition_runs:
-            job_id = condition_run.artefact_build_job_id
-            if not job_id:
-                synchronized_statuses.append(condition_run.status)
-                continue
-
-            build_job = await self.repository.get_build_job(db, job_id)
-            if build_job is None:
-                synchronized_statuses.append(condition_run.status)
-                continue
-
-            next_status = build_job.status
-            next_artefact_id = build_job.artefact_id
-            next_error = build_job.error_message
-            synchronized_statuses.append(next_status)
-
-            if (
-                condition_run.status != next_status
-                or condition_run.artefact_id != next_artefact_id
-                or condition_run.error_message != next_error
-            ):
-                condition_run.status = next_status
-                condition_run.artefact_id = next_artefact_id
-                condition_run.error_message = next_error
-                condition_run.updated_at = utc_now()
-                await self.repository.update_condition_run(db, condition_run)
-                changed = True
-
-        next_execution_status = execution.status
-        if synchronized_statuses:
-            if any(status == ExecutionStatus.FAILED.value for status in synchronized_statuses):
-                next_execution_status = ExecutionStatus.FAILED.value
-            elif all(status == ExecutionStatus.SUCCEEDED.value for status in synchronized_statuses):
-                next_execution_status = ExecutionStatus.SUCCEEDED.value
-            elif any(status == ExecutionStatus.RUNNING.value for status in synchronized_statuses):
-                next_execution_status = ExecutionStatus.RUNNING.value
-            elif any(status == ExecutionStatus.QUEUED.value for status in synchronized_statuses):
-                next_execution_status = ExecutionStatus.QUEUED.value
-            else:
-                next_execution_status = ExecutionStatus.CREATED.value
-
-        if execution.status != next_execution_status:
-            execution.status = next_execution_status
-            execution.updated_at = utc_now()
-            await self.repository.update_execution(db, execution)
-            changed = True
-
-        if changed:
-            refreshed = await self.repository.get_execution_by_db_id(db, execution.id)
-            if refreshed is not None:
-                return refreshed
+        # Conditioned executions own their terminal status: the background spec task
+        # generates each condition run synchronously and writes its status directly.
+        # There are no build jobs to reconcile, so the execution is read as-is.
         return execution
 
     async def export_packets(

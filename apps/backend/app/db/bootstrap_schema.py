@@ -52,10 +52,6 @@ async def _add_missing_columns(session: AsyncSession) -> None:
             "ALTER TABLE artefacts "
             "ADD COLUMN IF NOT EXISTS experiment_condition_run_id VARCHAR(64)"
         ),
-        (
-            "ALTER TABLE artefact_build_jobs "
-            "ADD COLUMN IF NOT EXISTS experiment_condition_run_id VARCHAR(64)"
-        ),
     ]
     for statement in statements:
         await session.execute(text(statement))

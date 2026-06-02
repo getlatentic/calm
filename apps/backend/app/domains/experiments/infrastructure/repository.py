@@ -11,7 +11,6 @@ from sqlalchemy.orm import joinedload
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
-    ArtefactBuildJob,
     ArtefactPlan,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -554,18 +553,6 @@ class ExperimentRepository:
         artefact_id: str,
     ) -> Artefact | None:
         result = await db.execute(select(Artefact).where(Artefact.artefact_id == artefact_id))
-        return result.scalars().first()
-
-    async def get_build_job(
-        self,
-        db: AsyncSession,
-        artefact_build_job_id: str,
-    ) -> ArtefactBuildJob | None:
-        result = await db.execute(
-            select(ArtefactBuildJob).where(
-                ArtefactBuildJob.artefact_build_job_id == artefact_build_job_id
-            )
-        )
         return result.scalars().first()
 
     # --- Investigations (multi-lesson study object) ---

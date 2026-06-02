@@ -25,7 +25,6 @@ def test_metadata_has_new_tables():
     tables = set(target_metadata.tables.keys())
     assert "artefact_plans" in tables
     assert "artefacts" in tables
-    assert "artefact_build_jobs" in tables
     assert "curriculum_themes" in tables
     assert "knowledge_components" in tables
     assert "lesson_notes" in tables

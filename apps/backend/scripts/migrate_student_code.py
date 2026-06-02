@@ -4,7 +4,7 @@ import re
 from sqlalchemy import select, text, update
 
 from app.db.session import AsyncSessionLocal, engine
-from app.domains.artefacts.core.infrastructure.models import ArtefactBuildJob, ArtefactPlan
+from app.domains.artefacts.core.infrastructure.models import ArtefactPlan
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.learners.models import LearnerProfile
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -54,11 +54,6 @@ async def migrate_code_and_id():
                 await session.execute(
                     update(ArtefactPlan)
                     .where(ArtefactPlan.student_id == old_id)
-                    .values(student_id=new_id)
-                )
-                await session.execute(
-                    update(ArtefactBuildJob)
-                    .where(ArtefactBuildJob.student_id == old_id)
                     .values(student_id=new_id)
                 )
 

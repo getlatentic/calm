@@ -3,7 +3,6 @@
 from app.db.base import Base
 from app.domains.artefact_revision.models import RevisionThread, RevisionTurn
 from app.domains.artefacts.core.infrastructure.models import Artefact as BuiltArtefact
-from app.domains.artefacts.core.infrastructure.models import ArtefactBuildJob as ArtefactBuildJob
 from app.domains.artefacts.core.infrastructure.models import ArtefactPlan
 from app.domains.artefacts.types.lesson_note.infrastructure.models import LessonNote
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -63,7 +62,6 @@ from app.domains.users.models import Teacher
 
 __all__ = [
     "AcademicYear",
-    "ArtefactBuildJob",
     "ArtefactPlan",
     "Base",
     "BuiltArtefact",

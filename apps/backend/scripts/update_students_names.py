@@ -4,7 +4,7 @@ import random
 from sqlalchemy import select, update
 
 from app.db.session import AsyncSessionLocal
-from app.domains.artefacts.core.infrastructure.models import ArtefactBuildJob, ArtefactPlan
+from app.domains.artefacts.core.infrastructure.models import ArtefactPlan
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.learners.models import LearnerProfile
 
@@ -124,11 +124,6 @@ async def update_students():
             await session.execute(
                 update(ArtefactPlan)
                 .where(ArtefactPlan.student_id == old_id)
-                .values(student_id=new_id)
-            )
-            await session.execute(
-                update(ArtefactBuildJob)
-                .where(ArtefactBuildJob.student_id == old_id)
                 .values(student_id=new_id)
             )
 

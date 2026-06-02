@@ -11,7 +11,6 @@ from app.domains.artefacts.core.domain.registry import ArtefactTypeRegistry
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
-    ArtefactBuildJob,
     ArtefactPlan,
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import (
@@ -24,7 +23,6 @@ __all__ = [
     "Artefact",
     "ArtefactApplicationError",
     "ArtefactApplicationService",
-    "ArtefactBuildJob",
     "ArtefactBuilder",
     "ArtefactType",
     "ArtefactPlan",
