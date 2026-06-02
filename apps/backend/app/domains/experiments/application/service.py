@@ -396,6 +396,125 @@ class ExperimentApplicationService:
             base_pack_ready=base_pack_ready,
         )
 
+    async def build_experiment_story(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+    ) -> dict:
+        """Reconstruct an experiment's pipeline as an ordered, log-traceable story.
+
+        The spine mirrors the rendered story slides (lesson plan -> diagnostic ->
+        learner band -> base pack -> personalised pack -> ratings). For each LLM-backed
+        stage we attach the matching generation-log correlation ids so the UI can replay
+        exactly how that step was produced; non-LLM stages carry an explanatory note.
+        Upstream stages link by ``plan_version_id``; the experiment's own condition
+        generations link by ``experiment_id`` (already tagged at run time).
+        """
+        from app.domains.replay.application.service import ReplayApplicationService
+
+        experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
+        context = await self.get_experiment_context(db=db, experiment=experiment)
+
+        replay = ReplayApplicationService(db)
+        events = await replay.list_for_experiment(
+            experiment_id=experiment_id,
+            plan_version_id=experiment.plan_version_id,
+        )
+
+        def trace_for(kinds: set[str]) -> tuple[list[str], int]:
+            correlation_ids: list[str] = []
+            count = 0
+            for event in events:
+                if event.kind not in kinds:
+                    continue
+                count += 1
+                if event.correlation_id and event.correlation_id not in correlation_ids:
+                    correlation_ids.append(event.correlation_id)
+            return correlation_ids, count
+
+        not_recorded = "Trace not recorded (generated before logging was enabled)."
+        lp_ids, lp_n = trace_for({"lesson_plan", "lesson_plan_revision"})
+        dg_ids, dg_n = trace_for({"diagnostic", "diagnostic_revision"})
+        base_ids, base_n = trace_for({"study_pack_base"})
+        cond_ids, cond_n = trace_for({"experiment_condition"})
+
+        def stage(
+            key: str,
+            title: str,
+            *,
+            llm: bool,
+            ids: list[str],
+            count: int,
+            note: str | None,
+        ) -> dict:
+            return {
+                "key": key,
+                "title": title,
+                "llm": llm,
+                "correlation_ids": ids,
+                "event_count": count,
+                "note": note,
+            }
+
+        stages = [
+            stage(
+                "lesson_plan",
+                "Lesson plan",
+                llm=True,
+                ids=lp_ids,
+                count=lp_n,
+                note=None if lp_n else not_recorded,
+            ),
+            stage(
+                "diagnostic",
+                "Exit diagnostic",
+                llm=True,
+                ids=dg_ids,
+                count=dg_n,
+                note=None if dg_n else not_recorded,
+            ),
+            stage(
+                "learner_state",
+                "Learner band",
+                llm=False,
+                ids=[],
+                count=0,
+                note="Diagnostic scoring places the learner in a band — no LLM call.",
+            ),
+            stage(
+                "base",
+                "Class base pack",
+                llm=True,
+                ids=base_ids or cond_ids,
+                count=base_n or cond_n,
+                note=None if (base_n or cond_n) else not_recorded,
+            ),
+            stage(
+                "personalised",
+                "Personalised pack",
+                llm=True,
+                ids=cond_ids,
+                count=cond_n,
+                note=None if cond_n else not_recorded,
+            ),
+            stage(
+                "ratings",
+                "Expert ratings",
+                llm=False,
+                ids=[],
+                count=0,
+                note="Blinded expert evaluation — no LLM call.",
+            ),
+        ]
+
+        return {
+            "experiment_id": experiment.experiment_id,
+            "plan_version_id": experiment.plan_version_id,
+            "lesson_title": context.lesson_title,
+            "stages": stages,
+        }
+
     async def list_focal_learner_candidates(
         self,
         *,

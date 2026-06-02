@@ -26,6 +26,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentReadinessResponse,
     ExperimentResponse,
     ExperimentResultSummary,
+    ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
 )
 from app.domains.experiments.application.service import (
@@ -528,6 +529,20 @@ async def end_experiment(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return response
+
+
+@router.get("/{experiment_id}/story", response_model=ExperimentStoryResponse)
+async def get_experiment_story(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> ExperimentStoryResponse:
+    """The experiment's pipeline as an ordered, log-traceable story (per-step trace)."""
+    service = ExperimentApplicationService()
+    try:
+        story = await service.build_experiment_story(db=db, experiment_id=experiment_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    return ExperimentStoryResponse.model_validate(story)
 
 
 @router.get("/{experiment_id}", response_model=ExperimentDetailResponse)

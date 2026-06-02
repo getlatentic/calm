@@ -71,6 +71,7 @@ class ConditionedExperimentRunner:
                 kind="experiment_condition",
                 correlation_id=execution_id,
                 experiment_id=experiment_id,
+                plan_version_id=plan_version_id,
                 hypothesis=Hypothesis.H1.value,
                 condition_code=code.value,
             ):
@@ -136,6 +137,7 @@ class ConditionedExperimentRunner:
                     kind="experiment_condition",
                     correlation_id=execution_id,
                     experiment_id=experiment_id,
+                    plan_version_id=plan_version_id,
                     hypothesis=Hypothesis.H2.value,
                     condition_code=code.value,
                     learner_id=focal_learner_id,

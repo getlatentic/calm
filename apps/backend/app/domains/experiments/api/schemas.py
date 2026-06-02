@@ -224,6 +224,29 @@ class ExperimentDetailResponse(BaseModel):
     latest_summary: ExperimentResultSummary | None = None
 
 
+# --- Experiment Story (pipeline reconstructed from the generation log) ---
+
+
+class ExperimentStoryStage(BaseModel):
+    """One pipeline step of an experiment, with its generation-log trace (if any)."""
+
+    key: str
+    title: str
+    llm: bool
+    correlation_ids: list[str] = Field(default_factory=list)
+    event_count: int = 0
+    note: str | None = None
+
+
+class ExperimentStoryResponse(BaseModel):
+    """An experiment's pipeline as an ordered, log-traceable story."""
+
+    experiment_id: str
+    plan_version_id: str
+    lesson_title: str | None = None
+    stages: list[ExperimentStoryStage]
+
+
 # --- Investigations (multi-lesson study object) ---
 
 

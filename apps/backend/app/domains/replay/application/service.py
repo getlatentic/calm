@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.replay.api.schemas import (
@@ -59,5 +59,29 @@ class ReplayApplicationService:
             stmt = stmt.where(GenerationEvent.correlation_id == correlation_id)
         if kind is not None:
             stmt = stmt.where(GenerationEvent.kind == kind)
+        rows = (await self._db.execute(stmt)).scalars().all()
+        return [ReplayEvent.from_model(row) for row in rows]
+
+    async def list_for_experiment(
+        self,
+        *,
+        experiment_id: str,
+        plan_version_id: str | None = None,
+    ) -> list[ReplayEvent]:
+        """All recorded events in an experiment's universe (seq ascending).
+
+        An experiment's own condition generations are tagged with ``experiment_id``;
+        its upstream lesson stages (diagnostic, base pack) are tagged with the shared
+        ``plan_version_id``. Returns both so the Experiment Story can stitch them into
+        one ordered pipeline.
+        """
+        match: list = [GenerationEvent.context["experiment_id"].astext == experiment_id]
+        if plan_version_id:
+            match.append(GenerationEvent.context["plan_version_id"].astext == plan_version_id)
+        stmt = (
+            select(GenerationEvent)
+            .where(or_(*match))
+            .order_by(GenerationEvent.seq.asc())
+        )
         rows = (await self._db.execute(stmt)).scalars().all()
         return [ReplayEvent.from_model(row) for row in rows]
