@@ -1,4 +1,4 @@
-import { ReplayEvent, ReplaySession, ReplaySpeed } from "../types";
+import { ReplayEvent, ReplaySession, ReplaySpeed } from "./types";
 
 const KIND_LABELS: Record<string, string> = {
   lesson_plan: "Lesson plan",

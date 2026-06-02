@@ -2,8 +2,8 @@
 
 import { Badge } from "@/shared/components/ui/Badge";
 
-import { durationLabel, eventHadError, kindLabel } from "../lib/replayPresentation";
-import { ReplayEvent } from "../types";
+import { durationLabel, eventHadError, kindLabel } from "./replayPresentation";
+import { ReplayEvent } from "./types";
 
 type ReplayCallRailProps = {
   events: ReplayEvent[];

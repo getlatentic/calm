@@ -7,7 +7,7 @@ import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
 import rehypeMathjax from "rehype-mathjax/browser";
 import { LessonStepStructured, ContentBlock } from "@/shared/types/lesson-schema";
-import { ContentBlockRenderer } from "./renderer/ContentBlockRenderer";
+import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 
 declare global {
   interface Window {

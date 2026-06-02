@@ -11,8 +11,8 @@ import {
   eventReasoningAndOutputs,
   kindLabel,
   totalTokens,
-} from "../lib/replayPresentation";
-import { ReplayEvent } from "../types";
+} from "./replayPresentation";
+import { ReplayEvent } from "./types";
 import { StructuredValue } from "./StructuredValue";
 
 type ReplayCallDetailProps = {

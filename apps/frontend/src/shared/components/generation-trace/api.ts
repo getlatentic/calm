@@ -1,6 +1,6 @@
 import { apiFetch } from "@/shared/api/client";
 
-import { ReplayEvent, ReplaySession } from "../types";
+import { ReplayEvent, ReplaySession } from "./types";
 
 /** List recorded generation sessions (grouped by correlation_id), newest first. */
 export const listReplaySessions = (limit = 100): Promise<ReplaySession[]> =>

@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 
-import { ReplayPlayer } from "../components/ReplayPlayer";
+import { GenerationTracePlayer } from "@/shared/components/generation-trace/GenerationTracePlayer";
+
 import { ReplaySessionSelector } from "../components/ReplaySessionSelector";
 import { useReplaySessions } from "../hooks/useReplaySessions";
 
@@ -43,7 +44,7 @@ export default function ReplayPage() {
 
       <div className="mt-6">
         {activeId ? (
-          <ReplayPlayer key={activeId} correlationId={activeId} />
+          <GenerationTracePlayer key={activeId} correlationId={activeId} />
         ) : !isLoading ? (
           <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-10 text-center text-(--muted)">
             No recorded generations yet.

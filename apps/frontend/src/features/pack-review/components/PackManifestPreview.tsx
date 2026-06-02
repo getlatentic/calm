@@ -1,6 +1,6 @@
 "use client";
 
-import { ContentBlockRenderer } from "@/features/lesson-plan/components/renderer/ContentBlockRenderer";
+import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 import { Badge } from "@/shared/components/ui/Badge";
 
 import { PackManifest } from "../types";

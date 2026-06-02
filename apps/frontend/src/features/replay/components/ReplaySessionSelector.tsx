@@ -2,8 +2,8 @@
 
 import { Badge } from "@/shared/components/ui/Badge";
 
-import { sessionLabel } from "../lib/replayPresentation";
-import { ReplaySession } from "../types";
+import { sessionLabel } from "@/shared/components/generation-trace/replayPresentation";
+import { ReplaySession } from "@/shared/components/generation-trace/types";
 
 type ReplaySessionSelectorProps = {
   sessions: ReplaySession[];

@@ -4,9 +4,9 @@ import { useEffect, useMemo, useState } from "react";
 
 import { useQuery } from "@tanstack/react-query";
 
-import { listReplayEvents } from "../api/replay";
-import { playbackDelayMs } from "../lib/replayPresentation";
-import { ReplaySpeed } from "../types";
+import { listReplayEvents } from "./api";
+import { playbackDelayMs } from "./replayPresentation";
+import { ReplaySpeed } from "./types";
 
 /**
  * Drives timed playback of one session's recorded LM calls: loads the events

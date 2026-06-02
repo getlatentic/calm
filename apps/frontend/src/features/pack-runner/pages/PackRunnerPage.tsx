@@ -8,7 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
 
 import { ContentBlock } from "@/shared/types/lesson-schema";
-import { ContentBlockRenderer } from "@/features/lesson-plan/components/renderer/ContentBlockRenderer";
+import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 
 type PackStep = {
   step_id: string;

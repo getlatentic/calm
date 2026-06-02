@@ -2,8 +2,8 @@
 
 import { Button } from "@/shared/components/ui/Button";
 
-import { useReplayPlayer } from "../hooks/useReplayPlayer";
-import { ReplaySpeed } from "../types";
+import { useReplayPlayer } from "./useReplayPlayer";
+import { ReplaySpeed } from "./types";
 import { ReplayCallDetail } from "./ReplayCallDetail";
 import { ReplayCallRail } from "./ReplayCallRail";
 
@@ -15,7 +15,7 @@ const SPEEDS: ReplaySpeed[] = [1, 2, 4];
  * rail; clicking a call jumps to it. One focal call at a time keeps the raw log
  * inspectable without overload.
  */
-export function ReplayPlayer({ correlationId }: { correlationId: string }) {
+export function GenerationTracePlayer({ correlationId }: { correlationId: string }) {
   const player = useReplayPlayer(correlationId);
   const { events, revealed, isPlaying, speed, atEnd, isLoading } = player;
 
