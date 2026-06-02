@@ -430,6 +430,7 @@ class ExperimentApplicationService:
         events = await replay.list_for_experiment(
             experiment_id=experiment_id,
             plan_version_id=experiment.plan_version_id,
+            session_id=getattr(context.lesson_plan, "session_id", None),
         )
 
         def trace_for(kinds: set[str]) -> tuple[list[str], int]:

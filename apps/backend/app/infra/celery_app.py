@@ -3,11 +3,34 @@ from __future__ import annotations
 import os
 
 from celery import Celery
+from celery.signals import worker_process_init
 from dotenv import load_dotenv
 
 from app.infra.redis_client import get_redis_url
 
 load_dotenv(override=True)
+
+
+@worker_process_init.connect
+def _configure_dspy_runtime(**_kwargs) -> None:
+    """Register the replay recorder on the worker's global dspy callbacks.
+
+    The API process wires the recorder in ``app.main``; the Celery worker never
+    imports it, so worker-run generations (every experiment condition, base pack,
+    student pack) would otherwise call the LLM with no recorder attached and leave
+    no replay trace. Configuring it here makes worker generations traceable too.
+    """
+    import dspy
+
+    from app.config import CONFIG
+    from app.domains.replay.application import GenerationReplayRecorder
+
+    callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
+    if CONFIG.replay_logging and not any(
+        isinstance(cb, GenerationReplayRecorder) for cb in callbacks
+    ):
+        callbacks.append(GenerationReplayRecorder())
+    dspy.configure(lm=dspy.LM(model=CONFIG.dspy_model), callbacks=callbacks)
 
 
 def _celery_url(env_key: str) -> str:
