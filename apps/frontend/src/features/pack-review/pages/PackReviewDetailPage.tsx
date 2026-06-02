@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
+import { MissingPackPanel } from "../components/MissingPackPanel";
 import { PackManifestPreview } from "../components/PackManifestPreview";
 import { PackRevisionChatPanel } from "../components/PackRevisionChatPanel";
 import { usePackReview } from "../hooks/usePackReview";
@@ -72,6 +73,12 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
 
       {approveError ? (
         <p className="mb-4 text-sm text-rose-600">Approval failed — please try again.</p>
+      ) : null}
+
+      {isBasePack ? (
+        <div className="mb-6">
+          <MissingPackPanel planVersionId={pack.plan_version_id} />
+        </div>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">

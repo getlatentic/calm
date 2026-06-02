@@ -12,6 +12,9 @@ from app.domains.artefacts.core.api.schemas import (
     ArtefactExportResponse,
     ArtefactResponse,
     BasePackEnsureRequest,
+    MissingPackStudentResponse,
+    RegenerateStudentPackRequest,
+    RegenerateStudentPackResponse,
 )
 from app.domains.artefacts.core.application.build_jobs import (
     ArtefactLifecycleError,
@@ -87,6 +90,55 @@ async def ensure_base_review_pack(
     except StudentPackGenerationError as error:
         raise HTTPException(status_code=404, detail=str(error)) from error
     return _artefact_response(artefact)
+
+
+@router.get("/missing", response_model=list[MissingPackStudentResponse])
+async def list_students_missing_pack(
+    plan_version_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> list[MissingPackStudentResponse]:
+    """Students who submitted this lesson's exit assessment but have no pack yet
+    (generation pending or failed) — the teacher's per-student regenerate queue."""
+    # Lazy import: student_pack_service pulls in experiments.study_pack (boot cycle).
+    from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
+        StudentPackGenerationService,
+    )
+
+    rows = await StudentPackGenerationService().list_students_missing_pack(
+        db=db, plan_version_id=plan_version_id
+    )
+    return [
+        MissingPackStudentResponse(student_id=row["student_id"], full_name=row["full_name"])
+        for row in rows
+    ]
+
+
+@router.post("/regenerate", response_model=RegenerateStudentPackResponse)
+async def regenerate_student_pack(
+    payload: RegenerateStudentPackRequest,
+    db: AsyncSession = Depends(get_db),
+) -> RegenerateStudentPackResponse:
+    """(Re)generate a student's pack via the SAME spec worker that runs on submit.
+    With a student_id, regenerates that one; without, regenerates every student that
+    submitted but has no pack. Each enqueued pack lands as ``pending`` for review."""
+    from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
+        StudentPackGenerationService,
+    )
+    from app.domains.assessments.tasks import generate_student_pack
+
+    if payload.student_id:
+        targets = [payload.student_id]
+    else:
+        rows = await StudentPackGenerationService().list_students_missing_pack(
+            db=db, plan_version_id=payload.plan_version_id
+        )
+        targets = [row["student_id"] for row in rows]
+
+    for student_id in targets:
+        generate_student_pack.delay(student_id, payload.plan_version_id)
+    return RegenerateStudentPackResponse(
+        plan_version_id=payload.plan_version_id, queued_student_ids=targets
+    )
 
 
 @router.get("/{artefact_id}", response_model=ArtefactResponse)

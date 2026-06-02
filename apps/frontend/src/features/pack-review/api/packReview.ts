@@ -1,12 +1,32 @@
 import { apiFetch } from "@/shared/api/client";
 
 import {
+  MissingPackStudent,
   PackArtefact,
   PackRevisionThread,
   SubmitPackTurnResult,
 } from "../types";
 
 const REVIEW_PACK = "/artefacts/post-class-review-packs";
+
+/** List students who submitted this lesson's exit assessment but have no pack yet. */
+export const listMissingPacks = (planVersionId: string): Promise<MissingPackStudent[]> =>
+  apiFetch<MissingPackStudent[]>(
+    `${REVIEW_PACK}/missing?plan_version_id=${encodeURIComponent(planVersionId)}`
+  );
+
+/**
+ * (Re)generate packs via the same worker that runs on submit. With a studentId,
+ * regenerates that one; without, regenerates every student missing a pack.
+ */
+export const regenerateStudentPack = (
+  planVersionId: string,
+  studentId?: string
+): Promise<{ plan_version_id: string; queued_student_ids: string[] }> =>
+  apiFetch(`${REVIEW_PACK}/regenerate`, {
+    method: "POST",
+    body: JSON.stringify({ plan_version_id: planVersionId, student_id: studentId ?? null }),
+  });
 
 /** List per-student packs awaiting teacher approval (optionally scoped to a lesson). */
 export const listPendingPacks = (planVersionId?: string): Promise<PackArtefact[]> => {

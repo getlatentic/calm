@@ -228,6 +228,47 @@ class StudentPackGenerationService:
         await db.refresh(artefact)
         return artefact
 
+    async def list_students_missing_pack(
+        self, *, db: AsyncSession, plan_version_id: str
+    ) -> list[JsonObject]:
+        """Students who submitted the exit assessment for this lesson but have no
+        learner-level pack yet (generation pending or failed). Drives the teacher's
+        per-student 'regenerate' action — the pack is produced by the same worker."""
+        submitters = set(
+            (
+                await db.execute(
+                    select(ExitTicketSubmission.student_id).where(
+                        ExitTicketSubmission.plan_version_id == plan_version_id
+                    )
+                )
+            ).scalars().all()
+        )
+        have_pack = set(
+            (
+                await db.execute(
+                    select(Artefact.student_id).where(
+                        Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
+                        Artefact.scope == ArtefactScope.LEARNER_LEVEL.value,
+                        Artefact.plan_version_id == plan_version_id,
+                        Artefact.student_id.isnot(None),
+                    )
+                )
+            ).scalars().all()
+        )
+        missing = sorted(submitters - have_pack)
+        if not missing:
+            return []
+        names = dict(
+            (
+                await db.execute(
+                    select(LearnerProfile.student_id, LearnerProfile.full_name).where(
+                        LearnerProfile.student_id.in_(missing)
+                    )
+                )
+            ).all()
+        )
+        return [{"student_id": sid, "full_name": names.get(sid, sid)} for sid in missing]
+
     def _materialise(
         self,
         *,

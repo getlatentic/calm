@@ -36,6 +36,12 @@ export type PackArtefact = {
   created_at?: string | null;
 };
 
+/** A student who submitted a lesson's exit assessment but has no pack yet. */
+export type MissingPackStudent = {
+  student_id: string;
+  full_name: string;
+};
+
 /** One persisted revision turn on a pack (instruction + what changed). */
 export type PackRevisionTurn = {
   revision_turn_id: string;

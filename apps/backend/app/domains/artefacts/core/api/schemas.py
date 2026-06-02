@@ -93,6 +93,22 @@ class BasePackEnsureRequest(BaseModel):
     plan_version_id: str = Field(..., min_length=1)
 
 
+class MissingPackStudentResponse(BaseModel):
+    student_id: str
+    full_name: str
+
+
+class RegenerateStudentPackRequest(BaseModel):
+    plan_version_id: str = Field(..., min_length=1)
+    # Omit student_id to (re)generate every student that submitted but has no pack.
+    student_id: str | None = None
+
+
+class RegenerateStudentPackResponse(BaseModel):
+    plan_version_id: str
+    queued_student_ids: list[str]
+
+
 class ArtefactExportResponse(BaseModel):
     artefact_id: str
     artefact_refs: JsonObject
