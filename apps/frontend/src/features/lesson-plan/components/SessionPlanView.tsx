@@ -320,9 +320,7 @@ function StepCard({
   step: LessonStepStructured;
   index: number;
 }) {
-  // Fallback: old plans stored content blocks under `items`
-  const blocks =
-    step.blocks ?? (step as unknown as { items?: ContentBlock[] }).items ?? [];
+  const blocks = step.blocks ?? [];
   const minutes =
     step.duration_minutes ??
     (step as unknown as { estimated_minutes?: number }).estimated_minutes;
