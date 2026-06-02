@@ -8,7 +8,7 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
-import { JourneyStep } from "../components/JourneyStep";
+import { JourneySlide, JourneySlides } from "../components/JourneySlides";
 import { useDiagnosticQuestions } from "../hooks/useDiagnosticQuestions";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
@@ -22,10 +22,10 @@ const BAND_LABEL: Record<string, string> = {
 };
 
 /**
- * Rendered student journey for one representative learner: the pipeline shown as
- * real artefacts step by step — lesson → diagnostic → the learner's band → class
- * base pack → their personalised pack → the experiment's ratings. The presentation
- * counterpart to the raw /replay log: artefacts, not generation logs.
+ * Rendered student journey for one representative learner, presented as a progressive
+ * slide deck (one step at a time, not a long scroll): lesson → exit diagnostic → the
+ * learner's band → class base pack → their personalised pack → the experiment's
+ * ratings. The presentation counterpart to the raw /replay log: artefacts, not logs.
  */
 export default function StudentJourneyPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
@@ -40,10 +40,76 @@ export default function StudentJourneyPage({ experimentId }: { experimentId: str
 
   const experiment = experimentQuery.data;
   const lessonTitle = experiment?.lesson_title ?? band?.base?.topic ?? "Lesson";
+  const bandLabel = band ? (BAND_LABEL[band.band] ?? band.band) : "the learner";
+
+  const slides: JourneySlide[] = [
+    {
+      title: "Lesson",
+      subtitle: [experiment?.subject_name, experiment?.grade_level].filter(Boolean).join(" · "),
+      body: (
+        <div>
+          <p className="text-sm text-(--ink)">{lessonTitle}</p>
+          <ul className="mt-3 space-y-1.5 text-sm text-(--muted)">
+            {(diagnostic.data?.objectives ?? []).map((objective) => (
+              <li key={objective.lesson_objective_id}>
+                • {objective.objective_text ?? objective.lesson_objective_id}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ),
+    },
+    {
+      title: "Exit assessment (MCQ diagnostic)",
+      subtitle: "What the student answered",
+      body: <JourneyDiagnostic objectives={diagnostic.data?.objectives ?? []} />,
+    },
+    {
+      title: "Learner state",
+      subtitle: band?.learner_id,
+      body: band ? (
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-(--ink)">Diagnostic placed this learner in band:</span>
+          <Badge variant="accent">{bandLabel}</Badge>
+        </div>
+      ) : (
+        <p className="text-sm italic text-(--muted)">No focal learner for this lesson.</p>
+      ),
+    },
+    {
+      title: "Class base study pack",
+      subtitle: "The shared C3 base (P0)",
+      body: <JourneyPack manifest={band?.base ?? null} />,
+    },
+    {
+      title: "Personalised study pack",
+      subtitle: `P1 — adapted for ${bandLabel}`,
+      body: <JourneyPack manifest={band?.personalised ?? null} />,
+    },
+    {
+      title: "Expert ratings",
+      subtitle: "From the blinded evaluation",
+      body: ratings.data ? (
+        <div className="flex flex-wrap gap-4 text-sm">
+          <span>
+            Mean overall:{" "}
+            <span className="font-semibold text-(--ink)">{ratings.data.mean_overall ?? "—"}</span>
+          </span>
+          {Object.entries(ratings.data.by_hypothesis).map(([hyp, summary]) => (
+            <span key={hyp} className="text-(--muted)">
+              {hyp}: {summary.mean_overall ?? "—"} ({summary.rating_count})
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm italic text-(--muted)">No ratings yet.</p>
+      ),
+    },
+  ];
 
   return (
-    <main className="mx-auto w-full max-w-[60rem] px-6 py-10">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
             Student journey
@@ -64,7 +130,7 @@ export default function StudentJourneyPage({ experimentId }: { experimentId: str
       </header>
 
       {bands.length > 0 ? (
-        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-white/70 p-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-white/70 p-3">
           <span className="text-xs font-semibold text-(--muted)">Representative learner</span>
           <div className="flex flex-wrap gap-1">
             {bands.map((entry) => (
@@ -85,69 +151,7 @@ export default function StudentJourneyPage({ experimentId }: { experimentId: str
         </div>
       ) : null}
 
-      <div className="space-y-4">
-        <JourneyStep
-          index={1}
-          title="Lesson"
-          subtitle={[experiment?.subject_name, experiment?.grade_level].filter(Boolean).join(" · ")}
-        >
-          <p className="text-sm text-(--ink)">{lessonTitle}</p>
-          <ul className="mt-2 space-y-1 text-sm text-(--muted)">
-            {(diagnostic.data?.objectives ?? []).map((objective) => (
-              <li key={objective.lesson_objective_id}>
-                • {objective.objective_text ?? objective.lesson_objective_id}
-              </li>
-            ))}
-          </ul>
-        </JourneyStep>
-
-        <JourneyStep index={2} title="Exit assessment (MCQ diagnostic)" subtitle="What the student answered">
-          <JourneyDiagnostic objectives={diagnostic.data?.objectives ?? []} />
-        </JourneyStep>
-
-        <JourneyStep index={3} title="Learner state" subtitle={band?.learner_id}>
-          {band ? (
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-(--ink)">Diagnostic placed this learner in band:</span>
-              <Badge variant="accent">{BAND_LABEL[band.band] ?? band.band}</Badge>
-            </div>
-          ) : (
-            <p className="text-sm italic text-(--muted)">No focal learner for this lesson.</p>
-          )}
-        </JourneyStep>
-
-        <JourneyStep index={4} title="Class base study pack" subtitle="The shared C3 base (P0)">
-          <JourneyPack manifest={band?.base ?? null} />
-        </JourneyStep>
-
-        <JourneyStep
-          index={5}
-          title="Personalised study pack"
-          subtitle={`P1 — adapted for ${band ? BAND_LABEL[band.band] ?? band.band : "the learner"}`}
-        >
-          <JourneyPack manifest={band?.personalised ?? null} />
-        </JourneyStep>
-
-        <JourneyStep index={6} title="Expert ratings" subtitle="From the blinded evaluation">
-          {ratings.data ? (
-            <div className="flex flex-wrap gap-4 text-sm">
-              <span>
-                Mean overall:{" "}
-                <span className="font-semibold text-(--ink)">
-                  {ratings.data.mean_overall ?? "—"}
-                </span>
-              </span>
-              {Object.entries(ratings.data.by_hypothesis).map(([hyp, summary]) => (
-                <span key={hyp} className="text-(--muted)">
-                  {hyp}: {summary.mean_overall ?? "—"} ({summary.rating_count})
-                </span>
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm italic text-(--muted)">No ratings yet.</p>
-          )}
-        </JourneyStep>
-      </div>
-    </main>
+      <JourneySlides slides={slides} />
+    </div>
   );
 }

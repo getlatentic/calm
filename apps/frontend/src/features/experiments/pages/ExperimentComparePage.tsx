@@ -84,8 +84,8 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
   }));
 
   return (
-    <main className="mx-auto w-full max-w-[80rem] px-6 py-10">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
             Compare conditions
@@ -158,6 +158,6 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
           </section>
         </div>
       ) : null}
-    </main>
+    </div>
   );
 }
