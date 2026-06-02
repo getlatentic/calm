@@ -42,6 +42,7 @@ from app.domains.experiments.domain.types import (
     Hypothesis,
     PacketStatus,
 )
+from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
 
@@ -629,6 +630,46 @@ async def create_experiment_execution(
         focal_cases=focal_cases,
         packets=packets,
     )
+
+
+@router.post("/{experiment_id}/synthetic-students")
+async def trigger_synthetic_students(
+    experiment_id: str,
+    n: int = Query(default=6, ge=1, le=30),
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """Queue N synthetic LLM students to answer this lesson's diagnostic (seeds H2)."""
+    service = ExperimentApplicationService()
+    try:
+        experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
+        context = await service.get_experiment_context(db=db, experiment=experiment)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    tcs = context.workspace.term_class_subject
+    class_id = str(tcs.class_id) if tcs is not None and tcs.class_id is not None else None
+
+    from app.domains.assessments.tasks import synthetic_students
+
+    synthetic_students.delay(experiment.plan_version_id, n, class_id)
+    return {"status": "queued", "plan_version_id": experiment.plan_version_id, "n": n}
+
+
+@router.post("/{experiment_id}/synthetic-rate")
+async def trigger_synthetic_rate(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """Queue synthetic expert-teacher raters to score every packet of this experiment."""
+    service = ExperimentApplicationService()
+    try:
+        await service.get_experiment(db=db, experiment_id=experiment_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+
+    from app.domains.evaluation.tasks import synthetic_rate
+
+    synthetic_rate.delay(experiment_id)
+    return {"status": "queued"}
 
 
 @router.get("/executions/{execution_id}", response_model=ExperimentExecutionResponse)

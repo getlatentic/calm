@@ -9,6 +9,7 @@ import { ExperimentStatistics } from "../components/ExperimentStatistics";
 import { OfflineRatingImport } from "../components/OfflineRatingImport";
 import { ResearchRatingsProgress } from "../components/ResearchRatingsProgress";
 import { ResearchResultsSummary } from "../components/ResearchResultsSummary";
+import { SyntheticTestPanel } from "../components/SyntheticTestPanel";
 import { useExperiment } from "../hooks/useExperiments";
 import {
   useEndExperiment,
@@ -68,6 +69,11 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
       ) : null}
 
       <div className="space-y-8">
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-(--ink)">Synthetic test harness</h2>
+          <SyntheticTestPanel experimentId={experimentId} />
+        </section>
+
         <section className="space-y-3">
           <h2 className="text-lg font-semibold text-(--ink)">Generation summary</h2>
           <ResearchResultsSummary execution={experiment?.executions?.[0]} />

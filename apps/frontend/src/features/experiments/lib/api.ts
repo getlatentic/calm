@@ -262,6 +262,19 @@ export const getExperimentStatistics = async (experimentId: string) =>
     `/evaluation/experiments/${experimentId}/statistics`
   );
 
+/** Queues N synthetic LLM students to answer the lesson's diagnostic (seeds H2). */
+export const triggerSyntheticStudents = async (experimentId: string, n: number) =>
+  apiFetch<{ status: string; n: number }>(
+    `/experiments/${experimentId}/synthetic-students?n=${n}`,
+    { method: "POST" }
+  );
+
+/** Queues synthetic expert-teacher raters to score every packet of the experiment. */
+export const triggerSyntheticRate = async (experimentId: string) =>
+  apiFetch<{ status: string }>(`/experiments/${experimentId}/synthetic-rate`, {
+    method: "POST",
+  });
+
 /** Creates an investigation (study scoping a workspace + multiple lessons). */
 export const createInvestigation = async (payload: InvestigationCreateRequest) =>
   apiFetch<InvestigationDetail>("/experiments/investigations", {

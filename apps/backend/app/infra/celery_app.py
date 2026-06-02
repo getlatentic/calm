@@ -47,9 +47,16 @@ celery_app.conf.task_routes = {
     "artefacts.run_build_job": {"queue": "artefacts"},
     "experiments.run_conditioned_execution": {"queue": "artefacts"},
     "assessments.generate_student_pack": {"queue": "artefacts"},
+    "assessments.synthetic_students": {"queue": "artefacts"},
+    "evaluation.synthetic_rate": {"queue": "artefacts"},
 }
 celery_app.autodiscover_tasks(
-    ["app.domains.artefacts.core", "app.domains.experiments", "app.domains.assessments"]
+    [
+        "app.domains.artefacts.core",
+        "app.domains.experiments",
+        "app.domains.assessments",
+        "app.domains.evaluation",
+    ]
 )
 
 # Register every ORM model so the worker can resolve relationship() string

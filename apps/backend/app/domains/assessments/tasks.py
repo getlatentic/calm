@@ -59,3 +59,29 @@ def generate_student_pack(student_id: str, plan_version_id: str) -> None:
     """Celery entrypoint — run the async generation in the worker."""
     _reset_litellm_logging_worker()
     asyncio.run(generate_student_pack_async(student_id, plan_version_id))
+
+
+async def synthetic_students_async(
+    plan_version_id: str, n_students: int, class_id: str | None
+) -> None:
+    from app.domains.assessments.application.synthetic_student import answer_diagnostic
+
+    async with AsyncSessionLocal() as db:
+        try:
+            await answer_diagnostic(
+                db,
+                plan_version_id=plan_version_id,
+                n_students=n_students,
+                class_id=class_id,
+            )
+        except Exception:  # noqa: BLE001 - best-effort; never crash the worker
+            logger.exception("synthetic students failed: plan=%s", plan_version_id)
+
+
+@celery_app.task(name="assessments.synthetic_students")
+def synthetic_students(
+    plan_version_id: str, n_students: int = 4, class_id: str | None = None
+) -> None:
+    """Browser-triggered: N synthetic students answer the lesson's diagnostic."""
+    _reset_litellm_logging_worker()
+    asyncio.run(synthetic_students_async(plan_version_id, n_students, class_id))
