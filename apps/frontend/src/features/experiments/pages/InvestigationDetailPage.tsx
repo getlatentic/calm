@@ -8,6 +8,7 @@ import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
 import { EndStudyControl } from "../components/EndStudyControl";
+import { GenerateTermPlansPanel } from "../components/GenerateTermPlansPanel";
 import { InvestigationLessonsTable } from "../components/InvestigationLessonsTable";
 import { InvestigationResultsRollup } from "../components/InvestigationResultsRollup";
 import { useCreateExperiment } from "../hooks/useExperiments";
@@ -103,6 +104,12 @@ export default function InvestigationDetailPage({
           creatingLessonId={creatingLessonId}
           onCreateExperiment={handleCreateExperiment}
         />
+        {!isEnded ? (
+          <GenerateTermPlansPanel
+            workspaceId={investigation.teacher_workspace_id}
+            investigationId={investigation.investigation_id}
+          />
+        ) : null}
       </section>
 
       <section className="mt-8 space-y-3">

@@ -29,6 +29,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
 )
+from app.domains.experiments.application.corpus_progress import corpus_channel
 from app.domains.experiments.application.service import (
     ExperimentApplicationError,
     ExperimentApplicationService,
@@ -685,6 +686,40 @@ async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> Non
     """Live progress stream for an experiment's synthetic test flows (students + ratings)."""
     await websocket.accept()
     channel = synthetic_channel(experiment_id)
+    client = get_async_redis_client()
+    pubsub = client.pubsub()
+    await pubsub.subscribe(channel)
+    try:
+        async for message in pubsub.listen():
+            if message.get("type") == "message":
+                await websocket.send_text(message.get("data"))
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await pubsub.unsubscribe(channel)
+        await pubsub.close()
+        await client.close()
+
+
+@router.post("/workspaces/{workspace_id}/generate-plans")
+async def generate_term_plans(
+    workspace_id: uuid.UUID,
+    approve: bool = Query(default=True),
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """Research testing: generate (and by default approve) a lesson plan for every lesson
+    in the workspace that has no approved plan yet — to seed a whole term's corpus."""
+    from app.domains.experiments.tasks import generate_term_plans as task
+
+    task.delay(str(workspace_id), approve)
+    return {"status": "queued", "workspace_id": str(workspace_id), "approve": approve}
+
+
+@router.websocket("/workspaces/{workspace_id}/plans/ws")
+async def term_plans_progress_ws(websocket: WebSocket, workspace_id: str) -> None:
+    """Live progress stream for a term's batch lesson-plan generation."""
+    await websocket.accept()
+    channel = corpus_channel(workspace_id)
     client = get_async_redis_client()
     pubsub = client.pubsub()
     await pubsub.subscribe(channel)

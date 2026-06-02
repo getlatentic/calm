@@ -128,3 +128,30 @@ def run_conditioned_execution(execution_id: str) -> None:
     """Celery entrypoint — runs the async core in the worker."""
     _reset_litellm_logging_worker()
     asyncio.run(run_conditioned_execution_async(execution_id))
+
+
+async def generate_term_plans_async(workspace_id: str, approve: bool) -> None:
+    from app.domains.experiments.application.corpus_jobs import (
+        generate_term_plans as run_generate_term_plans,
+    )
+    from app.domains.experiments.application.corpus_progress import publish_corpus_progress
+
+    def on_progress(event: dict) -> None:
+        publish_corpus_progress(workspace_id, event)
+
+    async with AsyncSessionLocal() as db:
+        try:
+            await run_generate_term_plans(
+                db, workspace_id=workspace_id, approve=approve, on_progress=on_progress
+            )
+        except Exception:  # noqa: BLE001 - best-effort; never crash the worker
+            logger.exception("term plan generation failed: workspace=%s", workspace_id)
+            on_progress({"type": "error", "phase": "plans", "message": "term generation failed"})
+
+
+@celery_app.task(name="experiments.generate_term_plans")
+def generate_term_plans(workspace_id: str, approve: bool = True) -> None:
+    """Browser-triggered: generate (+ optionally approve) a plan for every lesson in the
+    workspace that lacks an approved one."""
+    _reset_litellm_logging_worker()
+    asyncio.run(generate_term_plans_async(workspace_id, approve))
