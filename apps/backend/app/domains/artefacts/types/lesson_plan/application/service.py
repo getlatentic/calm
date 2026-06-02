@@ -69,9 +69,46 @@ class PlanGenerationPayloads:
 class SessionContextPayloadBuilder:
     @staticmethod
     def _curriculum_objective_refs(session_context: SessionContext) -> list[JsonObject]:
-        source_objectives = list(session_context.performance_objectives) or list(
-            session_context.session_objectives
-        )
+        # The curated linkage carries the AUTHORITATIVE curriculum_objective_id. Expose
+        # those same ids on the plan's curriculum_objectives so the lesson objectives
+        # (which reference them) match by construction — no synthetic cur_objNN id and
+        # no heuristic text/order remap. Dedupe by id, keep first-seen order, and pair
+        # each with its performance-objective text when available.
+        performance = [
+            text.strip()
+            for text in session_context.performance_objectives
+            if isinstance(text, str) and text.strip()
+        ]
+        curated_refs: list[JsonObject] = []
+        seen: set[str] = set()
+        for objective in session_context.curated_objectives:
+            curriculum_objective_id = str(objective.get("curriculum_objective_id") or "").strip()
+            if not curriculum_objective_id or curriculum_objective_id in seen:
+                continue
+            seen.add(curriculum_objective_id)
+            order = len(curated_refs)
+            objective_text = (
+                performance[order]
+                if order < len(performance)
+                else str(objective.get("objective_text") or "").strip()
+            )
+            curated_refs.append(
+                {
+                    "curriculum_objective_id": curriculum_objective_id,
+                    "objective_text": objective_text,
+                    "objective_order": order + 1,
+                }
+            )
+        if curated_refs:
+            return curated_refs
+
+        # Fallback (no curated linkage, e.g. curriculum_only): synthesise ids from the
+        # performance/session objectives, which carry no canonical id of their own.
+        source_objectives = performance or [
+            text.strip()
+            for text in session_context.session_objectives
+            if isinstance(text, str) and text.strip()
+        ]
         return [
             {
                 "curriculum_objective_id": f"cur_obj{index:02d}",
@@ -79,7 +116,6 @@ class SessionContextPayloadBuilder:
                 "objective_order": index,
             }
             for index, objective in enumerate(source_objectives, start=1)
-            if isinstance(objective, str) and objective.strip()
         ]
 
     @staticmethod

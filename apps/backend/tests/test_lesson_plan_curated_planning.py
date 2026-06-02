@@ -111,10 +111,11 @@ def test_all_ungrounded_curated_objectives_raise() -> None:
         build_curated_planning(curated_objectives=ungrounded)
 
 
-def test_prepare_inputs_aligns_curated_curriculum_ids() -> None:
-    """The curated path's canonical curriculum_objective_id (e.g. '...-po01') is
-    remapped to the plan's synthetic ids ('cur_obj01') so the curated lesson
-    objectives pass SessionPlanValidator (matching by text, period-insensitive)."""
+def test_prepare_inputs_preserves_curated_curriculum_ids() -> None:
+    """The curated path carries the AUTHORITATIVE curriculum_objective_id, and the plan's
+    curriculum_objectives expose those same ids (the application layer builds them from the
+    curated linkage), so curated lesson objectives match the plan's curriculum objectives
+    by construction — no synthetic id + heuristic remap."""
     from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs import (
         prepare_generation_inputs,
     )
@@ -131,9 +132,19 @@ def test_prepare_inputs_aligns_curated_curriculum_ids() -> None:
             "subtopic": "Area of plane shapes",
         },
         curriculum_context={
-            "performance_objectives": [
-                "Find the area of plane shapes",
-                "Find the area of real life objects.",  # note trailing period
+            # The application layer (SessionContextPayloadBuilder) now exposes the
+            # canonical curriculum_objective_ids here, sourced from the curated linkage.
+            "curriculum_objectives": [
+                {
+                    "curriculum_objective_id": "jss1-...-area-po01",
+                    "objective_text": "Find the area of plane shapes",
+                    "objective_order": 1,
+                },
+                {
+                    "curriculum_objective_id": "jss1-...-area-po02",
+                    "objective_text": "Find the area of real life objects",
+                    "objective_order": 2,
+                },
             ],
             "instructional_materials": ["ruler"],
         },
@@ -160,11 +171,13 @@ def test_prepare_inputs_aligns_curated_curriculum_ids() -> None:
                 "ao_id": "ao2",
                 "ao_order": 2,
                 "curriculum_objective_id": "jss1-...-area-po02",
-                "objective_text": "Find the area of real life objects",  # no period
+                "objective_text": "Find the area of real life objects",
             },
         ],
     )
     plan_ids = {ref.curriculum_objective_id for ref in inputs.curriculum_objectives}
     curated_ids = {obj["curriculum_objective_id"] for obj in inputs.curated_objectives}
-    assert plan_ids == {"cur_obj01", "cur_obj02"}
-    assert curated_ids == {"cur_obj01", "cur_obj02"}  # remapped from -po01/-po02
+    assert plan_ids == {"jss1-...-area-po01", "jss1-...-area-po02"}
+    # Preserved verbatim (NOT remapped), and present in the plan set → they validate.
+    assert curated_ids == {"jss1-...-area-po01", "jss1-...-area-po02"}
+    assert curated_ids <= plan_ids
