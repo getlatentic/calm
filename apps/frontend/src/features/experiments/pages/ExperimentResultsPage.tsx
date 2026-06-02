@@ -38,6 +38,9 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
         </div>
         <div className="flex flex-col items-end gap-3">
           <div className="flex items-center gap-2">
+            <Link href={`/research/experiments/${experimentId}/journey`}>
+              <Button variant="secondary">Student journey</Button>
+            </Link>
             <Link href={`/research/experiments/${experimentId}/compare`}>
               <Button variant="secondary">Compare conditions</Button>
             </Link>

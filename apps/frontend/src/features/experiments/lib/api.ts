@@ -17,6 +17,7 @@ import {
   ExperimentWorkspaceOption,
   EvaluationPacket,
   ComparePackManifest,
+  DiagnosticQuestions,
   InvestigationCreateRequest,
   InvestigationDetail,
   InvestigationResultsRollup,
@@ -299,3 +300,11 @@ export const getReviewPackManifest = async (
   );
   return response.manifest;
 };
+
+/** Fetches a lesson's MCQ diagnostic (the questions the student took). */
+export const getDiagnosticQuestions = async (
+  planVersionId: string
+): Promise<DiagnosticQuestions> =>
+  apiFetch<DiagnosticQuestions>(
+    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/questions`
+  );

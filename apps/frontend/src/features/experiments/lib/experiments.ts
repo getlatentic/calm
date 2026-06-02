@@ -298,6 +298,30 @@ export type ExperimentComparison = {
   h2_bands: CompareBandPack[];
 };
 
+/** One MCQ item shown in the journey diagnostic step (no answers exposed). */
+export type DiagnosticQuestionItem = {
+  item_id: string;
+  stem: string;
+  options: Record<string, string>;
+  difficulty?: string | null;
+};
+
+/** A lesson objective with its MCQ items (the diagnostic the student took). */
+export type DiagnosticObjectiveQuestions = {
+  lesson_objective_id: string;
+  objective_text?: string | null;
+  items: DiagnosticQuestionItem[];
+};
+
+/** The lesson's per-objective MCQ diagnostic for the journey view. */
+export type DiagnosticQuestions = {
+  plan_version_id: string;
+  subject?: string | null;
+  topic?: string | null;
+  subtopic?: string | null;
+  objectives: DiagnosticObjectiveQuestions[];
+};
+
 /** Execution launch payload. */
 export type ExperimentExecutionCreateRequest = {
   hypothesis: Hypothesis;
