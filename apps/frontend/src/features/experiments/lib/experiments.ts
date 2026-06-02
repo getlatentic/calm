@@ -1,4 +1,4 @@
-import { ContentBlock } from "@/shared/types/lesson-schema";
+import { ContentBlock, LessonStepStructured } from "@/shared/types/lesson-schema";
 
 /** Supported experiment hypotheses. */
 export const EXPERIMENT_HYPOTHESES = ["H1", "H2"] as const;
@@ -458,10 +458,37 @@ export type ExperimentStoryStage = {
   note: string | null;
 };
 
+/** The scheme-of-work context a lesson sits in (the teacher's starting point). */
+export type ExperimentStoryCurriculum = {
+  subject?: string | null;
+  grade?: string | null;
+  term?: string | null;
+  week?: string | number | null;
+  topic?: string | null;
+  subtopic?: string | null;
+};
+
+/** The teacher's authored lesson plan (subset rendered in the story opener). */
+export type ExperimentStoryLessonPlan = {
+  theme?: string | null;
+  curriculum_objectives?: { objective_text?: string }[];
+  lesson_plan_objectives?: {
+    lesson_objective_id?: string;
+    objective_text?: string;
+    kc_type?: string | null;
+  }[];
+  entry_behaviour?: string[];
+  instructional_materials?: string[];
+  references?: string[];
+  steps?: LessonStepStructured[];
+};
+
 /** An experiment's pipeline as an ordered, log-traceable story. */
 export type ExperimentStory = {
   experiment_id: string;
   plan_version_id: string;
   lesson_title: string | null;
+  curriculum?: ExperimentStoryCurriculum | null;
+  lesson_plan?: ExperimentStoryLessonPlan | null;
   stages: ExperimentStoryStage[];
 };

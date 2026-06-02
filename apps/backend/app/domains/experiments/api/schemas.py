@@ -238,12 +238,25 @@ class ExperimentStoryStage(BaseModel):
     note: str | None = None
 
 
+class ExperimentStoryCurriculum(BaseModel):
+    """The scheme-of-work context a lesson sits in (the teacher's starting point)."""
+
+    subject: str | None = None
+    grade: str | None = None
+    term: str | None = None
+    week: str | int | None = None
+    topic: str | None = None
+    subtopic: str | None = None
+
+
 class ExperimentStoryResponse(BaseModel):
     """An experiment's pipeline as an ordered, log-traceable story."""
 
     experiment_id: str
     plan_version_id: str
     lesson_title: str | None = None
+    curriculum: ExperimentStoryCurriculum | None = None
+    lesson_plan: JsonObject | None = None
     stages: list[ExperimentStoryStage]
 
 

@@ -9,6 +9,7 @@ import { Button } from "@/shared/components/ui/Button";
 import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
 import { JourneySlide, JourneySlides } from "../components/JourneySlides";
+import { StoryLessonPlan } from "../components/StoryLessonPlan";
 import { StoryStepTrace } from "../components/StoryStepTrace";
 import { useDiagnosticQuestions } from "../hooks/useDiagnosticQuestions";
 import { useExperiment } from "../hooks/useExperiments";
@@ -62,23 +63,52 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
     );
   };
 
+  const curriculum = story.data?.curriculum;
+  const curriculumChips = [
+    { label: "Subject", value: curriculum?.subject },
+    { label: "Grade", value: curriculum?.grade },
+    { label: "Term", value: curriculum?.term },
+    { label: "Week", value: curriculum?.week != null ? String(curriculum.week) : null },
+  ].filter((chip) => Boolean(chip.value));
+
   const slides: JourneySlide[] = [
     {
-      title: "Lesson plan",
-      subtitle: [experiment?.subject_name, experiment?.grade_level].filter(Boolean).join(" · "),
-      trace: traceFor("lesson_plan"),
+      title: "Scheme of work",
+      subtitle: "Where the teacher started",
       body: (
-        <div>
-          <p className="text-sm text-(--ink)">{lessonTitle}</p>
-          <ul className="mt-3 space-y-1.5 text-sm text-(--muted)">
-            {(diagnostic.data?.objectives ?? []).map((objective) => (
-              <li key={objective.lesson_objective_id}>
-                • {objective.objective_text ?? objective.lesson_objective_id}
-              </li>
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-2">
+            {curriculumChips.map((chip) => (
+              <span
+                key={chip.label}
+                className="rounded-full border border-(--line) px-3 py-1 text-xs text-(--muted)"
+              >
+                <span className="font-semibold text-(--ink)">{chip.label}:</span> {chip.value}
+              </span>
             ))}
-          </ul>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className="rounded-lg bg-(--panel) px-2 py-1 text-(--muted)">
+              {curriculum?.topic ?? "Topic"}
+            </span>
+            <span className="text-(--muted)">→</span>
+            <span className="rounded-lg bg-(--accent-soft) px-2 py-1 font-medium text-(--accent-deep)">
+              {curriculum?.subtopic ?? lessonTitle}
+            </span>
+            <span className="text-xs text-(--muted)">(this lesson)</span>
+          </div>
+          <p className="text-sm text-(--muted)">
+            The teacher picked this subtopic from the scheme of work; the lesson plan that follows is
+            what they authored for it.
+          </p>
         </div>
       ),
+    },
+    {
+      title: "Lesson plan",
+      subtitle: "Authored by the teacher",
+      trace: traceFor("lesson_plan"),
+      body: <StoryLessonPlan plan={story.data?.lesson_plan} />,
     },
     {
       title: "Exit assessment (MCQ diagnostic)",

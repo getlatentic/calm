@@ -416,6 +416,16 @@ class ExperimentApplicationService:
         experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
         context = await self.get_experiment_context(db=db, experiment=experiment)
 
+        session_plan = _json_object_or_none(context.plan_version.session_plan) or {}
+        curriculum = {
+            "subject": session_plan.get("subject"),
+            "grade": session_plan.get("grade"),
+            "term": session_plan.get("term"),
+            "week": session_plan.get("week"),
+            "topic": session_plan.get("topic"),
+            "subtopic": session_plan.get("subtopic"),
+        }
+
         replay = ReplayApplicationService(db)
         events = await replay.list_for_experiment(
             experiment_id=experiment_id,
@@ -512,6 +522,8 @@ class ExperimentApplicationService:
             "experiment_id": experiment.experiment_id,
             "plan_version_id": experiment.plan_version_id,
             "lesson_title": context.lesson_title,
+            "curriculum": curriculum,
+            "lesson_plan": session_plan or None,
             "stages": stages,
         }
 
