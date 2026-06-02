@@ -1,3 +1,5 @@
+import { ContentBlock } from "@/shared/types/lesson-schema";
+
 /** Supported experiment hypotheses. */
 export const EXPERIMENT_HYPOTHESES = ["H1", "H2"] as const;
 
@@ -253,6 +255,47 @@ export type RatingImportResult = {
   updated: number;
   skipped: number;
   errors: string[];
+};
+
+/** A study-pack section rendered in the comparison/presentation views. */
+export type ComparePackStep = {
+  step_id: string;
+  title?: string | null;
+  lesson_objective_id?: string | null;
+  personalisation_band?: string | null;
+  blocks: ContentBlock[];
+};
+
+/** A study-pack manifest, rendered side by side in the comparison view. */
+export type ComparePackManifest = {
+  artefact_id: string;
+  subject?: string | null;
+  grade?: string | null;
+  topic?: string | null;
+  subtopic?: string | null;
+  steps: ComparePackStep[];
+};
+
+/** One H1 condition (C0-C3) and its rendered base pack. */
+export type CompareConditionPack = {
+  condition_code: string;
+  artefact_id: string | null;
+  manifest: ComparePackManifest | null;
+};
+
+/** One band's H2 packs: the shared base (P0) vs the personalised pack (P1). */
+export type CompareBandPack = {
+  band: string;
+  learner_id: string;
+  base: ComparePackManifest | null;
+  personalised: ComparePackManifest | null;
+};
+
+/** The full condition comparison for one experiment/lesson. */
+export type ExperimentComparison = {
+  experiment_id: string;
+  h1: CompareConditionPack[];
+  h2_bands: CompareBandPack[];
 };
 
 /** Execution launch payload. */

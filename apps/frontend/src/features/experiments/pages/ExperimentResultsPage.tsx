@@ -37,9 +37,14 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
           </p>
         </div>
         <div className="flex flex-col items-end gap-3">
-          <Link href={`/research/experiments/${experimentId}`}>
-            <Button variant="ghost">Back to experiment</Button>
-          </Link>
+          <div className="flex items-center gap-2">
+            <Link href={`/research/experiments/${experimentId}/compare`}>
+              <Button variant="secondary">Compare conditions</Button>
+            </Link>
+            <Link href={`/research/experiments/${experimentId}`}>
+              <Button variant="ghost">Back to experiment</Button>
+            </Link>
+          </div>
           <EndStudyControl
             isEnded={isEnded}
             endedBy={experiment?.ended_by}

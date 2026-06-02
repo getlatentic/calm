@@ -16,6 +16,7 @@ import {
   ExperimentSummary,
   ExperimentWorkspaceOption,
   EvaluationPacket,
+  ComparePackManifest,
   InvestigationCreateRequest,
   InvestigationDetail,
   InvestigationResultsRollup,
@@ -288,3 +289,13 @@ export const importRatings = async (rows: RatingImportRow[]) =>
     method: "POST",
     body: JSON.stringify({ ratings: rows }),
   });
+
+/** Fetches a study-pack manifest by artefact id (for the comparison view). */
+export const getReviewPackManifest = async (
+  artefactId: string
+): Promise<ComparePackManifest> => {
+  const response = await apiFetch<{ manifest: ComparePackManifest }>(
+    `/artefacts/post-class-review-packs/${artefactId}`
+  );
+  return response.manifest;
+};
