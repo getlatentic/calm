@@ -80,7 +80,17 @@ class ArtefactResponse(BaseModel):
     learner_id: str | None = None
     manifest: JsonObject
     artefact_refs: JsonObject | None = None
+    review_status: str | None = None
+    reviewed_at: datetime | None = None
     created_at: datetime | None = None
+
+
+class ArtefactApproveRequest(BaseModel):
+    reviewed_by: str | None = Field(default="teacher", min_length=1)
+
+
+class BasePackEnsureRequest(BaseModel):
+    plan_version_id: str = Field(..., min_length=1)
 
 
 class ArtefactExportResponse(BaseModel):

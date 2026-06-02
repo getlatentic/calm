@@ -73,17 +73,6 @@ export type LessonVersionSummary = {
   week?: number | null;
 };
 
-/** Result of creating a learner-level review-pack plan. */
-export type CreatedPlan = { artefact_plan_id: string };
-
-/** Result of a (synchronous) review-pack build job. */
-export type CreatedBuildJob = {
-  artefact_build_job_id: string;
-  status: string;
-  artefact_id?: string | null;
-};
-
-const REVIEW_PACK = "/artefacts/post-class-review-packs";
 const EXIT = "/assessments/exit-assessment";
 
 /** List lesson-plan versions for a grade/subject (lesson selection). */
@@ -111,31 +100,4 @@ export const submitExitAssessment = (body: ExitAssessmentSubmitRequest) =>
   apiFetch<ExitAssessmentSubmitResponse>(EXIT, {
     method: "POST",
     body: JSON.stringify(body),
-  });
-
-/** Create the learner-level review-pack plan from a diagnostic. */
-export const createLearnerPlan = (
-  learnerId: string,
-  planVersionId: string,
-  diagnosticId: string
-) =>
-  apiFetch<CreatedPlan>(`${REVIEW_PACK}/plans`, {
-    method: "POST",
-    body: JSON.stringify({
-      learner_id: learnerId,
-      plan_version_id: planVersionId,
-      diagnostic_id: diagnosticId,
-    }),
-  });
-
-/** Run the review-pack build synchronously so the pack is ready immediately. */
-export const createBuildJob = (planVersionId: string, artefactPlanId: string) =>
-  apiFetch<CreatedBuildJob>(`${REVIEW_PACK}/jobs`, {
-    method: "POST",
-    body: JSON.stringify({
-      plan_version_id: planVersionId,
-      artefact_plan_id: artefactPlanId,
-      run_sync: true,
-      allow_unapproved: true,
-    }),
   });

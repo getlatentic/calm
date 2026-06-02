@@ -90,6 +90,15 @@ export function ExperimentDetailPage({ experimentId }: ExperimentDetailPageProps
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
       <ExperimentDetailSummary experiment={experiment} executionCount={executions.length} />
 
+      <div className="flex justify-end">
+        <Link
+          className="inline-flex rounded-full border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+          href={`/research/experiments/${experiment.experiment_id}/results`}
+        >
+          Results dashboard →
+        </Link>
+      </div>
+
       <div className="grid gap-3 md:grid-cols-4">
         <Stat label="Executions" value={executions.length} />
         <Stat label="Learners" value={experiment.learner_count} />

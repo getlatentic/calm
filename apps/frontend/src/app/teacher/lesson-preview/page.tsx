@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
+import { ReviewBasePackButton } from "@/features/pack-review/components/ReviewBasePackButton";
 
 type PlanVersionSummary = {
   plan_id: string;
@@ -185,14 +186,23 @@ export default function TeacherLessonPreviewPage() {
                       {version.artefact_id ?? "—"}
                     </td>
                     <td className="px-4 py-3">
-                    {version.artefact_id && (
-                      <Link
-                        className="btn btn--ghost"
-                        href={`/teacher/lesson-preview/${version.artefact_id}`}
-                      >
-                          Preview
+                      <div className="flex flex-wrap items-center gap-2">
+                        {version.artefact_id && (
+                          <Link
+                            className="btn btn--ghost"
+                            href={`/teacher/lesson-preview/${version.artefact_id}`}
+                          >
+                            Preview
+                          </Link>
+                        )}
+                        <ReviewBasePackButton planVersionId={version.version_id} />
+                        <Link
+                          className="btn btn--ghost"
+                          href={`/teacher/diagnostics/${version.version_id}`}
+                        >
+                          Review assessment
                         </Link>
-                      )}
+                      </div>
                     </td>
                   </tr>
                 ))}

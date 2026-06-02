@@ -111,6 +111,21 @@ class EvaluationApplicationError(Exception):
     detail: str
 
 
+def _mean_score(scores: list[float]) -> float | None:
+    return round(sum(scores) / len(scores), 3) if scores else None
+
+
+@dataclass(frozen=True)
+class OfflineRatingRow:
+    """One row of an offline (bulk) rating import."""
+
+    packet_code: str
+    rater_name: str
+    overall_score: float
+    rubric_scores: dict[str, float]
+    notes: str | None = None
+
+
 @dataclass(frozen=True)
 class PacketRuntimeContext:
     execution: ExperimentExecution
@@ -385,6 +400,162 @@ class EvaluationApplicationService:
             "total_events": len(events),
             "by_type": dict(counts),
         }
+
+    async def _experiment_packets_and_ratings(
+        self, db: AsyncSession, experiment_id: str
+    ) -> tuple[list[EvaluationPacket], list[EvaluationRating]]:
+        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise EvaluationApplicationError(404, "experiment_not_found")
+        executions = await self.experiment_repository.list_executions_for_experiment(
+            db, experiment.id
+        )
+        packets: list[EvaluationPacket] = []
+        for execution in executions:
+            packets.extend(await self.experiment_repository.list_packets(db, execution.id))
+        ratings = await self.repository.list_all_ratings_for_packets(
+            db, evaluation_packet_db_ids=[packet.id for packet in packets]
+        )
+        return packets, ratings
+
+    async def experiment_ratings_summary(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+    ) -> JsonObject:
+        """Rater-rating progress for a study (drives the research results dashboard):
+        how many packets have been rated, by how many raters, and the mean scores."""
+        packets, ratings = await self._experiment_packets_and_ratings(db, experiment_id)
+
+        by_hypothesis: dict[str, JsonObject] = {}
+        for hypothesis in (Hypothesis.H1.value, Hypothesis.H2.value):
+            hyp_scores = [r.overall_score for r in ratings if r.hypothesis == hypothesis]
+            hyp_packets = [p for p in packets if p.hypothesis == hypothesis]
+            by_hypothesis[hypothesis] = {
+                "packet_count": len(hyp_packets),
+                "rating_count": len(hyp_scores),
+                "mean_overall": _mean_score(hyp_scores),
+            }
+
+        return {
+            "experiment_id": experiment_id,
+            "packet_count": len(packets),
+            "rated_packet_count": len({r.evaluation_packet_db_id for r in ratings}),
+            "total_ratings": len(ratings),
+            "distinct_raters": len({r.rater_db_id for r in ratings}),
+            "mean_overall": _mean_score([r.overall_score for r in ratings]),
+            "by_hypothesis": by_hypothesis,
+        }
+
+    async def investigation_results_rollup(
+        self,
+        *,
+        db: AsyncSession,
+        investigation_id: str,
+    ) -> JsonObject:
+        """Roll up rater results across all experiments in an investigation's scope."""
+        from app.domains.experiments.application.investigation_service import (
+            InvestigationApplicationService,
+        )
+
+        investigations = InvestigationApplicationService(experiments=self.experiment_service)
+        investigation = await investigations.get_investigation(
+            db=db, investigation_id=investigation_id
+        )
+        detail = await investigations.build_detail(db=db, investigation=investigation)
+        raw_lessons = detail.get("lessons", [])
+        experiment_ids = [
+            str(lesson["experiment_id"])
+            for lesson in (raw_lessons if isinstance(raw_lessons, list) else [])
+            if isinstance(lesson, dict) and lesson.get("experiment_id")
+        ]
+
+        per_experiment: list[JsonObject] = []
+        packet_count = 0
+        rated_packet_count = 0
+        all_scores: list[float] = []
+        rater_db_ids: set[object] = set()
+        for experiment_id in experiment_ids:
+            packets, ratings = await self._experiment_packets_and_ratings(db, experiment_id)
+            scores = [rating.overall_score for rating in ratings]
+            packet_count += len(packets)
+            rated_packet_count += len({rating.evaluation_packet_db_id for rating in ratings})
+            all_scores.extend(scores)
+            rater_db_ids.update(rating.rater_db_id for rating in ratings)
+            per_experiment.append(
+                {
+                    "experiment_id": experiment_id,
+                    "packet_count": len(packets),
+                    "rated_packet_count": len({r.evaluation_packet_db_id for r in ratings}),
+                    "total_ratings": len(ratings),
+                    "mean_overall": _mean_score(scores),
+                }
+            )
+
+        return {
+            "investigation_id": investigation_id,
+            "experiment_count": len(experiment_ids),
+            "packet_count": packet_count,
+            "rated_packet_count": rated_packet_count,
+            "total_ratings": len(all_scores),
+            "distinct_raters": len(rater_db_ids),
+            "mean_overall": _mean_score(all_scores),
+            "per_experiment": per_experiment,
+        }
+
+    async def import_ratings(
+        self, *, db: AsyncSession, rows: list[OfflineRatingRow]
+    ) -> JsonObject:
+        """Bulk-import offline rater ratings (research-manager action). Each row
+        resolves its packet by code + rater by name and upserts the rating."""
+        imported = 0
+        updated = 0
+        skipped = 0
+        errors: list[str] = []
+        for index, row in enumerate(rows):
+            try:
+                packet = await self.repository.get_packet_by_code(db, packet_code=row.packet_code)
+                if packet is None:
+                    skipped += 1
+                    errors.append(f"row {index + 1}: unknown packet_code {row.packet_code}")
+                    continue
+                rater = await self.identify_rater(db=db, display_name=row.rater_name)
+                notes: JsonObject = {"source": "offline_import"}
+                if row.notes:
+                    notes["notes"] = row.notes
+                existing = await self.repository.get_rating(
+                    db, evaluation_packet_db_id=packet.id, rater_db_id=rater.id
+                )
+                if existing is None:
+                    await self.repository.save_rating(
+                        db,
+                        EvaluationRating(
+                            rating_id=new_public_id(PublicIdPrefix.EVALUATION_RATING),
+                            evaluation_packet_db_id=packet.id,
+                            rater_db_id=rater.id,
+                            hypothesis=packet.hypothesis,
+                            overall_score=float(row.overall_score),
+                            rubric_scores_json=dict(row.rubric_scores),
+                            notes_json=notes,
+                            created_at=utc_now(),
+                            updated_at=utc_now(),
+                            submitted_at=utc_now(),
+                        ),
+                    )
+                    imported += 1
+                else:
+                    existing.overall_score = float(row.overall_score)
+                    existing.rubric_scores_json = dict(row.rubric_scores)
+                    existing.notes_json = notes
+                    existing.updated_at = utc_now()
+                    existing.submitted_at = utc_now()
+                    await self.repository.save_rating(db, existing)
+                    updated += 1
+            except EvaluationApplicationError as error:
+                skipped += 1
+                errors.append(f"row {index + 1}: {error.detail}")
+        return {"imported": imported, "updated": updated, "skipped": skipped, "errors": errors}
 
     async def _load_packet_runtime(
         self,

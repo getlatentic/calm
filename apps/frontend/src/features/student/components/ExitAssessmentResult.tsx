@@ -6,16 +6,14 @@ import { Button } from "@/shared/components/ui/Button";
 
 type Props = {
   answeredByObjective: Record<string, { answered: number; total: number }>;
-  onGenerate: () => void;
-  isGenerating: boolean;
 };
 
-/** Post-submit panel: per-objective answered recap + "generate my pack". */
-export function ExitAssessmentSubmittedPanel({
-  answeredByObjective,
-  onGenerate,
-  isGenerating,
-}: Props) {
+/**
+ * Post-submit panel: per-objective recap + an "awaiting approval" notice. The
+ * personalised pack is generated automatically on submit and held for teacher
+ * review — the student sees it later, only once a teacher approves it.
+ */
+export function ExitAssessmentSubmittedPanel({ answeredByObjective }: Props) {
   return (
     <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
       <p className="font-medium text-(--ink)">Recorded ✓ — your answers were graded.</p>
@@ -26,33 +24,15 @@ export function ExitAssessmentSubmittedPanel({
           </li>
         ))}
       </ul>
-      <Button variant="primary" onClick={onGenerate} disabled={isGenerating}>
-        {isGenerating ? "Building your pack…" : "Generate my personalised study pack"}
-      </Button>
-    </div>
-  );
-}
-
-/** Final step: confirmation + link to the rendered personalised pack. */
-export function ExitAssessmentGeneratedPanel({ artefactId }: { artefactId: string | null }) {
-  return (
-    <section className="flex flex-col items-start gap-4 rounded-2xl border border-(--line) bg-(--surface) p-6">
-      <h2 className="text-lg font-semibold text-(--ink)">
-        Your personalised study pack is ready 🎉
-      </h2>
-      <p className="text-(--muted)">
-        It was tailored to how you did on each objective in this lesson.
+      <p className="mt-3 text-sm text-(--muted)">
+        Your personalised study pack is being prepared. It will appear in your lessons once
+        your teacher has reviewed and approved it.
       </p>
-      <div className="flex gap-3">
-        {artefactId && (
-          <Link href={`/student/pack-runner?artefactId=${artefactId}`}>
-            <Button variant="primary">Open my study pack</Button>
-          </Link>
-        )}
+      <div className="mt-4">
         <Link href="/student">
-          <Button variant="ghost">Back to my lessons</Button>
+          <Button variant="primary">Back to my lessons</Button>
         </Link>
       </div>
-    </section>
+    </div>
   );
 }

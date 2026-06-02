@@ -16,10 +16,13 @@ from app.domains.evaluation.api.schemas import (
     H1PacketRatingSaveRequest,
     H2PacketDetailResponse,
     H2PacketRatingSaveRequest,
+    RatingImportRequest,
+    RatingImportResponse,
 )
 from app.domains.evaluation.application.service import (
     EvaluationApplicationError,
     EvaluationApplicationService,
+    OfflineRatingRow,
 )
 from app.domains.experiments.domain.types import Hypothesis
 from app.shared.json_types import JsonObject
@@ -215,3 +218,56 @@ async def evaluation_summary(
 ) -> JsonObject:
     service = EvaluationApplicationService()
     return await service.summary(db=db, artefact_id=artefact_id)
+
+
+@router.get("/experiments/{experiment_id}/ratings")
+async def experiment_ratings_summary(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """Rater-rating progress for a study (research results dashboard)."""
+    service = EvaluationApplicationService()
+    try:
+        return await service.experiment_ratings_summary(db=db, experiment_id=experiment_id)
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.get("/investigations/{investigation_id}/results")
+async def investigation_results_rollup(
+    investigation_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """Roll up rater results across all experiments in an investigation's scope."""
+    service = EvaluationApplicationService()
+    try:
+        return await service.investigation_results_rollup(
+            db=db, investigation_id=investigation_id
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.post("/ratings/import", response_model=RatingImportResponse)
+async def import_ratings(
+    payload: RatingImportRequest,
+    db: AsyncSession = Depends(get_db),
+) -> RatingImportResponse:
+    """Bulk-import offline rater ratings (research-manager action).
+
+    NOTE: this is a research-manager action; enforcing a research-manager role here
+    needs a real auth/user model (the app only carries a teacher_code today).
+    """
+    service = EvaluationApplicationService()
+    rows = [
+        OfflineRatingRow(
+            packet_code=row.packet_code,
+            rater_name=row.rater_name,
+            overall_score=row.overall_score,
+            rubric_scores=dict(row.rubric_scores),
+            notes=row.notes,
+        )
+        for row in payload.ratings
+    ]
+    result = await service.import_ratings(db=db, rows=rows)
+    return RatingImportResponse.model_validate(result)

@@ -40,6 +40,9 @@ from app.domains.assessments.api.routes import router as assessments_router  # n
 from app.domains.curriculum.api.routes import router as curriculum_router  # noqa: E402
 from app.domains.evaluation.api.routes import router as evaluation_router  # noqa: E402
 from app.domains.events.api.routes import router as events_router  # noqa: E402
+from app.domains.experiments.api.investigation_routes import (  # noqa: E402
+    router as investigation_router,
+)
 from app.domains.experiments.api.routes import router as experiments_router  # noqa: E402
 from app.domains.learners.api.routes import router as learners_router  # noqa: E402
 from app.domains.replay.api.routes import router as replay_router  # noqa: E402
@@ -101,6 +104,9 @@ app.include_router(artefact_revision_router)
 app.include_router(curriculum_router)
 app.include_router(evaluation_router)
 app.include_router(events_router)
+# Before experiments_router so /experiments/investigations isn't captured by
+# /experiments/{experiment_id}.
+app.include_router(investigation_router)
 app.include_router(experiments_router)
 app.include_router(learners_router)
 app.include_router(replay_router)

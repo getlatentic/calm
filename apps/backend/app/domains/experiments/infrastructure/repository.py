@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Sequence
 from typing import cast
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -26,6 +26,8 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
     ExperimentFocalCase,
+    Investigation,
+    InvestigationLesson,
 )
 from app.domains.learners.models import LearnerProfile
 from app.domains.school.models.structure import Class, Course
@@ -565,3 +567,87 @@ class ExperimentRepository:
             )
         )
         return result.scalars().first()
+
+    # --- Investigations (multi-lesson study object) ---
+
+    async def save_investigation(
+        self, db: AsyncSession, investigation: Investigation
+    ) -> Investigation:
+        db.add(investigation)
+        await db.commit()
+        await db.refresh(investigation)
+        return investigation
+
+    async def get_investigation(
+        self, db: AsyncSession, investigation_id: str
+    ) -> Investigation | None:
+        result = await db.execute(
+            select(Investigation).where(Investigation.investigation_id == investigation_id)
+        )
+        return result.scalars().first()
+
+    async def list_investigations(
+        self,
+        db: AsyncSession,
+        *,
+        teacher_workspace_id: uuid.UUID | None = None,
+    ) -> Sequence[Investigation]:
+        stmt = select(Investigation).order_by(Investigation.created_at.desc())
+        if teacher_workspace_id is not None:
+            stmt = stmt.where(Investigation.teacher_workspace_id == teacher_workspace_id)
+        result = await db.execute(stmt)
+        return result.scalars().all()
+
+    async def next_investigation_code_sequence(self, db: AsyncSession) -> int:
+        result = await db.execute(select(Investigation.investigation_code))
+        sequences = []
+        for value in result.scalars().all():
+            try:
+                sequences.append(int(value.rsplit("-", 1)[-1]))
+            except (TypeError, ValueError):
+                continue
+        return (max(sequences) if sequences else 0) + 1
+
+    async def replace_investigation_lessons(
+        self,
+        db: AsyncSession,
+        *,
+        investigation_db_id: uuid.UUID,
+        lesson_period_ids: list[uuid.UUID],
+    ) -> None:
+        await db.execute(
+            delete(InvestigationLesson).where(
+                InvestigationLesson.investigation_db_id == investigation_db_id
+            )
+        )
+        for position, lesson_period_id in enumerate(lesson_period_ids):
+            db.add(
+                InvestigationLesson(
+                    investigation_db_id=investigation_db_id,
+                    lesson_period_id=lesson_period_id,
+                    position=position,
+                )
+            )
+        await db.commit()
+
+    async def list_investigation_lessons(
+        self, db: AsyncSession, investigation_db_id: uuid.UUID
+    ) -> Sequence[InvestigationLesson]:
+        result = await db.execute(
+            select(InvestigationLesson)
+            .where(InvestigationLesson.investigation_db_id == investigation_db_id)
+            .order_by(InvestigationLesson.position.asc())
+        )
+        return result.scalars().all()
+
+    async def list_under_study_lesson_period_ids(
+        self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID
+    ) -> set[uuid.UUID]:
+        """Lesson_period ids belonging to an active investigation in this workspace."""
+        result = await db.execute(
+            select(InvestigationLesson.lesson_period_id)
+            .join(Investigation, Investigation.id == InvestigationLesson.investigation_db_id)
+            .where(Investigation.teacher_workspace_id == teacher_workspace_id)
+            .where(Investigation.status == "active")
+        )
+        return set(result.scalars().all())

@@ -145,12 +145,14 @@ class ArtefactLifecycleManager:
         learner_id: str | None,
         plan_version_id: str | None,
         limit: int,
+        review_status: str | None = None,
     ) -> list[Artefact]:
         if learner_id:
             return await self.artefact_service.list_artefacts_for_student(
                 db=db,
                 student_id=learner_id,
                 limit=limit,
+                review_status=review_status,
             )
         if plan_version_id:
             artefact = await self.artefact_service.get_latest_class_level_artefact(
@@ -159,6 +161,31 @@ class ArtefactLifecycleManager:
             )
             return [artefact] if artefact is not None else []
         return []
+
+    async def list_pending_learner_packs(
+        self,
+        *,
+        db: AsyncSession,
+        plan_version_id: str | None,
+        limit: int,
+    ) -> list[Artefact]:
+        return await self.artefact_service.list_pending_learner_artefacts(
+            db=db,
+            plan_version_id=plan_version_id,
+            limit=limit,
+        )
+
+    async def approve_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        artefact_id: str,
+        reviewed_by: str | None,
+    ) -> Artefact:
+        artefact = await self.get_artefact(db=db, artefact_id=artefact_id)
+        return await self.artefact_service.approve_artefact(
+            db=db, artefact=artefact, reviewed_by=reviewed_by
+        )
 
     async def export_artefact(
         self,

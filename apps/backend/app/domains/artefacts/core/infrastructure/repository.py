@@ -123,14 +123,35 @@ class ArtefactRepository:
         artefact_type: ArtefactType,
         student_id: str,
         limit: int,
+        review_status: str | None = None,
     ) -> list[Artefact]:
-        result = await db.execute(
+        stmt = (
             select(Artefact)
             .filter(Artefact.artefact_type == artefact_type.value)
             .filter(Artefact.student_id == student_id)
-            .order_by(Artefact.created_at.desc())
-            .limit(limit)
         )
+        if review_status is not None:
+            stmt = stmt.filter(Artefact.review_status == review_status)
+        result = await db.execute(stmt.order_by(Artefact.created_at.desc()).limit(limit))
+        return list(result.scalars().all())
+
+    async def list_pending_learner_artefacts(
+        self,
+        db: AsyncSession,
+        *,
+        artefact_type: ArtefactType,
+        plan_version_id: str | None,
+        limit: int,
+    ) -> list[Artefact]:
+        stmt = (
+            select(Artefact)
+            .filter(Artefact.artefact_type == artefact_type.value)
+            .filter(Artefact.scope == ArtefactScope.LEARNER_LEVEL.value)
+            .filter(Artefact.review_status == "pending")
+        )
+        if plan_version_id:
+            stmt = stmt.filter(Artefact.plan_version_id == plan_version_id)
+        result = await db.execute(stmt.order_by(Artefact.created_at.desc()).limit(limit))
         return list(result.scalars().all())
 
     async def get_latest_artefact_for_plan_version(

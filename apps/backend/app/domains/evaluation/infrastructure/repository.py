@@ -71,6 +71,17 @@ class EvaluationRepository:
         )
         return result.scalars().first()
 
+    async def get_packet_by_code(
+        self,
+        db: AsyncSession,
+        *,
+        packet_code: str,
+    ) -> EvaluationPacket | None:
+        result = await db.execute(
+            select(EvaluationPacket).where(EvaluationPacket.packet_code == packet_code)
+        )
+        return result.scalars().first()
+
     async def get_rating(
         self,
         db: AsyncSession,
@@ -99,6 +110,22 @@ class EvaluationRepository:
             select(EvaluationRating).where(
                 EvaluationRating.evaluation_packet_db_id.in_(evaluation_packet_db_ids),
                 EvaluationRating.rater_db_id == rater_db_id,
+            )
+        )
+        return list(result.scalars().all())
+
+    async def list_all_ratings_for_packets(
+        self,
+        db: AsyncSession,
+        *,
+        evaluation_packet_db_ids: list,
+    ) -> list[EvaluationRating]:
+        """Every rater's rating for the given packets (for results aggregation)."""
+        if not evaluation_packet_db_ids:
+            return []
+        result = await db.execute(
+            select(EvaluationRating).where(
+                EvaluationRating.evaluation_packet_db_id.in_(evaluation_packet_db_ids)
             )
         )
         return list(result.scalars().all())

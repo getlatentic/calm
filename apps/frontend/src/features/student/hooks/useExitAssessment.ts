@@ -5,8 +5,6 @@ import { useForm, useWatch } from "react-hook-form";
 
 import {
   type SignalLevel,
-  createBuildJob,
-  createLearnerPlan,
   generateDiagnostic,
   getExitAssessmentQuestions,
   listLessons,
@@ -14,7 +12,7 @@ import {
 } from "@/features/student/api/exitAssessment";
 
 /** Wizard step for the exit-assessment flow. */
-export type ExitAssessmentStep = "select" | "assess" | "generated";
+export type ExitAssessmentStep = "select" | "assess";
 
 /** Per-item selected option (react-hook-form field). */
 export type AssessmentAnswerField = {
@@ -46,7 +44,6 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
   const [step, setStep] = useState<ExitAssessmentStep>("select");
   const [planVersionId, setPlanVersionId] = useState<string | null>(null);
   const [diagnosticId, setDiagnosticId] = useState<string | null>(null);
-  const [artefactId, setArtefactId] = useState<string | null>(null);
 
   const lessonsQuery = useQuery({
     queryKey: ["exitAssessmentLessons", grade],
@@ -123,22 +120,9 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
         survey: values.survey,
       });
     },
+    // On submit the backend auto-generates the student's pack as a pending
+    // artefact for the teacher to review; the student just sees "submitted".
     onSuccess: (data) => setDiagnosticId(data.diagnostic_id),
-  });
-
-  const generatePackMutation = useMutation({
-    mutationFn: async () => {
-      const plan = await createLearnerPlan(
-        studentId as string,
-        planVersionId as string,
-        diagnosticId as string
-      );
-      return createBuildJob(planVersionId as string, plan.artefact_plan_id);
-    },
-    onSuccess: (job) => {
-      setArtefactId(job.artefact_id ?? null);
-      setStep("generated");
-    },
   });
 
   return {
@@ -151,7 +135,6 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
     questionsQuery,
     answeredByObjective,
     diagnosticId,
-    artefactId,
     selectLesson: (versionId: string) => {
       setPlanVersionId(versionId);
       setStep("assess");
@@ -160,11 +143,6 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
     isPreparing: generateDiagnosticMutation.isPending,
     submit: submitMutation.mutate,
     isSubmitting: submitMutation.isPending,
-    generatePack: generatePackMutation.mutate,
-    isGeneratingPack: generatePackMutation.isPending,
-    hasError:
-      submitMutation.isError ||
-      generatePackMutation.isError ||
-      generateDiagnosticMutation.isError,
+    hasError: submitMutation.isError || generateDiagnosticMutation.isError,
   };
 };

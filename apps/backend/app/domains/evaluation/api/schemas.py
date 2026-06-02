@@ -142,3 +142,25 @@ class H2PacketRatingSaveRequest(BaseModel):
     section_scores: list[H2SectionRatingSaveRequest] = Field(..., min_length=1)
     clarity: int = Field(..., ge=1, le=4)
     notes: JsonObject | None = None
+
+
+# --- Offline (bulk) rating import ---
+
+
+class RatingImportRow(BaseModel):
+    packet_code: str = Field(..., min_length=1)
+    rater_name: str = Field(..., min_length=2)
+    overall_score: float = Field(..., ge=0)
+    rubric_scores: dict[str, float] = Field(default_factory=dict)
+    notes: str | None = None
+
+
+class RatingImportRequest(BaseModel):
+    ratings: list[RatingImportRow] = Field(..., min_length=1)
+
+
+class RatingImportResponse(BaseModel):
+    imported: int
+    updated: int
+    skipped: int
+    errors: list[str] = Field(default_factory=list)

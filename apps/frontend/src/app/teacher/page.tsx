@@ -48,6 +48,24 @@ export default function TeacherHomePage() {
                   Manage Learners
                 </Button>
               </Link>
+              <Link href="/teacher/pack-reviews">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className="text-lg px-8 h-12 bg-white border border-(--line) hover:border-(--accent-soft)"
+                >
+                  Review Student Packs
+                </Button>
+              </Link>
+              <Link href="/teacher/to-do">
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className="text-lg px-8 h-12 bg-white border border-(--line) hover:border-(--accent-soft)"
+                >
+                  Lessons To Create
+                </Button>
+              </Link>
             </div>
           </div>
         </Card>

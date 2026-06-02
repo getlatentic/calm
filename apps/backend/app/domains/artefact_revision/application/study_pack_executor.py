@@ -1,0 +1,180 @@
+"""Study-pack revision executor: load the pack artefact, revise, re-materialise.
+
+Bridges the generic revision thread to a personalised post-class review pack.
+Unlike the lesson-plan executor there is no artefact versioning — a turn revises
+the pack manifest **in place** (same ``artefact_id``) via the spec adapters
+(``review_pack_manifest_to_sections`` -> revise -> ``sections_to_review_pack_manifest``)
+and keeps ``review_status="pending"`` so the teacher still has to approve it. The
+service records the ``RevisionTurn`` and commits.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import TYPE_CHECKING
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefact_revision.application.lesson_plan_executor import (
+    RevisionExecutionOutcome,
+)
+from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.shared.json_types import JsonObject
+from app.shared.time import utc_now
+
+# The experiments.study_pack package is imported lazily inside the methods below:
+# importing it at module load (the artefact_revision routes load at app boot)
+# eagerly runs experiments/__init__ and trips the experiments<->artefacts import
+# cycle. Deferring to request time (when both packages are fully loaded) avoids it.
+if TYPE_CHECKING:
+    from app.domains.experiments.study_pack.requests import (
+        LessonContextForGeneration,
+        StudyPackSectionOutput,
+    )
+    from app.domains.experiments.study_pack.revision import StudyPackSectionReviser
+
+
+def _format_highlight(highlight: JsonObject | None) -> str:
+    if not highlight:
+        return ""
+    anchors = [
+        f"{key}={highlight[key]}"
+        for key in ("step_id", "block_id", "lesson_objective_id")
+        if highlight.get(key)
+    ]
+    selected = str(highlight.get("selected_text") or "").strip()
+    parts: list[str] = []
+    if anchors:
+        parts.append("anchor: " + ", ".join(anchors))
+    if selected:
+        parts.append(f'selected text: "{selected}"')
+    return " | ".join(parts)
+
+
+def _opt_str(value: object) -> str | None:
+    return str(value) if isinstance(value, str) and value else None
+
+
+def _lesson_context_from_manifest(
+    manifest: JsonObject, sections: list[StudyPackSectionOutput]
+) -> LessonContextForGeneration:
+    from app.domains.experiments.study_pack.requests import LessonContextForGeneration
+
+    raw_objectives = manifest.get("lesson_plan_objectives", [])
+    objectives = [
+        str(item.get("text") or item.get("objective_text") or "")
+        for item in (raw_objectives if isinstance(raw_objectives, list) else [])
+        if isinstance(item, dict)
+    ]
+    objectives = [text for text in objectives if text]
+    if not objectives:
+        objectives = [section.title for section in sections if section.title]
+    return LessonContextForGeneration(
+        subject=str(manifest.get("subject") or ""),
+        grade_level=str(manifest.get("grade") or ""),
+        topic=str(manifest.get("topic") or ""),
+        subtopic=_opt_str(manifest.get("subtopic")),
+        curriculum_scope=_opt_str(manifest.get("theme")),
+        lesson_objectives=objectives or ["(objective unavailable)"],
+    )
+
+
+def _personalisation_bands(manifest: JsonObject) -> dict[str, str]:
+    bands: dict[str, str] = {}
+    steps = manifest.get("steps", [])
+    for step in steps if isinstance(steps, list) else []:
+        if not isinstance(step, dict):
+            continue
+        objective_id = step.get("lesson_objective_id")
+        band = step.get("personalisation_band")
+        if objective_id and band:
+            bands[str(objective_id)] = str(band)
+    return bands
+
+
+def _created_at(manifest: JsonObject) -> datetime:
+    raw = manifest.get("created_at")
+    if isinstance(raw, str):
+        try:
+            return datetime.fromisoformat(raw)
+        except ValueError:
+            pass
+    return utc_now()
+
+
+class StudyPackRevisionExecutor:
+    """Revises a personalised study pack and rewrites its manifest in place."""
+
+    artefact_type = "post_class_review_pack"
+
+    def __init__(
+        self,
+        reviser: StudyPackSectionReviser | None = None,
+        repository: ArtefactRepository | None = None,
+    ) -> None:
+        if reviser is None:
+            from app.domains.experiments.study_pack.revision import StudyPackSectionReviser
+
+            reviser = StudyPackSectionReviser()
+        self.reviser = reviser
+        self.repository = repository or ArtefactRepository()
+
+    async def revise(
+        self,
+        *,
+        db: AsyncSession,
+        subject_id: str,
+        thread_id: str,
+        instruction: str,
+        highlight: JsonObject | None,
+        conversation_summary: str,
+    ) -> RevisionExecutionOutcome:
+        from app.domains.experiments.study_pack.artefact_adapter import (
+            review_pack_manifest_to_sections,
+            sections_to_review_pack_manifest,
+        )
+
+        artefact = await self.repository.get_artefact(db, subject_id)
+        if artefact is None:
+            raise LookupError("artefact_not_found")
+
+        manifest: JsonObject = artefact.manifest_json or {}
+        sections = review_pack_manifest_to_sections(manifest)
+        lesson_context = _lesson_context_from_manifest(manifest, sections)
+        raw_objectives = manifest.get("lesson_plan_objectives")
+        lesson_plan_objectives = raw_objectives if isinstance(raw_objectives, list) else []
+
+        result = await self.reviser.revise(
+            current_sections=sections,
+            lesson_context=lesson_context,
+            highlighted_part=_format_highlight(highlight),
+            instruction=instruction,
+            conversation_summary=conversation_summary,
+            correlation_id=artefact.artefact_id,
+            thread_id=thread_id,
+        )
+
+        new_manifest = sections_to_review_pack_manifest(
+            sections=result.sections,
+            artefact_id=artefact.artefact_id,
+            plan_version_id=artefact.plan_version_id,
+            scope=ArtefactScope(artefact.scope),
+            lesson_context=lesson_context,
+            created_at=_created_at(manifest),
+            lesson_plan_objectives=lesson_plan_objectives,
+            student_id=artefact.student_id,
+            personalisation_bands=_personalisation_bands(manifest),
+        )
+        # Revise in place; a revised pack still needs teacher approval before the
+        # student sees it (the service commits this mutation alongside the turn).
+        artefact.manifest_json = new_manifest
+        artefact.review_status = "pending"
+
+        return RevisionExecutionOutcome(
+            base_version_id=artefact.artefact_id,
+            result_version_id=artefact.artefact_id,
+            session_plan=new_manifest,
+            change_summary=result.change_summary,
+            validation_passed=True,
+        )

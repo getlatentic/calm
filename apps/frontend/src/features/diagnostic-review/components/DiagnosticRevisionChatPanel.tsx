@@ -1,0 +1,87 @@
+"use client";
+
+import { useForm } from "react-hook-form";
+
+import { Badge } from "@/shared/components/ui/Badge";
+import { Button } from "@/shared/components/ui/Button";
+
+import { DiagnosticRevisionTurn } from "../types";
+
+type RevisionFormValues = { instruction: string };
+
+type DiagnosticRevisionChatPanelProps = {
+  turns: DiagnosticRevisionTurn[];
+  onSubmit: (instruction: string) => void;
+  isSubmitting: boolean;
+  hasError: boolean;
+  canSubmit: boolean;
+};
+
+/**
+ * Chat-style human-in-the-loop revision for the MCQ diagnostic: type an
+ * instruction (e.g. "make Q2 harder", "add an item on perimeter") and the model
+ * rewrites the items in place, preserving objective coverage + valid answer keys.
+ */
+export function DiagnosticRevisionChatPanel({
+  turns,
+  onSubmit,
+  isSubmitting,
+  hasError,
+  canSubmit,
+}: DiagnosticRevisionChatPanelProps) {
+  const { register, handleSubmit, reset } = useForm<RevisionFormValues>({
+    defaultValues: { instruction: "" },
+  });
+
+  const submit = handleSubmit((values) => {
+    if (!values.instruction.trim() || !canSubmit) return;
+    onSubmit(values.instruction.trim());
+    reset({ instruction: "" });
+  });
+
+  return (
+    <section className="space-y-4 rounded-2xl border border-(--line) bg-white/85 p-5">
+      <div className="flex items-center justify-between">
+        <h3 className="text-base font-semibold text-(--ink)">Revise with feedback</h3>
+        <Badge variant="accent">
+          {turns.length} turn{turns.length === 1 ? "" : "s"}
+        </Badge>
+      </div>
+
+      {turns.length === 0 ? (
+        <p className="text-xs italic text-gray-400">No revisions yet — this is the generated diagnostic.</p>
+      ) : (
+        <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+          {turns.map((turn) => (
+            <div key={turn.revision_turn_id} className="space-y-1">
+              <div className="rounded-lg bg-accent-soft/40 p-2 text-sm text-gray-800">
+                {turn.instruction}
+              </div>
+              <div className="rounded-lg border border-(--line) p-2 text-xs text-gray-600">
+                <span className="font-semibold text-gray-700">Revised:</span>{" "}
+                {turn.summary || "Updated the diagnostic."}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <textarea
+        {...register("instruction")}
+        rows={2}
+        placeholder="e.g. Make question 2 harder and add an item on perimeter"
+        className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
+      />
+      <div className="flex items-center justify-between">
+        {hasError ? (
+          <p className="text-xs text-rose-600">Revision failed — please try again.</p>
+        ) : (
+          <span />
+        )}
+        <Button size="sm" onClick={submit} isLoading={isSubmitting} disabled={!canSubmit}>
+          Send revision
+        </Button>
+      </div>
+    </section>
+  );
+}

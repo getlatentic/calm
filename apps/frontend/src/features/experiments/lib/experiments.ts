@@ -152,9 +152,107 @@ export type ExperimentSummary = {
   h2_summary: ExperimentHypothesisSummary;
   hypothesis?: Hypothesis | null;
   status: string;
+  lifecycle_status?: string;
+  ended_at?: string | null;
+  ended_by?: string | null;
   execution_count?: number | null;
   latest_execution_status?: string | null;
   created_at?: string | null;
+};
+
+/** Per-hypothesis rater-rating progress for a study. */
+export type RatingsHypothesisSummary = {
+  packet_count: number;
+  rating_count: number;
+  mean_overall: number | null;
+};
+
+/** Rater-rating progress for a study (research results dashboard). */
+export type ExperimentRatingsSummary = {
+  experiment_id: string;
+  packet_count: number;
+  rated_packet_count: number;
+  total_ratings: number;
+  distinct_raters: number;
+  mean_overall: number | null;
+  by_hypothesis: Record<string, RatingsHypothesisSummary>;
+};
+
+/** One lesson in an investigation's scope + its plan/experiment resolution state. */
+export type InvestigationLesson = {
+  lesson_period_id: string;
+  lesson_title: string;
+  lesson_subtitle?: string | null;
+  week_number?: number | null;
+  period_number?: number | null;
+  approved_version_count: number;
+  latest_approved_version_id?: string | null;
+  experiment_id?: string | null;
+  status: "needs_plan" | "plan_ready" | "experiment_ready" | "missing" | string;
+};
+
+/** An investigation (study) row in the list. */
+export type InvestigationSummary = {
+  investigation_id: string;
+  investigation_code: string;
+  title: string;
+  teacher_workspace_id: string;
+  status: string;
+  lesson_count: number;
+  ended_at?: string | null;
+  ended_by?: string | null;
+  created_at?: string | null;
+};
+
+/** Full investigation detail: scope lessons resolved to their state. */
+export type InvestigationDetail = InvestigationSummary & {
+  experiment_count: number;
+  lessons: InvestigationLesson[];
+};
+
+/** Create-investigation payload. */
+export type InvestigationCreateRequest = {
+  teacher_workspace_id: string;
+  title: string;
+  lesson_period_ids: string[];
+};
+
+/** One experiment's rating result within an investigation rollup. */
+export type InvestigationExperimentResult = {
+  experiment_id: string;
+  packet_count: number;
+  rated_packet_count: number;
+  total_ratings: number;
+  mean_overall: number | null;
+};
+
+/** Rolled-up rater results across all experiments in an investigation's scope. */
+export type InvestigationResultsRollup = {
+  investigation_id: string;
+  experiment_count: number;
+  packet_count: number;
+  rated_packet_count: number;
+  total_ratings: number;
+  distinct_raters: number;
+  mean_overall: number | null;
+  per_experiment: InvestigationExperimentResult[];
+};
+
+/** One row of an offline (bulk) rating import. */
+export type RatingImportRow = {
+  packet_code: string;
+  rater_name: string;
+  overall_score: number;
+  rubric_scores?: Record<string, number>;
+  notes?: string;
+};
+
+/** The outcome of an offline rating import. */
+export type RatingImportResult = {
+  imported: number;
+  updated: number;
+  skipped: number;
+  errors: string[];
 };
 
 /** Execution launch payload. */

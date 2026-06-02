@@ -1,0 +1,58 @@
+import { apiFetch } from "@/shared/api/client";
+
+import {
+  PackArtefact,
+  PackRevisionThread,
+  SubmitPackTurnResult,
+} from "../types";
+
+const REVIEW_PACK = "/artefacts/post-class-review-packs";
+
+/** List per-student packs awaiting teacher approval (optionally scoped to a lesson). */
+export const listPendingPacks = (planVersionId?: string): Promise<PackArtefact[]> => {
+  const params = new URLSearchParams();
+  if (planVersionId) params.set("plan_version_id", planVersionId);
+  const query = params.toString();
+  return apiFetch<PackArtefact[]>(`${REVIEW_PACK}/pending${query ? `?${query}` : ""}`);
+};
+
+/** Fetch one pack artefact (manifest + review state) by id. */
+export const getPackArtefact = (artefactId: string): Promise<PackArtefact> =>
+  apiFetch<PackArtefact>(`${REVIEW_PACK}/${encodeURIComponent(artefactId)}`);
+
+/**
+ * Ensure the lesson's class-level base pack exists (generated as pending if
+ * missing) and return it, so the teacher can review/revise/approve it (step 4a).
+ */
+export const ensureBasePack = (planVersionId: string): Promise<PackArtefact> =>
+  apiFetch<PackArtefact>(`${REVIEW_PACK}/base`, {
+    method: "POST",
+    body: JSON.stringify({ plan_version_id: planVersionId }),
+  });
+
+/** Approve a pending pack so the student can see it. */
+export const approvePack = (
+  artefactId: string,
+  reviewedBy = "teacher"
+): Promise<PackArtefact> =>
+  apiFetch<PackArtefact>(`${REVIEW_PACK}/${encodeURIComponent(artefactId)}/approve`, {
+    method: "POST",
+    body: JSON.stringify({ reviewed_by: reviewedBy }),
+  });
+
+/** Get or create the revision thread for a pack, with its turns + manifest seed. */
+export const createPackRevisionThread = (artefactId: string): Promise<PackRevisionThread> =>
+  apiFetch<PackRevisionThread>("/artefact-revisions/threads", {
+    method: "POST",
+    body: JSON.stringify({ artefact_type: "post_class_review_pack", subject_id: artefactId }),
+  });
+
+/** Submit a teacher instruction; returns the new turn + the revised pack manifest. */
+export const submitPackRevisionTurn = (
+  threadId: string,
+  payload: { instruction: string }
+): Promise<SubmitPackTurnResult> =>
+  apiFetch<SubmitPackTurnResult>(`/artefact-revisions/threads/${threadId}/turns`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });

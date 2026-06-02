@@ -30,6 +30,38 @@ export type SubjectFilterOption = {
   count: number;
 };
 
+/** Raw per-student pack artefact from the API (the student endpoint returns approved-only). */
+export type StudentPackResponse = {
+  artefact_id: string;
+  plan_version_id: string;
+  learner_id?: string | null;
+  created_at?: string | null;
+  manifest?: {
+    subject?: string | null;
+    track?: string | null;
+    grade?: string | null;
+    term?: string | null;
+    week?: number | null;
+    topic?: string | null;
+    subtopic?: string | null;
+  } | null;
+};
+
+/** Flatten an approved pack artefact into the summary the lesson list renders. */
+export const artefactResponseToSummary = (pack: StudentPackResponse): ArtefactSummary => ({
+  artefact_id: pack.artefact_id,
+  plan_version_id: pack.plan_version_id,
+  student_id: pack.learner_id ?? null,
+  subject: pack.manifest?.subject ?? null,
+  track: pack.manifest?.track ?? null,
+  grade: pack.manifest?.grade ?? null,
+  term: pack.manifest?.term ?? null,
+  week: pack.manifest?.week ?? null,
+  topic: pack.manifest?.topic ?? null,
+  subtopic: pack.manifest?.subtopic ?? null,
+  created_at: pack.created_at ?? null,
+});
+
 export const buildStudentLabel = (student: StudentSummary) => {
   const parts = [student.full_name, student.grade].filter(Boolean);
   const track = student.track ? `(${student.track})` : "";

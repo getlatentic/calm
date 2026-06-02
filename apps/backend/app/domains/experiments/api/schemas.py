@@ -67,9 +67,16 @@ class ExperimentResponse(BaseModel):
     h2_summary: ExperimentHypothesisSummaryResponse
     hypothesis: Hypothesis | None = None
     status: str = "created"
+    lifecycle_status: str = "active"
+    ended_at: datetime | None = None
+    ended_by: str | None = None
     execution_count: int | None = None
     latest_execution_status: str | None = None
     created_at: datetime | None = None
+
+
+class ExperimentEndRequest(BaseModel):
+    ended_by: str | None = Field(default="researcher", min_length=1)
 
 
 class ExperimentWorkspaceOptionResponse(BaseModel):
@@ -100,6 +107,7 @@ class ExperimentLessonOptionResponse(BaseModel):
     approved_version_count: int = 0
     latest_approved_version_id: str | None = None
     latest_approved_version_label: str | None = None
+    under_research_study: bool = False
 
 
 class ExperimentApprovedVersionResponse(BaseModel):
@@ -214,3 +222,49 @@ class ExperimentDetailResponse(BaseModel):
         default_factory=list
     )
     latest_summary: ExperimentResultSummary | None = None
+
+
+# --- Investigations (multi-lesson study object) ---
+
+
+class InvestigationCreateRequest(BaseModel):
+    teacher_workspace_id: uuid.UUID
+    title: str = Field(..., min_length=1)
+    lesson_period_ids: list[uuid.UUID] = Field(default_factory=list)
+
+
+class InvestigationLessonsUpdateRequest(BaseModel):
+    lesson_period_ids: list[uuid.UUID] = Field(default_factory=list)
+
+
+class InvestigationEndRequest(BaseModel):
+    ended_by: str | None = Field(default="researcher", min_length=1)
+
+
+class InvestigationSummaryResponse(BaseModel):
+    investigation_id: str
+    investigation_code: str
+    title: str
+    teacher_workspace_id: uuid.UUID
+    status: str
+    lesson_count: int = 0
+    ended_at: datetime | None = None
+    ended_by: str | None = None
+    created_at: datetime | None = None
+
+
+class InvestigationLessonResponse(BaseModel):
+    lesson_period_id: str
+    lesson_title: str
+    lesson_subtitle: str | None = None
+    week_number: int | None = None
+    period_number: int | None = None
+    approved_version_count: int = 0
+    latest_approved_version_id: str | None = None
+    experiment_id: str | None = None
+    status: str
+
+
+class InvestigationDetailResponse(InvestigationSummaryResponse):
+    experiment_count: int = 0
+    lessons: list[InvestigationLessonResponse] = Field(default_factory=list)

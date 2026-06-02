@@ -35,6 +35,13 @@ class Experiment(Base):
         index=True,
     )
     focal_learner_ids_json: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    # Study lifecycle (distinct from per-execution status): "active" until a
+    # researcher ends the study, then "ended".
+    lifecycle_status: Mapped[str] = mapped_column(
+        String(16), default="active", server_default=text("'active'"), index=True
+    )
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    ended_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
@@ -146,5 +153,58 @@ class EvaluationPacket(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+
+
+class Investigation(Base):
+    """A research study scoping a workspace + multiple lessons (groups experiments)."""
+
+    __tablename__ = "investigations"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    investigation_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    investigation_code: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    title: Mapped[str] = mapped_column(String(255))
+    teacher_workspace_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("teacher_workspaces.id"),
+        index=True,
+    )
+    status: Mapped[str] = mapped_column(
+        String(16), default="active", server_default=text("'active'"), index=True
+    )
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    ended_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+
+
+class InvestigationLesson(Base):
+    """One lesson (by lesson_period) in an investigation's scope."""
+
+    __tablename__ = "investigation_lessons"
+    __table_args__ = (
+        UniqueConstraint(
+            "investigation_db_id",
+            "lesson_period_id",
+            name="uq_investigation_lessons_lesson",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    investigation_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("investigations.id"),
+        index=True,
+    )
+    lesson_period_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("lesson_periods.id"),
+        index=True,
+    )
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
+    created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

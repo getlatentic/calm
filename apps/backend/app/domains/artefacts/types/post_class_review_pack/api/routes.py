@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.artefacts.core.api.schemas import (
+    ArtefactApproveRequest,
     ArtefactBuildJobCreateRequest,
     ArtefactBuildJobResponse,
     ArtefactExportResponse,
@@ -16,6 +17,7 @@ from app.domains.artefacts.core.api.schemas import (
     ArtefactPlanCreateRequest,
     ArtefactPlanResponse,
     ArtefactResponse,
+    BasePackEnsureRequest,
 )
 from app.domains.artefacts.core.application.build_jobs import (
     ArtefactLifecycleError,
@@ -89,6 +91,8 @@ def _artefact_response(artefact: Artefact) -> ArtefactResponse:
         learner_id=artefact.student_id,
         manifest=artefact.manifest_json,
         artefact_refs=artefact.artefact_refs,
+        review_status=artefact.review_status,
+        reviewed_at=artefact.reviewed_at,
         created_at=artefact.created_at,
     )
 
@@ -243,6 +247,45 @@ async def review_pack_jobs_ws(websocket: WebSocket) -> None:
         await client.close()
 
 
+@router.get("/pending", response_model=list[ArtefactResponse])
+async def list_pending_review_packs(
+    plan_version_id: str | None = None,
+    limit: int = 100,
+    db: AsyncSession = Depends(get_db),
+) -> list[ArtefactResponse]:
+    """Teacher review queue: per-student packs awaiting approval (optionally by lesson)."""
+    manager = ArtefactLifecycleManager()
+    artefacts = await manager.list_pending_learner_packs(
+        db=db,
+        plan_version_id=plan_version_id,
+        limit=limit,
+    )
+    return [_artefact_response(artefact) for artefact in artefacts]
+
+
+@router.post("/base", response_model=ArtefactResponse)
+async def ensure_base_review_pack(
+    payload: BasePackEnsureRequest,
+    db: AsyncSession = Depends(get_db),
+) -> ArtefactResponse:
+    """Ensure the lesson's class-level base pack exists (generate as pending if
+    missing) and return it for teacher review/revision/approval (step 4a)."""
+    # Lazy import: student_pack_service pulls in experiments.study_pack, whose eager
+    # import at app boot trips the experiments<->artefacts circular import.
+    from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
+        StudentPackGenerationError,
+        StudentPackGenerationService,
+    )
+
+    try:
+        artefact = await StudentPackGenerationService().ensure_base_artefact(
+            db=db, plan_version_id=payload.plan_version_id
+        )
+    except StudentPackGenerationError as error:
+        raise HTTPException(status_code=404, detail=str(error)) from error
+    return _artefact_response(artefact)
+
+
 @router.get("/{artefact_id}", response_model=ArtefactResponse)
 async def get_review_pack(
     artefact_id: str,
@@ -256,19 +299,46 @@ async def get_review_pack(
     return _artefact_response(artefact)
 
 
+@router.post("/{artefact_id}/approve", response_model=ArtefactResponse)
+async def approve_review_pack(
+    artefact_id: str,
+    payload: ArtefactApproveRequest,
+    db: AsyncSession = Depends(get_db),
+) -> ArtefactResponse:
+    """Approve a pending per-student pack so the student can see it."""
+    manager = ArtefactLifecycleManager()
+    try:
+        artefact = await manager.approve_artefact(
+            db=db, artefact_id=artefact_id, reviewed_by=payload.reviewed_by
+        )
+    except ArtefactLifecycleError as error:
+        _raise_http_error(error)
+    return _artefact_response(artefact)
+
+
 @router.get("", response_model=list[ArtefactResponse])
 async def list_review_packs(
     learner_id: str | None = None,
     plan_version_id: str | None = None,
+    review_status: str | None = None,
     limit: int = 50,
     db: AsyncSession = Depends(get_db),
 ) -> list[ArtefactResponse]:
+    # A learner's pack list is the student-facing surface: only approved packs are
+    # shown. Pass review_status="all" to opt out (teacher/debug). The teacher review
+    # queue uses GET /pending, not this route.
+    resolved_status = review_status
+    if learner_id and review_status is None:
+        resolved_status = "approved"
+    if resolved_status == "all":
+        resolved_status = None
     manager = ArtefactLifecycleManager()
     artefacts = await manager.list_learner_artefacts(
         db=db,
         learner_id=learner_id,
         plan_version_id=plan_version_id,
         limit=limit,
+        review_status=resolved_status,
     )
     return [_artefact_response(artefact) for artefact in artefacts]
 

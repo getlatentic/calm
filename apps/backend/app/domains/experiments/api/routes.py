@@ -14,6 +14,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentConditionRunResponse,
     ExperimentCreateRequest,
     ExperimentDetailResponse,
+    ExperimentEndRequest,
     ExperimentExecutionCreateRequest,
     ExperimentExecutionResponse,
     ExperimentFocalCaseResponse,
@@ -207,6 +208,9 @@ async def _experiment_response(
             ),
             hypothesis=hypothesis_value,
             status=latest_execution.status if latest_execution is not None else "created",
+            lifecycle_status=getattr(experiment, "lifecycle_status", "active") or "active",
+            ended_at=getattr(experiment, "ended_at", None),
+            ended_by=getattr(experiment, "ended_by", None),
             execution_count=len(executions),
             latest_execution_status=(
                 latest_execution.status if latest_execution is not None else None
@@ -356,6 +360,9 @@ async def list_workspace_lessons(
         lessons = await service.list_workspace_lessons(db=db, workspace_id=workspace_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
+    under_study = await service.repository.list_under_study_lesson_period_ids(
+        db, teacher_workspace_id=workspace_id
+    )
     return [
         ExperimentLessonOptionResponse(
             lesson_period_id=candidate.lesson_period.id,
@@ -383,6 +390,7 @@ async def list_workspace_lessons(
                 if candidate.approved_versions
                 else None
             ),
+            under_research_study=candidate.lesson_period.id in under_study,
         )
         for candidate in lessons
     ]
@@ -502,6 +510,24 @@ async def update_focal_learners(
         learner_ids=list(experiment.focal_learner_ids_json or []),
         candidates=[_focal_candidate_response(candidate) for candidate in selected],
     )
+
+
+@router.post("/{experiment_id}/end", response_model=ExperimentResponse)
+async def end_experiment(
+    experiment_id: str,
+    payload: ExperimentEndRequest,
+    db: AsyncSession = Depends(get_db),
+) -> ExperimentResponse:
+    """End a study (research-manager action) so it stops accepting new executions."""
+    service = ExperimentApplicationService()
+    try:
+        experiment = await service.end_experiment(
+            db=db, experiment_id=experiment_id, ended_by=payload.ended_by
+        )
+        response, _selected = await _experiment_response(service, db, experiment)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    return response
 
 
 @router.get("/{experiment_id}", response_model=ExperimentDetailResponse)

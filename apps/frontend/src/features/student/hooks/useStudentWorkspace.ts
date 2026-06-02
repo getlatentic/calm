@@ -3,8 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 
 import { apiFetch } from "@/shared/api/client";
 import {
-  ArtefactSummary,
+  StudentPackResponse,
   SubjectFilterOption,
+  artefactResponseToSummary,
   filterArtefactsBySubject,
   getSubjectOptions,
   sortArtefactsByCreatedAt,
@@ -16,13 +17,16 @@ export const useStudentWorkspace = (forcedStudentId?: string | null) => {
   // We assume the context/page handles the student fetching/verification.
   const resolvedStudentId = forcedStudentId ?? null;
 
-  // Only fetch packs if we have an ID
+  // Only fetch packs if we have an ID. The learner endpoint returns approved-only
+  // packs, so students never see one that's still awaiting teacher review.
   const packsQuery = useQuery({
     queryKey: ["studentWorkspaceArtefacts", resolvedStudentId],
-    queryFn: () =>
-      apiFetch<ArtefactSummary[]>(
-        `/artefacts?student_id=${resolvedStudentId}`
-      ),
+    queryFn: async () => {
+      const packs = await apiFetch<StudentPackResponse[]>(
+        `/artefacts/post-class-review-packs?learner_id=${resolvedStudentId}`
+      );
+      return packs.map(artefactResponseToSummary);
+    },
     enabled: Boolean(resolvedStudentId),
   });
 

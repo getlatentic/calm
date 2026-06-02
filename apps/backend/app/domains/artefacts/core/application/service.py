@@ -37,6 +37,7 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
 from app.domains.learner_state.domain.models import LearnerState
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.session_plan_view import SessionPlanView
+from app.shared.time import utc_now
 
 MANIFEST_PATH_KEY = "manifest_path"
 
@@ -278,13 +279,44 @@ class ArtefactApplicationService:
         student_id: str,
         limit: int,
         artefact_type: ArtefactType = DEFAULT_ARTEFACT_TYPE,
+        review_status: str | None = None,
     ) -> list[Artefact]:
         return await self.repository.list_artefacts_for_student(
             db,
             artefact_type=artefact_type,
             student_id=student_id,
             limit=limit,
+            review_status=review_status,
         )
+
+    async def list_pending_learner_artefacts(
+        self,
+        *,
+        db: AsyncSession,
+        plan_version_id: str | None,
+        limit: int,
+        artefact_type: ArtefactType = DEFAULT_ARTEFACT_TYPE,
+    ) -> list[Artefact]:
+        return await self.repository.list_pending_learner_artefacts(
+            db,
+            artefact_type=artefact_type,
+            plan_version_id=plan_version_id,
+            limit=limit,
+        )
+
+    async def approve_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        artefact: Artefact,
+        reviewed_by: str | None,
+    ) -> Artefact:
+        artefact.review_status = "approved"
+        artefact.reviewed_at = utc_now()
+        artefact.reviewed_by = reviewed_by
+        await db.commit()
+        await db.refresh(artefact)
+        return artefact
 
     async def get_latest_class_level_artefact(
         self,

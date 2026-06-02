@@ -7,11 +7,19 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.diagnostic_executor import (
+    DiagnosticRevisionExecutor,
+    build_diagnostic_payload,
+)
 from app.domains.artefact_revision.application.lesson_plan_executor import (
     LessonPlanRevisionExecutor,
     RevisionExecutionOutcome,
 )
+from app.domains.artefact_revision.application.study_pack_executor import (
+    StudyPackRevisionExecutor,
+)
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
+from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
@@ -38,8 +46,13 @@ class ArtefactRevisionService:
     """One chat-style revision conversation per artefact, dispatched by type."""
 
     def __init__(self) -> None:
-        executors = (LessonPlanRevisionExecutor(),)
+        executors = (
+            LessonPlanRevisionExecutor(),
+            StudyPackRevisionExecutor(),
+            DiagnosticRevisionExecutor(),
+        )
         self._executors = {executor.artefact_type: executor for executor in executors}
+        self._artefacts = ArtefactRepository()
 
     async def get_or_create_thread(
         self, *, db: AsyncSession, artefact_type: str, subject_id: str, created_by: str | None
@@ -144,13 +157,21 @@ class ArtefactRevisionService:
     async def _current_artefact(
         self, *, db: AsyncSession, thread: RevisionThread
     ) -> tuple[str | None, JsonObject | None]:
-        if thread.artefact_type != "lesson_plan":
-            return None, None
-        row = await get_plan_row(db, plan_or_version_id=thread.subject_id)
-        if row is None:
-            return None, None
-        plan_version, _plan = row
-        return plan_version.version_id, plan_version.session_plan
+        if thread.artefact_type == "lesson_plan":
+            row = await get_plan_row(db, plan_or_version_id=thread.subject_id)
+            if row is None:
+                return None, None
+            plan_version, _plan = row
+            return plan_version.version_id, plan_version.session_plan
+        if thread.artefact_type == "post_class_review_pack":
+            artefact = await self._artefacts.get_artefact(db, thread.subject_id)
+            if artefact is None:
+                return None, None
+            return artefact.artefact_id, artefact.manifest_json
+        if thread.artefact_type == "diagnostic":
+            payload = await build_diagnostic_payload(db, thread.subject_id)
+            return thread.subject_id, payload
+        return None, None
 
     def _conversation_summary(self, turns: list[RevisionTurn]) -> str:
         if not turns:

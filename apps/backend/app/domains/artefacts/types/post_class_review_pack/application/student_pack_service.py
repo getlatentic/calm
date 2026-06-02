@@ -146,36 +146,87 @@ class StudentPackGenerationService:
         await db.refresh(artefact)
         return artefact
 
-    async def _ensure_base(
-        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: JsonObject
-    ) -> list[StudyPackSectionOutput]:
+    async def _find_base_artefact(
+        self, *, db: AsyncSession, plan_version_id: str
+    ) -> Artefact | None:
+        """The lesson's cached C3 base pack, preferring the teacher-approved one."""
         rows = await db.execute(
             select(Artefact)
             .where(Artefact.plan_version_id == plan_version_id)
             .where(Artefact.scope == ArtefactScope.CLASS_LEVEL.value)
             .order_by(Artefact.created_at.desc())
         )
-        for artefact in rows.scalars():
-            if (artefact.artefact_refs or {}).get("kind") == "spec_c3_base":
-                return review_pack_manifest_to_sections(artefact.manifest_json)
+        bases = [
+            artefact
+            for artefact in rows.scalars()
+            if (artefact.artefact_refs or {}).get("kind") == "spec_c3_base"
+        ]
+        if not bases:
+            return None
+        for artefact in bases:
+            if artefact.review_status == "approved":
+                return artefact
+        return bases[0]  # newest; still pending teacher review
 
+    async def _generate_base_artefact(
+        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: JsonObject
+    ) -> tuple[Artefact, list[StudyPackSectionOutput]]:
         base = await self.conditioned.generate_base(
             experiment_id=plan_id,
             lesson_id=plan_version_id,
             session_plan=session_plan,
             profile=profile_for(Hypothesis.H1, ConditionCode.C3),
         )
-        self._materialise(
+        # A new base lands as "pending": the teacher iterates on + approves it (step
+        # 4a) before it's blessed as the class C3/P0 base. Per-student gen still
+        # proceeds (each student pack is itself teacher-reviewed before reveal).
+        artefact = self._materialise(
             db=db,
             sections=base.sections,
             lesson_context=base.request.lesson_context,
             plan_version_id=plan_version_id,
             scope=ArtefactScope.CLASS_LEVEL,
             student_id=None,
-            review_status="approved",
+            review_status="pending",
             artefact_refs=dict(_SPEC_C3_BASE_MARKER),
         )
-        return base.sections
+        return artefact, base.sections
+
+    async def _ensure_base(
+        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: JsonObject
+    ) -> list[StudyPackSectionOutput]:
+        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
+        if existing is not None:
+            return review_pack_manifest_to_sections(existing.manifest_json)
+        _artefact, sections = await self._generate_base_artefact(
+            db=db, plan_id=plan_id, plan_version_id=plan_version_id, session_plan=session_plan
+        )
+        return sections
+
+    async def ensure_base_artefact(self, *, db: AsyncSession, plan_version_id: str) -> Artefact:
+        """Return the lesson's class-level base pack for teacher review, generating it
+        (as ``pending``) if it doesn't exist yet. Backs the teacher base-review screen."""
+        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
+        if existing is not None:
+            return existing
+        row = await get_plan_row(db, plan_or_version_id=plan_version_id)
+        if row is None:
+            raise StudentPackGenerationError("plan_version_not_found")
+        plan_version, plan = row
+        with replay_context(
+            kind="study_pack_base",
+            correlation_id=plan_version_id,
+            plan_version_id=plan_version_id,
+        ):
+            artefact, _sections = await self._generate_base_artefact(
+                db=db,
+                plan_id=plan.plan_id,
+                plan_version_id=plan_version_id,
+                session_plan=plan_version.session_plan or {},
+            )
+        await db.commit()
+        await db.refresh(artefact)
+        return artefact
 
     def _materialise(
         self,

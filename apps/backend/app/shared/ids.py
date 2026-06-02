@@ -24,6 +24,7 @@ class PublicIdPrefix(str, Enum):
     EVENT = "EVT"
     REVISION_THREAD = "RVT"
     REVISION_TURN = "RVN"
+    INVESTIGATION = "INV"
 
 
 def new_public_id(prefix: PublicIdPrefix | str) -> str:

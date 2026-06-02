@@ -322,6 +322,20 @@ class ExperimentApplicationService:
             raise ExperimentApplicationError(404, "experiment_not_found")
         return experiment
 
+    async def end_experiment(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        ended_by: str | None,
+    ) -> Experiment:
+        """Close a study (research-manager action): mark it ended + stamp who/when."""
+        experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
+        experiment.lifecycle_status = "ended"
+        experiment.ended_at = utc_now()
+        experiment.ended_by = ended_by
+        return await self.repository.save_experiment(db, experiment)
+
     async def get_experiment_context(
         self,
         *,

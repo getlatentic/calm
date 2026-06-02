@@ -6,18 +6,15 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { ExitAssessmentLessonPicker } from "@/features/student/components/ExitAssessmentLessonPicker";
 import { ExitAssessmentObjectiveCard } from "@/features/student/components/ExitAssessmentObjectiveCard";
-import {
-  ExitAssessmentGeneratedPanel,
-  ExitAssessmentSubmittedPanel,
-} from "@/features/student/components/ExitAssessmentResult";
+import { ExitAssessmentSubmittedPanel } from "@/features/student/components/ExitAssessmentResult";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useExitAssessment } from "@/features/student/hooks/useExitAssessment";
 
 /**
  * Student-facing MCQ exit assessment: pick the finished lesson, answer the
- * objective-tagged multiple-choice items + a confidence/difficulty survey, submit
- * (graded server-side into the objective-indexed diagnostic), then generate the
- * personalised study pack.
+ * objective-tagged multiple-choice items + a confidence/difficulty survey, then
+ * submit (graded server-side into the objective-indexed diagnostic). Submitting
+ * triggers the backend to build a personalised pack, held for teacher approval.
  */
 export default function StudentExitAssessmentPage() {
   const { student } = useStudentAuth();
@@ -45,14 +42,11 @@ export default function StudentExitAssessmentPage() {
     questionsQuery,
     answeredByObjective,
     diagnosticId,
-    artefactId,
     selectLesson,
     prepareDiagnostic,
     isPreparing,
     submit,
     isSubmitting,
-    generatePack,
-    isGeneratingPack,
     hasError,
   } = assessment;
 
@@ -108,19 +102,13 @@ export default function StudentExitAssessmentPage() {
             </Button>
           )}
           {diagnosticId && (
-            <ExitAssessmentSubmittedPanel
-              answeredByObjective={answeredByObjective}
-              onGenerate={() => generatePack()}
-              isGenerating={isGeneratingPack}
-            />
+            <ExitAssessmentSubmittedPanel answeredByObjective={answeredByObjective} />
           )}
           {hasError && (
             <p className="text-(--accent-deep)">Something went wrong. Please try again.</p>
           )}
         </section>
       )}
-
-      {step === "generated" && <ExitAssessmentGeneratedPanel artefactId={artefactId} />}
     </main>
   );
 }

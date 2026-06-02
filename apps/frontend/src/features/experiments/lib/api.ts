@@ -12,9 +12,16 @@ import {
   ExperimentFilters,
   ExperimentLessonOption,
   ExperimentPacketExportResponse,
+  ExperimentRatingsSummary,
   ExperimentSummary,
   ExperimentWorkspaceOption,
   EvaluationPacket,
+  InvestigationCreateRequest,
+  InvestigationDetail,
+  InvestigationResultsRollup,
+  InvestigationSummary,
+  RatingImportResult,
+  RatingImportRow,
   buildExperimentQuery,
 } from "./experiments";
 
@@ -231,3 +238,53 @@ export const updateExperimentFocalLearners = async (
       body: JSON.stringify({ learner_ids: learnerIds }),
     }
   );
+
+/** Ends a study (research-manager action); returns the updated experiment. */
+export const endExperiment = async (experimentId: string, endedBy = "researcher") =>
+  apiFetch<ExperimentSummary>(`/experiments/${experimentId}/end`, {
+    method: "POST",
+    body: JSON.stringify({ ended_by: endedBy }),
+  });
+
+/** Fetches rater-rating progress for a study (results dashboard). */
+export const getExperimentRatings = async (experimentId: string) =>
+  apiFetch<ExperimentRatingsSummary>(
+    `/evaluation/experiments/${experimentId}/ratings`
+  );
+
+/** Creates an investigation (study scoping a workspace + multiple lessons). */
+export const createInvestigation = async (payload: InvestigationCreateRequest) =>
+  apiFetch<InvestigationDetail>("/experiments/investigations", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+/** Lists investigations, optionally scoped to a workspace. */
+export const listInvestigations = async (workspaceId?: string) =>
+  apiFetch<InvestigationSummary[]>(
+    `/experiments/investigations${workspaceId ? `?teacher_workspace_id=${workspaceId}` : ""}`
+  );
+
+/** Fetches one investigation with its scope lessons resolved. */
+export const getInvestigation = async (investigationId: string) =>
+  apiFetch<InvestigationDetail>(`/experiments/investigations/${investigationId}`);
+
+/** Ends an investigation (research-manager action). */
+export const endInvestigation = async (investigationId: string, endedBy = "researcher") =>
+  apiFetch<InvestigationDetail>(`/experiments/investigations/${investigationId}/end`, {
+    method: "POST",
+    body: JSON.stringify({ ended_by: endedBy }),
+  });
+
+/** Rolled-up rater results across an investigation's experiments. */
+export const getInvestigationResults = async (investigationId: string) =>
+  apiFetch<InvestigationResultsRollup>(
+    `/evaluation/investigations/${investigationId}/results`
+  );
+
+/** Bulk-imports offline rater ratings (research-manager action). */
+export const importRatings = async (rows: RatingImportRow[]) =>
+  apiFetch<RatingImportResult>("/evaluation/ratings/import", {
+    method: "POST",
+    body: JSON.stringify({ ratings: rows }),
+  });
