@@ -1,28 +1,29 @@
 """Synthetic LLM students that answer a lesson's exit diagnostic from a profile.
 
-Shared core for the CLI script and the browser-triggered Celery task: picks N class
+Shared core for the CLI script + the browser-triggered Celery task: picks N class
 learners without a submission, gives each an ability profile, and has a DSPy "student"
-answer every MCQ without seeing the key. Server-style grading then yields real
-StudentItemResponses + an objective-indexed ExitTicketSubmission (learner-state
-evidence for H2). Clearly synthetic — the profile drives correctness.
+answer every MCQ without seeing the key. Each student's answers go through the REAL
+submit path (submit_exit_assessment) — so grading, the objective-indexed learner state,
+and the per-student study-pack worker (generate_student_pack) all fire exactly like a
+real student. An optional on_progress callback drives the live WS progress.
+Clearly synthetic — the profile drives correctness; it's a pre-test, not real learners.
 """
 
 from __future__ import annotations
+
+from collections.abc import Callable
 
 import dspy
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.assessments.application.scoring import score_objective_diagnostic
+from app.domains.assessments.application.service import AssessmentApplicationService
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.assessments.models.student_item_response import StudentItemResponse
-from app.domains.assessments.schemas import ExitAssessmentItemResponse
+from app.domains.assessments.schemas import ExitAssessmentAnswer, ExitAssessmentSubmitRequest
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.learners.models.learner import LearnerProfile
-from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
-from app.shared.time import utc_now
 
 PROFILES: list[str] = [
     "a strong, confident student who reasons carefully and is usually correct",
@@ -30,6 +31,8 @@ PROFILES: list[str] = [
     "a struggling student who often picks a plausible-looking wrong option",
     "a student with a specific misconception who confuses related ideas (e.g. LCM vs HCF)",
 ]
+
+ProgressFn = Callable[[JsonObject], None]
 
 
 class StudentAnswer(dspy.Signature):
@@ -57,16 +60,23 @@ def _clean_letter(raw: str, options: object) -> str:
     return keys[0] if keys else "A"
 
 
+def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
+    if on_progress is not None:
+        on_progress(event)
+
+
 async def answer_diagnostic(
     db: AsyncSession,
     *,
     plan_version_id: str,
     n_students: int = 4,
     class_id: str | None = None,
+    on_progress: ProgressFn | None = None,
 ) -> JsonObject:
-    """Have N synthetic students answer the lesson's diagnostic; persist their results."""
+    """Have N synthetic students answer + submit the lesson's diagnostic (real path)."""
     student = dspy.ChainOfThought(StudentAnswer)
     lm = dspy.LM(model=CONFIG.dspy_model)
+    assessment = AssessmentApplicationService()
 
     items = (
         await db.execute(
@@ -76,6 +86,8 @@ async def answer_diagnostic(
         )
     ).scalars().all()
     if not items:
+        _emit(on_progress, {"type": "done", "phase": "students", "done": 0, "total": 0,
+                            "message": "No diagnostic items for this lesson."})
         return {"created": 0, "students": [], "note": "no diagnostic items"}
 
     answered = set(
@@ -96,52 +108,49 @@ async def answer_diagnostic(
         if learner.student_id not in answered
     ][:n_students]
 
+    total = len(candidates)
+    _emit(on_progress, {"type": "start", "phase": "students", "done": 0, "total": total,
+                        "message": f"Synthetic class answering the diagnostic ({total})…"})
+
     summary: list[JsonObject] = []
     for index, learner in enumerate(candidates):
         profile = PROFILES[index % len(PROFILES)]
-        responses: list[ExitAssessmentItemResponse] = []
+        answers: list[ExitAssessmentAnswer] = []
+        correct = 0
         for item in items:
             options = item.options if isinstance(item.options, dict) else {}
             with dspy.settings.context(lm=lm):
                 out = student(profile=profile, question=_question_text(item))
             choice = _clean_letter(out.option_letter, options)
-            is_correct = choice == item.correct_option
-            misconception = None
-            if not is_correct and isinstance(item.option_misconceptions, dict):
-                misconception = item.option_misconceptions.get(choice)
-            responses.append(
-                ExitAssessmentItemResponse(
-                    lesson_objective_id=item.lesson_objective_id,
-                    item_id=str(item.id),
-                    is_correct=is_correct,
-                    misconception_code=misconception,
-                )
-            )
-            db.add(
-                StudentItemResponse(
-                    item_id=item.id,
+            answers.append(ExitAssessmentAnswer(item_id=str(item.id), selected_option=choice))
+            if choice == item.correct_option:
+                correct += 1
+        try:
+            await assessment.submit_exit_assessment(
+                db=db,
+                payload=ExitAssessmentSubmitRequest(
                     student_id=learner.student_id,
-                    choice=choice,
-                    is_correct=is_correct,
-                    score=1.0 if is_correct else 0.0,
-                )
+                    plan_version_id=plan_version_id,
+                    answers=answers,
+                    survey=[],
+                ),
             )
-        db.add(
-            ExitTicketSubmission(
-                diagnostic_id=new_public_id(PublicIdPrefix.DIAGNOSTIC),
-                student_id=learner.student_id,
-                plan_version_id=plan_version_id,
-                results_json=score_objective_diagnostic(responses, survey=[]),
-                created_at=utc_now(),
-            )
-        )
+        except Exception:  # noqa: BLE001 - one student's failure shouldn't abort the batch
+            await db.rollback()
+            continue
         summary.append(
             {
                 "student_id": learner.student_id,
-                "correct": sum(1 for r in responses if r.is_correct),
-                "total": len(responses),
+                "correct": correct,
+                "total": len(items),
                 "profile": profile,
             }
         )
-    await db.commit()
+        _emit(on_progress, {"type": "progress", "phase": "students", "done": len(summary),
+                            "total": total,
+                            "message": f"{learner.student_id}: {correct}/{len(items)} correct"})
+
+    _emit(on_progress, {"type": "done", "phase": "students", "done": len(summary),
+                        "total": total,
+                        "message": f"{len(summary)} synthetic students answered; packs queued"})
     return {"created": len(summary), "students": summary}

@@ -9,6 +9,7 @@ evaluation in the thesis design.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from statistics import mean
 
 import dspy
@@ -59,6 +60,13 @@ H2_RUBRIC = (
     ("misconception_targeted_support", "Misconception-targeted support", 1, 4),
     ("objective_preservation", "Objective preservation", 1, 4),
 )
+
+ProgressFn = Callable[[JsonObject], None]
+
+
+def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
+    if on_progress is not None:
+        on_progress(event)
 
 
 class PackJudge(dspy.Signature):
@@ -127,6 +135,7 @@ async def rate_experiment(
     *,
     experiment_id: str,
     personas: list[str] | None = None,
+    on_progress: ProgressFn | None = None,
 ) -> JsonObject:
     """Synthetically rate every packet of an experiment under each persona."""
     judge = dspy.ChainOfThought(PackJudge)
@@ -161,7 +170,12 @@ async def rate_experiment(
         ).scalars().all()
 
     raters = {persona: await _rater(db, persona) for persona in chosen}
+    total = len(packets) * len(chosen)
+    _emit(on_progress, {"type": "start", "phase": "ratings", "done": 0, "total": total,
+                        "message": f"Expert raters scoring {len(packets)} packs "
+                                   f"× {len(chosen)} personas…"})
     created = 0
+    done = 0
     for packet in packets:
         run = run_by_id.get(packet.primary_condition_run_id)
         if run is None or not run.artefact_id:
@@ -175,6 +189,7 @@ async def rate_experiment(
         rubric = H1_RUBRIC if packet.hypothesis == "H1" else H2_RUBRIC
         spec = _rubric_text(rubric)
         for persona, rater in raters.items():
+            done += 1
             exists = (
                 await db.execute(
                     select(EvaluationRating).where(
@@ -184,6 +199,9 @@ async def rate_experiment(
                 )
             ).scalar_one_or_none()
             if exists is not None:
+                _emit(on_progress, {"type": "progress", "phase": "ratings", "done": done,
+                                    "total": total,
+                                    "message": f"{packet.hypothesis} · {persona} (cached)"})
                 continue
             with dspy.settings.context(lm=lm):
                 out = judge(persona=PERSONAS[persona], rubric=spec, pack_text=text)
@@ -203,5 +221,11 @@ async def rate_experiment(
                 )
             )
             created += 1
+            _emit(on_progress, {"type": "progress", "phase": "ratings", "done": done,
+                                "total": total,
+                                "message": f"{packet.hypothesis} · {persona}: "
+                                           f"{round(mean(scores.values()), 2)}"})
     await db.commit()
+    _emit(on_progress, {"type": "done", "phase": "ratings", "done": done, "total": total,
+                        "message": f"{created} synthetic ratings across {len(packets)} packs"})
     return {"created": created, "packets": len(packets), "personas": chosen}

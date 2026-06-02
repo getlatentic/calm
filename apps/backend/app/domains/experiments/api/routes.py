@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -35,6 +35,7 @@ from app.domains.experiments.application.service import (
     ExperimentContext,
     ExperimentFocalLearnerCandidate,
 )
+from app.domains.experiments.application.synthetic_progress import synthetic_channel
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ExecutionStatus,
@@ -42,6 +43,7 @@ from app.domains.experiments.domain.types import (
     Hypothesis,
     PacketStatus,
 )
+from app.infra.redis_client import get_async_redis_client
 from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
@@ -88,6 +90,7 @@ def _readiness_response(
         baseline_selected=True,
         h1_ready=lesson_approved,
         base_pack_ready=base_pack_ready,
+        base_pack_approved=context.base_pack_approved,
         learner_evidence_ready=learner_evidence_ready,
         h2_ready=h2_ready,
     )
@@ -645,12 +648,17 @@ async def trigger_synthetic_students(
         context = await service.get_experiment_context(db=db, experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
+    if not context.base_pack_approved:
+        raise HTTPException(
+            status_code=409,
+            detail="Approve the class-level base pack before running synthetic students.",
+        )
     tcs = context.workspace.term_class_subject
     class_id = str(tcs.class_id) if tcs is not None and tcs.class_id is not None else None
 
     from app.domains.assessments.tasks import synthetic_students
 
-    synthetic_students.delay(experiment.plan_version_id, n, class_id)
+    synthetic_students.delay(experiment.plan_version_id, n, class_id, experiment_id)
     return {"status": "queued", "plan_version_id": experiment.plan_version_id, "n": n}
 
 
@@ -670,6 +678,26 @@ async def trigger_synthetic_rate(
 
     synthetic_rate.delay(experiment_id)
     return {"status": "queued"}
+
+
+@router.websocket("/{experiment_id}/synthetic/ws")
+async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> None:
+    """Live progress stream for an experiment's synthetic test flows (students + ratings)."""
+    await websocket.accept()
+    channel = synthetic_channel(experiment_id)
+    client = get_async_redis_client()
+    pubsub = client.pubsub()
+    await pubsub.subscribe(channel)
+    try:
+        async for message in pubsub.listen():
+            if message.get("type") == "message":
+                await websocket.send_text(message.get("data"))
+    except WebSocketDisconnect:
+        pass
+    finally:
+        await pubsub.unsubscribe(channel)
+        await pubsub.close()
+        await client.close()
 
 
 @router.get("/executions/{execution_id}", response_model=ExperimentExecutionResponse)

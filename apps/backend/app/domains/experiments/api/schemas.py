@@ -25,6 +25,7 @@ class ExperimentReadinessResponse(BaseModel):
     baseline_selected: bool
     h1_ready: bool
     base_pack_ready: bool
+    base_pack_approved: bool = False
     learner_evidence_ready: bool
     h2_ready: bool
 

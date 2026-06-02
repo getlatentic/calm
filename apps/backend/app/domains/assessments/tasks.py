@@ -62,9 +62,16 @@ def generate_student_pack(student_id: str, plan_version_id: str) -> None:
 
 
 async def synthetic_students_async(
-    plan_version_id: str, n_students: int, class_id: str | None
+    plan_version_id: str, n_students: int, class_id: str | None, experiment_id: str | None
 ) -> None:
     from app.domains.assessments.application.synthetic_student import answer_diagnostic
+    from app.domains.experiments.application.synthetic_progress import (
+        publish_synthetic_progress,
+    )
+
+    def on_progress(event: dict) -> None:
+        if experiment_id:
+            publish_synthetic_progress(experiment_id, {**event, "flow": "students"})
 
     async with AsyncSessionLocal() as db:
         try:
@@ -73,15 +80,20 @@ async def synthetic_students_async(
                 plan_version_id=plan_version_id,
                 n_students=n_students,
                 class_id=class_id,
+                on_progress=on_progress,
             )
         except Exception:  # noqa: BLE001 - best-effort; never crash the worker
             logger.exception("synthetic students failed: plan=%s", plan_version_id)
+            on_progress({"type": "error", "phase": "students", "message": "synthetic run failed"})
 
 
 @celery_app.task(name="assessments.synthetic_students")
 def synthetic_students(
-    plan_version_id: str, n_students: int = 4, class_id: str | None = None
+    plan_version_id: str,
+    n_students: int = 4,
+    class_id: str | None = None,
+    experiment_id: str | None = None,
 ) -> None:
     """Browser-triggered: N synthetic students answer the lesson's diagnostic."""
     _reset_litellm_logging_worker()
-    asyncio.run(synthetic_students_async(plan_version_id, n_students, class_id))
+    asyncio.run(synthetic_students_async(plan_version_id, n_students, class_id, experiment_id))

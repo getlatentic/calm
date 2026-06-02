@@ -508,16 +508,16 @@ class ExperimentRepository:
         db: AsyncSession,
         *,
         plan_version_id: str,
+        approved_only: bool = False,
     ) -> Artefact | None:
-        result = await db.execute(
-            select(Artefact)
-            .where(
-                Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
-                Artefact.scope == ArtefactScope.CLASS_LEVEL.value,
-                Artefact.plan_version_id == plan_version_id,
-            )
-            .order_by(Artefact.created_at.desc())
+        query = select(Artefact).where(
+            Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
+            Artefact.scope == ArtefactScope.CLASS_LEVEL.value,
+            Artefact.plan_version_id == plan_version_id,
         )
+        if approved_only:
+            query = query.where(Artefact.review_status == "approved")
+        result = await db.execute(query.order_by(Artefact.created_at.desc()))
         return result.scalars().first()
 
     async def get_latest_class_level_plan(

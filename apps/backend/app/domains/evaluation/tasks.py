@@ -38,12 +38,21 @@ def _reset_litellm_logging_worker() -> None:
 
 async def synthetic_rate_async(experiment_id: str, personas: list[str] | None) -> None:
     from app.domains.evaluation.application.synthetic_rater import rate_experiment
+    from app.domains.experiments.application.synthetic_progress import (
+        publish_synthetic_progress,
+    )
+
+    def on_progress(event: dict) -> None:
+        publish_synthetic_progress(experiment_id, {**event, "flow": "ratings"})
 
     async with AsyncSessionLocal() as db:
         try:
-            await rate_experiment(db, experiment_id=experiment_id, personas=personas)
+            await rate_experiment(
+                db, experiment_id=experiment_id, personas=personas, on_progress=on_progress
+            )
         except Exception:  # noqa: BLE001 - best-effort; never crash the worker
             logger.exception("synthetic rating failed: experiment=%s", experiment_id)
+            on_progress({"type": "error", "phase": "ratings", "message": "synthetic rating failed"})
 
 
 @celery_app.task(name="evaluation.synthetic_rate")

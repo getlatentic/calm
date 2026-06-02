@@ -83,6 +83,7 @@ class ExperimentContext:
     learner_count: int
     diagnostic_count: int
     base_pack_ready: bool
+    base_pack_approved: bool
 
 
 def _json_object_or_none(value: object) -> JsonObject | None:
@@ -382,6 +383,14 @@ class ExperimentApplicationService:
             )
             is not None
         )
+        base_pack_approved = (
+            await self.repository.get_latest_class_level_artefact(
+                db,
+                plan_version_id=experiment.plan_version_id,
+                approved_only=True,
+            )
+            is not None
+        )
         return ExperimentContext(
             workspace=workspace,
             plan_version=plan_version,
@@ -394,6 +403,7 @@ class ExperimentApplicationService:
             learner_count=learner_count,
             diagnostic_count=diagnostic_count,
             base_pack_ready=base_pack_ready,
+            base_pack_approved=base_pack_approved,
         )
 
     async def build_experiment_story(
