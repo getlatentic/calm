@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import re
 import uuid
-from copy import deepcopy
 from dataclasses import dataclass
 from typing import cast
 from uuid import UUID
@@ -11,7 +10,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.build_jobs import ArtefactLifecycleManager
 from app.domains.artefacts.core.application.service import ArtefactApplicationService
-from app.domains.artefacts.core.infrastructure.models import Artefact, ArtefactPlan
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -41,7 +39,7 @@ from app.domains.learner_state.domain.models import (
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject, JsonValue
+from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
@@ -90,12 +88,6 @@ def _json_object_or_none(value: object) -> JsonObject | None:
     if not isinstance(value, dict):
         return None
     return cast(JsonObject, value)
-
-
-def _json_object_list(value: JsonValue | None) -> list[JsonObject]:
-    if not isinstance(value, list):
-        return []
-    return [cast(JsonObject, item) for item in value if isinstance(item, dict)]
 
 
 def _safe_uuid(value: str | None) -> uuid.UUID | None:
@@ -1198,96 +1190,6 @@ class ExperimentApplicationService:
         )
         return learner_state, focal_case
 
-    async def _create_p0_run(
-        self,
-        *,
-        db: AsyncSession,
-        execution: ExperimentExecution,
-        focal_case: ExperimentFocalCase,
-        base_artefact: Artefact,
-        class_level_plan: ArtefactPlan,
-    ) -> None:
-        await self.repository.save_condition_run(
-            db,
-            ExperimentConditionRun(
-                experiment_condition_run_id=new_public_id(
-                    PublicIdPrefix.EXPERIMENT_CONDITION_RUN
-                ),
-                execution_db_id=execution.id,
-                focal_case_db_id=focal_case.id,
-                hypothesis=Hypothesis.H2.value,
-                condition_code=ConditionCode.P0.value,
-                learner_id=focal_case.learner_id,
-                artefact_plan_id=class_level_plan.artefact_plan_id,
-                artefact_build_job_id=None,
-                artefact_id=base_artefact.artefact_id,
-                status=ExecutionStatus.SUCCEEDED.value,
-                error_message=None,
-                created_at=utc_now(),
-                updated_at=utc_now(),
-            ),
-        )
-
-    async def _create_p1_run(
-        self,
-        *,
-        db: AsyncSession,
-        experiment: Experiment,
-        execution: ExperimentExecution,
-        focal_case: ExperimentFocalCase,
-        learner_state: LearnerState,
-        class_level_plan: ArtefactPlan,
-    ) -> None:
-        condition_run = await self.repository.save_condition_run(
-            db,
-            ExperimentConditionRun(
-                experiment_condition_run_id=new_public_id(
-                    PublicIdPrefix.EXPERIMENT_CONDITION_RUN
-                ),
-                execution_db_id=execution.id,
-                focal_case_db_id=focal_case.id,
-                hypothesis=Hypothesis.H2.value,
-                condition_code=ConditionCode.P1.value,
-                learner_id=focal_case.learner_id,
-                artefact_plan_id=None,
-                artefact_build_job_id=None,
-                artefact_id=None,
-                status=ExecutionStatus.CREATED.value,
-                error_message=None,
-                created_at=utc_now(),
-                updated_at=utc_now(),
-            ),
-        )
-        learner_plan = await self.artefact_service.create_learner_level_plan(
-            db=db,
-            class_level_plan=class_level_plan,
-            learner_state=learner_state,
-            experiment_condition_run_id=condition_run.experiment_condition_run_id,
-        )
-        job = await self.lifecycle_manager.create_build_job(
-            db=db,
-            plan_version_id=experiment.plan_version_id,
-            artefact_plan_id=learner_plan.artefact_plan_id,
-            run_sync=False,
-            allow_unapproved=False,
-            max_retries=1,
-            batch_id=execution.execution_id,
-            source="experiments_h2",
-            experiment_condition_run_id=condition_run.experiment_condition_run_id,
-            extra_run_metadata={
-                "experiment_id": experiment.experiment_id,
-                "execution_id": execution.execution_id,
-                "hypothesis": Hypothesis.H2.value,
-                "condition_code": ConditionCode.P1.value,
-                "learner_id": focal_case.learner_id,
-            },
-        )
-        condition_run.artefact_plan_id = learner_plan.artefact_plan_id
-        condition_run.artefact_build_job_id = job.artefact_build_job_id
-        condition_run.status = job.status
-        condition_run.updated_at = utc_now()
-        await self.repository.update_condition_run(db, condition_run)
-
     async def _resolve_summary_execution(
         self,
         *,
@@ -1305,35 +1207,6 @@ class ExperimentApplicationService:
         if not executions:
             raise ExperimentApplicationError(404, "experiment_execution_not_found")
         return executions[0]
-
-    async def _resolve_class_level_plan(
-        self,
-        *,
-        db: AsyncSession,
-        base_artefact: Artefact,
-        experiment: Experiment,
-    ) -> ArtefactPlan:
-        if base_artefact.source_artefact_plan_id:
-            artefact_plan = await self.repository.get_artefact_plan(
-                db,
-                base_artefact.source_artefact_plan_id,
-            )
-            if artefact_plan is not None:
-                return artefact_plan
-
-        plan_version = await self.repository.get_plan_version(db, experiment.plan_version_id)
-        if plan_version is None:
-            raise ExperimentApplicationError(404, "plan_version_not_found")
-
-        session_plan_payload = _json_object_or_none(plan_version.session_plan)
-        if session_plan_payload is None:
-            raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
-
-        return await self.artefact_service.get_or_create_class_level_plan(
-            db=db,
-            plan_version_id=experiment.plan_version_id,
-            session_plan_payload=session_plan_payload,
-        )
 
     async def _workspace_or_error(
         self,
@@ -1467,32 +1340,3 @@ class ExperimentApplicationService:
                 _term_code(term),
             ]
         )
-
-    def _conditioned_session_plan(
-        self,
-        session_plan_payload: JsonObject,
-        condition_code: ConditionCode,
-    ) -> JsonObject:
-        conditioned_payload = deepcopy(session_plan_payload)
-        empty_json_list: list[JsonValue] = []
-
-        if condition_code == ConditionCode.C0:
-            conditioned_payload["references"] = list(empty_json_list)
-            conditioned_payload["instructional_materials"] = list(empty_json_list)
-            conditioned_payload["entry_behaviour"] = list(empty_json_list)
-            conditioned_payload["theme"] = None
-            for step in _json_object_list(conditioned_payload.get("steps")):
-                step["teacher_activities"] = list(empty_json_list)
-                step["student_activities"] = list(empty_json_list)
-                step["blocks"] = list(empty_json_list)
-                if step.get("step_kind") == "core":
-                    step["content"] = ""
-            return conditioned_payload
-
-        if condition_code == ConditionCode.C1:
-            conditioned_payload["references"] = list(empty_json_list)
-            conditioned_payload["instructional_materials"] = list(empty_json_list)
-            conditioned_payload["entry_behaviour"] = list(empty_json_list)
-            conditioned_payload["theme"] = None
-
-        return conditioned_payload
