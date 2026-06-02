@@ -90,6 +90,49 @@ def collect_grounded_image_assets(evidence_bundle: list[JsonObject]) -> list[Gro
     return grounded_assets
 
 
+def build_grounded_figure_blocks(
+    existing_blocks: list[JsonObject],
+    *,
+    grounded_images: list[GroundedImage],
+    step_id: str,
+) -> list[JsonObject]:
+    """Build image ``VisualBlock``s for grounded source figures the draft didn't emit.
+
+    The drafter reproduces source *tables* as LaTeX explanation blocks but rarely emits
+    the source's image figures (counting charts, diagrams), so a step ends up telling the
+    teacher to "project the counting chart" while no chart ever renders. We attach those
+    grounded figures deterministically — no LLM — deduped against any image block the draft
+    already carries (by url). Tables already shown as LaTeX are never duplicated here
+    because ``collect_grounded_image_assets`` only yields ``asset_type == "image"`` assets,
+    not the ``display_math`` the drafter renders inline.
+    """
+    existing_urls = {
+        str(block.get("url") or "").strip()
+        for block in existing_blocks
+        if str(block.get("type") or "").strip() == "visual"
+    }
+    figures: list[JsonObject] = []
+    for index, image in enumerate(grounded_images, start=1):
+        url = str(image.get("url") or "").strip()
+        record_id = str(image.get("source_record_id") or "").strip()
+        if not url or not record_id or url in existing_urls:
+            continue
+        existing_urls.add(url)
+        figures.append(
+            {
+                "id": f"{step_id}-figure-{index}",
+                "type": "visual",
+                "variant": "image",
+                "caption": None,
+                "url": url,
+                "source_record_id": record_id,
+                "source_html_path": image.get("source_html_path") or None,
+                "source_anchor_id": image.get("source_anchor_id") or None,
+            }
+        )
+    return figures
+
+
 class ContentBlockNormalizer:
     def __init__(self, *, grounded_images: list[GroundedImage] | None) -> None:
         self._grounded_images = grounded_images
@@ -209,6 +252,16 @@ def normalize_step_content(
         normalized = block_normalizer.normalize(cast(JsonObject, block))
         if normalized is not None:
             normalized_blocks.append(normalized)
+
+    # Embed grounded source figures the drafter referenced but never emitted as blocks.
+    if grounded_images:
+        normalized_blocks.extend(
+            build_grounded_figure_blocks(
+                normalized_blocks,
+                grounded_images=grounded_images,
+                step_id=str(step.get("step_id") or "step"),
+            )
+        )
     step["blocks"] = normalized_blocks
 
     step_kind = str(step.get("step_kind") or "").strip()
