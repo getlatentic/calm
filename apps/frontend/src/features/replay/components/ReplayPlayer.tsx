@@ -4,11 +4,17 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { useReplayPlayer } from "../hooks/useReplayPlayer";
 import { ReplaySpeed } from "../types";
-import { ReplayEventCard } from "./ReplayEventCard";
+import { ReplayCallDetail } from "./ReplayCallDetail";
+import { ReplayCallRail } from "./ReplayCallRail";
 
 const SPEEDS: ReplaySpeed[] = [1, 2, 4];
 
-/** The timeline player: controls + progress + the events revealed so far, newest first. */
+/**
+ * The replay player: transport controls + a timeline rail of every recorded call,
+ * with the current call shown in full beside it. Play advances the focus down the
+ * rail; clicking a call jumps to it. One focal call at a time keeps the raw log
+ * inspectable without overload.
+ */
 export function ReplayPlayer({ correlationId }: { correlationId: string }) {
   const player = useReplayPlayer(correlationId);
   const { events, revealed, isPlaying, speed, atEnd, isLoading } = player;
@@ -21,7 +27,7 @@ export function ReplayPlayer({ correlationId }: { correlationId: string }) {
   }
 
   const pct = Math.round((revealed / events.length) * 100);
-  const shown = events.slice(0, revealed);
+  const current = revealed > 0 ? events[revealed - 1] : null;
 
   return (
     <div className="space-y-4">
@@ -64,7 +70,10 @@ export function ReplayPlayer({ correlationId }: { correlationId: string }) {
 
         <div className="flex items-center gap-3">
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-(--line)/40">
-            <div className="h-full rounded-full bg-(--accent) transition-all" style={{ width: `${pct}%` }} />
+            <div
+              className="h-full rounded-full bg-(--accent) transition-all"
+              style={{ width: `${pct}%` }}
+            />
           </div>
           <span className="text-xs font-medium text-(--muted)">
             {revealed} / {events.length}
@@ -72,24 +81,20 @@ export function ReplayPlayer({ correlationId }: { correlationId: string }) {
         </div>
       </div>
 
-      {revealed === 0 ? (
-        <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-6 text-center text-sm text-(--muted)">
-          Press Play to replay this generation call-by-call.
-        </p>
-      ) : null}
+      <div className="grid gap-6 lg:grid-cols-[15rem_1fr]">
+        <aside className="lg:sticky lg:top-40 lg:self-start lg:max-h-[70vh] lg:overflow-y-auto">
+          <ReplayCallRail events={events} revealed={revealed} onJump={player.jumpTo} />
+        </aside>
 
-      <div className="space-y-3">
-        {shown
-          .map((event, index) => ({ event, index }))
-          .reverse()
-          .map(({ event, index }) => (
-            <ReplayEventCard
-              key={event.id}
-              event={event}
-              index={index}
-              isCurrent={index === revealed - 1}
-            />
-          ))}
+        <section>
+          {current ? (
+            <ReplayCallDetail event={current} index={revealed - 1} total={events.length} />
+          ) : (
+            <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-10 text-center text-sm text-(--muted)">
+              Press Play, or pick a call on the left, to replay this generation.
+            </p>
+          )}
+        </section>
       </div>
     </div>
   );

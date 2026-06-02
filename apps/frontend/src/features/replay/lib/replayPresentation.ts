@@ -69,6 +69,28 @@ export const parseDspySections = (text: string): { name: string; content: string
   return sections.length ? sections : [{ name: "output", content: text.trim() }];
 };
 
+/**
+ * Split a recorded completion into the model's reasoning (natural-language prose)
+ * and its remaining structured output fields, so each can be rendered differently:
+ * reasoning as readable text, outputs as structured values.
+ */
+export const eventReasoningAndOutputs = (
+  event: ReplayEvent,
+): { reasoning: string | null; outputs: { name: string; content: string }[] } => {
+  const sections = parseDspySections(eventCompletionText(event));
+  let reasoning: string | null = null;
+  const outputs: { name: string; content: string }[] = [];
+  sections.forEach((section) => {
+    if (section.name.toLowerCase() === "reasoning") reasoning = section.content;
+    else outputs.push(section);
+  });
+  return { reasoning, outputs };
+};
+
+/** A short duration label like "8.8s" for a recorded call, or null if not timed. */
+export const durationLabel = (event: ReplayEvent): string | null =>
+  event.duration_ms != null ? `${(event.duration_ms / 1000).toFixed(1)}s` : null;
+
 const CONTEXT_KEYS = [
   "plan_version_id",
   "student_id",

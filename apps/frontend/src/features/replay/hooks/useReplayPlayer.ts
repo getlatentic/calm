@@ -66,6 +66,10 @@ export function useReplayPlayer(correlationId: string | null) {
       setIsPlaying(false);
       setRevealed((n) => Math.max(n - 1, 0));
     },
+    jumpTo: (index: number) => {
+      setIsPlaying(false);
+      setRevealed(Math.min(Math.max(index + 1, 0), events.length));
+    },
     restart: () => {
       setIsPlaying(false);
       setRevealed(0);

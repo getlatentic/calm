@@ -3,26 +3,28 @@
 import { useState } from "react";
 
 import { ReplayPlayer } from "../components/ReplayPlayer";
-import { ReplaySessionList } from "../components/ReplaySessionList";
+import { ReplaySessionSelector } from "../components/ReplaySessionSelector";
 import { useReplaySessions } from "../hooks/useReplaySessions";
 
 /**
  * Presentation replay mode (M6): pick a recorded generation session and replay its
- * LM calls call-by-call, "as if happening live", from the persisted replay log —
- * no live latency. Backs the thesis demo and serves as inspectable research data.
+ * LM calls call-by-call from the persisted log — no live latency. The session strip
+ * picks the workflow; the player shows a timeline rail of its calls with the current
+ * call rendered in full. Backs the thesis demo and serves as inspectable research data.
  */
 export default function ReplayPage() {
   const { sessions, isLoading, isError } = useReplaySessions();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const activeId = selectedId ?? sessions[0]?.correlation_id ?? null;
 
   return (
     <main className="mx-auto w-full max-w-[80rem] p-6 md:p-8">
-      <header className="mb-6">
+      <header className="mb-6 space-y-1">
         <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Presentation</p>
         <h1 className="text-2xl font-semibold text-(--ink)">Generation replay</h1>
         <p className="text-(--muted)">
-          Re-play any recorded generation — lesson plan, diagnostic, pack, or revision — instantly
-          from the replay log.
+          Re-play any recorded generation — lesson plan, diagnostic, pack, or revision — call by
+          call, instantly from the replay log.
         </p>
       </header>
 
@@ -32,25 +34,21 @@ export default function ReplayPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-6 lg:grid-cols-[20rem_1fr]">
-        <aside className="lg:sticky lg:top-6 lg:self-start lg:max-h-[85vh] lg:overflow-y-auto">
-          <ReplaySessionList
-            sessions={sessions}
-            isLoading={isLoading}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-          />
-        </aside>
+      <ReplaySessionSelector
+        sessions={sessions}
+        isLoading={isLoading}
+        selectedId={activeId}
+        onSelect={setSelectedId}
+      />
 
-        <section>
-          {selectedId ? (
-            <ReplayPlayer key={selectedId} correlationId={selectedId} />
-          ) : (
-            <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-10 text-center text-(--muted)">
-              Select a session on the left to replay it.
-            </p>
-          )}
-        </section>
+      <div className="mt-6">
+        {activeId ? (
+          <ReplayPlayer key={activeId} correlationId={activeId} />
+        ) : !isLoading ? (
+          <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-10 text-center text-(--muted)">
+            No recorded generations yet.
+          </p>
+        ) : null}
       </div>
     </main>
   );
