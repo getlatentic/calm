@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 
 import { GenerationTracePlayer } from "@/shared/components/generation-trace/GenerationTracePlayer";
 
@@ -20,13 +21,19 @@ export default function ReplayPage() {
 
   return (
     <main className="mx-auto w-full max-w-[80rem] p-6 md:p-8">
-      <header className="mb-6 space-y-1">
-        <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Presentation</p>
-        <h1 className="text-2xl font-semibold text-(--ink)">Generation replay</h1>
-        <p className="text-(--muted)">
-          Re-play any recorded generation — lesson plan, diagnostic, pack, or revision — call by
-          call, instantly from the replay log.
-        </p>
+      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Provenance</p>
+          <h1 className="text-2xl font-semibold text-(--ink)">Generation replay (raw log)</h1>
+          <p className="text-(--muted)">
+            The raw record of every recorded LM call. To follow a single experiment end to end,
+            use the{" "}
+            <Link href="/research/story" className="font-semibold text-(--accent-deep) hover:underline">
+              Experiment Story
+            </Link>{" "}
+            instead — this page is the provenance behind it.
+          </p>
+        </div>
       </header>
 
       {isError ? (
