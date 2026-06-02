@@ -12,6 +12,7 @@ type ResearchShellProps = {
 
 const navItems = [
   { href: "/research", label: "Overview" },
+  { href: "/research/story", label: "Story" },
   { href: "/research/investigations", label: "Investigations" },
   { href: "/research/h1", label: "H1 experiments" },
   { href: "/research/h2", label: "H2 experiments" },
