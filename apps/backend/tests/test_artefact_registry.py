@@ -11,14 +11,16 @@ from app.domains.artefacts.core.domain.registry import (
     ArtefactTypeRegistry,
 )
 from app.domains.artefacts.core.domain.types import ArtefactType
-from app.domains.artefacts.types.post_class_review_pack.application.builder import (
-    PostClassReviewPackBuilder,
-)
+
+
+class _StubBuilder:
+    """Minimal stand-in for an artefact builder — the registry tests only need an
+    object identity to resolve, not real build behaviour."""
 
 
 def test_artefact_registry_registers_and_resolves_builder() -> None:
     registry = ArtefactTypeRegistry()
-    builder = PostClassReviewPackBuilder()
+    builder = _StubBuilder()
 
     registry.register(
         AdaptiveArtefactDefinition(
@@ -56,11 +58,10 @@ def test_artefact_registry_tracks_authored_types_without_builders() -> None:
 def test_artefact_registry_rejects_unknown_kind() -> None:
     registry = ArtefactTypeRegistry()
     registry.register(
-        AdaptiveArtefactDefinition(
-            artefact_type=ArtefactType.POST_CLASS_REVIEW_PACK,
-            lifecycle_owner="artefacts.types.post_class_review_pack",
-            drafting_owner="artefacts.types.post_class_review_pack",
-            builder=cast(ErasedArtefactBuilder, PostClassReviewPackBuilder()),
+        AuthoredArtefactDefinition(
+            artefact_type=ArtefactType.LESSON_PLAN,
+            lifecycle_owner="artefacts.types.lesson_plan",
+            drafting_owner="artefacts.types.lesson_plan.drafting",
         )
     )
 

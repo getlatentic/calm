@@ -9,9 +9,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.definitions import (
-    AdaptiveArtefactDefinition,
     AuthoredArtefactDefinition,
-    ErasedArtefactBuilder,
 )
 from app.domains.artefacts.core.domain.registry import ArtefactTypeRegistry
 from app.domains.artefacts.core.domain.types import (
@@ -26,9 +24,6 @@ from app.domains.artefacts.core.infrastructure.models import (
     ArtefactPlan,
 )
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
-from app.domains.artefacts.types.post_class_review_pack.application.builder import (
-    PostClassReviewPackBuilder,
-)
 from app.domains.artefacts.types.post_class_review_pack.schemas import (
     ClassLevelPostClassReviewPackPlan,
     LearnerLevelPostClassReviewPackPlan,
@@ -73,14 +68,6 @@ class ArtefactApplicationService:
                 artefact_type=ArtefactType.LESSON_NOTE,
                 lifecycle_owner="artefacts.types.lesson_note",
                 drafting_owner="artefacts.types.lesson_note",
-            )
-        )
-        registry.register(
-            AdaptiveArtefactDefinition(
-                artefact_type=ArtefactType.POST_CLASS_REVIEW_PACK,
-                lifecycle_owner="artefacts.types.post_class_review_pack",
-                drafting_owner="artefacts.types.post_class_review_pack",
-                builder=cast(ErasedArtefactBuilder, PostClassReviewPackBuilder()),
             )
         )
         return registry
