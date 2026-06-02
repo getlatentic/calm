@@ -1,0 +1,102 @@
+"use client";
+
+import {
+  ExperimentStatistics as ExperimentStatisticsData,
+  GroupStat,
+  StatContrast,
+} from "../lib/experiments";
+
+const fmt = (value: number | null | undefined, digits = 2) =>
+  value === null || value === undefined ? "—" : value.toFixed(digits);
+
+/** A row of per-condition n / mean ± SD. */
+function ConditionRow({ code, stat }: { code: string; stat: GroupStat }) {
+  return (
+    <div className="flex items-center justify-between gap-2 py-1 text-sm">
+      <span className="font-medium text-(--ink)">{code}</span>
+      <span className="text-(--muted)">
+        mean <span className="font-semibold text-(--ink)">{fmt(stat.mean)}</span>
+        {stat.std !== null ? ` ± ${fmt(stat.std)}` : ""} · n={stat.n}
+      </span>
+    </div>
+  );
+}
+
+/** The mean-diff / significance / effect-size line for a two-group contrast. */
+function ContrastLine({ label, contrast }: { label: string; contrast: StatContrast | null }) {
+  if (!contrast) {
+    return <p className="text-xs italic text-(--muted)">{label}: not enough data.</p>;
+  }
+  return (
+    <p className="text-xs text-(--muted)">
+      {label}: Δ <span className="font-semibold text-(--ink)">{fmt(contrast.mean_diff)}</span> · p{" "}
+      {fmt(contrast.mann_whitney_p)} · Cliff&apos;s δ {fmt(contrast.cliffs_delta)} · d{" "}
+      {fmt(contrast.cohens_d)}
+    </p>
+  );
+}
+
+/**
+ * Renders the H1/H2 statistical analysis for a study: per-condition means, the
+ * grounding (C0→C3) and personalisation (P0→P1) contrasts with significance + effect
+ * sizes, and inter-rater reliability (Krippendorff's alpha). Underpowered on pilot data.
+ */
+export function ExperimentStatistics({
+  statistics,
+  isLoading,
+}: {
+  statistics: ExperimentStatisticsData | undefined;
+  isLoading: boolean;
+}) {
+  if (isLoading) return <p className="text-sm text-(--muted)">Computing statistics…</p>;
+  if (!statistics) return null;
+
+  const { h1, h2, inter_rater, notes } = statistics;
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="rounded-2xl border border-(--line) bg-white/70 p-4">
+        <h3 className="text-sm font-semibold text-(--ink)">H1 · Curriculum grounding (C0→C3)</h3>
+        <div className="mt-2 divide-y divide-(--line)">
+          {["C0", "C1", "C2", "C3"].map((code) => (
+            <ConditionRow key={code} code={code} stat={h1.conditions[code] ?? { n: 0, mean: null, std: null }} />
+          ))}
+        </div>
+        <div className="mt-2 space-y-1 border-t border-(--line) pt-2">
+          <p className="text-xs text-(--muted)">Kruskal-Wallis p: {fmt(h1.kruskal_p)}</p>
+          <ContrastLine label="C3 vs C0" contrast={h1.c0_vs_c3} />
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-(--line) bg-white/70 p-4">
+        <h3 className="text-sm font-semibold text-(--ink)">H2 · Personalisation (P0→P1)</h3>
+        <div className="mt-2 divide-y divide-(--line)">
+          {["P0", "P1"].map((code) => (
+            <ConditionRow key={code} code={code} stat={h2.conditions[code] ?? { n: 0, mean: null, std: null }} />
+          ))}
+        </div>
+        <div className="mt-2 space-y-1 border-t border-(--line) pt-2">
+          <ContrastLine label="P1 vs P0" contrast={h2.p1_vs_p0} />
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-(--line) bg-white/70 p-4 md:col-span-2">
+        <h3 className="text-sm font-semibold text-(--ink)">Inter-rater reliability</h3>
+        <p className="mt-1 text-sm text-(--muted)">
+          Krippendorff&apos;s α (ordinal):{" "}
+          <span className="font-semibold text-(--ink)">{fmt(inter_rater.krippendorff_alpha)}</span> ·{" "}
+          {inter_rater.n_raters} raters · {inter_rater.n_items} items
+        </p>
+        {notes.length > 0 ? (
+          <ul className="mt-2 space-y-0.5">
+            {notes.map((note) => (
+              <li key={note} className="text-xs italic text-(--muted)">
+                • {note}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+    </div>
+  );
+}

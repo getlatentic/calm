@@ -17,6 +17,8 @@ dependencies = [
     "uvicorn[standard]>=0.40.0",
     "greenlet>=3.3.0",
     "reportlab>=4.4.10",
+    "scipy>=1.15.3",
+    "krippendorff>=0.8.2",
 ]
 
 [dependency-groups]

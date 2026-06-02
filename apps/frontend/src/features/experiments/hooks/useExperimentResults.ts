@@ -1,12 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { endExperiment, getExperimentRatings } from "../lib/api";
+import { endExperiment, getExperimentRatings, getExperimentStatistics } from "../lib/api";
 
 /** Fetches rater-rating progress for a study (research results dashboard). */
 export const useExperimentRatings = (experimentId: string | null) =>
   useQuery({
     queryKey: ["experimentRatings", experimentId ?? "empty"],
     queryFn: () => getExperimentRatings(experimentId ?? ""),
+    enabled: Boolean(experimentId),
+  });
+
+/** Fetches H1/H2 hypothesis tests + inter-rater reliability for a study. */
+export const useExperimentStatistics = (experimentId: string | null) =>
+  useQuery({
+    queryKey: ["experimentStatistics", experimentId ?? "empty"],
+    queryFn: () => getExperimentStatistics(experimentId ?? ""),
     enabled: Boolean(experimentId),
   });
 

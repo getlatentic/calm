@@ -13,6 +13,7 @@ import {
   ExperimentLessonOption,
   ExperimentPacketExportResponse,
   ExperimentRatingsSummary,
+  ExperimentStatistics,
   ExperimentStory,
   ExperimentSummary,
   ExperimentWorkspaceOption,
@@ -253,6 +254,12 @@ export const endExperiment = async (experimentId: string, endedBy = "researcher"
 export const getExperimentRatings = async (experimentId: string) =>
   apiFetch<ExperimentRatingsSummary>(
     `/evaluation/experiments/${experimentId}/ratings`
+  );
+
+/** Fetches H1/H2 hypothesis tests + inter-rater reliability for a study. */
+export const getExperimentStatistics = async (experimentId: string) =>
+  apiFetch<ExperimentStatistics>(
+    `/evaluation/experiments/${experimentId}/statistics`
   );
 
 /** Creates an investigation (study scoping a workspace + multiple lessons). */

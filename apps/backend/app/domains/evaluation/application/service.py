@@ -448,6 +448,103 @@ class EvaluationApplicationService:
             "by_hypothesis": by_hypothesis,
         }
 
+    async def experiment_statistics(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+    ) -> JsonObject:
+        """H1/H2 hypothesis tests + inter-rater reliability over an experiment's ratings.
+
+        H1 = grounding ablation across C0-C3 (omnibus Kruskal-Wallis + C0-vs-C3 effect);
+        H2 = personalisation P0 vs P1; reliability = Krippendorff's alpha over the
+        rater x packet overall-score matrix. Underpowered until the full corpus is rated.
+        """
+        from collections import defaultdict
+
+        from app.domains.evaluation.application import statistics as st
+
+        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise EvaluationApplicationError(404, "experiment_not_found")
+        executions = await self.experiment_repository.list_executions_for_experiment(
+            db, experiment.id
+        )
+        packets: list[EvaluationPacket] = []
+        run_code: dict[str, str] = {}
+        for execution in executions:
+            packets.extend(await self.experiment_repository.list_packets(db, execution.id))
+            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
+                run_code[run.experiment_condition_run_id] = run.condition_code
+        ratings = await self.repository.list_all_ratings_for_packets(
+            db, evaluation_packet_db_ids=[packet.id for packet in packets]
+        )
+        packet_code = {
+            packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets
+        }
+
+        cond_scores: dict[str, list[float]] = defaultdict(list)
+        for rating in ratings:
+            code = packet_code.get(rating.evaluation_packet_db_id)
+            if code:
+                cond_scores[code].append(float(rating.overall_score))
+
+        def contrast(treatment: list[float], baseline: list[float]) -> JsonObject | None:
+            if not treatment or not baseline:
+                return None
+            return {
+                "mean_diff": round(
+                    sum(treatment) / len(treatment) - sum(baseline) / len(baseline), 4
+                ),
+                "mann_whitney_p": st.mann_whitney_p(treatment, baseline),
+                "cliffs_delta": st.cliffs_delta(treatment, baseline),
+                "cohens_d": st.cohens_d(treatment, baseline),
+            }
+
+        h1_codes = ["C0", "C1", "C2", "C3"]
+        h1 = {
+            "conditions": {code: st.summarize(cond_scores.get(code, [])) for code in h1_codes},
+            "kruskal_p": st.kruskal_p([cond_scores.get(code, []) for code in h1_codes]),
+            "c0_vs_c3": contrast(cond_scores.get("C3", []), cond_scores.get("C0", [])),
+            "n_ratings": sum(len(cond_scores.get(code, [])) for code in h1_codes),
+        }
+        h2 = {
+            "conditions": {code: st.summarize(cond_scores.get(code, [])) for code in ("P0", "P1")},
+            "p1_vs_p0": contrast(cond_scores.get("P1", []), cond_scores.get("P0", [])),
+            "n_ratings": len(cond_scores.get("P0", [])) + len(cond_scores.get("P1", [])),
+        }
+
+        rater_ids = sorted({rating.rater_db_id for rating in ratings}, key=str)
+        item_ids = sorted({rating.evaluation_packet_db_id for rating in ratings}, key=str)
+        item_index = {pid: i for i, pid in enumerate(item_ids)}
+        matrix: list[list[float | None]] = [[None] * len(item_ids) for _ in rater_ids]
+        rater_index = {rid: i for i, rid in enumerate(rater_ids)}
+        for rating in ratings:
+            matrix[rater_index[rating.rater_db_id]][item_index[rating.evaluation_packet_db_id]] = (
+                float(rating.overall_score)
+            )
+        inter_rater = {
+            "krippendorff_alpha": st.krippendorff_alpha(matrix),
+            "n_raters": len(rater_ids),
+            "n_items": len(item_ids),
+        }
+
+        notes: list[str] = []
+        if h1["n_ratings"] < 20:
+            notes.append("H1 underpowered — few ratings per condition (pilot data).")
+        if h2["n_ratings"] < 20:
+            notes.append("H2 underpowered — few ratings per condition (pilot data).")
+        if inter_rater["krippendorff_alpha"] is None:
+            notes.append("Inter-rater alpha needs overlapping ratings from >= 2 raters.")
+
+        return {
+            "experiment_id": experiment_id,
+            "h1": h1,
+            "h2": h2,
+            "inter_rater": inter_rater,
+            "notes": notes,
+        }
+
     async def investigation_results_rollup(
         self,
         *,

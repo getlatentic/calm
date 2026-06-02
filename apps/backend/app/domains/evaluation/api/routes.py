@@ -233,6 +233,19 @@ async def experiment_ratings_summary(
         _raise_http_error(error)
 
 
+@router.get("/experiments/{experiment_id}/statistics")
+async def experiment_statistics(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """H1/H2 hypothesis tests + inter-rater reliability for the results dashboard."""
+    service = EvaluationApplicationService()
+    try:
+        return await service.experiment_statistics(db=db, experiment_id=experiment_id)
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+
+
 @router.get("/investigations/{investigation_id}/results")
 async def investigation_results_rollup(
     investigation_id: str,

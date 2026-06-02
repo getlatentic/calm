@@ -5,11 +5,16 @@ import Link from "next/link";
 import { Button } from "@/shared/components/ui/Button";
 
 import { EndStudyControl } from "../components/EndStudyControl";
+import { ExperimentStatistics } from "../components/ExperimentStatistics";
 import { OfflineRatingImport } from "../components/OfflineRatingImport";
 import { ResearchRatingsProgress } from "../components/ResearchRatingsProgress";
 import { ResearchResultsSummary } from "../components/ResearchResultsSummary";
 import { useExperiment } from "../hooks/useExperiments";
-import { useEndExperiment, useExperimentRatings } from "../hooks/useExperimentResults";
+import {
+  useEndExperiment,
+  useExperimentRatings,
+  useExperimentStatistics,
+} from "../hooks/useExperimentResults";
 
 /**
  * Research results dashboard for one study: generation summary (latest execution),
@@ -19,6 +24,7 @@ import { useEndExperiment, useExperimentRatings } from "../hooks/useExperimentRe
 export default function ExperimentResultsPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
   const ratingsQuery = useExperimentRatings(experimentId);
+  const statisticsQuery = useExperimentStatistics(experimentId);
   const endStudy = useEndExperiment(experimentId);
 
   const experiment = experimentQuery.data;
@@ -72,6 +78,14 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
           <ResearchRatingsProgress
             ratings={ratingsQuery.data}
             isLoading={ratingsQuery.isLoading}
+          />
+        </section>
+
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold text-(--ink)">Statistical analysis</h2>
+          <ExperimentStatistics
+            statistics={statisticsQuery.data}
+            isLoading={statisticsQuery.isLoading}
           />
         </section>
 

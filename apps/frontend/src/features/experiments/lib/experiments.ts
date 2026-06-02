@@ -492,3 +492,32 @@ export type ExperimentStory = {
   lesson_plan?: ExperimentStoryLessonPlan | null;
   stages: ExperimentStoryStage[];
 };
+
+/** Summary stats for one condition group (n / mean / sample SD). */
+export type GroupStat = { n: number; mean: number | null; std: number | null };
+
+/** A two-group contrast: mean difference + significance + effect sizes. */
+export type StatContrast = {
+  mean_diff: number;
+  mann_whitney_p: number | null;
+  cliffs_delta: number | null;
+  cohens_d: number | null;
+};
+
+/** H1/H2 hypothesis tests + inter-rater reliability over an experiment's ratings. */
+export type ExperimentStatistics = {
+  experiment_id: string;
+  h1: {
+    conditions: Record<string, GroupStat>;
+    kruskal_p: number | null;
+    c0_vs_c3: StatContrast | null;
+    n_ratings: number;
+  };
+  h2: {
+    conditions: Record<string, GroupStat>;
+    p1_vs_p0: StatContrast | null;
+    n_ratings: number;
+  };
+  inter_rater: { krippendorff_alpha: number | null; n_raters: number; n_items: number };
+  notes: string[];
+};
