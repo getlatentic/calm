@@ -1,19 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { getTextbookRecord } from "@/shared/api/textbookRecords";
 import { groupReferencesByChapter } from "@/shared/utils/references";
+import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
 
 /** One source chunk row: click to fetch + reveal its textbook content inline. */
 function SourceRecordRow({ recordId }: { recordId: string }) {
   const [open, setOpen] = useState(false);
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const { data, isLoading, isError } = useQuery({
     queryKey: ["textbookRecord", recordId],
     queryFn: () => getTextbookRecord(recordId),
     enabled: open,
   });
+
+  // The source content loads asynchronously (after the page's one-shot MathJax
+  // typeset), so its `\(…\)` / `\[…\]` math must be typeset on arrival.
+  useEffect(() => {
+    const element = contentRef.current;
+    const mathJax = (
+      window as unknown as {
+        MathJax?: {
+          startup?: { promise?: Promise<unknown> };
+          typesetPromise?: (els?: Element[]) => Promise<unknown>;
+        };
+      }
+    ).MathJax;
+    if (!data || !element || !mathJax?.typesetPromise) return;
+    void (async () => {
+      try {
+        await mathJax.startup?.promise;
+        await mathJax.typesetPromise?.([element]);
+      } catch {
+        /* best-effort — leave raw if typesetting fails */
+      }
+    })();
+  }, [data]);
 
   return (
     <li className="overflow-hidden rounded-lg border border-(--line) bg-white">
@@ -26,7 +51,10 @@ function SourceRecordRow({ recordId }: { recordId: string }) {
         <span className="text-[11px] text-(--muted)">{open ? "Hide" : "Read source"}</span>
       </button>
       {open ? (
-        <div className="border-t border-(--line) px-3 py-2 text-xs text-(--ink)">
+        <div
+          ref={contentRef}
+          className="border-t border-(--line) px-3 py-2 text-xs text-(--ink)"
+        >
           {isLoading ? <p className="text-(--muted)">Loading source…</p> : null}
           {isError ? <p className="text-rose-600">Couldn&apos;t load this source.</p> : null}
           {data ? (
@@ -34,7 +62,10 @@ function SourceRecordRow({ recordId }: { recordId: string }) {
               {data.heading ? (
                 <p className="text-[11px] uppercase tracking-wide text-(--muted)">{data.heading}</p>
               ) : null}
-              <p className="whitespace-pre-wrap leading-relaxed">{data.content}</p>
+              {/* Textbook source is Markdown + LaTeX — render it, don't dump raw. */}
+              <ExplanationBlock
+                block={{ id: `${recordId}-source`, type: "explanation", content: data.content }}
+              />
             </div>
           ) : null}
         </div>
