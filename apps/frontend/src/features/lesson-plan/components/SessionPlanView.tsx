@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
 import { LessonStepStructured, ContentBlock } from "@/shared/types/lesson-schema";
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
+import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
 
 declare global {
@@ -326,6 +327,7 @@ function StepCard({
     (step.teacher_activities?.length ?? 0) || (step.student_activities?.length ?? 0)
   );
   const hasBlocks = blocks.length > 0;
+  const stepContent = step.content?.trim();
 
   return (
     <div
@@ -380,6 +382,16 @@ function StepCard({
               </ul>
             </div>
           ) : null}
+        </div>
+      ) : null}
+
+      {/* Step narrative/summary (Markdown + LaTeX). Carries the material for steps
+          that have no content blocks (e.g. intro/conclusion). */}
+      {stepContent ? (
+        <div className="p-4 border-b border-gray-100">
+          <ExplanationBlock
+            block={{ id: `${step.step_id}-content`, type: "explanation", content: stepContent }}
+          />
         </div>
       ) : null}
 

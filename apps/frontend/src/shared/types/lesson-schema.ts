@@ -67,6 +67,9 @@ export interface LessonStepStructured {
   title: string;
   duration_minutes?: number;
   estimated_minutes?: number;
+  /** Teacher-facing narrative/summary for the step (Markdown + LaTeX). Steps without
+   * content blocks (e.g. intro/conclusion) carry their material here. */
+  content?: string;
   blocks?: ContentBlock[];
   /** NERDC instructional mode (e.g., "Discussion", "Demonstration", "Group Work"). */
   mode?: string;
