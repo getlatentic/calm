@@ -1,4 +1,4 @@
-import { apiFetch } from "@/shared/api/client";
+import { API_BASE_URL, apiFetch } from "@/shared/api/client";
 
 import {
   ExperimentApprovedVersion,
@@ -274,6 +274,12 @@ export const triggerSyntheticRate = async (experimentId: string) =>
   apiFetch<{ status: string }>(`/experiments/${experimentId}/synthetic-rate`, {
     method: "POST",
   });
+
+/** WebSocket URL for an experiment's live synthetic-test progress stream. */
+export const syntheticProgressWsUrl = (experimentId: string) => {
+  const base = API_BASE_URL.replace(/^http/, "ws");
+  return `${base}/experiments/${experimentId}/synthetic/ws`;
+};
 
 /** Creates an investigation (study scoping a workspace + multiple lessons). */
 export const createInvestigation = async (payload: InvestigationCreateRequest) =>

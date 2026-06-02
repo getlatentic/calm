@@ -41,8 +41,19 @@ export type ExperimentReadiness = {
   baseline_selected: boolean;
   h1_ready: boolean;
   base_pack_ready: boolean;
+  base_pack_approved?: boolean;
   learner_evidence_ready: boolean;
   h2_ready: boolean;
+};
+
+/** One live progress event streamed over the synthetic-test WebSocket. */
+export type SyntheticProgressEvent = {
+  type: "start" | "progress" | "done" | "error";
+  flow: "students" | "ratings";
+  phase: string;
+  done?: number;
+  total?: number;
+  message?: string;
 };
 
 /** Hypothesis-specific experiment summary used by split H1/H2 pages. */

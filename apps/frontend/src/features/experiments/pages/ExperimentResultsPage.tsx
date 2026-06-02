@@ -71,7 +71,7 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
       <div className="space-y-8">
         <section className="space-y-3">
           <h2 className="text-lg font-semibold text-(--ink)">Synthetic test harness</h2>
-          <SyntheticTestPanel experimentId={experimentId} />
+          <SyntheticTestPanel experimentId={experimentId} readiness={experiment?.readiness} />
         </section>
 
         <section className="space-y-3">
