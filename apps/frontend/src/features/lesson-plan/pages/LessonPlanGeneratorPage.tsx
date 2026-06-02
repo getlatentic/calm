@@ -11,7 +11,6 @@ import { useTeachingWorkspace } from "@/features/teaching-workspace/context/Teac
 
 import { GeneratorForm } from "../components/GeneratorForm";
 import { GeneratorOutput } from "../components/GeneratorOutput";
-import { WorkspaceBanner } from "../components/WorkspaceBanner";
 import { SessionHistoryCard } from "../components/SessionHistoryCard";
 
 import { SyllabusBrowser } from "@/features/curriculum/components/SyllabusBrowser";
@@ -204,8 +203,6 @@ export default function LessonPlanGeneratorPage({
             </p>
           </header>
 
-          <WorkspaceBanner />
-
           <div className="space-y-6">
             {showSessionHistory ? (
               <SessionHistoryCard
@@ -239,6 +236,7 @@ export default function LessonPlanGeneratorPage({
                 }}
                 isGenerating={isGenerating}
                 selectedSession={selectedSession}
+                hasPlan={Boolean(planData)}
               />
             )}
 

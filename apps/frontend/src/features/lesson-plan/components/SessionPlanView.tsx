@@ -64,6 +64,13 @@ export function SessionPlanView({
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [mathJaxReady, setMathJaxReady] = useState(false);
+  const [activeStep, setActiveStep] = useState(0);
+  const steps = sessionPlan.steps;
+  const total = steps.length;
+
+  useEffect(() => {
+    setActiveStep(0);
+  }, [sessionPlan]);
 
   useEffect(() => {
     if (!mathJaxReady || !containerRef.current || !window.MathJax?.typesetPromise) {
@@ -79,7 +86,7 @@ export function SessionPlanView({
       }
     };
     void run();
-  }, [mathJaxReady, sessionPlan]);
+  }, [mathJaxReady, sessionPlan, activeStep]);
 
   return (
     <div ref={containerRef} id="lesson-plan-content" className="space-y-6">
@@ -142,48 +149,104 @@ export function SessionPlanView({
         </div>
       )}
 
-      {/* Plan-level NERDC fields */}
-      <PlanFields sessionPlan={sessionPlan} />
+      {/* Unified carousel: slide 0 = plan overview, slides 1…N = steps */}
+      {(() => {
+        const slideCount = 1 + total;
+        const isOverview = activeStep === 0;
+        const slideLabel = isOverview ? "Overview" : `Step ${activeStep} / ${total}`;
+        return (
+          <div className="space-y-3">
+            {/* Nav bar */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                  {slideLabel}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                {Array.from({ length: slideCount }).map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActiveStep(i)}
+                    className={`h-1.5 rounded-full transition-all ${
+                      i === activeStep
+                        ? "w-6 bg-orange-500"
+                        : "w-1.5 bg-gray-200 hover:bg-gray-300"
+                    }`}
+                    aria-label={i === 0 ? "Overview" : `Step ${i}`}
+                  />
+                ))}
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
+                  disabled={activeStep === 0}
+                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                >
+                  ← Prev
+                </button>
+                <button
+                  onClick={() => setActiveStep((s) => Math.min(slideCount - 1, s + 1))}
+                  disabled={activeStep === slideCount - 1}
+                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                >
+                  Next →
+                </button>
+              </div>
+            </div>
 
-      {/* Steps */}
-      {sessionPlan.steps.map((step, index) => (
-        <StepCard key={step.step_id} step={step} index={index} />
-      ))}
+            {/* Slide content */}
+            {isOverview ? (
+              <PlanFields sessionPlan={sessionPlan} />
+            ) : (
+              <StepCard
+                key={steps[activeStep - 1].step_id}
+                step={steps[activeStep - 1]}
+                index={activeStep - 1}
+              />
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }
 
+interface Section {
+  label: string;
+  items?: string[];
+  ids?: (string | undefined)[];
+  subSections?: { label: string; items: string[] }[];
+}
+
 /** Renders plan-level fields: objectives, entry behaviour, materials, references. */
 function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
-  const sections: { label: string; items: string[]; ids?: (string | undefined)[] }[] = [];
+  const sections: Section[] = [];
 
   if (sessionPlan.curriculum_objectives?.length) {
     sections.push({
       label: "Curriculum Objectives",
-      items: sessionPlan.curriculum_objectives.map((objective) => objective.objective_text),
+      items: sessionPlan.curriculum_objectives.map((o) => o.objective_text),
     });
   }
   if (sessionPlan.lesson_plan_objectives?.length) {
     sections.push({
       label: "Lesson Plan Objectives",
-      items: sessionPlan.lesson_plan_objectives.map((objective) => objective.objective_text),
-      ids: sessionPlan.lesson_plan_objectives.map((objective) => objective.lesson_objective_id),
+      items: sessionPlan.lesson_plan_objectives.map((o) => o.objective_text),
+      ids: sessionPlan.lesson_plan_objectives.map((o) => o.lesson_objective_id),
     });
   }
   if (sessionPlan.entry_behaviour?.length) {
-    sections.push({
-      label: "Entry Behaviour",
-      items: sessionPlan.entry_behaviour,
-    });
+    sections.push({ label: "Entry Behaviour", items: sessionPlan.entry_behaviour });
   }
-  if (sessionPlan.instructional_materials?.length) {
-    sections.push({
-      label: "Instructional Materials",
-      items: sessionPlan.instructional_materials,
-    });
-  }
-  if (sessionPlan.references?.length) {
-    sections.push({ label: "References", items: sessionPlan.references });
+
+  const hasMaterials = !!sessionPlan.instructional_materials?.length;
+  const hasRefs = !!sessionPlan.references?.length;
+  if (hasMaterials || hasRefs) {
+    const subSections: { label: string; items: string[] }[] = [];
+    if (hasMaterials) subSections.push({ label: "Materials", items: sessionPlan.instructional_materials! });
+    if (hasRefs) subSections.push({ label: "References", items: sessionPlan.references! });
+    sections.push({ label: "Resources", subSections });
   }
 
   if (sections.length === 0) return null;
@@ -191,25 +254,46 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       {sections.map((section) => (
-        <div
-          key={section.label}
-          className="rounded-xl border border-gray-100 bg-white p-4"
-        >
+        <div key={section.label} className="rounded-xl border border-gray-100 bg-white p-4">
           <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
             {section.label}
           </h3>
-          <ul className="space-y-1">
-            {section.items.map((item, i) => (
-              <li
-                key={i}
-                data-objective-id={section.ids?.[i]}
-                className="text-sm text-gray-700 flex gap-2"
-              >
-                <span className="text-gray-300 shrink-0">&#8226;</span>
-                {item}
-              </li>
-            ))}
-          </ul>
+          {section.subSections ? (
+            <div className="space-y-3">
+              {section.subSections.map((sub) => (
+                <div key={sub.label}>
+                  <p className="text-[0.625rem] font-semibold text-gray-400 uppercase tracking-wider mb-1">
+                    {sub.label}
+                  </p>
+                  <ul className="space-y-1">
+                    {sub.items.map((item, i) => (
+                      <li key={i} className="text-sm text-gray-700 flex gap-2">
+                        <span className="text-gray-300 shrink-0">&#8226;</span>
+                        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                          {item}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <ul className="space-y-1">
+              {section.items?.map((item, i) => (
+                <li
+                  key={i}
+                  data-objective-id={section.ids?.[i]}
+                  className="text-sm text-gray-700 flex gap-2"
+                >
+                  <span className="text-gray-300 shrink-0">&#8226;</span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    {item}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       ))}
     </div>

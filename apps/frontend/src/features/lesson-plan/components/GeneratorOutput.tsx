@@ -131,18 +131,7 @@ export const GeneratorOutput = ({
         <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
           Content Preview
         </h3>
-        <SessionPlanView
-          sessionPlan={planData.session_plan}
-          metadata={{
-            subject: planData.session_plan.subject,
-            grade: planData.session_plan.grade,
-            term: planData.session_plan.term,
-            week: planData.session_plan.week,
-            topic: planData.session_plan.topic,
-            subtopic: planData.session_plan.subtopic,
-            track: planData.session_plan.track,
-          }}
-        />
+        <SessionPlanView sessionPlan={planData.session_plan} />
       </div>
 
       {!isApproved && (
