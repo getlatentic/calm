@@ -18,9 +18,11 @@ setattr(litellm, "success_callback", [])
 setattr(litellm, "failure_callback", [])
 
 from contextlib import asynccontextmanager  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 from fastapi import FastAPI  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from app.config import CONFIG  # noqa: E402
 from app.db.bootstrap_schema import ensure_runtime_schema  # noqa: E402
@@ -98,6 +100,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Local cache of textbook figures (so rendering does not depend on the external textbook
+# CDN). Served at /static/figures/<filename>; the frontend rewrites remote figure URLs to
+# this mount, falling back to the original URL if a local copy is missing.
+_STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
 app.include_router(assessments_router)
 app.include_router(artefacts_router)
