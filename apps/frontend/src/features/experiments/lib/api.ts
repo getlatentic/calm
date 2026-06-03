@@ -275,6 +275,18 @@ export const triggerSyntheticRate = async (experimentId: string) =>
     method: "POST",
   });
 
+/** Queues the synthetic teacher to review/approve every pending pack (clears the C4 gate). */
+export const triggerSyntheticTeacher = async (experimentId: string) =>
+  apiFetch<{ status: string }>(`/experiments/${experimentId}/synthetic-teacher`, {
+    method: "POST",
+  });
+
+/** Queues the full synthetic evaluation loop: teacher-review → export packets → rate. */
+export const triggerSyntheticLoop = async (experimentId: string) =>
+  apiFetch<{ status: string }>(`/experiments/${experimentId}/synthetic-loop`, {
+    method: "POST",
+  });
+
 /** WebSocket URL for an experiment's live synthetic-test progress stream. */
 export const syntheticProgressWsUrl = (experimentId: string) => {
   const base = API_BASE_URL.replace(/^http/, "ws");

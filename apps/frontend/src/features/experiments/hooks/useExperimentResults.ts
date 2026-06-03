@@ -4,8 +4,10 @@ import {
   endExperiment,
   getExperimentRatings,
   getExperimentStatistics,
+  triggerSyntheticLoop,
   triggerSyntheticRate,
   triggerSyntheticStudents,
+  triggerSyntheticTeacher,
 } from "../lib/api";
 
 /** Fetches rater-rating progress for a study (research results dashboard). */
@@ -39,6 +41,24 @@ export const useSyntheticRate = (experimentId: string | null) =>
     mutationFn: () => {
       if (!experimentId) throw new Error("experiment_not_selected");
       return triggerSyntheticRate(experimentId);
+    },
+  });
+
+/** Queues the synthetic teacher to review/approve every pending pack (browser-triggered). */
+export const useSyntheticTeacher = (experimentId: string | null) =>
+  useMutation({
+    mutationFn: () => {
+      if (!experimentId) throw new Error("experiment_not_selected");
+      return triggerSyntheticTeacher(experimentId);
+    },
+  });
+
+/** Queues the full synthetic loop: teacher-review → export → rate (browser-triggered). */
+export const useSyntheticLoop = (experimentId: string | null) =>
+  useMutation({
+    mutationFn: () => {
+      if (!experimentId) throw new Error("experiment_not_selected");
+      return triggerSyntheticLoop(experimentId);
     },
   });
 

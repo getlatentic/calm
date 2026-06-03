@@ -7,7 +7,12 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { ExperimentReadiness } from "../lib/experiments";
 import { useLaunchExperimentExecution } from "../hooks/useExperiments";
-import { useSyntheticRate, useSyntheticStudents } from "../hooks/useExperimentResults";
+import {
+  useSyntheticLoop,
+  useSyntheticRate,
+  useSyntheticStudents,
+  useSyntheticTeacher,
+} from "../hooks/useExperimentResults";
 import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
 import { SyntheticProgressLine } from "./SyntheticProgressLine";
 
@@ -30,14 +35,21 @@ export function SyntheticTestPanel({
 }) {
   const [status, setStatus] = useState<string | null>(null);
   const syntheticStudents = useSyntheticStudents(experimentId);
+  const syntheticTeacher = useSyntheticTeacher(experimentId);
   const syntheticRate = useSyntheticRate(experimentId);
+  const syntheticLoop = useSyntheticLoop(experimentId);
   const launch = useLaunchExperimentExecution(experimentId);
   const progress = useSyntheticProgress(experimentId);
 
   const basePackApproved = readiness?.base_pack_approved ?? false;
   const note = (message: string) => setStatus(message);
   const fail = () => setStatus("Something went wrong — check the backend logs.");
-  const busy = syntheticStudents.isPending || syntheticRate.isPending || launch.isPending;
+  const busy =
+    syntheticStudents.isPending ||
+    syntheticTeacher.isPending ||
+    syntheticRate.isPending ||
+    syntheticLoop.isPending ||
+    launch.isPending;
 
   const step = (
     label: string,
@@ -98,7 +110,7 @@ export function SyntheticTestPanel({
         <SyntheticProgressLine label="Synthetic students" event={progress.students} />
 
         {step(
-          "Run H1 (C0–C3)",
+          "Run H1 (C0–C4)",
           2,
           () =>
             launch.mutate(
@@ -118,8 +130,19 @@ export function SyntheticTestPanel({
           launch.isPending
         )}
         {step(
-          "Synthetic rate (expert teachers)",
+          "Synthetic teacher reviews + approves pending packs",
           4,
+          () =>
+            syntheticTeacher.mutate(undefined, {
+              onSuccess: () => note(`Synthetic teacher review queued. ${LIVE}`),
+              onError: fail,
+            }),
+          syntheticTeacher.isPending
+        )}
+        <SyntheticProgressLine label="Synthetic teacher" event={progress.teacher_review} />
+        {step(
+          "Synthetic rate (expert teachers)",
+          5,
           () =>
             syntheticRate.mutate(undefined, {
               onSuccess: () => note(`Synthetic rating queued. ${LIVE}`),
@@ -130,6 +153,29 @@ export function SyntheticTestPanel({
         <SyntheticProgressLine label="Synthetic raters" event={progress.ratings} />
       </div>
 
+      <div className="space-y-2 border-t border-(--line) pt-3">
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={() =>
+            syntheticLoop.mutate(undefined, {
+              onSuccess: () => note(`Full synthetic loop queued. ${LIVE}`),
+              onError: fail,
+            })
+          }
+          disabled={busy}
+          isLoading={syntheticLoop.isPending}
+        >
+          Run full synthetic loop (review → export → rate)
+        </Button>
+        <p className="text-[11px] text-(--muted)">
+          One click runs steps 4–5 in sequence and auto-exports packets (C0–C3 ship
+          immediately; C4 ships once the teacher approves it). Generate the H1/H2 packs
+          (steps 2–3) first.
+        </p>
+        <SyntheticProgressLine label="Full loop" event={progress.loop} />
+      </div>
+
       {status ? (
         <p className="rounded-xl border border-(--line) bg-(--panel)/50 px-3 py-2 text-xs text-(--muted)">
           {status}
@@ -137,11 +183,7 @@ export function SyntheticTestPanel({
       ) : null}
 
       <p className="text-[11px] text-(--muted)">
-        Export packets between the runs (step 2/3) and rating (step 4) on the{" "}
-        <Link href={`/research/experiments/${experimentId}`} className="text-(--accent-deep) hover:underline">
-          experiment page
-        </Link>{" "}
-        if this is a fresh run. Then view the{" "}
+        Then view the{" "}
         <Link href={`/research/experiments/${experimentId}/story`} className="text-(--accent-deep) hover:underline">
           story
         </Link>{" "}
