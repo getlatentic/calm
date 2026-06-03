@@ -69,6 +69,62 @@ def load_scheme_data() -> dict[str, list[SchemeWeek]]:
     return cast(dict[str, list[SchemeWeek]], raw_data)
 
 
+_TERM_ORDER = {"First Term": 1, "Second Term": 2, "Third Term": 3}
+
+
+def build_subtopic_schedule(
+    scheme_data: dict[str, list[SchemeWeek]],
+    topics_data: list[dict],
+) -> dict[str, tuple[str, int]]:
+    """Map every subtopic_id to a valid (term, week) from the scheme of work.
+
+    A ClassSession needs a non-empty term and a week >= 1 (SessionPlan rejects
+    term="" / week=0), so each session must carry its scheme slot. Resolution
+    order, most to least specific:
+
+      1. the subtopic's own first scheme appearance;
+      2. else its topic's earliest scheme slot (some subtopics aren't listed
+         individually but their topic is);
+      3. else carry forward the previous topic's slot in canonical topic order,
+         so a topic the scheme omits entirely still lands in a valid in-sequence
+         week instead of week 0.
+    """
+    subtopic_slot: dict[str, tuple[str, int]] = {}
+    for term, weeks in scheme_data.items():
+        for week in weeks:
+            for item in week.get("breakdown", []):
+                subtopic_id = item.get("subtopic_id")
+                if subtopic_id:
+                    subtopic_slot.setdefault(subtopic_id, (term, int(week["week"])))
+
+    subtopic_topic: dict[str, str] = {}
+    for entry in topics_data:
+        for subtopic in entry.get("subtopics", []):
+            subtopic_topic[subtopic["subtopic_id"]] = entry["topic_key"]
+
+    def slot_key(slot: tuple[str, int]) -> tuple[int, int]:
+        return (_TERM_ORDER[slot[0]], slot[1])
+
+    topic_slot: dict[str, tuple[str, int]] = {}
+    for subtopic_id, slot in subtopic_slot.items():
+        topic_key = subtopic_topic.get(subtopic_id)
+        if topic_key and (
+            topic_key not in topic_slot or slot_key(slot) < slot_key(topic_slot[topic_key])
+        ):
+            topic_slot[topic_key] = slot
+
+    schedule: dict[str, tuple[str, int]] = {}
+    last_slot: tuple[str, int] = ("First Term", 1)
+    for entry in topics_data:
+        topic_key = entry["topic_key"]
+        resolved = topic_slot.get(topic_key, last_slot)
+        last_slot = resolved
+        for subtopic in entry.get("subtopics", []):
+            subtopic_id = subtopic["subtopic_id"]
+            schedule[subtopic_id] = subtopic_slot.get(subtopic_id, resolved)
+    return schedule
+
+
 async def _delete_experiment_rows_for_workspace_ids(
     db: AsyncSession,
     *,
@@ -468,10 +524,14 @@ async def seed_jss1(db: AsyncSession):
     )
 
     # ── 9. Class sessions (one per subtopic) ──
+    # Each session carries its scheme-of-work slot; an empty term / week 0 makes
+    # the session ungenerable (SessionPlan requires term != "" and week >= 1).
+    session_schedule = build_subtopic_schedule(scheme_data, topics_data)
     session_count = 0
     for entry in topics_data:
         for seq, st in enumerate(entry["subtopics"], 1):
             sid = f"session-{st['subtopic_id']}"
+            term_value, week_value = session_schedule[st["subtopic_id"]]
             result = await db.execute(select(ClassSession).where(ClassSession.session_id == sid))
             existing_session = result.scalars().first()
             if not existing_session:
@@ -483,8 +543,8 @@ async def seed_jss1(db: AsyncSession):
                         subject=SUBJECT,
                         track=TRACK,
                         grade=GRADE,
-                        term="",
-                        week=0,
+                        term=term_value,
+                        week=week_value,
                         day_index=seq,
                         sequence_in_topic=seq,
                         duration_minutes=40,
@@ -498,6 +558,8 @@ async def seed_jss1(db: AsyncSession):
                 existing_session.subject = SUBJECT
                 existing_session.track = TRACK
                 existing_session.grade = GRADE
+                existing_session.term = term_value
+                existing_session.week = week_value
                 existing_session.session_objectives = st.get("performance_objectives", [])
     await db.flush()
     logger.info("Class sessions: %d", session_count)
