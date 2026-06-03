@@ -47,18 +47,22 @@ async def generate_term_plans(
     _emit(on_progress, {"type": "start", "phase": "plans", "done": 0, "total": total,
                         "message": f"Generating {total} lesson plan(s) for the term…"})
 
+    # Capture the stable primary keys up front. The non-PK columns/relationships on these
+    # LessonPeriod objects are not reliably materialised in the async worker, so touching
+    # them triggers a synchronous lazy-load and raises MissingGreenlet; the PK always
+    # survives, and generation re-queries by session_id in its own context.
+    pending_ids = [str(candidate.lesson_period.id) for candidate in pending]
+
     generated: list[JsonObject] = []
-    for candidate in pending:
-        lesson = candidate.lesson_period
-        subtopic_title = lesson.subtopic.title if lesson.subtopic else "Lesson"
-        title = lesson.title or subtopic_title
+    for lesson_period_id in pending_ids:
+        title = f"Lesson {lesson_period_id[:8]}"
         try:
             service = LessonPlanApplicationService(db=db)
-            result = await service.generate(PlanGenerateRequest(session_id=str(lesson.id)))
+            result = await service.generate(PlanGenerateRequest(session_id=lesson_period_id))
             if approve:
                 await service.approve(version_id=result.version_id, approved_by="research")
             generated.append({
-                "lesson_period_id": str(lesson.id),
+                "lesson_period_id": lesson_period_id,
                 "version_id": result.version_id,
                 "title": title,
             })
