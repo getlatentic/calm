@@ -76,9 +76,10 @@ def _h1_request(condition: ConditionCode):
 
 
 def test_study_design_packet_counts() -> None:
-    assert PILOT_ONE_LESSON_CONFIG.expected_h1_packets() == 4
+    # H1 = lessons x C-conditions (5: C0-C4); H2 = lessons x focal learners x P-conditions.
+    assert PILOT_ONE_LESSON_CONFIG.expected_h1_packets() == 5
     assert PILOT_ONE_LESSON_CONFIG.expected_h2_packets() == 8
-    assert PUBLICATION_CONFIG.expected_h1_packets() == 48
+    assert PUBLICATION_CONFIG.expected_h1_packets() == 60
     assert PUBLICATION_CONFIG.expected_h2_packets() == 96
 
 
@@ -200,13 +201,15 @@ def test_validator_objective_preservation_for_p1() -> None:
     assert preservation.passed is False and "lop02" in preservation.details["dropped"]
 
 
-def test_all_h1_conditions_have_profiles() -> None:
-    assert set(H1_CONDITION_PROFILES) == {
-        ConditionCode.C0,
-        ConditionCode.C1,
-        ConditionCode.C2,
-        ConditionCode.C3,
-    }
+def test_h1_registry_is_consistent_and_includes_c4() -> None:
+    # The registry is the single source of truth: each entry is keyed by its own
+    # condition_code, so consumers can derive the set without hardcoding it. C4 adds the
+    # teacher-validation gate over C3 — assert it's wired rather than pinning the full set,
+    # so adding a future condition does not break this test.
+    for code, profile in H1_CONDITION_PROFILES.items():
+        assert profile.condition_code == code
+    assert ConditionCode.C4 in H1_CONDITION_PROFILES
+    assert H1_CONDITION_PROFILES[ConditionCode.C4].teacher_validation.enabled is True
 
 
 def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:

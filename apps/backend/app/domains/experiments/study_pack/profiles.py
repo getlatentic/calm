@@ -74,6 +74,24 @@ class ValidationPolicy(BaseModel):
     max_retries: int = 0
 
 
+class TeacherValidationPolicy(BaseModel):
+    """Whether a teacher review/approval gate governs the pack before acceptance (C4).
+
+    This is a human-in-the-loop gate, not an automated generation step: a condition with
+    ``teacher_validation.enabled`` generates like its automated sibling (C3) and the teacher
+    then approves / rejects / requests regeneration through the existing pack-review
+    workflow. Recorded on the profile for provenance and so downstream surfaces can route
+    the pack into the review queue.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    enabled: bool = False
+    allowed_actions: tuple[str, ...] = ("approve", "reject", "request_regeneration")
+    allow_manual_edits: bool = False
+    require_decision_reason: bool = True
+
+
 class PersonalisationPolicy(BaseModel):
     """How a candidate pack adapts to a focal learner (H2 only)."""
 
@@ -97,6 +115,7 @@ class ConditionProfile(BaseModel):
     context: ContextPolicy
     retrieval: RetrievalPolicy = Field(default_factory=RetrievalPolicy)
     validation: ValidationPolicy = Field(default_factory=ValidationPolicy)
+    teacher_validation: TeacherValidationPolicy = Field(default_factory=TeacherValidationPolicy)
     personalisation: PersonalisationPolicy = Field(default_factory=PersonalisationPolicy)
 
 
@@ -120,6 +139,18 @@ _SCOPED_RETRIEVAL = RetrievalPolicy(
     require_source_refs=True,
     use_only_provided_sources=True,
     restrict_to_approved_scope=True,
+)
+
+_FULL_VALIDATION = ValidationPolicy(
+    enabled=True,
+    checks=(
+        "objective_coverage",
+        "scope_compliance",
+        "source_refs_present",
+        "source_refs_valid",
+    ),
+    retry_on_failure=True,
+    max_retries=1,
 )
 
 
@@ -149,17 +180,16 @@ H1_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
         description="Full constrained condition: lesson plan, grounding, validation, retry.",
         context=_FULL_LESSON_PLAN_CONTEXT,
         retrieval=_SCOPED_RETRIEVAL,
-        validation=ValidationPolicy(
-            enabled=True,
-            checks=(
-                "objective_coverage",
-                "scope_compliance",
-                "source_refs_present",
-                "source_refs_valid",
-            ),
-            retry_on_failure=True,
-            max_retries=1,
-        ),
+        validation=_FULL_VALIDATION,
+    ),
+    ConditionCode.C4: ConditionProfile(
+        hypothesis=Hypothesis.H1,
+        condition_code=ConditionCode.C4,
+        description="C3 plus a teacher validation gate before final acceptance.",
+        context=_FULL_LESSON_PLAN_CONTEXT,
+        retrieval=_SCOPED_RETRIEVAL,
+        validation=_FULL_VALIDATION,
+        teacher_validation=TeacherValidationPolicy(enabled=True),
     ),
 }
 
@@ -193,10 +223,25 @@ H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
 }
 
 
+def _registry_for(hypothesis: Hypothesis) -> dict[ConditionCode, ConditionProfile]:
+    return H1_CONDITION_PROFILES if hypothesis == Hypothesis.H1 else H2_CONDITION_PROFILES
+
+
+def condition_codes(hypothesis: Hypothesis) -> tuple[ConditionCode, ...]:
+    """The canonical, ordered condition codes for a hypothesis.
+
+    Derived from the profile registry — the single source of truth. Adding or removing a
+    condition is done by editing the registry (plus the ``ConditionCode`` enum and the
+    frontend code list); every consumer that derives from this picks it up automatically,
+    so condition counts, sort orders, statistics and study-design defaults never hardcode
+    the set.
+    """
+    return tuple(_registry_for(hypothesis))
+
+
 def profile_for(hypothesis: Hypothesis, condition_code: ConditionCode) -> ConditionProfile:
     """Look up the condition profile for a hypothesis + condition code."""
-    table = H1_CONDITION_PROFILES if hypothesis == Hypothesis.H1 else H2_CONDITION_PROFILES
-    profile = table.get(condition_code)
+    profile = _registry_for(hypothesis).get(condition_code)
     if profile is None:
         raise KeyError(f"no condition profile for {hypothesis.value}/{condition_code.value}")
     return profile

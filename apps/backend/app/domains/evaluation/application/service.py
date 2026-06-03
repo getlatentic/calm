@@ -29,6 +29,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.domains.experiments.study_pack.profiles import condition_codes
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.session_plan_view import SessionPlanView
@@ -501,7 +502,8 @@ class EvaluationApplicationService:
                 "cohens_d": st.cohens_d(treatment, baseline),
             }
 
-        h1_codes = ["C0", "C1", "C2", "C3"]
+        h1_codes = [code.value for code in condition_codes(Hypothesis.H1)]
+        h2_codes = [code.value for code in condition_codes(Hypothesis.H2)]
         h1 = {
             "conditions": {code: st.summarize(cond_scores.get(code, [])) for code in h1_codes},
             "kruskal_p": st.kruskal_p([cond_scores.get(code, []) for code in h1_codes]),
@@ -509,9 +511,9 @@ class EvaluationApplicationService:
             "n_ratings": sum(len(cond_scores.get(code, [])) for code in h1_codes),
         }
         h2 = {
-            "conditions": {code: st.summarize(cond_scores.get(code, [])) for code in ("P0", "P1")},
+            "conditions": {code: st.summarize(cond_scores.get(code, [])) for code in h2_codes},
             "p1_vs_p0": contrast(cond_scores.get("P1", []), cond_scores.get("P0", [])),
-            "n_ratings": len(cond_scores.get("P0", [])) + len(cond_scores.get("P1", [])),
+            "n_ratings": sum(len(cond_scores.get(code, [])) for code in h2_codes),
         }
 
         rater_ids = sorted({rating.rater_db_id for rating in ratings}, key=str)

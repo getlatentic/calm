@@ -3,8 +3,12 @@ import { ContentBlock, LessonStepStructured } from "@/shared/types/lesson-schema
 /** Supported experiment hypotheses. */
 export const EXPERIMENT_HYPOTHESES = ["H1", "H2"] as const;
 
-/** Supported condition codes across H1 and H2. */
-export const CONDITION_CODES = ["C0", "C1", "C2", "C3", "P0", "P1"] as const;
+/**
+ * Supported condition codes across H1 and H2 — the single frontend source of truth.
+ * H1 conditions are the `C*` codes; H2 conditions are the `P*` codes. Adding/removing a
+ * condition is a one-line edit here (everything that lists conditions derives from this).
+ */
+export const CONDITION_CODES = ["C0", "C1", "C2", "C3", "C4", "P0", "P1"] as const;
 
 /** Known execution status values. */
 export const EXECUTION_STATUSES = [
@@ -455,9 +459,11 @@ export const executionStatusTone = (status: string) => {
   return "muted";
 };
 
-/** Returns the expected condition set for a hypothesis. */
-export const conditionCodesForHypothesis = (hypothesis: Hypothesis) =>
-  hypothesis === "H1" ? ["C0", "C1", "C2", "C3"] : ["P0", "P1"];
+/** Returns the expected condition set for a hypothesis, derived from CONDITION_CODES. */
+export const conditionCodesForHypothesis = (hypothesis: Hypothesis): ConditionCode[] =>
+  CONDITION_CODES.filter((code) =>
+    hypothesis === "H1" ? code.startsWith("C") : code.startsWith("P"),
+  );
 
 /** One pipeline step of an experiment, with its generation-log trace (if any). */
 export type ExperimentStoryStage = {

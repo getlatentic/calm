@@ -14,7 +14,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.experiments.domain import (
-    H1_CONDITION_PROFILES,
     ConditionCode,
     ExecutionStatus,
     FocalCaseType,
@@ -29,6 +28,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.domains.experiments.study_pack.profiles import condition_codes
 from app.domains.learner_state import LearnerStateService
 from app.domains.learner_state.domain.models import LearnerState
 from app.domains.learner_state.domain.models import (
@@ -785,17 +785,12 @@ class ExperimentApplicationService:
         execution: ExperimentExecution,
         condition_runs: list[ExperimentConditionRun],
     ) -> list[EvaluationPacket]:
-        order = {
-            ConditionCode.C0.value: 0,
-            ConditionCode.C1.value: 1,
-            ConditionCode.C2.value: 2,
-            ConditionCode.C3.value: 3,
-        }
+        order = {code.value: index for index, code in enumerate(condition_codes(Hypothesis.H1))}
         sorted_runs = sorted(
             condition_runs,
             key=lambda run: order.get(run.condition_code, len(order)),
         )
-        if len(sorted_runs) != len(H1_CONDITION_PROFILES):
+        if len(sorted_runs) != len(condition_codes(Hypothesis.H1)):
             raise ExperimentApplicationError(409, "h1_packet_export_condition_count_mismatch")
 
         packets: list[EvaluationPacket] = []
@@ -913,7 +908,8 @@ class ExperimentApplicationService:
                 if run.experiment_condition_run_id and run.artefact_id
             }
             actual_run_ids = {packet.primary_condition_run_id for packet in packets}
-            return len(expected_run_ids) == 4 and actual_run_ids == expected_run_ids
+            expected_count = len(condition_codes(Hypothesis.H1))
+            return len(expected_run_ids) == expected_count and actual_run_ids == expected_run_ids
 
         focal_case_run_pairs: dict[uuid.UUID, set[str]] = {}
         for run in condition_runs:

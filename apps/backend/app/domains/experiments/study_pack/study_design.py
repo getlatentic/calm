@@ -9,10 +9,13 @@ from __future__ import annotations
 
 from pydantic import BaseModel, ConfigDict
 
-from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.study_pack.profiles import condition_codes
 
-_H1_CONDITIONS = (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
-_H2_CONDITIONS = (ConditionCode.P0, ConditionCode.P1)
+# Derived from the profile registry (the single source of truth): the default study design
+# runs whatever conditions exist, so adding/removing a condition needs no change here.
+_H1_CONDITIONS = condition_codes(Hypothesis.H1)
+_H2_CONDITIONS = condition_codes(Hypothesis.H2)
 
 
 class StudyDesignConfig(BaseModel):
