@@ -107,26 +107,32 @@ def build_grounded_figure_blocks(
     because ``collect_grounded_image_assets`` only yields ``asset_type == "image"`` assets,
     not the ``display_math`` the drafter renders inline.
     """
-    existing_urls = {
-        str(block.get("url") or "").strip()
-        for block in existing_blocks
-        if str(block.get("type") or "").strip() == "visual"
-    }
+    existing_visuals = [
+        block for block in existing_blocks if str(block.get("type") or "").strip() == "visual"
+    ]
+    existing_urls = {str(block.get("url") or "").strip() for block in existing_visuals}
     figures: list[JsonObject] = []
+    # The dataset has no figure numbers, so we number the step's figures ourselves (in
+    # placement order). The same numbering is fed to the writer, so its "Figure 1" prose
+    # references line up with the captions shown here.
+    figure_number = len(existing_visuals)
     for index, image in enumerate(grounded_images, start=1):
         url = str(image.get("url") or "").strip()
         record_id = str(image.get("source_record_id") or "").strip()
         if not url or not record_id or url in existing_urls:
             continue
         existing_urls.add(url)
+        figure_number += 1
+        source_caption = str(image.get("caption") or "").strip()
+        label = f"Figure {figure_number}"
+        caption = f"{label}: {source_caption}" if source_caption else label
         figures.append(
             {
                 "id": f"{step_id}-figure-{index}",
                 "type": "visual",
                 "variant": "image",
-                # The verbatim source caption (vision-generated, in asset_refs) — shown as a
-                # figcaption so the figure's description is grounded, not LLM-invented.
-                "caption": (str(image.get("caption") or "").strip() or None),
+                # "Figure N: <verbatim source caption>" — numbered + grounded, not LLM-invented.
+                "caption": caption,
                 "url": url,
                 "source_record_id": record_id,
                 "source_html_path": image.get("source_html_path") or None,

@@ -27,19 +27,25 @@ def _grounded(url: str, record_id: str = "ch01-b035", caption: str = "") -> dict
     }
 
 
-def test_grounded_figure_block_carries_verbatim_caption() -> None:
-    caption = "A counting chart from 10,000,000 to 1,000,000,000 in ten-millions."
+def test_grounded_figure_block_numbers_and_prefixes_caption() -> None:
+    cap1 = "A counting chart from 10,000,000 to 1,000,000,000 in ten-millions."
+    cap2 = "The final stretch from 999,990,100 to 1,000,000,000."
     figures = build_grounded_figure_blocks(
         [],
-        grounded_images=[_grounded("https://x/007.png", caption=caption)],
+        grounded_images=[
+            _grounded("https://x/007.png", caption=cap1),
+            _grounded("https://x/008.png", caption=cap2),
+        ],
         step_id="step01",
     )
-    assert figures[0]["caption"] == caption
-    # an empty source caption becomes None (no figcaption), not the literal empty string
+    # captions are numbered (Figure 1/2) in placement order and prefixed with the source caption
+    assert figures[0]["caption"] == f"Figure 1: {cap1}"
+    assert figures[1]["caption"] == f"Figure 2: {cap2}"
+    # an empty source caption still gets a stable figure number (no dangling reference)
     plain = build_grounded_figure_blocks(
-        [], grounded_images=[_grounded("https://x/008.png")], step_id="step01"
+        [], grounded_images=[_grounded("https://x/009.png")], step_id="step01"
     )
-    assert plain[0]["caption"] is None
+    assert plain[0]["caption"] == "Figure 1"
 
 
 def test_build_grounded_figure_blocks_emits_valid_image_blocks() -> None:
