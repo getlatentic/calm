@@ -49,6 +49,8 @@ celery_app.conf.task_routes = {
     "assessments.generate_student_pack": {"queue": "artefacts"},
     "assessments.synthetic_students": {"queue": "artefacts"},
     "evaluation.synthetic_rate": {"queue": "artefacts"},
+    "evaluation.synthetic_teacher": {"queue": "artefacts"},
+    "evaluation.synthetic_loop": {"queue": "artefacts"},
 }
 celery_app.autodiscover_tasks(
     [

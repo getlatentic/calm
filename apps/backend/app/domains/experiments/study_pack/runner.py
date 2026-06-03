@@ -10,6 +10,7 @@ batch, not a user request — and every LM call is tagged for the replay log.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Callable
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -62,6 +63,7 @@ class ConditionedExperimentRunner:
         plan_version_id: str,
         session_plan: JsonObject,
         study_config: StudyDesignConfig,
+        on_progress: Callable[[JsonObject], None] | None = None,
     ) -> list[ExperimentConditionRun]:
         """Generate + persist one condition run per H1 condition (C0-C4).
 
@@ -70,13 +72,34 @@ class ConditionedExperimentRunner:
         ``reuses_generation_from`` (C3) and lands its own ``pending`` artefact, so the
         gate is applied to C3's actual pack and the C3->C4 contrast isolates the
         teacher gate alone (rather than a fresh stochastic draw).
+
+        ``on_progress`` (if given) receives start/progress/done events so the UI can
+        stream live generation progress per condition.
         """
+
+        def emit(event: JsonObject) -> None:
+            if on_progress is not None:
+                on_progress(event)
+
         # Pass 1 — generate only the conditions that own a generation (C0-C3).
+        generating = [
+            code
+            for code in study_config.h1_conditions
+            if profile_for(Hypothesis.H1, code).reuses_generation_from is None
+        ]
+        total = len(generating)
+        emit(
+            {
+                "type": "start",
+                "phase": "generation",
+                "done": 0,
+                "total": total,
+                "message": f"Generating {total} study pack(s)…",
+            }
+        )
         results: dict[ConditionCode, ConditionedGenerationResult] = {}
-        for code in study_config.h1_conditions:
+        for index, code in enumerate(generating, start=1):
             profile = profile_for(Hypothesis.H1, code)
-            if profile.reuses_generation_from is not None:
-                continue
             with replay_context(
                 kind="experiment_condition",
                 correlation_id=execution_id,
@@ -91,6 +114,15 @@ class ConditionedExperimentRunner:
                     session_plan=session_plan,
                     profile=profile,
                 )
+            emit(
+                {
+                    "type": "progress",
+                    "phase": "generation",
+                    "done": index,
+                    "total": total,
+                    "message": f"Generated study pack {code.value}",
+                }
+            )
 
         # Pass 2 — persist a run per condition, forked conditions reusing their source.
         runs: list[ExperimentConditionRun] = []
@@ -118,6 +150,15 @@ class ConditionedExperimentRunner:
                 )
             )
         await db.commit()
+        emit(
+            {
+                "type": "done",
+                "phase": "generation",
+                "done": total,
+                "total": total,
+                "message": f"{len(runs)} study pack(s) generated (C0–C4)",
+            }
+        )
         return runs
 
     async def run_h2_for_learner(

@@ -5,13 +5,14 @@ import { SyntheticProgressEvent } from "../lib/experiments";
 
 const FLOW_LABELS: Record<string, string> = {
   loop: "Full loop",
+  generation: "Study-pack generation",
   teacher_review: "Teacher review",
   students: "Synthetic students",
   ratings: "Expert ratings",
 };
 // Priority when several flows have events: the orchestrated loop wins, then the
 // most "downstream" stage. Used to pick which flow to feature prominently.
-const FLOW_ORDER = ["loop", "ratings", "teacher_review", "students"] as const;
+const FLOW_ORDER = ["loop", "ratings", "teacher_review", "students", "generation"] as const;
 
 const pctOf = (event: SyntheticProgressEvent): number => {
   const total = event.total ?? 0;
