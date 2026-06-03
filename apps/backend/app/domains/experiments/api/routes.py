@@ -6,6 +6,7 @@ from typing import NoReturn
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.experiments.api.schemas import (
     EvaluationPacketExportResponse,
@@ -534,6 +535,21 @@ async def end_experiment(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return response
+
+
+@router.get("/research-defaults")
+async def get_research_defaults() -> JsonObject:
+    """The configured default lesson context for the synthetic harness (a 3rd-term subtopic).
+
+    Declared before ``/{experiment_id}`` so the literal path is matched first.
+    """
+    defaults = CONFIG.research_defaults
+    return {
+        "grade": defaults.grade,
+        "subject": defaults.subject,
+        "term": defaults.term,
+        "subtopic": defaults.subtopic,
+    }
 
 
 @router.get("/{experiment_id}/story", response_model=ExperimentStoryResponse)

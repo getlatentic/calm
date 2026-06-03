@@ -26,6 +26,7 @@ import {
   InvestigationSummary,
   RatingImportResult,
   RatingImportRow,
+  ResearchDefaults,
   buildExperimentQuery,
 } from "./experiments";
 
@@ -274,6 +275,10 @@ export const triggerSyntheticRate = async (experimentId: string) =>
   apiFetch<{ status: string }>(`/experiments/${experimentId}/synthetic-rate`, {
     method: "POST",
   });
+
+/** The configured default lesson context for the synthetic harness (a 3rd-term subtopic). */
+export const getResearchDefaults = async () =>
+  apiFetch<ResearchDefaults>("/experiments/research-defaults");
 
 /** Queues the synthetic teacher to review/approve every pending pack (clears the C4 gate). */
 export const triggerSyntheticTeacher = async (experimentId: string) =>
