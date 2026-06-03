@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.profiles import PersonalisationMode
 
-BlockType = Literal["explanation", "worked_example", "practice", "reflection"]
+BlockType = Literal["explanation", "worked_example", "practice", "reflection", "visual"]
 LearnerStatus = Literal["remediate", "reinforce", "extend"]
 SignalLevel = Literal["low", "medium", "high"]
 
@@ -27,9 +27,15 @@ class StudyPackBlock(BaseModel):
 
     block_id: str
     block_type: BlockType
-    text: str
+    text: str = ""
     lesson_objective_id: str
     source_refs: list[str] = Field(default_factory=list)
+    # Visual (figure) blocks — carried from the lesson plan's grounded figures.
+    # Present only in textbook-grounded conditions (C2/C3/P1); empty text.
+    variant: Literal["image"] | None = None
+    url: str | None = None
+    caption: str | None = None
+    source_record_id: str | None = None
 
 
 class StudyPackSectionOutput(BaseModel):
@@ -122,6 +128,8 @@ class StudyPackGenerationUnit(BaseModel):
     materials: list[str] = Field(default_factory=list)
 
     source_evidence: list[SourceEvidenceItem] = Field(default_factory=list)
+    # Grounded figures carried from the lesson-plan step (textbook-grounded conditions only).
+    source_figures: list[StudyPackBlock] = Field(default_factory=list)
     objective_learner_state: ObjectiveLearnerState | None = None
 
 

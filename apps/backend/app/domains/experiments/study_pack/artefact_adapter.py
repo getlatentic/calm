@@ -32,16 +32,32 @@ def review_pack_manifest_to_sections(manifest: JsonObject) -> list[StudyPackSect
         if not isinstance(step, dict):
             continue
         objective_id = str(step.get("lesson_objective_id") or step.get("step_id") or "")
-        blocks = [
-            StudyPackBlock(
-                block_id=str(block.get("id") or f"{step.get('step_id', '')}:b{index}"),
-                block_type="explanation",
-                text=str(block.get("content") or ""),
-                lesson_objective_id=objective_id,
-            )
-            for index, block in enumerate(step.get("blocks", []))
-            if isinstance(block, dict)
-        ]
+        blocks: list[StudyPackBlock] = []
+        for index, block in enumerate(step.get("blocks", [])):
+            if not isinstance(block, dict):
+                continue
+            block_id = str(block.get("id") or f"{step.get('step_id', '')}:b{index}")
+            if str(block.get("type") or "") == "visual":
+                blocks.append(
+                    StudyPackBlock(
+                        block_id=block_id,
+                        block_type="visual",
+                        lesson_objective_id=objective_id,
+                        variant="image",
+                        url=(str(block.get("url") or "").strip() or None),
+                        caption=(str(block.get("caption") or "").strip() or None),
+                        source_record_id=(str(block.get("source_record_id") or "").strip() or None),
+                    )
+                )
+            else:
+                blocks.append(
+                    StudyPackBlock(
+                        block_id=block_id,
+                        block_type="explanation",
+                        text=str(block.get("content") or ""),
+                        lesson_objective_id=objective_id,
+                    )
+                )
         sections.append(
             StudyPackSectionOutput(
                 section_id=str(step.get("step_id") or objective_id),
@@ -67,7 +83,7 @@ def _block_markdown(block: StudyPackBlock) -> str:
 
 
 def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
-    # Map every spec block to an ExplanationBlock (always valid + renderable);
+    # Map every text spec block to an ExplanationBlock (always valid + renderable);
     # the original block_type is preserved as a markdown label and in the raw
     # generated_pack_json for research.
     return {
@@ -75,6 +91,26 @@ def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> Js
         "type": "explanation",
         "content": _block_markdown(block),
     }
+
+
+def _visual_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
+    # Grounded figure carried from the lesson plan — emit the published VisualBlock shape
+    # the shared frontend renderer dispatches on (type="visual", variant="image"), which
+    # ReviewPackStep validates via the ContentBlock union.
+    return {
+        "id": block.block_id or f"{section_id}:b{index}",
+        "type": "visual",
+        "variant": block.variant or "image",
+        "url": block.url,
+        "caption": block.caption,
+        "source_record_id": block.source_record_id,
+    }
+
+
+def _manifest_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
+    if block.block_type == "visual":
+        return _visual_block(block, section_id, index)
+    return _explanation_block(block, section_id, index)
 
 
 def sections_to_review_pack_manifest(
@@ -98,7 +134,7 @@ def sections_to_review_pack_manifest(
             type="review",
             title=section.title,
             blocks=[
-                _explanation_block(block, section.section_id, index)
+                _manifest_block(block, section.section_id, index)
                 for index, block in enumerate(section.blocks)
             ],
             status="generated",

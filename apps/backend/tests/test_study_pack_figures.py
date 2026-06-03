@@ -1,0 +1,182 @@
+"""Grounded-figure cascade into the study pack (§1).
+
+The lesson plan already embeds captioned, grounded figures as ``visual`` blocks. The
+study pack carries those into textbook-grounded conditions only (C2/C3/P1) — never the
+C0/C1 ablation baseline — and renders them via the published VisualBlock shape. These
+tests pin: the retrieval gate on carry-over, the deterministic post-pass (strip stray
+LLM visuals, splice the canonical figures, dedup), and the manifest serialization.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.study_pack.artefact_adapter import sections_to_review_pack_manifest
+from app.domains.experiments.study_pack.generation import _normalise_section
+from app.domains.experiments.study_pack.profiles import profile_for
+from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
+from app.domains.experiments.study_pack.requests import (
+    LessonContextForGeneration,
+    StudyPackBlock,
+    StudyPackGenerationUnit,
+    StudyPackSectionOutput,
+)
+
+FIGURE_URL = "https://example.org/figures/004.png"
+
+
+def _session_plan_with_figure() -> dict:
+    return {
+        "subject": "Mathematics",
+        "grade": "JSS1",
+        "topic": "Whole Numbers",
+        "subtopic": "Millions and billions",
+        "lesson_plan_objectives": [
+            {"lesson_objective_id": "lop01", "objective_text": "Count in millions"}
+        ],
+        "steps": [
+            {
+                "step_id": "step01",
+                "step_kind": "core",
+                "lesson_objective_id": "lop01",
+                "title": "Counting in millions",
+                "content": "Project the chart and count along.",
+                "blocks": [
+                    {"id": "b1", "type": "explanation", "content": "Count in ten-thousands."},
+                    {
+                        "id": "b2",
+                        "type": "visual",
+                        "variant": "image",
+                        "url": FIGURE_URL,
+                        "caption": "Counting chart from 99,990 to 1,000,000.",
+                        "source_record_id": "ch01-b029",
+                    },
+                ],
+            }
+        ],
+        "references": ["Siyavula Gr7 ch1", "NERDC JSS1 maths"],
+    }
+
+
+def _figures_for(code: ConditionCode) -> list[StudyPackBlock]:
+    builder = StudyPackConditionRequestBuilder()
+    request = builder.build_h1_request(
+        experiment_id="EXP-1",
+        lesson_id="L-1",
+        session_plan=_session_plan_with_figure(),
+        profile=profile_for(Hypothesis.H1, code),
+    )
+    return [figure for unit in request.units for figure in unit.source_figures]
+
+
+def test_figures_carried_only_for_grounded_conditions() -> None:
+    # C0 (objectives only) and C1 (lesson plan, no retrieval) must stay figure-free —
+    # a figure here would silently turn the ablation baseline into a partial-C2.
+    assert _figures_for(ConditionCode.C0) == []
+    assert _figures_for(ConditionCode.C1) == []
+
+    # C2 (retrieval enabled) carries the lesson plan's grounded figure.
+    c2_figures = _figures_for(ConditionCode.C2)
+    assert len(c2_figures) == 1
+    figure = c2_figures[0]
+    assert figure.block_type == "visual"
+    assert figure.variant == "image"
+    assert figure.url == FIGURE_URL
+    assert figure.source_record_id == "ch01-b029"
+    assert figure.caption and "Counting chart" in figure.caption
+
+
+def test_normalise_section_strips_stray_visuals_and_splices_canonical_figures() -> None:
+    unit = StudyPackGenerationUnit(
+        unit_id="step:step01",
+        lesson_objective_id="lop01",
+        objective_text="Count in millions",
+        source_figures=[
+            StudyPackBlock(
+                block_id="fig1",
+                block_type="visual",
+                lesson_objective_id="lop01",
+                variant="image",
+                url=FIGURE_URL,
+                caption="Counting chart",
+                source_record_id="ch01-b029",
+            )
+        ],
+    )
+    section = StudyPackSectionOutput(
+        section_id="raw",
+        title="Counting",
+        lesson_objective_id="lop01",
+        blocks=[
+            StudyPackBlock(
+                block_id="t1", block_type="explanation", text="Count.", lesson_objective_id="lop01"
+            ),
+            # a hallucinated visual block the model should never author
+            StudyPackBlock(
+                block_id="stray",
+                block_type="visual",
+                lesson_objective_id="lop01",
+                variant="image",
+                url="https://hallucinated.example/x.png",
+                source_record_id="fake",
+            ),
+        ],
+    )
+
+    result = _normalise_section(section, unit)
+
+    visuals = [block for block in result.blocks if block.block_type == "visual"]
+    assert len(visuals) == 1
+    assert visuals[0].url == FIGURE_URL  # canonical figure, not the hallucinated one
+    assert [b.block_type for b in result.blocks] == ["explanation", "visual"]
+
+
+def test_manifest_emits_renderable_visual_block() -> None:
+    section = StudyPackSectionOutput(
+        section_id="step01",
+        title="Counting in millions",
+        lesson_objective_id="lop01",
+        blocks=[
+            StudyPackBlock(
+                block_id="b1",
+                block_type="explanation",
+                text="Count in ten-thousands.",
+                lesson_objective_id="lop01",
+            ),
+            StudyPackBlock(
+                block_id="b2",
+                block_type="visual",
+                lesson_objective_id="lop01",
+                variant="image",
+                url=FIGURE_URL,
+                caption="Counting chart.",
+                source_record_id="ch01-b029",
+            ),
+        ],
+    )
+
+    # sections_to_review_pack_manifest validates a PostClassReviewPack internally — a
+    # malformed visual block would raise here (the ContentBlock union requires url +
+    # source_record_id for image visuals).
+    manifest = sections_to_review_pack_manifest(
+        sections=[section],
+        artefact_id="ART-1",
+        plan_version_id="LPV-1",
+        scope=ArtefactScope.CLASS_LEVEL,
+        lesson_context=LessonContextForGeneration(
+            subject="Mathematics",
+            grade_level="JSS1",
+            topic="Whole Numbers",
+            lesson_objectives=["Count in millions"],
+        ),
+        created_at=datetime(2026, 6, 3, tzinfo=timezone.utc),
+    )
+
+    blocks = manifest["steps"][0]["blocks"]
+    visuals = [block for block in blocks if block.get("type") == "visual"]
+    assert len(visuals) == 1
+    assert visuals[0]["variant"] == "image"
+    assert visuals[0]["url"] == FIGURE_URL
+    assert visuals[0]["source_record_id"] == "ch01-b029"

@@ -14,6 +14,7 @@ from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
     ObjectiveLearnerState,
     SourceEvidenceItem,
+    StudyPackBlock,
     StudyPackGenerationRequest,
     StudyPackGenerationUnit,
 )
@@ -151,6 +152,47 @@ class StudyPackConditionRequestBuilder:
             if reference
         ]
 
+    def _step_figures(
+        self,
+        step: SessionPlanStepView,
+        profile: ConditionProfile,
+        objective_id: str,
+    ) -> list[StudyPackBlock]:
+        """Carry the lesson-plan step's grounded figures into the unit — C2+ only.
+
+        Figures are textbook-derived, so they ride the same retrieval gate as source
+        evidence: they appear only in textbook-grounded conditions (C2/C3/P1) and never
+        in the C0/C1 ablation baseline. The lesson-plan path already embedded them as
+        captioned, grounded ``visual`` blocks; we reuse those verbatim rather than
+        re-fetching or re-captioning.
+        """
+        if not profile.retrieval.enabled:
+            return []
+        figures: list[StudyPackBlock] = []
+        seen: set[str] = set()
+        for index, block in enumerate(step.blocks):
+            if not isinstance(block, dict):
+                continue
+            if str(block.get("type") or "").strip() != "visual":
+                continue
+            url = str(block.get("url") or "").strip()
+            record_id = str(block.get("source_record_id") or "").strip()
+            if not url or not record_id or url in seen:
+                continue
+            seen.add(url)
+            figures.append(
+                StudyPackBlock(
+                    block_id=str(block.get("id") or f"{step.step_id}:fig{index}"),
+                    block_type="visual",
+                    lesson_objective_id=objective_id,
+                    variant="image",
+                    url=url,
+                    caption=(str(block.get("caption") or "").strip() or None),
+                    source_record_id=record_id,
+                )
+            )
+        return figures
+
     def _objective_unit(
         self,
         objective: LessonPlanObjectiveView,
@@ -197,5 +239,6 @@ class StudyPackConditionRequestBuilder:
                 else []
             ),
             source_evidence=evidence,
+            source_figures=self._step_figures(step, profile, objective_id),
             objective_learner_state=learner_states.get(objective_id),
         )

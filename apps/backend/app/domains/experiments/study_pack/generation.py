@@ -90,6 +90,28 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
     )
 
 
+def _append_grounded_figures(
+    section: StudyPackSectionOutput, unit: StudyPackGenerationUnit
+) -> None:
+    """Splice the unit's carried grounded figures into the section as visual blocks.
+
+    Figures are deterministic, textbook-grounded carry-overs (from the lesson plan's
+    already-embedded captioned figures), never LLM-authored — so we drop any visual
+    block the model emitted and append the canonical figures for this unit, deduped by
+    url. Empty for C0/C1/P0 (the request builder only carries figures for C2/C3/P1), so
+    the ablation baseline stays figure-free. The validator's source-ref checks are
+    section-level, so adding figure blocks (no source_refs) never affects validation.
+    """
+    section.blocks = [block for block in section.blocks if block.block_type != "visual"]
+    seen: set[str] = set()
+    for figure in unit.source_figures:
+        if not figure.url or figure.url in seen:
+            continue
+        seen.add(figure.url)
+        figure.lesson_objective_id = unit.lesson_objective_id
+        section.blocks.append(figure)
+
+
 def _normalise_section(
     section: StudyPackSectionOutput, unit: StudyPackGenerationUnit
 ) -> StudyPackSectionOutput:
@@ -100,6 +122,7 @@ def _normalise_section(
         block.lesson_objective_id = unit.lesson_objective_id
         if not block.block_id:
             block.block_id = f"{unit.unit_id}:b{index}"
+    _append_grounded_figures(section, unit)
     return section
 
 
