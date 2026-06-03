@@ -16,6 +16,8 @@ type ExperimentsPageProps = {
   hypothesis?: Hypothesis;
   actionLabel?: string;
   actionPathPrefix?: string;
+  /** Appended after the experiment id, e.g. "/results" to open the synthetic harness. */
+  actionPathSuffix?: string;
 };
 
 /** Renders the researcher experiment list with label-driven filters. */
@@ -25,6 +27,7 @@ export function ExperimentsPage({
   hypothesis,
   actionLabel,
   actionPathPrefix,
+  actionPathSuffix = "",
 }: ExperimentsPageProps) {
   const initialFilters = useMemo<ExperimentFilters>(
     () => ({
@@ -114,7 +117,8 @@ export function ExperimentsPage({
             experiments={experiments}
             openHref={
               actionPathPrefix
-                ? (experiment) => `${actionPathPrefix}/${experiment.experiment_id}`
+                ? (experiment) =>
+                    `${actionPathPrefix}/${experiment.experiment_id}${actionPathSuffix}`
                 : undefined
             }
           />
