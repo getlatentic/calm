@@ -63,10 +63,20 @@ class ConditionedExperimentRunner:
         session_plan: JsonObject,
         study_config: StudyDesignConfig,
     ) -> list[ExperimentConditionRun]:
-        """Generate + persist one condition run per H1 condition (C0-C3)."""
-        runs: list[ExperimentConditionRun] = []
+        """Generate + persist one condition run per H1 condition (C0-C4).
+
+        C0-C3 each generate once. A teacher-validation condition (C4) does NOT
+        regenerate: it forks the pack of the sibling named by
+        ``reuses_generation_from`` (C3) and lands its own ``pending`` artefact, so the
+        gate is applied to C3's actual pack and the C3->C4 contrast isolates the
+        teacher gate alone (rather than a fresh stochastic draw).
+        """
+        # Pass 1 — generate only the conditions that own a generation (C0-C3).
+        results: dict[ConditionCode, ConditionedGenerationResult] = {}
         for code in study_config.h1_conditions:
             profile = profile_for(Hypothesis.H1, code)
+            if profile.reuses_generation_from is not None:
+                continue
             with replay_context(
                 kind="experiment_condition",
                 correlation_id=execution_id,
@@ -75,11 +85,23 @@ class ConditionedExperimentRunner:
                 hypothesis=Hypothesis.H1.value,
                 condition_code=code.value,
             ):
-                result = await self.service.generate_base(
+                results[code] = await self.service.generate_base(
                     experiment_id=experiment_id,
                     lesson_id=lesson_id,
                     session_plan=session_plan,
                     profile=profile,
+                )
+
+        # Pass 2 — persist a run per condition, forked conditions reusing their source.
+        runs: list[ExperimentConditionRun] = []
+        for code in study_config.h1_conditions:
+            profile = profile_for(Hypothesis.H1, code)
+            source_code = profile.reuses_generation_from or code
+            result = results.get(source_code)
+            if result is None:
+                raise ValueError(
+                    f"condition {code.value} reuses {source_code.value}, "
+                    "which produced no generation result"
                 )
             runs.append(
                 self._persist_run(

@@ -117,6 +117,15 @@ def test_c3_differs_from_c2_only_by_validation() -> None:
     assert c2.context == c3.context and c2.retrieval == c3.retrieval
 
 
+def test_c4_forks_c3_rather_than_regenerating() -> None:
+    # C4 is a teacher-validation gate over C3's pack, not a fresh generation: it reuses
+    # C3's generation result. C0-C3 each own their generation (no reuse).
+    c4 = profile_for(Hypothesis.H1, ConditionCode.C4)
+    assert c4.reuses_generation_from == ConditionCode.C3
+    for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
+        assert profile_for(Hypothesis.H1, code).reuses_generation_from is None
+
+
 def test_h2_p0_reuse_p1_personalises() -> None:
     assert H2_CONDITION_PROFILES[ConditionCode.P0].personalisation.mode == "reuse_base"
     assert H2_CONDITION_PROFILES[ConditionCode.P1].personalisation.mode == "objective_indexed"

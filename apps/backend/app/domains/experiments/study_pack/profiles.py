@@ -118,6 +118,12 @@ class ConditionProfile(BaseModel):
     teacher_validation: TeacherValidationPolicy = Field(default_factory=TeacherValidationPolicy)
     personalisation: PersonalisationPolicy = Field(default_factory=PersonalisationPolicy)
 
+    # When set, this condition does NOT generate its own pack: it reuses the generation
+    # result of the named sibling condition (a fork) and only layers its own gate/policy
+    # on top. C4 reuses C3 — the teacher-validation gate is applied to C3's actual pack,
+    # not to an independent re-generation, so the C3->C4 contrast isolates the gate alone.
+    reuses_generation_from: ConditionCode | None = None
+
 
 _FULL_LESSON_PLAN_CONTEXT = ContextPolicy(
     generation_unit="lesson_step",
@@ -185,11 +191,12 @@ H1_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
     ConditionCode.C4: ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C4,
-        description="C3 plus a teacher validation gate before final acceptance.",
+        description="C3's pack put through a teacher-validation gate before final acceptance.",
         context=_FULL_LESSON_PLAN_CONTEXT,
         retrieval=_SCOPED_RETRIEVAL,
         validation=_FULL_VALIDATION,
         teacher_validation=TeacherValidationPolicy(enabled=True),
+        reuses_generation_from=ConditionCode.C3,
     ),
 }
 
