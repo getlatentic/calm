@@ -27,7 +27,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(227,111,43,0.16),_transparent_38%),linear-gradient(180deg,_rgba(255,255,255,0.88),_rgba(247,242,234,0.95))]">
-      <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-6 py-6">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-6 py-6">
         <Card
           variant="glass"
           padding="md"

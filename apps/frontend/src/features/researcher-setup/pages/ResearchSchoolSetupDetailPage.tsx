@@ -37,7 +37,7 @@ export function ResearchSchoolSetupDetailPage({
 
   if (schoolQuery.isLoading) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-6 py-10">
+      <main className="w-full py-8">
         <p className="text-sm text-[color:var(--muted)]">Loading school setup…</p>
       </main>
     );
@@ -45,7 +45,7 @@ export function ResearchSchoolSetupDetailPage({
 
   if (schoolQuery.isError || !school) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-6 py-10">
+      <main className="w-full py-8">
         <Card padding="lg">
           <h1 className="text-2xl font-semibold text-[color:var(--ink)]">School not found</h1>
           <p className="mt-2 text-sm text-[color:var(--muted)]">
@@ -63,7 +63,7 @@ export function ResearchSchoolSetupDetailPage({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
+    <main className="flex w-full flex-col gap-6 py-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-3">
           <div className="inline-flex rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
