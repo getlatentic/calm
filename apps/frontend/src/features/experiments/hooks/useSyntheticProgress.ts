@@ -6,6 +6,7 @@ import { SyntheticProgressEvent } from "../lib/experiments";
 
 /** Latest progress event per synthetic flow, keyed by flow name. */
 export type SyntheticProgressState = {
+  generation: SyntheticProgressEvent | null;
   students: SyntheticProgressEvent | null;
   teacher_review: SyntheticProgressEvent | null;
   loop: SyntheticProgressEvent | null;
@@ -14,6 +15,7 @@ export type SyntheticProgressState = {
 };
 
 const EMPTY: SyntheticProgressState = {
+  generation: null,
   students: null,
   teacher_review: null,
   loop: null,

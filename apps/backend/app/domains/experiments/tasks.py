@@ -74,16 +74,38 @@ async def run_conditioned_execution_async(
             logger.warning("conditioned execution not found: %s", execution_id)
             return
 
+        from app.domains.experiments.application.synthetic_progress import (
+            publish_synthetic_progress,
+        )
+
+        experiment = (
+            await db.execute(
+                select(Experiment).where(Experiment.id == execution.experiment_db_id)
+            )
+        ).scalars().first()
+        experiment_id = experiment.experiment_id if experiment is not None else None
+
+        def on_progress(event: dict) -> None:
+            if experiment_id is not None:
+                publish_synthetic_progress(experiment_id, {**event, "flow": "generation"})
+
         try:
             if execution.hypothesis == Hypothesis.H1.value:
-                await _run_h1(db=db, execution=execution, config=config)
+                await _run_h1(db=db, execution=execution, config=config, on_progress=on_progress)
             elif execution.hypothesis == Hypothesis.H2.value:
                 from app.domains.experiments.application.service import (
                     ExperimentApplicationService,
                 )
 
+                on_progress(
+                    {"type": "start", "phase": "generation",
+                     "message": "Generating personalised packs (P0/P1)…"}
+                )
                 await ExperimentApplicationService().run_h2_conditioned(
                     db=db, execution=execution
+                )
+                on_progress(
+                    {"type": "done", "phase": "generation", "message": "H2 generation complete"}
                 )
             else:
                 return
@@ -93,10 +115,13 @@ async def run_conditioned_execution_async(
             logger.exception("conditioned execution failed: %s", execution_id)
             execution.status = ExecutionStatus.FAILED.value
             execution.error_message = str(exc)
+            on_progress(
+                {"type": "error", "phase": "generation", "message": "generation failed"}
+            )
         await db.commit()
 
 
-async def _run_h1(*, db, execution, config: StudyDesignConfig) -> None:
+async def _run_h1(*, db, execution, config: StudyDesignConfig, on_progress=None) -> None:
     experiment = (
         await db.execute(select(Experiment).where(Experiment.id == execution.experiment_db_id))
     ).scalars().first()
@@ -120,6 +145,7 @@ async def _run_h1(*, db, execution, config: StudyDesignConfig) -> None:
         plan_version_id=experiment.plan_version_id,
         session_plan=plan_version.session_plan,
         study_config=config,
+        on_progress=on_progress,
     )
 
 
