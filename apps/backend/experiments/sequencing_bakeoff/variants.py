@@ -55,9 +55,11 @@ class WriteProseWithMarkers(dspy.Signature):
     markdown: str = dspy.OutputField(desc="Teacher prose with {{asset:REF_ID}} markers.")
 
 
-def generate_markers(assets: list[Asset]) -> Variant:
+def generate_markers(
+    assets: list[Asset], *, objective: str = _OBJECTIVE, grade: str = _GRADE
+) -> Variant:
     prediction = dspy.Predict(WriteProseWithMarkers)(
-        objective=_OBJECTIVE, grade=_GRADE, asset_manifest=manifest_text(assets)
+        objective=objective, grade=grade, asset_manifest=manifest_text(assets)
     )
     markdown = str(prediction.markdown)
     parts = _MARKER.split(markdown)
@@ -99,9 +101,11 @@ class WriteProseBlocks(dspy.Signature):
     blocks: list[ProseOrRef] = dspy.OutputField(desc="Ordered prose/ref blocks.")
 
 
-def generate_blocklist(assets: list[Asset]) -> Variant:
+def generate_blocklist(
+    assets: list[Asset], *, objective: str = _OBJECTIVE, grade: str = _GRADE
+) -> Variant:
     prediction = dspy.Predict(WriteProseBlocks)(
-        objective=_OBJECTIVE, grade=_GRADE, asset_manifest=manifest_text(assets)
+        objective=objective, grade=grade, asset_manifest=manifest_text(assets)
     )
     blocks: list[JsonObject] = []
     referenced: list[str] = []
@@ -132,9 +136,11 @@ class WriteProseOnly(dspy.Signature):
     explanation_markdown: str = dspy.OutputField(desc="Teacher prose only; no reproduced assets.")
 
 
-def generate_append(assets: list[Asset]) -> Variant:
+def generate_append(
+    assets: list[Asset], *, objective: str = _OBJECTIVE, grade: str = _GRADE
+) -> Variant:
     prediction = dspy.Predict(WriteProseOnly)(
-        objective=_OBJECTIVE, grade=_GRADE, available_assets=manifest_text(assets)
+        objective=objective, grade=grade, available_assets=manifest_text(assets)
     )
     prose = str(prediction.explanation_markdown)
     blocks: list[JsonObject] = [_prose_block("v3", 0, prose)]
@@ -143,7 +149,36 @@ def generate_append(assets: list[Asset]) -> Variant:
     return Variant("append", "V3 APPEND", step, prose, [])  # no LLM-chosen placement
 
 
-# ---- V0: regenerate (current production baseline) ------------------------------------
+# ---- V0: regenerate everything (the no-transclusion baseline) -------------------------
+
+
+class WriteFullStep(dspy.Signature):
+    """Write the COMPLETE teacher explanation for the lesson step as ONE markdown string.
+
+    Reproduce any source table yourself as a LaTeX array ($$\\begin{array}...$$) and describe
+    the figures inline, exactly as a teacher's self-contained notes would — do not assume any
+    asset is inserted for you."""
+
+    objective: str = dspy.InputField()
+    grade: str = dspy.InputField()
+    available_assets: str = dspy.InputField(desc="The source table/figures to reproduce inline.")
+    explanation_markdown: str = dspy.OutputField(desc="Complete self-contained teacher notes.")
+
+
+def generate_regenerate(
+    assets: list[Asset], *, objective: str = _OBJECTIVE, grade: str = _GRADE
+) -> Variant:
+    """Matched-input baseline: the LLM writes the whole step incl. reproducing the table."""
+    prediction = dspy.Predict(WriteFullStep)(
+        objective=objective, grade=grade, available_assets=manifest_text(assets)
+    )
+    markdown = str(prediction.explanation_markdown)
+    step: JsonObject = {
+        "step_id": "v0",
+        "title": "Lesson step",
+        "blocks": [{"id": "v0-exp", "type": "explanation", "content": markdown}],
+    }
+    return Variant("regenerate", "V0 REGENERATE", step, markdown, [])
 
 
 def variant_regenerate(stored_step: JsonObject) -> Variant:

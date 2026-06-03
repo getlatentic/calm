@@ -73,10 +73,16 @@ class JudgeScore:
         return round((self.sequencing + self.coherence + self.pedagogy) / 3, 2)
 
 
-def judge_step(step: JsonObject, *, objective: str, grade: str) -> JudgeScore:
-    prediction = dspy.Predict(JudgeLessonStep)(
-        objective=objective, grade=grade, rendered_step=render_for_judge(step)
-    )
+def judge_step(
+    step: JsonObject, *, objective: str, grade: str, lm: dspy.LM | None = None
+) -> JudgeScore:
+    judge = dspy.Predict(JudgeLessonStep)
+    kwargs = {"objective": objective, "grade": grade, "rendered_step": render_for_judge(step)}
+    if lm is not None:
+        with dspy.context(lm=lm):
+            prediction = judge(**kwargs)
+    else:
+        prediction = judge(**kwargs)
 
     def _clamp(value: object) -> int:
         try:
