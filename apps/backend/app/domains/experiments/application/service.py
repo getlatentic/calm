@@ -28,7 +28,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.profiles import condition_codes
+from app.domains.experiments.study_pack.profiles import condition_codes, profile_for
 from app.domains.learner_state import LearnerStateService
 from app.domains.learner_state.domain.models import LearnerState
 from app.domains.learner_state.domain.models import (
@@ -688,7 +688,8 @@ class ExperimentApplicationService:
         execution = await self.sync_execution_progress(db=db, execution=execution)
         existing_packets = await self.repository.list_packets(db, execution.id)
         condition_runs = await self.repository.list_condition_runs(db, execution.id)
-        if existing_packets and self._packets_match_execution(
+        if existing_packets and await self._packets_match_execution(
+            db=db,
             execution=execution,
             condition_runs=condition_runs,
             packets=existing_packets,
@@ -778,6 +779,45 @@ class ExperimentApplicationService:
             ],
         }
 
+    @staticmethod
+    def _h1_condition_is_teacher_gated(condition_code: str) -> bool:
+        """True when this H1 condition carries a teacher-validation gate (C4).
+
+        Reads the single condition registry, so adding/removing a gated
+        condition needs no change here.
+        """
+        try:
+            profile = profile_for(Hypothesis.H1, ConditionCode(condition_code))
+        except ValueError:
+            return False
+        return profile.teacher_validation.enabled
+
+    async def _artefact_is_approved(self, *, db: AsyncSession, artefact_id: str) -> bool:
+        """Whether a materialised artefact has cleared the teacher review gate."""
+        artefact = await self.repository.get_artefact(db, artefact_id)
+        return artefact is not None and artefact.review_status == "approved"
+
+    async def _h1_run_export_state(
+        self, *, db: AsyncSession, run: ExperimentConditionRun
+    ) -> str:
+        """Classify one H1 condition run for packet export.
+
+        - ``"ready"``    — ship a packet now (artefact built; if gated, approved).
+        - ``"deferred"`` — a teacher-validation-gated condition (C4) whose artefact
+          is still building or awaiting approval. Skipped *without* blocking the
+          other conditions; re-exported automatically once approved.
+        - ``"pending"``  — an ungated condition (C0-C3) that has not finished
+          generating. Blocks export (the caller raises ``not_ready``).
+        """
+        if not run.experiment_condition_run_id:
+            return "pending"
+        gated = self._h1_condition_is_teacher_gated(run.condition_code)
+        if not run.artefact_id:
+            return "deferred" if gated else "pending"
+        if gated and not await self._artefact_is_approved(db=db, artefact_id=run.artefact_id):
+            return "deferred"
+        return "ready"
+
     async def _export_h1_packets(
         self,
         *,
@@ -793,10 +833,19 @@ class ExperimentApplicationService:
         if len(sorted_runs) != len(condition_codes(Hypothesis.H1)):
             raise ExperimentApplicationError(409, "h1_packet_export_condition_count_mismatch")
 
-        packets: list[EvaluationPacket] = []
+        # Teacher-validation gate (C4): ungated conditions must be fully generated
+        # before any export; a gated condition that is unbuilt/unapproved is deferred
+        # (skipped now, exported on a later call once the teacher approves it).
+        ready_runs: list[ExperimentConditionRun] = []
         for run in sorted_runs:
-            if not run.experiment_condition_run_id or not run.artefact_id:
+            state = await self._h1_run_export_state(db=db, run=run)
+            if state == "pending":
                 raise ExperimentApplicationError(409, "execution_packets_not_ready")
+            if state == "ready":
+                ready_runs.append(run)
+
+        packets: list[EvaluationPacket] = []
+        for run in ready_runs:
             packets.append(
                 EvaluationPacket(
                     evaluation_packet_id=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
@@ -894,22 +943,37 @@ class ExperimentApplicationService:
             raise ExperimentApplicationError(409, "h2_packet_export_count_mismatch")
         return await self.repository.save_packets(db, packets=packets)
 
-    def _packets_match_execution(
+    async def _packets_match_execution(
         self,
         *,
+        db: AsyncSession,
         execution: ExperimentExecution,
         condition_runs: list[ExperimentConditionRun],
         packets: list[EvaluationPacket],
     ) -> bool:
         if execution.hypothesis == Hypothesis.H1.value:
-            expected_run_ids = {
-                run.experiment_condition_run_id
-                for run in condition_runs
-                if run.experiment_condition_run_id and run.artefact_id
-            }
+            # Gate-aware match (mirrors _export_h1_packets): the existing packet set
+            # is "current" only when every ungated condition is exported and the
+            # gated (C4) packets exactly track which ones the teacher has approved.
+            ungated_expected: set[str] = set()
+            gated_ready: set[str] = set()
+            for run in condition_runs:
+                if await self._h1_run_export_state(db=db, run=run) != "ready":
+                    continue
+                if self._h1_condition_is_teacher_gated(run.condition_code):
+                    gated_ready.add(run.experiment_condition_run_id)
+                else:
+                    ungated_expected.add(run.experiment_condition_run_id)
+            ungated_total = sum(
+                1
+                for code in condition_codes(Hypothesis.H1)
+                if not self._h1_condition_is_teacher_gated(code.value)
+            )
+            if len(ungated_expected) != ungated_total:
+                return False
+            expected_run_ids = ungated_expected | gated_ready
             actual_run_ids = {packet.primary_condition_run_id for packet in packets}
-            expected_count = len(condition_codes(Hypothesis.H1))
-            return len(expected_run_ids) == expected_count and actual_run_ids == expected_run_ids
+            return actual_run_ids == expected_run_ids
 
         focal_case_run_pairs: dict[uuid.UUID, set[str]] = {}
         for run in condition_runs:
