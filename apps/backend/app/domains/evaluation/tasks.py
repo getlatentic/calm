@@ -60,3 +60,65 @@ def synthetic_rate(experiment_id: str, personas: list[str] | None = None) -> Non
     """Browser-triggered: synthetically rate every packet of an experiment."""
     _reset_litellm_logging_worker()
     asyncio.run(synthetic_rate_async(experiment_id, personas))
+
+
+async def synthetic_teacher_async(experiment_id: str, max_rounds: int) -> None:
+    from app.domains.evaluation.application.synthetic_teacher import review_experiment
+    from app.domains.experiments.application.synthetic_progress import (
+        publish_synthetic_progress,
+    )
+
+    def on_progress(event: dict) -> None:
+        publish_synthetic_progress(experiment_id, {**event, "flow": "teacher_review"})
+
+    async with AsyncSessionLocal() as db:
+        try:
+            await review_experiment(
+                db, experiment_id=experiment_id, max_rounds=max_rounds, on_progress=on_progress
+            )
+        except Exception:  # noqa: BLE001 - best-effort; never crash the worker
+            logger.exception("synthetic teacher review failed: experiment=%s", experiment_id)
+            on_progress(
+                {"type": "error", "phase": "teacher_review", "message": "synthetic teacher failed"}
+            )
+
+
+@celery_app.task(name="evaluation.synthetic_teacher")
+def synthetic_teacher(experiment_id: str, max_rounds: int = 2) -> None:
+    """Browser-triggered: synthetically teacher-review every pending pack of an experiment."""
+    _reset_litellm_logging_worker()
+    asyncio.run(synthetic_teacher_async(experiment_id, max_rounds))
+
+
+async def synthetic_loop_async(
+    experiment_id: str, max_rounds: int, personas: list[str] | None
+) -> None:
+    from app.domains.evaluation.application.synthetic_loop import run_synthetic_loop
+    from app.domains.experiments.application.synthetic_progress import (
+        publish_synthetic_progress,
+    )
+
+    def on_progress(event: dict) -> None:
+        publish_synthetic_progress(experiment_id, {"flow": event.get("phase", "loop"), **event})
+
+    async with AsyncSessionLocal() as db:
+        try:
+            await run_synthetic_loop(
+                db,
+                experiment_id=experiment_id,
+                max_rounds=max_rounds,
+                personas=personas,
+                on_progress=on_progress,
+            )
+        except Exception:  # noqa: BLE001 - best-effort; never crash the worker
+            logger.exception("synthetic loop failed: experiment=%s", experiment_id)
+            on_progress({"type": "error", "phase": "loop", "message": "synthetic loop failed"})
+
+
+@celery_app.task(name="evaluation.synthetic_loop")
+def synthetic_loop(
+    experiment_id: str, max_rounds: int = 2, personas: list[str] | None = None
+) -> None:
+    """Browser-triggered: run the full synthetic evaluation loop (review -> export -> rate)."""
+    _reset_litellm_logging_worker()
+    asyncio.run(synthetic_loop_async(experiment_id, max_rounds, personas))
