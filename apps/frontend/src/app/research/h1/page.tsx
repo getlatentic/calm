@@ -5,7 +5,7 @@ export default function Page() {
     <ExperimentsPage
       actionLabel="Open H1 lab"
       actionPathPrefix="/research/h1"
-      description="Track only the curriculum-alignment lane, where approved baselines are measured across C0-C3."
+      description="Track only the curriculum-alignment lane, where approved baselines are measured across C0–C4."
       hypothesis="H1"
       title="H1 curriculum-alignment experiments"
     />

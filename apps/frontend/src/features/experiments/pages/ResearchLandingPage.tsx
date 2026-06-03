@@ -9,7 +9,7 @@ const cards = [
     href: "/research/h1",
     eyebrow: "H1",
     title: "Curriculum-alignment experiments",
-    body: "Inspect baseline experiments and launch or review the C0-C3 condition set.",
+    body: "Inspect baseline experiments and launch or review the C0–C4 condition set.",
   },
   {
     href: "/research/h2",

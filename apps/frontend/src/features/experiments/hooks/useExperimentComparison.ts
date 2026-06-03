@@ -11,7 +11,7 @@ const BAND_ORDER = ["remediate", "reinforce", "extend", "mixed_or_misconception"
 
 /**
  * Assembles the condition comparison for a lesson: the H1 base-pack ablation
- * (C0-C3) and the H2 personalisation per learner band (shared base vs P1), each
+ * (C0–C4) and the H2 personalisation per learner band (shared base vs P1), each
  * resolved to its rendered study-pack manifest. Reads the latest H1 + H2 executions
  * and fetches every referenced pack so the view renders real content, not logs.
  */
