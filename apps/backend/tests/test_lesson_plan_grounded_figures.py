@@ -17,13 +17,29 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import 
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import VisualBlock
 
 
-def _grounded(url: str, record_id: str = "ch01-b035") -> dict[str, str]:
+def _grounded(url: str, record_id: str = "ch01-b035", caption: str = "") -> dict[str, str]:
     return {
         "url": url,
+        "caption": caption,
         "source_record_id": record_id,
         "source_html_path": "dataset/textbook/html/Chapter 01.html",
         "source_anchor_id": "counting-up-to-one-billion",
     }
+
+
+def test_grounded_figure_block_carries_verbatim_caption() -> None:
+    caption = "A counting chart from 10,000,000 to 1,000,000,000 in ten-millions."
+    figures = build_grounded_figure_blocks(
+        [],
+        grounded_images=[_grounded("https://x/007.png", caption=caption)],
+        step_id="step01",
+    )
+    assert figures[0]["caption"] == caption
+    # an empty source caption becomes None (no figcaption), not the literal empty string
+    plain = build_grounded_figure_blocks(
+        [], grounded_images=[_grounded("https://x/008.png")], step_id="step01"
+    )
+    assert plain[0]["caption"] is None
 
 
 def test_build_grounded_figure_blocks_emits_valid_image_blocks() -> None:

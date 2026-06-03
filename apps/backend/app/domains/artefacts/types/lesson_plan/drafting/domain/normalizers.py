@@ -81,6 +81,7 @@ def collect_grounded_image_assets(evidence_bundle: list[JsonObject]) -> list[Gro
             grounded_assets.append(
                 {
                     "url": src,
+                    "caption": str(asset.get("caption") or "").strip(),
                     "source_record_id": record_id,
                     "source_html_path": source_html_path,
                     "source_anchor_id": source_anchor_id,
@@ -123,7 +124,9 @@ def build_grounded_figure_blocks(
                 "id": f"{step_id}-figure-{index}",
                 "type": "visual",
                 "variant": "image",
-                "caption": None,
+                # The verbatim source caption (vision-generated, in asset_refs) — shown as a
+                # figcaption so the figure's description is grounded, not LLM-invented.
+                "caption": (str(image.get("caption") or "").strip() or None),
                 "url": url,
                 "source_record_id": record_id,
                 "source_html_path": image.get("source_html_path") or None,
