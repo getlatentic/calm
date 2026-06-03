@@ -16,6 +16,7 @@ import dataclasses
 import json
 import os
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean, pstdev
 from typing import cast
@@ -199,9 +200,9 @@ def _mlist(cell: JsonObject, key: str) -> list[object]:
     return value if isinstance(value, list) else []
 
 
-def _aggregate(runs: list[JsonObject]) -> str:
+def _aggregate(runs: list[JsonObject], stamp: str) -> str:
     variants = [key for key, _ in VARIANT_GENS]
-    lines: list[str] = ["# Sequencing bake-off — scaled findings", ""]
+    lines: list[str] = [f"## Run {stamp}", ""]
     lines.append(
         f"Design: {len(TOPICS)} topics x {len(variants)} variants x {len(SEEDS)} seeds "
         f"({len(TOPICS) * len(variants) * len(SEEDS)} cells), "
@@ -288,8 +289,12 @@ def main() -> None:
 
     _OUT.mkdir(parents=True, exist_ok=True)
     _RAW.write_text(json.dumps(runs, indent=2), encoding="utf-8")
-    report = _aggregate(runs)
-    _FINDINGS.write_text(report, encoding="utf-8")
+    # Append-only historical log: never overwrite prior runs — each run is a dated section.
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    report = _aggregate(runs, stamp)
+    log_header = "# Sequencing bake-off — findings log (append-only)\n"
+    existing = _FINDINGS.read_text(encoding="utf-8") if _FINDINGS.exists() else log_header
+    _FINDINGS.write_text(existing.rstrip() + "\n\n---\n\n" + report, encoding="utf-8")
     print("\n" + report)
     print(f"raw -> {_RAW}\nfindings -> {_FINDINGS}")
 
