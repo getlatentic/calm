@@ -681,6 +681,44 @@ async def trigger_synthetic_rate(
     return {"status": "queued"}
 
 
+@router.post("/{experiment_id}/synthetic-teacher")
+async def trigger_synthetic_teacher(
+    experiment_id: str,
+    max_rounds: int = Query(default=2, ge=0, le=5),
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """Queue the synthetic teacher to review/approve every pending pack of this experiment."""
+    service = ExperimentApplicationService()
+    try:
+        await service.get_experiment(db=db, experiment_id=experiment_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+
+    from app.domains.evaluation.tasks import synthetic_teacher
+
+    synthetic_teacher.delay(experiment_id, max_rounds)
+    return {"status": "queued"}
+
+
+@router.post("/{experiment_id}/synthetic-loop")
+async def trigger_synthetic_loop(
+    experiment_id: str,
+    max_rounds: int = Query(default=2, ge=0, le=5),
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """Queue the full synthetic evaluation loop: teacher-review -> export packets -> rate."""
+    service = ExperimentApplicationService()
+    try:
+        await service.get_experiment(db=db, experiment_id=experiment_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+
+    from app.domains.evaluation.tasks import synthetic_loop
+
+    synthetic_loop.delay(experiment_id, max_rounds)
+    return {"status": "queued"}
+
+
 @router.websocket("/{experiment_id}/synthetic/ws")
 async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> None:
     """Live progress stream for an experiment's synthetic test flows (students + ratings)."""
