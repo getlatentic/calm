@@ -32,7 +32,7 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
   const isEnded = experiment?.lifecycle_status === "ended";
 
   return (
-    <main className="mx-auto w-full max-w-[68rem] p-6 md:p-8">
+    <main className="w-full py-8">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Research results</p>

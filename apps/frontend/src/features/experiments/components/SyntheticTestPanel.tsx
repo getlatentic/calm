@@ -15,7 +15,7 @@ import {
 } from "../hooks/useExperimentResults";
 import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
 import { LessonContext, SyntheticContextStep } from "./SyntheticContextStep";
-import { SyntheticProgressLine } from "./SyntheticProgressLine";
+import { SyntheticRunStatus } from "./SyntheticRunStatus";
 
 const LIVE = "Running live below — no need to refresh.";
 
@@ -89,6 +89,8 @@ export function SyntheticTestPanel({
         </p>
       </div>
 
+      <SyntheticRunStatus progress={progress} />
+
       <div className="space-y-3">
         <SyntheticContextStep context={context} defaults={defaults.data} />
 
@@ -116,7 +118,6 @@ export function SyntheticTestPanel({
             }),
           syntheticTeacher.isPending
         )}
-        <SyntheticProgressLine label="Synthetic teacher" event={progress.teacher_review} />
 
         {step(
           "Synthetic class answers the diagnostic (seeds H2)",
@@ -134,7 +135,6 @@ export function SyntheticTestPanel({
             Approve the class-level base pack first to unlock the synthetic class.
           </p>
         ) : null}
-        <SyntheticProgressLine label="Synthetic students" event={progress.students} />
 
         {step(
           "Run H2 (P0/P1 personalisation per band)",
@@ -156,7 +156,6 @@ export function SyntheticTestPanel({
             }),
           syntheticRate.isPending
         )}
-        <SyntheticProgressLine label="Synthetic raters" event={progress.ratings} />
       </div>
 
       <div className="space-y-2 border-t border-(--line) pt-3">
@@ -178,7 +177,6 @@ export function SyntheticTestPanel({
           One click runs the teacher review + rating and auto-exports packets (C0–C3 ship
           immediately; C4 ships once the teacher approves it). Generate the packs (step 2) first.
         </p>
-        <SyntheticProgressLine label="Full loop" event={progress.loop} />
       </div>
 
       {status ? (
