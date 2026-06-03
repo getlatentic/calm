@@ -291,7 +291,7 @@ export type ComparePackManifest = {
   steps: ComparePackStep[];
 };
 
-/** One H1 condition (C0-C3) and its rendered base pack. */
+/** One H1 condition (C0–C4) and its rendered base pack. */
 export type CompareConditionPack = {
   condition_code: string;
   artefact_id: string | null;

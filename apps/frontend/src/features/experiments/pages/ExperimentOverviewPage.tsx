@@ -121,14 +121,14 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
           This experiment container is neutral until you enter an H1 or H2 lane.
         </h2>
         <p className="text-sm leading-relaxed text-[color:var(--muted)]">
-          H1 measures curriculum alignment from the approved baseline across C0-C3. H2 measures
+          H1 measures curriculum alignment from the approved baseline across C0–C4. H2 measures
           personalization quality after learner evidence and focal selections are ready.
         </p>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <LaneCard
-          body="Launch or inspect baseline-alignment executions and exported packets for the C0-C3 condition set."
+          body="Launch or inspect baseline-alignment executions and exported packets for the C0–C4 condition set."
           executionCount={experiment.h1_summary.execution_count}
           href={`/research/h1/${experiment.experiment_id}`}
           label="H1"

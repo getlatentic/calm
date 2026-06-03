@@ -103,7 +103,7 @@ export function ExperimentHypothesisLabPage({
         </h2>
         <p className="text-sm text-[color:var(--muted)]">
           {hypothesis === "H1"
-            ? "This page only shows H1 executions, the C0-C3 condition set, and H1 packet exports."
+            ? "This page only shows H1 executions, the C0–C4 condition set, and H1 packet exports."
             : "This page only shows H2 preparation, P0/P1 executions, focal learners, and H2 packet exports."}
         </p>
       </Card>

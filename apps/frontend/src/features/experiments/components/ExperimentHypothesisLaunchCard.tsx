@@ -62,7 +62,7 @@ export function ExperimentHypothesisLaunchCard({
       </div>
       <p className="text-sm text-[color:var(--muted)]">
         {hypothesis === "H1"
-          ? "This lane evaluates the baseline across the full C0-C3 condition set."
+          ? "This lane evaluates the baseline across the full C0–C4 condition set."
           : "This lane evaluates personalized outputs against learner evidence using P0 and P1."}
       </p>
       <label className="block space-y-2">
