@@ -9,6 +9,7 @@ from time import perf_counter
 from typing import TypeVar, cast
 
 import dspy
+from pydantic import ValidationError
 
 from app.config import CONFIG
 from app.shared.json_types import JsonObject
@@ -34,6 +35,14 @@ from .status import DspyStatusLogger, log_timestamp
 from .types import GeneratedLessonPlan
 
 StageResultT = TypeVar("StageResultT")
+
+
+class _UnsupportedGenerationPayloadError(Exception):
+    """Sentinel: the generation program returned a payload of the wrong type.
+
+    A contract/programming error (not a refinable structural slip), so it bypasses
+    the refine loop's soft-issue safety net and fails fast.
+    """
 
 
 class LessonGenerationService:
@@ -251,29 +260,45 @@ class LessonGenerationService:
         attempts = 0
         for attempt in range(self.max_refine_attempts):
             attempts = attempt + 1
-            artifacts = await self._run_generation_stage(
-                stage_name=stage_name,
-                runner=runner,
-                strategy=inputs.evidence_selection_strategy,
-                record_count=len(inputs.textbook_records),
-                objective_count=len(inputs.curriculum_objectives),
-                request=inputs,
-                prior_violations=prior_violations,
-            )
-            if not isinstance(artifacts, (LessonGenerationArtifacts, WholeLessonArtifacts)):
-                raise ValueError("lesson_generation_program returned unsupported payload")
-            normalized_draft = self.session_plan_assembler.normalize_draft(
-                artifacts=artifacts,
-                inputs=inputs,
-            )
-            issues = self.semantic_validator.collect_issues(
-                lesson_plan_objectives=artifacts.lesson_plan_objectives,
-                resolved_kcs=artifacts.resolved_kcs,
-                step_evidence_by_objective=artifacts.step_evidence_plans,
-                global_steps=normalized_draft.global_steps,
-                textbook_records=inputs.textbook_records,
-                curriculum_context=inputs.curriculum,
-            )
+            try:
+                artifacts = await self._run_generation_stage(
+                    stage_name=stage_name,
+                    runner=runner,
+                    strategy=inputs.evidence_selection_strategy,
+                    record_count=len(inputs.textbook_records),
+                    objective_count=len(inputs.curriculum_objectives),
+                    request=inputs,
+                    prior_violations=prior_violations,
+                )
+                if not isinstance(artifacts, (LessonGenerationArtifacts, WholeLessonArtifacts)):
+                    raise _UnsupportedGenerationPayloadError
+                normalized_draft = self.session_plan_assembler.normalize_draft(
+                    artifacts=artifacts,
+                    inputs=inputs,
+                )
+                issues = self.semantic_validator.collect_issues(
+                    lesson_plan_objectives=artifacts.lesson_plan_objectives,
+                    resolved_kcs=artifacts.resolved_kcs,
+                    step_evidence_by_objective=artifacts.step_evidence_plans,
+                    global_steps=normalized_draft.global_steps,
+                    textbook_records=inputs.textbook_records,
+                    curriculum_context=inputs.curriculum,
+                )
+            except _UnsupportedGenerationPayloadError:
+                raise ValueError("lesson_generation_program returned unsupported payload") from None
+            except (ValueError, ValidationError) as exc:
+                # A hard structural violation escaped generation/normalization (e.g. a
+                # malformed core step). Degrade it to a soft issue fed into the next attempt
+                # rather than crashing the request — the refine loop is meant to be
+                # non-raising. If every attempt fails this way, the guard below raises.
+                self.logger.warning(
+                    "%s lesson plan generation attempt %d raised a structural violation: %s",
+                    log_timestamp(),
+                    attempts,
+                    exc,
+                )
+                prior_violations = [f"structural_violation: {exc}"]
+                continue
             if best_issues is None or len(issues) < len(best_issues):
                 best_artifacts, best_draft, best_issues = artifacts, normalized_draft, issues
             if not issues:

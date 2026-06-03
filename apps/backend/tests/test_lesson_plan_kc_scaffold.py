@@ -460,51 +460,43 @@ def test_cached_evidence_drafting_module_uses_chain_of_thought_for_final_writing
     assert isinstance(module.global_step_writer, dspy.ChainOfThought)
 
 
-def test_cached_evidence_drafting_module_validates_global_steps_output():
+def test_cached_evidence_drafting_module_assembles_evaluation_deterministically():
     module = CachedLessonDraftingModule(final_writer_mode="chain_of_thought")
+    # The model now authors only the intro step; the evaluation step is assembled in code
+    # from the curated assessment items, so a dropped/invalid block can never crash it.
     module.global_step_writer = lambda **_: SimpleNamespace(
-        global_steps={
-            "intro_step": {
-                "step_id": "intro01",
-                "step_kind": "intro",
-                "title": "Warm-up",
-                "content": "Recall what students already know.",
-                "blocks": [],
-                "estimated_minutes": 5,
-                "teacher_activities": ["Activate prior knowledge."],
-                "student_activities": ["Respond to the prompt."],
-            },
-            "evaluation_step": {
-                "step_id": "eval01",
-                "step_kind": "evaluation",
-                "title": "Exit ticket",
-                "content": "Check whether students can explain percentages.",
-                "blocks": [
-                    {
-                        "id": "block01",
-                        "type": "practice",
-                        "question": "What does 25% mean?",
-                        "answer": "Twenty-five out of one hundred.",
-                    }
-                ],
-                "estimated_minutes": 5,
-                "teacher_activities": ["Collect answers."],
-                "student_activities": ["Complete the exit ticket."],
-            },
+        intro_step={
+            "step_id": "intro01",
+            "step_kind": "intro",
+            "title": "Warm-up",
+            "content": "Recall what students already know.",
+            "blocks": [],
+            "estimated_minutes": 5,
+            "teacher_activities": ["Activate prior knowledge."],
+            "student_activities": ["Respond to the prompt."],
         }
     )
 
-    with pytest.raises(
-        ValueError,
-        match="evaluation practice blocks require lesson_objective_id",
-    ):
-        module._draft_global_steps(
-            lesson_structure=_drafting_lesson_structure(),
-            core_steps=[],
-            evidence_summaries=[],
-            request=_prepared_inputs(),
-            assessment_items=[],
-        )
+    global_steps = module._draft_global_steps(
+        lesson_structure=_drafting_lesson_structure(),
+        core_steps=[],
+        evidence_summaries=[],
+        request=_prepared_inputs(),
+        assessment_by_objective={
+            "lop01": AssessmentItem(
+                kc_id="kc01",
+                lesson_objective_id="lop01",
+                question="What does 25% mean?",
+                expected_answer="Twenty-five out of one hundred.",
+                bloom_justification="Assesses understanding of percentages.",
+            )
+        },
+    )
+
+    assert global_steps.intro_step.step_kind == "intro"
+    assert global_steps.evaluation_step.step_kind == "evaluation"
+    assert [block.lesson_objective_id for block in global_steps.evaluation_step.blocks] == ["lop01"]
+    assert global_steps.evaluation_step.blocks[0].question == "What does 25% mean?"
 
 
 def test_context_assembler_uses_prior_subtopics_from_topic_catalog():

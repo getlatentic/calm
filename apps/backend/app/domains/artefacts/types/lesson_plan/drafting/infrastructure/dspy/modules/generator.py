@@ -16,6 +16,7 @@ from ....application.precompute.curated_planning import build_curated_planning
 from ....application.precompute.curated_planning_adapter import (
     curated_artifacts_to_kc_planning_result,
 )
+from ....domain.evaluation_step import build_evaluation_step
 from ....domain.generation_inputs import PreparedGenerationInputs
 from ....schemas.session_plan import (
     AssessmentItem,
@@ -28,6 +29,7 @@ from ....schemas.session_plan import (
     StepEvidencePlan,
 )
 from ..pipeline_support import (
+    PRACTICE_SUPPORT_TYPES,
     LessonStructure,
     build_supported_evidence_plan,
     ensure_evidence_matches_objective,
@@ -37,6 +39,7 @@ from ..pipeline_support import (
 )
 from ..signatures.core_step_drafting import GenerateCoreStepSignature
 from ..signatures.global_step_drafting import GenerateGlobalStepsSignature
+from .assessment_designer import AssessmentDesigner
 
 FINAL_WRITER_MODES = {"predict", "chain_of_thought"}
 
@@ -97,6 +100,7 @@ class LessonDraftWriter(dspy.Module):
             GenerateGlobalStepsSignature,
             mode=self.final_writer_mode,
         )
+        self.assessment_designer = AssessmentDesigner()
 
     def _core_step_inputs(
         self,
@@ -135,7 +139,6 @@ class LessonDraftWriter(dspy.Module):
         core_steps: list[PlannerPlanStep],
         evidence_summaries: list[JsonObject],
         request: PreparedGenerationInputs,
-        assessment_items: list[AssessmentItem],
         prior_violations: list[str] | None = None,
     ) -> JsonObject:
         return {
@@ -144,9 +147,6 @@ class LessonDraftWriter(dspy.Module):
             "lesson_objectives": [item.model_dump() for item in lesson_structure.objectives],
             "core_steps": {"core_steps": [item.model_dump() for item in core_steps]},
             "evidence_summaries": {"evidence_summaries": evidence_summaries},
-            "assessment_items": [
-                assessment_item.model_dump() for assessment_item in assessment_items
-            ],
             "prior_violations": prior_violations or [],
         }
 
@@ -195,6 +195,45 @@ class LessonDraftWriter(dspy.Module):
 
         return drafted_steps, evidence_summaries
 
+    def _ensure_assessment_items(
+        self,
+        *,
+        lesson_structure: LessonStructure,
+        existing: dict[str, AssessmentItem],
+        request: PreparedGenerationInputs,
+    ) -> dict[str, AssessmentItem]:
+        """Guarantee one assessment item per objective for deterministic eval assembly.
+
+        Curated linkage rows do not always carry an ``assessment``, so the manual_linkage
+        planner can yield an incomplete (or empty) assessment set. Design the missing ones
+        with the same ``AssessmentDesigner`` the curriculum_only path uses, so the
+        evaluation step can always be assembled deterministically from real, grounded items
+        rather than authored (and dropped) by the LLM in the global-step pass.
+        """
+        textbook_records = request.textbook_record_payloads()
+        assessment_by_objective = dict(existing)
+        for lesson_objective in lesson_structure.objectives:
+            lesson_objective_id = lesson_objective.lesson_objective_id
+            if lesson_objective_id in assessment_by_objective:
+                continue
+            candidate_kc = lesson_structure.kcs_by_objective_id[lesson_objective_id]
+            source_records = select_textbook_records(
+                candidate_kc.supporting_record_ids,
+                textbook_records,
+            )
+            exercise_records = [
+                record
+                for record in source_records
+                if str(record.get("record_type") or "").strip() in PRACTICE_SUPPORT_TYPES
+            ]
+            assessment_by_objective[lesson_objective_id] = self.assessment_designer(
+                kc=candidate_kc,
+                source_records=source_records,
+                exercise_records=exercise_records,
+                lesson_objective_id=lesson_objective_id,
+            )
+        return assessment_by_objective
+
     def _draft_global_steps(
         self,
         *,
@@ -202,7 +241,7 @@ class LessonDraftWriter(dspy.Module):
         core_steps: list[PlannerPlanStep],
         evidence_summaries: list[JsonObject],
         request: PreparedGenerationInputs,
-        assessment_items: list[AssessmentItem],
+        assessment_by_objective: dict[str, AssessmentItem],
         prior_violations: list[str] | None = None,
     ) -> GlobalStepSet:
         global_result = self.global_step_writer(
@@ -211,15 +250,19 @@ class LessonDraftWriter(dspy.Module):
                 core_steps=core_steps,
                 evidence_summaries=evidence_summaries,
                 request=request,
-                assessment_items=assessment_items,
                 prior_violations=prior_violations,
             )
         )
-        return read_validated_model(
-            global_result.global_steps,
-            label="global_steps",
-            model_type=GlobalStepSet,
+        intro_step = read_validated_model(
+            global_result.intro_step,
+            label="intro_step",
+            model_type=PlannerPlanStep,
         )
+        # The evaluation step is assembled deterministically from the curated assessment
+        # items (no LLM) — the model only authors the intro. This removes the stochastic
+        # "evaluation steps require at least one practice block" crash entirely.
+        evaluation_step = build_evaluation_step(assessment_by_objective)
+        return GlobalStepSet(intro_step=intro_step, evaluation_step=evaluation_step)
 
 
 class CachedLessonDraftingModule(LessonDraftWriter):
@@ -245,12 +288,17 @@ class CachedLessonDraftingModule(LessonDraftWriter):
             assessment_by_objective=planning_result.assessment_items,
             request=request,
         )
+        assessment_by_objective = self._ensure_assessment_items(
+            lesson_structure=lesson_structure,
+            existing=planning_result.assessment_items,
+            request=request,
+        )
         global_steps = self._draft_global_steps(
             lesson_structure=lesson_structure,
             core_steps=core_steps,
             evidence_summaries=evidence_summaries,
             request=request,
-            assessment_items=list(planning_result.assessment_items.values()),
+            assessment_by_objective=assessment_by_objective,
             prior_violations=prior_violations,
         )
         return LessonDraftResult(

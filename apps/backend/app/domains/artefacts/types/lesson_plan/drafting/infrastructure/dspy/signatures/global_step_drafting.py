@@ -1,10 +1,14 @@
 import dspy
 
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import GlobalStepSet
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import PlannerPlanStep
 
 
 class GenerateGlobalStepsSignature(dspy.Signature):
-    """Write lesson-wide intro and evaluation steps around drafted core steps."""
+    """Write the lesson-wide intro step around the drafted core steps.
+
+    The evaluation step is assembled deterministically from the curated assessment items
+    (one practice block per objective), so this signature only authors the intro.
+    """
 
     scope_context = dspy.InputField(
         desc=(
@@ -25,23 +29,19 @@ class GenerateGlobalStepsSignature(dspy.Signature):
     evidence_summaries = dspy.InputField(
         desc="Summaries of the evidence bundles used for the core steps."
     )
-    assessment_items = dspy.InputField(
-        desc="Pre-designed assessment items used for the final evaluation step."
-    )
     prior_violations = dspy.InputField(
-        desc="Semantic violations from the PREVIOUS attempt's global steps (empty on "
+        desc="Semantic violations from the PREVIOUS attempt's intro step (empty on "
         "the first attempt). If non-empty, FIX every one — e.g. remove any mention "
         "of ungrounded materials like 'worksheet' or 'answer key'."
     )
 
-    global_steps: GlobalStepSet = dspy.OutputField(
+    intro_step: PlannerPlanStep = dspy.OutputField(
         desc=(
-            "Return exactly one intro step and one evaluation step. "
-            "Evaluation must cover every taught lesson objective. "
-            "Build the evaluation ONLY from the provided assessment_items and the "
-            "curriculum instructional_materials. Do NOT invent or mention ungrounded "
-            "materials/aids such as 'worksheet', 'answer key', 'attached', or "
-            "'response cards' unless that exact material is listed in the curriculum "
+            "Return exactly one lesson-wide intro step (step_kind='intro') that activates "
+            "prior knowledge and frames the lesson for the listed objectives. Do NOT set "
+            "lesson_objective_id or kc_type (those are for core steps only). Do NOT invent or "
+            "mention ungrounded materials/aids such as 'worksheet', 'answer key', 'attached', "
+            "or 'response cards' unless that exact material is listed in the curriculum "
             "instructional_materials."
         )
     )
