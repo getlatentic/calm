@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 import json
 from pathlib import Path
+from typing import cast
 
 from app.shared.json_types import JsonObject
 
@@ -92,7 +93,8 @@ __BODY__
 def _render_block(block: JsonObject) -> str:
     if str(block.get("type")) == "visual" and block.get("url"):
         src = html.escape(str(block["url"]))
-        cap = html.escape(str(block.get("source_record_id") or "figure"))
+        # show the real caption (the transcluded figcaption), falling back to the record id
+        cap = html.escape(str(block.get("caption") or block.get("source_record_id") or "figure"))
         return f'<figure><img src="{src}" loading="eager"><figcaption>{cap}</figcaption></figure>'
     content = str(block.get("content") or "")
     return f'<div class="prose">{html.escape(content)}</div>'
@@ -100,12 +102,14 @@ def _render_block(block: JsonObject) -> str:
 
 def _cell_block_list(step: JsonObject) -> list[JsonObject]:
     raw = step.get("blocks")
-    return [b for b in raw if isinstance(b, dict)] if isinstance(raw, list) else []
+    if not isinstance(raw, list):
+        return []
+    return [cast(JsonObject, b) for b in raw if isinstance(b, dict)]
 
 
 def _meta_line(cell: JsonObject) -> str:
-    metrics = cell.get("metrics") or {}
-    judges = cell.get("judges") or {}
+    metrics = cast(JsonObject, cell.get("metrics") or {})
+    judges = cast(JsonObject, cell.get("judges") or {})
     valid = metrics.get("latex_valid")
     valid_html = "latex VALID" if valid else '<span class="bad">latex INVALID</span>'
     halluc = metrics.get("refs_hallucinated") or []
@@ -118,9 +122,18 @@ def _meta_line(cell: JsonObject) -> str:
     for name, score in judges.items():
         if isinstance(score, dict) and "mean" in score:
             judge_bits.append(f"{name.split('/')[-1]}={score['mean']}")
+    fidelity = cell.get("fidelity_violations")
+    fidelity_html = ""
+    if isinstance(fidelity, list):
+        count = len(fidelity)
+        fidelity_html = (
+            " | fidelity clean"
+            if count == 0
+            else f' | <span class="bad">fidelity {count} violation(s)</span>'
+        )
     return (
         f"seed {cell.get('seed')} | {valid_html} | llm_chars={metrics.get('llm_authored_chars')} | "
-        f"{refs} | judges {' '.join(judge_bits)}"
+        f"{refs} | judges {' '.join(judge_bits)}{fidelity_html}"
     )
 
 
@@ -141,7 +154,8 @@ def main() -> None:
             for cell in vcells:
                 if cell.get("error"):
                     continue
-                blocks = "".join(_render_block(b) for b in _cell_block_list(cell["step"]))
+                step = cast(JsonObject, cell["step"])
+                blocks = "".join(_render_block(b) for b in _cell_block_list(step))
                 body.append(
                     f'<div class="cell"><h2 class="variant">{_VARIANT_LABEL[variant]}</h2>'
                     f'<div class="meta">{_meta_line(cell)}</div>{blocks}</div>'

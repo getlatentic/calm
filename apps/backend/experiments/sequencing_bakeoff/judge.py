@@ -1,8 +1,9 @@
-"""LLM synthetic rater for a single lesson step, plus a reading-order renderer.
+"""LLM raters for a single lesson step: a quality judge and a grounding-fidelity checker.
 
-The judge sees only the rendered step (prose with `[TABLE]`/`[FIGURE]` markers showing where
-assets land) — blind to which sequencing strategy produced it — so it scores the teaching
-flow, not the mechanism.
+The quality judge sees the rendered step (prose with `[TABLE]` and `[FIGURE: caption]`
+markers) — blind to which strategy produced it. The fidelity checker compares the prose to
+the figures' real captions and flags any statement about a figure that the caption does not
+support (a hallucinated figure detail) — the dimension the first bake-off could not measure.
 """
 
 from __future__ import annotations
@@ -17,38 +18,54 @@ from experiments.content_repair.validators import block_list
 
 _ARRAY_MATH = re.compile(r"\$\$\s*\\begin\{array\}.*?\\end\{array\}\s*\$\$", re.DOTALL)
 _BARE_ARRAY = re.compile(r"\\begin\{array\}.*?\\end\{array\}", re.DOTALL)
-_FIGURE_BY_URL = {
-    "007": "counting chart, 0 to 1,000,000,000 in millions",
-    "008": "counting chart, 999,990,100 to 1,000,000,000",
-}
 
 
-def _figure_label(url: str) -> str:
-    for key, desc in _FIGURE_BY_URL.items():
-        if key in url:
-            return desc
-    return "figure"
+def _figure_caption(block: JsonObject) -> str:
+    return str(block.get("caption") or "").strip() or "figure (no caption)"
 
 
 def render_for_judge(step: JsonObject) -> str:
-    """Render a step to reading order: prose text, with `[TABLE]`/`[FIGURE: …]` where assets sit."""
+    """Reading-order render: prose, with `[TABLE]` and `[FIGURE: caption]` where assets sit."""
     lines: list[str] = []
     for block in block_list(step):
-        block_type = str(block.get("type") or "")
-        if block_type == "visual":
-            lines.append(f"[FIGURE: {_figure_label(str(block.get('url') or ''))}]")
+        if str(block.get("type") or "") == "visual":
+            lines.append(f"[FIGURE: {_figure_caption(block)}]")
             continue
         content = str(block.get("content") or "")
-        content = _ARRAY_MATH.sub("[TABLE: powers-of-ten table]", content)
-        content = _BARE_ARRAY.sub("[TABLE: powers-of-ten table]", content)
+        content = _ARRAY_MATH.sub("[TABLE]", content)
+        content = _BARE_ARRAY.sub("[TABLE]", content)
         lines.append(content.strip())
     return "\n\n".join(line for line in lines if line)
+
+
+def prose_only(step: JsonObject) -> str:
+    """The step's prose (tables collapsed to [TABLE], figures removed) for fidelity checking."""
+    lines: list[str] = []
+    for block in block_list(step):
+        if str(block.get("type") or "") == "visual":
+            continue
+        raw = str(block.get("content") or "")
+        content = _BARE_ARRAY.sub("[TABLE]", _ARRAY_MATH.sub("[TABLE]", raw))
+        lines.append(content.strip())
+    return "\n\n".join(line for line in lines if line)
+
+
+def figure_captions(step: JsonObject) -> list[str]:
+    captions = [
+        str(b.get("caption") or "").strip()
+        for b in block_list(step)
+        if str(b.get("type")) == "visual"
+    ]
+    return [c for c in captions if c]
+
+
+# ---- quality judge -------------------------------------------------------------------
 
 
 class JudgeLessonStep(dspy.Signature):
     """You are an expert teacher reviewing ONE lesson step (a draft). Score it 1-5 on each
     axis. Judge only what you see; do not assume how it was produced. `[TABLE]` and
-    `[FIGURE: …]` mark where a visual appears in the flow."""
+    `[FIGURE: caption]` mark where a visual appears in the flow."""
 
     objective: str = dspy.InputField()
     grade: str = dspy.InputField()
@@ -73,26 +90,58 @@ class JudgeScore:
         return round((self.sequencing + self.coherence + self.pedagogy) / 3, 2)
 
 
+def _clamp(value: object) -> int:
+    try:
+        return max(1, min(5, int(str(value))))
+    except (TypeError, ValueError):
+        return 1
+
+
 def judge_step(
     step: JsonObject, *, objective: str, grade: str, lm: dspy.LM | None = None
 ) -> JudgeScore:
     judge = dspy.Predict(JudgeLessonStep)
     kwargs = {"objective": objective, "grade": grade, "rendered_step": render_for_judge(step)}
-    if lm is not None:
-        with dspy.context(lm=lm):
-            prediction = judge(**kwargs)
-    else:
-        prediction = judge(**kwargs)
-
-    def _clamp(value: object) -> int:
-        try:
-            return max(1, min(5, int(str(value))))
-        except (TypeError, ValueError):
-            return 1
-
+    prediction = _run(judge, kwargs, lm)
     return JudgeScore(
         sequencing=_clamp(prediction.sequencing_score),
         coherence=_clamp(prediction.coherence_score),
         pedagogy=_clamp(prediction.pedagogy_score),
         rationale=str(prediction.rationale),
     )
+
+
+# ---- grounding-fidelity checker ------------------------------------------------------
+
+
+class CheckFigureFidelity(dspy.Signature):
+    """Compare a lesson step's prose to the captions of the figures it includes. List every
+    statement in the prose that describes what a figure shows but is NOT supported by, or
+    contradicts, that figure's caption (a hallucinated figure detail, e.g. wrong numbers or
+    ranges). Ignore general teaching prose that is not describing a figure. Return an empty
+    list if there are none."""
+
+    prose: str = dspy.InputField(desc="The step's prose (figures not inlined).")
+    figure_captions: str = dspy.InputField(desc="One line per figure: its caption.")
+    contradictions: list[str] = dspy.OutputField(
+        desc="Each prose statement about a figure that its caption does not support."
+    )
+
+
+def check_fidelity(step: JsonObject, *, lm: dspy.LM | None = None) -> list[str]:
+    """Return the prose statements about figures unsupported by their captions (empty = clean)."""
+    captions = figure_captions(step)
+    if not captions:
+        return []
+    checker = dspy.Predict(CheckFigureFidelity)
+    kwargs = {"prose": prose_only(step), "figure_captions": "\n".join(f"- {c}" for c in captions)}
+    prediction = _run(checker, kwargs, lm)
+    raw = prediction.contradictions
+    return [str(item) for item in raw] if isinstance(raw, list) else []
+
+
+def _run(module: dspy.Module, kwargs: dict[str, str], lm: dspy.LM | None) -> dspy.Prediction:
+    if lm is not None:
+        with dspy.context(lm=lm):
+            return module(**kwargs)
+    return module(**kwargs)

@@ -47,11 +47,15 @@ class WriteProseWithMarkers(dspy.Signature):
     Where a source table or figure should appear in the flow, insert a marker EXACTLY like
     {{asset:REF_ID}} on its own line, using only ref_ids from the asset manifest. DO NOT
     reproduce any table, array, equation, or image yourself — each marker is replaced with
-    the verbatim source. Place every manifest asset where it best supports the explanation."""
+    the verbatim source. Place every manifest asset where it best supports the explanation.
+    Each figure's caption is given in the manifest; refer to figures generally and do NOT
+    state contents of a figure (numbers, ranges) beyond what its caption supports."""
 
     objective: str = dspy.InputField()
     grade: str = dspy.InputField()
-    asset_manifest: str = dspy.InputField(desc="One `ref_id — description` line per asset.")
+    asset_manifest: str = dspy.InputField(
+        desc="One `ref_id — caption` line per asset (the figure's real caption)."
+    )
     markdown: str = dspy.OutputField(desc="Teacher prose with {{asset:REF_ID}} markers.")
 
 
@@ -93,7 +97,9 @@ class WriteProseBlocks(dspy.Signature):
     Each block is EITHER a prose block you write (kind="prose", text=...) OR a reference to a
     source asset (kind="ref", ref_id=... from the manifest). Use ref_ids only from the
     manifest; DO NOT reproduce tables/figures yourself. Include every manifest asset once,
-    ordered where it best supports the explanation."""
+    ordered where it best supports the explanation. Each figure's caption is given in the
+    manifest; refer to figures generally and do NOT state contents of a figure (numbers,
+    ranges) beyond what its caption supports."""
 
     objective: str = dspy.InputField()
     grade: str = dspy.InputField()
@@ -128,11 +134,15 @@ def generate_blocklist(
 class WriteProseOnly(dspy.Signature):
     """Write ONLY the teacher explanation prose for the step. The source table and figures
     are spliced in automatically AFTER your text — DO NOT reproduce any table, array,
-    equation, or image. Refer to them in words (e.g. "the table below")."""
+    equation, or image. Refer to them in words (e.g. "the table below"). Each figure's caption
+    is listed; refer to figures generally and do NOT state contents of a figure (numbers,
+    ranges) beyond what its caption supports."""
 
     objective: str = dspy.InputField()
     grade: str = dspy.InputField()
-    available_assets: str = dspy.InputField(desc="What will be spliced after your prose.")
+    available_assets: str = dspy.InputField(
+        desc="The assets spliced after your prose, with each figure's real caption."
+    )
     explanation_markdown: str = dspy.OutputField(desc="Teacher prose only; no reproduced assets.")
 
 
@@ -157,7 +167,8 @@ class WriteFullStep(dspy.Signature):
 
     Reproduce any source table yourself as a LaTeX array ($$\\begin{array}...$$) and describe
     the figures inline, exactly as a teacher's self-contained notes would — do not assume any
-    asset is inserted for you."""
+    asset is inserted for you. Each figure's caption is provided; describe a figure ONLY using
+    its caption and do NOT state contents (numbers, ranges) beyond what the caption supports."""
 
     objective: str = dspy.InputField()
     grade: str = dspy.InputField()

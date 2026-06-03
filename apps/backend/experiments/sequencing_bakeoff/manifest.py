@@ -1,22 +1,18 @@
 """Asset manifest + resolver: the source assets a step may place, by stable ref id.
 
-The LLM is given the manifest (ref_id + human description) and references assets by id; the
-resolver turns a ref id into the verbatim, provenance-tagged source block. The LLM never
-sees or emits the asset content — only its id.
+The LLM is given the manifest (ref_id + the figure's REAL vision caption) and references
+assets by id; the resolver turns a ref id into the verbatim, provenance-tagged source block
+(figures carry their caption as a figcaption). The LLM never sees or emits the asset content
+— only its id and caption.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import cast
 
 from app.shared.json_types import JsonObject
-from experiments.source_transclusion.transclude import extract_display_math, extract_image_urls
-
-# Human descriptions for ch01-b035's figures (derived from the textbook context around them).
-_FIGURE_DESCRIPTIONS = [
-    "Counting chart: counting in millions from 0 up to 1,000,000,000.",
-    "Counting chart: counting from 999,990,100 up to 1,000,000,000 in hundreds and thousands.",
-]
+from experiments.source_transclusion.transclude import extract_display_math
 
 
 @dataclass
@@ -27,8 +23,19 @@ class Asset:
     block: JsonObject  # the verbatim, provenance-tagged content block
 
 
+def _image_assets(record: JsonObject) -> list[JsonObject]:
+    raw = record.get("asset_refs")
+    if not isinstance(raw, list):
+        return []
+    return [
+        cast(JsonObject, a)
+        for a in raw
+        if isinstance(a, dict) and a.get("asset_type") == "image" and a.get("src")
+    ]
+
+
 def build_manifest(record: JsonObject) -> list[Asset]:
-    """Build the placeable-asset manifest for one grounding record."""
+    """Build the placeable-asset manifest for one grounding record (figures use real captions)."""
     record_id = str(record.get("record_id") or "rec")
     content_text = str(record.get("content_text") or "")
     assets: list[Asset] = []
@@ -39,7 +46,7 @@ def build_manifest(record: JsonObject) -> list[Asset]:
             Asset(
                 ref_id=ref_id,
                 kind="table",
-                description="Powers-of-ten table: Name | Number | Powers of ten, Ten to Billion.",
+                description=f"A reference table from the textbook ({record_id}), shown as LaTeX.",
                 block={
                     "id": ref_id,
                     "type": "explanation",
@@ -49,23 +56,20 @@ def build_manifest(record: JsonObject) -> list[Asset]:
                 },
             )
         )
-    for index, url in enumerate(extract_image_urls(record), 1):
+    for index, asset in enumerate(_image_assets(record), 1):
         ref_id = f"{record_id}:fig{index}"
-        description = (
-            _FIGURE_DESCRIPTIONS[index - 1]
-            if index - 1 < len(_FIGURE_DESCRIPTIONS)
-            else f"Figure {index} from {record_id}."
-        )
+        caption = str(asset.get("caption") or "").strip()
         assets.append(
             Asset(
                 ref_id=ref_id,
                 kind="figure",
-                description=description,
+                description=caption or f"Figure {index} from {record_id} (no caption available).",
                 block={
                     "id": ref_id,
                     "type": "visual",
                     "variant": "image",
-                    "url": url,
+                    "url": str(asset["src"]),
+                    "caption": caption or None,  # transcluded figcaption
                     "source_record_id": record_id,
                     "transcluded": True,
                 },
@@ -75,7 +79,7 @@ def build_manifest(record: JsonObject) -> list[Asset]:
 
 
 def manifest_text(assets: list[Asset]) -> str:
-    """The manifest as the LLM sees it: one `ref_id — description` line per asset."""
+    """The manifest as the LLM sees it: one `ref_id — caption/description` line per asset."""
     return "\n".join(f"{asset.ref_id} — {asset.description}" for asset in assets)
 
 
