@@ -40,7 +40,6 @@ apps/frontend/cypress_output_*.txt
 apps/frontend/.ruff_cache
 apps/frontend/cypress/screenshots
 .turbo/
-docs
 !apps/backend/docs/
 !apps/backend/docs/data-migrations/
 !apps/backend/docs/data-migrations/lesson_plan_payload_audit.json
