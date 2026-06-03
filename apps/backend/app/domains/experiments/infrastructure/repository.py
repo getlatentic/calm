@@ -18,6 +18,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     PlanVersion,
 )
 from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.evaluation.infrastructure.models import EvaluationRating
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.models import (
     EvaluationPacket,
@@ -247,6 +248,45 @@ class ExperimentRepository:
             stmt = stmt.where(match)
         result = await db.execute(stmt.limit(limit))
         return result.scalars().unique().all()
+
+    async def evaluation_modes_for_experiments(
+        self, db: AsyncSession, experiment_db_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, str]:
+        """Per-experiment evaluation mode derived from its ratings.
+
+        ``synthetic`` (rated only by synthetic raters), ``live`` (only real raters), or
+        ``mixed``. Experiments with no ratings are absent from the result. Synthetic
+        ratings are flagged ``notes_json.synthetic == true`` by the synthetic rater.
+        """
+        if not experiment_db_ids:
+            return {}
+        synth_marker = EvaluationRating.notes_json["synthetic"].astext == "true"
+        rows = await db.execute(
+            select(
+                ExperimentExecution.experiment_db_id,
+                func.bool_or(synth_marker).label("has_synth"),
+                func.bool_or(
+                    EvaluationRating.notes_json["synthetic"].astext.is_distinct_from("true")
+                ).label("has_live"),
+            )
+            .select_from(EvaluationRating)
+            .join(EvaluationPacket, EvaluationRating.evaluation_packet_db_id == EvaluationPacket.id)
+            .join(
+                ExperimentExecution,
+                EvaluationPacket.execution_db_id == ExperimentExecution.id,
+            )
+            .where(ExperimentExecution.experiment_db_id.in_(experiment_db_ids))
+            .group_by(ExperimentExecution.experiment_db_id)
+        )
+        modes: dict[uuid.UUID, str] = {}
+        for experiment_db_id, has_synth, has_live in rows.all():
+            if has_synth and has_live:
+                modes[experiment_db_id] = "mixed"
+            elif has_synth:
+                modes[experiment_db_id] = "synthetic"
+            elif has_live:
+                modes[experiment_db_id] = "live"
+        return modes
 
     async def get_experiment_by_db_id(
         self,

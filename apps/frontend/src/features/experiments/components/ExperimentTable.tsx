@@ -24,6 +24,12 @@ const toneClass = (status?: string | null) => {
   return "bg-slate-100 text-slate-700";
 };
 
+const MODE_BADGE: Record<string, { label: string; className: string }> = {
+  synthetic: { label: "Synthetic", className: "bg-amber-100 text-amber-800" },
+  live: { label: "Live", className: "bg-emerald-100 text-emerald-700" },
+  mixed: { label: "Synthetic + live", className: "bg-indigo-100 text-indigo-700" },
+};
+
 /** Renders the researcher experiment table with human-readable metadata. */
 export function ExperimentTable({
   experiments,
@@ -55,6 +61,21 @@ export function ExperimentTable({
                 </div>
                 <div className="text-xs text-[color:var(--muted)]">
                   {experiment.experiment_code}
+                </div>
+                <div className="mt-1">
+                  {experiment.evaluation_mode && MODE_BADGE[experiment.evaluation_mode] ? (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        MODE_BADGE[experiment.evaluation_mode].className
+                      }`}
+                    >
+                      {MODE_BADGE[experiment.evaluation_mode].label}
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-medium text-[color:var(--muted)]">
+                      Not evaluated yet
+                    </span>
+                  )}
                 </div>
                 <div className="mt-1 text-xs text-[color:var(--muted)]">
                   {experimentSubtitle(experiment)}

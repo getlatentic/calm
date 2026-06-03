@@ -183,6 +183,8 @@ export type ExperimentSummary = {
   execution_count?: number | null;
   latest_execution_status?: string | null;
   created_at?: string | null;
+  /** Derived from ratings: synthetic, live, mixed, or null (not yet evaluated). */
+  evaluation_mode?: "synthetic" | "live" | "mixed" | null;
 };
 
 /** Per-hypothesis rater-rating progress for a study. */
