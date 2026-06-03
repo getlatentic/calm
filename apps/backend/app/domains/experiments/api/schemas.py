@@ -74,6 +74,9 @@ class ExperimentResponse(BaseModel):
     execution_count: int | None = None
     latest_execution_status: str | None = None
     created_at: datetime | None = None
+    # Derived from the experiment's ratings: "synthetic" | "live" | "mixed" | None
+    # (None = not yet evaluated). Surfaced on the experiments list.
+    evaluation_mode: str | None = None
 
 
 class ExperimentEndRequest(BaseModel):

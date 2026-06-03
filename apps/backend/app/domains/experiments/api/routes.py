@@ -482,9 +482,14 @@ async def list_experiments(
         status=status,
         limit=limit,
     )
-    responses = [
-        (await _experiment_response(service, db, experiment))[0] for experiment in experiments
-    ]
+    modes = await service.repository.evaluation_modes_for_experiments(
+        db, [experiment.id for experiment in experiments]
+    )
+    responses = []
+    for experiment in experiments:
+        response = (await _experiment_response(service, db, experiment))[0]
+        response.evaluation_mode = modes.get(experiment.id)
+        responses.append(response)
     if query is None or not query.strip():
         return responses
     return [response for response in responses if _matches_query(response, query)]
