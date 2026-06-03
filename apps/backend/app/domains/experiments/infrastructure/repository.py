@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Sequence
 from typing import cast
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -228,14 +228,23 @@ class ExperimentRepository:
         if experiment_code is not None:
             stmt = stmt.where(Experiment.experiment_code.ilike(f"%{experiment_code.strip()}%"))
         if hypothesis is not None or status is not None:
-            stmt = stmt.join(
+            # LEFT join so experiments with no execution yet (created/eligible) survive.
+            stmt = stmt.outerjoin(
                 ExperimentExecution,
                 ExperimentExecution.experiment_db_id == Experiment.id,
             )
-        if hypothesis is not None:
-            stmt = stmt.where(ExperimentExecution.hypothesis == hypothesis)
-        if status is not None:
-            stmt = stmt.where(ExperimentExecution.status == status)
+            exec_conditions = []
+            if hypothesis is not None:
+                exec_conditions.append(ExperimentExecution.hypothesis == hypothesis)
+            if status is not None:
+                exec_conditions.append(ExperimentExecution.status == status)
+            match = and_(*exec_conditions)
+            if status is None:
+                # Lane discovery (hypothesis-only): also keep not-yet-run experiments
+                # visible so a researcher can find one and start that hypothesis. An
+                # explicit status filter stays strict (no un-run experiments).
+                match = or_(match, ExperimentExecution.id.is_(None))
+            stmt = stmt.where(match)
         result = await db.execute(stmt.limit(limit))
         return result.scalars().unique().all()
 
