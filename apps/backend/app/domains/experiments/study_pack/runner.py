@@ -19,7 +19,7 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.experiments.domain.types import ConditionCode, ExecutionStatus, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.study_pack.artefact_adapter import sections_to_review_pack_manifest
-from app.domains.experiments.study_pack.profiles import profile_for
+from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
 from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
     StudyPackSectionOutput,
@@ -199,6 +199,7 @@ class ConditionedExperimentRunner:
             plan_version_id=plan_version_id,
             scope=scope,
             learner_id=learner_id,
+            profile=profile,
         )
         run = ExperimentConditionRun(
             experiment_condition_run_id=condition_run_id,
@@ -230,10 +231,19 @@ class ConditionedExperimentRunner:
         plan_version_id: str,
         scope: ArtefactScope,
         learner_id: str | None,
+        profile: ConditionProfile,
     ) -> str:
         """Render the conditioned sections as a PostClassReviewPack artefact so the
-        existing rater UI displays them by artefact_id."""
+        existing rater UI displays them by artefact_id.
+
+        Conditions with a teacher-validation gate (C4) land the artefact as ``pending``
+        so it enters the existing teacher review queue and flows through the standard
+        review -> feedback -> regeneration -> final-approval lifecycle; the evaluation
+        packet points at this artefact_id, so the approved/revised manifest is what raters
+        see. Conditions without the gate (C0-C3) auto-finalise as ``approved``.
+        """
         artefact_id = new_public_id(PublicIdPrefix.ARTEFACT)
+        review_status = "pending" if profile.teacher_validation.enabled else "approved"
         units = result.request.units
         manifest = sections_to_review_pack_manifest(
             sections=result.sections,
@@ -265,6 +275,7 @@ class ConditionedExperimentRunner:
                 student_id=learner_id,
                 experiment_condition_run_id=condition_run_id,
                 manifest_json=manifest,
+                review_status=review_status,
             )
         )
         return artefact_id

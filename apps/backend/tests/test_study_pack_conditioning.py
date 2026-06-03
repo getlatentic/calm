@@ -210,6 +210,10 @@ def test_h1_registry_is_consistent_and_includes_c4() -> None:
         assert profile.condition_code == code
     assert ConditionCode.C4 in H1_CONDITION_PROFILES
     assert H1_CONDITION_PROFILES[ConditionCode.C4].teacher_validation.enabled is True
+    # Only C4 carries the teacher-validation gate; the runner lands C4 artefacts as
+    # "pending" (teacher review queue) and C0-C3 as "approved" based on exactly this flag.
+    for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
+        assert H1_CONDITION_PROFILES[code].teacher_validation.enabled is False
 
 
 def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
