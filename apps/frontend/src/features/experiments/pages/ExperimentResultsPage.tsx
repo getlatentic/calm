@@ -71,7 +71,18 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
       <div className="space-y-8">
         <section className="space-y-3">
           <h2 className="text-lg font-semibold text-(--ink)">Synthetic test harness</h2>
-          <SyntheticTestPanel experimentId={experimentId} readiness={experiment?.readiness} />
+          <SyntheticTestPanel
+            experimentId={experimentId}
+            readiness={experiment?.readiness}
+            context={{
+              schoolName: experiment?.school_name,
+              className: experiment?.class_name,
+              subjectName: experiment?.subject_name,
+              gradeLevel: experiment?.grade_level,
+              term: experiment?.term,
+              lessonTitle: experiment?.lesson_title,
+            }}
+          />
         </section>
 
         <section className="space-y-3">

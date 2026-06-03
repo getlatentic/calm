@@ -4,11 +4,20 @@ import {
   endExperiment,
   getExperimentRatings,
   getExperimentStatistics,
+  getResearchDefaults,
   triggerSyntheticLoop,
   triggerSyntheticRate,
   triggerSyntheticStudents,
   triggerSyntheticTeacher,
 } from "../lib/api";
+
+/** Fetches the configured default lesson context (3rd-term subtopic) for the harness. */
+export const useResearchDefaults = () =>
+  useQuery({
+    queryKey: ["researchDefaults"],
+    queryFn: getResearchDefaults,
+    staleTime: Infinity,
+  });
 
 /** Fetches rater-rating progress for a study (research results dashboard). */
 export const useExperimentRatings = (experimentId: string | null) =>

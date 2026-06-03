@@ -1,37 +1,39 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 
 import { Button } from "@/shared/components/ui/Button";
 
 import { ExperimentReadiness } from "../lib/experiments";
 import { useLaunchExperimentExecution } from "../hooks/useExperiments";
 import {
+  useResearchDefaults,
   useSyntheticLoop,
   useSyntheticRate,
   useSyntheticStudents,
   useSyntheticTeacher,
 } from "../hooks/useExperimentResults";
 import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
+import { LessonContext, SyntheticContextStep } from "./SyntheticContextStep";
 import { SyntheticProgressLine } from "./SyntheticProgressLine";
 
 const LIVE = "Running live below — no need to refresh.";
 
 /**
- * Research-only pre-test harness: a dry run of the whole pipeline with synthetic LLM
- * students + synthetic expert-teacher raters, ahead of (and independent of) the real
- * test with real focal learners and real raters. A synthetic class answers the diagnostic
- * via the real submit path (so each student's study pack is generated exactly as for a real
- * student), the H1/H2 executions run, and synthetic raters score every pack — all streamed
- * live over a WebSocket. Step 1 unlocks only once the class-level base pack is approved.
+ * Research-only synthetic harness, sequenced as the teacher-in-the-loop flow:
+ * (1) lesson context/subtopic → (2) generate the C0–C3 study packs from the approved
+ * lesson plan → (3) synthetic teacher reviews C3 and finalises C4 → (4–5) the synthetic
+ * class + survey seed H2 personalisation (P0/P1) → (6) synthetic raters score. A one-click
+ * "full loop" runs teacher → export → rate. Streamed live over a WebSocket.
  */
 export function SyntheticTestPanel({
   experimentId,
   readiness,
+  context,
 }: {
   experimentId: string;
   readiness?: ExperimentReadiness;
+  context?: LessonContext;
 }) {
   const [status, setStatus] = useState<string | null>(null);
   const syntheticStudents = useSyntheticStudents(experimentId);
@@ -40,6 +42,7 @@ export function SyntheticTestPanel({
   const syntheticLoop = useSyntheticLoop(experimentId);
   const launch = useLaunchExperimentExecution(experimentId);
   const progress = useSyntheticProgress(experimentId);
+  const defaults = useResearchDefaults();
 
   const basePackApproved = readiness?.base_pack_approved ?? false;
   const note = (message: string) => setStatus(message);
@@ -81,19 +84,43 @@ export function SyntheticTestPanel({
           Pre-test (synthetic) — dry run
         </p>
         <p className="text-[11px] text-(--muted)">
-          A research-only rehearsal of the full pipeline with synthetic students + expert-teacher
-          raters. Independent of the real focal learners and real raters. Prefer a real run?{" "}
-          <Link href="/student/exit-assessment" className="text-(--accent-deep) hover:underline">
-            real students take the exit assessment
-          </Link>
-          .
+          A teacher-in-the-loop rehearsal of the pipeline with synthetic students + expert-teacher
+          raters. Independent of the real focal learners and real raters.
         </p>
       </div>
 
       <div className="space-y-3">
+        <SyntheticContextStep context={context} defaults={defaults.data} />
+
         {step(
-          "Synthetic class answers the diagnostic",
-          1,
+          "Generate study packs — C0–C3 (Run H1)",
+          2,
+          () =>
+            launch.mutate(
+              { hypothesis: "H1" },
+              { onSuccess: () => note("H1 queued — compiling C0–C3 (C4 staged)."), onError: fail }
+            ),
+          launch.isPending
+        )}
+        <p className="pl-9 text-[11px] text-(--muted)">
+          Compiles C0–C3 from the approved lesson plan and stages C4 (a copy of C3) for review.
+        </p>
+
+        {step(
+          "Synthetic teacher reviews C3 → C4",
+          3,
+          () =>
+            syntheticTeacher.mutate(undefined, {
+              onSuccess: () => note(`Synthetic teacher review queued. ${LIVE}`),
+              onError: fail,
+            }),
+          syntheticTeacher.isPending
+        )}
+        <SyntheticProgressLine label="Synthetic teacher" event={progress.teacher_review} />
+
+        {step(
+          "Synthetic class answers the diagnostic (seeds H2)",
+          4,
           () =>
             syntheticStudents.mutate(6, {
               onSuccess: () => note(`6 synthetic students queued. ${LIVE}`),
@@ -110,18 +137,8 @@ export function SyntheticTestPanel({
         <SyntheticProgressLine label="Synthetic students" event={progress.students} />
 
         {step(
-          "Run H1 (C0–C4)",
-          2,
-          () =>
-            launch.mutate(
-              { hypothesis: "H1" },
-              { onSuccess: () => note("H1 execution queued."), onError: fail }
-            ),
-          launch.isPending
-        )}
-        {step(
-          "Run H2 (P0/P1 per band)",
-          3,
+          "Run H2 (P0/P1 personalisation per band)",
+          5,
           () =>
             launch.mutate(
               { hypothesis: "H2", focal_case_count: 4 },
@@ -130,19 +147,8 @@ export function SyntheticTestPanel({
           launch.isPending
         )}
         {step(
-          "Synthetic teacher reviews + approves pending packs",
-          4,
-          () =>
-            syntheticTeacher.mutate(undefined, {
-              onSuccess: () => note(`Synthetic teacher review queued. ${LIVE}`),
-              onError: fail,
-            }),
-          syntheticTeacher.isPending
-        )}
-        <SyntheticProgressLine label="Synthetic teacher" event={progress.teacher_review} />
-        {step(
           "Synthetic rate (expert teachers)",
-          5,
+          6,
           () =>
             syntheticRate.mutate(undefined, {
               onSuccess: () => note(`Synthetic rating queued. ${LIVE}`),
@@ -166,12 +172,11 @@ export function SyntheticTestPanel({
           disabled={busy}
           isLoading={syntheticLoop.isPending}
         >
-          Run full synthetic loop (review → export → rate)
+          Run full synthetic loop (teacher → export → rate)
         </Button>
         <p className="text-[11px] text-(--muted)">
-          One click runs steps 4–5 in sequence and auto-exports packets (C0–C3 ship
-          immediately; C4 ships once the teacher approves it). Generate the H1/H2 packs
-          (steps 2–3) first.
+          One click runs the teacher review + rating and auto-exports packets (C0–C3 ship
+          immediately; C4 ships once the teacher approves it). Generate the packs (step 2) first.
         </p>
         <SyntheticProgressLine label="Full loop" event={progress.loop} />
       </div>
@@ -181,18 +186,6 @@ export function SyntheticTestPanel({
           {status}
         </p>
       ) : null}
-
-      <p className="text-[11px] text-(--muted)">
-        Then view the{" "}
-        <Link href={`/research/experiments/${experimentId}/story`} className="text-(--accent-deep) hover:underline">
-          story
-        </Link>{" "}
-        ·{" "}
-        <Link href={`/research/experiments/${experimentId}/compare`} className="text-(--accent-deep) hover:underline">
-          compare
-        </Link>{" "}
-        · stats below.
-      </p>
     </div>
   );
 }

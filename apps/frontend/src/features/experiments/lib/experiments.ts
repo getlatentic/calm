@@ -139,6 +139,14 @@ export type ExperimentFocalLearnerOption = {
 };
 
 /** Summary row shown in the experiments list. */
+/** Configured default lesson context for the synthetic harness (a 3rd-term subtopic). */
+export type ResearchDefaults = {
+  grade: string;
+  subject: string;
+  term: string;
+  subtopic: string;
+};
+
 export type ExperimentSummary = {
   experiment_id: string;
   experiment_code: string;

@@ -40,12 +40,30 @@ class LessonPlanConfig:
 
 
 @dataclass(frozen=True)
+class ResearchDefaultsConfig:
+    """Default lesson context for the synthetic experiment harness.
+
+    The teacher-in-the-loop synthetic flow starts by selecting the lesson context
+    (school · term · subject · class · subtopic). These values are the canonical
+    default a researcher seeds with — deliberately a *third-term* subtopic, so the
+    demo exercises a post-foundational topic. Change the default subtopic here.
+    """
+
+    grade: str = "JSS1"
+    subject: str = "Mathematics"
+    term: str = "Third Term"
+    subtopic: str = "Area of regular plane shapes such as: squares, rectangles, parallelogram, etc."
+
+
+@dataclass(frozen=True)
 class AppConfig:
     """Top-level non-secret application config."""
 
     # DSPy / LLM model id used across the app (the API key is a secret, in env).
     dspy_model: str = "openrouter/openai/gpt-oss-120b"
     lesson_plan: LessonPlanConfig = field(default_factory=LessonPlanConfig)
+    # Default lesson context the synthetic harness starts from (a 3rd-term subtopic).
+    research_defaults: ResearchDefaultsConfig = field(default_factory=ResearchDefaultsConfig)
     # Persist every LLM call to the generation_events table (replay log). Enables
     # replaying offline generation during the presentation (cutting live latency)
     # and serves as additional research data. Replaces mlflow's tracking role.
