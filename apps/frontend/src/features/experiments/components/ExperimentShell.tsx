@@ -137,12 +137,12 @@ export function ExperimentShell({
         {LIFECYCLE.map((label, index) => (
           <span key={label} className="flex items-center gap-1.5">
             <span
-              className={`rounded-full px-2.5 py-1 ${
+              className={`rounded-none px-2.5 py-1 ${
                 index === stage
                   ? "bg-(--accent) text-white"
                   : index < stage
                     ? "bg-(--accent-soft) text-(--accent-deep)"
-                    : "bg-(--line)/50 text-(--muted)"
+                    : "bg-(--sunken) text-(--muted)"
               }`}
             >
               {label}
@@ -154,7 +154,7 @@ export function ExperimentShell({
         ))}
         {rehearsed ? (
           <span
-            className="ml-2 rounded-full border border-dashed border-(--accent) px-2.5 py-1 text-(--accent-deep)"
+            className="ml-2 rounded-none border border-dashed border-(--accent) px-2.5 py-1 text-(--accent-deep)"
             title="A synthetic dry run produced proxy ratings. These are excluded from reported expert results."
           >
             ⟳ Rehearsed

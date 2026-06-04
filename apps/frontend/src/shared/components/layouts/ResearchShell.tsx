@@ -4,8 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { Card } from "@/shared/components/ui/Card";
-
 type ResearchShellProps = {
   children: ReactNode;
 };
@@ -44,25 +42,21 @@ export function ResearchShell({ children }: ResearchShellProps) {
   return (
     <div className="min-h-screen bg-(--bg)">
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-6 py-4">
-        <Card
-          variant="glass"
-          padding="sm"
-          className="flex flex-wrap items-center justify-between gap-3"
-        >
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--muted)]">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) pb-3">
+          <p className="text-xs font-medium uppercase tracking-[0.16em] text-(--faint)">
             Research workspace
           </p>
-          <nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <nav className="flex flex-wrap items-center gap-6 text-sm">
             {navItems.map((item) => {
               const active = item.href === activeHref;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-full px-4 py-2 transition ${
+                  className={`border-b-2 pb-1 transition-colors ${
                     active
-                      ? "bg-[color:var(--accent)] text-white"
-                      : "border border-[color:var(--line)] text-[color:var(--ink)] hover:border-[color:var(--accent)]"
+                      ? "border-(--accent) font-medium text-(--ink)"
+                      : "border-transparent text-(--ink-2) hover:text-(--ink)"
                   }`}
                 >
                   {item.label}
@@ -70,7 +64,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
               );
             })}
           </nav>
-        </Card>
+        </header>
         {children}
       </div>
     </div>
