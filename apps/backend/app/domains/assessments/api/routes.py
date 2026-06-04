@@ -49,6 +49,20 @@ async def create_exit_ticket_submission(
     return _submission_response(submission)
 
 
+@router.get(
+    "/exit-assessment/submissions",
+    response_model=list[ExitTicketSubmissionResponse],
+)
+async def list_exit_assessment_submissions(
+    student_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> list[ExitTicketSubmissionResponse]:
+    """The exit-assessments a student has submitted (drives per-lesson status)."""
+    service = AssessmentApplicationService()
+    submissions = await service.list_student_submissions(db=db, student_id=student_id)
+    return [_submission_response(submission) for submission in submissions]
+
+
 @router.post(
     "/exit-assessment/{plan_version_id}/generate",
     response_model=GenerateDiagnosticResponse,

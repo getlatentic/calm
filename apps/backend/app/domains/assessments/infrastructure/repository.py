@@ -50,6 +50,18 @@ class AssessmentRepository:
         )
         return result.scalars().first()
 
+    async def list_submissions_for_student(
+        self,
+        db: AsyncSession,
+        student_id: str,
+    ) -> list[ExitTicketSubmission]:
+        result = await db.execute(
+            select(ExitTicketSubmission)
+            .filter(ExitTicketSubmission.student_id == student_id)
+            .order_by(ExitTicketSubmission.created_at.desc())
+        )
+        return list(result.scalars().all())
+
     async def save_submission(
         self,
         db: AsyncSession,
