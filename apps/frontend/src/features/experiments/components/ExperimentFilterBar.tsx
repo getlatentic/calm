@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@/shared/components/ui/Button";
-import { Card } from "@/shared/components/ui/Card";
 
 import {
   EXPERIMENT_HYPOTHESES,
@@ -45,16 +44,13 @@ export function ExperimentFilterBar({
     : workspaces;
 
   return (
-    <Card variant="glass" padding="md" className="space-y-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-          Filters
-        </p>
+    <div className="space-y-3">
+      <div className="flex items-center justify-end">
         <Button variant="ghost" size="sm" onClick={onReset}>
           Reset
         </Button>
       </div>
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <input
           className={fieldClass}
           placeholder="Experiment code"
@@ -130,6 +126,6 @@ export function ExperimentFilterBar({
           onChange={(event) => onChange({ ...filters, status: event.target.value })}
         />
       </div>
-    </Card>
+    </div>
   );
 }

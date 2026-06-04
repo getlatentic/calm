@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
+import { Modal } from "@/shared/components/ui/Modal";
 
 import { ExperimentFilterBar } from "../components/ExperimentFilterBar";
 import { ExperimentTable } from "../components/ExperimentTable";
@@ -41,11 +43,20 @@ export function ExperimentsPage({
     [hypothesis]
   );
   const [filters, setFilters] = useState<ExperimentFilters>(initialFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const experimentsQuery = useExperiments(filters);
   const workspacesQuery = useExperimentWorkspaces();
 
   const experiments = useMemo(() => experimentsQuery.data ?? [], [experimentsQuery.data]);
   const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
+  // Count active filters (other than the quick search + the lane's locked hypothesis).
+  const activeFilterCount = [
+    filters.schoolId,
+    filters.teacherWorkspaceId,
+    filters.experimentCode,
+    filters.status,
+    hypothesis ? "" : filters.hypothesis,
+  ].filter(Boolean).length;
 
   return (
     <main className="flex w-full flex-col gap-4 py-4">
@@ -56,25 +67,20 @@ export function ExperimentsPage({
         <p className="text-sm text-[color:var(--muted)]">{description}</p>
       </header>
 
-      <ExperimentFilterBar
-        filters={filters}
-        onChange={setFilters}
-        lockedHypothesis={hypothesis}
-        onReset={() => setFilters(initialFilters)}
-        workspaces={workspaces}
-      />
-
-      <Card padding="lg" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-              Experiment list
-            </p>
-            <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-              Current experiment containers
-            </h2>
-          </div>
-          <span className="text-sm text-[color:var(--muted)]">{experiments.length} results</span>
+      <Card padding="md" className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={filters.query ?? ""}
+            onChange={(event) => setFilters({ ...filters, query: event.target.value })}
+            placeholder="Search lesson, school, teacher…"
+            className="min-w-[12rem] flex-1 rounded-full border border-[color:var(--line)] bg-white px-4 py-2 text-sm text-[color:var(--ink)] outline-none focus:border-[color:var(--accent)]"
+          />
+          <Button variant="secondary" size="sm" onClick={() => setFiltersOpen(true)}>
+            Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+          </Button>
+          <span className="ml-auto text-sm text-[color:var(--muted)]">
+            {experiments.length} {experiments.length === 1 ? "result" : "results"}
+          </span>
         </div>
 
         {experimentsQuery.isLoading && (
@@ -119,6 +125,23 @@ export function ExperimentsPage({
           />
         )}
       </Card>
+
+      <Modal
+        isOpen={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Filter experiments"
+        maxWidthClassName="max-w-2xl"
+      >
+        <div className="p-4">
+          <ExperimentFilterBar
+            filters={filters}
+            onChange={setFilters}
+            lockedHypothesis={hypothesis}
+            onReset={() => setFilters(initialFilters)}
+            workspaces={workspaces}
+          />
+        </div>
+      </Modal>
     </main>
   );
 }
