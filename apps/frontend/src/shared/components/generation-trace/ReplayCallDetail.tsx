@@ -35,7 +35,7 @@ export function ReplayCallDetail({ event, index, total }: ReplayCallDetailProps)
   const duration = durationLabel(event);
 
   return (
-    <article className="space-y-4 rounded-2xl border border-(--line) bg-white p-5 shadow-sm">
+    <article className="space-y-4 rounded-2xl border border-(--line) bg-white p-5">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-(--muted)">
@@ -53,7 +53,7 @@ export function ReplayCallDetail({ event, index, total }: ReplayCallDetailProps)
             {chips.map((chip) => (
               <span
                 key={chip.key}
-                className="rounded-full border border-(--line) px-2 py-0.5 text-[11px] text-(--muted)"
+                className="rounded-none border border-(--line) px-2 py-0.5 text-[11px] text-(--muted)"
               >
                 {chip.key}: {chip.value}
               </span>

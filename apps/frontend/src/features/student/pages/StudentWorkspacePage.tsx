@@ -19,7 +19,7 @@ export default function StudentWorkspacePage() {
       <section className="mx-auto w-full max-w-[92%] pb-16 pt-10">
         <div className="flex justify-between items-start mb-8">
           <div className="max-w-[75%]">
-            <div className="inline-flex rounded-full bg-accent-soft px-4 py-2 text-xs font-semibold uppercase tracking-wider text-accent-deep">
+            <div className="inline-flex rounded-none bg-accent-soft px-4 py-2 text-xs font-semibold uppercase tracking-wider text-accent-deep">
               Student workspace
             </div>
             <h1 className="mt-4 text-3xl font-semibold text-ink">
@@ -51,7 +51,7 @@ export default function StudentWorkspacePage() {
           />
         </div>
 
-        <div className="mt-8 rounded-3xl border border-line bg-white/80 p-5">
+        <div className="mt-8 rounded-3xl border border-line bg-(--surface) p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-muted">
             Subjects
           </p>

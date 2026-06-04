@@ -25,7 +25,7 @@ export function ResearchResultsSummary({
 }) {
   if (!execution) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-6 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
         No executions yet — run H1 or H2 to produce results.
       </p>
     );
@@ -57,7 +57,7 @@ export function ResearchResultsSummary({
           {Object.entries(statusCounts).map(([status, count]) => (
             <span
               key={status}
-              className="rounded-full border border-(--line) px-3 py-1 text-xs text-(--muted)"
+              className="rounded-none border border-(--line) px-3 py-1 text-xs text-(--muted)"
             >
               {status}: <span className="font-semibold text-(--ink)">{count}</span>
             </span>

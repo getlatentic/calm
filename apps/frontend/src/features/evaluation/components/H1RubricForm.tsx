@@ -219,7 +219,7 @@ export function H1RubricForm({
       <div
         className={`sticky bottom-0 ${
           compact ? "-mx-4 px-4" : "-mx-6 px-6"
-        } border-t border-[color:var(--line)] bg-white/95 pb-2 pt-4 backdrop-blur`}
+        } border-t border-[color:var(--line)] bg-(--surface) pb-2 pt-4 backdrop-blur`}
       >
         <div className="space-y-3">
           <p className="text-sm text-[color:var(--muted)]">{statusMessage}</p>

@@ -19,7 +19,7 @@ export function SessionHistoryCard({
   if (!latestVersion) return null;
 
   return (
-    <div className="animate-fade-in rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:p-6">
+    <div className="animate-fade-in rounded-2xl border border-gray-200 bg-white p-5 lg:p-6">
       <div className="flex items-start justify-between mb-4">
         <div>
           <h3 className="text-lg font-semibold text-gray-900">
@@ -53,7 +53,7 @@ export function SessionHistoryCard({
                     {version.version_id.slice(0, 8)}...
                   </span>
                   <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] uppercase font-bold tracking-wide ${
+                    className={`inline-flex items-center rounded-none px-2 py-0.5 text-[10px] uppercase font-bold tracking-wide ${
                       isApproved
                         ? "bg-green-100 text-green-800"
                         : "bg-yellow-100 text-yellow-800"

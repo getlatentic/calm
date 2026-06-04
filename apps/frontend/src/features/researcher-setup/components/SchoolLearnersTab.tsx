@@ -79,7 +79,7 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
           learnersQuery.data.data.map((learner) => (
             <div
               key={learner.student_id}
-              className="rounded-3xl border border-[color:var(--line)] bg-white/80 p-4 text-sm text-[color:var(--muted)]"
+              className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4 text-sm text-[color:var(--muted)]"
             >
               <p className="font-semibold text-[color:var(--ink)]">{learner.full_name}</p>
               <p className="mt-1">

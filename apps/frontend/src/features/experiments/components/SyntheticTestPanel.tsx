@@ -62,7 +62,7 @@ export function SyntheticTestPanel({
     disabled = false
   ) => (
     <div className="flex items-center gap-3">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-(--accent) text-xs font-semibold text-white">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-(--accent) text-xs font-semibold text-white">
         {n}
       </span>
       <Button
@@ -84,7 +84,7 @@ export function SyntheticTestPanel({
   );
 
   return (
-    <div className="space-y-4 rounded-2xl border border-(--line) bg-white/70 p-4">
+    <div className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-4">
       <div className="space-y-1">
         <p className="text-xs font-semibold uppercase tracking-wide text-(--accent-deep)">
           Pre-test (synthetic) — dry run

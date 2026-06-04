@@ -36,7 +36,7 @@ export function ResearchLandingPage() {
   return (
     <main className="flex w-full flex-col gap-6 py-8">
       <header className="max-w-3xl space-y-3">
-        <div className="inline-flex rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
+        <div className="inline-flex rounded-none bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
           Research
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
@@ -79,7 +79,7 @@ export function ResearchLandingPage() {
         </p>
         <Link
           href="/research/experiments/new"
-          className="inline-flex rounded-full bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+          className="inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
         >
           Create experiment baseline
         </Link>

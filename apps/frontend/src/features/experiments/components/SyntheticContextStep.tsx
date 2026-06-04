@@ -33,7 +33,7 @@ export function SyntheticContextStep({
   ].filter((part, index, all) => Boolean(part) && all.indexOf(part) === index);
   return (
     <div className="flex items-start gap-3">
-      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-(--accent) text-xs font-semibold text-white">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none bg-(--accent) text-xs font-semibold text-white">
         1
       </span>
       <div className="space-y-0.5">

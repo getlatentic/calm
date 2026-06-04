@@ -41,7 +41,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
   return (
     <div
       ref={containerRef}
-      className="my-6 rounded-lg border border-[color:var(--line)] bg-white p-5 shadow-sm"
+      className="my-6 rounded-lg border border-[color:var(--line)] bg-white p-5"
     >
       <div className="mb-3 font-bold uppercase tracking-wider text-[color:var(--ink)] text-xs">
         Your Turn

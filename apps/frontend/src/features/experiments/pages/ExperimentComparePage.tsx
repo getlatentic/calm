@@ -38,7 +38,7 @@ function Pills({
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
-          className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+          className={`rounded-none px-3 py-1 text-xs font-medium transition ${
             option.value === value
               ? "bg-(--accent) text-white"
               : "border border-(--line) text-(--muted) hover:border-(--accent)"
@@ -102,7 +102,7 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
               <p className="text-sm text-(--muted)">No H1 execution found for this lesson.</p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-white/70 p-3">
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
                   <span className="text-xs font-semibold text-(--muted)">Compare</span>
                   <Pills options={h1Options} value={h1Left} onChange={setH1Left} />
                   <span className="text-xs text-(--muted)">vs</span>
@@ -127,7 +127,7 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
               <p className="text-sm text-(--muted)">No H2 execution found for this lesson.</p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-white/70 p-3">
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
                   <span className="text-xs font-semibold text-(--muted)">Band</span>
                   <Pills
                     options={bandOptions}

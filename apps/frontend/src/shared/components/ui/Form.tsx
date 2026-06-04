@@ -18,7 +18,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={twMerge(
-            "flex w-full rounded-xl border border-(--line) bg-white/50 px-3 py-2.5 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-(--accent) focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200",
+            "flex w-full rounded-xl border border-(--line) bg-(--surface) px-3 py-2.5 text-sm ring-offset-white file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-(--accent) focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200",
             error && "border-rose-500 focus:ring-rose-500",
             className
           )}
@@ -49,7 +49,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           <select
             ref={ref}
             className={twMerge(
-              "flex w-full appearance-none rounded-xl border border-(--line) bg-white/50 px-3 py-2.5 text-sm ring-offset-white focus:outline-hidden focus:ring-2 focus:ring-(--accent) focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200",
+              "flex w-full appearance-none rounded-xl border border-(--line) bg-(--surface) px-3 py-2.5 text-sm ring-offset-white focus:outline-hidden focus:ring-2 focus:ring-(--accent) focus:border-transparent disabled:cursor-not-allowed disabled:opacity-50 transition-all duration-200",
               error && "border-rose-500 focus:ring-rose-500",
               className
             )}

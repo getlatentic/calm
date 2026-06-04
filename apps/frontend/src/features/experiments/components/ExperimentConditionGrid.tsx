@@ -42,7 +42,7 @@ export function ExperimentConditionGrid({ runs }: ExperimentConditionGridProps) 
                 {run.hypothesis}
               </h4>
             </div>
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${toneClass(run.status)}`}>
+            <span className={`rounded-none px-3 py-1 text-xs font-semibold ${toneClass(run.status)}`}>
               {run.status}
             </span>
           </div>

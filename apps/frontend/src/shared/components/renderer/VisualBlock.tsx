@@ -27,7 +27,7 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
         <img
           src={localFigureSrc(block.url)}
           alt={block.caption || "Lesson visual"}
-          className="max-h-64 rounded shadow-sm"
+          className="max-h-64 rounded"
           onError={(event) => {
             // Local cache miss → fall back to the original remote URL (guarded against loop).
             const image = event.currentTarget;

@@ -288,7 +288,7 @@ const RatingRail = ({
       )}
     </div>
 
-    <div className="shrink-0 border-t border-[color:var(--line)] bg-white/95 px-4 py-4">
+    <div className="shrink-0 border-t border-[color:var(--line)] bg-(--surface) px-4 py-4">
       {showWarning ? (
         <div className="mb-4 rounded-[1rem] border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3">
           <p className="text-sm leading-6 text-[color:var(--muted)]">
@@ -491,7 +491,7 @@ export function H2RubricForm({
     >
       {isFinalStep ? (
         <>
-          <section className="shrink-0 rounded-[1.75rem] border border-[color:var(--line)] bg-white px-5 py-4 shadow-sm">
+          <section className="shrink-0 rounded-[1.75rem] border border-[color:var(--line)] bg-white px-5 py-4">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-sm font-medium text-[color:var(--muted)]">Finalize this packet</p>
@@ -518,7 +518,7 @@ export function H2RubricForm({
             </div>
           </section>
 
-          <section className="rounded-[1.75rem] border border-[color:var(--line)] bg-white p-4 shadow-sm min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
+          <section className="rounded-[1.75rem] border border-[color:var(--line)] bg-white p-4 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
             <div className="flex flex-col gap-4 min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:flex-row">
               <div className="min-h-0 min-w-0 flex-1 rounded-[1.5rem] border border-[color:var(--line)] bg-[color:var(--panel)] p-4 min-[1200px]:overflow-y-auto">
                 <div className="space-y-3">
@@ -541,7 +541,7 @@ export function H2RubricForm({
                           </p>
                         </div>
                         <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                          className={`rounded-none px-3 py-1 text-xs font-semibold ${
                             complete
                               ? "bg-[color:var(--accent-soft)] text-[color:var(--accent-deep)]"
                               : "bg-white text-[color:var(--muted)]"
@@ -652,7 +652,7 @@ export function H2RubricForm({
             sectionCount={detail.sections.length}
           />
 
-          <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-3 shadow-sm min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
+          <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
             <div className="flex h-full min-h-0 flex-col gap-3 xl:flex-row">
               <div className="min-h-0 min-w-0 xl:h-full xl:flex-1">
                 <WorkspacePane

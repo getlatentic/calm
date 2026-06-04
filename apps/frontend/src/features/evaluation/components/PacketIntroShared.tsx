@@ -45,7 +45,7 @@ export function PacketIntroFrame({
 
   return (
     <div className="flex min-h-0 flex-col gap-4 px-4 py-4 min-[1200px]:h-full min-[1200px]:overflow-hidden min-[1200px]:px-6">
-      <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-6 shadow-sm min-[1200px]:flex-1 min-[1200px]:overflow-y-auto">
+      <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-6 min-[1200px]:flex-1 min-[1200px]:overflow-y-auto">
         <div className="flex flex-wrap items-center gap-2 border-b border-[color:var(--line)] pb-4">
           <StatusPill>{laneLabel}</StatusPill>
           {progress.packetPosition !== null && progress.queueLength > 0 ? (
@@ -77,7 +77,7 @@ export function PacketIntroFrame({
                 {criteria.map((criterion) => (
                   <li
                     key={criterion}
-                    className="rounded-full border border-[color:var(--line)] bg-white px-3 py-2"
+                    className="rounded-none border border-[color:var(--line)] bg-white px-3 py-2"
                   >
                     {criterion}
                   </li>
@@ -108,7 +108,7 @@ export function PacketIntroFrame({
 
 function StatusPill({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex rounded-full border border-[color:var(--line)] bg-[color:var(--panel)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)]">
+    <span className="inline-flex rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)]">
       {children}
     </span>
   );

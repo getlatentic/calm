@@ -52,7 +52,7 @@ export function OfflineRatingImport() {
   });
 
   return (
-    <details className="rounded-2xl border border-(--line) bg-white/85 p-5">
+    <details className="rounded-2xl border border-(--line) bg-(--surface) p-5">
       <summary className="cursor-pointer text-base font-semibold text-(--ink)">
         Import offline ratings
       </summary>

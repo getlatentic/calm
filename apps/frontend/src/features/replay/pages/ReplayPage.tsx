@@ -53,7 +53,7 @@ export default function ReplayPage() {
         {activeId ? (
           <GenerationTracePlayer key={activeId} correlationId={activeId} />
         ) : !isLoading ? (
-          <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-10 text-center text-(--muted)">
+          <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-10 text-center text-(--muted)">
             No recorded generations yet.
           </p>
         ) : null}

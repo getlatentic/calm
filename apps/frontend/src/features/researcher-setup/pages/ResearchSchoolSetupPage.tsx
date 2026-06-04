@@ -23,7 +23,7 @@ export function ResearchSchoolSetupPage() {
   return (
     <main className="flex w-full flex-col gap-6 py-8">
       <header className="max-w-3xl space-y-3">
-        <div className="inline-flex rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
+        <div className="inline-flex rounded-none bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
           School setup
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
@@ -86,7 +86,7 @@ export function ResearchSchoolSetupPage() {
           </div>
 
           {schools.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[color:var(--line)] bg-white/70 p-8 text-center">
+            <div className="rounded-3xl border border-dashed border-[color:var(--line)] bg-(--surface) p-8 text-center">
               <h3 className="text-lg font-semibold text-[color:var(--ink)]">No schools yet.</h3>
               <p className="mt-2 text-sm text-[color:var(--muted)]">
                 Create the first school, then continue into its setup page.
@@ -98,7 +98,7 @@ export function ResearchSchoolSetupPage() {
                 <Link
                   key={school.id}
                   href={`/research/setup/${school.id}?tab=details`}
-                  className="rounded-3xl border border-[color:var(--line)] bg-white/80 p-4 transition hover:border-[color:var(--accent)]"
+                  className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4 transition hover:border-[color:var(--accent)]"
                 >
                   <p className="font-semibold text-[color:var(--ink)]">
                     {school.name} ({school.school_code})

@@ -29,7 +29,7 @@ export function ExperimentPacketTable({ packets }: ExperimentPacketTableProps) {
         </thead>
         <tbody>
           {packets.map((packet) => (
-            <tr key={packet.packet_id} className="rounded-2xl bg-white/90">
+            <tr key={packet.packet_id} className="rounded-2xl bg-(--surface)">
               <td className="px-3 py-3">
                 <div className="font-semibold text-[color:var(--ink)]">{packet.packet_code}</div>
                 <div className="text-xs text-[color:var(--muted)]">{packet.packet_id}</div>

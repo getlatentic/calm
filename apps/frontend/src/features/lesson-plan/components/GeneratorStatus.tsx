@@ -39,7 +39,7 @@ export function GeneratorStatus({ state, errorMessage, onRetry }: GeneratorStatu
     return (
       <section className="rounded-2xl border border-orange-200 bg-orange-50/60">
         <div className="flex min-h-[24rem] flex-col items-center justify-center px-8 py-12 text-center">
-          <span className="mb-4 h-10 w-10 animate-spin rounded-full border-[3px] border-orange-200 border-t-orange-500" />
+          <span className="mb-4 h-10 w-10 animate-spin rounded-none border-[3px] border-orange-200 border-t-orange-500" />
           <h3 className="mb-1 font-medium text-gray-900">Generating lesson plan…</h3>
           <p className="max-w-md text-sm text-gray-500">
             The model is drafting and validating the plan against the curriculum. This usually
@@ -74,7 +74,7 @@ export function GeneratorStatus({ state, errorMessage, onRetry }: GeneratorStatu
   }
 
   return (
-    <section className="rounded-2xl border border-border border-dashed bg-white/50">
+    <section className="rounded-2xl border border-border border-dashed bg-(--surface)">
       <div className="flex min-h-[24rem] flex-col items-center justify-center px-8 py-12 text-center text-muted-foreground">
         <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-gray-200 bg-gray-100 text-gray-400">
           <svg

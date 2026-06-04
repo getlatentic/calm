@@ -60,7 +60,7 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
             />
           </div>
         ) : (
-          <div className="rounded-2xl border border-(--line) bg-white/60 px-4 py-6 text-center">
+          <div className="rounded-2xl border border-(--line) bg-(--surface) px-4 py-6 text-center">
             <p className="text-sm font-medium text-(--ink)">Not yet evaluated</p>
             <p className="mt-1 text-sm text-(--muted)">
               No expert raters have scored this experiment. Invite raters, or import offline

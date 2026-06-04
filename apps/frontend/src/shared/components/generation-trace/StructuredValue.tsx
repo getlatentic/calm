@@ -17,7 +17,7 @@ function Node({ value }: { value: unknown }) {
     return (
       <ol className="space-y-1.5">
         {value.map((item, i) => (
-          <li key={i} className="rounded-lg border border-(--line) bg-white/60 p-2">
+          <li key={i} className="rounded-lg border border-(--line) bg-(--surface) p-2">
             <Node value={item} />
           </li>
         ))}

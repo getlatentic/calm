@@ -455,16 +455,16 @@ export default function PackRunnerPage({
                 </span>
                 {isTeacher && pack && (
                   <div className="flex flex-wrap py-2 gap-2 text-xs text-(--muted)">
-                    <span className="rounded-full border border-(--line) px-2 py-1">
+                    <span className="rounded-none border border-(--line) px-2 py-1">
                       Subject: {pack.subject}
                     </span>
-                    <span className="rounded-full border border-(--line) px-2 py-1">
+                    <span className="rounded-none border border-(--line) px-2 py-1">
                       Class: {pack.grade}
                     </span>
-                    <span className="rounded-full border border-(--line) px-2 py-1">
+                    <span className="rounded-none border border-(--line) px-2 py-1">
                       Term: {pack.term}
                     </span>
-                    <span className="rounded-full border border-(--line) px-2 py-1">
+                    <span className="rounded-none border border-(--line) px-2 py-1">
                       Week {pack.week}
                     </span>
                   </div>
@@ -493,9 +493,9 @@ export default function PackRunnerPage({
 
           {pack && currentStep && (
             <div className="step-card">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-(--line)/40">
+              <div className="h-2 w-full overflow-hidden rounded-none bg-(--line)/40">
                 <div
-                  className="h-full rounded-full bg-(--accent)"
+                  className="h-full rounded-none bg-(--accent)"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -510,7 +510,7 @@ export default function PackRunnerPage({
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-(--line) bg-white/85 p-4">
+              <div className="overflow-hidden rounded-2xl border border-(--line) bg-(--surface) p-4">
                 {currentStep.blocks.map((item, index) => (
                   <ContentBlockRenderer
                     key={

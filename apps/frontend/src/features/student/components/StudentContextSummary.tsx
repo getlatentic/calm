@@ -13,7 +13,7 @@ export default function StudentContextSummary({
 }: StudentContextSummaryProps) {
   const items = student ? summarizeStudentContext(student) : [];
   return (
-    <div className="rounded-[1.5rem] border border-[color:var(--line)] bg-white/80 p-5">
+    <div className="rounded-[1.5rem] border border-[color:var(--line)] bg-(--surface) p-5">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[color:var(--muted)]">
         Learning context
       </p>
@@ -28,7 +28,7 @@ export default function StudentContextSummary({
           {items.map((item) => (
             <div
               key={item.label}
-              className="rounded-[1rem] border border-[color:var(--line)] bg-white/70 px-4 py-3"
+              className="rounded-[1rem] border border-[color:var(--line)] bg-(--surface) px-4 py-3"
             >
               <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
                 {item.label}

@@ -18,7 +18,7 @@ export default function StudentLoginPage() {
     <main className="min-h-screen flex items-center justify-center p-6 bg-surface-soft">
       <Card className="w-full max-w-md p-8 animate-fade-up">
         <div className="text-center mb-8">
-          <div className="inline-flex rounded-full bg-accent-soft px-4 py-2 text-xs font-semibold uppercase tracking-wider text-accent-deep mb-4">
+          <div className="inline-flex rounded-none bg-accent-soft px-4 py-2 text-xs font-semibold uppercase tracking-wider text-accent-deep mb-4">
             Student Portal
           </div>
           <h1 className="text-2xl font-bold text-ink">Welcome back</h1>

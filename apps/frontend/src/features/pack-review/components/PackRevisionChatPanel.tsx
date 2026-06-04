@@ -37,7 +37,7 @@ export function PackRevisionChatPanel({ artefactId, onRevised }: PackRevisionCha
   });
 
   return (
-    <section className="space-y-4 rounded-2xl border border-(--line) bg-white/85 p-5">
+    <section className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-5">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold text-(--ink)">Revise with feedback</h3>
         <Badge variant="accent">

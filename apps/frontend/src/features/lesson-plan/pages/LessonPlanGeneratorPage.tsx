@@ -149,8 +149,8 @@ export default function LessonPlanGeneratorPage({
   return (
     <div className="flex h-[calc(100vh-3.5rem)] overflow-hidden bg-gray-50/50">
       {/* Sidebar: Syllabus Map (Fixed Left) */}
-      <aside className="w-[300px] shrink-0 border-r border-border bg-white/50 backdrop-blur-sm flex flex-col h-full">
-        <div className="p-4 border-b border-border/50 bg-white/80 backdrop-blur sticky top-0 z-10 flex items-center justify-between">
+      <aside className="w-[300px] shrink-0 border-r border-border bg-(--surface) backdrop-blur-sm flex flex-col h-full">
+        <div className="p-4 border-b border-border/50 bg-(--surface) backdrop-blur sticky top-0 z-10 flex items-center justify-between">
           <div>
             <h2 className="font-display font-medium text-lg text-gray-900">
               Syllabus Map
@@ -178,7 +178,7 @@ export default function LessonPlanGeneratorPage({
           {/* Header Section */}
           <header className="flex flex-col gap-1">
             <div className="flex items-center gap-3 mb-2">
-              <span className="px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 text-[10px] font-bold uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-none bg-orange-100 text-orange-700 text-[10px] font-bold uppercase tracking-wider">
                 Phase 1
               </span>
             </div>

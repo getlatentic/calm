@@ -112,22 +112,22 @@ export function SessionPlanView({
         <div className="rounded-xl bg-gray-50 border border-gray-100 p-4">
           <div className="flex flex-wrap gap-3 text-sm">
             {metadata.subject && (
-              <span className="rounded-full bg-white border border-gray-200 px-3 py-1 font-medium">
+              <span className="rounded-none bg-white border border-gray-200 px-3 py-1 font-medium">
                 {metadata.subject}
               </span>
             )}
             {metadata.grade && (
-              <span className="rounded-full bg-white border border-gray-200 px-3 py-1">
+              <span className="rounded-none bg-white border border-gray-200 px-3 py-1">
                 {metadata.grade}
               </span>
             )}
             {metadata.term && (
-              <span className="rounded-full bg-white border border-gray-200 px-3 py-1">
+              <span className="rounded-none bg-white border border-gray-200 px-3 py-1">
                 {metadata.term}
               </span>
             )}
             {metadata.week != null && (
-              <span className="rounded-full bg-white border border-gray-200 px-3 py-1">
+              <span className="rounded-none bg-white border border-gray-200 px-3 py-1">
                 Week {metadata.week}
               </span>
             )}
@@ -166,7 +166,7 @@ export function SessionPlanView({
                   <button
                     key={i}
                     onClick={() => setActiveStep(i)}
-                    className={`h-1.5 rounded-full transition-all ${
+                    className={`h-1.5 rounded-none transition-all ${
                       i === activeStep
                         ? "w-6 bg-orange-500"
                         : "w-1.5 bg-gray-200 hover:bg-gray-300"
@@ -340,7 +340,7 @@ function StepCard({
           <span className="text-xs font-bold text-gray-400">
             Step {index + 1}
           </span>
-          <span className="rounded-full bg-orange-100 text-orange-700 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+          <span className="rounded-none bg-orange-100 text-orange-700 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
             {badgeLabel}
           </span>
           <h3 className="text-sm font-semibold text-gray-900">{step.title}</h3>

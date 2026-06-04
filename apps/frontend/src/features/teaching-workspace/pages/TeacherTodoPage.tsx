@@ -37,7 +37,7 @@ export default function TeacherTodoPage() {
       </header>
 
       {!workspaceLoading && !currentWorkspace ? (
-        <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-6 text-center text-sm text-(--muted)">
+        <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
           No workspace resolved for this teacher — sign in with a real teacher code.
         </p>
       ) : null}
@@ -50,7 +50,7 @@ export default function TeacherTodoPage() {
             {todo.length} of {lessons.length} lessons still need a plan.
           </p>
           {todo.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-8 text-center">
+            <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
               <h3 className="font-semibold text-(--ink)">All caught up 🎉</h3>
               <p className="mt-1 text-sm text-(--muted)">Every lesson in this class has a plan.</p>
             </div>
@@ -59,7 +59,7 @@ export default function TeacherTodoPage() {
               {todo.map((lesson) => (
                 <li
                   key={lesson.lesson_period_id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-white/85 p-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-(--surface) p-4"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">

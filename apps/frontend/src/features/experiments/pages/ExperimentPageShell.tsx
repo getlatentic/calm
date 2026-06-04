@@ -26,19 +26,19 @@ export function ExperimentPageShell({ children }: ExperimentPageShellProps) {
           <nav className="flex flex-wrap items-center gap-2 text-sm font-semibold">
             <Link
               href="/experiments/setup"
-              className="rounded-full border border-[color:var(--line)] px-4 py-2 text-[color:var(--ink)] hover:border-[color:var(--accent)]"
+              className="rounded-none border border-[color:var(--line)] px-4 py-2 text-[color:var(--ink)] hover:border-[color:var(--accent)]"
             >
               School setup
             </Link>
             <Link
               href="/experiments"
-              className="rounded-full border border-[color:var(--line)] px-4 py-2 text-[color:var(--ink)] hover:border-[color:var(--accent)]"
+              className="rounded-none border border-[color:var(--line)] px-4 py-2 text-[color:var(--ink)] hover:border-[color:var(--accent)]"
             >
               List
             </Link>
             <Link
               href="/experiments/new"
-              className="rounded-full bg-[color:var(--accent)] px-4 py-2 text-white hover:bg-[color:var(--accent-deep)]"
+              className="rounded-none bg-[color:var(--accent)] px-4 py-2 text-white hover:bg-[color:var(--accent-deep)]"
             >
               New experiment
             </Link>

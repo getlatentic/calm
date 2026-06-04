@@ -8,9 +8,9 @@ export default function TeacherHomePage() {
   return (
     <main className="min-h-screen flex flex-col items-center justify-center p-6 bg-linear-to-b from-transparent to-white/50">
       <div className="w-full max-w-4xl animate-fade-up">
-        <Card className="p-12 md:p-16 border-2 border-transparent bg-white/80 shadow-2xl shadow-orange-500/5 backdrop-blur-sm">
+        <Card className="p-12 md:p-16 border-2 border-transparent bg-(--surface) backdrop-blur-sm">
           <div className="space-y-8">
-            <div className="inline-flex items-center rounded-full bg-orange-100 px-3 py-1 text-xs font-medium text-orange-800">
+            <div className="inline-flex items-center rounded-none bg-orange-100 px-3 py-1 text-xs font-medium text-orange-800">
               Teacher workspace
             </div>
 

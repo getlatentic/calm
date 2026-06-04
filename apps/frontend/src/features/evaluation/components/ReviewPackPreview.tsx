@@ -56,7 +56,7 @@ export function ReviewPackPreview({
             {manifest.steps.map((step, index) => (
               <a
                 key={step.step_id}
-                className="rounded-full border border-[color:var(--line)] bg-white px-3 py-2 text-sm font-medium text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+                className="rounded-none border border-[color:var(--line)] bg-white px-3 py-2 text-sm font-medium text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
                 href={`#${stepAnchor(step.step_id)}`}
               >
                 {index + 1}. {step.title ?? `Section ${index + 1}`}

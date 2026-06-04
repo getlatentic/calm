@@ -24,7 +24,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 const fieldClass =
-  "rounded-xl border border-[color:var(--line)] bg-white/80 px-4 py-2 text-sm outline-none transition focus:border-[color:var(--accent)]";
+  "rounded-xl border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm outline-none transition focus:border-[color:var(--accent)]";
 
 const workspaceLabel = (option: ExperimentWorkspaceOption) =>
   [option.school_name, option.class_name, option.subject_name, option.term]
@@ -89,7 +89,7 @@ export default function NewInvestigationPage() {
               {(lessonsQuery.data ?? []).map((lesson) => (
                 <label
                   key={lesson.lesson_period_id}
-                  className="flex items-center gap-3 rounded-xl border border-(--line) bg-white/70 p-3 text-sm"
+                  className="flex items-center gap-3 rounded-xl border border-(--line) bg-(--surface) p-3 text-sm"
                 >
                   <input type="checkbox" value={lesson.lesson_period_id} {...register("lesson_period_ids")} />
                   <span className="flex-1">

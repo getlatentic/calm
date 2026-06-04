@@ -144,7 +144,7 @@ function DetailItem({
           !value ? "text-muted-foreground" : "text-ink"
         } ${capitalize ? "capitalize" : ""} ${
           highlight
-            ? "inline-block px-2 py-0.5 rounded-full bg-primary/10 text-primary"
+            ? "inline-block px-2 py-0.5 rounded-none bg-primary/10 text-primary"
             : ""
         }`}
       >

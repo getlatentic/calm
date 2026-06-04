@@ -31,7 +31,7 @@ export function GenerationTracePlayer({ correlationId }: { correlationId: string
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-0 z-10 space-y-3 rounded-2xl border border-(--line) bg-white/95 p-4 backdrop-blur">
+      <div className="sticky top-0 z-10 space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-4 backdrop-blur">
         <div className="flex flex-wrap items-center gap-2">
           {isPlaying ? (
             <Button size="sm" variant="secondary" onClick={player.pause}>
@@ -58,7 +58,7 @@ export function GenerationTracePlayer({ correlationId }: { correlationId: string
                 key={s}
                 type="button"
                 onClick={() => player.setSpeed(s)}
-                className={`rounded-full px-2 py-0.5 ${
+                className={`rounded-none px-2 py-0.5 ${
                   speed === s ? "bg-(--accent) text-white" : "border border-(--line)"
                 }`}
               >
@@ -69,9 +69,9 @@ export function GenerationTracePlayer({ correlationId }: { correlationId: string
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="h-2 flex-1 overflow-hidden rounded-full bg-(--line)/40">
+          <div className="h-2 flex-1 overflow-hidden rounded-none bg-(--line)/40">
             <div
-              className="h-full rounded-full bg-(--accent) transition-all"
+              className="h-full rounded-none bg-(--accent) transition-all"
               style={{ width: `${pct}%` }}
             />
           </div>
@@ -90,7 +90,7 @@ export function GenerationTracePlayer({ correlationId }: { correlationId: string
           {current ? (
             <ReplayCallDetail event={current} index={revealed - 1} total={events.length} />
           ) : (
-            <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-10 text-center text-sm text-(--muted)">
+            <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-10 text-center text-sm text-(--muted)">
               Press Play, or pick a call on the left, to replay this generation.
             </p>
           )}

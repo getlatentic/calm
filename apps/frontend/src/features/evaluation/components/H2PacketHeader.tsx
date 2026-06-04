@@ -64,7 +64,7 @@ export function H2PacketHeader({
   const showSecondaryLessonLine = lessonSubtitle && lessonTitle && lessonTitle !== lessonSubtitle;
 
   return (
-    <section className="shrink-0 rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3 shadow-sm">
+    <section className="shrink-0 rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

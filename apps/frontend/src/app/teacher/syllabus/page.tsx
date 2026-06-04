@@ -46,7 +46,7 @@ export default function SyllabusManagementPage() {
       {/* Main Content */}
       <main className="flex-1 overflow-y-auto p-8">
         <div className="max-w-5xl mx-auto">
-          <div className="bg-white rounded-xl border border-border shadow-sm p-6">
+          <div className="bg-white rounded-xl border border-border p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h2 className="text-lg font-medium text-gray-900">

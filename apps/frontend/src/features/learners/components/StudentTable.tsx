@@ -37,7 +37,7 @@ export function StudentTable({
   }
 
   return (
-    <div className="w-full bg-surface border border-line rounded-lg overflow-hidden shadow-sm">
+    <div className="w-full bg-surface border border-line rounded-lg overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-sm text-left">
           <thead className="bg-surface-soft text-ink-light border-b border-line">
@@ -71,7 +71,7 @@ export function StudentTable({
                 </td>
                 <td className="px-6 py-4 text-ink-light">
                   {student.field_of_study ? (
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-none text-xs font-medium bg-primary/10 text-primary">
                       {student.field_of_study}
                     </span>
                   ) : (
