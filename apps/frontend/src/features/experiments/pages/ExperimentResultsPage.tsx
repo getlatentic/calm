@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -17,10 +18,20 @@ import {
   useExperimentStatistics,
 } from "../hooks/useExperimentResults";
 
+/** A labelled sub-section inside the Results zone. */
+function ResultsBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-(--muted)">{title}</h3>
+      {children}
+    </div>
+  );
+}
+
 /**
- * Research results dashboard for one study: generation summary (latest execution),
- * rater-rating progress, and the research-manager end-study action. The capstone of
- * the research flow — where results trickle in and the manager closes the study.
+ * Research results dashboard for one study, in two zones: ① run the synthetic test
+ * (the harness), then ② results — generation summary, expert ratings, and the
+ * hypothesis tests, revealed only once a run exists.
  */
 export default function ExperimentResultsPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
@@ -30,6 +41,8 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
 
   const experiment = experimentQuery.data;
   const isEnded = experiment?.lifecycle_status === "ended";
+  // Progressive disclosure: results only make sense once a generation has run.
+  const hasRun = (experiment?.executions?.length ?? 0) > 0;
 
   return (
     <main className="w-full py-8">
@@ -44,17 +57,11 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
           </p>
         </div>
         <div className="flex flex-col items-end gap-3">
-          <div className="flex items-center gap-2">
-            <Link href={`/research/experiments/${experimentId}/story`}>
-              <Button variant="secondary">Experiment story</Button>
-            </Link>
-            <Link href={`/research/experiments/${experimentId}/compare`}>
-              <Button variant="secondary">Compare conditions</Button>
-            </Link>
-            <Link href={`/research/experiments/${experimentId}`}>
-              <Button variant="ghost">Back to experiment</Button>
-            </Link>
-          </div>
+          <Link href={`/research/experiments/${experimentId}`}>
+            <Button variant="ghost" size="sm">
+              ← Back to experiment
+            </Button>
+          </Link>
           <EndStudyControl
             isEnded={isEnded}
             endedBy={experiment?.ended_by}
@@ -68,9 +75,15 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
         <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load the study.</p>
       ) : null}
 
-      <div className="space-y-8">
+      <div className="space-y-10">
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Synthetic test harness</h2>
+          <div className="space-y-0.5">
+            <h2 className="text-lg font-semibold text-(--ink)">① Run the synthetic test</h2>
+            <p className="text-xs text-(--muted)">
+              A dry run of the pipeline. Generate the packs, let the synthetic teacher and
+              raters work, and watch progress live. Results appear in section ② below.
+            </p>
+          </div>
           <SyntheticTestPanel
             experimentId={experimentId}
             readiness={experiment?.readiness}
@@ -85,30 +98,57 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
           />
         </section>
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Generation summary</h2>
-          <ResearchResultsSummary execution={experiment?.executions?.[0]} />
-        </section>
+        <section className="space-y-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-0.5">
+              <h2 className="text-lg font-semibold text-(--ink)">② Results</h2>
+              <p className="text-xs text-(--muted)">
+                What the run produced — packs generated, expert ratings, and the hypothesis tests.
+              </p>
+            </div>
+            {hasRun ? (
+              <div className="flex items-center gap-2">
+                <Link href={`/research/experiments/${experimentId}/story`}>
+                  <Button variant="secondary" size="sm">
+                    Story
+                  </Button>
+                </Link>
+                <Link href={`/research/experiments/${experimentId}/compare`}>
+                  <Button variant="secondary" size="sm">
+                    Compare conditions
+                  </Button>
+                </Link>
+              </div>
+            ) : null}
+          </div>
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Rating progress</h2>
-          <ResearchRatingsProgress
-            ratings={ratingsQuery.data}
-            isLoading={ratingsQuery.isLoading}
-          />
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Statistical analysis</h2>
-          <ExperimentStatistics
-            statistics={statisticsQuery.data}
-            isLoading={statisticsQuery.isLoading}
-          />
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Offline ratings</h2>
-          <OfflineRatingImport />
+          {hasRun ? (
+            <div className="space-y-6">
+              <ResultsBlock title="Generation summary">
+                <ResearchResultsSummary execution={experiment?.executions?.[0]} />
+              </ResultsBlock>
+              <ResultsBlock title="Expert ratings">
+                <ResearchRatingsProgress
+                  ratings={ratingsQuery.data}
+                  isLoading={ratingsQuery.isLoading}
+                />
+              </ResultsBlock>
+              <ResultsBlock title="Statistical analysis">
+                <ExperimentStatistics
+                  statistics={statisticsQuery.data}
+                  isLoading={statisticsQuery.isLoading}
+                />
+              </ResultsBlock>
+              <ResultsBlock title="Offline ratings (real raters)">
+                <OfflineRatingImport />
+              </ResultsBlock>
+            </div>
+          ) : (
+            <p className="rounded-2xl border border-dashed border-(--line) bg-(--panel)/40 px-4 py-6 text-center text-sm text-(--muted)">
+              Nothing to show yet. Run the test in section ① — generation summary, expert
+              ratings, and statistics appear here once it has run.
+            </p>
+          )}
         </section>
       </div>
     </main>

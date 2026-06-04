@@ -77,6 +77,12 @@ export function SyntheticTestPanel({
     </div>
   );
 
+  const phase = (label: string) => (
+    <p className="pt-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-(--accent-deep)">
+      {label}
+    </p>
+  );
+
   return (
     <div className="space-y-4 rounded-2xl border border-(--line) bg-white/70 p-4">
       <div className="space-y-1">
@@ -94,6 +100,7 @@ export function SyntheticTestPanel({
       <div className="space-y-3">
         <SyntheticContextStep context={context} defaults={defaults.data} />
 
+        {phase("Generate & validate · H1")}
         {step(
           "Generate study packs — C0–C3 (Run H1)",
           2,
@@ -119,6 +126,7 @@ export function SyntheticTestPanel({
           syntheticTeacher.isPending
         )}
 
+        {phase("Personalise · H2")}
         {step(
           "Synthetic class answers the diagnostic (seeds H2)",
           4,
@@ -146,6 +154,7 @@ export function SyntheticTestPanel({
             ),
           launch.isPending
         )}
+        {phase("Evaluate")}
         {step(
           "Synthetic rate (expert teachers)",
           6,
