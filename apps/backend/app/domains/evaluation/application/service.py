@@ -116,6 +116,16 @@ def _mean_score(scores: list[float]) -> float | None:
     return round(sum(scores) / len(scores), 3) if scores else None
 
 
+def _is_synthetic(rating: EvaluationRating) -> bool:
+    """A rating produced by the synthetic-rater dry run (notes_json.synthetic == true).
+
+    Synthetic ratings are a development proxy and must be excluded from every reported
+    (expert) aggregate; they are surfaced separately, clearly labelled.
+    """
+    notes = rating.notes_json or {}
+    return bool(notes.get("synthetic")) if isinstance(notes, Mapping) else False
+
+
 @dataclass(frozen=True)
 class OfflineRatingRow:
     """One row of an offline (bulk) rating import."""
@@ -404,7 +414,7 @@ class EvaluationApplicationService:
 
     async def _experiment_packets_and_ratings(
         self, db: AsyncSession, experiment_id: str
-    ) -> tuple[list[EvaluationPacket], list[EvaluationRating]]:
+    ) -> tuple[list[EvaluationPacket], list[EvaluationRating], list[ExperimentExecution]]:
         experiment = await self.experiment_repository.get_experiment(db, experiment_id)
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
@@ -417,7 +427,20 @@ class EvaluationApplicationService:
         ratings = await self.repository.list_all_ratings_for_packets(
             db, evaluation_packet_db_ids=[packet.id for packet in packets]
         )
-        return packets, ratings
+        return packets, ratings, executions
+
+    async def _packet_condition_codes(
+        self,
+        db: AsyncSession,
+        packets: list[EvaluationPacket],
+        executions: list[ExperimentExecution],
+    ) -> dict[object, str | None]:
+        """Map each packet id to its primary condition code (C0-C4 / P0-P1)."""
+        run_code: dict[str, str] = {}
+        for execution in executions:
+            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
+                run_code[run.experiment_condition_run_id] = run.condition_code
+        return {packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets}
 
     async def experiment_ratings_summary(
         self,
@@ -426,12 +449,21 @@ class EvaluationApplicationService:
         experiment_id: str,
     ) -> JsonObject:
         """Rater-rating progress for a study (drives the research results dashboard):
-        how many packets have been rated, by how many raters, and the mean scores."""
-        packets, ratings = await self._experiment_packets_and_ratings(db, experiment_id)
+        how many packets have been rated, by how many raters, and the mean scores.
+
+        Top-level fields are **expert-only** (the reported numbers); synthetic dry-run
+        ratings are excluded here and surfaced separately under ``synthetic`` as a
+        clearly-labelled proxy.
+        """
+        packets, all_ratings, executions = await self._experiment_packets_and_ratings(
+            db, experiment_id
+        )
+        expert = [r for r in all_ratings if not _is_synthetic(r)]
+        synthetic = [r for r in all_ratings if _is_synthetic(r)]
 
         by_hypothesis: dict[str, JsonObject] = {}
         for hypothesis in (Hypothesis.H1.value, Hypothesis.H2.value):
-            hyp_scores = [r.overall_score for r in ratings if r.hypothesis == hypothesis]
+            hyp_scores = [r.overall_score for r in expert if r.hypothesis == hypothesis]
             hyp_packets = [p for p in packets if p.hypothesis == hypothesis]
             by_hypothesis[hypothesis] = {
                 "packet_count": len(hyp_packets),
@@ -439,14 +471,33 @@ class EvaluationApplicationService:
                 "mean_overall": _mean_score(hyp_scores),
             }
 
+        synthetic_block: JsonObject | None = None
+        if synthetic:
+            packet_code = await self._packet_condition_codes(db, packets, executions)
+            by_condition: dict[str, list[float]] = {}
+            for rating in synthetic:
+                code = packet_code.get(rating.evaluation_packet_db_id)
+                if code:
+                    by_condition.setdefault(code, []).append(rating.overall_score)
+            synthetic_block = {
+                "rating_count": len(synthetic),
+                "rated_packet_count": len({r.evaluation_packet_db_id for r in synthetic}),
+                "distinct_raters": len({r.rater_db_id for r in synthetic}),
+                "mean_overall": _mean_score([r.overall_score for r in synthetic]),
+                "by_condition": {
+                    code: _mean_score(scores) for code, scores in sorted(by_condition.items())
+                },
+            }
+
         return {
             "experiment_id": experiment_id,
             "packet_count": len(packets),
-            "rated_packet_count": len({r.evaluation_packet_db_id for r in ratings}),
-            "total_ratings": len(ratings),
-            "distinct_raters": len({r.rater_db_id for r in ratings}),
-            "mean_overall": _mean_score([r.overall_score for r in ratings]),
+            "rated_packet_count": len({r.evaluation_packet_db_id for r in expert}),
+            "total_ratings": len(expert),
+            "distinct_raters": len({r.rater_db_id for r in expert}),
+            "mean_overall": _mean_score([r.overall_score for r in expert]),
             "by_hypothesis": by_hypothesis,
+            "synthetic": synthetic_block,
         }
 
     async def experiment_statistics(
@@ -477,9 +528,11 @@ class EvaluationApplicationService:
             packets.extend(await self.experiment_repository.list_packets(db, execution.id))
             for run in await self.experiment_repository.list_condition_runs(db, execution.id):
                 run_code[run.experiment_condition_run_id] = run.condition_code
-        ratings = await self.repository.list_all_ratings_for_packets(
+        all_ratings = await self.repository.list_all_ratings_for_packets(
             db, evaluation_packet_db_ids=[packet.id for packet in packets]
         )
+        # Hypothesis tests + reliability are reported results — expert ratings only.
+        ratings = [r for r in all_ratings if not _is_synthetic(r)]
         packet_code = {
             packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets
         }
@@ -576,7 +629,11 @@ class EvaluationApplicationService:
         all_scores: list[float] = []
         rater_db_ids: set[object] = set()
         for experiment_id in experiment_ids:
-            packets, ratings = await self._experiment_packets_and_ratings(db, experiment_id)
+            packets, all_ratings, _ = await self._experiment_packets_and_ratings(
+                db, experiment_id
+            )
+            # Investigation rollups are reported results — expert ratings only.
+            ratings = [r for r in all_ratings if not _is_synthetic(r)]
             scores = [rating.overall_score for rating in ratings]
             packet_count += len(packets)
             rated_packet_count += len({rating.evaluation_packet_db_id for rating in ratings})

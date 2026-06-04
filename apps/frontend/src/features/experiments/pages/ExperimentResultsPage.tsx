@@ -6,6 +6,7 @@ import { ExperimentStatistics } from "../components/ExperimentStatistics";
 import { OfflineRatingImport } from "../components/OfflineRatingImport";
 import { ResearchRatingsProgress } from "../components/ResearchRatingsProgress";
 import { ResearchResultsSummary } from "../components/ResearchResultsSummary";
+import { SyntheticProxyCard } from "../components/SyntheticProxyCard";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExperimentResults";
 
@@ -19,13 +20,20 @@ function ResultsBlock({ title, children }: { title: string; children: ReactNode 
   );
 }
 
-/** Results tab: what the run produced — generation summary, expert ratings, statistics. */
+/**
+ * Results tab: what the run produced, split by provenance. The Expert zone (reported)
+ * sits on top — its numbers are expert-only; when no expert raters have scored it yet,
+ * an empty state points to the next action. Synthetic dry-run ratings are demoted to a
+ * clearly-labelled proxy card below, never mixed into the reported figures.
+ */
 export default function ExperimentResultsPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
   const ratingsQuery = useExperimentRatings(experimentId);
   const statisticsQuery = useExperimentStatistics(experimentId);
   const experiment = experimentQuery.data;
+  const ratings = ratingsQuery.data;
   const hasRun = (experiment?.executions?.length ?? 0) > 0;
+  const hasExpert = (ratings?.total_ratings ?? 0) > 0;
 
   if (!hasRun) {
     return (
@@ -41,16 +49,34 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
       <ResultsBlock title="Generation summary">
         <ResearchResultsSummary execution={experiment?.executions?.[0]} />
       </ResultsBlock>
-      <ResultsBlock title="Expert ratings">
-        <ResearchRatingsProgress ratings={ratingsQuery.data} isLoading={ratingsQuery.isLoading} />
+
+      <ResultsBlock title="Expert evaluation · reported">
+        {hasExpert ? (
+          <div className="space-y-6">
+            <ResearchRatingsProgress ratings={ratings} isLoading={ratingsQuery.isLoading} />
+            <ExperimentStatistics
+              statistics={statisticsQuery.data}
+              isLoading={statisticsQuery.isLoading}
+            />
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-(--line) bg-white/60 px-4 py-6 text-center">
+            <p className="text-sm font-medium text-(--ink)">Not yet evaluated</p>
+            <p className="mt-1 text-sm text-(--muted)">
+              No expert raters have scored this experiment. Invite raters, or import offline
+              ratings below. These are the only numbers reported in the study.
+            </p>
+          </div>
+        )}
       </ResultsBlock>
-      <ResultsBlock title="Statistical analysis">
-        <ExperimentStatistics
-          statistics={statisticsQuery.data}
-          isLoading={statisticsQuery.isLoading}
-        />
-      </ResultsBlock>
-      <ResultsBlock title="Offline ratings (real raters)">
+
+      {ratings?.synthetic ? (
+        <ResultsBlock title="Synthetic rehearsal · proxy">
+          <SyntheticProxyCard synthetic={ratings.synthetic} />
+        </ResultsBlock>
+      ) : null}
+
+      <ResultsBlock title="Add expert ratings (offline import)">
         <OfflineRatingImport />
       </ResultsBlock>
     </div>
