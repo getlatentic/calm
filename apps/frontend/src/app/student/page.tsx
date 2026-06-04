@@ -12,7 +12,7 @@ function StudentRoot() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-surface-soft">
+      <div className="min-h-screen flex items-center justify-center bg-(--sunken)">
         <div className="text-muted-foreground animate-pulse">Loading...</div>
       </div>
     );

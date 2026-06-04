@@ -134,7 +134,7 @@ export default function TeacherLayout({
 }) {
   return (
     <TeachingWorkspaceProvider>
-      <div className="min-h-screen flex flex-col bg-surface-soft">
+      <div className="min-h-screen flex flex-col bg-(--sunken)">
         <TeacherAuthGuard>{children}</TeacherAuthGuard>
       </div>
     </TeachingWorkspaceProvider>

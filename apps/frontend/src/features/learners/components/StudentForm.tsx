@@ -43,8 +43,8 @@ export function StudentForm({
       <form onSubmit={onSubmit} className="flex-1 overflow-y-auto px-1">
         <div className="space-y-6">
           {/* Section: Basic Identity */}
-          <div className="bg-surface-soft/50 p-4 rounded-lg">
-            <h3 className="text-sm font-semibold mb-3 text-ink-light">
+          <div className="bg-(--sunken)/50 p-4 rounded-lg">
+            <h3 className="text-sm font-semibold mb-3 text-(--ink-2)">
               Identity
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -54,7 +54,7 @@ export function StudentForm({
                   <input
                     {...form.register("code")}
                     readOnly
-                    className="bg-surface-soft cursor-not-allowed text-muted-foreground"
+                    className="bg-(--sunken) cursor-not-allowed text-muted-foreground"
                   />
                   {!selectedLearnerId && (
                     <p className="text-[10px] text-muted-foreground mt-1 absolute right-2 top-2">
@@ -71,8 +71,8 @@ export function StudentForm({
           </div>
 
           {/* Section: Academic Classification */}
-          <div className="bg-surface-soft/50 p-4 rounded-lg">
-            <h3 className="text-sm font-semibold mb-3 text-ink-light">
+          <div className="bg-(--sunken)/50 p-4 rounded-lg">
+            <h3 className="text-sm font-semibold mb-3 text-(--ink-2)">
               Academic Classification
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -99,8 +99,8 @@ export function StudentForm({
           </div>
 
           {/* Section: Subject Selection */}
-          <div className="bg-surface-soft/50 p-4 rounded-lg">
-            <h3 className="text-sm font-semibold mb-3 text-ink-light">
+          <div className="bg-(--sunken)/50 p-4 rounded-lg">
+            <h3 className="text-sm font-semibold mb-3 text-(--ink-2)">
               Subject Selection
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -166,8 +166,8 @@ export function StudentForm({
           </div>
 
           {/* Section: Personalization */}
-          <div className="bg-surface-soft/50 p-4 rounded-lg">
-            <h3 className="text-sm font-semibold mb-3 text-ink-light">
+          <div className="bg-(--sunken)/50 p-4 rounded-lg">
+            <h3 className="text-sm font-semibold mb-3 text-(--ink-2)">
               Learning Personalization
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
