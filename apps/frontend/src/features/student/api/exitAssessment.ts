@@ -92,6 +92,18 @@ export const listSubmissions = (studentId: string) =>
     `${EXIT}/submissions?student_id=${encodeURIComponent(studentId)}`
   );
 
+/** Status-only view of a learner's packs (pending vs approved), no manifest content. */
+export type ReviewPackStatusRow = {
+  plan_version_id: string;
+  review_status: string;
+};
+
+/** A learner's pack statuses across lessons — distinguishes generating vs awaiting review. */
+export const listPackStatuses = (studentId: string) =>
+  apiFetch<ReviewPackStatusRow[]>(
+    `/artefacts/post-class-review-packs/statuses?learner_id=${encodeURIComponent(studentId)}`
+  );
+
 /** List lesson-plan versions for a grade/subject (lesson selection). */
 export const listLessons = (grade?: string, subject?: string) => {
   const params = new URLSearchParams();

@@ -15,6 +15,7 @@ from app.domains.artefacts.core.api.schemas import (
     MissingPackStudentResponse,
     RegenerateStudentPackRequest,
     RegenerateStudentPackResponse,
+    ReviewPackStatusResponse,
 )
 from app.domains.artefacts.core.application.build_jobs import (
     ArtefactLifecycleError,
@@ -139,6 +140,30 @@ async def regenerate_student_pack(
     return RegenerateStudentPackResponse(
         plan_version_id=payload.plan_version_id, queued_student_ids=targets
     )
+
+
+@router.get("/statuses", response_model=list[ReviewPackStatusResponse])
+async def list_review_pack_statuses(
+    learner_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> list[ReviewPackStatusResponse]:
+    """A learner's pack statuses (all states), without manifest content — so the student
+    can be shown 'awaiting review' vs 'ready' without seeing an unapproved pack."""
+    manager = ArtefactLifecycleManager()
+    artefacts = await manager.list_learner_artefacts(
+        db=db,
+        learner_id=learner_id,
+        plan_version_id=None,
+        limit=200,
+        review_status=None,
+    )
+    return [
+        ReviewPackStatusResponse(
+            plan_version_id=artefact.plan_version_id,
+            review_status=artefact.review_status,
+        )
+        for artefact in artefacts
+    ]
 
 
 @router.get("/{artefact_id}", response_model=ArtefactResponse)

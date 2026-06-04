@@ -1,11 +1,15 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import { listLessons, listSubmissions } from "@/features/student/api/exitAssessment";
+import {
+  listLessons,
+  listPackStatuses,
+  listSubmissions,
+} from "@/features/student/api/exitAssessment";
 import { ArtefactSummary } from "@/features/student/lib/studentLessons";
 
 /** Where a lesson sits in the student's flow. */
-export type LessonStatus = "open" | "preparing" | "ready";
+export type LessonStatus = "open" | "generating" | "awaiting_review" | "ready";
 
 /** One lesson in the student's syllabus map, with its assessment + pack state. */
 export type SyllabusLesson = {
@@ -28,9 +32,10 @@ export type SubjectSyllabus = {
  * plans for their grade (deduped per week+title); each lesson's status is derived from
  * whether the student has submitted its exit assessment and whether an approved review
  * pack exists for them:
- *   open      → assessment not yet taken
- *   preparing → assessment submitted, pack not approved/ready yet
- *   ready     → approved review pack available
+ *   open            → assessment not yet taken
+ *   generating      → assessment submitted, pack not created yet
+ *   awaiting_review → pack created but pending teacher approval
+ *   ready           → approved review pack available
  */
 export const useStudentSyllabus = (
   grade: string | undefined,
@@ -49,6 +54,12 @@ export const useStudentSyllabus = (
     enabled: Boolean(studentId),
   });
 
+  const packStatusesQuery = useQuery({
+    queryKey: ["studentPackStatuses", studentId],
+    queryFn: () => listPackStatuses(studentId as string),
+    enabled: Boolean(studentId),
+  });
+
   const packByVersion = useMemo(() => {
     const map = new Map<string, ArtefactSummary>();
     for (const pack of packs) {
@@ -62,6 +73,14 @@ export const useStudentSyllabus = (
     [submissionsQuery.data]
   );
 
+  const packStatusByVersion = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const row of packStatusesQuery.data ?? []) {
+      map.set(row.plan_version_id, row.review_status);
+    }
+    return map;
+  }, [packStatusesQuery.data]);
+
   const subjects = useMemo<SubjectSyllabus[]>(() => {
     const approved = (lessonsQuery.data ?? []).filter(
       (lesson) => (lesson.status ?? "").toLowerCase() === "approved"
@@ -74,11 +93,15 @@ export const useStudentSyllabus = (
       const lessons = bySubject.get(subject) ?? new Map<string, SyllabusLesson>();
       if (!lessons.has(dedupeKey)) {
         const pack = packByVersion.get(lesson.version_id) ?? null;
-        const status: LessonStatus = pack
-          ? "ready"
-          : submittedVersions.has(lesson.version_id)
-            ? "preparing"
-            : "open";
+        const packStatus = packStatusByVersion.get(lesson.version_id);
+        let status: LessonStatus = "open";
+        if (pack || packStatus === "approved") {
+          status = "ready";
+        } else if (packStatus) {
+          status = "awaiting_review";
+        } else if (submittedVersions.has(lesson.version_id)) {
+          status = "generating";
+        }
         lessons.set(dedupeKey, {
           versionId: lesson.version_id,
           subject,
@@ -96,7 +119,7 @@ export const useStudentSyllabus = (
         lessons: [...lessons.values()].sort((a, b) => (a.week ?? 0) - (b.week ?? 0)),
       }))
       .sort((a, b) => a.subject.localeCompare(b.subject));
-  }, [lessonsQuery.data, packByVersion, submittedVersions]);
+  }, [lessonsQuery.data, packByVersion, submittedVersions, packStatusByVersion]);
 
-  return { lessonsQuery, submissionsQuery, subjects };
+  return { lessonsQuery, submissionsQuery, packStatusesQuery, subjects };
 };
