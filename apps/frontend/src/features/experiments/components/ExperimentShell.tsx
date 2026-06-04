@@ -8,7 +8,7 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { EndStudyControl } from "./EndStudyControl";
 import { useExperiment } from "../hooks/useExperiments";
-import { useEndExperiment, useExperimentRatings } from "../hooks/useExperimentResults";
+import { useEndExperiment } from "../hooks/useExperimentResults";
 import { ExperimentDetail } from "../lib/experiments";
 
 const TABS = [
@@ -22,10 +22,15 @@ const TABS = [
 
 const LIFECYCLE = ["Created", "Generating", "Generated", "Evaluated", "Ended"] as const;
 
-/** Coarse lifecycle state derived from the experiment + its ratings. */
-function lifecycleIndex(experiment: ExperimentDetail | undefined, ratingCount: number): number {
+/**
+ * Coarse lifecycle state of the *real* study. Crucially, "Evaluated" advances only
+ * on expert ratings (evaluation_mode live/mixed) — a synthetic-only dry run does NOT
+ * advance it; that shows as the orthogonal "Rehearsed" chip instead.
+ */
+function lifecycleIndex(experiment: ExperimentDetail | undefined): number {
   if (experiment?.lifecycle_status === "ended") return 4;
-  if (ratingCount > 0) return 3;
+  const mode = experiment?.evaluation_mode;
+  if (mode === "live" || mode === "mixed") return 3;
   const executions = experiment?.executions ?? [];
   if (executions.some((e) => /run|queue|pending|progress/i.test(e.status ?? ""))) return 1;
   if (executions.some((e) => /succeed|complete|done/i.test(e.status ?? ""))) return 2;
@@ -47,14 +52,16 @@ export function ExperimentShell({
 }) {
   const pathname = usePathname();
   const experimentQuery = useExperiment(experimentId);
-  const ratingsQuery = useExperimentRatings(experimentId);
   const endStudy = useEndExperiment(experimentId);
 
   const experiment = experimentQuery.data;
   const base = `/research/experiments/${experimentId}`;
-  const stage = lifecycleIndex(experiment, ratingsQuery.data?.total_ratings ?? 0);
+  const stage = lifecycleIndex(experiment);
   const isEnded = stage === 4;
   const running = stage === 1;
+  // Orthogonal to the lifecycle: a synthetic dry run has produced proxy ratings.
+  const rehearsed =
+    experiment?.evaluation_mode === "synthetic" || experiment?.evaluation_mode === "mixed";
 
   // Most-specific tab wins (so Overview doesn't light up on every sub-route).
   const activeSlug = TABS.reduce((best, tab) => {
@@ -116,6 +123,14 @@ export function ExperimentShell({
             ) : null}
           </span>
         ))}
+        {rehearsed ? (
+          <span
+            className="ml-2 rounded-full border border-dashed border-(--accent) px-2.5 py-1 text-(--accent-deep)"
+            title="A synthetic dry run produced proxy ratings. These are excluded from reported expert results."
+          >
+            ⟳ Rehearsed
+          </span>
+        ) : null}
       </div>
 
       {/* Tab bar */}

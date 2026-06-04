@@ -611,6 +611,8 @@ async def get_experiment(
         db,
         experiment,
     )
+    modes = await service.repository.evaluation_modes_for_experiments(db, [experiment.id])
+    experiment_response.evaluation_mode = modes.get(experiment.id)
     focal_learner_candidates = [
         _focal_candidate_response(candidate)
         for candidate in await service.list_focal_learner_candidates(
