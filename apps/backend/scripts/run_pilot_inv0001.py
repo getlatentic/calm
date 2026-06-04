@@ -46,11 +46,13 @@ def api(method: str, path: str, body: dict | None = None, timeout: float = 60.0)
 
 
 def generate_plan_with_retry(lesson_period_id: str, attempts: int = 3) -> str:
-    """Generate a lesson plan, retrying stochastic validator rejections.
+    """Generate a lesson plan, retrying any residual stochastic validator rejection.
 
-    Lesson-plan generation is non-deterministic and the >4-objective cap is a
-    hard validator gate that the refine loop does not self-correct, so an
-    occasional draft is rejected. Retrying gives the sampler another draw.
+    Lesson-plan generation is non-deterministic. The >4-objective cap is now a
+    deterministic check the in-loop refine self-corrects on (it feeds a
+    "merge/drop to <=4" violation back into the drafter), so the strict validator
+    should rarely reject for that reason. This retry stays as a thin backstop for
+    the rare draft that still trips the final safety net.
     """
     last = ""
     for attempt in range(1, attempts + 1):

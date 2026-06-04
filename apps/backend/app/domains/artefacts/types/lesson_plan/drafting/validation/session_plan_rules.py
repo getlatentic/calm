@@ -9,6 +9,13 @@ from app.domains.artefacts.types.lesson_plan.drafting.validation.types import (
 )
 from app.shared.json_types import JsonObject
 
+# A lesson plan may define at most this many core lesson objectives. Enforced here
+# as the final safety net AND surfaced as a refinable violation by the in-loop
+# semantic checker (runtime/semantic_validation.py) so generation self-corrects to
+# the cap instead of hard-failing the request with a 422. Single source of truth —
+# do not re-hardcode the number elsewhere.
+MAX_LESSON_OBJECTIVES = 4
+
 
 def _issue(path: list[ValidationPathSegment], message: str) -> ValidationIssue:
     return {"path": path, "message": message}
@@ -97,11 +104,12 @@ def _validate_lesson_objectives(
                 )
             )
 
-    if len(lesson_objective_ids) > 4:
+    if len(lesson_objective_ids) > MAX_LESSON_OBJECTIVES:
         issues.append(
             _issue(
                 ["lesson_plan_objectives"],
-                "lesson plan may define at most four core lesson objectives",
+                "lesson plan may define at most "
+                f"{MAX_LESSON_OBJECTIVES} core lesson objectives",
             )
         )
 
