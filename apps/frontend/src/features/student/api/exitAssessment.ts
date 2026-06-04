@@ -78,6 +78,20 @@ export type LessonVersionSummary = {
 
 const EXIT = "/assessments/exit-assessment";
 
+/** One exit-assessment a student has submitted (per-lesson status signal). */
+export type ExitAssessmentSubmissionRow = {
+  diagnostic_id: string;
+  student_id: string;
+  plan_version_id: string;
+  created_at?: string | null;
+};
+
+/** The exit-assessments a student has submitted (which lessons are done). */
+export const listSubmissions = (studentId: string) =>
+  apiFetch<ExitAssessmentSubmissionRow[]>(
+    `${EXIT}/submissions?student_id=${encodeURIComponent(studentId)}`
+  );
+
 /** List lesson-plan versions for a grade/subject (lesson selection). */
 export const listLessons = (grade?: string, subject?: string) => {
   const params = new URLSearchParams();

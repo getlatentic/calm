@@ -41,6 +41,15 @@ class AssessmentApplicationService:
         self.repository = repository or AssessmentRepository()
         self._diagnostic_service = diagnostic_service
 
+    async def list_student_submissions(
+        self,
+        *,
+        db: AsyncSession,
+        student_id: str,
+    ) -> list[ExitTicketSubmission]:
+        """Every exit-assessment a student has submitted — drives per-lesson status."""
+        return await self.repository.list_submissions_for_student(db, student_id)
+
     async def create_exit_ticket_submission(
         self,
         *,
