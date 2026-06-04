@@ -34,7 +34,7 @@ export default function GenericLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-surface-soft p-4">
+    <div className="min-h-screen flex items-center justify-center bg-(--sunken) p-4">
       <Card className="w-full max-w-md animate-fade-in">
         <CardHeader>
           <CardTitle className="text-center">Teacher Access</CardTitle>

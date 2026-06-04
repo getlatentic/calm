@@ -19,13 +19,13 @@ export default function StudentWorkspacePage() {
       <section className="mx-auto w-full max-w-[92%] pb-16 pt-10">
         <div className="flex justify-between items-start mb-8">
           <div className="max-w-[75%]">
-            <div className="inline-flex rounded-none bg-accent-soft px-4 py-2 text-xs font-semibold uppercase tracking-wider text-accent-deep">
+            <div className="text-xs font-semibold uppercase tracking-wider text-(--accent)">
               Student workspace
             </div>
-            <h1 className="mt-4 text-3xl font-semibold text-ink">
+            <h1 className="mt-4 text-3xl font-semibold text-(--ink)">
               Welcome back, {student?.full_name?.split(" ")[0]}
             </h1>
-            <p className="mt-3 text-sm text-muted">
+            <p className="mt-3 text-sm text-(--muted)">
               Your personalized learning plan is ready.
             </p>
           </div>
