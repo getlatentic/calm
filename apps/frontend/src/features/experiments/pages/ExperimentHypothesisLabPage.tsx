@@ -7,7 +7,6 @@ import { Card } from "@/shared/components/ui/Card";
 
 import { ExperimentConditionGrid } from "../components/ExperimentConditionGrid";
 import { ExperimentCurrentExecutionCard } from "../components/ExperimentCurrentExecutionCard";
-import { ExperimentDetailSummary } from "../components/ExperimentDetailSummary";
 import { ExperimentExecutionHistory } from "../components/ExperimentExecutionHistory";
 import { ExperimentFocalCaseTable } from "../components/ExperimentFocalCaseTable";
 import { ExperimentFocalLearnerPicker } from "../components/ExperimentFocalLearnerPicker";
@@ -86,12 +85,7 @@ export function ExperimentHypothesisLabPage({
   }
 
   return (
-    <main className="flex w-full flex-col gap-6 py-8">
-      <ExperimentDetailSummary
-        experiment={experiment}
-        executionCount={experiment.executions?.length ?? 0}
-      />
-
+    <div className="flex w-full flex-col gap-6 py-4">
       <Card variant="glass" padding="lg" className="space-y-3">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
           {hypothesis} lab
@@ -123,7 +117,7 @@ export function ExperimentHypothesisLabPage({
           execution={selectedExecution}
           isExporting={exportMutation.isPending}
           onExport={() => exportMutation.mutate()}
-          refreshHref={`/research/${hypothesis.toLowerCase()}/${experiment.experiment_id}`}
+          refreshHref={`/research/experiments/${experiment.experiment_id}/${hypothesis.toLowerCase()}`}
         />
       </div>
 
@@ -137,7 +131,7 @@ export function ExperimentHypothesisLabPage({
       )}
 
       <ExperimentExecutionHistory
-        backHref={`/research/${hypothesis.toLowerCase()}`}
+        backHref="/research/experiments"
         executions={executions}
         onSelect={setSelectedExecutionId}
         selectedExecutionId={selectedExecutionId}
@@ -174,6 +168,6 @@ export function ExperimentHypothesisLabPage({
         </div>
         <ExperimentPacketTable packets={selectedExecution?.packets ?? []} />
       </Card>
-    </main>
+    </div>
   );
 }

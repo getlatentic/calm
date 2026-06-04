@@ -19,53 +19,6 @@ const Stat = ({ label, value }: { label: string; value: string | number }) => (
   </Card>
 );
 
-const LaneCard = ({
-  href,
-  label,
-  title,
-  body,
-  ready,
-  executionCount,
-  latestStatus,
-}: {
-  href: string;
-  label: string;
-  title: string;
-  body: string;
-  ready: boolean;
-  executionCount: number;
-  latestStatus?: string | null;
-}) => (
-  <Card variant="glass" padding="lg" className="space-y-4">
-    <div className="flex items-start justify-between gap-3">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-          {label}
-        </p>
-        <h2 className="mt-1 text-xl font-semibold text-[color:var(--ink)]">{title}</h2>
-      </div>
-      <span
-        className={`rounded-none px-3 py-1 text-xs font-semibold ${
-          ready ? "bg-(--success-tint) text-(--success-ink)" : "bg-(--sunken) text-(--ink-2)"
-        }`}
-      >
-        {ready ? "ready" : "blocked"}
-      </span>
-    </div>
-    <p className="text-sm leading-relaxed text-[color:var(--muted)]">{body}</p>
-    <div className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4 text-sm text-[color:var(--muted)]">
-      <p>{executionCount} executions recorded</p>
-      <p className="mt-1">Latest status: {latestStatus ?? "No execution yet"}</p>
-    </div>
-    <Link
-      href={href}
-      className="inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
-    >
-      Open {label}
-    </Link>
-  </Card>
-);
-
 /** Renders the neutral experiment container overview before H1/H2 branching. */
 export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageProps) {
   const experimentQuery = useExperiment(experimentId);
@@ -111,35 +64,20 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
           Two hypotheses
         </p>
-        <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-          This experiment runs two hypotheses — open H1 or H2 below.
-        </h2>
         <p className="text-sm leading-relaxed text-[color:var(--muted)]">
-          H1 measures curriculum alignment from the approved baseline across C0–C4. H2 measures
-          personalization quality after learner evidence and focal selections are ready.
+          H1 (curriculum alignment, C0–C4) and H2 (personalization, P0/P1) each run from the{" "}
+          <span className="font-semibold text-[color:var(--ink)]">H1</span> and{" "}
+          <span className="font-semibold text-[color:var(--ink)]">H2</span> tabs above.
         </p>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <span className="border border-(--line) px-2.5 py-1 text-(--ink-2)">
+            H1 {experiment.h1_summary.ready ? "ready" : "blocked"}
+          </span>
+          <span className="border border-(--line) px-2.5 py-1 text-(--ink-2)">
+            H2 {experiment.h2_summary.ready ? "ready" : "blocked"}
+          </span>
+        </div>
       </Card>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <LaneCard
-          body="Launch or inspect baseline-alignment executions and exported packets for the C0–C4 condition set."
-          executionCount={experiment.h1_summary.execution_count}
-          href={`/research/h1/${experiment.experiment_id}`}
-          label="H1"
-          latestStatus={experiment.h1_summary.latest_execution_status}
-          ready={experiment.h1_summary.ready}
-          title="Curriculum alignment (H1)"
-        />
-        <LaneCard
-          body="Review learner evidence, save focal learners, and run the P0/P1 personalization comparison."
-          executionCount={experiment.h2_summary.execution_count}
-          href={`/research/h2/${experiment.experiment_id}`}
-          label="H2"
-          latestStatus={experiment.h2_summary.latest_execution_status}
-          ready={experiment.h2_summary.ready}
-          title="Personalization (H2)"
-        />
-      </div>
 
       <Card variant="glass" padding="lg" className="space-y-3">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">

@@ -13,6 +13,8 @@ import { ExperimentDetail } from "../lib/experiments";
 
 const TABS = [
   { slug: "", label: "Overview" },
+  { slug: "/h1", label: "H1" },
+  { slug: "/h2", label: "H2" },
   { slug: "/run", label: "Run" },
   { slug: "/live", label: "Live" },
   { slug: "/results", label: "Results" },
