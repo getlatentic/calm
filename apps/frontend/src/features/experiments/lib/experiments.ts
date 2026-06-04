@@ -538,7 +538,7 @@ export type ExperimentStory = {
 };
 
 /** Summary stats for one condition group (n / mean / sample SD). */
-export type GroupStat = { n: number; mean: number | null; std: number | null };
+export type GroupStat = { n: number; mean: number | null; std: number | null; ci?: number };
 
 /** A two-group contrast: mean difference + significance + effect sizes. */
 export type StatContrast = {
@@ -548,20 +548,51 @@ export type StatContrast = {
   cohens_d: number | null;
 };
 
-/** H1/H2 hypothesis tests + inter-rater reliability over an experiment's ratings. */
+/** An adjacent-condition contrast (e.g. C2 vs C1) for the pairwise effect plot. */
+export type ContrastRow = StatContrast & { from: string; to: string };
+
+/** Pass/partial/fail counts per source-grounding criterion + mean composite. */
+export type SourceAuditDescriptives = {
+  n_items: number;
+  n_ratings: number;
+  mean_score: number | null;
+  criteria: Record<string, { fail: number; partial: number; pass: number }>;
+};
+
+/** Teacher-validation (C4 governance) decision counts. */
+export type TeacherValidationCounts = {
+  available: boolean;
+  approved: number;
+  regenerate: number;
+  rejected: number;
+  approved_after_regeneration: number;
+  note?: string;
+};
+
+/** One lesson/focal-learner P0->P1 paired score for the H2 paired plot. */
+export type H2Pair = { label: string; p0: number | null; p1: number | null };
+
+/** H1/H2 hypothesis tests + chart aggregations over an experiment's ratings. */
 export type ExperimentStatistics = {
   experiment_id: string;
+  /** True when the figures are computed from synthetic dry-run ratings (no expert data yet). */
+  synthetic?: boolean;
   h1: {
     conditions: Record<string, GroupStat>;
+    dimensions: Record<string, Record<string, number | null>>;
+    contrasts: ContrastRow[];
     kruskal_p: number | null;
-    c0_vs_c3: StatContrast | null;
+    c0_vs_strongest: StatContrast | null;
     n_ratings: number;
   };
   h2: {
     conditions: Record<string, GroupStat>;
+    pairs: H2Pair[];
     p1_vs_p0: StatContrast | null;
     n_ratings: number;
   };
+  source_audit: SourceAuditDescriptives;
+  teacher_validation: TeacherValidationCounts;
   inter_rater: { krippendorff_alpha: number | null; n_raters: number; n_items: number };
   notes: string[];
 };

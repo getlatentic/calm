@@ -13,8 +13,9 @@ import { StoryStepTrace } from "../components/StoryStepTrace";
 import { useDiagnosticQuestions } from "../hooks/useDiagnosticQuestions";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
-import { useExperimentRatings } from "../hooks/useExperimentResults";
+import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExperimentResults";
 import { useExperimentStory } from "../hooks/useExperimentStory";
+import { EvaluationCharts } from "../components/charts/EvaluationCharts";
 
 const BAND_LABEL: Record<string, string> = {
   remediate: "Remediate",
@@ -34,6 +35,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
   const experimentQuery = useExperiment(experimentId);
   const comparison = useExperimentComparison(experimentId);
   const ratings = useExperimentRatings(experimentId);
+  const statistics = useExperimentStatistics(experimentId);
   const story = useExperimentStory(experimentId);
   const planVersionId = experimentQuery.data?.plan_version_id;
   const diagnostic = useDiagnosticQuestions(planVersionId);
@@ -144,7 +146,12 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       title: "Expert ratings",
       subtitle: "From the blinded evaluation",
       trace: traceFor("ratings"),
-      body: <StoryRatings ratings={ratings.data} />,
+      body: (
+        <div className="space-y-4">
+          <StoryRatings ratings={ratings.data} />
+          <EvaluationCharts statistics={statistics.data} variant="headline" />
+        </div>
+      ),
     },
   ];
 

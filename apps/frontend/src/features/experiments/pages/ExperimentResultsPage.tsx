@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 
 import { ExperimentStatistics } from "../components/ExperimentStatistics";
+import { EvaluationCharts } from "../components/charts/EvaluationCharts";
 import { OfflineRatingImport } from "../components/OfflineRatingImport";
 import { ResearchRatingsProgress } from "../components/ResearchRatingsProgress";
 import { ResearchResultsSummary } from "../components/ResearchResultsSummary";
@@ -34,6 +35,11 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
   const ratings = ratingsQuery.data;
   const hasRun = (experiment?.executions?.length ?? 0) > 0;
   const hasExpert = (ratings?.total_ratings ?? 0) > 0;
+  const stats = statisticsQuery.data;
+  const hasCharts = Boolean(
+    stats &&
+      (stats.h1.n_ratings + stats.h2.n_ratings > 0 || stats.source_audit.n_ratings > 0)
+  );
 
   if (!hasRun) {
     return (
@@ -69,6 +75,12 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
           </div>
         )}
       </ResultsBlock>
+
+      {hasCharts ? (
+        <ResultsBlock title="Charts">
+          <EvaluationCharts statistics={stats} variant="full" />
+        </ResultsBlock>
+      ) : null}
 
       {ratings?.synthetic ? (
         <ResultsBlock title="Synthetic rehearsal · proxy">

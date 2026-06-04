@@ -58,13 +58,13 @@ export function ExperimentStatistics({
       <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
         <h3 className="text-sm font-semibold text-(--ink)">H1 · Curriculum grounding (C0→C3)</h3>
         <div className="mt-2 divide-y divide-(--line)">
-          {["C0", "C1", "C2", "C3"].map((code) => (
+          {Object.keys(h1.conditions).map((code) => (
             <ConditionRow key={code} code={code} stat={h1.conditions[code] ?? { n: 0, mean: null, std: null }} />
           ))}
         </div>
         <div className="mt-2 space-y-1 border-t border-(--line) pt-2">
-          <p className="text-xs text-(--muted)">Kruskal-Wallis p: {fmt(h1.kruskal_p)}</p>
-          <ContrastLine label="C3 vs C0" contrast={h1.c0_vs_c3} />
+          <p className="text-xs text-(--muted)">Omnibus p: {fmt(h1.kruskal_p)}</p>
+          <ContrastLine label="Strongest vs C0" contrast={h1.c0_vs_strongest} />
         </div>
       </div>
 

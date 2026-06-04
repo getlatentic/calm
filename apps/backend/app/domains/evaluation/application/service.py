@@ -601,8 +601,12 @@ class EvaluationApplicationService:
         all_ratings = await self.repository.list_all_ratings_for_packets(
             db, evaluation_packet_db_ids=[packet.id for packet in packets]
         )
-        # Hypothesis tests + reliability are reported results — expert ratings only.
-        ratings = [r for r in all_ratings if not _is_synthetic(r)]
+        # Reported results are expert ratings only; fall back to synthetic ratings
+        # (clearly flagged) when no expert ratings exist yet so the dashboard/story
+        # charts render during the synthetic rehearsal.
+        expert_ratings = [r for r in all_ratings if not _is_synthetic(r)]
+        synthetic_basis = not expert_ratings and any(_is_synthetic(r) for r in all_ratings)
+        ratings = expert_ratings if expert_ratings else [r for r in all_ratings if _is_synthetic(r)]
         packet_code = {
             packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets
         }
@@ -722,6 +726,10 @@ class EvaluationApplicationService:
         }
 
         notes: list[str] = []
+        if synthetic_basis:
+            notes.append(
+                "Shown from synthetic dry-run ratings (no expert ratings yet) — illustrative only."
+            )
         if h1["n_ratings"] < 20:
             notes.append("H1 underpowered — few ratings per condition (pilot data).")
         if h2["n_ratings"] < 20:
@@ -731,6 +739,7 @@ class EvaluationApplicationService:
 
         return {
             "experiment_id": experiment_id,
+            "synthetic": synthetic_basis,
             "h1": h1,
             "h2": h2,
             "source_audit": source_audit,
