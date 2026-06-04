@@ -45,16 +45,11 @@ export function ExperimentFilterBar({
     : workspaces;
 
   return (
-    <Card variant="glass" padding="lg" className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-            Filters
-          </p>
-          <h2 className="mt-1 text-lg font-semibold text-[color:var(--ink)]">
-            Narrow the experiment corpus
-          </h2>
-        </div>
+    <Card variant="glass" padding="md" className="space-y-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+          Filters
+        </p>
         <Button variant="ghost" size="sm" onClick={onReset}>
           Reset
         </Button>

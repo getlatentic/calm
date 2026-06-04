@@ -48,17 +48,12 @@ export function ExperimentsPage({
   const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
 
   return (
-    <main className="flex w-full flex-col gap-6 py-8">
-      <header className="max-w-3xl space-y-3">
-        <div className="inline-flex rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
-          {hypothesis ? `${hypothesis} lane` : "Research workspace"}
-        </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
-          {title}
+    <main className="flex w-full flex-col gap-4 py-4">
+      <header className="max-w-3xl space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
+          {hypothesis ? `${title} · ${hypothesis} lane` : title}
         </h1>
-        <p className="text-base leading-relaxed text-[color:var(--muted)] md:text-lg">
-          {description}
-        </p>
+        <p className="text-sm text-[color:var(--muted)]">{description}</p>
       </header>
 
       <ExperimentFilterBar
