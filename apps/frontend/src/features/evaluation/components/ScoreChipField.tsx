@@ -45,8 +45,8 @@ export function ScoreChipField({
                 "h-full min-h-14 rounded-2xl border px-3 py-3 text-left transition",
                 "focus:outline-hidden focus:ring-2 focus:ring-[color:var(--accent)] focus:ring-offset-2",
                 isSelected
-                  ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent-deep)]"
-                  : "border-[color:var(--line)] bg-white text-[color:var(--ink)] hover:border-[color:var(--accent)]",
+                  ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-white"
+                  : "border-[color:var(--line)] bg-[color:var(--surface)] text-[color:var(--ink)] hover:border-[color:var(--accent)]",
               ].join(" ")}
               onClick={() => onChange(option.value)}
               type="button"
