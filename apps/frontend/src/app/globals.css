@@ -196,13 +196,6 @@ body {
   background: var(--surface);
 }
 
-.grid {
-  display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  margin-top: 32px;
-}
-
 .card {
   padding: 20px;
   border-radius: 0;
