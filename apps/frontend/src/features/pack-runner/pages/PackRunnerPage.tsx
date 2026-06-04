@@ -231,24 +231,12 @@ export default function PackRunnerPage({
   const totalSteps = pack?.steps.length ?? 0;
   const hasPrev = stepIndex > 0;
   const hasNext = pack ? stepIndex < pack.steps.length - 1 : false;
-  const progress = totalSteps
-    ? Math.round(((stepIndex + 1) / totalSteps) * 100)
-    : 0;
-
-  const stepTagClass = useMemo(() => {
-    if (!currentStep?.type) return "pill pill--outline";
-    const type = currentStep.type.toLowerCase();
-    if (type.includes("practice")) return "pill";
-    if (type.includes("example")) return "pill";
-    if (type.includes("explain")) return "pill";
-    return "pill pill--outline";
-  }, [currentStep]);
 
   return (
     <main className="page pack-runner">
       <header className="generator__header animate-fade-up">
         <div>
-          <div className="pill">
+          <div className="text-xs font-semibold uppercase tracking-wider text-(--accent)">
             {isTeacher ? "Phase 2 · Lesson Preview" : "Phase 2 · Pack Runner"}
           </div>
           <h1>
@@ -493,21 +481,36 @@ export default function PackRunnerPage({
 
           {pack && currentStep && (
             <div className="step-card">
-              <div className="h-2 w-full overflow-hidden rounded-none bg-(--line)/40">
-                <div
-                  className="h-full rounded-none bg-(--accent)"
-                  style={{ width: `${progress}%` }}
-                />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="bg-(--accent-soft) px-2.5 py-1 text-xs font-semibold text-(--accent)">
+                  Step {stepIndex + 1} of {totalSteps}
+                </span>
+                <span className="text-sm text-(--muted)">
+                  {pack.subtopic || pack.topic}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5" aria-hidden>
+                {pack.steps.map((stepDot, dotIndex) => (
+                  <span
+                    key={stepDot.step_id}
+                    className={`h-2.5 w-2.5 ${
+                      dotIndex === stepIndex
+                        ? "bg-(--accent)"
+                        : dotIndex < stepIndex
+                          ? "bg-(--accent)/40"
+                          : "bg-(--line)"
+                    }`}
+                  />
+                ))}
               </div>
               <div className="step-card__header">
                 <div>
-                  <span className={stepTagClass}>{currentStep.type}</span>
+                  <span className="text-xs font-semibold uppercase tracking-wider text-(--faint)">
+                    {currentStep.type}
+                  </span>
                   <h3>{currentStep.title}</h3>
                 </div>
-                <div className="step-meta">
-                  Step {stepIndex + 1} of {totalSteps} ·{" "}
-                  {currentStep.estimated_minutes} min
-                </div>
+                <div className="step-meta">{currentStep.estimated_minutes} min</div>
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-(--line) bg-(--surface) p-4">
