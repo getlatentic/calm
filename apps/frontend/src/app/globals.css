@@ -9,6 +9,7 @@
   --bg: #fcfbf9;
   --surface: #ffffff;
   --sunken: #f7f5f1;
+  --panel: #f7f5f1; /* alias of sunken — subtle inset surface */
   /* Ink + neutrals */
   --ink: #1c1917;
   --ink-2: #6f6862;
@@ -47,6 +48,7 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-sunken: var(--sunken);
+  --color-panel: var(--panel);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);

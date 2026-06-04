@@ -56,8 +56,8 @@ export function CompactScoreField({
                 "min-w-0 flex-1 rounded-none border px-0 py-2 text-center text-sm font-semibold transition",
                 "focus:outline-hidden focus:ring-2 focus:ring-[color:var(--accent)] focus:ring-offset-2",
                 isSelected
-                  ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent-deep)]"
-                  : "border-[color:var(--line)] bg-[color:var(--panel)] text-[color:var(--ink)] hover:border-[color:var(--accent)]",
+                  ? "border-[color:var(--accent)] bg-[color:var(--accent)] text-white"
+                  : "border-[color:var(--line)] bg-[color:var(--surface)] text-[color:var(--ink)] hover:border-[color:var(--accent)]",
               ].join(" ")}
               onClick={() => onChange(option.value)}
               type="button"
