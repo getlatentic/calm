@@ -55,7 +55,7 @@ export function ExperimentStatistics({
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <div className="rounded-2xl border border-(--line) bg-white/70 p-4">
+      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
         <h3 className="text-sm font-semibold text-(--ink)">H1 · Curriculum grounding (C0→C3)</h3>
         <div className="mt-2 divide-y divide-(--line)">
           {["C0", "C1", "C2", "C3"].map((code) => (
@@ -68,7 +68,7 @@ export function ExperimentStatistics({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-(--line) bg-white/70 p-4">
+      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
         <h3 className="text-sm font-semibold text-(--ink)">H2 · Personalisation (P0→P1)</h3>
         <div className="mt-2 divide-y divide-(--line)">
           {["P0", "P1"].map((code) => (
@@ -80,7 +80,7 @@ export function ExperimentStatistics({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-(--line) bg-white/70 p-4 md:col-span-2">
+      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4 md:col-span-2">
         <h3 className="text-sm font-semibold text-(--ink)">Inter-rater reliability</h3>
         <p className="mt-1 text-sm text-(--muted)">
           Krippendorff&apos;s α (ordinal):{" "}

@@ -74,7 +74,7 @@ export default function TeacherLessonPreviewPage() {
           <h2>Compiled Lessons</h2>
           <span>Preview a compiled pack for the selected filters.</span>
         </div>
-        <div className="flex flex-col rounded-2xl border border-dashed border-(--line) bg-white/70 p-4">
+        <div className="flex flex-col rounded-2xl border border-dashed border-(--line) bg-(--surface) p-4">
           <div className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
             Filters
           </div>
@@ -164,7 +164,7 @@ export default function TeacherLessonPreviewPage() {
                 {pageRows.map((version) => (
                   <tr
                     key={version.version_id}
-                    className="rounded-2xl bg-white/85 shadow-[0_10px_24px_rgba(18,16,22,0.06)]"
+                    className="rounded-2xl bg-(--surface)"
                   >
                     <td className="px-4 py-3">
                       <div className="font-semibold">

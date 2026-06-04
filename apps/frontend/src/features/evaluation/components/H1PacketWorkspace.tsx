@@ -40,7 +40,7 @@ export function H1PacketWorkspace({
 }: H1PacketWorkspaceProps) {
   return (
     <div className="flex min-h-0 flex-col gap-3 px-4 py-4 min-[1200px]:h-full min-[1200px]:overflow-hidden min-[1200px]:px-6">
-      <section className="shrink-0 rounded-[1rem] border border-[color:var(--line)] bg-[color:var(--panel)]/90 px-4 py-3 shadow-sm">
+      <section className="shrink-0 rounded-[1rem] border border-[color:var(--line)] bg-[color:var(--panel)]/90 px-4 py-3">
         <div className="flex flex-col gap-4 min-[1200px]:flex-row min-[1200px]:items-start">
           <div className="space-y-2 min-[1200px]:w-[20rem] min-[1200px]:shrink-0">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
@@ -92,7 +92,7 @@ export function H1PacketWorkspace({
         </div>
       </section>
 
-      <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-3 shadow-sm min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
+      <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
         <div className="flex flex-col gap-3 min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:flex-row">
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[1.25rem] border border-[color:var(--line)] bg-[color:var(--panel)]">
             <div className="border-b border-[color:var(--line)] px-4 py-3">

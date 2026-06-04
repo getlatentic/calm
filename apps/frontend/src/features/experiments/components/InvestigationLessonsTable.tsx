@@ -30,7 +30,7 @@ export function InvestigationLessonsTable({
 }: InvestigationLessonsTableProps) {
   if (lessons.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-6 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
         No lessons in scope yet.
       </p>
     );
@@ -53,7 +53,7 @@ export function InvestigationLessonsTable({
             return (
               <tr
                 key={lesson.lesson_period_id}
-                className="rounded-2xl bg-white/90 shadow-[0_10px_24px_rgba(18,16,22,0.06)]"
+                className="rounded-2xl bg-(--surface)"
               >
                 <td className="px-3 py-3">
                   <div className="font-semibold text-(--ink)">{lesson.lesson_title}</div>
@@ -70,7 +70,7 @@ export function InvestigationLessonsTable({
                 <td className="px-3 py-3">
                   {lesson.status === "experiment_ready" && lesson.experiment_id ? (
                     <Link
-                      className="rounded-full border border-(--line) px-3 py-1.5 text-xs font-semibold text-(--ink) transition hover:border-(--accent)"
+                      className="rounded-none border border-(--line) px-3 py-1.5 text-xs font-semibold text-(--ink) transition hover:border-(--accent)"
                       href={`/research/experiments/${lesson.experiment_id}`}
                     >
                       Open experiment

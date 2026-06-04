@@ -73,7 +73,7 @@ export function ExperimentsPage({
             value={filters.query ?? ""}
             onChange={(event) => setFilters({ ...filters, query: event.target.value })}
             placeholder="Search lesson, school, teacher…"
-            className="min-w-[12rem] flex-1 rounded-full border border-[color:var(--line)] bg-white px-4 py-2 text-sm text-[color:var(--ink)] outline-none focus:border-[color:var(--accent)]"
+            className="min-w-[12rem] flex-1 rounded-none border border-[color:var(--line)] bg-white px-4 py-2 text-sm text-[color:var(--ink)] outline-none focus:border-[color:var(--accent)]"
           />
           <Button variant="secondary" size="sm" onClick={() => setFiltersOpen(true)}>
             Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
@@ -90,7 +90,7 @@ export function ExperimentsPage({
           <p className="text-sm text-rose-700">Failed to load experiments.</p>
         )}
         {!experimentsQuery.isLoading && experiments.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-[color:var(--line)] bg-white/70 p-8 text-center">
+          <div className="rounded-3xl border border-dashed border-[color:var(--line)] bg-(--surface) p-8 text-center">
             <h3 className="text-lg font-semibold text-[color:var(--ink)]">No experiments yet.</h3>
             <p className="mt-2 text-sm text-[color:var(--muted)]">
               Start with school setup, then choose a workspace lesson and an approved baseline.

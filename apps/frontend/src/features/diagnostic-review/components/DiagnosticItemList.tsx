@@ -8,7 +8,7 @@ import { DiagnosticItem } from "../types";
 export function DiagnosticItemList({ items }: { items: DiagnosticItem[] }) {
   if (items.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-6 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
         No diagnostic items yet for this lesson — generate the assessment to start.
       </p>
     );

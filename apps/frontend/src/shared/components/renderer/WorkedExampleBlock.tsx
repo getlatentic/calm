@@ -12,7 +12,7 @@ export function WorkedExampleBlock({
   block: WorkedExampleBlockType;
 }) {
   return (
-    <div className="my-6 rounded-lg border-l-4 border-accent-solid bg-surface-sunken p-5 shadow-sm">
+    <div className="my-6 rounded-lg border-l-4 border-accent-solid bg-surface-sunken p-5">
       <div className="mb-3 font-bold uppercase tracking-wider text-accent-solid text-xs">
         Worked Example
       </div>
@@ -25,7 +25,7 @@ export function WorkedExampleBlock({
       <div className="space-y-3">
         {block.steps.map((step, idx) => (
           <div key={idx} className="flex gap-3">
-            <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-full bg-accent-soft text-xs font-bold text-accent-deep">
+            <div className="shrink-0 flex h-6 w-6 items-center justify-center rounded-none bg-accent-soft text-xs font-bold text-accent-deep">
               {idx + 1}
             </div>
             <div className="prose prose-sm text-muted-ink">

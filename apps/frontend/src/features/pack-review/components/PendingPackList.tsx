@@ -27,7 +27,7 @@ export function PendingPackList({ packs, isLoading }: PendingPackListProps) {
   }
   if (packs.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-8 text-center">
+      <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
         <h3 className="font-semibold text-(--ink)">No packs awaiting review</h3>
         <p className="mt-1 text-sm text-(--muted)">
           When a student submits their exit assessment, their personalised pack lands here.
@@ -41,7 +41,7 @@ export function PendingPackList({ packs, isLoading }: PendingPackListProps) {
       {packs.map((pack) => (
         <li
           key={pack.artefact_id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-white/85 p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-(--surface) p-4"
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">

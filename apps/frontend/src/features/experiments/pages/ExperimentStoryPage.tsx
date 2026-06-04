@@ -80,7 +80,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
             {curriculumChips.map((chip) => (
               <span
                 key={chip.label}
-                className="rounded-full border border-(--line) px-3 py-1 text-xs text-(--muted)"
+                className="rounded-none border border-(--line) px-3 py-1 text-xs text-(--muted)"
               >
                 <span className="font-semibold text-(--ink)">{chip.label}:</span> {chip.value}
               </span>
@@ -156,7 +156,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       </p>
 
       {bands.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-white/70 p-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
           <span className="text-xs font-semibold text-(--muted)">Representative learner</span>
           <div className="flex flex-wrap gap-1">
             {bands.map((entry) => (
@@ -164,7 +164,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
                 key={entry.learner_id}
                 type="button"
                 onClick={() => setBandLearner(entry.learner_id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                className={`rounded-none px-3 py-1 text-xs font-medium transition ${
                   entry.learner_id === band?.learner_id
                     ? "bg-(--accent) text-white"
                     : "border border-(--line) text-(--muted) hover:border-(--accent)"

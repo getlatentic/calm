@@ -24,7 +24,7 @@ const RoleTile = ({
       onClick={onSelect}
       className="relative cursor-pointer group transition-all duration-300 hover:scale-[1.01]"
     >
-      <Card className="h-full border-2 p-8 flex flex-col items-center justify-center text-center gap-4 transition-all border-transparent bg-white/60 hover:bg-white hover:border-(--line)">
+      <Card className="h-full border-2 p-8 flex flex-col items-center justify-center text-center gap-4 transition-all border-transparent bg-(--surface) hover:bg-white hover:border-(--line)">
         <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-2 transition-colors bg-(--accent-soft) text-(--accent-deep) group-hover:bg-(--accent) group-hover:text-white">
           {isTeacher ? (
             <svg

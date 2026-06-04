@@ -27,7 +27,7 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 const fieldClass =
-  "rounded-full border border-[color:var(--line)] bg-white/80 px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
+  "rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
 
 const steps = [
   "Choose school",
@@ -118,7 +118,7 @@ export function NewExperimentPage() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-10">
       <header className="space-y-3">
-        <div className="inline-flex rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
+        <div className="inline-flex rounded-none bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
           New experiment
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
@@ -135,7 +135,7 @@ export function NewExperimentPage() {
           {steps.map((step, index) => (
             <div
               key={step}
-              className="rounded-3xl border border-[color:var(--line)] bg-white/70 p-4"
+              className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4"
             >
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
                 Step {index + 1}

@@ -53,7 +53,7 @@ export function ExperimentTable({
           {experiments.map((experiment) => (
             <tr
               key={experiment.experiment_id}
-              className="rounded-2xl bg-white/90 shadow-[0_10px_24px_rgba(18,16,22,0.05)]"
+              className="rounded-2xl bg-(--surface)"
             >
               <td className="px-4 py-4 align-top">
                 <div className="line-clamp-2 max-w-[18rem] font-semibold text-[color:var(--ink)]">
@@ -61,7 +61,7 @@ export function ExperimentTable({
                 </div>
                 {experiment.evaluation_mode && MODE_BADGE[experiment.evaluation_mode] ? (
                   <span
-                    className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                    className={`mt-1 inline-block rounded-none px-2 py-0.5 text-[10px] font-semibold ${
                       MODE_BADGE[experiment.evaluation_mode].className
                     }`}
                   >
@@ -77,17 +77,17 @@ export function ExperimentTable({
               </td>
               <td className="px-4 py-4 align-top">
                 <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                  <span className="rounded-none bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
                     H1 {experiment.readiness.h1_ready ? "ready" : "blocked"}
                   </span>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                  <span className="rounded-none bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
                     H2 {experiment.readiness.h2_ready ? "ready" : "blocked"}
                   </span>
                 </div>
               </td>
               <td className="px-4 py-4">
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${toneClass(
+                  className={`rounded-none px-3 py-1 text-xs font-semibold ${toneClass(
                     experiment.status
                   )}`}
                 >

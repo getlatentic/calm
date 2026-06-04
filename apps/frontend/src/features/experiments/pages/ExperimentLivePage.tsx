@@ -18,7 +18,7 @@ export default function ExperimentLivePage({ experimentId }: { experimentId: str
     <div className="space-y-3 py-4">
       <div className="flex items-center gap-2 text-sm">
         <span
-          className={`h-2.5 w-2.5 rounded-full ${
+          className={`h-2.5 w-2.5 rounded-none ${
             connected ? "animate-pulse bg-emerald-500" : "bg-(--line)"
           }`}
         />
@@ -33,7 +33,7 @@ export default function ExperimentLivePage({ experimentId }: { experimentId: str
           step (generation, teacher review, ratings) streams here in real time.
         </p>
       ) : (
-        <div className="max-h-[30rem] space-y-1 overflow-y-auto rounded-2xl border border-(--line) bg-white/80 p-3 text-xs">
+        <div className="max-h-[30rem] space-y-1 overflow-y-auto rounded-2xl border border-(--line) bg-(--surface) p-3 text-xs">
           {entries.map((entry, index) => (
             <div key={index} className="flex items-baseline gap-3">
               <span className="w-20 shrink-0 font-semibold text-(--accent-deep)">

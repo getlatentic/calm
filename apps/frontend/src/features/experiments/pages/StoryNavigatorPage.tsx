@@ -80,7 +80,7 @@ export function StoryNavigatorPage() {
       ) : null}
 
       {!experimentsQuery.isLoading && experiments.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-(--line) bg-white/70 p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
           <h2 className="text-lg font-semibold text-(--ink)">No experiments yet.</h2>
           <p className="mt-2 text-sm text-(--muted)">
             Create one from an approved baseline, then return to walk its story.

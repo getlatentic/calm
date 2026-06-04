@@ -62,7 +62,7 @@ export function SyntheticRunStatus({ progress }: { progress: SyntheticProgressSt
     <div className="space-y-2 rounded-xl border border-(--line) bg-(--panel)/50 px-3 py-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className={`h-2.5 w-2.5 rounded-full ${dotColor}`} />
+          <span className={`h-2.5 w-2.5 rounded-none ${dotColor}`} />
           <span className="text-xs font-semibold text-(--ink)">
             {FLOW_LABELS[featured.key] ?? featured.key}
           </span>
@@ -74,16 +74,16 @@ export function SyntheticRunStatus({ progress }: { progress: SyntheticProgressSt
             .map((entry) => (
               <span
                 key={entry.key}
-                className="rounded-full bg-(--line)/60 px-2 py-0.5 text-[10px] text-(--muted)"
+                className="rounded-none bg-(--line)/60 px-2 py-0.5 text-[10px] text-(--muted)"
               >
                 {FLOW_LABELS[entry.key] ?? entry.key}: {statusWord(entry.event)}
               </span>
             ))}
         </div>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-(--line)">
+      <div className="h-2 w-full overflow-hidden rounded-none bg-(--line)">
         <div
-          className={`h-full rounded-full transition-all ${barColor}`}
+          className={`h-full rounded-none transition-all ${barColor}`}
           style={{ width: `${pctOf(event)}%` }}
         />
       </div>

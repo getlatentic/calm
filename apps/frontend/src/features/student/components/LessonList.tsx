@@ -17,7 +17,7 @@ type LessonListProps = {
 
 export default function LessonList({ artefacts, loading = false }: LessonListProps) {
   return (
-    <div className="rounded-[1.5rem] border border-[color:var(--line)] bg-white/85 p-5 shadow-[0_18px_40px_rgba(18,16,22,0.08)]">
+    <div className="rounded-[1.5rem] border border-[color:var(--line)] bg-(--surface) p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-[color:var(--ink)]">Available lessons</h3>
@@ -53,7 +53,7 @@ export default function LessonList({ artefacts, loading = false }: LessonListPro
               {artefacts.map((artefact) => (
                 <tr
                   key={artefact.artefact_id}
-                  className="rounded-[1rem] bg-white/90 shadow-[0_10px_24px_rgba(18,16,22,0.06)]"
+                  className="rounded-[1rem] bg-(--surface)"
                 >
                   <td className="px-3 py-3">
                     <div className="font-semibold text-[color:var(--ink)]">
@@ -72,7 +72,7 @@ export default function LessonList({ artefacts, loading = false }: LessonListPro
                   <td className="px-3 py-3">
                     <Link
                       href={`/student/pack-runner?artefact_id=${artefact.artefact_id}`}
-                      className="rounded-full border border-[color:var(--line)] px-4 py-2 text-xs font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+                      className="rounded-none border border-[color:var(--line)] px-4 py-2 text-xs font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
                     >
                       Open lesson
                     </Link>

@@ -40,7 +40,7 @@ export function CompactScoreField({
             <p className="text-xs leading-5 text-[color:var(--muted)]">{description}</p>
           ) : null}
         </div>
-        <span className="shrink-0 rounded-full bg-[color:var(--panel)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--accent-deep)]">
+        <span className="shrink-0 rounded-none bg-[color:var(--panel)] px-2.5 py-1 text-[11px] font-semibold text-[color:var(--accent-deep)]">
           {selectedOption?.label ?? "Select"}
         </span>
       </div>

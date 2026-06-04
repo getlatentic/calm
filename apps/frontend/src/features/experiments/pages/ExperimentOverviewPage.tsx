@@ -45,7 +45,7 @@ const LaneCard = ({
         <h2 className="mt-1 text-xl font-semibold text-[color:var(--ink)]">{title}</h2>
       </div>
       <span
-        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+        className={`rounded-none px-3 py-1 text-xs font-semibold ${
           ready ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"
         }`}
       >
@@ -53,13 +53,13 @@ const LaneCard = ({
       </span>
     </div>
     <p className="text-sm leading-relaxed text-[color:var(--muted)]">{body}</p>
-    <div className="rounded-3xl border border-[color:var(--line)] bg-white/70 p-4 text-sm text-[color:var(--muted)]">
+    <div className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4 text-sm text-[color:var(--muted)]">
       <p>{executionCount} executions recorded</p>
       <p className="mt-1">Latest status: {latestStatus ?? "No execution yet"}</p>
     </div>
     <Link
       href={href}
-      className="inline-flex rounded-full bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+      className="inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
     >
       Open {label}
     </Link>

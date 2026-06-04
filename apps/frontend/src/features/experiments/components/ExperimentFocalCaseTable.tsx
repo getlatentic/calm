@@ -44,7 +44,7 @@ export function ExperimentFocalCaseTable({ focalCases }: ExperimentFocalCaseTabl
           </thead>
           <tbody>
             {focalCases.map((focalCase) => (
-              <tr key={focalCase.focal_case_id} className="rounded-2xl bg-white/90">
+              <tr key={focalCase.focal_case_id} className="rounded-2xl bg-(--surface)">
                 <td className="px-3 py-3 font-medium text-[color:var(--ink)]">
                   <div>{focalCase.learner_name ?? focalCase.learner_id}</div>
                   <div className="text-xs text-[color:var(--muted)]">
@@ -52,7 +52,7 @@ export function ExperimentFocalCaseTable({ focalCases }: ExperimentFocalCaseTabl
                   </div>
                 </td>
                 <td className="px-3 py-3">
-                  <span className="rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--accent-deep)]">
+                  <span className="rounded-none bg-[color:var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--accent-deep)]">
                     {focalCase.focal_type}
                   </span>
                 </td>

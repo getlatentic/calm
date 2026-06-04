@@ -25,7 +25,7 @@ export function SchoolSetupTabs({ activeTab, schoolId }: SchoolSetupTabsProps) {
           <Link
             key={tab.id}
             href={`/research/setup/${schoolId}?tab=${tab.id}`}
-            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+            className={`rounded-none px-4 py-2 text-sm font-semibold transition ${
               isActive
                 ? "bg-[color:var(--accent)] text-white"
                 : "border border-[color:var(--line)] text-[color:var(--ink)] hover:border-[color:var(--accent)]"

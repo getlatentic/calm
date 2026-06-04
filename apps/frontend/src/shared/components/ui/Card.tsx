@@ -11,11 +11,11 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     { className, variant = "default", padding = "md", children, ...props },
     ref
   ) => {
+    // Editorial: flat surface, single hairline, no shadow, square corners.
     const variants = {
-      default: "bg-white border border-(--line) shadow-md shadow-black/5",
-      glass:
-        "bg-white/80 backdrop-blur-md border border-white/40 shadow-xl shadow-black/5",
-      plain: "bg-transparent border-none shadow-none",
+      default: "bg-(--surface) border border-(--line)",
+      glass: "bg-(--surface) border border-(--line)",
+      plain: "bg-transparent border-none",
     };
 
     const paddings = {
@@ -29,7 +29,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       <div
         ref={ref}
         className={twMerge(
-          "rounded-2xl transition-all duration-300",
+          "rounded-none",
           variants[variant],
           paddings[padding],
           className

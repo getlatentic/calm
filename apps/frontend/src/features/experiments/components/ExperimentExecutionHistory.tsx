@@ -51,7 +51,7 @@ export function ExperimentExecutionHistory({
                 className={`w-full rounded-2xl border px-4 py-3 text-left transition ${
                   active
                     ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)]"
-                    : "border-[color:var(--line)] bg-white/80 hover:border-[color:var(--accent-soft)]"
+                    : "border-[color:var(--line)] bg-(--surface) hover:border-[color:var(--accent-soft)]"
                 }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -64,7 +64,7 @@ export function ExperimentExecutionHistory({
                     </p>
                   </div>
                   <span
-                    className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${executionStatusTone(
+                    className={`rounded-none px-3 py-1 text-xs font-semibold capitalize ${executionStatusTone(
                       execution.status
                     ) === "danger"
                       ? "bg-rose-100 text-rose-700"

@@ -42,14 +42,14 @@ export const Modal = ({
   const content = (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm animate-in fade-in duration-200 sm:py-8">
       <div
-        className={`w-full overflow-hidden rounded-xl bg-white shadow-xl animate-in zoom-in-95 duration-200 ${maxWidthClassName}`}
+        className={`w-full overflow-hidden rounded-xl bg-white animate-in zoom-in-95 duration-200 ${maxWidthClassName}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold text-lg">{title}</h3>
           <button
             onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 p-1 rounded-full hover:bg-gray-100 transition-colors"
+            className="text-gray-500 hover:text-gray-700 p-1 rounded-none hover:bg-gray-100 transition-colors"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"

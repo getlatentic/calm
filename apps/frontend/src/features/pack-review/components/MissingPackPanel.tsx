@@ -41,7 +41,7 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
         </div>
       </div>
 
-      <ul className="divide-y divide-amber-200/70 rounded-xl border border-amber-200/70 bg-white/70">
+      <ul className="divide-y divide-amber-200/70 rounded-xl border border-amber-200/70 bg-(--surface)">
         {students.map((student) => (
           <li
             key={student.student_id}

@@ -44,7 +44,7 @@ export default function InvestigationsPage() {
       {isLoading ? <p className="text-sm text-(--muted)">Loading…</p> : null}
 
       {!isLoading && (investigations?.length ?? 0) === 0 ? (
-        <div className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
           <h3 className="font-semibold text-(--ink)">No investigations yet</h3>
           <p className="mt-1 text-sm text-(--muted)">
             Create one to scope a corpus of lessons for a research run.
@@ -57,7 +57,7 @@ export default function InvestigationsPage() {
           <li key={investigation.investigation_id}>
             <Link
               href={`/research/investigations/${investigation.investigation_id}`}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-white/85 p-4 transition hover:border-(--accent)"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-(--surface) p-4 transition hover:border-(--accent)"
             >
               <div className="space-y-1">
                 <div className="flex items-center gap-2">

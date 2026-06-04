@@ -73,7 +73,7 @@ export function StoryLessonPlan({ plan }: { plan: ExperimentStoryLessonPlan | nu
             Teaching steps
           </p>
           {steps.map((step) => (
-            <div key={step.step_id} className="rounded-xl border border-(--line) bg-white/60 p-3">
+            <div key={step.step_id} className="rounded-xl border border-(--line) bg-(--surface) p-3">
               <div className="mb-2 flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium text-(--ink)">{step.title}</span>
                 {step.step_kind ? <Badge variant="outline">{step.step_kind}</Badge> : null}

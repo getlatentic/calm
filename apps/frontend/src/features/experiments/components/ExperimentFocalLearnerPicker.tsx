@@ -81,7 +81,7 @@ export function ExperimentFocalLearnerPicker({
                   className={`rounded-3xl border p-4 transition ${
                     checked
                       ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)]/40"
-                      : "border-[color:var(--line)] bg-white/70"
+                      : "border-[color:var(--line)] bg-(--surface)"
                   }`}
                 >
                   <div className="flex items-start gap-3">

@@ -44,14 +44,14 @@ export function GenerateTermPlansPanel({
       </div>
 
       {event ? (
-        <div className="space-y-1 rounded-xl border border-(--line) bg-white/60 px-3 py-2">
+        <div className="space-y-1 rounded-xl border border-(--line) bg-(--surface) px-3 py-2">
           <div className="flex items-center justify-between text-[11px] font-medium text-(--muted)">
             <span>Lesson plans</span>
             <span>{total > 0 ? `${done}/${total}` : event.type === "done" ? "done" : "running…"}</span>
           </div>
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-(--line)">
+          <div className="h-1.5 w-full overflow-hidden rounded-none bg-(--line)">
             <div
-              className={`h-full rounded-full transition-all ${
+              className={`h-full rounded-none transition-all ${
                 isError ? "bg-rose-500" : event.type === "done" ? "bg-emerald-500" : "bg-(--accent)"
               }`}
               style={{ width: `${pct}%` }}

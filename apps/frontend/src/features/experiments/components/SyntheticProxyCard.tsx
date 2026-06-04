@@ -34,7 +34,7 @@ export function SyntheticProxyCard({ synthetic }: { synthetic: SyntheticRatingsS
           {conditions.map(([code, mean]) => (
             <span
               key={code}
-              className="rounded-full border border-(--line) bg-white/60 px-2.5 py-1 text-xs text-(--muted)"
+              className="rounded-none border border-(--line) bg-(--surface) px-2.5 py-1 text-xs text-(--muted)"
             >
               <span className="font-semibold text-(--ink)">{code}</span> {fmt(mean)}
             </span>

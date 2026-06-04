@@ -25,7 +25,7 @@ export default function SubjectFilterPills({
             type="button"
             onClick={() => onSelect(option.value)}
             className={twMerge(
-              "rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition",
+              "rounded-none border px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition",
               isActive
                 ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent-deep)]"
                 : "border-[color:var(--line)] text-[color:var(--muted)] hover:text-[color:var(--ink)]"

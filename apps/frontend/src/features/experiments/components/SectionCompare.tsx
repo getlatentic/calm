@@ -44,7 +44,7 @@ export function SectionCompare({
   const rows = alignSections(left, right);
   if (rows.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-6 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
         No content to compare for this selection.
       </p>
     );
@@ -52,7 +52,7 @@ export function SectionCompare({
 
   return (
     <div className="overflow-hidden rounded-2xl border border-(--line)">
-      <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-(--line) bg-white/95 backdrop-blur">
+      <div className="sticky top-0 z-10 grid grid-cols-2 border-b border-(--line) bg-(--surface) backdrop-blur">
         <div className="flex items-center gap-2 p-3">
           <span className="text-sm font-semibold text-(--ink)">{leftLabel}</span>
           {leftBadge ? <Badge variant="outline">{leftBadge}</Badge> : null}

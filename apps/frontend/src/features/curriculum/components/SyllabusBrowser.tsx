@@ -107,8 +107,8 @@ export const SyllabusBrowser = ({
               key={week.id}
               className={`rounded-xl border transition-all duration-300 overflow-hidden ${
                 isExpanded || hasSelectedSession
-                  ? "bg-white border-accent/20 shadow-md ring-1 ring-accent/5"
-                  : "bg-white/40 border-transparent hover:border-border hover:bg-white/80"
+                  ? "bg-white border-accent/20 ring-1 ring-accent/5"
+                  : "bg-(--surface) border-transparent hover:border-border hover:bg-(--surface)"
               }`}
             >
               {/* Accordion Header */}
@@ -124,7 +124,7 @@ export const SyllabusBrowser = ({
                   <div
                     className={`h-10 w-10 rounded-lg flex items-center justify-center text-sm font-bold border transition-colors ${
                       isExpanded
-                        ? "bg-accent text-white border-accent shadow-sm"
+                        ? "bg-accent text-white border-accent"
                         : "bg-white text-muted-foreground border-border group-hover/header:border-accent/50 group-hover/header:text-accent"
                     }`}
                   >
@@ -226,13 +226,13 @@ export const SyllabusBrowser = ({
                         }}
                         className={`group/item relative flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all duration-200 ${
                           isSelected && !isEditable
-                            ? "bg-orange-50/80 border-orange-100 shadow-sm"
+                            ? "bg-orange-50/80 border-orange-100"
                             : "bg-transparent border-transparent hover:bg-muted/20 hover:border-border/50"
                         }`}
                       >
                         <div className="mt-1">
                           <div
-                            className={`flex items-center justify-center w-4 h-4 rounded-full transition-colors ${
+                            className={`flex items-center justify-center w-4 h-4 rounded-none transition-colors ${
                               hasPlan && !isEditable
                                 ? "bg-green-100 text-green-600"
                                 : isSelected && !isEditable
@@ -266,7 +266,7 @@ export const SyllabusBrowser = ({
 
                         {/* Edit Actions */}
                         {isEditable && (
-                          <div className="absolute right-2 top-2 opacity-0 group-hover/item:opacity-100 flex items-center gap-1 bg-white/80 backdrop-blur rounded-md border shadow-sm p-0.5 transition-opacity">
+                          <div className="absolute right-2 top-2 opacity-0 group-hover/item:opacity-100 flex items-center gap-1 bg-(--surface) backdrop-blur rounded-md border p-0.5 transition-opacity">
                             {onEditDay && (
                               <button
                                 className="action-btn p-1.5 hover:bg-muted rounded text-muted-foreground hover:text-foreground"

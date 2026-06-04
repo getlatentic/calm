@@ -31,8 +31,8 @@ export function ResearchRatingsProgress({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-(--line)/40">
-          <div className="h-full rounded-full bg-(--accent)" style={{ width: `${pct}%` }} />
+        <div className="h-2 flex-1 overflow-hidden rounded-none bg-(--line)/40">
+          <div className="h-full rounded-none bg-(--accent)" style={{ width: `${pct}%` }} />
         </div>
         <span className="text-xs font-medium text-(--muted)">
           {ratings.rated_packet_count}/{ratings.packet_count} packets rated
