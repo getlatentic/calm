@@ -10,32 +10,36 @@ type ResearchShellProps = {
   children: ReactNode;
 };
 
-const navItems = [
-  { href: "/research", label: "Overview" },
-  { href: "/research/experiments", label: "Experiments" },
-  { href: "/research/story", label: "Story" },
-  { href: "/research/investigations", label: "Investigations" },
-  { href: "/research/h1", label: "H1 lane" },
-  { href: "/research/h2", label: "H2 lane" },
-  { href: "/research/setup", label: "School setup" },
-  { href: "/research/learners", label: "Learners" },
-  { href: "/research/experiments/new", label: "New baseline" },
+// Three containment-based destinations. Each owns a set of route prefixes so the right
+// tab stays lit when you drill in (an experiment lives under Studies; learners under
+// Setup). Story / H1 / H2 / New-baseline are no longer top-level — they live inside a
+// study, an experiment, or Setup.
+const navItems: { href: string; label: string; owns: string[] }[] = [
+  { href: "/research", label: "Dashboard", owns: [] },
+  {
+    href: "/research/investigations",
+    label: "Studies",
+    owns: ["/research/investigations", "/research/experiments", "/research/h1", "/research/h2", "/research/story"],
+  },
+  { href: "/research/setup", label: "Setup", owns: ["/research/setup", "/research/learners"] },
 ];
 
 /** Wraps researcher routes with a shared local navigation shell. */
 export function ResearchShell({ children }: ResearchShellProps) {
   const pathname = usePathname();
 
-  // Highlight exactly one tab: the most-specific matching href. The root "/research"
-  // matches only on an exact path (otherwise it would light up on every sub-route).
-  const matchLength = (href: string): number => {
-    if (href === "/research") return pathname === "/research" ? href.length : -1;
-    return pathname === href || pathname.startsWith(`${href}/`) ? href.length : -1;
+  // Light the destination whose prefixes best match the path. Dashboard ("/research")
+  // matches only exactly, so it doesn't win on every sub-route.
+  const matchLength = (item: (typeof navItems)[number]): number => {
+    if (item.href === "/research") return pathname === "/research" ? item.href.length : -1;
+    const prefixes = item.owns.length > 0 ? item.owns : [item.href];
+    const hit = prefixes.filter((p) => pathname === p || pathname.startsWith(`${p}/`));
+    return hit.length > 0 ? Math.max(...hit.map((p) => p.length)) : -1;
   };
   const activeHref = navItems.reduce(
-    (best, item) => (matchLength(item.href) > matchLength(best) ? item.href : best),
-    ""
-  );
+    (best, item) => (matchLength(item) > matchLength(best.item) ? { href: item.href, item } : best),
+    { href: "", item: { href: "", label: "", owns: [] } as (typeof navItems)[number] }
+  ).href;
 
   return (
     <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(227,111,43,0.16),_transparent_38%),linear-gradient(180deg,_rgba(255,255,255,0.88),_rgba(247,242,234,0.95))]">

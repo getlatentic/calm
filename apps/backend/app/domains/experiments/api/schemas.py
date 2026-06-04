@@ -77,6 +77,10 @@ class ExperimentResponse(BaseModel):
     # Derived from the experiment's ratings: "synthetic" | "live" | "mixed" | None
     # (None = not yet evaluated). Surfaced on the experiments list.
     evaluation_mode: str | None = None
+    # The parent study this experiment's lesson belongs to (containment breadcrumb).
+    # None when the lesson is not scoped by any investigation.
+    investigation_id: str | None = None
+    investigation_code: str | None = None
 
 
 class ExperimentEndRequest(BaseModel):

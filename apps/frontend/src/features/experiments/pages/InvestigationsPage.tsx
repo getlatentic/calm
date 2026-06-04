@@ -18,15 +18,25 @@ export default function InvestigationsPage() {
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
             Research workspace
           </p>
-          <h1 className="text-2xl font-semibold text-(--ink)">Investigations</h1>
+          <h1 className="text-2xl font-semibold text-(--ink)">Studies</h1>
           <p className="text-sm text-(--muted)">
-            A study scopes a class + multiple lessons and groups their experiments.
+            A study (investigation) scopes one class across several lessons and groups their
+            experiments.
           </p>
         </div>
         <Link href="/research/investigations/new">
-          <Button>New investigation</Button>
+          <Button>New study</Button>
         </Link>
       </header>
+
+      <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
+        <Link href="/research/experiments" className="text-(--accent-deep) hover:underline">
+          All experiments →
+        </Link>
+        <Link href="/research/experiments/new" className="text-(--accent-deep) hover:underline">
+          New baseline experiment →
+        </Link>
+      </div>
 
       {isError ? (
         <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load investigations.</p>

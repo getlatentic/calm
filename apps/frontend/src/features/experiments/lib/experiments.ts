@@ -185,6 +185,9 @@ export type ExperimentSummary = {
   created_at?: string | null;
   /** Derived from ratings: synthetic, live, mixed, or null (not yet evaluated). */
   evaluation_mode?: "synthetic" | "live" | "mixed" | null;
+  /** Parent study (containment breadcrumb); null when the lesson is in no investigation. */
+  investigation_id?: string | null;
+  investigation_code?: string | null;
 };
 
 /** Per-hypothesis rater-rating progress for a study. */

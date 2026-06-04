@@ -32,6 +32,17 @@ export function ResearchSchoolSetupPage() {
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
           Create a school here, then open that school to manage details, workspaces, and learners.
         </p>
+        <div className="flex flex-wrap items-center gap-4 text-sm">
+          <Link href="/research/learners" className="text-[color:var(--accent-deep)] hover:underline">
+            All learners →
+          </Link>
+          <Link
+            href="/research/experiments/new"
+            className="text-[color:var(--accent-deep)] hover:underline"
+          >
+            New baseline experiment →
+          </Link>
+        </div>
       </header>
 
       <Card variant="glass" padding="lg" className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
