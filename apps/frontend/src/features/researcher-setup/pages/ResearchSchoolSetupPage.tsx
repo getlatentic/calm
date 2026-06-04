@@ -30,19 +30,8 @@ export function ResearchSchoolSetupPage() {
           Manage research schools before running experiments.
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Create a school here, then open that school to manage details, workspaces, and learners.
+          Create a school, then open it to manage its details, classes, and learners.
         </p>
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          <Link href="/research/learners" className="text-[color:var(--accent-deep)] hover:underline">
-            All learners →
-          </Link>
-          <Link
-            href="/research/experiments/new"
-            className="text-[color:var(--accent-deep)] hover:underline"
-          >
-            New baseline experiment →
-          </Link>
-        </div>
       </header>
 
       <Card variant="glass" padding="lg" className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
@@ -67,7 +56,7 @@ export function ResearchSchoolSetupPage() {
             submitLabel="Create school"
             onSubmit={async (values) => {
               const school = await createSchool.mutateAsync(values);
-              router.push(`/research/setup/${school.id}?tab=details`);
+              router.push(`/research/setup/${school.id}/details`);
             }}
           />
         </div>
@@ -97,7 +86,7 @@ export function ResearchSchoolSetupPage() {
               {schools.map((school) => (
                 <Link
                   key={school.id}
-                  href={`/research/setup/${school.id}?tab=details`}
+                  href={`/research/setup/${school.id}/details`}
                   className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4 transition hover:border-[color:var(--accent)]"
                 >
                   <p className="font-semibold text-[color:var(--ink)]">
