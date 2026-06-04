@@ -44,7 +44,7 @@ export function PackRevisionChatPanel({ artefactId, onRevised }: PackRevisionCha
           {turns.length} turn{turns.length === 1 ? "" : "s"}
         </Badge>
       </div>
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-(--ink-2)">
         Tell the model what to change; it rewrites the pack while preserving every objective.
       </p>
 
@@ -58,7 +58,7 @@ export function PackRevisionChatPanel({ artefactId, onRevised }: PackRevisionCha
       />
       <div className="flex items-center justify-between">
         {hasError ? (
-          <p className="text-xs text-rose-600">Revision failed — please try again.</p>
+          <p className="text-xs text-(--danger)">Revision failed — please try again.</p>
         ) : (
           <span />
         )}

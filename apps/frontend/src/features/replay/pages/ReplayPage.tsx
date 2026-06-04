@@ -37,7 +37,7 @@ export default function ReplayPage() {
       </header>
 
       {isError ? (
-        <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
+        <div className="mb-4 rounded-2xl border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
           Couldn&apos;t load the replay log. Is the backend running?
         </div>
       ) : null}

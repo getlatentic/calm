@@ -23,7 +23,7 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
       <header className="max-w-3xl space-y-3">
-        <div className="inline-flex rounded-none bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
           {hypothesis} queue
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">

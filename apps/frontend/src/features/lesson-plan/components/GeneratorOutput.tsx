@@ -35,8 +35,8 @@ export const GeneratorOutput = ({
         className="h-full flex items-center justify-center p-10 animate-fade-up delay-2"
       >
         <div className="text-center space-y-2">
-          <CardTitle className="text-gray-400">Nothing generated yet</CardTitle>
-          <p className="text-gray-400">
+          <CardTitle className="text-(--faint)">Nothing generated yet</CardTitle>
+          <p className="text-(--faint)">
             Select a session and generate to see results.
           </p>
         </div>
@@ -78,7 +78,7 @@ export const GeneratorOutput = ({
       </div>
 
       {isApproved && (
-        <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+        <div className="rounded-xl border border-(--success-tint) bg-(--success-tint) p-4">
           <p className="text-sm font-semibold text-green-800">Plan approved</p>
           <p className="mt-1 text-sm text-green-700">
             Next: review &amp; approve the class base pack in{" "}
@@ -92,7 +92,7 @@ export const GeneratorOutput = ({
       )}
 
       <div className="mt-4">
-        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
+        <h3 className="text-sm font-semibold text-(--ink-2) uppercase tracking-wider mb-4">
           Content Preview
         </h3>
         <SessionPlanView sessionPlan={planData.session_plan} />

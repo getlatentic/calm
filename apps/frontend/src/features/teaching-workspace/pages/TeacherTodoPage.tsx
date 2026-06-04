@@ -41,7 +41,7 @@ export default function TeacherTodoPage() {
           No workspace resolved for this teacher — sign in with a real teacher code.
         </p>
       ) : null}
-      {isError ? <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load lessons.</p> : null}
+      {isError ? <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load lessons.</p> : null}
       {isLoading ? <p className="text-sm text-(--muted)">Loading lessons…</p> : null}
 
       {!isLoading && currentWorkspace ? (

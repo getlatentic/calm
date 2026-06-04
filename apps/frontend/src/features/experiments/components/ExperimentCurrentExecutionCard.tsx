@@ -39,15 +39,15 @@ export function ExperimentCurrentExecutionCard({
             <span className="rounded-none bg-[color:var(--accent-soft)] px-3 py-1 text-xs font-semibold text-[color:var(--accent-deep)]">
               {execution.hypothesis}
             </span>
-            <span className="rounded-none bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+            <span className="rounded-none bg-(--sunken) px-3 py-1 text-xs font-semibold text-(--ink-2)">
               Attempt {execution.attempt_number}
             </span>
-            <span className="rounded-none bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+            <span className="rounded-none bg-(--sunken) px-3 py-1 text-xs font-semibold text-(--ink-2)">
               {execution.status}
             </span>
           </div>
           <p>Condition set: {conditionCodesForHypothesis(selectedHypothesis).join(", ")}</p>
-          {execution.error_message && <p className="text-rose-700">{execution.error_message}</p>}
+          {execution.error_message && <p className="text-(--danger-ink)">{execution.error_message}</p>}
           <div className="flex flex-wrap gap-3">
             <Button isLoading={isExporting} onClick={onExport} size="sm" variant="secondary">
               Export packets

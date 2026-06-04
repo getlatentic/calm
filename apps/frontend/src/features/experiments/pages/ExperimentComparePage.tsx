@@ -88,7 +88,7 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
         vs personalised (P1) pack.
       </p>
 
-      {isError ? <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load the comparison.</p> : null}
+      {isError ? <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load the comparison.</p> : null}
       {isLoading ? <p className="text-sm text-(--muted)">Loading packs…</p> : null}
 
       {data ? (

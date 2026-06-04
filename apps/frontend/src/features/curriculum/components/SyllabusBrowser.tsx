@@ -226,7 +226,7 @@ export const SyllabusBrowser = ({
                         }}
                         className={`group/item relative flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-all duration-200 ${
                           isSelected && !isEditable
-                            ? "bg-orange-50/80 border-orange-100"
+                            ? "bg-(--accent-soft)/80 border-(--accent-soft)"
                             : "bg-transparent border-transparent hover:bg-muted/20 hover:border-border/50"
                         }`}
                       >

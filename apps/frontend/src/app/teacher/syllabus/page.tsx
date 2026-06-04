@@ -30,11 +30,11 @@ export default function SyllabusManagementPage() {
   >({ type: "IDLE" });
 
   return (
-    <div className="flex flex-col h-full bg-gray-50/50">
+    <div className="flex flex-col h-full bg-(--sunken)/50">
       {/* Header */}
       <header className="px-8 py-6 bg-white border-b border-border">
         <div className="max-w-5xl mx-auto">
-          <h1 className="text-2xl font-display font-medium text-gray-900">
+          <h1 className="text-2xl font-display font-medium text-(--ink)">
             Syllabus Management
           </h1>
           <p className="text-muted-foreground mt-1">
@@ -49,7 +49,7 @@ export default function SyllabusManagementPage() {
           <div className="bg-white rounded-xl border border-border p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-lg font-medium text-gray-900">
+                <h2 className="text-lg font-medium text-(--ink)">
                   {currentWorkspace
                     ? `Curriculum: ${formatTeachingWorkspaceLabel(currentWorkspace)}`
                     : "Course Curriculum"}

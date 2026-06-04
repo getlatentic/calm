@@ -39,21 +39,21 @@ export function RevisionChatPanel({ planId }: { planId: string }) {
           {turns.length} turn{turns.length === 1 ? "" : "s"}
         </Badge>
       </div>
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-(--ink-2)">
         Select any part of the plan above to attach it, then tell the model what to change.
       </p>
 
       <RevisionTurnList turns={turns} />
 
       {selection ? (
-        <div className="flex items-start justify-between gap-2 rounded-lg border border-(--line) bg-gray-50 p-2 text-xs">
-          <span className="line-clamp-2 text-gray-600">
+        <div className="flex items-start justify-between gap-2 rounded-lg border border-(--line) bg-(--sunken) p-2 text-xs">
+          <span className="line-clamp-2 text-(--ink-2)">
             <span className="font-semibold">Highlighted:</span> {selection.selected_text}
           </span>
           <button
             type="button"
             onClick={clear}
-            className="shrink-0 text-gray-400 hover:text-rose-600"
+            className="shrink-0 text-(--faint) hover:text-(--danger)"
           >
             clear
           </button>
@@ -68,7 +68,7 @@ export function RevisionChatPanel({ planId }: { planId: string }) {
       />
       <div className="flex items-center justify-between">
         {hasError ? (
-          <p className="text-xs text-rose-600">Revision failed — please try again.</p>
+          <p className="text-xs text-(--danger)">Revision failed — please try again.</p>
         ) : (
           <span />
         )}

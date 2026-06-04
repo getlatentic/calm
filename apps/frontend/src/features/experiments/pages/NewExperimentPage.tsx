@@ -118,7 +118,7 @@ export function NewExperimentPage() {
   return (
     <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-6 py-10">
       <header className="space-y-3">
-        <div className="inline-flex rounded-none bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
           New experiment
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
@@ -222,7 +222,7 @@ export function NewExperimentPage() {
           </label>
 
           {createMutation.isError && (
-            <p className="text-sm text-rose-700 md:col-span-2">
+            <p className="text-sm text-(--danger-ink) md:col-span-2">
               {createMutation.error instanceof Error
                 ? createMutation.error.message
                 : "Failed to create experiment."}

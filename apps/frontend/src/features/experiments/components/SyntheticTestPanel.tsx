@@ -139,7 +139,7 @@ export function SyntheticTestPanel({
           !basePackApproved
         )}
         {!basePackApproved ? (
-          <p className="pl-9 text-[11px] text-amber-600">
+          <p className="pl-9 text-[11px] text-(--warning-ink)">
             Approve the class-level base pack first to unlock the synthetic class.
           </p>
         ) : null}

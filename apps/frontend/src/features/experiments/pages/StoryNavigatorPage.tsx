@@ -76,7 +76,7 @@ export function StoryNavigatorPage() {
         <p className="text-sm text-(--muted)">Loading experiments…</p>
       ) : null}
       {experimentsQuery.isError ? (
-        <p className="text-sm text-rose-700">Couldn&apos;t load experiments.</p>
+        <p className="text-sm text-(--danger-ink)">Couldn&apos;t load experiments.</p>
       ) : null}
 
       {!experimentsQuery.isLoading && experiments.length === 0 ? (

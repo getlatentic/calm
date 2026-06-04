@@ -46,7 +46,7 @@ const LaneCard = ({
       </div>
       <span
         className={`rounded-none px-3 py-1 text-xs font-semibold ${
-          ready ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"
+          ready ? "bg-(--success-tint) text-(--success-ink)" : "bg-(--sunken) text-(--ink-2)"
         }`}
       >
         {ready ? "ready" : "blocked"}

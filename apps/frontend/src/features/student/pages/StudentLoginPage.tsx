@@ -46,7 +46,7 @@ export default function StudentLoginPage() {
           </div>
 
           {error && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+            <div className="p-3 rounded-lg bg-(--danger-tint) border border-(--danger-tint) text-(--danger-ink) text-sm">
               {error}
             </div>
           )}

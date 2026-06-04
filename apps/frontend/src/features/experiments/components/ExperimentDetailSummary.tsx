@@ -18,7 +18,7 @@ const ReadinessPill = ({
 }) => (
   <span
     className={`rounded-none px-3 py-1 text-xs font-semibold ${
-      ready ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-700"
+      ready ? "bg-(--success-tint) text-(--success-ink)" : "bg-(--sunken) text-(--ink-2)"
     }`}
   >
     {label}: {ready ? "ready" : "blocked"}
@@ -49,7 +49,7 @@ export function ExperimentDetailSummary({
     <Card variant="glass" padding="lg" className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2">
-          <div className="inline-flex rounded-none bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
             Experiment detail
           </div>
           <div>

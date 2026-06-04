@@ -51,7 +51,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
       </header>
 
       {isError ? (
-        <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load the diagnostic.</p>
+        <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load the diagnostic.</p>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">

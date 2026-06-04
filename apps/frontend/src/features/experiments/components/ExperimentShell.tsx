@@ -106,7 +106,7 @@ export function ExperimentShell({
               Experiment
             </span>
           </nav>
-          <h1 className="text-xl font-semibold text-(--ink)">
+          <h1 className="font-mono text-xl font-semibold tracking-tight text-(--ink)">
             {experiment?.experiment_code ?? experimentId}
           </h1>
           <p className="text-sm text-(--muted)">

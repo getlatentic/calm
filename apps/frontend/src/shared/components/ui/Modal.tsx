@@ -49,7 +49,7 @@ export const Modal = ({
           <h3 className="font-semibold text-lg">{title}</h3>
           <button
             onClick={onClose}
-            className="text-gray-500 hover:text-gray-700 p-1 rounded-none hover:bg-gray-100 transition-colors"
+            className="text-(--ink-2) hover:text-(--ink-2) p-1 rounded-none hover:bg-(--sunken) transition-colors"
           >
             <svg
               xmlns="http://www.w3.org/2000/svg"
@@ -72,7 +72,7 @@ export const Modal = ({
         <div className="max-h-[80vh] overflow-y-auto p-4">{children}</div>
 
         {footer && (
-          <div className="p-4 border-t bg-gray-50 flex justify-end gap-2">
+          <div className="p-4 border-t bg-(--sunken) flex justify-end gap-2">
             {footer}
           </div>
         )}

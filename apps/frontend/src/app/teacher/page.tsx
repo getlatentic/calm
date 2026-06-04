@@ -10,7 +10,7 @@ export default function TeacherHomePage() {
       <div className="w-full max-w-4xl animate-fade-up">
         <Card className="p-12 md:p-16 border-2 border-transparent bg-(--surface) backdrop-blur-sm">
           <div className="space-y-8">
-            <div className="inline-flex items-center rounded-none bg-orange-100 px-3 py-1 text-xs font-medium text-orange-800">
+            <div className="inline-flex items-center rounded-none bg-(--accent-soft) px-3 py-1 text-xs font-medium text-(--accent-deep)">
               Teacher workspace
             </div>
 

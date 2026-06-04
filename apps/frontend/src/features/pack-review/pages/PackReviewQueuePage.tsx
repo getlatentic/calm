@@ -31,7 +31,7 @@ export default function PackReviewQueuePage() {
       </header>
 
       {isError ? (
-        <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
+        <div className="mb-4 rounded-2xl border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
           We couldn&apos;t load the review queue. Please refresh in a moment.
         </div>
       ) : null}
