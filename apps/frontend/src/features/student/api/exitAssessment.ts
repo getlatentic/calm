@@ -71,6 +71,9 @@ export type LessonVersionSummary = {
   grade: string;
   term?: string | null;
   week?: number | null;
+  topic?: string | null;
+  subtopic?: string | null;
+  status?: string | null;
 };
 
 const EXIT = "/assessments/exit-assessment";

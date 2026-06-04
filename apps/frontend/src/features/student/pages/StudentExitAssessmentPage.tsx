@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/shared/components/ui/Button";
 
@@ -18,7 +19,13 @@ import { useExitAssessment } from "@/features/student/hooks/useExitAssessment";
  */
 export default function StudentExitAssessmentPage() {
   const { student } = useStudentAuth();
-  const assessment = useExitAssessment(student?.student_id ?? null, student?.grade);
+  const searchParams = useSearchParams();
+  const preselectedLesson = searchParams.get("plan_version_id");
+  const assessment = useExitAssessment(
+    student?.student_id ?? null,
+    student?.grade,
+    preselectedLesson
+  );
 
   if (!student) {
     return (
