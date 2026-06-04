@@ -25,7 +25,7 @@ export function ReviewPackStepCard({
 
   return (
     <article
-      className={`rounded-[2rem] border border-[color:var(--line)] p-5 ${toneClassName[tone]}`}
+      className={`rounded-none border border-[color:var(--line)] p-5 ${toneClassName[tone]}`}
       id={anchorId}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">

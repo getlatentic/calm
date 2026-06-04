@@ -12,7 +12,7 @@ type ExperimentPageShellProps = {
 /** Provides the shared researcher workspace shell for experiment routes. */
 export function ExperimentPageShell({ children }: ExperimentPageShellProps) {
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(227,111,43,0.16),_transparent_38%),linear-gradient(180deg,_rgba(255,255,255,0.88),_rgba(247,242,234,0.95))]">
+    <div className="min-h-screen bg-(--bg)">
       <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-6 py-6">
         <Card variant="glass" padding="md" className="flex flex-wrap items-center justify-between gap-4">
           <div>

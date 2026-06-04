@@ -46,7 +46,7 @@ export function RaterPacketShell({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,_rgba(227,111,43,0.16),_transparent_36%),linear-gradient(180deg,_rgba(255,255,255,0.9),_rgba(247,242,234,0.96))] min-[1200px]:h-screen min-[1200px]:overflow-hidden">
+    <div className="min-h-screen bg-(--bg) min-[1200px]:h-screen min-[1200px]:overflow-hidden">
       <div className="min-h-screen min-[1200px]:flex min-[1200px]:h-full min-[1200px]:overflow-hidden">
         <aside className="hidden min-[1200px]:flex min-[1200px]:h-full">
           <div className="flex w-16 shrink-0 flex-col items-center justify-between border-r border-[color:var(--line)] bg-(--surface) py-4 backdrop-blur">

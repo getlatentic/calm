@@ -45,7 +45,7 @@ export function PacketIntroFrame({
 
   return (
     <div className="flex min-h-0 flex-col gap-4 px-4 py-4 min-[1200px]:h-full min-[1200px]:overflow-hidden min-[1200px]:px-6">
-      <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-6 min-[1200px]:flex-1 min-[1200px]:overflow-y-auto">
+      <section className="rounded-none border border-[color:var(--line)] bg-white p-6 min-[1200px]:flex-1 min-[1200px]:overflow-y-auto">
         <div className="flex flex-wrap items-center gap-2 border-b border-[color:var(--line)] pb-4">
           <StatusPill>{laneLabel}</StatusPill>
           {progress.packetPosition !== null && progress.queueLength > 0 ? (
@@ -69,7 +69,7 @@ export function PacketIntroFrame({
             <p className="max-w-xl text-base leading-7 text-[color:var(--muted)]">{headline}</p>
             <p className="max-w-xl text-sm leading-6 text-[color:var(--muted)]">{description}</p>
 
-            <div className="space-y-3 rounded-[1.25rem] border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-4">
+            <div className="space-y-3 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-4">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
                 You will rate
               </p>

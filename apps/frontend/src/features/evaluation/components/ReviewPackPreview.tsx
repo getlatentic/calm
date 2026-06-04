@@ -50,7 +50,7 @@ export function ReviewPackPreview({
       </div>
 
       {showStepNavigator && manifest.steps.length > 0 ? (
-        <div className="space-y-3 rounded-[2rem] border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
+        <div className="space-y-3 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
           <p className="text-sm font-semibold text-[color:var(--ink)]">Jump to section</p>
           <div className="flex flex-wrap gap-2">
             {manifest.steps.map((step, index) => (
@@ -67,7 +67,7 @@ export function ReviewPackPreview({
       ) : null}
 
       {manifest.misconceptions?.length ? (
-        <div className="rounded-[2rem] border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
+        <div className="rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
           <p className="text-sm font-semibold text-[color:var(--ink)]">Known misconceptions</p>
           <ul className="mt-2 space-y-1 text-sm text-[color:var(--muted)]">
             {manifest.misconceptions.map((item) => (
