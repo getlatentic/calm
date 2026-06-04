@@ -8,6 +8,7 @@ import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
 import { JourneySlide, JourneySlides } from "../components/JourneySlides";
 import { StoryLessonPlan } from "../components/StoryLessonPlan";
+import { StoryRatings } from "../components/StoryRatings";
 import { StoryStepTrace } from "../components/StoryStepTrace";
 import { useDiagnosticQuestions } from "../hooks/useDiagnosticQuestions";
 import { useExperiment } from "../hooks/useExperiments";
@@ -143,21 +144,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       title: "Expert ratings",
       subtitle: "From the blinded evaluation",
       trace: traceFor("ratings"),
-      body: ratings.data ? (
-        <div className="flex flex-wrap gap-4 text-sm">
-          <span>
-            Mean overall:{" "}
-            <span className="font-semibold text-(--ink)">{ratings.data.mean_overall ?? "—"}</span>
-          </span>
-          {Object.entries(ratings.data.by_hypothesis).map(([hyp, summary]) => (
-            <span key={hyp} className="text-(--muted)">
-              {hyp}: {summary.mean_overall ?? "—"} ({summary.rating_count})
-            </span>
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm italic text-(--muted)">No ratings yet.</p>
-      ),
+      body: <StoryRatings ratings={ratings.data} />,
     },
   ];
 

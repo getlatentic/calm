@@ -20,10 +20,12 @@ const toneClass = (status?: string | null) => {
   return "bg-slate-100 text-slate-700";
 };
 
+// Provenance of an experiment's ratings: synthetic = dry-run proxy only (not really
+// evaluated); live = scored by expert raters; mixed = both (expert numbers reported).
 const MODE_BADGE: Record<string, { label: string; className: string }> = {
-  synthetic: { label: "Synthetic", className: "bg-amber-100 text-amber-800" },
-  live: { label: "Live", className: "bg-emerald-100 text-emerald-700" },
-  mixed: { label: "Synthetic + live", className: "bg-indigo-100 text-indigo-700" },
+  synthetic: { label: "Rehearsed", className: "bg-amber-100 text-amber-800" },
+  live: { label: "Evaluated", className: "bg-emerald-100 text-emerald-700" },
+  mixed: { label: "Evaluated + proxy", className: "bg-indigo-100 text-indigo-700" },
 };
 
 const join = (parts: (string | null | undefined)[]) =>

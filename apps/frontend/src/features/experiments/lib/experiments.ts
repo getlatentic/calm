@@ -194,7 +194,20 @@ export type RatingsHypothesisSummary = {
   mean_overall: number | null;
 };
 
-/** Rater-rating progress for a study (research results dashboard). */
+/** Synthetic dry-run (proxy) ratings — excluded from the reported expert numbers. */
+export type SyntheticRatingsSummary = {
+  rating_count: number;
+  rated_packet_count: number;
+  distinct_raters: number;
+  mean_overall: number | null;
+  /** Mean overall per condition code (C0–C4 / P0–P1). */
+  by_condition: Record<string, number | null>;
+};
+
+/**
+ * Rater-rating progress for a study (research results dashboard). Top-level fields are
+ * expert-only (the reported numbers); `synthetic` carries the dry-run proxy separately.
+ */
 export type ExperimentRatingsSummary = {
   experiment_id: string;
   packet_count: number;
@@ -203,6 +216,7 @@ export type ExperimentRatingsSummary = {
   distinct_raters: number;
   mean_overall: number | null;
   by_hypothesis: Record<string, RatingsHypothesisSummary>;
+  synthetic: SyntheticRatingsSummary | null;
 };
 
 /** One lesson in an investigation's scope + its plan/experiment resolution state. */
