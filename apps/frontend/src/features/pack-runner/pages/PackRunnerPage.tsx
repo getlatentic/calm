@@ -14,7 +14,7 @@ type PackStep = {
   step_id: string;
   type: string;
   title: string;
-  estimated_minutes: number;
+  estimated_minutes: number | null;
   blocks: ContentBlock[];
 };
 
@@ -449,12 +449,16 @@ export default function PackRunnerPage({
                     <span className="rounded-none border border-(--line) px-2 py-1">
                       Class: {pack.grade}
                     </span>
-                    <span className="rounded-none border border-(--line) px-2 py-1">
-                      Term: {pack.term}
-                    </span>
-                    <span className="rounded-none border border-(--line) px-2 py-1">
-                      Week {pack.week}
-                    </span>
+                    {pack.term ? (
+                      <span className="rounded-none border border-(--line) px-2 py-1">
+                        Term: {pack.term}
+                      </span>
+                    ) : null}
+                    {pack.week ? (
+                      <span className="rounded-none border border-(--line) px-2 py-1">
+                        Week {pack.week}
+                      </span>
+                    ) : null}
                   </div>
                 )}
               </div>
@@ -510,7 +514,9 @@ export default function PackRunnerPage({
                   </span>
                   <h3>{currentStep.title}</h3>
                 </div>
-                <div className="step-meta">{currentStep.estimated_minutes} min</div>
+                {currentStep.estimated_minutes ? (
+                  <div className="step-meta">{currentStep.estimated_minutes} min</div>
+                ) : null}
               </div>
 
               <div className="overflow-hidden rounded-2xl border border-(--line) bg-(--surface) p-4">

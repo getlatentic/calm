@@ -80,6 +80,8 @@ class StudyPackConditionRequestBuilder:
             grade_level=plan.grade or "",
             topic=plan.topic or "",
             subtopic=plan.subtopic,
+            term=plan.term,
+            week=plan.week,
             curriculum_scope=plan.theme,
             lesson_objectives=[
                 objective.objective_text

@@ -153,6 +153,8 @@ def sections_to_review_pack_manifest(
         grade=lesson_context.grade_level or None,
         topic=lesson_context.topic or None,
         subtopic=lesson_context.subtopic,
+        term=lesson_context.term,
+        week=lesson_context.week,
         theme=lesson_context.curriculum_scope,
         lesson_plan_objectives=lesson_plan_objectives or [],
         steps=steps,

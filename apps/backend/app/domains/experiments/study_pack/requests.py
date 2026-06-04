@@ -86,6 +86,8 @@ class LessonContextForGeneration(BaseModel):
     grade_level: str
     topic: str
     subtopic: str | None = None
+    term: str | None = None
+    week: int | None = None
     curriculum_scope: str | None = None
     lesson_objectives: list[str]
 
