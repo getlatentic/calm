@@ -1,34 +1,89 @@
 
-@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap");
 @import "tailwindcss";
 
+/* Design standard — see docs/source-of-truth/design-system.html.
+   Editorial, squared, warm-neutral with terracotta accent. */
 :root {
-  --bg: #f7f2ea;
+  /* Surfaces */
+  --bg: #fcfbf9;
   --surface: #ffffff;
-  --ink: #121016;
-  --muted: #6b6576;
-  --accent: #e36f2b;
-  --accent-deep: #b94a11;
-  --accent-soft: #fde7d8;
-  --line: rgba(18, 16, 22, 0.12);
-  --shadow: 0 24px 60px rgba(18, 16, 22, 0.12);
-  --font-display: "Space Grotesk", sans-serif;
-  --font-body: "IBM Plex Sans", sans-serif;
+  --sunken: #f7f5f1;
+  /* Ink + neutrals */
+  --ink: #1c1917;
+  --ink-2: #6f6862;
+  --muted: #6f6862;
+  --faint: #a39c93;
+  --line: #e7e4dd;
+  --line-2: #ddd8cf;
+  /* Accent (terracotta) */
+  --accent: #c0551f;
+  --accent-bright: #d9692e;
+  --accent-deep: #a8481a;
+  --accent-soft: #f7e7dc;
+  /* Semantic status */
+  --success: #4a7a45;
+  --success-tint: #e3ead9;
+  --success-ink: #3a5e34;
+  --info: #46546b;
+  --info-tint: #e6e7ec;
+  --info-ink: #3c485e;
+  --warning: #8a6300;
+  --warning-tint: #f3ecd6;
+  --warning-ink: #6e4f00;
+  --danger: #9e2f28;
+  --danger-tint: #f4ddd6;
+  --danger-ink: #8a2820;
+  /* Shape — editorial, near-flat shadow */
+  --shadow: 0 1px 2px rgba(28, 25, 23, 0.05);
+  /* Type */
+  --font-display: "Hanken Grotesk", system-ui, sans-serif;
+  --font-body: "Hanken Grotesk", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "IBM Plex Mono", monospace;
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --color-muted: var(--muted);
+  --color-faint: var(--faint);
   --color-accent: var(--accent);
+  --color-accent-bright: var(--accent-bright);
   --color-accent-deep: var(--accent-deep);
   --color-accent-soft: var(--accent-soft);
   --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-success: var(--success);
+  --color-success-tint: var(--success-tint);
+  --color-success-ink: var(--success-ink);
+  --color-info: var(--info);
+  --color-info-tint: var(--info-tint);
+  --color-info-ink: var(--info-ink);
+  --color-warning: var(--warning);
+  --color-warning-tint: var(--warning-tint);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger: var(--danger);
+  --color-danger-tint: var(--danger-tint);
+  --color-danger-ink: var(--danger-ink);
   --color-shadow: var(--shadow);
   --color-border: var(--line);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+  /* Editorial: squared corners across the named radius scale */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 }
 
 * {
@@ -40,7 +95,7 @@ body {
   min-height: 100vh;
   font-family: var(--font-body);
   color: var(--ink);
-  background: radial-gradient(circle at top, #fff6ec 0%, #f7f2ea 45%, #efe6d8 100%);
+  background: var(--bg);
   overflow-x: hidden;
 }
 
