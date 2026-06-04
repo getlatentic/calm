@@ -25,6 +25,7 @@ from app.domains.evaluation.application.service import (
     OfflineRatingRow,
 )
 from app.domains.experiments.domain.types import Hypothesis
+from app.shared.auth import Actor, require_research_manager
 from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/evaluation", tags=["evaluation"])
@@ -265,12 +266,9 @@ async def investigation_results_rollup(
 async def import_ratings(
     payload: RatingImportRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> RatingImportResponse:
-    """Bulk-import offline rater ratings (research-manager action).
-
-    NOTE: this is a research-manager action; enforcing a research-manager role here
-    needs a real auth/user model (the app only carries a teacher_code today).
-    """
+    """Bulk-import offline rater ratings (research-manager action)."""
     service = EvaluationApplicationService()
     rows = [
         OfflineRatingRow(
