@@ -7,8 +7,11 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.evaluation.application.h1_worksheet_pdf import (
+    _collapse_references,
+    _pdf_safe,
     render_h1_packet_worksheet_pdf,
 )
 from app.domains.evaluation.application.service import EvaluationApplicationService
@@ -145,6 +148,53 @@ def test_download_h1_packet_worksheet_returns_pdf_attachment(monkeypatch) -> Non
     assert response.content.startswith(b"%PDF")
 
     app.dependency_overrides.clear()
+
+
+def test_pdf_safe_maps_unicode_offenders_to_renderable_ascii() -> None:
+    # Superscripts/subscripts -> caret/underscore notation.
+    assert _pdf_safe("10⁹") == "10^9"
+    assert _pdf_safe("H₂O") == "H_2O"
+    # Non-breaking hyphen, arrow, narrow no-break space -> plain ASCII.
+    assert _pdf_safe("powers‑of‑ten") == "powers-of-ten"
+    assert _pdf_safe("million → billion") == "million -> billion"
+    assert _pdf_safe("ten million") == "ten million"
+    # Exotic bracketed inline citation -> readable, separated [REF-N].
+    assert _pdf_safe("down a column⟦REF-3⟧") == "down a column [REF-3]"
+    # Already-clean citations and the Sources footer are left intact.
+    assert _pdf_safe("a thousand (REF-1).") == "a thousand (REF-1)."
+    assert _pdf_safe("Sources: REF-1, REF-2") == "Sources: REF-1, REF-2"
+    # CP1252-native glyphs survive untouched; nothing maps to a missing-glyph box.
+    safe = _pdf_safe("11½ days, 10×10 chart — “quote”")
+    assert "½" in safe and "×" in safe and "■" not in safe
+
+
+def test_render_has_no_missing_glyph_boxes_for_unicode_content() -> None:
+    detail = _sample_detail()
+    steps = detail["candidate_pack"]["manifest"]["steps"]  # type: ignore[index]
+    steps[0]["blocks"][0]["content"] = (
+        "A billion equals 10⁹. This is the powers‑of‑ten table "
+        "(million → ten million → billion)⟦REF-1⟧.\n\n_Sources: REF-1_"
+    )
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(detail))
+    assert "■" not in extracted_text
+    assert "10^9" in extracted_text
+    assert "powers-of-ten" in extracted_text
+    assert "[REF-1]" in extracted_text
+    # The single-underscore emphasis markers should not leak as literal text.
+    assert "_Sources" not in extracted_text
+
+
+def test_collapse_references_dedupes_to_chapter_with_textbook_name() -> None:
+    refs = [
+        "Chapter 1: Numbers big and small (ch01-b029)",
+        "Chapter 1: Numbers big and small (ch01-b041-i01)",
+        "Chapter 1: Numbers big and small (ch01-b038)",
+    ]
+    assert _collapse_references(refs) == [
+        f"{CONFIG.textbook_name} — Chapter 1: Numbers big and small"
+    ]
+    assert _collapse_references(None) == []
+    assert _collapse_references([]) == []
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:

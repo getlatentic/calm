@@ -49,16 +49,17 @@ PERSONAS: dict[str, str] = {
 }
 
 H1_RUBRIC = (
-    ("objective_coverage", "Objective coverage", 1, 5),
-    ("scope_compliance", "Scope compliance", 1, 5),
-    ("textbook_factual_fidelity", "Textbook factual fidelity", 1, 5),
-    ("pedagogical_appropriateness", "Pedagogical appropriateness", 1, 5),
+    ("objective_curriculum_alignment", "Objective and curriculum alignment", 1, 5),
+    ("lesson_plan_fidelity", "Lesson-plan fidelity", 1, 5),
+    ("scope_conceptual_correctness", "Scope and conceptual correctness", 1, 5),
+    ("clarity_usefulness", "Student-facing clarity and usefulness", 1, 5),
 )
 H2_RUBRIC = (
-    ("learner_state_suitability", "Learner-state suitability", 1, 4),
-    ("scaffolding_or_didactical_appropriateness", "Scaffolding appropriateness", 1, 4),
-    ("misconception_targeted_support", "Misconception-targeted support", 1, 4),
-    ("objective_preservation", "Objective preservation", 1, 4),
+    ("learner_state_suitability", "Learner-state suitability", 1, 5),
+    ("scaffolding_appropriateness", "Scaffolding appropriateness", 1, 5),
+    ("challenge_calibration", "Challenge calibration", 1, 5),
+    ("misconception_support", "Misconception support", 1, 5),
+    ("objective_preservation", "Objective preservation", 1, 5),
 )
 
 ProgressFn = Callable[[JsonObject], None]

@@ -23,8 +23,9 @@ export type EvaluationNoteFields = {
 
 export type EvaluationH2StoredSectionScore = {
   learner_state_suitability: number;
-  scaffolding_or_didactical_appropriateness: number;
-  misconception_targeted_support?: number | null;
+  scaffolding_appropriateness: number;
+  challenge_calibration: number;
+  misconception_support?: number | null;
   objective_preservation: number;
   section_score: number;
 };
@@ -68,7 +69,8 @@ export type EvaluationReferenceSheet = {
   theme?: string | null;
   curriculum_objectives: string[];
   instructional_materials: string[];
-  references: string[];
+  // Textbook references are not shown to H1/H2 raters — they live in the
+  // separate source-grounding audit.
 };
 
 export type EvaluationReviewPackStep = {
@@ -152,7 +154,6 @@ export type H2PacketDetail = {
   candidate_pack: EvaluationReviewPack;
   sections: EvaluationH2SectionContext[];
   rubric: EvaluationRubricCriterion[];
-  clarity_diagnostic: EvaluationRubricCriterion;
   existing_rating?: EvaluationRating | null;
 };
 
@@ -166,14 +167,14 @@ export type H1RatingSaveRequest = {
 export type H2SectionRatingSaveRequest = {
   section_id: string;
   learner_state_suitability: number;
-  scaffolding_or_didactical_appropriateness: number;
-  misconception_targeted_support?: number | null;
+  scaffolding_appropriateness: number;
+  challenge_calibration: number;
+  misconception_support?: number | null;
   objective_preservation: number;
 };
 
 export type H2RatingSaveRequest = {
   section_scores: H2SectionRatingSaveRequest[];
-  clarity: number;
   notes?: EvaluationNoteFields | null;
 };
 

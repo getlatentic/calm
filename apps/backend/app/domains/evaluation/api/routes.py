@@ -195,15 +195,14 @@ async def save_h2_rating(
                 {
                     "section_id": score.section_id,
                     "learner_state_suitability": score.learner_state_suitability,
-                    "scaffolding_or_didactical_appropriateness": (
-                        score.scaffolding_or_didactical_appropriateness
-                    ),
-                    "misconception_targeted_support": score.misconception_targeted_support,
+                    "scaffolding_appropriateness": score.scaffolding_appropriateness,
+                    "challenge_calibration": score.challenge_calibration,
+                    "misconception_support": score.misconception_support,
                     "objective_preservation": score.objective_preservation,
                 }
                 for score in payload.section_scores
             ],
-            diagnostic_scores={"clarity": payload.clarity},
+            diagnostic_scores={},
             notes=payload.notes,
         )
     except EvaluationApplicationError as error:

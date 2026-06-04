@@ -42,7 +42,8 @@ class EvaluationReferenceSheetResponse(BaseModel):
     theme: str | None = None
     curriculum_objectives: list[str] = Field(default_factory=list)
     instructional_materials: list[str] = Field(default_factory=list)
-    references: list[str] = Field(default_factory=list)
+    # Textbook references are intentionally absent from the rater-facing sheet
+    # (Final Evaluation Protocol) — they live in the source-grounding audit.
 
 
 class EvaluationReviewPackResponse(BaseModel):
@@ -121,7 +122,6 @@ class H2PacketDetailResponse(BaseModel):
     candidate_pack: EvaluationReviewPackResponse
     sections: list[EvaluationH2SectionContextResponse] = Field(default_factory=list)
     rubric: list[EvaluationRubricCriterionResponse] = Field(default_factory=list)
-    clarity_diagnostic: EvaluationRubricCriterionResponse
     existing_rating: EvaluationRatingResponse | None = None
 
 
@@ -132,15 +132,15 @@ class H1PacketRatingSaveRequest(BaseModel):
 
 class H2SectionRatingSaveRequest(BaseModel):
     section_id: str = Field(..., min_length=1)
-    learner_state_suitability: int = Field(..., ge=1, le=4)
-    scaffolding_or_didactical_appropriateness: int = Field(..., ge=1, le=4)
-    misconception_targeted_support: int | None = Field(default=None, ge=1, le=4)
-    objective_preservation: int = Field(..., ge=1, le=4)
+    learner_state_suitability: int = Field(..., ge=1, le=5)
+    scaffolding_appropriateness: int = Field(..., ge=1, le=5)
+    challenge_calibration: int = Field(..., ge=1, le=5)
+    misconception_support: int | None = Field(default=None, ge=1, le=5)
+    objective_preservation: int = Field(..., ge=1, le=5)
 
 
 class H2PacketRatingSaveRequest(BaseModel):
     section_scores: list[H2SectionRatingSaveRequest] = Field(..., min_length=1)
-    clarity: int = Field(..., ge=1, le=4)
     notes: JsonObject | None = None
 
 

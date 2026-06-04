@@ -24,10 +24,7 @@ export function H2PacketIntro({
   sessionName: string;
 }) {
   const learnerTraits = getCompactLearnerTraits(detail.focal_learner.preferences);
-  const criteria = [
-    ...detail.rubric.map((criterion) => criterion.label),
-    detail.clarity_diagnostic.label,
-  ];
+  const criteria = detail.rubric.map((criterion) => criterion.label);
 
   return (
     <PacketIntroFrame

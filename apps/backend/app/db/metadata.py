@@ -20,7 +20,12 @@ from app.domains.curriculum.models.curriculum import (
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.curriculum.models.knowledge_components import KnowledgeComponent
 from app.domains.curriculum.models.themes import CurriculumTheme
-from app.domains.evaluation.infrastructure import EvaluationRater, EvaluationRating
+from app.domains.evaluation.infrastructure import (
+    EvaluationAuditItem,
+    EvaluationAuditRating,
+    EvaluationRater,
+    EvaluationRating,
+)
 from app.domains.events.models.events import Event
 from app.domains.experiments.infrastructure import (
     EvaluationPacket,
@@ -73,6 +78,8 @@ __all__ = [
     "CurriculumTopic",
     "Event",
     "EvaluationPacket",
+    "EvaluationAuditItem",
+    "EvaluationAuditRating",
     "EvaluationRater",
     "EvaluationRating",
     "Experiment",

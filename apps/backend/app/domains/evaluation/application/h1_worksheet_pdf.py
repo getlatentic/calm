@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections.abc import Mapping
 from io import BytesIO
 from typing import cast
@@ -21,10 +22,17 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from app.config import CONFIG
 from app.shared.json_types import JsonObject
 
 
 def render_h1_packet_worksheet_pdf(detail: Mapping[str, object]) -> bytes:
+    # The reading-note text is LLM-generated and routinely contains glyphs the
+    # built-in Helvetica font (WinAnsi/CP1252) cannot draw — superscripts, arrows,
+    # non-breaking hyphens, exotic spaces, bracketed citation markers — each of
+    # which reportlab renders as a ■ box. Normalise the whole detail tree once,
+    # up front, so every downstream Paragraph receives renderable text.
+    detail = cast(Mapping[str, object], _deep_pdf_safe(detail))
     buffer = BytesIO()
     document = SimpleDocTemplate(
         buffer,
@@ -147,6 +155,32 @@ def _section_heading(text: str, styles: dict[str, ParagraphStyle]) -> Paragraph:
     return Paragraph(escape(text), styles["section"])
 
 
+# A trailing "(ch01-b029)" / "(ch01-b041-i01)" internal block id on a reference.
+_BLOCK_ID_SUFFIX = re.compile(r"\s*\([^()]*\)\s*$")
+
+
+def _collapse_references(references: object) -> list[str]:
+    """Collapse grounded textbook references to one rater-facing line per source.
+
+    Raw references carry internal block ids (``Chapter 1: Numbers big and small
+    (ch01-b029)``) that mean nothing to a human rater and repeat the same chapter
+    many times over. Strip the id, dedupe to the chapter, and prefix the
+    configured textbook name so the rater sees the real source instead of a wall
+    of opaque ids.
+    """
+    if not isinstance(references, list):
+        return []
+    seen: set[str] = set()
+    collapsed: list[str] = []
+    for raw in references:
+        chapter = _BLOCK_ID_SUFFIX.sub("", str(raw)).strip()
+        if not chapter or chapter in seen:
+            continue
+        seen.add(chapter)
+        collapsed.append(f"{CONFIG.textbook_name} — {chapter}")
+    return collapsed
+
+
 def _reference_sheet_table(
     reference_sheet: Mapping[str, object],
     styles: dict[str, ParagraphStyle],
@@ -168,7 +202,7 @@ def _reference_sheet_table(
         ],
         [
             _table_label("References", styles),
-            _table_value(cast(list, reference_sheet.get("references", [])), styles),
+            _table_value(_collapse_references(reference_sheet.get("references")), styles),
         ],
     ]
     table = Table(rows, colWidths=[38 * mm, 138 * mm], hAlign="LEFT")
@@ -681,6 +715,10 @@ def _normalize_markdown(text: str) -> str:
     normalized = re.sub(r"(?m)^#{1,6}\s*", "", normalized)
     normalized = re.sub(r"\*\*(.*?)\*\*", r"\1", normalized)
     normalized = re.sub(r"__(.*?)__", r"\1", normalized)
+    # Drop single-underscore emphasis (e.g. ``_Sources: REF-1_``) so the markers
+    # don't leak as literal underscores. Anchored on non-word boundaries so it
+    # leaves snake_case identifiers untouched.
+    normalized = re.sub(r"(?<!\w)_(?=\S)([^_\n]+?)(?<=\S)_(?!\w)", r"\1", normalized)
     normalized = re.sub(r"`([^`]*)`", r"\1", normalized)
     normalized = normalized.replace("\\(", "(").replace("\\)", ")")
     normalized = normalized.replace("\\[", "[").replace("\\]", "]")
@@ -703,3 +741,96 @@ def _value_or_dash(value: object) -> str:
         text = value.strip()
         return text or "—"
     return str(value)
+
+
+# --- Helvetica-safe text normalisation -------------------------------------
+#
+# reportlab's built-in fonts only carry the WinAnsi (CP1252) glyph repertoire,
+# so any character outside it renders as a ■ "missing glyph" box. LLM-generated
+# reading-note prose regularly reaches outside that set. We map the meaningful
+# offenders to readable ASCII equivalents, then drop anything still unrenderable.
+
+_SUPERSCRIPT_MAP = {
+    "²": "2", "³": "3", "¹": "1", "⁰": "0", "ⁱ": "i",
+    "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8",
+    "⁹": "9", "⁺": "+", "⁻": "-", "⁼": "=", "⁽": "(",
+    "⁾": ")", "ⁿ": "n",
+}
+_SUBSCRIPT_MAP = {
+    "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4",
+    "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9",
+    "₊": "+", "₋": "-", "₌": "=", "₍": "(", "₎": ")",
+}
+_SUPERSCRIPT_RUN = re.compile("[" + re.escape("".join(_SUPERSCRIPT_MAP)) + "]+")
+_SUBSCRIPT_RUN = re.compile("[" + re.escape("".join(_SUBSCRIPT_MAP)) + "]+")
+
+# Single-character substitutions for glyphs CP1252 lacks but that carry meaning.
+# (En/em dashes, curly quotes, ½, ×, ÷, …, • are already in CP1252 — left alone.)
+_GLYPH_REPLACEMENTS = {
+    "‐": "-", "‑": "-", "‒": "-", "―": "-", "−": "-",
+    "→": "->", "←": "<-", "↔": "<->", "⇒": "=>",
+    "⇐": "<=", "⇔": "<=>", "≠": "!=", "≤": "<=",
+    "≥": ">=", "≈": "~=", "≡": "=",
+    " ": " ", " ": " ", " ": " ", " ": " ", " ": " ",
+    " ": " ", " ": " ", " ": " ",
+    "​": "", "‌": "", "‍": "", "﻿": "",
+    "′": "'", "″": '"', "⁄": "/", "⋅": "·", "∗": "*",
+    # Exotic citation-wrapping brackets -> plain square brackets, so an inline
+    # marker like ``⟦REF-1⟧`` survives as a readable ``[REF-1]``.
+    "⟦": "[", "⟧": "]", "【": "[", "】": "]", "〔": "[", "〕": "]",
+    "「": "[", "」": "]", "⌈": "[", "⌉": "]", "⌊": "[", "⌋": "]",
+}
+_TRANSLATION_TABLE = {ord(key): value for key, value in _GLYPH_REPLACEMENTS.items()}
+
+# An inline ``REF-N`` citation glued to the preceding word (its wrapping bracket
+# having been mapped or dropped). Insert a separating space — but not after an
+# opening bracket or whitespace, so ``(REF-1)`` and the ``Sources: REF-1`` footer
+# are left intact.
+_GLUED_REF = re.compile(r"(?<=[^\s(\[{])(\[?REF-\d)")
+
+
+def _pdf_safe(text: str) -> str:
+    if not text:
+        return text
+    text = _SUPERSCRIPT_RUN.sub(
+        lambda m: "^" + "".join(_SUPERSCRIPT_MAP[c] for c in m.group()), text
+    )
+    text = _SUBSCRIPT_RUN.sub(
+        lambda m: "_" + "".join(_SUBSCRIPT_MAP[c] for c in m.group()), text
+    )
+    text = text.translate(_TRANSLATION_TABLE)
+    if not text.isascii():
+        text = "".join(_renderable(char) for char in text)
+    return _GLUED_REF.sub(r" \1", text)
+
+
+def _renderable(char: str) -> str:
+    if char in "\n\r\t":
+        return char
+    try:
+        char.encode("cp1252")
+    except UnicodeEncodeError:
+        # Strip accents/compatibility forms down to CP1252-encodable pieces;
+        # if nothing survives, drop the character rather than draw a box.
+        decomposed = unicodedata.normalize("NFKD", char)
+        kept = []
+        for part in decomposed:
+            if unicodedata.combining(part):
+                continue
+            try:
+                part.encode("cp1252")
+            except UnicodeEncodeError:
+                continue
+            kept.append(part)
+        return "".join(kept)
+    return char
+
+
+def _deep_pdf_safe(value: object) -> object:
+    if isinstance(value, str):
+        return _pdf_safe(value)
+    if isinstance(value, Mapping):
+        return {key: _deep_pdf_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_deep_pdf_safe(item) for item in value]
+    return value

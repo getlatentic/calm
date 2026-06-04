@@ -18,61 +18,61 @@ import {
 import { EvaluationNoteFields, H2PacketDetail } from "../types";
 
 const H2_SCORE_OPTIONS = [
-  { value: 1, label: "1 Low" },
-  { value: 2, label: "2 Limited" },
-  { value: 3, label: "3 Good" },
-  { value: 4, label: "4 Strong" },
+  { value: 1, label: "1 Poor" },
+  { value: 2, label: "2 Weak" },
+  { value: 3, label: "3 Adequate" },
+  { value: 4, label: "4 Good" },
+  { value: 5, label: "5 Excellent" },
 ];
 
-const H2_MISCONCEPTION_OPTIONS = [
-  { value: "na", label: "N/A" },
-  { value: 1, label: "1 Low" },
-  { value: 2, label: "2 Limited" },
-  { value: 3, label: "3 Good" },
-  { value: 4, label: "4 Strong" },
-];
+const H2_MISCONCEPTION_OPTIONS = [{ value: "na", label: "N/A" }, ...H2_SCORE_OPTIONS];
 
 const H2_FIELD_COPY = {
   learner_state_suitability: {
     label: "Fit for this learner",
-    description: "Does the learner version match this learner's state and readiness?",
+    description: "Does this section match the learner's objective-level need?",
   },
-  scaffolding_or_didactical_appropriateness: {
+  scaffolding_appropriateness: {
     label: "Teaching support",
-    description: "Does the learner version give the right amount of support for this learner?",
+    description: "Is the amount of help, explanation, worked example, hint, or feedback suitable?",
   },
-  misconception_targeted_support: {
+  challenge_calibration: {
+    label: "Challenge level",
+    description: "Is the difficulty too easy, too hard, or appropriate for this learner?",
+  },
+  misconception_support: {
     label: "Misconception help",
     description:
-      "Does the learner version address the likely misunderstanding here? Use N/A only when it is not relevant.",
+      "Does the section address the recorded misconception? Use N/A only when none applies.",
   },
   objective_preservation: {
     label: "Keeps the lesson goal",
-    description: "Does the learner version keep the original lesson goal intact?",
+    description: "Does the learner version keep the original lesson goal and scope intact?",
   },
 } as const;
 
 const SCORE_WORD = {
-  1: "Low",
-  2: "Limited",
-  3: "Good",
-  4: "Strong",
+  1: "Poor",
+  2: "Weak",
+  3: "Adequate",
+  4: "Good",
+  5: "Excellent",
   na: "N/A",
 } as const;
 
-type H2ScaleValue = 1 | 2 | 3 | 4;
+type H2ScaleValue = 1 | 2 | 3 | 4 | 5;
 type H2MisconceptionValue = H2ScaleValue | "na";
 
 type H2SectionDraft = {
   learner_state_suitability?: H2ScaleValue;
-  scaffolding_or_didactical_appropriateness?: H2ScaleValue;
-  misconception_targeted_support?: H2MisconceptionValue;
+  scaffolding_appropriateness?: H2ScaleValue;
+  challenge_calibration?: H2ScaleValue;
+  misconception_support?: H2MisconceptionValue;
   objective_preservation?: H2ScaleValue;
 };
 
 type FormValues = {
   section_scores: Record<string, H2SectionDraft>;
-  clarity?: H2ScaleValue;
   notes: {
     strengths: string;
     concerns: string;
@@ -89,37 +89,39 @@ type H2RubricFormProps = {
     section_scores: Array<{
       section_id: string;
       learner_state_suitability: number;
-      scaffolding_or_didactical_appropriateness: number;
-      misconception_targeted_support?: number | null;
+      scaffolding_appropriateness: number;
+      challenge_calibration: number;
+      misconception_support?: number | null;
       objective_preservation: number;
     }>;
-    clarity: number;
     notes?: EvaluationNoteFields | null;
   }) => Promise<void>;
 };
 
-const isValidFourPointScore = (value: unknown): value is H2ScaleValue =>
-  value === 1 || value === 2 || value === 3 || value === 4;
+const isValidScore = (value: unknown): value is H2ScaleValue =>
+  value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
 
 const isValidMisconceptionScore = (value: unknown): value is H2MisconceptionValue =>
-  value === "na" || isValidFourPointScore(value);
+  value === "na" || isValidScore(value);
 
 const isSectionStarted = (draft?: H2SectionDraft) =>
   Boolean(
     draft &&
       (draft.learner_state_suitability !== undefined ||
-        draft.scaffolding_or_didactical_appropriateness !== undefined ||
-        draft.misconception_targeted_support !== undefined ||
+        draft.scaffolding_appropriateness !== undefined ||
+        draft.challenge_calibration !== undefined ||
+        draft.misconception_support !== undefined ||
         draft.objective_preservation !== undefined)
   );
 
 const isSectionComplete = (draft?: H2SectionDraft) =>
   Boolean(
     draft &&
-      isValidFourPointScore(draft.learner_state_suitability) &&
-      isValidFourPointScore(draft.scaffolding_or_didactical_appropriateness) &&
-      isValidMisconceptionScore(draft.misconception_targeted_support) &&
-      isValidFourPointScore(draft.objective_preservation)
+      isValidScore(draft.learner_state_suitability) &&
+      isValidScore(draft.scaffolding_appropriateness) &&
+      isValidScore(draft.challenge_calibration) &&
+      isValidMisconceptionScore(draft.misconception_support) &&
+      isValidScore(draft.objective_preservation)
   );
 
 const notesSummary = (notes: FormValues["notes"]) => {
@@ -149,16 +151,19 @@ const sectionStatusSummary = (draft?: H2SectionDraft) => {
   }
 
   const summary = [
-    isValidFourPointScore(draft.learner_state_suitability)
+    isValidScore(draft.learner_state_suitability)
       ? `Fit ${SCORE_WORD[draft.learner_state_suitability]}`
       : null,
-    isValidFourPointScore(draft.scaffolding_or_didactical_appropriateness)
-      ? `Support ${SCORE_WORD[draft.scaffolding_or_didactical_appropriateness]}`
+    isValidScore(draft.scaffolding_appropriateness)
+      ? `Support ${SCORE_WORD[draft.scaffolding_appropriateness]}`
       : null,
-    isValidMisconceptionScore(draft.misconception_targeted_support)
-      ? `Misconception ${SCORE_WORD[draft.misconception_targeted_support]}`
+    isValidScore(draft.challenge_calibration)
+      ? `Challenge ${SCORE_WORD[draft.challenge_calibration]}`
       : null,
-    isValidFourPointScore(draft.objective_preservation)
+    isValidMisconceptionScore(draft.misconception_support)
+      ? `Misconception ${SCORE_WORD[draft.misconception_support]}`
+      : null,
+    isValidScore(draft.objective_preservation)
       ? `Goal ${SCORE_WORD[draft.objective_preservation]}`
       : null,
   ].filter(Boolean);
@@ -179,23 +184,22 @@ const buildInitialSectionScores = (detail: H2PacketDetail): Record<string, H2Sec
       return [
         section.section_id,
         {
-          learner_state_suitability: isValidFourPointScore(
-            storedScore?.learner_state_suitability
-          )
+          learner_state_suitability: isValidScore(storedScore?.learner_state_suitability)
             ? storedScore.learner_state_suitability
             : undefined,
-          scaffolding_or_didactical_appropriateness: isValidFourPointScore(
-            storedScore?.scaffolding_or_didactical_appropriateness
-          )
-            ? storedScore.scaffolding_or_didactical_appropriateness
+          scaffolding_appropriateness: isValidScore(storedScore?.scaffolding_appropriateness)
+            ? storedScore.scaffolding_appropriateness
             : undefined,
-          misconception_targeted_support:
-            storedScore?.misconception_targeted_support === null
+          challenge_calibration: isValidScore(storedScore?.challenge_calibration)
+            ? storedScore.challenge_calibration
+            : undefined,
+          misconception_support:
+            storedScore?.misconception_support === null
               ? "na"
-              : isValidFourPointScore(storedScore?.misconception_targeted_support)
-              ? storedScore.misconception_targeted_support
+              : isValidScore(storedScore?.misconception_support)
+              ? storedScore.misconception_support
               : undefined,
-          objective_preservation: isValidFourPointScore(storedScore?.objective_preservation)
+          objective_preservation: isValidScore(storedScore?.objective_preservation)
             ? storedScore.objective_preservation
             : undefined,
         },
@@ -363,13 +367,6 @@ export function H2RubricForm({
     mode: "onChange",
     defaultValues: {
       section_scores: initialSectionScores,
-      clarity: isValidFourPointScore(
-        detail.existing_rating?.diagnostic_scores?.[detail.clarity_diagnostic.criterion_id]
-      )
-        ? (detail.existing_rating?.diagnostic_scores?.[
-            detail.clarity_diagnostic.criterion_id
-          ] as H2ScaleValue)
-        : undefined,
       notes: {
         strengths: String(detail.existing_rating?.notes?.strengths ?? ""),
         concerns: String(detail.existing_rating?.notes?.concerns ?? ""),
@@ -381,10 +378,6 @@ export function H2RubricForm({
   const sectionScores = useWatch({
     control: form.control,
     name: "section_scores",
-  });
-  const clarity = useWatch({
-    control: form.control,
-    name: "clarity",
   });
   const notes = useWatch({
     control: form.control,
@@ -411,13 +404,13 @@ export function H2RubricForm({
     (section) => !isSectionComplete(sectionScores?.[section.section_id])
   );
   const canFinalize = missingSections.length === 0;
-  const canSave = canFinalize && isValidFourPointScore(clarity);
+  const canSave = canFinalize;
   const hasUnsavedChanges = form.formState.isDirty;
   const showSaveAction = !hasSavedRating || hasUnsavedChanges;
   const showNextAction = Boolean(nextPacketHref && hasSavedRating);
   const nextActionLabel = hasUnsavedChanges ? "Save and open next packet" : "Open next packet";
   const statusMessage = !canSave
-    ? "Finish the remaining section scores and rate clarity before saving"
+    ? "Finish every section score before saving"
     : showNextAction && !showSaveAction
     ? "This rating is saved. Open the next packet when you are ready."
     : hasUnsavedChanges
@@ -459,17 +452,15 @@ export function H2RubricForm({
         return {
           section_id: section.section_id,
           learner_state_suitability: Number(draft.learner_state_suitability),
-          scaffolding_or_didactical_appropriateness: Number(
-            draft.scaffolding_or_didactical_appropriateness
-          ),
-          misconception_targeted_support:
-            draft.misconception_targeted_support === "na"
+          scaffolding_appropriateness: Number(draft.scaffolding_appropriateness),
+          challenge_calibration: Number(draft.challenge_calibration),
+          misconception_support:
+            draft.misconception_support === "na"
               ? null
-              : Number(draft.misconception_targeted_support),
+              : Number(draft.misconception_support),
           objective_preservation: Number(draft.objective_preservation),
         };
       }),
-      clarity: Number(values.clarity),
       notes: values.notes,
     });
 
@@ -499,7 +490,7 @@ export function H2RubricForm({
                   Finish the learner comparison
                 </h1>
                 <p className="text-sm leading-6 text-[color:var(--muted)]">
-                  Review any missing sections, rate overall clarity, then save the packet.
+                  Review any missing sections, then save the packet.
                 </p>
               </div>
               <div className="rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3 xl:w-[22rem] xl:shrink-0">
@@ -557,16 +548,6 @@ export function H2RubricForm({
 
               <div className="min-h-0 shrink-0 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4 min-[1200px]:w-[22rem] min-[1200px]:overflow-y-auto">
                 <div className="space-y-6">
-                  <CompactScoreField
-                    description="How clear is the learner version overall?"
-                    label="Clarity"
-                    onChange={(nextValue) =>
-                      form.setValue("clarity", nextValue as H2ScaleValue)
-                    }
-                    options={H2_SCORE_OPTIONS}
-                    value={clarity}
-                  />
-
                   <EvaluationDisclosure
                     defaultOpen={false}
                     summary={notesSummary(
@@ -715,11 +696,11 @@ export function H2RubricForm({
 
                 <Controller
                   control={form.control}
-                  name={`section_scores.${activeSection.section_id}.scaffolding_or_didactical_appropriateness` as const}
+                  name={`section_scores.${activeSection.section_id}.scaffolding_appropriateness` as const}
                   render={({ field }) => (
                     <CompactScoreField
-                      description={H2_FIELD_COPY.scaffolding_or_didactical_appropriateness.description}
-                      label={H2_FIELD_COPY.scaffolding_or_didactical_appropriateness.label}
+                      description={H2_FIELD_COPY.scaffolding_appropriateness.description}
+                      label={H2_FIELD_COPY.scaffolding_appropriateness.label}
                       onChange={(nextValue) => field.onChange(nextValue as H2ScaleValue)}
                       options={H2_SCORE_OPTIONS}
                       value={field.value}
@@ -729,11 +710,25 @@ export function H2RubricForm({
 
                 <Controller
                   control={form.control}
-                  name={`section_scores.${activeSection.section_id}.misconception_targeted_support` as const}
+                  name={`section_scores.${activeSection.section_id}.challenge_calibration` as const}
                   render={({ field }) => (
                     <CompactScoreField
-                      description={H2_FIELD_COPY.misconception_targeted_support.description}
-                      label={H2_FIELD_COPY.misconception_targeted_support.label}
+                      description={H2_FIELD_COPY.challenge_calibration.description}
+                      label={H2_FIELD_COPY.challenge_calibration.label}
+                      onChange={(nextValue) => field.onChange(nextValue as H2ScaleValue)}
+                      options={H2_SCORE_OPTIONS}
+                      value={field.value}
+                    />
+                  )}
+                />
+
+                <Controller
+                  control={form.control}
+                  name={`section_scores.${activeSection.section_id}.misconception_support` as const}
+                  render={({ field }) => (
+                    <CompactScoreField
+                      description={H2_FIELD_COPY.misconception_support.description}
+                      label={H2_FIELD_COPY.misconception_support.label}
                       onChange={(nextValue) =>
                         field.onChange(
                           nextValue === "na" ? "na" : (Number(nextValue) as H2ScaleValue)

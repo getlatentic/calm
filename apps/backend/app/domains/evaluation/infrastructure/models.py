@@ -3,7 +3,16 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, String, Text, UniqueConstraint, text
+from sqlalchemy import (
+    DateTime,
+    Float,
+    ForeignKey,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -61,3 +70,76 @@ class EvaluationRating(Base):
     )
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     archived_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+
+class EvaluationAuditItem(Base):
+    """One source-grounding audit item: a generated excerpt paired with the cited
+    textbook source snippet + lesson objective, for C2-C4 conditions only. Audit
+    raters check whether the source actually supports the generated content.
+    """
+
+    __tablename__ = "evaluation_audit_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    audit_item_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    execution_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("experiment_executions.id"),
+        index=True,
+    )
+    condition_run_id: Mapped[str] = mapped_column(String(64), index=True)
+    condition_code: Mapped[str] = mapped_column(String(8), index=True)
+    lesson_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    lesson_objective_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    objective_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    generated_excerpt: Mapped[str] = mapped_column(Text)
+    source_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    source_record_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    source_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    scope_boundary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    status: Mapped[str] = mapped_column(String(16), index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+
+
+class EvaluationAuditRating(Base):
+    """One audit rater's 0/1/2 scores for a source-grounding audit item."""
+
+    __tablename__ = "evaluation_audit_ratings"
+    __table_args__ = (
+        UniqueConstraint(
+            "audit_item_db_id",
+            "rater_db_id",
+            name="uq_evaluation_audit_ratings_item_rater",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    rating_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    audit_item_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("evaluation_audit_items.id"),
+        index=True,
+    )
+    rater_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("evaluation_raters.id"),
+        index=True,
+    )
+    source_relevance: Mapped[int] = mapped_column(SmallInteger)
+    support_sufficiency: Mapped[int] = mapped_column(SmallInteger)
+    faithfulness: Mapped[int] = mapped_column(SmallInteger)
+    scope_correctness: Mapped[int] = mapped_column(SmallInteger)
+    source_grounding_score: Mapped[float] = mapped_column(Float)
+    notes_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

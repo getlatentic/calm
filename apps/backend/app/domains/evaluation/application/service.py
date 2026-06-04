@@ -35,32 +35,45 @@ from app.shared.json_types import JsonObject, JsonValue
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
+# Rater rubrics per the Final Evaluation Protocol (§6). H1 = 4 pack-level dimensions;
+# H2 = 5 section-level dimensions. All scored 1-5. Textbook factual fidelity / source
+# support are deliberately NOT H1 dimensions — they are checked in the separate
+# source-grounding audit. There is no separate H2 clarity diagnostic.
 H1_RUBRIC = (
     {
-        "criterion_id": "objective_coverage",
-        "label": "Objective coverage",
-        "description": "Judge how fully the review pack covers the intended lesson objectives.",
+        "criterion_id": "objective_curriculum_alignment",
+        "label": "Objective and curriculum alignment",
+        "description": "Does the pack cover the intended lesson objectives and curriculum target?",
         "scale_min": 1,
         "scale_max": 5,
     },
     {
-        "criterion_id": "scope_compliance",
-        "label": "Scope compliance",
-        "description": "Judge whether the pack stays within the lesson scope without drifting.",
+        "criterion_id": "lesson_plan_fidelity",
+        "label": "Lesson-plan fidelity",
+        "description": (
+            "Does it reflect the teacher-confirmed lesson sequence, emphasis, examples, "
+            "and assessment intent?"
+        ),
         "scale_min": 1,
         "scale_max": 5,
     },
     {
-        "criterion_id": "textbook_factual_fidelity",
-        "label": "Textbook factual fidelity",
-        "description": "Judge whether explanations and examples stay faithful to the lesson basis.",
+        "criterion_id": "scope_conceptual_correctness",
+        "label": "Scope and conceptual correctness",
+        "description": (
+            "Does it stay within the expected lesson boundary and avoid "
+            "conceptual/mathematical errors?"
+        ),
         "scale_min": 1,
         "scale_max": 5,
     },
     {
-        "criterion_id": "pedagogical_appropriateness",
-        "label": "Pedagogical appropriateness",
-        "description": "Judge whether the pack matches the lesson purpose and cognitive demand.",
+        "criterion_id": "clarity_usefulness",
+        "label": "Student-facing clarity and usefulness",
+        "description": (
+            "Can JSS1 learners understand and use it meaningfully as take-home review "
+            "material?"
+        ),
         "scale_min": 1,
         "scale_max": 5,
     },
@@ -70,40 +83,45 @@ H2_RUBRIC = (
     {
         "criterion_id": "learner_state_suitability",
         "label": "Learner-state suitability",
-        "description": "Judge whether the section fits the learner-state evidence.",
+        "description": "Does this section match the learner's objective-level need?",
         "scale_min": 1,
-        "scale_max": 4,
+        "scale_max": 5,
     },
     {
-        "criterion_id": "scaffolding_or_didactical_appropriateness",
-        "label": "Scaffolding or didactical appropriateness",
-        "description": "Judge whether the level of support is well calibrated.",
+        "criterion_id": "scaffolding_appropriateness",
+        "label": "Scaffolding appropriateness",
+        "description": (
+            "Is the amount of help, explanation, worked example, hint, or feedback suitable?"
+        ),
         "scale_min": 1,
-        "scale_max": 4,
+        "scale_max": 5,
     },
     {
-        "criterion_id": "misconception_targeted_support",
-        "label": "Misconception-targeted support",
-        "description": "Score only when misconception repair is applicable for the section.",
+        "criterion_id": "challenge_calibration",
+        "label": "Challenge calibration",
+        "description": "Is the difficulty too easy, too hard, or appropriate for the learner?",
         "scale_min": 1,
-        "scale_max": 4,
+        "scale_max": 5,
+    },
+    {
+        "criterion_id": "misconception_support",
+        "label": "Misconception support",
+        "description": (
+            "If a misconception is recorded, does the section address it? Mark N/A if none."
+        ),
+        "scale_min": 1,
+        "scale_max": 5,
     },
     {
         "criterion_id": "objective_preservation",
         "label": "Objective preservation",
-        "description": "Judge whether the intended objective remains preserved relative to base.",
+        "description": (
+            "Does the candidate preserve the base lesson objective and instructional scope?"
+        ),
         "scale_min": 1,
-        "scale_max": 4,
+        "scale_max": 5,
     },
 )
-
-H2_CLARITY_DIAGNOSTIC = {
-    "criterion_id": "clarity",
-    "label": "Clarity",
-    "description": "Record how clear and usable the packet feels overall.",
-    "scale_min": 1,
-    "scale_max": 4,
-}
 
 
 @dataclass(frozen=True)
@@ -871,7 +889,6 @@ class EvaluationApplicationService:
                 candidate_manifest=candidate_manifest,
             ),
             "rubric": list(H2_RUBRIC),
-            "clarity_diagnostic": H2_CLARITY_DIAGNOSTIC,
             "existing_rating": self._rating_payload(rating, rater_id=rater_id, packet=packet),
         }
 
@@ -935,9 +952,6 @@ class EvaluationApplicationService:
     ) -> tuple[dict[str, float | None], JsonObject, JsonObject, float]:
         if not section_scores:
             raise EvaluationApplicationError(422, "h2_section_scores_required")
-        clarity_raw = None if diagnostic_scores is None else diagnostic_scores.get("clarity")
-        if not isinstance(clarity_raw, int) or clarity_raw < 1 or clarity_raw > 4:
-            raise EvaluationApplicationError(422, "h2_clarity_out_of_range")
 
         primary_run = self._primary_run_or_error(runtime=runtime, packet=packet)
         candidate_artefact = await self._artefact_for_run(db=db, run=primary_run)
@@ -972,56 +986,61 @@ class EvaluationApplicationService:
             learner_state_suitability = self._bounded_int(
                 raw_section_score.get("learner_state_suitability"),
                 minimum=1,
-                maximum=4,
+                maximum=5,
                 error_detail="h2_learner_state_out_of_range",
             )
             scaffolding = self._bounded_int(
-                raw_section_score.get("scaffolding_or_didactical_appropriateness"),
+                raw_section_score.get("scaffolding_appropriateness"),
                 minimum=1,
-                maximum=4,
+                maximum=5,
                 error_detail="h2_scaffolding_out_of_range",
+            )
+            challenge_calibration = self._bounded_int(
+                raw_section_score.get("challenge_calibration"),
+                minimum=1,
+                maximum=5,
+                error_detail="h2_challenge_out_of_range",
             )
             objective_preservation = self._bounded_int(
                 raw_section_score.get("objective_preservation"),
                 minimum=1,
-                maximum=4,
+                maximum=5,
                 error_detail="h2_objective_preservation_out_of_range",
             )
-            misconception_raw = raw_section_score.get("misconception_targeted_support")
+            misconception_raw = raw_section_score.get("misconception_support")
             misconception = None
             if misconception_raw is not None:
                 misconception = self._bounded_int(
                     misconception_raw,
                     minimum=1,
-                    maximum=4,
+                    maximum=5,
                     error_detail="h2_misconception_out_of_range",
                 )
 
             applicable_scores = [
                 float(learner_state_suitability),
                 float(scaffolding),
+                float(challenge_calibration),
                 float(objective_preservation),
             ]
             if misconception is not None:
                 applicable_scores.append(float(misconception))
-                dimension_values["misconception_targeted_support"].append(
-                    float(misconception)
-                )
+                dimension_values["misconception_support"].append(float(misconception))
             section_score = _mean(applicable_scores)
             section_means.append(section_score)
 
             dimension_values["learner_state_suitability"].append(
                 float(learner_state_suitability)
             )
-            dimension_values["scaffolding_or_didactical_appropriateness"].append(
-                float(scaffolding)
-            )
+            dimension_values["scaffolding_appropriateness"].append(float(scaffolding))
+            dimension_values["challenge_calibration"].append(float(challenge_calibration))
             dimension_values["objective_preservation"].append(float(objective_preservation))
 
             submitted_scores[section_id] = {
                 "learner_state_suitability": learner_state_suitability,
-                "scaffolding_or_didactical_appropriateness": scaffolding,
-                "misconception_targeted_support": misconception,
+                "scaffolding_appropriateness": scaffolding,
+                "challenge_calibration": challenge_calibration,
+                "misconception_support": misconception,
                 "objective_preservation": objective_preservation,
                 "section_score": section_score,
             }
@@ -1037,7 +1056,7 @@ class EvaluationApplicationService:
         return (
             rubric_scores,
             cast(JsonObject, submitted_scores),
-            {"clarity": clarity_raw},
+            {},
             overall_score,
         )
 
@@ -1182,8 +1201,9 @@ class EvaluationApplicationService:
                 list(session_plan.instructional_materials)
                 or (list(pack_manifest.instructional_materials) if pack_manifest else [])
             ),
-            "references": list(session_plan.references)
-            or (list(pack_manifest.references) if pack_manifest else []),
+            # Textbook references are NOT shown to H1/H2 raters (Final Evaluation
+            # Protocol §6/§9). Source faithfulness is checked in the separate
+            # source-grounding audit, which reads references from the condition run.
         }
 
     def _review_pack_payload(

@@ -61,6 +61,11 @@ class AppConfig:
 
     # DSPy / LLM model id used across the app (the API key is a secret, in env).
     dspy_model: str = "openrouter/openai/gpt-oss-120b"
+    # Display name of the single source textbook the corpus was ingested from.
+    # Shown to expert raters as the source of grounded references (the internal
+    # per-block ids like ``ch01-b029`` are collapsed away on the rater worksheet).
+    # Set this to the real published title.
+    textbook_name: str = "JSS1 Mathematics Textbook"
     lesson_plan: LessonPlanConfig = field(default_factory=LessonPlanConfig)
     # Default lesson context the synthetic harness starts from (a 3rd-term subtopic).
     research_defaults: ResearchDefaultsConfig = field(default_factory=ResearchDefaultsConfig)
