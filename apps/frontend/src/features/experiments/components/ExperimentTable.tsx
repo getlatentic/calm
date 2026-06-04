@@ -26,13 +26,6 @@ const MODE_BADGE: Record<string, { label: string; className: string }> = {
   mixed: { label: "Synthetic + live", className: "bg-indigo-100 text-indigo-700" },
 };
 
-/** Human baseline summary, dropping the raw plan-version id. */
-const baselineSummary = (label?: string | null): string => {
-  if (!label) return "No baseline";
-  const at = label.toLowerCase().indexOf("approved");
-  return at >= 0 ? `Approved${label.slice(at + "approved".length)}` : "Draft baseline";
-};
-
 const join = (parts: (string | null | undefined)[]) =>
   parts.map((p) => p?.trim()).filter(Boolean).join(" · ") || "—";
 
@@ -49,7 +42,6 @@ export function ExperimentTable({
           <tr>
             <th className="px-4 py-2">Experiment</th>
             <th className="px-4 py-2">Workspace</th>
-            <th className="px-4 py-2">Baseline</th>
             <th className="px-4 py-2">Ready</th>
             <th className="px-4 py-2">Status</th>
             <th className="px-4 py-2">Action</th>
@@ -62,32 +54,23 @@ export function ExperimentTable({
               className="rounded-2xl bg-white/90 shadow-[0_10px_24px_rgba(18,16,22,0.05)]"
             >
               <td className="px-4 py-4 align-top">
-                <div className="line-clamp-2 max-w-[16rem] font-semibold text-[color:var(--ink)]">
+                <div className="line-clamp-2 max-w-[18rem] font-semibold text-[color:var(--ink)]">
                   {experimentTitle(experiment)}
                 </div>
-                <div className="mt-1 flex items-center gap-2 text-xs text-[color:var(--muted)]">
-                  <span>{experiment.experiment_code}</span>
-                  {experiment.evaluation_mode && MODE_BADGE[experiment.evaluation_mode] ? (
-                    <span
-                      className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        MODE_BADGE[experiment.evaluation_mode].className
-                      }`}
-                    >
-                      {MODE_BADGE[experiment.evaluation_mode].label}
-                    </span>
-                  ) : null}
-                </div>
+                {experiment.evaluation_mode && MODE_BADGE[experiment.evaluation_mode] ? (
+                  <span
+                    className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      MODE_BADGE[experiment.evaluation_mode].className
+                    }`}
+                  >
+                    {MODE_BADGE[experiment.evaluation_mode].label}
+                  </span>
+                ) : null}
               </td>
               <td className="px-4 py-4 align-top text-[color:var(--muted)]">
                 <div className="text-[color:var(--ink)]">{experiment.school_name ?? "—"}</div>
                 <div className="text-xs">
                   {join([experiment.class_name, experiment.subject_name, experiment.term])}
-                </div>
-              </td>
-              <td className="px-4 py-4 align-top text-[color:var(--muted)]">
-                <div>{baselineSummary(experiment.baseline_version_label)}</div>
-                <div className="text-xs">
-                  {experiment.diagnostic_count}/{experiment.learner_count} learner evidence
                 </div>
               </td>
               <td className="px-4 py-4 align-top">
