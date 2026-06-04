@@ -808,8 +808,12 @@ async def seed_jss1(db: AsyncSession):
             auth_id=teacher_auth,
             email="uncle-tosin@school.com",
             full_name="Uncle Tosin",
+            role="research_manager",
         )
         db.add(teacher)
+        await db.flush()
+    elif teacher.role != "research_manager":
+        teacher.role = "research_manager"
         await db.flush()
 
     for term_name in ("First Term", "Second Term", "Third Term"):

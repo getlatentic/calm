@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-import { getAuthCode } from "@/features/teaching-workspace/lib/auth";
+import { getAuthCode } from "@/shared/lib/auth";
 
 /** Gates teacher routes behind an auth code and wraps them in the shared content gutter. */
 function TeacherAuthGuard({ children }: { children: React.ReactNode }) {

@@ -10,7 +10,7 @@ import {
   CardTitle,
   CardContent,
 } from "@/shared/components/ui/Card";
-import { setAuthCode } from "@/features/teaching-workspace/lib/auth";
+import { setAuthCode } from "@/shared/lib/auth";
 
 export default function GenericLoginPage() {
   const router = useRouter();

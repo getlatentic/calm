@@ -24,19 +24,18 @@ export default function InvestigationsPage() {
             experiments.
           </p>
         </div>
-        <Link href="/research/investigations/new">
-          <Button>New study</Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/research/experiments">
+            <Button variant="outline">All experiments</Button>
+          </Link>
+          <Link href="/research/experiments/new">
+            <Button variant="outline">New baseline</Button>
+          </Link>
+          <Link href="/research/investigations/new">
+            <Button>New study</Button>
+          </Link>
+        </div>
       </header>
-
-      <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
-        <Link href="/research/experiments" className="text-(--accent-deep) hover:underline">
-          All experiments →
-        </Link>
-        <Link href="/research/experiments/new" className="text-(--accent-deep) hover:underline">
-          New baseline experiment →
-        </Link>
-      </div>
 
       {isError ? (
         <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load investigations.</p>

@@ -26,6 +26,7 @@ from app.domains.experiments.application.investigation_service import (
 )
 from app.domains.experiments.application.service import ExperimentApplicationError
 from app.domains.experiments.infrastructure.models import Investigation
+from app.shared.auth import Actor, require_research_manager
 from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments/investigations", tags=["investigations"])
@@ -78,6 +79,7 @@ def _detail(investigation: Investigation, detail: JsonObject) -> InvestigationDe
 async def create_investigation(
     payload: InvestigationCreateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService()
     try:
@@ -122,6 +124,7 @@ async def update_investigation_lessons(
     investigation_id: str,
     payload: InvestigationLessonsUpdateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService()
     try:
@@ -141,6 +144,7 @@ async def end_investigation(
     investigation_id: str,
     payload: InvestigationEndRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService()
     try:
