@@ -28,7 +28,12 @@ DEMO_SCHOOL_CODE = "DEMO"
 DEMO_SCHOOL_NAME = "Plan-to-Tutor Demo School"
 
 TEACHER_SEEDS = [
-    {"code": "uncle-tosin", "name": "Uncle Tosin", "subject": "Mathematics"},
+    {
+        "code": "uncle-tosin",
+        "name": "Uncle Tosin",
+        "subject": "Mathematics",
+        "role": "research_manager",
+    },
     {"code": "aunty-blessing", "name": "Aunty Blessing", "subject": "English Language"},
     {"code": "dr-chika", "name": "Dr. Chika", "subject": "Physics"},
     {
@@ -72,14 +77,20 @@ class SyntheticDataSeeder:
             email = f"{teacher_seed['code']}@school.com"
             teacher = await self._get_teacher_by_auth_id(auth_id)
 
+            role = teacher_seed.get("role", "teacher")
             if teacher is None:
                 logger.info("Seeding teacher %s", teacher_seed["name"])
                 teacher = Teacher(
                     auth_id=auth_id,
                     email=email,
                     full_name=teacher_seed["name"],
+                    role=role,
                 )
                 self.db.add(teacher)
+                await self.db.commit()
+                await self.db.refresh(teacher)
+            elif teacher.role != role:
+                teacher.role = role
                 await self.db.commit()
                 await self.db.refresh(teacher)
             else:

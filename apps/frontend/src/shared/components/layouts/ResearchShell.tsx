@@ -4,6 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
+import { useAuthMe, useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
+import { clearAuthCode } from "@/shared/lib/auth";
+
 type ResearchShellProps = {
   children: ReactNode;
 };
@@ -22,9 +26,12 @@ const navItems: { href: string; label: string; owns: string[] }[] = [
   { href: "/research/setup", label: "Setup", owns: ["/research/setup", "/research/learners"] },
 ];
 
-/** Wraps researcher routes with a shared local navigation shell. */
+/** Wraps researcher routes with a shared local navigation shell, gated to managers. */
 export function ResearchShell({ children }: ResearchShellProps) {
   const pathname = usePathname();
+  const { data: actor } = useAuthMe();
+  const refreshAuthMe = useRefreshAuthMe();
+  const isManager = Boolean(actor?.is_research_manager);
 
   // Light the destination whose prefixes best match the path. Dashboard ("/research")
   // matches only exactly, so it doesn't win on every sub-route.
@@ -39,6 +46,11 @@ export function ResearchShell({ children }: ResearchShellProps) {
     { href: "", item: { href: "", label: "", owns: [] } as (typeof navItems)[number] }
   ).href;
 
+  const signOut = () => {
+    clearAuthCode();
+    refreshAuthMe();
+  };
+
   return (
     <div className="min-h-screen bg-(--bg)">
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-6 py-4">
@@ -46,26 +58,38 @@ export function ResearchShell({ children }: ResearchShellProps) {
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-(--faint)">
             Research workspace
           </p>
-          <nav className="flex flex-wrap items-center gap-6 text-sm">
-            {navItems.map((item) => {
-              const active = item.href === activeHref;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`border-b-2 pb-1 transition-colors ${
-                    active
-                      ? "border-(--accent) font-medium text-(--ink)"
-                      : "border-transparent text-(--ink-2) hover:text-(--ink)"
-                  }`}
+          {isManager ? (
+            <nav className="flex flex-wrap items-center gap-6 text-sm">
+              {navItems.map((item) => {
+                const active = item.href === activeHref;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`border-b-2 pb-1 transition-colors ${
+                      active
+                        ? "border-(--accent) font-medium text-(--ink)"
+                        : "border-transparent text-(--ink-2) hover:text-(--ink)"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+              <span className="flex items-center gap-2 text-xs text-(--faint)">
+                <span className="font-mono">{actor?.email ?? actor?.auth_id}</span>
+                <button
+                  type="button"
+                  onClick={signOut}
+                  className="text-(--ink-2) underline-offset-2 hover:text-(--ink) hover:underline"
                 >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+                  Sign out
+                </button>
+              </span>
+            </nav>
+          ) : null}
         </header>
-        {children}
+        <ResearchManagerGate>{children}</ResearchManagerGate>
       </div>
     </div>
   );

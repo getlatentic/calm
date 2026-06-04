@@ -46,6 +46,7 @@ from app.domains.experiments.domain.types import (
     PacketStatus,
 )
 from app.infra.redis_client import get_async_redis_client
+from app.shared.auth import Actor, require_research_manager
 from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
@@ -529,6 +530,7 @@ async def end_experiment(
     experiment_id: str,
     payload: ExperimentEndRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> ExperimentResponse:
     """End a study (research-manager action) so it stops accepting new executions."""
     service = ExperimentApplicationService()

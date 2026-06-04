@@ -1,5 +1,5 @@
 const DEFAULT_API_BASE = "http://localhost:8000";
-import { getAuthCode } from "@/features/teaching-workspace/lib/auth";
+import { getAuthCode } from "@/shared/lib/auth";
 
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE;

@@ -53,6 +53,7 @@ from app.domains.replay.application import GenerationReplayRecorder  # noqa: E40
 from app.domains.school.api.routes import router as school_router  # noqa: E402
 from app.domains.teaching.api.routes import router as teaching_router  # noqa: E402
 from app.domains.tutor.api.routes import router as tutor_router  # noqa: E402
+from app.domains.users.api.routes import router as auth_router  # noqa: E402
 
 lesson_plan_callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
 if CONFIG.lesson_plan.dspy_status_logging and not any(
@@ -107,6 +108,7 @@ app.add_middleware(
 _STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
+app.include_router(auth_router)
 app.include_router(assessments_router)
 app.include_router(artefacts_router)
 app.include_router(artefact_revision_router)
