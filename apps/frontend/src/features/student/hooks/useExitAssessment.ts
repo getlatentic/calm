@@ -40,14 +40,22 @@ export type AssessmentFormValues = {
  * the lesson has no items yet), submission (graded server-side), and pack
  * generation. UI/wizard state uses local state; form inputs use react-hook-form.
  */
-export const useExitAssessment = (studentId: string | null, grade?: string) => {
-  const [step, setStep] = useState<ExitAssessmentStep>("select");
-  const [planVersionId, setPlanVersionId] = useState<string | null>(null);
+export const useExitAssessment = (
+  studentId: string | null,
+  grade?: string,
+  initialPlanVersionId?: string | null
+) => {
+  const [step, setStep] = useState<ExitAssessmentStep>(
+    initialPlanVersionId ? "assess" : "select"
+  );
+  const [planVersionId, setPlanVersionId] = useState<string | null>(
+    initialPlanVersionId ?? null
+  );
   const [diagnosticId, setDiagnosticId] = useState<string | null>(null);
 
   const lessonsQuery = useQuery({
     queryKey: ["exitAssessmentLessons", grade],
-    queryFn: () => listLessons(grade, "Mathematics"),
+    queryFn: () => listLessons(grade),
     enabled: Boolean(studentId) && step === "select",
   });
 

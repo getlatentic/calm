@@ -1,19 +1,27 @@
 "use client";
 
-import Link from "next/link";
+import { useState } from "react";
 
 import StudentContextSummary from "@/features/student/components/StudentContextSummary";
 import SubjectFilterPills from "@/features/student/components/SubjectFilterPills";
-import LessonList from "@/features/student/components/LessonList";
+import LessonSyllabusList from "@/features/student/components/LessonSyllabusList";
 import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
+import { useStudentSyllabus } from "@/features/student/hooks/useStudentSyllabus";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
-import { Button } from "@/shared/components/ui/Button";
 
 export default function StudentWorkspacePage() {
   const { student, studentId, logout } = useStudentAuth();
+  const { packs } = useStudentWorkspace(studentId);
+  const { subjects, lessonsQuery } = useStudentSyllabus(student?.grade, packs);
 
-  const { packsQuery, packs, subjectOptions, subjectFilter, setSubjectFilter } =
-    useStudentWorkspace(studentId);
+  const [activeSubject, setActiveSubject] = useState<string | null>(null);
+  const currentSubject = activeSubject ?? subjects[0]?.subject ?? null;
+  const lessons = subjects.find((s) => s.subject === currentSubject)?.lessons ?? [];
+  const subjectOptions = subjects.map((s) => ({
+    value: s.subject,
+    label: s.subject,
+    count: s.lessons.length,
+  }));
 
   return (
     <main className="mx-auto w-full max-w-[1200px] px-6 pb-16 pt-10">
@@ -25,7 +33,9 @@ export default function StudentWorkspacePage() {
           <h1 className="mt-3 text-3xl font-semibold text-(--ink)">
             Welcome back, {student?.full_name?.split(" ")[0]}
           </h1>
-          <p className="mt-2 text-sm text-(--muted)">Your personalized learning plan.</p>
+          <p className="mt-2 text-sm text-(--muted)">
+            Pick a subject, then take each lesson&rsquo;s assessment to unlock your review pack.
+          </p>
         </div>
         <button
           onClick={logout}
@@ -39,37 +49,24 @@ export default function StudentWorkspacePage() {
         <StudentContextSummary student={student} loading={false} />
       </div>
 
-      {/* Exit assessment — the diagnostic that personalizes your packs. */}
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border border-(--line) bg-(--surface) p-5">
-        <div>
-          <p className="font-semibold text-(--ink)">Exit assessment</p>
-          <p className="mt-1 text-sm text-(--muted)">
-            Take the short diagnostic so your review packs can be personalized to you.
-          </p>
-        </div>
-        <Link href="/student/exit-assessment">
-          <Button>Take exit assessment →</Button>
-        </Link>
-      </div>
-
-      {/* Subjects as the primary organizer; lessons for the selected subject below. */}
+      {/* Subjects → the selected subject's lessons (syllabus map). */}
       {subjectOptions.length > 0 ? (
         <nav className="mt-10">
           <SubjectFilterPills
             options={subjectOptions}
-            active={subjectFilter}
-            onSelect={setSubjectFilter}
+            active={currentSubject ?? ""}
+            onSelect={setActiveSubject}
           />
         </nav>
       ) : null}
 
       <div className="mt-6">
-        {packsQuery.isError && (
+        {lessonsQuery.isError && (
           <div className="mb-4 border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
-            We couldn&rsquo;t load lessons right now. Please refresh in a moment.
+            We couldn&rsquo;t load your lessons right now. Please refresh in a moment.
           </div>
         )}
-        <LessonList artefacts={packs} loading={packsQuery.isLoading} />
+        <LessonSyllabusList lessons={lessons} loading={lessonsQuery.isLoading} />
       </div>
     </main>
   );
