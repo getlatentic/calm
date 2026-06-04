@@ -53,7 +53,7 @@ export type ExperimentReadiness = {
 /** One live progress event streamed over the synthetic-test WebSocket. */
 export type SyntheticProgressEvent = {
   type: "start" | "progress" | "done" | "error";
-  flow: "students" | "ratings";
+  flow: string;
   phase: string;
   done?: number;
   total?: number;

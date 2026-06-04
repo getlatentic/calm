@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import { Card } from "@/shared/components/ui/Card";
 
-import { ExperimentDetailSummary } from "../components/ExperimentDetailSummary";
 import { useExperiment } from "../hooks/useExperiments";
 
 type ExperimentOverviewPageProps = {
@@ -100,12 +99,7 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
   }
 
   return (
-    <main className="flex w-full flex-col gap-6 py-8">
-      <ExperimentDetailSummary
-        experiment={experiment}
-        executionCount={experiment.executions?.length ?? 0}
-      />
-
+    <main className="flex w-full flex-col gap-6 py-4">
       <div className="grid gap-3 md:grid-cols-4">
         <Stat label="Learners" value={experiment.learner_count} />
         <Stat label="Learner evidence" value={experiment.diagnostic_count} />
