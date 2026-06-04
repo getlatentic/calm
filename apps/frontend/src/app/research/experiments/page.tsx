@@ -4,7 +4,7 @@ import { ExperimentsPage } from "@/features/experiments/pages/ExperimentsPage";
 export default function Page() {
   return (
     <ExperimentsPage
-      actionLabel="Open results / run test →"
+      actionLabel="Open →"
       actionPathPrefix="/research/experiments"
       actionPathSuffix="/results"
       description="Every lesson-scoped experiment, synthetic or live. Open one to reach its results dashboard — the synthetic test harness with the run steps."
