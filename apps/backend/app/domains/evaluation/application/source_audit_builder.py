@@ -1,0 +1,134 @@
+"""Build source-grounding audit items from generated packs (Final Evaluation Protocol §5).
+
+An audit item pairs one generated excerpt with the textbook source it cites, plus the
+lesson objective and scope boundary, so an audit rater can check (0/1/2) whether the
+source is relevant, sufficient, faithful, and in-scope. Audit applies to the
+textbook-grounded conditions only (C2-C4); C0/C1 use no explicit source evidence.
+
+This module is pure (no I/O): it parses manifests + reference lists into candidate
+audit-item dicts and samples them deterministically. Persistence + source-snippet
+fetching live in the evaluation service.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping, Sequence
+from typing import cast
+
+from app.shared.json_types import JsonObject
+
+AUDIT_CONDITIONS = ("C2", "C3", "C4")
+AUDIT_SAMPLE_CAP = 45
+
+_REF_TOKEN = re.compile(r"REF-\d+")
+# Trailing "(ch01-b029)" / "(ch01-b041-i01)" internal record id on a reference string.
+_RECORD_ID_SUFFIX = re.compile(r"\(([^()]+)\)\s*$")
+# A trailing italic "_Sources: REF-1, REF-2_" footer line appended to block content.
+_SOURCES_FOOTER = re.compile(r"(?im)^[ \t]*_?\s*sources?:[^\n]*$")
+_MAX_EXCERPT_CHARS = 700
+
+
+def reference_record_map(references: Sequence[str]) -> dict[str, str]:
+    """Map ``REF-1``..``REF-N`` to the textbook ``record_id`` parsed from each reference.
+
+    Mirrors ``request_builder`` which assigns ``REF-{index}`` to ``references[index-1]``;
+    the record id is the parenthesised suffix, e.g. ``"Chapter 1 (ch01-b029)" -> "ch01-b029"``.
+    """
+    mapping: dict[str, str] = {}
+    for index, reference in enumerate(references, start=1):
+        match = _RECORD_ID_SUFFIX.search(str(reference).strip())
+        if match:
+            mapping[f"REF-{index}"] = match.group(1).strip()
+    return mapping
+
+
+def _excerpt(content: str) -> str:
+    text = _SOURCES_FOOTER.sub("", content).strip()
+    if len(text) > _MAX_EXCERPT_CHARS:
+        text = text[:_MAX_EXCERPT_CHARS].rstrip() + "…"
+    return text
+
+
+def _cited_refs(content: str) -> list[str]:
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for token in _REF_TOKEN.findall(content):
+        if token not in seen:
+            seen.add(token)
+            ordered.append(token)
+    return ordered
+
+
+def candidate_audit_items(
+    *,
+    condition_code: str,
+    condition_run_id: str,
+    lesson_id: str | None,
+    manifest: Mapping[str, object],
+    objective_text_by_id: Mapping[str, str],
+    scope_boundary: str | None,
+) -> list[JsonObject]:
+    """One candidate audit item per (explanation block, distinct cited ``REF-N``)."""
+    items: list[JsonObject] = []
+    steps = manifest.get("steps")
+    if not isinstance(steps, list):
+        return items
+    for raw_step in steps:
+        if not isinstance(raw_step, Mapping):
+            continue
+        step = cast(Mapping[str, object], raw_step)
+        objective_id = str(step.get("lesson_objective_id") or "") or None
+        blocks = step.get("blocks")
+        if not isinstance(blocks, list):
+            continue
+        for raw_block in blocks:
+            if not isinstance(raw_block, Mapping):
+                continue
+            block = cast(Mapping[str, object], raw_block)
+            content = block.get("content")
+            if not isinstance(content, str) or not content.strip():
+                continue
+            excerpt = _excerpt(content)
+            for ref in _cited_refs(content):
+                items.append(
+                    {
+                        "condition_code": condition_code,
+                        "condition_run_id": condition_run_id,
+                        "lesson_id": lesson_id,
+                        "lesson_objective_id": objective_id,
+                        "objective_text": objective_text_by_id.get(objective_id or ""),
+                        "generated_excerpt": excerpt,
+                        "source_ref": ref,
+                        "scope_boundary": scope_boundary,
+                    }
+                )
+    return items
+
+
+def sample_items(
+    items: list[JsonObject], *, cap: int = AUDIT_SAMPLE_CAP
+) -> tuple[list[JsonObject], int]:
+    """Cap the audit sample, keeping a balanced spread across conditions.
+
+    Deterministic (round-robin by condition over the input order). Returns
+    ``(kept, dropped_count)`` so callers can log what was dropped — no silent truncation.
+    """
+    if len(items) <= cap:
+        return items, 0
+    by_condition: dict[str, list[JsonObject]] = {}
+    for item in items:
+        by_condition.setdefault(str(item["condition_code"]), []).append(item)
+    queues = [iter(group) for group in by_condition.values()]
+    kept: list[JsonObject] = []
+    progressed = True
+    while len(kept) < cap and progressed:
+        progressed = False
+        for queue in queues:
+            nxt = next(queue, None)
+            if nxt is not None:
+                kept.append(nxt)
+                progressed = True
+                if len(kept) >= cap:
+                    break
+    return kept, len(items) - len(kept)

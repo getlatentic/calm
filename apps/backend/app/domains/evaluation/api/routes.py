@@ -18,6 +18,11 @@ from app.domains.evaluation.api.schemas import (
     H2PacketRatingSaveRequest,
     RatingImportRequest,
     RatingImportResponse,
+    SourceAuditBuildResponse,
+    SourceAuditItemDetailResponse,
+    SourceAuditQueueItemResponse,
+    SourceAuditRatingResponse,
+    SourceAuditRatingSaveRequest,
 )
 from app.domains.evaluation.application.service import (
     EvaluationApplicationError,
@@ -283,3 +288,95 @@ async def import_ratings(
     ]
     result = await service.import_ratings(db=db, rows=rows)
     return RatingImportResponse.model_validate(result)
+
+
+# --- Source-grounding audit lane (C2-C4) ---
+
+
+@router.post("/audit/build", response_model=SourceAuditBuildResponse)
+async def build_source_audit(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> SourceAuditBuildResponse:
+    """Materialise source-grounding audit items for an experiment's C2-C4 runs (idempotent)."""
+    service = EvaluationApplicationService()
+    try:
+        result = await service.build_source_audit_items(db=db, experiment_id=experiment_id)
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return SourceAuditBuildResponse.model_validate(result)
+
+
+@router.get("/audit/pack.pdf")
+async def download_source_audit_pack(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Download the offline source-grounding audit pack PDF for an experiment."""
+    service = EvaluationApplicationService()
+    try:
+        pdf_bytes, filename = await service.export_source_audit_pack(
+            db=db, experiment_id=experiment_id
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"content-disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+@router.get("/audit/items", response_model=list[SourceAuditQueueItemResponse])
+async def list_audit_items(
+    rater_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> list[SourceAuditQueueItemResponse]:
+    service = EvaluationApplicationService()
+    items = await service.list_audit_queue(db=db, rater_id=rater_id)
+    return [SourceAuditQueueItemResponse.model_validate(item) for item in items]
+
+
+@router.get("/audit/items/{audit_item_id}", response_model=SourceAuditItemDetailResponse)
+async def get_audit_item(
+    audit_item_id: str,
+    rater_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> SourceAuditItemDetailResponse:
+    service = EvaluationApplicationService()
+    try:
+        detail = await service.get_audit_item_detail(
+            db=db, audit_item_id=audit_item_id, rater_id=rater_id
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return SourceAuditItemDetailResponse.model_validate(detail)
+
+
+@router.put(
+    "/audit/items/{audit_item_id}/ratings/{rater_id}",
+    response_model=SourceAuditRatingResponse,
+)
+async def save_audit_rating(
+    audit_item_id: str,
+    rater_id: str,
+    payload: SourceAuditRatingSaveRequest,
+    db: AsyncSession = Depends(get_db),
+) -> SourceAuditRatingResponse:
+    service = EvaluationApplicationService()
+    try:
+        saved = await service.save_audit_rating(
+            db=db,
+            audit_item_id=audit_item_id,
+            rater_id=rater_id,
+            scores={
+                "source_relevance": payload.source_relevance,
+                "support_sufficiency": payload.support_sufficiency,
+                "faithfulness": payload.faithfulness,
+                "scope_correctness": payload.scope_correctness,
+            },
+            notes=payload.notes,
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return SourceAuditRatingResponse.model_validate(saved)

@@ -3,7 +3,12 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.evaluation.infrastructure.models import EvaluationRater, EvaluationRating
+from app.domains.evaluation.infrastructure.models import (
+    EvaluationAuditItem,
+    EvaluationAuditRating,
+    EvaluationRater,
+    EvaluationRating,
+)
 from app.domains.events.models.events import Event
 from app.domains.experiments.domain.types import PacketStatus
 from app.domains.experiments.infrastructure.models import EvaluationPacket
@@ -135,6 +140,105 @@ class EvaluationRepository:
         db: AsyncSession,
         rating: EvaluationRating,
     ) -> EvaluationRating:
+        db.add(rating)
+        await db.commit()
+        await db.refresh(rating)
+        return rating
+
+    # --- Source-grounding audit ---
+
+    async def count_audit_items_for_execution(
+        self,
+        db: AsyncSession,
+        *,
+        execution_db_id,
+    ) -> int:
+        result = await db.execute(
+            select(EvaluationAuditItem.id).where(
+                EvaluationAuditItem.execution_db_id == execution_db_id
+            )
+        )
+        return len(list(result.scalars().all()))
+
+    async def save_audit_items(
+        self,
+        db: AsyncSession,
+        items: list[EvaluationAuditItem],
+    ) -> list[EvaluationAuditItem]:
+        for item in items:
+            db.add(item)
+        await db.commit()
+        return items
+
+    async def list_audit_items(self, db: AsyncSession) -> list[EvaluationAuditItem]:
+        result = await db.execute(
+            select(EvaluationAuditItem).order_by(EvaluationAuditItem.created_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def list_audit_items_for_executions(
+        self,
+        db: AsyncSession,
+        *,
+        execution_db_ids: list,
+    ) -> list[EvaluationAuditItem]:
+        if not execution_db_ids:
+            return []
+        result = await db.execute(
+            select(EvaluationAuditItem)
+            .where(EvaluationAuditItem.execution_db_id.in_(execution_db_ids))
+            .order_by(EvaluationAuditItem.created_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def get_audit_item(
+        self,
+        db: AsyncSession,
+        *,
+        audit_item_id: str,
+    ) -> EvaluationAuditItem | None:
+        result = await db.execute(
+            select(EvaluationAuditItem).where(
+                EvaluationAuditItem.audit_item_id == audit_item_id
+            )
+        )
+        return result.scalars().first()
+
+    async def get_audit_rating(
+        self,
+        db: AsyncSession,
+        *,
+        audit_item_db_id,
+        rater_db_id,
+    ) -> EvaluationAuditRating | None:
+        result = await db.execute(
+            select(EvaluationAuditRating).where(
+                EvaluationAuditRating.audit_item_db_id == audit_item_db_id,
+                EvaluationAuditRating.rater_db_id == rater_db_id,
+            )
+        )
+        return result.scalars().first()
+
+    async def list_audit_ratings_for_items(
+        self,
+        db: AsyncSession,
+        *,
+        audit_item_db_ids: list,
+    ) -> list[EvaluationAuditRating]:
+        if not audit_item_db_ids:
+            return []
+        result = await db.execute(
+            select(EvaluationAuditRating).where(
+                EvaluationAuditRating.audit_item_db_id.in_(audit_item_db_ids)
+            )
+        )
+        return list(result.scalars().all())
+
+    async def save_audit_rating(
+        self,
+        db: AsyncSession,
+        rating: EvaluationAuditRating,
+    ) -> EvaluationAuditRating:
         db.add(rating)
         await db.commit()
         await db.refresh(rating)

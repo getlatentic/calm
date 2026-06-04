@@ -164,3 +164,53 @@ class RatingImportResponse(BaseModel):
     updated: int
     skipped: int
     errors: list[str] = Field(default_factory=list)
+
+
+# --- Source-grounding audit (C2-C4) ---
+
+
+class SourceAuditBuildResponse(BaseModel):
+    created: int
+    dropped: int
+    skipped_executions: int
+
+
+class SourceAuditQueueItemResponse(BaseModel):
+    audit_item_id: str
+    condition_code: str
+    lesson_objective_id: str | None = None
+    source_ref: str | None = None
+    status: str
+    rated: bool = False
+
+
+class SourceAuditRatingResponse(BaseModel):
+    rating_id: str
+    source_relevance: int
+    support_sufficiency: int
+    faithfulness: int
+    scope_correctness: int
+    source_grounding_score: float
+    submitted_at: datetime | None = None
+
+
+class SourceAuditItemDetailResponse(BaseModel):
+    audit_item_id: str
+    condition_code: str
+    lesson_objective_id: str | None = None
+    objective_text: str | None = None
+    generated_excerpt: str
+    source_ref: str | None = None
+    source_record_id: str | None = None
+    source_excerpt: str | None = None
+    scope_boundary: str | None = None
+    criteria: list[EvaluationRubricCriterionResponse] = Field(default_factory=list)
+    existing_rating: SourceAuditRatingResponse | None = None
+
+
+class SourceAuditRatingSaveRequest(BaseModel):
+    source_relevance: int = Field(..., ge=0, le=2)
+    support_sufficiency: int = Field(..., ge=0, le=2)
+    faithfulness: int = Field(..., ge=0, le=2)
+    scope_correctness: int = Field(..., ge=0, le=2)
+    notes: JsonObject | None = None
