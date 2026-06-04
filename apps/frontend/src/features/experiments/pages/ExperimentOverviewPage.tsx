@@ -109,10 +109,10 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
 
       <Card variant="glass" padding="lg" className="space-y-3">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-          Baseline workflow
+          Two hypotheses
         </p>
         <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-          This experiment container is neutral until you enter an H1 or H2 lane.
+          This experiment runs two hypotheses — open H1 or H2 below.
         </h2>
         <p className="text-sm leading-relaxed text-[color:var(--muted)]">
           H1 measures curriculum alignment from the approved baseline across C0–C4. H2 measures
@@ -128,7 +128,7 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
           label="H1"
           latestStatus={experiment.h1_summary.latest_execution_status}
           ready={experiment.h1_summary.ready}
-          title="Curriculum-alignment lane"
+          title="Curriculum alignment (H1)"
         />
         <LaneCard
           body="Review learner evidence, save focal learners, and run the P0/P1 personalization comparison."
@@ -137,7 +137,7 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
           label="H2"
           latestStatus={experiment.h2_summary.latest_execution_status}
           ready={experiment.h2_summary.ready}
-          title="Personalization lane"
+          title="Personalization (H2)"
         />
       </div>
 

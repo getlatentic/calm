@@ -62,6 +62,13 @@ export function ExperimentShell({
   // Orthogonal to the lifecycle: a synthetic dry run has produced proxy ratings.
   const rehearsed =
     experiment?.evaluation_mode === "synthetic" || experiment?.evaluation_mode === "mixed";
+  // The classroom context (grade · subject) — the study's scope, links up to the parent.
+  const workspaceLabel = [
+    experiment?.grade_level ?? experiment?.class_name,
+    experiment?.subject_name,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   // Most-specific tab wins (so Overview doesn't light up on every sub-route).
   const activeSlug = TABS.reduce((best, tab) => {
@@ -74,9 +81,31 @@ export function ExperimentShell({
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--accent-deep)">
-            Experiment
-          </p>
+          <nav className="flex flex-wrap items-center gap-1.5 text-xs text-(--muted)">
+            <Link href="/research/investigations" className="hover:text-(--accent-deep)">
+              Studies
+            </Link>
+            {workspaceLabel ? (
+              <>
+                <span aria-hidden>›</span>
+                {experiment?.investigation_id ? (
+                  <Link
+                    href={`/research/investigations/${experiment.investigation_id}`}
+                    className="hover:text-(--accent-deep)"
+                    title={experiment.investigation_code ?? undefined}
+                  >
+                    {workspaceLabel}
+                  </Link>
+                ) : (
+                  <span>{workspaceLabel}</span>
+                )}
+              </>
+            ) : null}
+            <span aria-hidden>›</span>
+            <span className="font-semibold uppercase tracking-[0.12em] text-(--accent-deep)">
+              Experiment
+            </span>
+          </nav>
           <h1 className="text-xl font-semibold text-(--ink)">
             {experiment?.experiment_code ?? experimentId}
           </h1>

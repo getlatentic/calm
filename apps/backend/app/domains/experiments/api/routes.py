@@ -613,6 +613,15 @@ async def get_experiment(
     )
     modes = await service.repository.evaluation_modes_for_experiments(db, [experiment.id])
     experiment_response.evaluation_mode = modes.get(experiment.id)
+    if experiment_response.lesson_period_id is not None:
+        parent = await service.repository.get_investigation_for_lesson_period(
+            db,
+            lesson_period_id=experiment_response.lesson_period_id,
+            teacher_workspace_id=experiment_response.teacher_workspace_id,
+        )
+        if parent is not None:
+            experiment_response.investigation_id = parent.investigation_id
+            experiment_response.investigation_code = parent.investigation_code
     focal_learner_candidates = [
         _focal_candidate_response(candidate)
         for candidate in await service.list_focal_learner_candidates(

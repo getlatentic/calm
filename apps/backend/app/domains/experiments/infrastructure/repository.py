@@ -676,6 +676,32 @@ class ExperimentRepository:
         )
         return result.scalars().all()
 
+    async def get_investigation_for_lesson_period(
+        self,
+        db: AsyncSession,
+        *,
+        lesson_period_id: uuid.UUID,
+        teacher_workspace_id: uuid.UUID | None = None,
+    ) -> Investigation | None:
+        """The investigation whose scope includes this lesson — an experiment's parent.
+
+        Returns the most recent matching investigation (a lesson can in principle sit in
+        more than one study); ``None`` if the lesson belongs to no investigation.
+        """
+        stmt = (
+            select(Investigation)
+            .join(
+                InvestigationLesson,
+                InvestigationLesson.investigation_db_id == Investigation.id,
+            )
+            .where(InvestigationLesson.lesson_period_id == lesson_period_id)
+            .order_by(Investigation.created_at.desc())
+        )
+        if teacher_workspace_id is not None:
+            stmt = stmt.where(Investigation.teacher_workspace_id == teacher_workspace_id)
+        result = await db.execute(stmt)
+        return result.scalars().first()
+
     async def list_under_study_lesson_period_ids(
         self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID
     ) -> set[uuid.UUID]:
