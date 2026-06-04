@@ -7,6 +7,10 @@ import {
   EvaluationRating,
   EvaluationRatingSaveRequest,
   RaterSession,
+  SourceAuditItemDetail,
+  SourceAuditQueueItem,
+  SourceAuditRating,
+  SourceAuditRatingSaveRequest,
 } from "./types";
 
 const lane = (hypothesis: EvaluationHypothesis) => hypothesis.toLowerCase();
@@ -59,6 +63,30 @@ const filenameFromDisposition = (headerValue: string | null, fallback: string) =
   const match = /filename=\"?([^"]+)\"?/i.exec(headerValue);
   return match?.[1] ?? fallback;
 };
+
+/** Lists source-grounding audit items awaiting review for the current rater. */
+export const listAuditItems = async (raterId: string) =>
+  apiFetch<SourceAuditQueueItem[]>(`/evaluation/audit/items?rater_id=${raterId}`);
+
+/** Loads one source-grounding audit item (excerpt + cited source + criteria). */
+export const getAuditItem = async (auditItemId: string, raterId: string) =>
+  apiFetch<SourceAuditItemDetail>(
+    `/evaluation/audit/items/${auditItemId}?rater_id=${raterId}`
+  );
+
+/** Saves one audit rater's 0/1/2 scores for an audit item. */
+export const saveAuditRating = async (
+  auditItemId: string,
+  raterId: string,
+  payload: SourceAuditRatingSaveRequest
+) =>
+  apiFetch<SourceAuditRating>(
+    `/evaluation/audit/items/${auditItemId}/ratings/${raterId}`,
+    {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }
+  );
 
 /** Downloads one H1 worksheet PDF for offline expert rating. */
 export const downloadH1PacketWorksheet = async (packetId: string, raterId: string) => {

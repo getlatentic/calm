@@ -5,14 +5,15 @@ import Link from "next/link";
 import { Card } from "@/shared/components/ui/Card";
 
 import { RaterIdentityForm } from "../components/RaterIdentityForm";
-import { useEvaluationQueue } from "../hooks/useEvaluation";
+import { useAuditQueue, useEvaluationQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 
-/** Renders the top-level entry for named H1/H2 raters. */
+/** Renders the top-level entry for named H1/H2/audit raters. */
 export function RaterLandingPage() {
   const { session, isHydrated, createSession, clearSession } = useRaterSession();
   const h1Queue = useEvaluationQueue("H1", session?.rater_id);
   const h2Queue = useEvaluationQueue("H2", session?.rater_id);
+  const auditQueue = useAuditQueue(session?.rater_id);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
@@ -56,7 +57,7 @@ export function RaterLandingPage() {
             </button>
           </Card>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-3">
             <Link href="/rater/h1">
               <Card variant="glass" padding="lg" className="h-full space-y-3 transition hover:border-[color:var(--accent)]">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
@@ -76,6 +77,17 @@ export function RaterLandingPage() {
                 <h2 className="text-xl font-semibold text-[color:var(--ink)]">Rate H2 packets</h2>
                 <p className="text-sm text-[color:var(--muted)]">
                   {h2Queue.data?.length ?? 0} packets ready for personalization review.
+                </p>
+              </Card>
+            </Link>
+            <Link href="/rater/audit">
+              <Card variant="glass" padding="lg" className="h-full space-y-3 transition hover:border-[color:var(--accent)]">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+                  Source audit
+                </p>
+                <h2 className="text-xl font-semibold text-[color:var(--ink)]">Audit source grounding</h2>
+                <p className="text-sm text-[color:var(--muted)]">
+                  {auditQueue.data?.length ?? 0} cited excerpts to check against the textbook (C2–C4).
                 </p>
               </Card>
             </Link>

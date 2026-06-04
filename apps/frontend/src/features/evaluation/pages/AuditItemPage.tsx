@@ -1,0 +1,91 @@
+"use client";
+
+import Link from "next/link";
+
+import { Card } from "@/shared/components/ui/Card";
+
+import { AuditRatingForm } from "../components/AuditRatingForm";
+import { useAuditItem, useSaveAuditRating } from "../hooks/useEvaluation";
+import { useRaterSession } from "../hooks/useRaterSession";
+
+/** Source-grounding audit workspace for one audit item (excerpt vs cited source). */
+export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
+  const { session, isHydrated } = useRaterSession();
+  const itemQuery = useAuditItem(auditItemId, session?.rater_id);
+  const saveMutation = useSaveAuditRating(auditItemId, session?.rater_id);
+  const detail = itemQuery.data;
+
+  return (
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-6 py-8">
+      <div className="flex items-center justify-between">
+        <Link
+          className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
+          href="/rater/audit"
+        >
+          ← Audit queue
+        </Link>
+        {detail ? (
+          <span className="rounded-none bg-[color:var(--panel)] px-3 py-1 text-xs font-semibold text-[color:var(--muted)]">
+            {detail.condition_code} · cited {detail.source_ref ?? "—"}
+          </span>
+        ) : null}
+      </div>
+
+      {!isHydrated ? (
+        <p className="text-sm text-[color:var(--muted)]">Restoring rater workspace…</p>
+      ) : !session ? (
+        <p className="text-sm text-[color:var(--muted)]">
+          Open the <Link className="underline" href="/rater/audit">audit queue</Link> to sign in first.
+        </p>
+      ) : itemQuery.isLoading || !detail ? (
+        <p className="text-sm text-[color:var(--muted)]">Loading audit item…</p>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="space-y-4">
+            <Card padding="lg" className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+                Lesson objective
+              </p>
+              <p className="text-sm text-[color:var(--ink)]">
+                {detail.objective_text ?? detail.lesson_objective_id ?? "—"}
+              </p>
+            </Card>
+            <Card padding="lg" className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+                Generated excerpt
+              </p>
+              <p className="whitespace-pre-line text-sm leading-6 text-[color:var(--ink)]">
+                {detail.generated_excerpt}
+              </p>
+            </Card>
+            <Card padding="lg" className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+                Cited source {detail.source_record_id ? `(${detail.source_record_id})` : ""}
+              </p>
+              <p className="whitespace-pre-line text-sm leading-6 text-[color:var(--muted)]">
+                {detail.source_excerpt ?? "Source snippet unavailable — consult the textbook."}
+              </p>
+              {detail.scope_boundary ? (
+                <p className="text-xs text-[color:var(--faint)]">
+                  Scope: {detail.scope_boundary}
+                </p>
+              ) : null}
+            </Card>
+          </div>
+
+          <Card padding="lg" className="space-y-3">
+            <h2 className="text-lg font-semibold text-[color:var(--ink)]">Source-grounding score</h2>
+            <p className="text-xs text-[color:var(--muted)]">
+              0 = fail · 1 = partial/unclear · 2 = pass. Judge the source against the excerpt only.
+            </p>
+            <AuditRatingForm
+              detail={detail}
+              isSaving={saveMutation.isPending}
+              onSubmit={(payload) => saveMutation.mutateAsync(payload).then(() => undefined)}
+            />
+          </Card>
+        </div>
+      )}
+    </main>
+  );
+}

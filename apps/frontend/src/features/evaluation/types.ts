@@ -179,3 +179,50 @@ export type H2RatingSaveRequest = {
 };
 
 export type EvaluationRatingSaveRequest = H1RatingSaveRequest | H2RatingSaveRequest;
+
+// --- Source-grounding audit (C2-C4) ---
+
+/** One queue entry in the source-grounding audit lane. */
+export type SourceAuditQueueItem = {
+  audit_item_id: string;
+  condition_code: string;
+  lesson_objective_id?: string | null;
+  source_ref?: string | null;
+  status: string;
+  rated: boolean;
+};
+
+/** One audit rater's 0/1/2 scores for an audit item. */
+export type SourceAuditRating = {
+  rating_id: string;
+  source_relevance: number;
+  support_sufficiency: number;
+  faithfulness: number;
+  scope_correctness: number;
+  source_grounding_score: number;
+  submitted_at?: string | null;
+};
+
+/** Full detail for one audit item: the generated excerpt + its cited source. */
+export type SourceAuditItemDetail = {
+  audit_item_id: string;
+  condition_code: string;
+  lesson_objective_id?: string | null;
+  objective_text?: string | null;
+  generated_excerpt: string;
+  source_ref?: string | null;
+  source_record_id?: string | null;
+  source_excerpt?: string | null;
+  scope_boundary?: string | null;
+  criteria: EvaluationRubricCriterion[];
+  existing_rating?: SourceAuditRating | null;
+};
+
+/** Payload to save a source-grounding audit rating (each criterion 0/1/2). */
+export type SourceAuditRatingSaveRequest = {
+  source_relevance: number;
+  support_sufficiency: number;
+  faithfulness: number;
+  scope_correctness: number;
+  notes?: EvaluationNoteFields | null;
+};

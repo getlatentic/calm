@@ -2,11 +2,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   downloadH1PacketWorksheet,
+  getAuditItem,
   getEvaluationPacket,
+  listAuditItems,
   listEvaluationPackets,
+  saveAuditRating,
   saveEvaluationRating,
 } from "../api";
-import { EvaluationHypothesis, EvaluationRatingSaveRequest } from "../types";
+import {
+  EvaluationHypothesis,
+  EvaluationRatingSaveRequest,
+  SourceAuditRatingSaveRequest,
+} from "../types";
 
 /** Lists packet queue items for the active rater and hypothesis lane. */
 export const useEvaluationQueue = (
@@ -65,3 +72,34 @@ export const useDownloadH1Worksheet = (packetId?: string, raterId?: string) =>
       URL.revokeObjectURL(objectUrl);
     },
   });
+
+/** Lists source-grounding audit items for the active rater. */
+export const useAuditQueue = (raterId?: string) =>
+  useQuery({
+    queryKey: ["auditQueue", raterId ?? "empty"],
+    queryFn: () => listAuditItems(raterId ?? ""),
+    enabled: Boolean(raterId),
+  });
+
+/** Loads one source-grounding audit item's detail. */
+export const useAuditItem = (auditItemId?: string, raterId?: string) =>
+  useQuery({
+    queryKey: ["auditItem", auditItemId ?? "empty", raterId ?? "empty"],
+    queryFn: () => getAuditItem(auditItemId ?? "", raterId ?? ""),
+    enabled: Boolean(auditItemId && raterId),
+  });
+
+/** Saves one source-grounding audit rating (0/1/2 per criterion). */
+export const useSaveAuditRating = (auditItemId?: string, raterId?: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: SourceAuditRatingSaveRequest) =>
+      saveAuditRating(auditItemId ?? "", raterId ?? "", payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["auditQueue", raterId ?? "empty"] });
+      void queryClient.invalidateQueries({
+        queryKey: ["auditItem", auditItemId ?? "empty", raterId ?? "empty"],
+      });
+    },
+  });
+};
