@@ -290,6 +290,19 @@ async def import_ratings(
     return RatingImportResponse.model_validate(result)
 
 
+@router.get("/experiments/{experiment_id}/export")
+async def export_experiment_dataset(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """Flat H1/H2/source-audit rating rows for analysis (protocol §8 export schemas)."""
+    service = EvaluationApplicationService()
+    try:
+        return await service.export_experiment_dataset(db=db, experiment_id=experiment_id)
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+
+
 # --- Source-grounding audit lane (C2-C4) ---
 
 
