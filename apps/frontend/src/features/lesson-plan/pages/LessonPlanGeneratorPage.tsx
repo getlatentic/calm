@@ -12,8 +12,10 @@ import { GeneratorForm } from "../components/GeneratorForm";
 import { GeneratorOutput } from "../components/GeneratorOutput";
 import { GeneratorStatus, parseGenerateError } from "../components/GeneratorStatus";
 import { SessionHistoryCard } from "../components/SessionHistoryCard";
+import { SelectedLessonBar } from "../components/SelectedLessonBar";
 
 import { SyllabusBrowser } from "@/features/curriculum/components/SyllabusBrowser";
+import { Drawer } from "@/shared/components/ui/Drawer";
 
 interface LessonPlanGeneratorPageProps {
   initialPlanId?: string;
@@ -47,6 +49,7 @@ export default function LessonPlanGeneratorPage({
   const tcsId = currentWorkspace?.term_class_subject_id;
   const previousWorkspaceId = useRef<string | null>(currentWorkspace?.id || null);
   const [forceNew, setForceNew] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
   const { data: scheme } = useSchemeOfWork(tcsId);
 
@@ -147,51 +150,41 @@ export default function LessonPlanGeneratorPage({
   };
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] overflow-hidden bg-(--sunken)/50">
-      {/* Sidebar: Syllabus Map (Fixed Left) */}
-      <aside className="w-[300px] shrink-0 border-r border-border bg-(--surface) backdrop-blur-sm flex flex-col h-full">
-        <div className="p-4 border-b border-border/50 bg-(--surface) backdrop-blur sticky top-0 z-10 flex items-center justify-between">
-          <div>
-            <h2 className="font-display font-medium text-lg text-(--ink)">
-              Syllabus Map
-            </h2>
-            {scheme?.term && (
-              <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                {scheme.term}
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="flex-1 overflow-y-auto p-4 scrollbar-thin">
-          <SyllabusBrowser
-            tcsId={tcsId}
-            selectedSessionId={selectedSession?.session_id}
-            isEditable={false}
-            onSessionSelect={handleSessionSelect}
-          />
-        </div>
-      </aside>
+    <main className="mx-auto w-full max-w-[1120px] space-y-6 px-6 py-8">
+      <header className="flex flex-col gap-1">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-(--accent)">
+          Phase 1 · Teacher
+        </p>
+        <h1 className="text-3xl font-display font-semibold tracking-tight text-(--ink)">
+          Lesson Plan Generator
+        </h1>
+        <p className="text-(--ink-2)">
+          Pick a lesson, configure its inputs, then generate, revise and approve the plan.
+        </p>
+      </header>
 
-      {/* Main Content Area (Scrollable Right) */}
-      <main className="flex-1 overflow-y-auto min-w-0">
-        <div className="max-w-[1600px] mx-auto p-6 lg:p-8 space-y-6 lg:space-y-8">
-          {/* Header Section */}
-          <header className="flex flex-col gap-1">
-            <div className="flex items-center gap-3 mb-2">
-              <span className="px-2 py-0.5 rounded-none bg-(--accent-soft) text-(--accent-deep) text-[10px] font-bold uppercase tracking-wider">
-                Phase 1
-              </span>
-            </div>
-            <h1 className="text-3xl font-display font-semibold text-(--ink) tracking-tight">
-              Lesson Plan Generator
-            </h1>
-            <p className="text-(--ink-2)">
-              Select a unit from the sidebar to configure and generate your
-              lesson plan.
-            </p>
-          </header>
+      <SelectedLessonBar
+        session={selectedSession}
+        onChange={() => setDrawerOpen(true)}
+      />
 
-          <div className="space-y-6">
+      <Drawer
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        title={scheme?.term ? `Syllabus map · ${scheme.term}` : "Syllabus map"}
+      >
+        <SyllabusBrowser
+          tcsId={tcsId}
+          selectedSessionId={selectedSession?.session_id}
+          isEditable={false}
+          onSessionSelect={(session) => {
+            handleSessionSelect(session);
+            setDrawerOpen(false);
+          }}
+        />
+      </Drawer>
+
+      <div className="space-y-6">
             {showSessionHistory ? (
               <SessionHistoryCard
                 versions={sessionPlans || []}
@@ -243,8 +236,6 @@ export default function LessonPlanGeneratorPage({
               />
             )}
           </div>
-        </div>
-      </main>
-    </div>
+    </main>
   );
 }
