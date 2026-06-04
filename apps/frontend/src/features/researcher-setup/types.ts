@@ -11,7 +11,7 @@ export type ResearchSchool = {
 };
 
 /** URL-backed tabs for selected-school setup. */
-export type SchoolSetupTab = "details" | "workspaces" | "learners";
+export type SchoolSetupTab = "details" | "classes" | "learners";
 
 /** Grade option for setup forms. */
 export type GradeLevelOption = {
@@ -136,7 +136,7 @@ export const suggestSchoolCode = (value: string) =>
 
 /** Normalizes the active selected-school tab from the URL query string. */
 export const resolveSchoolSetupTab = (value: string | null | undefined): SchoolSetupTab => {
-  if (value === "workspaces" || value === "learners") {
+  if (value === "classes" || value === "learners") {
     return value;
   }
   return "details";

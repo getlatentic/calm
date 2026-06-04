@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 
 import { Card } from "@/shared/components/ui/Card";
 
@@ -16,18 +15,19 @@ import {
   useUpdateResearchSchool,
   useCreateSchoolSetupWorkspace,
 } from "../hooks/useSchoolSetup";
-import { resolveSchoolSetupTab } from "../types";
+import type { SchoolSetupTab } from "../types";
 
 type ResearchSchoolSetupDetailPageProps = {
   schoolId: string;
+  section?: SchoolSetupTab;
 };
 
-/** Renders the selected-school setup page with URL-backed tabs. */
+/** Renders one section of the selected-school setup, driven by the path segment. */
 export function ResearchSchoolSetupDetailPage({
   schoolId,
+  section = "details",
 }: ResearchSchoolSetupDetailPageProps) {
-  const searchParams = useSearchParams();
-  const activeTab = resolveSchoolSetupTab(searchParams.get("tab"));
+  const activeTab = section;
   const schoolQuery = useResearchSchool(schoolId);
   const catalogQuery = useSchoolSetupCatalog();
   const workspacesQuery = useSchoolSetupWorkspaces(schoolId);
@@ -122,7 +122,7 @@ export function ResearchSchoolSetupDetailPage({
         </Card>
       )}
 
-      {activeTab === "workspaces" && (
+      {activeTab === "classes" && (
         <SchoolWorkspacesTab
           catalog={catalogQuery.data}
           isLoading={createWorkspace.isPending}

@@ -1,12 +1,10 @@
-import { ResearchSchoolSetupDetailPage } from "@/features/researcher-setup/pages/ResearchSchoolSetupDetailPage";
+import { redirect } from "next/navigation";
 
 type PageProps = {
-  params: Promise<{
-    schoolId: string;
-  }>;
+  params: Promise<{ schoolId: string }>;
 };
 
 export default async function Page({ params }: PageProps) {
-  const resolvedParams = await params;
-  return <ResearchSchoolSetupDetailPage schoolId={resolvedParams.schoolId} />;
+  const { schoolId } = await params;
+  redirect(`/research/setup/${schoolId}/details`);
 }
