@@ -150,7 +150,7 @@ export default function LessonPlanGeneratorPage({
   };
 
   return (
-    <main className="mx-auto w-full max-w-[1120px] space-y-6 px-6 py-8">
+    <div className="space-y-6">
       <header className="flex flex-col gap-1">
         <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-(--accent)">
           Phase 1 · Teacher
@@ -236,6 +236,6 @@ export default function LessonPlanGeneratorPage({
               />
             )}
           </div>
-    </main>
+    </div>
   );
 }

@@ -233,6 +233,41 @@ footer .note{color:var(--ink-2);font-size:13px}
 .live-row .tm{font-family:var(--mono);font-size:12px;color:var(--muted);flex:0 0 auto}
 @media(max-width:760px){.stepcards{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
 
+.tview{display:none}.tview.show{display:block}
+.wsswitch{width:auto;min-width:0;max-width:360px;height:36px;font-weight:500;font-size:13px;background-color:var(--sunken);padding-right:36px}
+.actgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(258px,1fr));gap:14px;margin-top:6px}
+.actcard{position:relative;text-align:left;background:var(--surface);border:1px solid var(--line);padding:22px;cursor:pointer;font-family:var(--sans);display:flex;flex-direction:column;gap:6px;min-height:158px;transition:border-color .15s}
+.actcard:hover{border-color:var(--accent)}
+.actcard.primary{background:var(--accent-soft);border-color:#eccbb9}
+.actcard .ac-eyebrow{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.actcard.primary .ac-eyebrow{color:var(--accent)}
+.actcard .ac-title{font-size:18px;font-weight:600;color:var(--ink)}
+.actcard.primary .ac-title{color:var(--accent)}
+.actcard .ac-desc{font-size:13px;color:var(--ink-2);line-height:1.5;max-width:30ch}
+.actcard .ac-arrow{position:absolute;right:20px;bottom:18px;color:var(--muted);font-size:16px;transition:.15s}
+.actcard:hover .ac-arrow{color:var(--accent);transform:translateX(2px)}
+.actcard.primary .ac-arrow{color:var(--accent)}
+.actcard .ac-badge{position:absolute;top:20px;right:20px;background:var(--accent);color:#fff;font-size:12px;font-weight:600;padding:2px 9px}
+
+.pview{display:none}.pview.show{display:block}
+.plan-steps{display:grid;grid-template-columns:296px 1fr;border:1px solid var(--line)}
+.ps-index{border-right:1px solid var(--line)}
+.ps-item{display:block;width:100%;text-align:left;background:var(--surface);border:0;border-bottom:1px solid var(--line);padding:13px 16px;cursor:pointer;font-family:var(--sans)}
+.ps-item:last-child{border-bottom:0}
+.ps-item:hover{background:var(--sunken)}
+.ps-item.active{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+.ps-item .ps-n{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.ps-item .ps-t{font-weight:600;font-size:14px;margin-top:3px;line-height:1.3}
+.ps-item.active .ps-t{color:var(--accent)}
+.ps-item .ps-d{font-size:12px;color:var(--muted);margin-top:3px}
+.ps-detail{padding:20px}
+.ps-cols{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);margin-top:14px}
+.ps-cols>div{padding:16px 18px}
+.ps-cols>div:first-child{border-right:1px solid var(--line)}
+.ps-body{font-size:14px;color:var(--ink-2);line-height:1.55;margin-top:8px;white-space:pre-line}
+.ps-narr{border:1px solid var(--line);border-top:0;padding:18px;font-size:14px;color:var(--ink);line-height:1.6}
+@media(max-width:820px){.plan-steps{grid-template-columns:1fr}.ps-index{border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto}.ps-item{border-bottom:0;border-right:1px solid var(--line);min-width:210px}.ps-cols{grid-template-columns:1fr}.ps-cols>div:first-child{border-right:0;border-bottom:1px solid var(--line)}}
+
 @media(max-width:900px){
   .swgrid{grid-template-columns:repeat(2,1fr)}
   .g4,.radgrid{grid-template-columns:repeat(2,1fr)}
@@ -251,7 +286,14 @@ footer .note{color:var(--ink-2);font-size:13px}
 
 <header class="topbar">
   <div class="wrap row between center" style="height:60px">
-    <div class="brand">Plan-to-Tutor <small>DESIGN STANDARD</small></div>
+    <div class="row center gap16">
+      <div class="brand">Plan-to-Tutor <small>DESIGN STANDARD</small></div>
+      <select class="select wsswitch" id="topws" aria-label="Workspace" style="display:none">
+        <option>JSS1 · Mathematics · Third Term</option>
+        <option>JSS1 · English · Third Term</option>
+        <option>JSS2 · Mathematics · Third Term</option>
+      </select>
+    </div>
     <nav class="nav">
       <a data-nav="kit" class="active">Kit</a>
       <a data-nav="teacher">Teacher</a>
@@ -429,49 +471,113 @@ footer .note{color:var(--ink-2);font-size:13px}
 
 <!-- ============ TEACHER ============ -->
 <section class="page" data-page="teacher">
-  <div class="row" style="justify-content:flex-end;align-items:center;gap:12px;padding:22px 0 0;flex-wrap:wrap">
-    <span class="muted" style="font-size:14px">Workspace:</span>
-    <select class="select" style="min-width:380px;max-width:460px"><option>Plan-to-Tutor Research School · JSS1 · Mathematics · First Term</option></select>
-  </div>
-  <div class="page-head" style="padding-top:26px">
-    <div class="eyebrow">Phase 1 · teacher</div>
-    <h1 class="d1" style="font-size:40px">Lesson Plan Generator</h1>
-    <p class="lede">Pick a lesson, configure its inputs, then generate, revise and approve the plan.</p>
-  </div>
-
-  <div class="bar-row">
-    <div class="row center gap16">
-      <div class="iconsq">≣</div>
-      <div><div class="label" id="ll-meta">First term · Week 3 · LCM / HCF</div><div style="font-weight:600;font-size:17px;margin-top:2px" id="ll-title">Quantitative reasoning</div></div>
+  <!-- TEACHER HOME -->
+  <div class="tview show" data-tv="home">
+    <div class="page-head">
+      <div class="eyebrow">Teacher workspace</div>
+      <h1 class="d1" style="font-size:46px">Plan, approve, and<br>personalize lessons.</h1>
+      <p class="lede">Start with a lesson plan, compile a pack, then generate student-specific packs.</p>
     </div>
-    <button class="btn btn-link" id="change-lesson">Change lesson</button>
-  </div>
-
-  <div class="bar-row mt16">
-    <div><div class="label">Plan inputs</div><div class="muted tiny mt8">Uses curriculum + reference textbook metadata</div></div>
-    <div style="text-align:center"><div class="eyebrow" id="si-week">Selected topic · Week 3</div><div style="font-weight:600;font-size:16px" id="si-title">Quantitative reasoning</div><div class="muted tiny" id="si-topic">LCM / HCF</div></div>
-    <button class="btn btn-secondary">Regenerate plan</button>
-  </div>
-
-  <div class="panel mt24">
-    <div class="row between center wrapf gap16">
-      <div class="row center gap12"><h2 style="font-size:22px;font-weight:600">Generated plan</h2><span class="chip chip-neutral">DRAFT</span></div>
-      <div class="btnrow"><button class="btn btn-ghost">Regenerate</button><button class="btn btn-primary">Approve plan</button></div>
+    <div class="actgrid">
+      <button class="actcard primary" data-tv-open="lessonplan">
+        <div class="ac-eyebrow">Start here</div>
+        <div class="ac-title">Open Lesson Plan</div>
+        <div class="ac-desc">Pick a unit from the syllabus map, then generate and approve its plan.</div>
+        <span class="ac-arrow">→</span>
+      </button>
+      <button class="actcard">
+        <div class="ac-eyebrow">Preview</div>
+        <div class="ac-title">Open Lesson Preview</div>
+        <div class="ac-desc">See exactly what students will get before sharing packs.</div>
+        <span class="ac-arrow">→</span>
+      </button>
+      <button class="actcard" data-nav-to="learners">
+        <div class="ac-eyebrow">Roster</div>
+        <div class="ac-title">Manage Learners</div>
+        <div class="ac-desc">Tracks, fields and focal selections for your class.</div>
+        <span class="ac-arrow">→</span>
+      </button>
+      <button class="actcard">
+        <div class="ac-eyebrow">Review</div>
+        <div class="ac-title">Review Student Packs</div>
+        <div class="ac-desc">Approve or send back the personalised packs per band.</div>
+        <span class="ac-arrow">→</span>
+      </button>
+      <button class="actcard">
+        <span class="ac-badge">4</span>
+        <div class="ac-eyebrow">Queue</div>
+        <div class="ac-title">Lessons To Create</div>
+        <div class="ac-desc">Upcoming syllabus units still waiting on a plan.</div>
+        <span class="ac-arrow">→</span>
+      </button>
     </div>
-    <div class="label mt20">Content preview · overview</div>
-    <div class="plan-cards mt12">
-      <div class="c"><h4>Curriculum objectives</h4><ul><li>Solve problems on quantitative aptitude involving LCM and HCF of whole numbers</li></ul></div>
-      <div class="c"><h4>Lesson plan objectives</h4><ul><li>Recall prior knowledge of factors and multiples</li><li>Explain definitions and properties of HCF and LCM</li><li>Demonstrate inspection and formula methods</li><li>Apply HCF and LCM to quantitative-reasoning problems</li></ul></div>
-      <div class="c"><h4>Entry behaviour</h4><ul><li>Identify common factors of whole numbers</li><li>Find the HCF of whole numbers</li></ul></div>
-      <div class="c"><h4>Resources</h4><ul><li>HCF / LCM charts</li><li>Whiteboard &amp; markers</li><li>Mini-quiz sheets</li><li>Nigerian JSS Mathematics, Ch. 5 — LCM &amp; HCF</li></ul></div>
-    </div>
   </div>
 
-  <div class="panel mt24">
-    <div class="row between center"><h2 style="font-size:20px;font-weight:600">Revise with feedback</h2><span class="chip chip-outline">0 turns</span></div>
-    <p class="muted tiny mt8">Select any part of the plan above to attach it, then tell the model what to change.</p>
-    <textarea class="mt16" placeholder="e.g. Make the first objective simpler and shorter"></textarea>
-    <div class="row" style="justify-content:flex-end" ><button class="btn btn-primary mt16">Send revision</button></div>
+  <!-- TEACHER · LESSON PLAN GENERATOR -->
+  <div class="tview" data-tv="lessonplan">
+    <button class="btn btn-link" data-tv-open="home" style="padding:20px 0 0">← Workspace home</button>
+    <div class="page-head" style="padding-top:14px">
+      <div class="eyebrow">Phase 1 · teacher</div>
+      <h1 class="d1" style="font-size:40px">Lesson Plan Generator</h1>
+      <p class="lede">Pick a lesson, configure its inputs, then generate, revise and approve the plan.</p>
+    </div>
+
+    <div class="bar-row">
+      <div class="row center gap16">
+        <div class="iconsq">≣</div>
+        <div><div class="label" id="ll-meta">First term · Week 3 · LCM / HCF</div><div style="font-weight:600;font-size:17px;margin-top:2px" id="ll-title">Quantitative reasoning</div></div>
+      </div>
+      <button class="btn btn-link" id="change-lesson">Change lesson</button>
+    </div>
+
+    <div class="bar-row mt16">
+      <div><div class="label">Plan inputs</div><div class="muted tiny mt8">Uses curriculum + reference textbook metadata</div></div>
+      <div style="text-align:center"><div class="eyebrow" id="si-week">Selected topic · Week 3</div><div style="font-weight:600;font-size:16px" id="si-title">Quantitative reasoning</div><div class="muted tiny" id="si-topic">LCM / HCF</div></div>
+      <button class="btn btn-secondary">Regenerate plan</button>
+    </div>
+
+    <div class="panel mt24">
+      <div class="row between center wrapf gap16">
+        <div class="row center gap12"><h2 style="font-size:22px;font-weight:600">Generated plan</h2><span class="chip chip-neutral">DRAFT</span></div>
+        <div class="btnrow"><button class="btn btn-ghost">Regenerate</button><button class="btn btn-primary">Approve plan</button></div>
+      </div>
+      <div class="seg mt20" id="plan-seg">
+        <button class="active" data-pv="overview">Overview</button>
+        <button data-pv="steps">Lesson steps</button>
+      </div>
+
+      <div class="pview show" data-pv="overview">
+        <div class="plan-cards mt16">
+          <div class="c"><h4>Curriculum objectives</h4><ul><li>Solve problems on quantitative aptitude involving LCM and HCF of whole numbers</li></ul></div>
+          <div class="c"><h4>Lesson plan objectives</h4><ul><li>Recall prior knowledge of factors and multiples</li><li>Explain definitions and properties of HCF and LCM</li><li>Demonstrate inspection and formula methods</li><li>Apply HCF and LCM to quantitative-reasoning problems</li></ul></div>
+          <div class="c"><h4>Entry behaviour</h4><ul><li>Identify common factors of whole numbers</li><li>Find the HCF of whole numbers</li></ul></div>
+          <div class="c"><h4>Resources</h4><ul><li>HCF / LCM charts</li><li>Whiteboard &amp; markers</li><li>Mini-quiz sheets</li><li>Nigerian JSS Mathematics, Ch. 5 — LCM &amp; HCF</li></ul></div>
+        </div>
+      </div>
+
+      <div class="pview" data-pv="steps">
+        <div class="row between center wrapf gap12 mt16">
+          <span class="label" id="ps-count">Step 1 / 6</span>
+          <div class="dots" id="ps-dots"></div>
+        </div>
+        <div class="plan-steps mt12">
+          <div class="ps-index" id="ps-index"></div>
+          <div class="ps-detail" id="ps-detail"></div>
+        </div>
+        <div class="row between center mt16">
+          <button class="btn btn-ghost" id="ps-prev">← Prev</button>
+          <span class="muted tiny">Pick a step on the left, or step through</span>
+          <button class="btn btn-secondary" id="ps-next">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel mt24">
+      <div class="row between center"><h2 style="font-size:20px;font-weight:600">Revise with feedback</h2><span class="chip chip-outline">0 turns</span></div>
+      <p class="muted tiny mt8">Select any part of the plan above to attach it, then tell the model what to change.</p>
+      <textarea class="mt16" placeholder="e.g. Make the first objective simpler and shorter"></textarea>
+      <div class="row" style="justify-content:flex-end" ><button class="btn btn-primary mt16">Send revision</button></div>
+    </div>
   </div>
 
   <div class="scrim" id="syl-scrim"></div>
@@ -818,6 +924,8 @@ footer .note{color:var(--ink-2);font-size:13px}
     const t=n.dataset.nav;
     navs.forEach(x=>x.classList.toggle('active',x===n));
     pages.forEach(p=>p.classList.toggle('show',p.dataset.page===t));
+    const tw=document.getElementById('topws');
+    if(tw)tw.style.display=(t==='teacher'||t==='researcher')?'':'none';
     window.scrollTo({top:0,behavior:'smooth'});
   }));
 
@@ -1045,6 +1153,68 @@ footer .note{color:var(--ink-2);font-size:13px}
   renderExps('');
   renderStory();
   document.getElementById('exp-search').addEventListener('input',e=>renderExps(e.target.value));
+
+  /* teacher hub */
+  const tviews=document.querySelectorAll('.tview');
+  document.querySelectorAll('[data-tv-open]').forEach(b=>b.addEventListener('click',()=>{
+    const t=b.dataset.tvOpen;
+    tviews.forEach(v=>v.classList.toggle('show',v.dataset.tv===t));
+    window.scrollTo({top:0,behavior:'smooth'});
+  }));
+  document.querySelectorAll('[data-nav-to]').forEach(b=>b.addEventListener('click',()=>{
+    const link=document.querySelector('.nav a[data-nav="'+b.dataset.navTo+'"]');
+    if(link)link.click();
+  }));
+
+  /* generated plan — lesson steps (index + detail) */
+  const PLAN=[
+    {n:1,tag:'INTRO',tagc:'chip-accent',t:'Lesson introduction: Millions and billions',d:'5 min',
+      teach:'State the lesson objectives and connect them to everyday contexts such as population figures and national budgets.\nShow the chart of millions and billions and hand out the flash cards.\nExplain that the same materials support both the activities and the final assessment.',
+      stud:'Listen to the objectives and note them in their notebook.\nObserve the displayed chart and examine the flash cards.',
+      narr:'The teacher presents the four learning targets: count in millions, count in billions, write numbers in millions, and write numbers in billions. The charts and flash cards introduced here are reused for modelling, practice and assessment.'},
+    {n:2,tag:'TEACH',tagc:'chip-neutral',t:'Counting in millions and billions',d:'10 min',
+      teach:'Model counting in millions on the chart, adding 1,000,000 each step.\nExtend the same pattern into billions and think aloud while writing each value.',
+      stud:'Count along chorally, then in pairs.\nRecord three values in millions and three in billions.',
+      narr:'Place value is built from the known toward the unknown — millions first, then billions — keeping the additive pattern visible so the jump in magnitude is felt rather than memorised.'},
+    {n:3,tag:'MODEL',tagc:'chip-neutral',t:'Writing numbers in figures and words',d:'8 min',
+      teach:'Demonstrate writing 5,000,000 and 2,000,000,000 in figures and in words.\nHighlight the role of place-value commas.',
+      stud:'Copy two worked examples.\nAttempt one figure-to-words conversion on the board.',
+      narr:'Notation is separated from counting so the load stays light: students who can count are now shown how to record what they counted.'},
+    {n:4,tag:'PRACTICE',tagc:'chip-info',t:'Guided practice',d:'10 min',
+      teach:'Circulate and prompt with questions rather than answers.\nUse the flash cards for quick checks.',
+      stud:'Work the practice set in pairs.\nSelf-check against the chart.',
+      narr:'Guided practice catches misconceptions early, while pairing keeps every learner active and frees the teacher to support specific bands.'},
+    {n:5,tag:'APPLY',tagc:'chip-info',t:'Independent practice',d:'8 min',
+      teach:'Set the independent task.\nFlag learners who may need the remediate pack.',
+      stud:'Complete the task individually.\nMark a confidence level on each item.',
+      narr:'Independent work surfaces the evidence that later seeds personalisation: who is secure, who needs reinforcement, who is ready to extend.'},
+    {n:6,tag:'ASSESS',tagc:'chip-warning',t:'Plenary & exit check',d:'4 min',
+      teach:'Pose two exit questions covering millions and billions.\nCollect responses for the evidence log.',
+      stud:'Answer the exit questions on a slip.\nReflect on one thing that is now clearer.',
+      narr:'A short exit check closes the loop against the four targets and produces the per-learner signal the personalisation lane consumes.'}
+  ];
+  let pi=0;
+  function renderPlan(){
+    document.getElementById('ps-index').innerHTML=PLAN.map((s,i)=>
+      '<button class="ps-item'+(i===pi?' active':'')+'" data-pi="'+i+'"><div class="ps-n">Step '+s.n+' · '+s.tag+'</div><div class="ps-t">'+s.t+'</div><div class="ps-d">'+s.d+'</div></button>').join('');
+    const s=PLAN[pi];
+    document.getElementById('ps-detail').innerHTML=
+      '<div class="row center gap10 wrapf"><span class="muted tiny">Step '+s.n+'</span><span class="chip '+s.tagc+'">'+s.tag+'</span><b style="font-size:15px">'+s.t+'</b><span class="muted tiny" style="margin-left:auto">'+s.d+'</span></div>'+
+      '<div class="ps-cols"><div><div class="label">Teacher activities</div><div class="ps-body">'+s.teach+'</div></div><div><div class="label">Student activities</div><div class="ps-body">'+s.stud+'</div></div></div>'+
+      '<div class="ps-narr">'+s.narr+'</div>';
+    document.getElementById('ps-count').textContent='Step '+(pi+1)+' / '+PLAN.length;
+    document.getElementById('ps-dots').innerHTML=PLAN.map((_,i)=>'<span class="'+(i<pi?'done':i===pi?'cur':'')+'"></span>').join('');
+    document.getElementById('ps-prev').disabled=pi===0;
+    document.getElementById('ps-next').disabled=pi===PLAN.length-1;
+    document.querySelectorAll('#ps-index .ps-item').forEach(b=>b.onclick=()=>{pi=+b.dataset.pi;renderPlan();});
+  }
+  document.getElementById('ps-prev').addEventListener('click',()=>{if(pi>0){pi--;renderPlan();}});
+  document.getElementById('ps-next').addEventListener('click',()=>{if(pi<PLAN.length-1){pi++;renderPlan();}});
+  document.querySelectorAll('#plan-seg button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('#plan-seg button').forEach(x=>x.classList.toggle('active',x===b));
+    document.querySelectorAll('.pview').forEach(v=>v.classList.toggle('show',v.dataset.pv===b.dataset.pv));
+  }));
+  renderPlan();
 </script>
 
 <style>.subpage{display:none}.subpage.show{display:block}</style>

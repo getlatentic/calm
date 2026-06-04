@@ -101,6 +101,9 @@ body {
   overflow-x: hidden;
 }
 
+/* Legacy component classes live in @layer components so Tailwind utilities (e.g.
+   grid-cols-*) always win over collisions like the legacy .grid rule. */
+@layer components {
 .page {
   max-width: 1200px;
   margin: 0 auto;
@@ -830,4 +833,5 @@ body {
   display: block;
   height: auto;
   max-width: none;
+}
 }

@@ -1,75 +1,104 @@
 "use client";
 
 import Link from "next/link";
-import { Card } from "@/shared/components/ui/Card";
-import { Button } from "@/shared/components/ui/Button";
 
+type Action = {
+  href: string;
+  eyebrow: string;
+  title: string;
+  body: string;
+  primary?: boolean;
+};
+
+const ACTIONS: Action[] = [
+  {
+    href: "/teacher/lesson-plan",
+    eyebrow: "Start here",
+    title: "Open Lesson Plan",
+    body: "Pick a unit from the syllabus map, then generate and approve its plan.",
+    primary: true,
+  },
+  {
+    href: "/teacher/lesson-preview",
+    eyebrow: "Preview",
+    title: "Open Lesson Preview",
+    body: "See exactly what students will get before sharing packs.",
+  },
+  {
+    href: "/teacher/learners",
+    eyebrow: "Roster",
+    title: "Manage Learners",
+    body: "Tracks, fields and focal selections for your class.",
+  },
+  {
+    href: "/teacher/pack-reviews",
+    eyebrow: "Review",
+    title: "Review Student Packs",
+    body: "Approve or send back the personalised packs per band.",
+  },
+  {
+    href: "/teacher/to-do",
+    eyebrow: "Queue",
+    title: "Lessons To Create",
+    body: "Upcoming syllabus units still waiting on a plan.",
+  },
+];
+
+/** One action tile in the teacher hub bento grid. */
+function ActionCard({ action }: { action: Action }) {
+  return (
+    <Link
+      href={action.href}
+      className={`flex min-h-44 flex-col justify-between border p-6 transition-colors ${
+        action.primary
+          ? "border-(--accent-soft) bg-(--accent-soft) hover:border-(--accent)"
+          : "border-(--line) bg-(--surface) hover:border-(--accent)"
+      }`}
+    >
+      <div className="space-y-2">
+        <p
+          className={`text-[11px] font-semibold uppercase tracking-[0.16em] ${
+            action.primary ? "text-(--accent)" : "text-(--faint)"
+          }`}
+        >
+          {action.eyebrow}
+        </p>
+        <h2
+          className={`text-xl font-semibold ${
+            action.primary ? "text-(--accent-deep)" : "text-(--ink)"
+          }`}
+        >
+          {action.title}
+        </h2>
+        <p className="text-sm leading-relaxed text-(--muted)">{action.body}</p>
+      </div>
+      <span className={`mt-4 text-lg ${action.primary ? "text-(--accent)" : "text-(--ink-2)"}`}>
+        →
+      </span>
+    </Link>
+  );
+}
+
+/** Teacher hub: the role landing with the lesson-authoring workflow as a bento grid. */
 export default function TeacherHomePage() {
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-6 bg-linear-to-b from-transparent to-white/50">
-      <div className="w-full max-w-4xl animate-fade-up">
-        <Card className="p-12 md:p-16 border-2 border-transparent bg-(--surface) backdrop-blur-sm">
-          <div className="space-y-8">
-            <div className="inline-flex items-center rounded-none bg-(--accent-soft) px-3 py-1 text-xs font-medium text-(--accent-deep)">
-              Teacher workspace
-            </div>
-
-            <div className="space-y-4 max-w-2xl">
-              <h1 className="text-4xl md:text-5xl font-display font-bold tracking-tight text-(--ink)">
-                Plan, approve, and personalize lessons.
-              </h1>
-              <p className="text-lg text-(--muted) leading-relaxed">
-                Start with a lesson plan, compile a pack, then generate
-                student-specific packs.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-4 pt-4">
-              <Link href="/teacher/lesson-plan">
-                <Button size="lg" className="text-lg px-8 h-12">
-                  Open Lesson Plan
-                </Button>
-              </Link>
-              <Link href="/teacher/lesson-preview">
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  className="text-lg px-8 h-12 bg-white border border-(--line) hover:border-(--accent-soft)"
-                >
-                  Open Lesson Preview
-                </Button>
-              </Link>
-              <Link href="/teacher/learners">
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  className="text-lg px-8 h-12 bg-white border border-(--line) hover:border-(--accent-soft)"
-                >
-                  Manage Learners
-                </Button>
-              </Link>
-              <Link href="/teacher/pack-reviews">
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  className="text-lg px-8 h-12 bg-white border border-(--line) hover:border-(--accent-soft)"
-                >
-                  Review Student Packs
-                </Button>
-              </Link>
-              <Link href="/teacher/to-do">
-                <Button
-                  variant="secondary"
-                  size="lg"
-                  className="text-lg px-8 h-12 bg-white border border-(--line) hover:border-(--accent-soft)"
-                >
-                  Lessons To Create
-                </Button>
-              </Link>
-            </div>
-          </div>
-        </Card>
+    <div className="space-y-8">
+      <header className="max-w-2xl space-y-3">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-(--accent)">
+          Teacher workspace
+        </p>
+        <h1 className="font-display text-4xl font-semibold tracking-tight text-(--ink)">
+          Plan, approve, and personalize lessons.
+        </h1>
+        <p className="text-lg leading-relaxed text-(--muted)">
+          Start with a lesson plan, compile a pack, then generate student-specific packs.
+        </p>
+      </header>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {ACTIONS.map((action) => (
+          <ActionCard key={action.href} action={action} />
+        ))}
       </div>
-    </main>
+    </div>
   );
 }
