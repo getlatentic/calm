@@ -9,7 +9,7 @@ import { EvaluationObjective, EvaluationReferenceSheet } from "../types";
  */
 export function ContextRow({ label, value }: { label: string; value?: string | null }) {
   return (
-    <div className="rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3">
+    <div className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3">
       <dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
         {label}
       </dt>
@@ -25,7 +25,7 @@ export function ObjectivesPanel({ objectives }: { objectives: EvaluationObjectiv
       {objectives.map((objective, index) => (
         <li
           key={objective.lesson_objective_id}
-          className="rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
+          className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
         >
           <span className="mr-2 font-semibold text-[color:var(--ink)]">{index + 1}.</span>
           {objective.objective_text ?? objective.lesson_objective_id}
@@ -44,7 +44,7 @@ export function DrawerSection({
   children: ReactNode;
 }) {
   return (
-    <section className="space-y-3 rounded-[1.5rem] border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-4">
+    <section className="space-y-3 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-4">
       <p className="text-sm font-semibold text-[color:var(--ink)]">{title}</p>
       <div className="space-y-3">{children}</div>
     </section>
@@ -83,7 +83,7 @@ function ListBlock({ label, items }: { label: string; items: string[] }) {
           {items.map((item) => (
             <li
               key={item}
-              className="rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
+              className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
             >
               {item}
             </li>

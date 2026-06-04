@@ -17,7 +17,7 @@ type LessonListProps = {
 
 export default function LessonList({ artefacts, loading = false }: LessonListProps) {
   return (
-    <div className="rounded-[1.5rem] border border-[color:var(--line)] bg-(--surface) p-5">
+    <div className="rounded-none border border-[color:var(--line)] bg-(--surface) p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-[color:var(--ink)]">Available lessons</h3>
@@ -53,7 +53,7 @@ export default function LessonList({ artefacts, loading = false }: LessonListPro
               {artefacts.map((artefact) => (
                 <tr
                   key={artefact.artefact_id}
-                  className="rounded-[1rem] bg-(--surface)"
+                  className="rounded-none bg-(--surface)"
                 >
                   <td className="px-3 py-3">
                     <div className="font-semibold text-[color:var(--ink)]">

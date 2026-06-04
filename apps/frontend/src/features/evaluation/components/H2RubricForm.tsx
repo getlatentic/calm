@@ -228,7 +228,7 @@ const WorkspacePane = ({
   headerDetail?: ReactNode;
   children: ReactNode;
 }) => (
-  <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-[1.75rem] border border-[color:var(--line)] bg-[color:var(--panel)]">
+  <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]">
     <header className="shrink-0 border-b border-[color:var(--line)] px-4 py-3">
       <p className="text-sm font-semibold text-[color:var(--ink)]">{title}</p>
       <p className="mt-1 text-sm leading-6 text-[color:var(--muted)]">{description}</p>
@@ -261,7 +261,7 @@ const RatingRail = ({
   sectionStatus: string;
   showWarning: boolean;
 }) => (
-  <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-[1.75rem] border border-[color:var(--line)] bg-[color:var(--panel)] xl:w-[16rem] xl:shrink-0">
+  <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] xl:w-[16rem] xl:shrink-0">
     <header className="shrink-0 border-b border-[color:var(--line)] px-4 py-3">
       <p className="text-sm font-semibold text-[color:var(--ink)]">Section rating</p>
       <p className="mt-1 text-sm leading-6 text-[color:var(--muted)]">
@@ -276,7 +276,7 @@ const RatingRail = ({
       {isRevealed ? (
         <div className="space-y-3">{children}</div>
       ) : (
-        <div className="space-y-3 rounded-[1rem] border border-dashed border-[color:var(--line)] bg-white px-4 py-4">
+        <div className="space-y-3 rounded-none border border-dashed border-[color:var(--line)] bg-white px-4 py-4">
           <p className="text-sm leading-6 text-[color:var(--muted)]">
             Keep the standard and learner versions in view, then open the scoring controls when
             you are ready to judge this section.
@@ -290,7 +290,7 @@ const RatingRail = ({
 
     <div className="shrink-0 border-t border-[color:var(--line)] bg-(--surface) px-4 py-4">
       {showWarning ? (
-        <div className="mb-4 rounded-[1rem] border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3">
+        <div className="mb-4 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3">
           <p className="text-sm leading-6 text-[color:var(--muted)]">
             This section is not fully rated yet. Rate it now or skip it and return before the
             final save.
@@ -491,7 +491,7 @@ export function H2RubricForm({
     >
       {isFinalStep ? (
         <>
-          <section className="shrink-0 rounded-[1.75rem] border border-[color:var(--line)] bg-white px-5 py-4">
+          <section className="shrink-0 rounded-none border border-[color:var(--line)] bg-white px-5 py-4">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-sm font-medium text-[color:var(--muted)]">Finalize this packet</p>
@@ -502,7 +502,7 @@ export function H2RubricForm({
                   Review any missing sections, rate overall clarity, then save the packet.
                 </p>
               </div>
-              <div className="rounded-[1.5rem] border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3 xl:w-[22rem] xl:shrink-0">
+              <div className="rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3 xl:w-[22rem] xl:shrink-0">
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
                   Completion
                 </p>
@@ -518,9 +518,9 @@ export function H2RubricForm({
             </div>
           </section>
 
-          <section className="rounded-[1.75rem] border border-[color:var(--line)] bg-white p-4 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
+          <section className="rounded-none border border-[color:var(--line)] bg-white p-4 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
             <div className="flex flex-col gap-4 min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:flex-row">
-              <div className="min-h-0 min-w-0 flex-1 rounded-[1.5rem] border border-[color:var(--line)] bg-[color:var(--panel)] p-4 min-[1200px]:overflow-y-auto">
+              <div className="min-h-0 min-w-0 flex-1 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4 min-[1200px]:overflow-y-auto">
                 <div className="space-y-3">
                   <p className="text-sm font-semibold text-[color:var(--ink)]">Section checklist</p>
                   {detail.sections.map((section, index) => {
@@ -528,7 +528,7 @@ export function H2RubricForm({
                     return (
                       <button
                         key={section.section_id}
-                        className="flex w-full items-center justify-between rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3 text-left transition hover:border-[color:var(--accent)]"
+                        className="flex w-full items-center justify-between rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-left transition hover:border-[color:var(--accent)]"
                         onClick={() => goToStep(index)}
                         type="button"
                       >
@@ -555,7 +555,7 @@ export function H2RubricForm({
                 </div>
               </div>
 
-              <div className="min-h-0 shrink-0 rounded-[1.5rem] border border-[color:var(--line)] bg-[color:var(--panel)] p-4 min-[1200px]:w-[22rem] min-[1200px]:overflow-y-auto">
+              <div className="min-h-0 shrink-0 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4 min-[1200px]:w-[22rem] min-[1200px]:overflow-y-auto">
                 <div className="space-y-6">
                   <CompactScoreField
                     description="How clear is the learner version overall?"
@@ -580,17 +580,17 @@ export function H2RubricForm({
                   >
                     <div className="space-y-3">
                       <textarea
-                        className="min-h-24 w-full rounded-[1.5rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+                        className="min-h-24 w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
                         placeholder="Strengths"
                         {...form.register("notes.strengths")}
                       />
                       <textarea
-                        className="min-h-24 w-full rounded-[1.5rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+                        className="min-h-24 w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
                         placeholder="Concerns"
                         {...form.register("notes.concerns")}
                       />
                       <textarea
-                        className="min-h-24 w-full rounded-[1.5rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+                        className="min-h-24 w-full rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
                         placeholder="Recommendation"
                         {...form.register("notes.recommendation")}
                       />
@@ -598,7 +598,7 @@ export function H2RubricForm({
                   </EvaluationDisclosure>
 
                   {!canFinalize ? (
-                    <div className="rounded-[1.5rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]">
+                    <div className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]">
                       Finish these sections before saving:{" "}
                       {missingSections
                         .map((section) => section.title ?? section.objective_text ?? section.section_id)
@@ -652,7 +652,7 @@ export function H2RubricForm({
             sectionCount={detail.sections.length}
           />
 
-          <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
+          <section className="rounded-none border border-[color:var(--line)] bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
             <div className="flex h-full min-h-0 flex-col gap-3 xl:flex-row">
               <div className="min-h-0 min-w-0 xl:h-full xl:flex-1">
                 <WorkspacePane
@@ -667,7 +667,7 @@ export function H2RubricForm({
                 <WorkspacePane
                   description="The learner-specific section prepared for this learner profile."
                   headerDetail={
-                    <div className="rounded-[1rem] border border-[color:var(--line)] bg-white px-3 py-3">
+                    <div className="rounded-none border border-[color:var(--line)] bg-white px-3 py-3">
                       <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
                         Learner context in view
                       </p>

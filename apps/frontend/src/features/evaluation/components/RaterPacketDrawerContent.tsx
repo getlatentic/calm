@@ -88,7 +88,7 @@ export function H2DrawerContent({
                 {detail.focal_learner.mastered_sections.map((section, index) => (
                   <li
                     key={`${formatMasteredSection(section)}-${index}`}
-                    className="rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
+                    className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
                   >
                     {formatMasteredSection(section)}
                   </li>

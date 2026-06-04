@@ -64,7 +64,7 @@ export function H2PacketHeader({
   const showSecondaryLessonLine = lessonSubtitle && lessonTitle && lessonTitle !== lessonSubtitle;
 
   return (
-    <section className="shrink-0 rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3">
+    <section className="shrink-0 rounded-none border border-[color:var(--line)] bg-white px-4 py-3">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -95,7 +95,7 @@ export function H2PacketHeader({
           </p>
         </div>
 
-        <div className="min-w-0 rounded-[1rem] border border-[color:var(--line)] bg-[color:var(--panel)]">
+        <div className="min-w-0 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]">
           <div className="grid gap-0 sm:grid-cols-2 min-[1200px]:grid-cols-4">
             <div className="border-b border-[color:var(--line)] sm:border-r sm:last:border-r-0 min-[1200px]:border-b-0 min-[1200px]:border-r">
               <ContextCard label="Lesson focus">
