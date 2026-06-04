@@ -4,6 +4,7 @@ export type StudentSummary = {
   grade: string;
   track: string;
   class_id?: string | null;
+  class_name?: string | null;
   field_of_study?: string | null;
   language_level?: string | null;
   pace_preference?: string | null;
@@ -72,7 +73,9 @@ export const summarizeStudentContext = (student: StudentSummary) => {
   const context: { label: string; value: string }[] = [];
   if (student.grade) context.push({ label: "Grade", value: student.grade });
   if (student.track) context.push({ label: "Track", value: student.track });
-  if (student.class_id) context.push({ label: "Class", value: student.class_id });
+  if (student.class_name ?? student.class_id) {
+    context.push({ label: "Class", value: student.class_name ?? student.class_id ?? "—" });
+  }
   if (student.field_of_study) context.push({ label: "Field", value: student.field_of_study });
   return context;
 };
