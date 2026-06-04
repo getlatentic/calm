@@ -1,0 +1,144 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+import { Button } from "@/shared/components/ui/Button";
+
+import { EndStudyControl } from "./EndStudyControl";
+import { useExperiment } from "../hooks/useExperiments";
+import { useEndExperiment, useExperimentRatings } from "../hooks/useExperimentResults";
+import { ExperimentDetail } from "../lib/experiments";
+
+const TABS = [
+  { slug: "", label: "Overview" },
+  { slug: "/run", label: "Run" },
+  { slug: "/live", label: "Live" },
+  { slug: "/results", label: "Results" },
+  { slug: "/story", label: "Story" },
+  { slug: "/compare", label: "Compare" },
+];
+
+const LIFECYCLE = ["Created", "Generating", "Generated", "Evaluated", "Ended"] as const;
+
+/** Coarse lifecycle state derived from the experiment + its ratings. */
+function lifecycleIndex(experiment: ExperimentDetail | undefined, ratingCount: number): number {
+  if (experiment?.lifecycle_status === "ended") return 4;
+  if (ratingCount > 0) return 3;
+  const executions = experiment?.executions ?? [];
+  if (executions.some((e) => /run|queue|pending|progress/i.test(e.status ?? ""))) return 1;
+  if (executions.some((e) => /succeed|complete|done/i.test(e.status ?? ""))) return 2;
+  return 0;
+}
+
+/**
+ * Persistent shell for one experiment: a header (code · lesson · lifecycle stepper ·
+ * contextual primary action · End study) and a tab bar — Overview · Run · Live ·
+ * Results · Story · Compare. Wraps every /research/experiments/[id]/* route so each
+ * view is a focused surface instead of one long page.
+ */
+export function ExperimentShell({
+  experimentId,
+  children,
+}: {
+  experimentId: string;
+  children: ReactNode;
+}) {
+  const pathname = usePathname();
+  const experimentQuery = useExperiment(experimentId);
+  const ratingsQuery = useExperimentRatings(experimentId);
+  const endStudy = useEndExperiment(experimentId);
+
+  const experiment = experimentQuery.data;
+  const base = `/research/experiments/${experimentId}`;
+  const stage = lifecycleIndex(experiment, ratingsQuery.data?.total_ratings ?? 0);
+  const isEnded = stage === 4;
+  const running = stage === 1;
+
+  // Most-specific tab wins (so Overview doesn't light up on every sub-route).
+  const activeSlug = TABS.reduce((best, tab) => {
+    const href = base + tab.slug;
+    const match = tab.slug === "" ? pathname === base : pathname.startsWith(href);
+    return match && tab.slug.length >= best.length ? tab.slug : best;
+  }, "");
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--accent-deep)">
+            Experiment
+          </p>
+          <h1 className="text-xl font-semibold text-(--ink)">
+            {experiment?.experiment_code ?? experimentId}
+          </h1>
+          <p className="text-sm text-(--muted)">
+            {experiment?.lesson_title ?? experiment?.plan_version_id ?? ""}
+          </p>
+        </div>
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex items-center gap-2">
+            {!isEnded ? (
+              <Link href={running ? `${base}/live` : `${base}/run`}>
+                <Button size="sm" variant="primary">
+                  {running ? "Watch live →" : "Run test →"}
+                </Button>
+              </Link>
+            ) : null}
+            <EndStudyControl
+              isEnded={isEnded}
+              endedBy={experiment?.ended_by}
+              onEnd={() => endStudy.mutate()}
+              isEnding={endStudy.isPending}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Lifecycle stepper */}
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+        {LIFECYCLE.map((label, index) => (
+          <span key={label} className="flex items-center gap-1.5">
+            <span
+              className={`rounded-full px-2.5 py-1 ${
+                index === stage
+                  ? "bg-(--accent) text-white"
+                  : index < stage
+                    ? "bg-(--accent-soft) text-(--accent-deep)"
+                    : "bg-(--line)/50 text-(--muted)"
+              }`}
+            >
+              {label}
+            </span>
+            {index < LIFECYCLE.length - 1 ? (
+              <span className="text-(--muted)">→</span>
+            ) : null}
+          </span>
+        ))}
+      </div>
+
+      {/* Tab bar */}
+      <nav className="flex flex-wrap gap-1 border-b border-(--line)">
+        {TABS.map((tab) => {
+          const active = tab.slug === activeSlug;
+          return (
+            <Link
+              key={tab.slug}
+              href={base + tab.slug}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold transition ${
+                active
+                  ? "border-(--accent) text-(--accent-deep)"
+                  : "border-transparent text-(--muted) hover:text-(--ink)"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div>{children}</div>
+    </div>
+  );
+}

@@ -7,7 +7,6 @@ import { Card } from "@/shared/components/ui/Card";
 
 import { ExperimentConditionGrid } from "../components/ExperimentConditionGrid";
 import { ExperimentCurrentExecutionCard } from "../components/ExperimentCurrentExecutionCard";
-import { ExperimentDetailSummary } from "../components/ExperimentDetailSummary";
 import { ExperimentExecutionHistory } from "../components/ExperimentExecutionHistory";
 import { ExperimentExecutionLauncher } from "../components/ExperimentExecutionLauncher";
 import { ExperimentFocalCaseTable } from "../components/ExperimentFocalCaseTable";
@@ -87,18 +86,7 @@ export function ExperimentDetailPage({ experimentId }: ExperimentDetailPageProps
   const packets = selectedExecution?.packets ?? [];
 
   return (
-    <main className="flex w-full flex-col gap-6 py-8">
-      <ExperimentDetailSummary experiment={experiment} executionCount={executions.length} />
-
-      <div className="flex justify-end">
-        <Link
-          className="inline-flex rounded-full border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
-          href={`/research/experiments/${experiment.experiment_id}/results`}
-        >
-          Results dashboard →
-        </Link>
-      </div>
-
+    <main className="flex w-full flex-col gap-6 py-4">
       <div className="grid gap-3 md:grid-cols-4">
         <Stat label="Executions" value={executions.length} />
         <Stat label="Learners" value={experiment.learner_count} />

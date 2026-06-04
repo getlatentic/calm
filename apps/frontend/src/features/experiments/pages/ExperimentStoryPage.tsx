@@ -1,10 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 
 import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
 
 import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
@@ -165,26 +163,10 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-            Experiment story
-          </p>
-          <h1 className="text-2xl font-semibold text-(--ink)">{lessonTitle}</h1>
-          <p className="text-sm text-(--muted)">
-            The pipeline end to end — rendered artefacts, with every generated step traceable
-            to its raw LLM calls.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link href={`/research/experiments/${experimentId}/compare`}>
-            <Button variant="secondary">Compare conditions</Button>
-          </Link>
-          <Link href={`/research/experiments/${experimentId}/results`}>
-            <Button variant="ghost">Results</Button>
-          </Link>
-        </div>
-      </header>
+      <p className="pt-2 text-sm text-(--muted)">
+        The pipeline end to end — rendered artefacts, with every generated step traceable to its
+        raw LLM calls.
+      </p>
 
       {bands.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-white/70 p-3">
