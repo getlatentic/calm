@@ -52,13 +52,13 @@ export function GenerateTermPlansPanel({
           <div className="h-1.5 w-full overflow-hidden rounded-none bg-(--line)">
             <div
               className={`h-full rounded-none transition-all ${
-                isError ? "bg-rose-500" : event.type === "done" ? "bg-emerald-500" : "bg-(--accent)"
+                isError ? "bg-(--danger-tint)0" : event.type === "done" ? "bg-(--success-tint)0" : "bg-(--accent)"
               }`}
               style={{ width: `${pct}%` }}
             />
           </div>
           {event.message ? (
-            <p className={`text-[11px] ${isError ? "text-rose-600" : "text-(--muted)"}`}>{event.message}</p>
+            <p className={`text-[11px] ${isError ? "text-(--danger)" : "text-(--muted)"}`}>{event.message}</p>
           ) : null}
         </div>
       ) : null}

@@ -87,7 +87,7 @@ export function ExperimentsPage({
           <p className="text-sm text-[color:var(--muted)]">Loading experiments…</p>
         )}
         {experimentsQuery.isError && (
-          <p className="text-sm text-rose-700">Failed to load experiments.</p>
+          <p className="text-sm text-(--danger-ink)">Failed to load experiments.</p>
         )}
         {!experimentsQuery.isLoading && experiments.length === 0 && (
           <div className="rounded-3xl border border-dashed border-[color:var(--line)] bg-(--surface) p-8 text-center">

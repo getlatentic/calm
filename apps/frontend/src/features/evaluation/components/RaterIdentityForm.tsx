@@ -64,9 +64,9 @@ export function RaterIdentityForm({
           {...form.register("display_name")}
         />
         {form.formState.errors.display_name && (
-          <p className="text-sm text-rose-700">{form.formState.errors.display_name.message}</p>
+          <p className="text-sm text-(--danger-ink)">{form.formState.errors.display_name.message}</p>
         )}
-        {submitError ? <p className="text-sm text-rose-700">{submitError}</p> : null}
+        {submitError ? <p className="text-sm text-(--danger-ink)">{submitError}</p> : null}
         <Button isLoading={isLoading} type="submit">
           Continue as rater
         </Button>

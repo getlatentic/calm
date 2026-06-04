@@ -37,7 +37,7 @@ export function DiagnosticItemList({ items }: { items: DiagnosticItem[] }) {
                 <li
                   key={key}
                   className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 text-sm ${
-                    isCorrect ? "bg-emerald-50 text-emerald-800" : "text-(--ink)"
+                    isCorrect ? "bg-(--success-tint) text-(--success-ink)" : "text-(--ink)"
                   }`}
                 >
                   <span className="font-semibold">{key}.</span>

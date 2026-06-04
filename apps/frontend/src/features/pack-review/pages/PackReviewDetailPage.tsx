@@ -72,7 +72,7 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
       </header>
 
       {approveError ? (
-        <p className="mb-4 text-sm text-rose-600">Approval failed — please try again.</p>
+        <p className="mb-4 text-sm text-(--danger)">Approval failed — please try again.</p>
       ) : null}
 
       {isBasePack ? (

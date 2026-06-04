@@ -109,25 +109,25 @@ export function SessionPlanView({
       />
       {/* Header: Subject, Grade, Term, Week */}
       {metadata && (
-        <div className="rounded-xl bg-gray-50 border border-gray-100 p-4">
+        <div className="rounded-xl bg-(--sunken) border border-(--line) p-4">
           <div className="flex flex-wrap gap-3 text-sm">
             {metadata.subject && (
-              <span className="rounded-none bg-white border border-gray-200 px-3 py-1 font-medium">
+              <span className="rounded-none bg-white border border-(--line) px-3 py-1 font-medium">
                 {metadata.subject}
               </span>
             )}
             {metadata.grade && (
-              <span className="rounded-none bg-white border border-gray-200 px-3 py-1">
+              <span className="rounded-none bg-white border border-(--line) px-3 py-1">
                 {metadata.grade}
               </span>
             )}
             {metadata.term && (
-              <span className="rounded-none bg-white border border-gray-200 px-3 py-1">
+              <span className="rounded-none bg-white border border-(--line) px-3 py-1">
                 {metadata.term}
               </span>
             )}
             {metadata.week != null && (
-              <span className="rounded-none bg-white border border-gray-200 px-3 py-1">
+              <span className="rounded-none bg-white border border-(--line) px-3 py-1">
                 Week {metadata.week}
               </span>
             )}
@@ -135,12 +135,12 @@ export function SessionPlanView({
           {(metadata.topic || metadata.subtopic) && (
             <div className="mt-3 space-y-0.5">
               {metadata.topic && (
-                <p className="text-sm font-semibold text-gray-800">
+                <p className="text-sm font-semibold text-(--ink)">
                   {metadata.topic}
                 </p>
               )}
               {metadata.subtopic && (
-                <p className="text-sm text-gray-500">{metadata.subtopic}</p>
+                <p className="text-sm text-(--ink-2)">{metadata.subtopic}</p>
               )}
             </div>
           )}
@@ -157,7 +157,7 @@ export function SessionPlanView({
             {/* Nav bar */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                <span className="text-xs font-semibold text-(--ink-2) uppercase tracking-wider">
                   {slideLabel}
                 </span>
               </div>
@@ -168,8 +168,8 @@ export function SessionPlanView({
                     onClick={() => setActiveStep(i)}
                     className={`h-1.5 rounded-none transition-all ${
                       i === activeStep
-                        ? "w-6 bg-orange-500"
-                        : "w-1.5 bg-gray-200 hover:bg-gray-300"
+                        ? "w-6 bg-(--accent-soft)0"
+                        : "w-1.5 bg-(--line) hover:bg-(--line-2)"
                     }`}
                     aria-label={i === 0 ? "Overview" : `Step ${i}`}
                   />
@@ -179,14 +179,14 @@ export function SessionPlanView({
                 <button
                   onClick={() => setActiveStep((s) => Math.max(0, s - 1))}
                   disabled={activeStep === 0}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  className="rounded-lg border border-(--line) bg-white px-3 py-1.5 text-xs font-medium text-(--ink-2) hover:bg-(--sunken) disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 >
                   ← Prev
                 </button>
                 <button
                   onClick={() => setActiveStep((s) => Math.min(slideCount - 1, s + 1))}
                   disabled={activeStep === slideCount - 1}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                  className="rounded-lg border border-(--line) bg-white px-3 py-1.5 text-xs font-medium text-(--ink-2) hover:bg-(--sunken) disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
                 >
                   Next →
                 </button>
@@ -253,21 +253,21 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
       {sections.length ? (
         <div className="grid gap-4 sm:grid-cols-2">
           {sections.map((section) => (
-        <div key={section.label} className="rounded-xl border border-gray-100 bg-white p-4">
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+        <div key={section.label} className="rounded-xl border border-(--line) bg-white p-4">
+          <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
             {section.label}
           </h3>
           {section.subSections ? (
             <div className="space-y-3">
               {section.subSections.map((sub) => (
                 <div key={sub.label}>
-                  <p className="text-[0.625rem] font-semibold text-gray-400 uppercase tracking-wider mb-1">
+                  <p className="text-[0.625rem] font-semibold text-(--faint) uppercase tracking-wider mb-1">
                     {sub.label}
                   </p>
                   <ul className="space-y-1">
                     {sub.items.map((item, i) => (
-                      <li key={i} className="text-sm text-gray-700 flex gap-2">
-                        <span className="text-gray-300 shrink-0">&#8226;</span>
+                      <li key={i} className="text-sm text-(--ink-2) flex gap-2">
+                        <span className="text-(--faint) shrink-0">&#8226;</span>
                         <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                           {item}
                         </span>
@@ -283,9 +283,9 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
                 <li
                   key={i}
                   data-objective-id={section.ids?.[i]}
-                  className="text-sm text-gray-700 flex gap-2"
+                  className="text-sm text-(--ink-2) flex gap-2"
                 >
-                  <span className="text-gray-300 shrink-0">&#8226;</span>
+                  <span className="text-(--faint) shrink-0">&#8226;</span>
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                     {item}
                   </span>
@@ -298,8 +298,8 @@ function PlanFields({ sessionPlan }: { sessionPlan: SessionPlanData }) {
         </div>
       ) : null}
       {hasRefs ? (
-        <div className="rounded-xl border border-gray-100 bg-white p-4">
-          <h3 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+        <div className="rounded-xl border border-(--line) bg-white p-4">
+          <h3 className="text-xs font-semibold text-(--faint) uppercase tracking-wider mb-2">
             References
           </h3>
           <SourceReferences references={sessionPlan.references!} />
@@ -332,20 +332,20 @@ function StepCard({
   return (
     <div
       data-step-id={step.step_id}
-      className="rounded-xl border border-gray-200 bg-white overflow-hidden"
+      className="rounded-xl border border-(--line) bg-white overflow-hidden"
     >
       {/* Step header */}
-      <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3 bg-gray-50/50">
+      <div className="flex items-center justify-between border-b border-(--line) px-4 py-3 bg-(--sunken)/50">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-gray-400">
+          <span className="text-xs font-bold text-(--faint)">
             Step {index + 1}
           </span>
-          <span className="rounded-none bg-orange-100 text-orange-700 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+          <span className="rounded-none bg-(--accent-soft) text-(--accent-deep) px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
             {badgeLabel}
           </span>
-          <h3 className="text-sm font-semibold text-gray-900">{step.title}</h3>
+          <h3 className="text-sm font-semibold text-(--ink)">{step.title}</h3>
         </div>
-        <div className="flex items-center gap-3 text-xs text-gray-400">
+        <div className="flex items-center gap-3 text-xs text-(--faint)">
           {step.mode && <span>{step.mode}</span>}
           {minutes != null && <span>{minutes} min</span>}
         </div>
@@ -353,15 +353,15 @@ function StepCard({
 
       {/* Teacher/Student activities */}
       {hasActivities ? (
-        <div className="grid sm:grid-cols-2 gap-0 border-b border-gray-100">
+        <div className="grid sm:grid-cols-2 gap-0 border-b border-(--line)">
           {step.teacher_activities?.length ? (
-            <div className="p-3 border-r border-gray-100">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
+            <div className="p-3 border-r border-(--line)">
+              <p className="text-[10px] font-bold text-(--faint) uppercase tracking-wider mb-1">
                 Teacher Activities
               </p>
               <ul className="space-y-0.5">
                 {step.teacher_activities.map((a, i) => (
-                  <li key={i} className="text-xs text-gray-600">
+                  <li key={i} className="text-xs text-(--ink-2)">
                     {a}
                   </li>
                 ))}
@@ -370,12 +370,12 @@ function StepCard({
           ) : null}
           {step.student_activities?.length ? (
             <div className="p-3">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
+              <p className="text-[10px] font-bold text-(--faint) uppercase tracking-wider mb-1">
                 Student Activities
               </p>
               <ul className="space-y-0.5">
                 {step.student_activities.map((a, i) => (
-                  <li key={i} className="text-xs text-gray-600">
+                  <li key={i} className="text-xs text-(--ink-2)">
                     {a}
                   </li>
                 ))}
@@ -388,7 +388,7 @@ function StepCard({
       {/* Step narrative/summary (Markdown + LaTeX). Carries the material for steps
           that have no content blocks (e.g. intro/conclusion). */}
       {stepContent ? (
-        <div className="p-4 border-b border-gray-100">
+        <div className="p-4 border-b border-(--line)">
           <ExplanationBlock
             block={{ id: `${step.step_id}-content`, type: "explanation", content: stepContent }}
           />

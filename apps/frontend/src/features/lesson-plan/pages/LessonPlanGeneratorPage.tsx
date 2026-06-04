@@ -147,12 +147,12 @@ export default function LessonPlanGeneratorPage({
   };
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)] overflow-hidden bg-gray-50/50">
+    <div className="flex h-[calc(100vh-3.5rem)] overflow-hidden bg-(--sunken)/50">
       {/* Sidebar: Syllabus Map (Fixed Left) */}
       <aside className="w-[300px] shrink-0 border-r border-border bg-(--surface) backdrop-blur-sm flex flex-col h-full">
         <div className="p-4 border-b border-border/50 bg-(--surface) backdrop-blur sticky top-0 z-10 flex items-center justify-between">
           <div>
-            <h2 className="font-display font-medium text-lg text-gray-900">
+            <h2 className="font-display font-medium text-lg text-(--ink)">
               Syllabus Map
             </h2>
             {scheme?.term && (
@@ -178,14 +178,14 @@ export default function LessonPlanGeneratorPage({
           {/* Header Section */}
           <header className="flex flex-col gap-1">
             <div className="flex items-center gap-3 mb-2">
-              <span className="px-2 py-0.5 rounded-none bg-orange-100 text-orange-700 text-[10px] font-bold uppercase tracking-wider">
+              <span className="px-2 py-0.5 rounded-none bg-(--accent-soft) text-(--accent-deep) text-[10px] font-bold uppercase tracking-wider">
                 Phase 1
               </span>
             </div>
-            <h1 className="text-3xl font-display font-semibold text-gray-900 tracking-tight">
+            <h1 className="text-3xl font-display font-semibold text-(--ink) tracking-tight">
               Lesson Plan Generator
             </h1>
-            <p className="text-gray-500">
+            <p className="text-(--ink-2)">
               Select a unit from the sidebar to configure and generate your
               lesson plan.
             </p>

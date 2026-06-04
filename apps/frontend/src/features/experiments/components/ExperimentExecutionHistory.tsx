@@ -67,12 +67,12 @@ export function ExperimentExecutionHistory({
                     className={`rounded-none px-3 py-1 text-xs font-semibold capitalize ${executionStatusTone(
                       execution.status
                     ) === "danger"
-                      ? "bg-rose-100 text-rose-700"
+                      ? "bg-(--danger-tint) text-(--danger-ink)"
                       : executionStatusTone(execution.status) === "warning"
-                      ? "bg-amber-100 text-amber-800"
+                      ? "bg-(--warning-tint) text-(--warning-ink)"
                       : executionStatusTone(execution.status) === "success"
-                      ? "bg-emerald-100 text-emerald-700"
-                      : "bg-slate-100 text-slate-700"}`}
+                      ? "bg-(--success-tint) text-(--success-ink)"
+                      : "bg-(--sunken) text-(--ink-2)"}`}
                   >
                     {execution.status}
                   </span>
@@ -82,7 +82,7 @@ export function ExperimentExecutionHistory({
                   {execution.started_at && <span>Started {execution.started_at}</span>}
                   {execution.finished_at && <span>Finished {execution.finished_at}</span>}
                   {execution.error_message && (
-                    <span className="text-rose-700">{execution.error_message}</span>
+                    <span className="text-(--danger-ink)">{execution.error_message}</span>
                   )}
                 </div>
               </button>

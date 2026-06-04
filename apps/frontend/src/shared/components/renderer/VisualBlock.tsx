@@ -35,7 +35,7 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
           }}
         />
       ) : block.variant === "image" ? (
-        <div className="flex h-32 w-full items-center justify-center rounded bg-gray-100 text-gray-400">
+        <div className="flex h-32 w-full items-center justify-center rounded bg-(--sunken) text-(--faint)">
           No image available
         </div>
       ) : null}

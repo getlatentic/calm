@@ -103,13 +103,13 @@ export default function NewInvestigationPage() {
             </div>
           )}
           {formState.errors.lesson_period_ids ? (
-            <p className="text-xs text-rose-600">{formState.errors.lesson_period_ids.message}</p>
+            <p className="text-xs text-(--danger)">{formState.errors.lesson_period_ids.message}</p>
           ) : null}
         </Card>
 
         <div className="flex items-center justify-end gap-3">
           {createMutation.isError ? (
-            <p className="text-sm text-rose-600">Couldn&apos;t create the investigation.</p>
+            <p className="text-sm text-(--danger)">Couldn&apos;t create the investigation.</p>
           ) : null}
           <Button type="submit" isLoading={createMutation.isPending}>
             Create investigation

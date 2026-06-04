@@ -19,7 +19,7 @@ export default function ExperimentLivePage({ experimentId }: { experimentId: str
       <div className="flex items-center gap-2 text-sm">
         <span
           className={`h-2.5 w-2.5 rounded-none ${
-            connected ? "animate-pulse bg-emerald-500" : "bg-(--line)"
+            connected ? "animate-pulse bg-(--success-tint)0" : "bg-(--line)"
           }`}
         />
         <span className="text-(--muted)">
@@ -42,7 +42,7 @@ export default function ExperimentLivePage({ experimentId }: { experimentId: str
               <span className="w-12 shrink-0 text-right text-(--muted)">
                 {entry.total ? `${entry.done ?? 0}/${entry.total}` : entry.type}
               </span>
-              <span className={entry.type === "error" ? "text-rose-600" : "text-(--ink)"}>
+              <span className={entry.type === "error" ? "text-(--danger)" : "text-(--ink)"}>
                 {entry.message ?? entry.type}
               </span>
             </div>

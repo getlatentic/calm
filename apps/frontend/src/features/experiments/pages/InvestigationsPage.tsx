@@ -39,7 +39,7 @@ export default function InvestigationsPage() {
       </div>
 
       {isError ? (
-        <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load investigations.</p>
+        <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load investigations.</p>
       ) : null}
       {isLoading ? <p className="text-sm text-(--muted)">Loading…</p> : null}
 
@@ -67,7 +67,8 @@ export default function InvestigationsPage() {
                   </Badge>
                 </div>
                 <p className="text-xs text-(--muted)">
-                  {investigation.investigation_code} · {investigation.lesson_count} lesson
+                  <span className="font-mono">{investigation.investigation_code}</span> ·{" "}
+                  {investigation.lesson_count} lesson
                   {investigation.lesson_count === 1 ? "" : "s"}
                 </p>
               </div>

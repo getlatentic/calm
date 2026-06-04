@@ -10,12 +10,12 @@ type ExperimentConditionGridProps = {
 
 const toneClass = (status: string) => {
   const value = status.toLowerCase();
-  if (value.includes("fail")) return "bg-rose-100 text-rose-700";
-  if (value.includes("run") || value.includes("queue")) return "bg-amber-100 text-amber-800";
+  if (value.includes("fail")) return "bg-(--danger-tint) text-(--danger-ink)";
+  if (value.includes("run") || value.includes("queue")) return "bg-(--warning-tint) text-(--warning-ink)";
   if (value.includes("succeed") || value.includes("complete")) {
-    return "bg-emerald-100 text-emerald-700";
+    return "bg-(--success-tint) text-(--success-ink)";
   }
-  return "bg-slate-100 text-slate-700";
+  return "bg-(--sunken) text-(--ink-2)";
 };
 
 export function ExperimentConditionGrid({ runs }: ExperimentConditionGridProps) {
@@ -63,7 +63,7 @@ export function ExperimentConditionGrid({ runs }: ExperimentConditionGridProps) 
             </div>
           </dl>
           {run.error_message && (
-            <p className="text-sm text-rose-700">{run.error_message}</p>
+            <p className="text-sm text-(--danger-ink)">{run.error_message}</p>
           )}
         </Card>
       ))}

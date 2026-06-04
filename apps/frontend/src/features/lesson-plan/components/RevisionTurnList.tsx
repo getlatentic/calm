@@ -6,7 +6,7 @@ import { RevisionTurn } from "../api/revisionChat";
 export function RevisionTurnList({ turns }: { turns: RevisionTurn[] }) {
   if (turns.length === 0) {
     return (
-      <p className="text-xs italic text-gray-400">
+      <p className="text-xs italic text-(--faint)">
         No revisions yet — this is the original generated plan.
       </p>
     );
@@ -17,18 +17,18 @@ export function RevisionTurnList({ turns }: { turns: RevisionTurn[] }) {
       {turns.map((turn) => (
         <div key={turn.revision_turn_id} className="space-y-1">
           <div className="rounded-lg bg-accent-soft/40 p-2 text-sm">
-            <p className="text-gray-800">{turn.instruction}</p>
+            <p className="text-(--ink)">{turn.instruction}</p>
             {turn.highlight?.selected_text ? (
-              <p className="mt-1 line-clamp-1 text-[11px] text-gray-500">
+              <p className="mt-1 line-clamp-1 text-[11px] text-(--ink-2)">
                 on: “{turn.highlight.selected_text}”
               </p>
             ) : null}
           </div>
-          <div className="rounded-lg border border-(--line) p-2 text-xs text-gray-600">
-            <span className="font-semibold text-gray-700">Revised:</span>{" "}
+          <div className="rounded-lg border border-(--line) p-2 text-xs text-(--ink-2)">
+            <span className="font-semibold text-(--ink-2)">Revised:</span>{" "}
             {turn.summary || "Updated the plan."}
             {!turn.validation_passed ? (
-              <span className="ml-2 text-amber-600">(needs review)</span>
+              <span className="ml-2 text-(--warning-ink)">(needs review)</span>
             ) : null}
           </div>
         </div>

@@ -119,7 +119,7 @@ export const SequentialNavigator = ({
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 uppercase">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-(--sunken) text-(--ink-2) uppercase">
                       Period {day.period_number}
                     </span>
                     <span className="text-xs font-medium text-(--accent)">

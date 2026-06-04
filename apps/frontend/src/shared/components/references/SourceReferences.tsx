@@ -56,7 +56,7 @@ function SourceRecordRow({ recordId }: { recordId: string }) {
           className="border-t border-(--line) px-3 py-2 text-xs text-(--ink)"
         >
           {isLoading ? <p className="text-(--muted)">Loading source…</p> : null}
-          {isError ? <p className="text-rose-600">Couldn&apos;t load this source.</p> : null}
+          {isError ? <p className="text-(--danger)">Couldn&apos;t load this source.</p> : null}
           {data ? (
             <div className="space-y-1">
               {data.heading ? (

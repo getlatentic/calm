@@ -36,7 +36,7 @@ export default function StudentWorkspacePage() {
             </Link>
             <button
               onClick={logout}
-              className="btn btn--sm btn--ghost text-muted hover:text-rose-600"
+              className="btn btn--sm btn--ghost text-muted hover:text-(--danger)"
             >
               Log out
             </button>
@@ -69,7 +69,7 @@ export default function StudentWorkspacePage() {
 
         <div className="mt-6">
           {packsQuery.isError && (
-            <div className="mb-4 rounded-3xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
+            <div className="mb-4 rounded-3xl border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
               We couldn’t load lessons right now. Please refresh in a moment.
             </div>
           )}

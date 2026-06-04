@@ -12,20 +12,20 @@ type ExperimentTableProps = {
 
 const toneClass = (status?: string | null) => {
   const value = (status ?? "").toLowerCase();
-  if (value.includes("fail")) return "bg-rose-100 text-rose-700";
-  if (value.includes("run") || value.includes("queue")) return "bg-amber-100 text-amber-800";
+  if (value.includes("fail")) return "bg-(--danger-tint) text-(--danger-ink)";
+  if (value.includes("run") || value.includes("queue")) return "bg-(--warning-tint) text-(--warning-ink)";
   if (value.includes("succeed") || value.includes("complete")) {
-    return "bg-emerald-100 text-emerald-700";
+    return "bg-(--success-tint) text-(--success-ink)";
   }
-  return "bg-slate-100 text-slate-700";
+  return "bg-(--sunken) text-(--ink-2)";
 };
 
 // Provenance of an experiment's ratings: synthetic = dry-run proxy only (not really
 // evaluated); live = scored by expert raters; mixed = both (expert numbers reported).
 const MODE_BADGE: Record<string, { label: string; className: string }> = {
-  synthetic: { label: "Rehearsed", className: "bg-amber-100 text-amber-800" },
-  live: { label: "Evaluated", className: "bg-emerald-100 text-emerald-700" },
-  mixed: { label: "Evaluated + proxy", className: "bg-indigo-100 text-indigo-700" },
+  synthetic: { label: "Rehearsed", className: "bg-(--warning-tint) text-(--warning-ink)" },
+  live: { label: "Evaluated", className: "bg-(--success-tint) text-(--success-ink)" },
+  mixed: { label: "Evaluated + proxy", className: "bg-(--info-tint) text-(--info-ink)" },
 };
 
 const join = (parts: (string | null | undefined)[]) =>
@@ -77,10 +77,10 @@ export function ExperimentTable({
               </td>
               <td className="px-4 py-4 align-top">
                 <div className="flex flex-wrap gap-2">
-                  <span className="rounded-none bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                  <span className="rounded-none bg-(--sunken) px-3 py-1 text-xs font-semibold text-(--ink-2)">
                     H1 {experiment.readiness.h1_ready ? "ready" : "blocked"}
                   </span>
-                  <span className="rounded-none bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                  <span className="rounded-none bg-(--sunken) px-3 py-1 text-xs font-semibold text-(--ink-2)">
                     H2 {experiment.readiness.h2_ready ? "ready" : "blocked"}
                   </span>
                 </div>

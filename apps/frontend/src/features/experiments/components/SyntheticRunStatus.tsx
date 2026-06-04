@@ -55,8 +55,8 @@ export function SyntheticRunStatus({ progress }: { progress: SyntheticProgressSt
   const event = featured.event;
   const isError = event.type === "error";
   const isDone = event.type === "done";
-  const barColor = isError ? "bg-rose-500" : isDone ? "bg-emerald-500" : "bg-(--accent)";
-  const dotColor = isError ? "bg-rose-500" : isDone ? "bg-emerald-500" : "bg-(--accent) animate-pulse";
+  const barColor = isError ? "bg-(--danger-tint)0" : isDone ? "bg-(--success-tint)0" : "bg-(--accent)";
+  const dotColor = isError ? "bg-(--danger-tint)0" : isDone ? "bg-(--success-tint)0" : "bg-(--accent) animate-pulse";
 
   return (
     <div className="space-y-2 rounded-xl border border-(--line) bg-(--panel)/50 px-3 py-3">
@@ -88,7 +88,7 @@ export function SyntheticRunStatus({ progress }: { progress: SyntheticProgressSt
         />
       </div>
       {event.message ? (
-        <p className={`text-[11px] ${isError ? "text-rose-600" : "text-(--muted)"}`}>
+        <p className={`text-[11px] ${isError ? "text-(--danger)" : "text-(--muted)"}`}>
           {event.message}
         </p>
       ) : null}

@@ -93,7 +93,7 @@ export function ReplayCallDetail({ event, index, total }: ReplayCallDetailProps)
         <summary className="cursor-pointer text-[11px] font-medium text-(--muted)">
           View raw model output
         </summary>
-        <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-2 text-[11px] text-gray-600">
+        <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-(--sunken) p-2 text-[11px] text-(--ink-2)">
           {eventCompletionText(event) || "(empty)"}
         </pre>
       </details>
