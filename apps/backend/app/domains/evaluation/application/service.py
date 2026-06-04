@@ -892,10 +892,14 @@ class EvaluationApplicationService:
 
         sections: list[dict[str, object]] = []
         for step in candidate_manifest.steps:
+            # The conditioned study-pack manifest is self-describing: each step carries
+            # its own lesson_objective_id. Conditioned packs do not persist a separate
+            # artefact_plan, so prefer the manifest step's objective link and only fall
+            # back to a plan step when present (lesson-plan-derived packs).
             plan_step = candidate_plan_steps.get(step.step_id) or base_plan_steps.get(step.step_id)
-            if plan_step is None:
-                continue
-            lesson_objective_id = _text_or_none(plan_step.get("lesson_objective_id"))
+            lesson_objective_id = step.lesson_objective_id or (
+                _text_or_none(plan_step.get("lesson_objective_id")) if plan_step else None
+            )
             if lesson_objective_id is None:
                 continue
             base_step = base_steps_by_id.get(step.step_id)
