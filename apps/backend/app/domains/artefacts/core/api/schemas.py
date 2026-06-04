@@ -35,6 +35,14 @@ class MissingPackStudentResponse(BaseModel):
     full_name: str
 
 
+class ReviewPackStatusResponse(BaseModel):
+    """Status-only view of a learner's pack — no manifest, so pending pack content is
+    never exposed to the student; just whether one is awaiting review or approved."""
+
+    plan_version_id: str
+    review_status: str
+
+
 class RegenerateStudentPackRequest(BaseModel):
     plan_version_id: str = Field(..., min_length=1)
     # Omit student_id to (re)generate every student that submitted but has no pack.

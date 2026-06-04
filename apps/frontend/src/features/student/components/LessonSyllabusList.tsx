@@ -15,10 +15,15 @@ const STATUS: Record<LessonStatus, { label: string; className: string; hint: str
     className: "bg-(--sunken) text-(--ink-2)",
     hint: "Take the exit assessment to unlock your personalized pack.",
   },
-  preparing: {
-    label: "Pack being prepared",
+  generating: {
+    label: "Generating pack",
     className: "bg-(--warning-tint) text-(--warning-ink)",
-    hint: "Assessment submitted — your review pack is being prepared.",
+    hint: "Assessment submitted — your review pack is being generated.",
+  },
+  awaiting_review: {
+    label: "Awaiting teacher",
+    className: "bg-(--info-tint) text-(--info-ink)",
+    hint: "Your pack is ready and waiting for your teacher to approve it.",
   },
   ready: {
     label: "Pack ready",
