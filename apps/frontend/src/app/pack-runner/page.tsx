@@ -5,17 +5,15 @@ type PageProps = {
 };
 
 export default async function Page({ searchParams }: PageProps) {
-  const resolvedSearchParams = await searchParams;
+  const resolved = (await searchParams) ?? {};
   const params = new URLSearchParams();
-  if (resolvedSearchParams) {
-    Object.entries(resolvedSearchParams).forEach(([key, value]) => {
-      if (typeof value === "string") {
-        params.set(key, value);
-      } else if (Array.isArray(value)) {
-        value.forEach((entry) => params.append(key, entry));
-      }
-    });
-  }
+  Object.entries(resolved).forEach(([key, value]) => {
+    if (typeof value === "string") {
+      params.set(key, value);
+    } else if (Array.isArray(value)) {
+      value.forEach((entry) => params.append(key, entry));
+    }
+  });
   const query = params.toString();
   redirect(`/experiments${query ? `?${query}` : ""}`);
 }

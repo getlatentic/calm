@@ -135,6 +135,55 @@ def test_clean_plan_scores_one_and_passes() -> None:
     assert result.score == 1.0
 
 
+def _n_distinct_objectives(n: int) -> tuple[list, list, dict]:
+    """n internally-consistent objectives/KCs/evidence (no violations but the count)."""
+    record = "ch04-b044"
+    objectives, kcs, evidence = [], [], {}
+    for index in range(1, n + 1):
+        oid = f"lop0{index}"
+        focus = f"distinct focus number {index}"
+        target = f"target{index}"
+        objectives.append(_objective(oid, focus, target))
+        kcs.append(_kc(oid, focus, target, [record]))
+        evidence[oid] = _evidence(oid, [record], [])
+    return objectives, kcs, evidence
+
+
+def test_more_than_four_objectives_is_flagged_for_refine() -> None:
+    # The monolithic no-linkage drafter can over-decompose into >4 objectives. The
+    # cap must surface as a (non-raising) semantic violation so the refine loop feeds
+    # it back and self-corrects, instead of the request hard-failing with a 422.
+    objectives, kcs, evidence = _n_distinct_objectives(5)
+    result = score_session_plan(
+        lesson_plan_objectives=objectives,
+        resolved_kcs=kcs,
+        step_evidence_by_objective=evidence,
+        global_steps=_global_steps(
+            "Solve the exercises below.", [o.lesson_objective_id for o in objectives]
+        ),
+        textbook_records=_TEXTBOOK,
+        curriculum_context=_ctx(),
+    )
+    assert result.passed is False
+    assert any("too_many_objectives" in v for v in result.violations)
+
+
+def test_exactly_four_objectives_is_not_flagged_for_count() -> None:
+    objectives, kcs, evidence = _n_distinct_objectives(4)
+    result = score_session_plan(
+        lesson_plan_objectives=objectives,
+        resolved_kcs=kcs,
+        step_evidence_by_objective=evidence,
+        global_steps=_global_steps(
+            "Solve the exercises below.", [o.lesson_objective_id for o in objectives]
+        ),
+        textbook_records=_TEXTBOOK,
+        curriculum_context=_ctx(),
+    )
+    assert result.passed is True
+    assert not any("too_many_objectives" in v for v in result.violations)
+
+
 def test_objective_kc_count_mismatch_does_not_crash_and_is_flagged() -> None:
     # The monolithic no-linkage model can emit more resolved_kcs than lesson
     # objectives. The non-raising scorer must report the mismatch (so refine can
