@@ -14,7 +14,7 @@ export function RaterQueueTable({ hypothesis, packets }: RaterQueueTableProps) {
   if (packets.length === 0) {
     return (
       <p className="text-sm text-[color:var(--muted)]">
-        No {hypothesis} packets are ready for review yet.
+        No {hypothesis} reading notes are ready for review yet.
       </p>
     );
   }
@@ -24,7 +24,7 @@ export function RaterQueueTable({ hypothesis, packets }: RaterQueueTableProps) {
       <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
         <thead className="text-[color:var(--muted)]">
           <tr>
-            <th className="px-3 py-2">Packet</th>
+            <th className="px-3 py-2">Reading note</th>
             <th className="px-3 py-2">Progress</th>
             <th className="px-3 py-2">Action</th>
           </tr>

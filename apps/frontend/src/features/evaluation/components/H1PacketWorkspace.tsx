@@ -100,7 +100,7 @@ export function H1PacketWorkspace({
                 Take-home student reading note
               </p>
               <p className="mt-1 text-sm text-[color:var(--muted)]">
-                Read the student teacher&apos;s note and keep the lesson brief available
+                Read the teacher&apos;s note and keep the lesson brief available
                 from the header when needed.
               </p>
             </div>

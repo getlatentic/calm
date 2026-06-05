@@ -31,8 +31,8 @@ export function H2PacketIntro({
       continueLabel="Start review"
       criteria={criteria}
       description="Use the learner context and objectives on the right, then compare the learner version against the standard version section by section."
-      headline="This packet asks you to judge whether the learner version is a better fit without losing the lesson goal."
-      laneLabel="Learner-comparison packet"
+      headline="Judge whether the learner version is a better fit without losing the lesson goal."
+      laneLabel="Reading-note comparison"
       middleColumn={
         <>
           <div className="space-y-2">

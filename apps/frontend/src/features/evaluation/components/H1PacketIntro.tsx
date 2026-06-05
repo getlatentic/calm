@@ -41,8 +41,8 @@ export function H1PacketIntro({
       continueLabel="Start review"
       criteria={detail.rubric.map((criterion) => criterion.label)}
       description="Use the lesson context and objectives on the right, then review one take-home student reading note and score how well it stays aligned."
-      headline={`This packet contains a take-home student reading note prepared by a student teacher for a ${detail.reference_sheet.grade} ${detail.reference_sheet.subject} lesson on ${detail.reference_sheet.subtopic}.`}
-      laneLabel="Reading-note review packet"
+      headline={`This is a take-home student reading note prepared by a teacher for a ${detail.reference_sheet.grade} ${detail.reference_sheet.subject} lesson on ${detail.reference_sheet.subtopic}.`}
+      laneLabel="Student reading note"
       middleColumn={
         <>
           <div className="space-y-2">

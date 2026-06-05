@@ -2,6 +2,7 @@ import { apiFetch, apiFetchBlob } from "@/shared/api/client";
 
 import {
   EvaluationHypothesis,
+  EvaluationMeta,
   EvaluationPacketDetail,
   EvaluationPacketQueueItem,
   EvaluationRating,
@@ -14,6 +15,9 @@ import {
 } from "./types";
 
 const lane = (hypothesis: EvaluationHypothesis) => hypothesis.toLowerCase();
+
+/** Loads the study identity (institution + title) for the rater workspace header. */
+export const getEvaluationMeta = async () => apiFetch<EvaluationMeta>("/evaluation/meta");
 
 /** Creates or restores a named rater session. */
 export const createRaterSession = async (displayName: string) =>

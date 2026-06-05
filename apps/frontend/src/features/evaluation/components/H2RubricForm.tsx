@@ -129,7 +129,7 @@ const notesSummary = (notes: FormValues["notes"]) => {
     value.trim()
   ).length;
   if (count === 0) {
-    return "Optional packet comments";
+    return "Optional reading-note comments";
   }
   return `${count} comment field${count === 1 ? "" : "s"} added`;
 };
@@ -408,11 +408,11 @@ export function H2RubricForm({
   const hasUnsavedChanges = form.formState.isDirty;
   const showSaveAction = !hasSavedRating || hasUnsavedChanges;
   const showNextAction = Boolean(nextPacketHref && hasSavedRating);
-  const nextActionLabel = hasUnsavedChanges ? "Save and open next packet" : "Open next packet";
+  const nextActionLabel = hasUnsavedChanges ? "Save and open next reading note" : "Open next reading note";
   const statusMessage = !canSave
     ? "Finish every section score before saving"
     : showNextAction && !showSaveAction
-    ? "This rating is saved. Open the next packet when you are ready."
+    ? "This rating is saved. Open the next reading note when you are ready."
     : hasUnsavedChanges
     ? "Unsaved changes"
     : formatSavedLabel(lastSavedAt);
@@ -485,12 +485,12 @@ export function H2RubricForm({
           <section className="shrink-0 rounded-none border border-[color:var(--line)] bg-white px-5 py-4">
             <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
               <div className="min-w-0 flex-1 space-y-2">
-                <p className="text-sm font-medium text-[color:var(--muted)]">Finalize this packet</p>
+                <p className="text-sm font-medium text-[color:var(--muted)]">Finalize this reading note</p>
                 <h1 className="text-2xl font-semibold text-[color:var(--ink)]">
                   Finish the learner comparison
                 </h1>
                 <p className="text-sm leading-6 text-[color:var(--muted)]">
-                  Review any missing sections, then save the packet.
+                  Review any missing sections, then save the reading note.
                 </p>
               </div>
               <div className="rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3 xl:w-[22rem] xl:shrink-0">

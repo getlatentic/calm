@@ -27,7 +27,7 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
           {hypothesis} queue
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          {hypothesis === "H1" ? "Reading-note review packet queue" : "Personalization packet queue"}
+          {hypothesis === "H1" ? "Reading-note review queue" : "Personalization review queue"}
         </h1>
       </header>
 
@@ -46,7 +46,7 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
                 Queue
               </p>
               <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-                {queueQuery.data?.length ?? 0} packets available
+                {queueQuery.data?.length ?? 0} reading notes available
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -55,7 +55,7 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
                   className="inline-flex items-center rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
                   href={`/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`}
                 >
-                  Continue next packet
+                  Continue next reading note
                 </Link>
               ) : null}
               <Link

@@ -10,6 +10,7 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { CompactScoreField } from "./CompactScoreField";
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
+import { MajorIssueFlagField } from "./MajorIssueFlagField";
 import { ScoreChipField } from "./ScoreChipField";
 import { EvaluationNoteFields, H1PacketDetail } from "../types";
 
@@ -27,6 +28,8 @@ const schema = z.object({
     strengths: z.string().optional(),
     concerns: z.string().optional(),
     recommendation: z.string().optional(),
+    major_issues: z.array(z.string()).optional(),
+    major_issue_other: z.string().optional(),
   }),
 });
 
@@ -95,6 +98,10 @@ export function H1RubricForm({
         strengths: String(detail.existing_rating?.notes?.strengths ?? ""),
         concerns: String(detail.existing_rating?.notes?.concerns ?? ""),
         recommendation: String(detail.existing_rating?.notes?.recommendation ?? ""),
+        major_issues: Array.isArray(detail.existing_rating?.notes?.major_issues)
+          ? (detail.existing_rating?.notes?.major_issues as string[])
+          : [],
+        major_issue_other: String(detail.existing_rating?.notes?.major_issue_other ?? ""),
       },
     },
   });
@@ -113,11 +120,11 @@ export function H1RubricForm({
   const hasUnsavedChanges = form.formState.isDirty;
   const showSaveAction = !hasSavedRating || hasUnsavedChanges;
   const showNextAction = Boolean(nextPacketHref && hasSavedRating);
-  const nextActionLabel = hasUnsavedChanges ? "Save and open next packet" : "Open next packet";
+  const nextActionLabel = hasUnsavedChanges ? "Save and open next reading note" : "Open next reading note";
   const statusMessage = !canSave
     ? "Select a score for each criterion before saving"
     : showNextAction && !showSaveAction
-    ? "This rating is saved. Open the next packet when you are ready."
+    ? "This rating is saved. Open the next reading note when you are ready."
     : hasUnsavedChanges
     ? "Unsaved changes"
     : formatSavedLabel(lastSavedAt);
@@ -130,9 +137,18 @@ export function H1RubricForm({
       ])
     );
 
+    const majorIssues = values.notes.major_issues ?? [];
+    const notesPayload: EvaluationNoteFields = {
+      ...values.notes,
+      major_issues: majorIssues,
+      major_issue_other: majorIssues.includes("other")
+        ? values.notes.major_issue_other
+        : undefined,
+    };
+
     await onSubmit({
       rubric_scores: rubricScoresPayload,
-      notes: values.notes,
+      notes: notesPayload,
     });
     const savedAt = new Date().toISOString();
     setLastSavedAt(savedAt);
@@ -157,7 +173,7 @@ export function H1RubricForm({
             Score curriculum alignment
           </h2>
           <p className="text-sm leading-6 text-[color:var(--muted)]">
-            Use the rubric while reading the student teacher&apos;s note so you do not need to
+            Use the rubric while reading the teacher&apos;s note so you do not need to
             hold the criteria in memory.
           </p>
         </div>
@@ -172,7 +188,7 @@ export function H1RubricForm({
             render={({ field }) => (
               compact ? (
                 <CompactScoreField
-                  label={criterion.label}
+                  label={criterion.display_label || criterion.label}
                   onChange={(nextValue) => field.onChange(nextValue as number)}
                   options={H1_SCORE_OPTIONS}
                   value={field.value}
@@ -181,7 +197,7 @@ export function H1RubricForm({
                 <ScoreChipField
                   columnsClassName="grid-cols-2"
                   description={criterion.description}
-                  label={criterion.label}
+                  label={criterion.display_label || criterion.label}
                   onChange={(nextValue) => field.onChange(nextValue as number)}
                   options={H1_SCORE_OPTIONS}
                   value={field.value}
@@ -191,6 +207,29 @@ export function H1RubricForm({
           />
         ))}
       </div>
+
+      <Controller
+        control={form.control}
+        name="notes.major_issues"
+        render={({ field }) => {
+          const selected = field.value ?? [];
+          return (
+            <MajorIssueFlagField
+              flags={detail.major_issue_flags}
+              onToggle={(key) =>
+                field.onChange(
+                  selected.includes(key)
+                    ? selected.filter((value) => value !== key)
+                    : [...selected, key]
+                )
+              }
+              otherProps={form.register("notes.major_issue_other")}
+              selected={selected}
+              showOther={selected.includes("other")}
+            />
+          );
+        }}
+      />
 
       <EvaluationDisclosure
         defaultOpen={false}

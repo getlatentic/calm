@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   downloadH1PacketWorksheet,
   getAuditItem,
+  getEvaluationMeta,
   getEvaluationPacket,
   listAuditItems,
   listEvaluationPackets,
@@ -14,6 +15,14 @@ import {
   EvaluationRatingSaveRequest,
   SourceAuditRatingSaveRequest,
 } from "../types";
+
+/** Loads the study identity for the workspace header (cached; it rarely changes). */
+export const useEvaluationMeta = () =>
+  useQuery({
+    queryKey: ["evaluationMeta"],
+    queryFn: getEvaluationMeta,
+    staleTime: Infinity,
+  });
 
 /** Lists packet queue items for the active rater and hypothesis lane. */
 export const useEvaluationQueue = (
