@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -91,8 +93,8 @@ class EvaluationRepository:
         self,
         db: AsyncSession,
         *,
-        evaluation_packet_db_id,
-        rater_db_id,
+        evaluation_packet_db_id: uuid.UUID,
+        rater_db_id: uuid.UUID,
     ) -> EvaluationRating | None:
         result = await db.execute(
             select(EvaluationRating).where(
@@ -106,8 +108,8 @@ class EvaluationRepository:
         self,
         db: AsyncSession,
         *,
-        evaluation_packet_db_ids: list,
-        rater_db_id,
+        evaluation_packet_db_ids: list[uuid.UUID],
+        rater_db_id: uuid.UUID,
     ) -> list[EvaluationRating]:
         if not evaluation_packet_db_ids:
             return []
@@ -151,7 +153,7 @@ class EvaluationRepository:
         self,
         db: AsyncSession,
         *,
-        execution_db_id,
+        execution_db_id: uuid.UUID,
     ) -> int:
         result = await db.execute(
             select(EvaluationAuditItem.id).where(
@@ -208,8 +210,8 @@ class EvaluationRepository:
         self,
         db: AsyncSession,
         *,
-        audit_item_db_id,
-        rater_db_id,
+        audit_item_db_id: uuid.UUID,
+        rater_db_id: uuid.UUID,
     ) -> EvaluationAuditRating | None:
         result = await db.execute(
             select(EvaluationAuditRating).where(

@@ -115,7 +115,7 @@ class RecordLink(StrictModel):
     rationale: str | None = None
 
     @model_validator(mode="after")
-    def _validate_rationale(self) -> "RecordLink":
+    def _validate_rationale(self) -> RecordLink:
         if self.method == "judgment" and not (self.rationale or "").strip():
             raise ValueError("judgment links require a rationale")
         if self.method != "judgment" and self.rationale is not None:
@@ -128,7 +128,7 @@ class StepBlueprint(StrictModel):
     instructional_type: InstructionalType
 
     @model_validator(mode="after")
-    def _validate_consistency(self) -> "StepBlueprint":
+    def _validate_consistency(self) -> StepBlueprint:
         expected_block_types = list(dict.fromkeys(self.block_types))
         if expected_block_types != self.block_types:
             raise ValueError("block_types must not contain duplicates")
@@ -160,7 +160,7 @@ class Assessment(StrictModel):
     method: Literal["reused", "llm_grounded"]
 
     @model_validator(mode="after")
-    def _validate_method(self) -> "Assessment":
+    def _validate_method(self) -> Assessment:
         if self.method == "reused" and not (self.source_exercise_id or "").strip():
             raise ValueError("reused assessments require source_exercise_id")
         if self.method == "llm_grounded" and self.source_exercise_id is not None:
@@ -602,7 +602,9 @@ def validate_manual_linkage_row(
                 f"'{expected_candidate_bloom_level}'"
             )
 
-    for expected_ao, actual_ao in zip(source_atomic_objectives, row.atomic_objectives):
+    for expected_ao, actual_ao in zip(
+        source_atomic_objectives, row.atomic_objectives, strict=False
+    ):
         if actual_ao.ao_order != int(expected_ao["ao_order"]):
             errors.append(f"AO {actual_ao.ao_id} ao_order does not match the source ordering")
         if actual_ao.curriculum_objective_id != str(expected_ao["curriculum_objective_id"]):

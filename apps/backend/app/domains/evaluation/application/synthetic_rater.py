@@ -104,7 +104,7 @@ def _rubric_text(rubric: tuple) -> str:
 def _parse_scores(raw: str, rubric: tuple) -> dict[str, float]:
     try:
         parsed = json.loads(raw[raw.find("{") : raw.rfind("}") + 1])
-    except Exception:
+    except json.JSONDecodeError:
         parsed = {}
     scores: dict[str, float] = {}
     for cid, _label, lo, hi in rubric:

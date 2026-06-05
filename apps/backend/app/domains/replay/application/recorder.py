@@ -25,8 +25,8 @@ from app.domains.replay.models.generation_event import GenerationEvent
 logger = logging.getLogger(__name__)
 
 # Tags applied to every LM call made within an active replay_context() block.
-_replay_context: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar(
-    "replay_context", default={}
+_replay_context: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar(
+    "replay_context", default=None
 )
 
 _MAX_DEPTH = 6
@@ -42,7 +42,7 @@ def replay_context(**tags: Any) -> Iterator[None]:
     ``lesson_objective_id``, ``condition_code``, ...). ``None`` values are dropped;
     nested blocks merge with the enclosing tags.
     """
-    merged = {**_replay_context.get(), **{k: v for k, v in tags.items() if v is not None}}
+    merged = {**(_replay_context.get() or {}), **{k: v for k, v in tags.items() if v is not None}}
     token = _replay_context.set(merged)
     try:
         yield
@@ -107,7 +107,7 @@ class GenerationReplayRecorder(BaseCallback):
         self, call_id: str, instance: object, inputs: dict[str, object]
     ) -> None:
         model = str(getattr(instance, "model", None) or instance.__class__.__name__)
-        tags = dict(_replay_context.get())
+        tags = dict(_replay_context.get() or {})
         self._calls[call_id] = (perf_counter(), _extract_request(inputs), model, tags)
 
     def on_lm_end(

@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+from collections.abc import Callable
 from typing import Any, cast
 
 os.environ["LITELLM_TELEMETRY"] = "False"
@@ -20,6 +21,7 @@ cast(Any, litellm).success_callback = []
 cast(Any, litellm).failure_callback = []
 
 from sqlalchemy import select  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 from app.db.session import AsyncSessionLocal  # noqa: E402
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (  # noqa: E402
@@ -121,20 +123,24 @@ async def run_conditioned_execution_async(
         await db.commit()
 
 
-async def _run_h1(*, db, execution, config: StudyDesignConfig, on_progress=None) -> None:
+async def _run_h1(
+    *,
+    db: AsyncSession,
+    execution: ExperimentExecution,
+    config: StudyDesignConfig,
+    on_progress: Callable[[dict], None] | None = None,
+) -> None:
     experiment = (
         await db.execute(select(Experiment).where(Experiment.id == execution.experiment_db_id))
     ).scalars().first()
+    if experiment is None:
+        raise RuntimeError("conditioned_execution_inputs_missing")
     plan_version = (
         await db.execute(
             select(PlanVersion).where(PlanVersion.version_id == experiment.plan_version_id)
         )
     ).scalars().first()
-    if (
-        experiment is None
-        or plan_version is None
-        or not isinstance(plan_version.session_plan, dict)
-    ):
+    if plan_version is None or not isinstance(plan_version.session_plan, dict):
         raise RuntimeError("conditioned_execution_inputs_missing")
     await ConditionedExperimentRunner().run_h1(
         db=db,

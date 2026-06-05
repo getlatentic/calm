@@ -30,7 +30,7 @@ class VisualBlock(ContentBase):
     source_anchor_id: str | None = None
 
     @model_validator(mode="after")
-    def _validate_grounded_image(self) -> "VisualBlock":
+    def _validate_grounded_image(self) -> VisualBlock:
         if self.variant == "image":
             if not self.url:
                 raise ValueError("image visuals require grounded url")
@@ -136,7 +136,7 @@ class CoreStepBlueprint(StrictModel):
     required_block_types: list[BlockType] = Field(..., min_length=1)
 
     @model_validator(mode="after")
-    def _validate_required_block_types(self) -> "CoreStepBlueprint":
+    def _validate_required_block_types(self) -> CoreStepBlueprint:
         expected = required_block_types_for_kc(self.kc_type)
         if list(self.required_block_types) != expected:
             raise ValueError(f"{self.kc_type} core steps must use required_block_types={expected}")
@@ -188,7 +188,7 @@ class CandidateKCPlan(StrictModel):
     instructional_materials: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _validate_candidate_kc_distinctness(self) -> "CandidateKCPlan":
+    def _validate_candidate_kc_distinctness(self) -> CandidateKCPlan:
         seen_kc_ids: set[str] = set()
         grouped: dict[str, list[tuple[str, tuple[str, str], str]]] = {}
 
@@ -228,7 +228,7 @@ class CandidateKCPlan(StrictModel):
         return self
 
     @model_validator(mode="after")
-    def _validate_prerequisite_graph(self) -> "CandidateKCPlan":
+    def _validate_prerequisite_graph(self) -> CandidateKCPlan:
         kc_ids = {candidate_kc.kc_id for candidate_kc in self.candidate_kcs}
         for candidate_kc in self.candidate_kcs:
             for prerequisite_kc_id in candidate_kc.prerequisite_kc_ids:
@@ -242,7 +242,7 @@ class CandidateKCPlan(StrictModel):
         return self
 
     @model_validator(mode="after")
-    def _validate_bloom_coverage(self) -> "CandidateKCPlan":
+    def _validate_bloom_coverage(self) -> CandidateKCPlan:
         if not any(not candidate_kc.is_prior_knowledge for candidate_kc in self.candidate_kcs):
             raise ValueError("At least one KC must be new learning, not prior knowledge.")
         return self
@@ -265,7 +265,7 @@ class StepEvidencePlan(StrictModel):
     visual_record_ids: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _validate_record_groups(self) -> "StepEvidencePlan":
+    def _validate_record_groups(self) -> StepEvidencePlan:
         selected_ids = set(self.selected_record_ids)
         for group_name in (
             "concept_record_ids",
@@ -354,7 +354,7 @@ class PlanStep(StrictModel):
     )
 
     @model_validator(mode="after")
-    def _validate_structure(self) -> "PlanStep":
+    def _validate_structure(self) -> PlanStep:
         if self.step_kind == "core":
             if not self.lesson_objective_id:
                 raise ValueError("core steps require lesson_objective_id")
@@ -427,7 +427,7 @@ class PlannerPlanStep(StrictModel):
     )
 
     @model_validator(mode="after")
-    def _validate_structure(self) -> "PlannerPlanStep":
+    def _validate_structure(self) -> PlannerPlanStep:
         if self.step_kind == "core":
             if not self.lesson_objective_id:
                 raise ValueError("core steps require lesson_objective_id")

@@ -716,7 +716,7 @@ class EvaluationApplicationService:
 
         # Adjacent pairwise effects C1-C0, C2-C1, … — feeds the pairwise plot.
         contrasts: list[JsonObject] = []
-        for previous, current in zip(h1_codes, h1_codes[1:]):
+        for previous, current in zip(h1_codes, h1_codes[1:], strict=False):
             effect = contrast(cond_scores.get(current, []), cond_scores.get(previous, []))
             if effect:
                 contrasts.append({"from": previous, "to": current, **effect})
@@ -2010,7 +2010,7 @@ class EvaluationApplicationService:
         return packet
 
     def _packet_sort_key(self, *, packet_code: str, rater_id: str) -> str:
-        return hashlib.sha256(f"{rater_id}:{packet_code}".encode("utf-8")).hexdigest()
+        return hashlib.sha256(f"{rater_id}:{packet_code}".encode()).hexdigest()
 
     def _queue_item_payload(
         self,

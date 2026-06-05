@@ -10,6 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 if TYPE_CHECKING:
     from app.domains.artefacts.core.infrastructure.models import Artefact
+    from app.domains.experiments.study_pack.requests import (
+        ObjectiveLearnerState as SpecObjectiveLearnerState,
+    )
     from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -130,7 +133,7 @@ def _term_code(term: str | None) -> str:
     return _normalize_segment(term, "TERM")
 
 
-def _to_spec_objective_state(state: LearnerObjectiveState):
+def _to_spec_objective_state(state: LearnerObjectiveState) -> SpecObjectiveLearnerState:
     """Map a production objective-indexed learner state to the spec H2 contract."""
     from app.domains.experiments.study_pack.requests import (
         ObjectiveLearnerState as SpecObjectiveLearnerState,

@@ -413,7 +413,7 @@ async def seed_jss1(db: AsyncSession):
         (date(2025, 1, 6), date(2025, 3, 28)),
         (date(2025, 4, 28), date(2025, 7, 18)),
     ]
-    for tname, (tstart, tend) in zip(term_names, term_dates):
+    for tname, (tstart, tend) in zip(term_names, term_dates, strict=False):
         result = await db.execute(
             select(Term).where(
                 Term.name == tname,

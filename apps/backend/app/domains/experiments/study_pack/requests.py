@@ -142,7 +142,7 @@ class StudyPackGenerationRequest(BaseModel):
 
     experiment_id: str
     lesson_id: str
-    profile: "ConditionProfile"
+    profile: ConditionProfile
 
     policy: GenerationPolicyContext
     lesson_context: LessonContextForGeneration

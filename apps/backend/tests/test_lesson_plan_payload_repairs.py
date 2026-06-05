@@ -397,6 +397,6 @@ def test_persist_plan_version_stores_strict_session_plan(monkeypatch: pytest.Mon
 
     assert fake_db.committed is True
     assert plan_version_info.plan_id == "LP-persisted"
-    assert getattr(stored_version, "session_plan") == expected_session_plan
+    assert stored_version.session_plan == expected_session_plan
     assert "mode" not in stored_version.session_plan["steps"][0]
     assert generated_session_plan["plan_id"] == "LP-generated"

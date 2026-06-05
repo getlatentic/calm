@@ -239,7 +239,7 @@ class ConditionedExperimentRunner:
         execution_db_id: uuid.UUID,
         hypothesis: Hypothesis,
         condition_code: ConditionCode,
-        profile,
+        profile: ConditionProfile,
         result: ConditionedGenerationResult,
         plan_version_id: str,
         scope: ArtefactScope,

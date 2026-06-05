@@ -12,7 +12,7 @@ load_dotenv(override=True)
 
 
 @worker_process_init.connect
-def _configure_dspy_runtime(**_kwargs) -> None:
+def _configure_dspy_runtime(**_kwargs: object) -> None:
     """Register the replay recorder on the worker's global dspy callbacks.
 
     The API process wires the recorder in ``app.main``; the Celery worker never

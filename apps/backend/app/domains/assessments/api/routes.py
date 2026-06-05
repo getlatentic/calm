@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+
+if TYPE_CHECKING:
+    from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.application.service import (
     AssessmentApplicationError,
     AssessmentApplicationService,
@@ -27,7 +30,7 @@ def _raise_http_error(error: AssessmentApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
 
 
-def _submission_response(submission) -> ExitTicketSubmissionResponse:
+def _submission_response(submission: ExitTicketSubmission) -> ExitTicketSubmissionResponse:
     return ExitTicketSubmissionResponse(
         diagnostic_id=submission.diagnostic_id,
         student_id=submission.student_id,

@@ -7,16 +7,20 @@ load_dotenv(override=True)
 # Disable background logging/telemetry to prevent Uvicorn hang on shutdown
 import logging  # noqa: E402
 import os  # noqa: E402
+from typing import Any, cast  # noqa: E402
 
 import dspy  # noqa: E402
 
 os.environ["LITELLM_TELEMETRY"] = "False"
 import litellm  # noqa: E402
 
-setattr(litellm, "telemetry", False)
-setattr(litellm, "success_callback", [])
-setattr(litellm, "failure_callback", [])
+# litellm ships no type stubs; cast to Any to monkeypatch its module attributes
+# (mirrors the same pattern in app/domains/experiments/tasks.py).
+cast(Any, litellm).telemetry = False
+cast(Any, litellm).success_callback = []
+cast(Any, litellm).failure_callback = []
 
+from collections.abc import AsyncIterator  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 from pathlib import Path  # noqa: E402
 
@@ -84,7 +88,7 @@ if CONFIG.lesson_plan.rlm_verbose:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     async with AsyncSessionLocal() as db:
         await ensure_runtime_schema(session=db)
     yield
@@ -128,10 +132,10 @@ app.include_router(tutor_router)
 
 
 @app.get("/")
-async def root():
+async def root() -> dict[str, str]:
     return {"message": "Backend API is running"}
 
 
 @app.get("/health")
-async def health():
+async def health() -> dict[str, str]:
     return {"status": "healthy"}

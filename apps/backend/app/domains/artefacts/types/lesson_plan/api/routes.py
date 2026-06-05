@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,13 +26,21 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
     get_session_plan_validator,
 )
 
+if TYPE_CHECKING:
+    from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+        LessonGenerationService,
+    )
+    from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
+        SessionPlanValidatorService,
+    )
+
 router = APIRouter(prefix="/artefacts/lesson-plans", tags=["lesson-plans"])
 
 
 def get_lesson_plan_application_service(
     db: AsyncSession = Depends(get_db),
-    generator=Depends(get_lesson_generation_service),
-    validator=Depends(get_session_plan_validator),
+    generator: LessonGenerationService = Depends(get_lesson_generation_service),
+    validator: SessionPlanValidatorService = Depends(get_session_plan_validator),
 ) -> LessonPlanApplicationService:
     return LessonPlanApplicationService(
         db=db,
@@ -48,7 +58,7 @@ async def approve_plan_version(
     try:
         return await service.approve(version_id=version_id, approved_by=payload.approved_by)
     except PlanVersionNotFoundError:
-        raise HTTPException(status_code=404, detail="plan_version_not_found")
+        raise HTTPException(status_code=404, detail="plan_version_not_found") from None
 
 
 @router.post("/generate", response_model=PlanGenerateResponse)
@@ -59,7 +69,7 @@ async def generate_plan(
     try:
         return await service.generate(payload)
     except SessionNotFoundError:
-        raise HTTPException(status_code=404, detail="session not found")
+        raise HTTPException(status_code=404, detail="session not found") from None
     except PlanValidationError as exc:
         raise HTTPException(status_code=422, detail=exc.detail) from exc
     except GenerationFailedError as exc:
@@ -100,4 +110,4 @@ async def get_lesson_plan(
     try:
         return await service.get_plan(plan_id=plan_id)
     except PlanLookupNotFoundError:
-        raise HTTPException(status_code=404, detail="plan not found")
+        raise HTTPException(status_code=404, detail="plan not found") from None

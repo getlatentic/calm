@@ -39,5 +39,65 @@ line-length = 100
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W"]
-ignore = []
+select = [
+    "E",       # pycodestyle errors
+    "F",       # pyflakes
+    "I",       # isort (import ordering)
+    "N",       # pep8-naming
+    "W",       # pycodestyle warnings
+    "B",       # flake8-bugbear: mutable defaults, etc.
+    "BLE",     # blind-except: a broad `except` must be deliberate (carry a noqa)
+    "UP",      # pyupgrade: keep modern py310+ idioms
+    "ANN",     # flake8-annotations: new code must be typed (complements `ty`)
+    "C901",    # mccabe cyclomatic complexity
+    "PLR0912", # too-many-branches
+    "PLR0915", # too-many-statements
+]
+ignore = [
+    "ANN401",  # `Any` is permitted where justified (e.g. cast(Any, litellm) monkeypatches)
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection markers are "function call in default argument"
+# by design; whitelist them so B008 doesn't fire on every route.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Header",
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Form",
+    "fastapi.File",
+    "fastapi.Security",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests + one-off research/maintenance scripts: don't require full annotation
+# coverage, deliberate broad-except, or the complexity gate. The typing and
+# complexity gates target product code under app/.
+"tests/**" = ["ANN", "BLE", "C901", "PLR0912", "PLR0915"]
+"scripts/**" = ["ANN", "BLE", "C901", "PLR0912", "PLR0915"]
+"experiments/**" = ["ANN", "BLE", "C901", "PLR0912", "PLR0915"]
+"data_migrations/**" = ["C901", "PLR0912", "PLR0915"]
+"alembic/**" = ["C901", "PLR0912", "PLR0915"]
+# Root-level operational/debug scripts (same category as scripts/).
+"debug_*.py" = ["ANN"]
+"seed_math_schemes.py" = ["ANN", "C901", "PLR0912", "PLR0915"]
+"verify_syllabus_api.py" = ["ANN", "BLE"]
+# --- Existing complexity debt in product code: BURN DOWN per docs/audit.md. ---
+# The gate stays enabled repo-wide so new/other functions are caught; these
+# specific files house the known-complex functions pending refactor.
+"app/domains/evaluation/application/service.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/experiments/application/service.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/expert_content/application/manual_ao_textbook_linkage.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/artefacts/types/lesson_plan/infrastructure/repository.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/artefacts/types/lesson_plan/drafting/application/runtime/diagnostics.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/artefacts/types/lesson_plan/drafting/schemas/session_plan.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/learners/application/service.py" = ["C901", "PLR0912", "PLR0915"]
+# Transport response-builders take ORM rows; annotating them would pull
+# cross-domain ORM types into the api layer. Grandfather ANN here (burn down).
+"app/domains/experiments/api/routes.py" = ["ANN"]

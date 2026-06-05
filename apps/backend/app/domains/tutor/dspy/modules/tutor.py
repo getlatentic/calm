@@ -15,7 +15,7 @@ class TutorModule(dspy.Module):
         items_context: str,
         question: str,
         schema_hint: str,
-    ):
+    ) -> dspy.Prediction:
         return self.predict(
             lesson_context=lesson_context,
             step_context=step_context,
@@ -31,7 +31,7 @@ class TutorModule(dspy.Module):
         items_context: str,
         question: str,
         schema_hint: str,
-    ):
+    ) -> dspy.Prediction:
         return await self.predict.acall(
             lesson_context=lesson_context,
             step_context=step_context,

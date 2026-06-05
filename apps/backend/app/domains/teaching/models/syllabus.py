@@ -33,11 +33,11 @@ class SchemeOfWork(Base):
     title: Mapped[str] = mapped_column(String(255))
     objectives: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
 
-    term_class_subject: Mapped["TermClassSubject"] = relationship(
+    term_class_subject: Mapped[TermClassSubject] = relationship(
         "TermClassSubject",
         back_populates="weeks",
     )
-    lesson_periods: Mapped[list["LessonPeriod"]] = relationship(
+    lesson_periods: Mapped[list[LessonPeriod]] = relationship(
         "LessonPeriod",
         back_populates="scheme_of_work",
         order_by="LessonPeriod.period_number",
@@ -63,11 +63,11 @@ class LessonPeriod(Base):
         nullable=True,
     )
 
-    scheme_of_work: Mapped["SchemeOfWork"] = relationship(
+    scheme_of_work: Mapped[SchemeOfWork] = relationship(
         "SchemeOfWork",
         back_populates="lesson_periods",
     )
-    subtopic: Mapped["CurriculumSubtopic | None"] = relationship(
+    subtopic: Mapped[CurriculumSubtopic | None] = relationship(
         "CurriculumSubtopic",
         lazy="joined",
     )

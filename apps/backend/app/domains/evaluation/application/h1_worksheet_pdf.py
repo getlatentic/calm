@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from io import BytesIO
-from typing import cast
+from typing import Any, cast
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
@@ -566,10 +566,12 @@ def _major_issue_flag(styles: dict[str, ParagraphStyle]) -> list:
     ]
 
 
-def _page_template(detail: Mapping[str, object], styles: dict[str, ParagraphStyle]):
+def _page_template(
+    detail: Mapping[str, object], styles: dict[str, ParagraphStyle]
+) -> Callable[[Any, Any], None]:
     packet_code = str(detail.get("packet_code") or "H1")
 
-    def _draw(canvas, doc) -> None:
+    def _draw(canvas: Any, doc: Any) -> None:
         canvas.saveState()
         canvas.setStrokeColor(_RULE)
         canvas.line(

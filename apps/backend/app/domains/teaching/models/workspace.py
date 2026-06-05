@@ -39,5 +39,5 @@ class TeacherWorkspace(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
 
-    teacher: Mapped["Teacher"] = relationship("Teacher", back_populates="workspaces")
-    term_class_subject: Mapped["TermClassSubject"] = relationship("TermClassSubject")
+    teacher: Mapped[Teacher] = relationship("Teacher", back_populates="workspaces")
+    term_class_subject: Mapped[TermClassSubject] = relationship("TermClassSubject")

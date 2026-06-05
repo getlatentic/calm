@@ -31,13 +31,13 @@ else:
 
 @dataclass(frozen=True)
 class RuntimeDependencies:
-    infrastructure_planning_pipeline: type["InfrastructurePlanningPipeline"]
-    planning_quality_row: type["PlanningQualityRow"]
-    violation: type["Violation"]
-    render_infrastructure_quality_report: Callable[[list["PlanningQualityRow"]], str]
+    infrastructure_planning_pipeline: type[InfrastructurePlanningPipeline]
+    planning_quality_row: type[PlanningQualityRow]
+    violation: type[Violation]
+    render_infrastructure_quality_report: Callable[[list[PlanningQualityRow]], str]
     build_curriculum_objectives: Callable[
         [JsonObject, JsonObject],
-        list["CurriculumObjectiveRef"],
+        list[CurriculumObjectiveRef],
     ]
     curriculum_path: Path
     scheme_path: Path
