@@ -448,6 +448,7 @@ async def list_workspace_lesson_versions(
 async def create_experiment(
     payload: ExperimentCreateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> ExperimentResponse:
     service = ExperimentApplicationService()
     try:
@@ -510,6 +511,7 @@ async def update_focal_learners(
     experiment_id: str,
     payload: ExperimentFocalLearnerUpdateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> ExperimentFocalLearnerSelectionResponse:
     service = ExperimentApplicationService()
     try:
@@ -694,6 +696,7 @@ async def create_experiment_execution(
     experiment_id: str,
     payload: ExperimentExecutionCreateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> ExperimentExecutionResponse:
     service = ExperimentApplicationService()
     try:
@@ -724,6 +727,7 @@ async def trigger_synthetic_students(
     experiment_id: str,
     n: int = Query(default=6, ge=1, le=30),
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> JsonObject:
     """Queue N synthetic LLM students to answer this lesson's diagnostic (seeds H2)."""
     service = ExperimentApplicationService()
@@ -750,6 +754,7 @@ async def trigger_synthetic_students(
 async def trigger_synthetic_rate(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> JsonObject:
     """Queue synthetic expert-teacher raters to score every packet of this experiment."""
     service = ExperimentApplicationService()
@@ -769,6 +774,7 @@ async def trigger_synthetic_teacher(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> JsonObject:
     """Queue the synthetic teacher to review/approve every pending pack of this experiment."""
     service = ExperimentApplicationService()
@@ -788,6 +794,7 @@ async def trigger_synthetic_loop(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> JsonObject:
     """Queue the full synthetic evaluation loop: teacher-review -> export packets -> rate."""
     service = ExperimentApplicationService()
@@ -827,6 +834,7 @@ async def generate_term_plans(
     workspace_id: uuid.UUID,
     approve: bool = Query(default=True),
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> JsonObject:
     """Research testing: generate (and by default approve) a lesson plan for every lesson
     in the workspace that has no approved plan yet — to seed a whole term's corpus."""
@@ -889,6 +897,7 @@ async def get_execution(
 async def export_execution_packets(
     execution_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> EvaluationPacketExportResponse:
     service = ExperimentApplicationService()
     try:

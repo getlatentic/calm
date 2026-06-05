@@ -342,6 +342,7 @@ async def export_experiment_dataset(
 async def build_source_audit(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
 ) -> SourceAuditBuildResponse:
     """Materialise source-grounding audit items for an experiment's C2-C4 runs (idempotent)."""
     service = EvaluationApplicationService()
