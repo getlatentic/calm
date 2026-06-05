@@ -100,7 +100,11 @@ def _item(index: int, item: Mapping[str, object]) -> dict[str, object]:
         "source_id": _text_or_dash(item.get("source_record_id")),
         "audit_id": audit_id,
         "objective": objective,
-        "excerpt_html": _render_markdown(_text_or_none(item.get("generated_excerpt")) or ""),
+        # Keep citations: the audit's whole job is to check the cited source, so its
+        # generated excerpt must show any ``(REF-N)`` markers it carries.
+        "excerpt_html": _render_markdown(
+            _text_or_none(item.get("generated_excerpt")) or "", strip_citations=False
+        ),
         "snippet": snippet,
         "scope": _text_or_dash(item.get("scope_boundary")),
     }

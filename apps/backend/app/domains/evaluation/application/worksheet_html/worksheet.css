@@ -50,9 +50,11 @@
 }
 
 /* --- Page geometry + footer --- */
+/* Tightened margins (was 16/16/18/16) so dense tables — the landscape comparison
+   and rating form below especially — get more usable width without crowding. */
 @page {
   size: A4;
-  margin: 16mm 16mm 18mm 16mm;
+  margin: 12mm 12mm 14mm 12mm;
 
   @bottom-left {
     content: string(packet-code);
@@ -246,8 +248,8 @@ table {
 }
 /* Markdown rendered inside a block: keep spacing tight + print-safe. */
 .markdown {
-  font-size: 9.5pt;
-  line-height: 1.26;
+  font-size: 10.5pt;
+  line-height: 1.3;
 }
 .markdown p {
   margin: 0 0 3pt 0;
@@ -627,12 +629,16 @@ table {
   margin: 0;
 }
 
-/* The §4.4 form has five circle-row dimension columns + a comment column; it is
-   wide, so its section is placed on a landscape A4 page (named @page below) to keep
-   every option legible. The footer carries the same reading-note code + page no. */
+/* Two wide H2 sections sit on a landscape A4 page (the named @page below): the
+   section-aligned base-vs-personalised comparison (two full-width columns of
+   reading-note prose) and the §4.4 rating form (five circle-row dimension columns +
+   a comment column). Portrait crams both; landscape gives each column room to
+   breathe. The H1 single-note reading pages stay portrait (no comparison there);
+   only `.reading-notes` (H2, plural) is rotated, not H1's `.reading-note`. The
+   footer carries the same reading-note code + page no. */
 @page landscape {
   size: A4 landscape;
-  margin: 14mm 16mm 16mm 16mm;
+  margin: 10mm 12mm 12mm 12mm;
 
   @bottom-left {
     content: string(packet-code);
@@ -655,6 +661,7 @@ table {
     width: 100%;
   }
 }
+.reading-notes,
 .rating-sheet {
   page: landscape;
 }
@@ -686,6 +693,12 @@ table {
 .section-form-table .sf-dim-head {
   width: 24mm;
 }
+/* Misconception support carries six options (N/A + 1-5), so its column is wider
+   than the five-option dimensions; this keeps "N/A 1 2 3 4 5" on a single row
+   (see .sf-score-cell-na below) consistent with the other columns. */
+.section-form-table .sf-dim-head-na {
+  width: 36mm;
+}
 .section-form-table .sf-comment-head {
   text-align: left;
   width: 26mm;
@@ -712,11 +725,17 @@ table {
 .section-form-table .sf-score-cell {
   vertical-align: middle;
 }
+/* Keep every option on one row: N/A + 1-5 must not wrap to a second line, so the
+   row never wraps and the misconception cell gets a wider column (sf-dim-head-na)
+   plus tighter horizontal spacing to fit its six options. */
 .section-form-table .score-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: center;
-  gap: 1.5mm 2mm;
+  gap: 0 1.6mm;
+}
+.section-form-table .sf-score-cell-na .score-row {
+  gap: 0 1mm;
 }
 .section-form-table .score-option {
   display: inline-flex;
@@ -727,6 +746,7 @@ table {
   font-size: 6pt;
   color: var(--muted);
   margin-top: 0.5pt;
+  white-space: nowrap;
 }
 .section-form-table .sf-comment-cell {
   height: 12mm;

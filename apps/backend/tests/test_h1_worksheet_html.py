@@ -21,6 +21,19 @@ from app.domains.evaluation.application.service import H1_RUBRIC, _rubric_for_di
 from tests.test_h1_packet_worksheet_pdf import _sample_detail
 
 
+def test_normalize_text_glyphs_maps_keycap_emoji_to_plain_numbers() -> None:
+    # Emoji keycap digits (1️⃣ 2️⃣ …) are absent from Computer Modern and would
+    # render as missing-glyph boxes; they must normalise to plain "1." text. No
+    # WeasyPrint needed — pure function, so this test never skips.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _normalize_text_glyphs,
+    )
+
+    out = _normalize_text_glyphs("1️⃣ one\n2️⃣ two\n10️⃣ ten")
+    assert out == "1. one\n2. two\n10. ten"
+    assert "⃣" not in out and "️" not in out
+
+
 def _render(detail: dict[str, object]) -> bytes:
     """Render via WeasyPrint, skipping if the native libs are unavailable."""
     try:
@@ -107,6 +120,71 @@ def test_h1_html_worksheet_has_no_missing_glyph_boxes() -> None:
     _set_first_block_content(detail, "A billion equals 10⁹ (million → ten million → billion).")
     text = _extract_pdf_text(_render(detail))
     assert "■" not in text  # ■ missing-glyph box
+
+
+def test_strip_source_citations_removes_lines_and_inline_markers() -> None:
+    # No WeasyPrint needed — this exercises the pure-text helper directly.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _strip_source_citations,
+    )
+
+    raw = (
+        "A common multiple is shared by two numbers (REF-1). The LCM is the smallest "
+        "shared one [REF-2], as ⟦REF-3⟧ and 【REF-4】 explain; see also REF-5.\n"
+        "Sources: REF-1, REF-2, REF-3\n"
+        "_Sources: REF-4, REF-5_"
+    )
+    out = _strip_source_citations(raw)
+    # Inline markers in all bracketings are gone.
+    assert "REF-1" not in out
+    assert "REF-2" not in out
+    assert "REF-3" not in out
+    assert "REF-4" not in out
+    assert "REF-5" not in out
+    assert "⟦" not in out
+    assert "【" not in out
+    # Whole "Sources:" lines (with and without leading/trailing _) are dropped.
+    assert "Sources" not in out
+    # Surrounding prose survives, with no double spaces or space-before-punctuation.
+    assert "A common multiple is shared by two numbers." in out
+    assert "The LCM is the smallest shared one," in out
+    assert "  " not in out
+    assert " ." not in out
+    assert " ," not in out
+
+
+def test_strip_source_citations_is_a_noop_without_citations() -> None:
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _strip_source_citations,
+    )
+
+    # Plain prose + markdown structure must pass through untouched (incl. list indent).
+    raw = "### Worked example\nStep 1: list multiples.\n- two\n- three"
+    assert _strip_source_citations(raw) == raw
+
+
+def test_h1_html_worksheet_strips_source_citations() -> None:
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        "Common multiples are shared by two numbers (REF-1). See ⟦REF-2⟧ too.\n"
+        "Sources: REF-1, REF-2",
+    )
+    text = " ".join(_extract_pdf_text(_render(detail)).split())
+    # The reading note shows the prose but not the citations (those are the audit's job).
+    assert "Common multiples are shared by two numbers" in text
+    assert "REF-1" not in text
+    assert "REF-2" not in text
+    assert "Sources" not in text
+
+
+def test_h1_html_worksheet_drops_explanation_label() -> None:
+    # The explanation block carries its own heading, so no generic "Explanation".
+    detail = _h1_detail()
+    _set_first_block_content(detail, "### Worked example\nWork through a sample LCM.")
+    text = " ".join(_extract_pdf_text(_render(detail)).split())
+    assert "Worked example" in text  # the content's own heading survives
+    assert "Explanation" not in text  # the redundant block label is gone
 
 
 def test_h1_html_worksheet_renders_to_at_least_three_pages() -> None:

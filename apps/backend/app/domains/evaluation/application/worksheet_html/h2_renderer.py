@@ -117,6 +117,10 @@ def _render_html(detail: Mapping[str, object]) -> str:
     focal_learner = _as_mapping(detail.get("focal_learner"))
 
     rubric = _rubric(detail.get("rubric"))
+    # Map each lesson_objective_id ("lop01") to its 1-based ordinal so the rater
+    # sees "Objective 1", never the internal id. The cover objectives list defines
+    # the canonical order; sections/learner-state are labelled against it.
+    objective_ordinals = _objective_ordinals(detail.get("objectives"))
     context = {
         "institution_name": CONFIG.institution_name.upper(),
         "study_title": CONFIG.study_title,
@@ -128,8 +132,8 @@ def _render_html(detail: Mapping[str, object]) -> str:
         "objectives": _objectives(detail.get("objectives")),
         "base_scope": _text_or_dash(base_pack.get("scope")),
         "candidate_scope": _text_or_dash(candidate_pack.get("scope")),
-        "learner_state": _learner_state(focal_learner),
-        "sections": _sections(detail.get("sections")),
+        "learner_state": _learner_state(focal_learner, objective_ordinals),
+        "sections": _sections(detail.get("sections"), objective_ordinals),
         "rubric": rubric,
         "stylesheet": _stylesheet(),
     }
@@ -141,18 +145,20 @@ def _render_html(detail: Mapping[str, object]) -> str:
 
 
 def _welcome_note() -> str:
-    """The cover task framing — compares against the base, judges fit-to-learner."""
+    """The cover task framing — compares against the base, judges fit-to-learner.
+
+    Tight version that still maps to the H2 rubric: fit-to-learner (suitability +
+    scaffolding + challenge), the misconception cue, and objective preservation
+    within the same scope.
+    """
     return (
-        "This booklet contains one personalised student reading note to review. You "
-        "are comparing a personalised version of a student reading note, prepared "
-        "for one focal learner, against the approved base version that every learner "
-        "in the class would otherwise receive. The learner-state card below "
-        "summarises what this learner needs, objective by objective. Judge whether "
-        "the personalised version fits this learner better than the base version "
-        "without losing the lesson goal: it should still preserve the original "
-        "lesson objectives and stay within the same instructional scope. Read both "
-        "reading notes section by section on the following pages, then complete the "
-        "section-level rating form at the end of this booklet."
+        "This is a personalised version of a student reading note, made for one "
+        "learner. Compare it against the approved base version that the whole class "
+        "would get. The learner-state card below shows what this learner needs, "
+        "objective by objective. Decide whether the personalised version fits this "
+        "learner better — while still teaching the same objectives and staying "
+        "within the same scope. Read both versions section by section on the next "
+        "pages, then complete the rating form at the end."
     )
 
 
@@ -192,21 +198,60 @@ def _objectives(value: object) -> list[str]:
     return texts
 
 
-def _learner_state(focal_learner: Mapping[str, object]) -> dict[str, object]:
+def _objective_ordinals(value: object) -> dict[str, int]:
+    """Map each ``lesson_objective_id`` to its 1-based position in the lesson.
+
+    The cover objectives list is the canonical ordering, so we number from it. The
+    raw id ("lop01") is internal and must never reach the rater; it is replaced by
+    "Objective N" everywhere via :func:`_objective_label`.
+    """
+    ordinals: dict[str, int] = {}
+    position = 0
+    for entry in _sequence(value):
+        if not isinstance(entry, Mapping):
+            continue
+        position += 1
+        objective_id = _text_or_none(cast(Mapping[str, object], entry).get("lesson_objective_id"))
+        if objective_id is not None and objective_id not in ordinals:
+            ordinals[objective_id] = position
+    return ordinals
+
+
+def _objective_label(objective_id: str | None, ordinals: Mapping[str, int]) -> str | None:
+    """Human label for an objective id: "Objective N", or ``None`` if unmatched.
+
+    Returning ``None`` (rather than echoing the raw id) lets callers fall back
+    gracefully — e.g. to just the section number — so "lop01" never reaches a rater.
+    """
+    if objective_id is None:
+        return None
+    ordinal = ordinals.get(objective_id)
+    if ordinal is None:
+        return None
+    return f"Objective {ordinal}"
+
+
+def _learner_state(
+    focal_learner: Mapping[str, object], objective_ordinals: Mapping[str, int]
+) -> dict[str, object]:
     """The learner-state card payload for the cover (Protocol §4.3).
 
-    One row per objective: band (Remediate/Reinforce/Extend), confidence,
-    perceived difficulty, and any recorded misconception + evidence. Falls back to
-    a one-line summary when objective_states are absent so the card still renders.
+    One row per objective: the human "Objective N" label (the raw id is internal
+    and dropped), band (Remediate/Reinforce/Extend), confidence, perceived
+    difficulty, and any recorded misconception + evidence. Falls back to a row
+    counter when an objective id has no ordinal so the card still renders.
     """
     rows: list[dict[str, object]] = []
-    for entry in _sequence(focal_learner.get("objective_states")):
+    for index, entry in enumerate(_sequence(focal_learner.get("objective_states")), start=1):
         if not isinstance(entry, Mapping):
             continue
         state = cast(Mapping[str, object], entry)
+        label = _objective_label(
+            _text_or_none(state.get("lesson_objective_id")), objective_ordinals
+        )
         rows.append(
             {
-                "objective_id": _text_or_dash(state.get("lesson_objective_id")),
+                "objective_label": label or f"Objective {index}",
                 "objective_text": _text_or_dash(state.get("objective_text")),
                 "band": _band_label(state.get("band")),
                 "confidence": _signal_label(state.get("confidence")),
@@ -256,13 +301,17 @@ def _misconception_text(state: Mapping[str, object]) -> str:
     return " — ".join(parts) if parts else "None recorded"
 
 
-def _sections(value: object) -> list[dict[str, object]]:
+def _sections(value: object, objective_ordinals: Mapping[str, int]) -> list[dict[str, object]]:
     """One section per BASE-pack section, paired with its candidate counterpart.
 
     Protocol §4 construction rule: the rater packet is built from the base sections.
     Each section carries the base section's rendered blocks and, when present, the
     candidate section's rendered blocks; ``candidate_missing`` flags a section the
     personalised version dropped so it can be shown as missing and penalised.
+
+    Each section also gets a human ``objective_label`` ("Objective N", or ``None``
+    when the section's objective id has no ordinal) so the rater never sees the raw
+    internal id.
     """
     sections: list[dict[str, object]] = []
     for index, entry in enumerate(_sequence(value), start=1):
@@ -275,12 +324,15 @@ def _sections(value: object) -> list[dict[str, object]]:
         candidate_step = (
             _as_mapping(candidate_step_raw) if isinstance(candidate_step_raw, Mapping) else None
         )
+        objective_label = _objective_label(
+            _text_or_none(section.get("lesson_objective_id")), objective_ordinals
+        )
         sections.append(
             {
                 "index": index,
                 "section_id": _text_or_dash(section.get("section_id")),
                 "title": _text_or_none(section.get("title")) or f"Section {index}",
-                "objective_id": _text_or_dash(section.get("lesson_objective_id")),
+                "objective_label": objective_label,
                 "objective_text": _text_or_none(section.get("objective_text")),
                 "base_blocks": _step(base_step)["blocks"],
                 "candidate_blocks": (

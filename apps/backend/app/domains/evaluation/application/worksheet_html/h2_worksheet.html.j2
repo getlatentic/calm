@@ -25,8 +25,9 @@
 {%- macro render_blocks(blocks) -%}
   {% for block in blocks %}
     {% if block.type == "explanation" %}
+    {#- No "Explanation" label: the prose carries its own heading, so a generic
+        label would just be redundant noise above it. -#}
     <div class="block">
-      <p class="block-label">Explanation</p>
       <div class="markdown">{{ block.content_html | safe }}</div>
     </div>
     {% elif block.type == "worked_example" %}
@@ -145,7 +146,7 @@
           {% for row in learner_state.rows %}
           <tr>
             <td class="ls-obj">
-              <span class="ls-obj-id">{{ row.objective_id }}</span>
+              <span class="ls-obj-id">{{ row.objective_label }}</span>
               <span class="ls-obj-text">{{ row.objective_text }}</span>
             </td>
             <td class="ls-band">{{ row.band }}</td>
@@ -182,7 +183,7 @@
     <div class="rn-section">
       <p class="rn-section-title">Section {{ section.index }}: {{ section.title }}</p>
       <p class="rn-section-meta">
-        Objective {{ section.objective_id }}{% if section.objective_text %} &#8212; {{ section.objective_text }}{% endif %}
+        {% if section.objective_label %}{{ section.objective_label }}{% if section.objective_text %} &#8212; {{ section.objective_text }}{% endif %}{% elif section.objective_text %}{{ section.objective_text }}{% endif %}
       </p>
       <hr class="step-rule">
       <table class="compare-table">
@@ -246,7 +247,7 @@
         <tr>
           <th class="sf-section-head">Section / Objective</th>
           {% for criterion in rubric %}
-          <th class="sf-dim-head">{{ criterion.header }}</th>
+          <th class="sf-dim-head{% if criterion.allow_na %} sf-dim-head-na{% endif %}">{{ criterion.header }}</th>
           {% endfor %}
           <th class="sf-comment-head">Comment</th>
         </tr>
@@ -256,13 +257,15 @@
         <tr>
           <td class="sf-section-cell">
             <span class="sf-section-title">Section {{ section.index }}</span>
-            <span class="sf-section-obj">{{ section.objective_id }}</span>
+            {% if section.objective_label %}
+            <span class="sf-section-obj">{{ section.objective_label }}</span>
+            {% endif %}
             {% if section.candidate_missing %}
             <span class="sf-missing">missing in personalised version</span>
             {% endif %}
           </td>
           {% for criterion in rubric %}
-          <td class="sf-score-cell">
+          <td class="sf-score-cell{% if criterion.allow_na %} sf-score-cell-na{% endif %}">
             <div class="score-row">
               {% if criterion.allow_na %}
               <span class="score-option"><span class="marker marker-circle"></span><span class="score-tick">N/A</span></span>

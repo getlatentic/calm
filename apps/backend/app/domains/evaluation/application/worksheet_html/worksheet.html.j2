@@ -96,8 +96,10 @@
       <hr class="step-rule">
       {% for block in step.blocks %}
         {% if block.type == "explanation" %}
+        {#- No "Explanation" label: the prose carries its own heading (Worked
+            example / Practice / Reflection / a topic heading), so a generic label
+            would just be redundant noise above it. -#}
         <div class="block">
-          <p class="block-label">Explanation</p>
           <div class="markdown">{{ block.content_html | safe }}</div>
         </div>
         {% elif block.type == "worked_example" %}

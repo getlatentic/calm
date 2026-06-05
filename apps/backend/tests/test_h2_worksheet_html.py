@@ -224,8 +224,9 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
     text = " ".join(_extract_pdf_text(pdf_bytes).split())
     # The H2 title (not the H1 one).
     assert "Personalised Reading-Note Review Worksheet for Expert Rater" in text
-    # Task framing — compare against base, do not lose the lesson goal.
-    assert "without losing the lesson goal" in text
+    # Task framing — compare against the approved base, keep the same objectives/scope.
+    assert "Compare it against the approved base version" in text
+    assert "teaching the same objectives and staying within the same scope" in text
     # Learner-state card: header + band/signal values rendered.
     assert "Learner-state card" in text
     assert "Reinforce" in text
@@ -246,6 +247,36 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
     assert "N/A" in text
     # Institution band.
     assert "UNIVERSITY OF LAGOS" in text
+
+
+def test_h2_html_worksheet_uses_objective_ordinals_not_raw_ids() -> None:
+    text = " ".join(_extract_pdf_text(_render(_h2_detail())).split())
+    # Raw internal objective ids must never reach the rater...
+    assert "obj-1" not in text
+    assert "obj-2" not in text
+    assert "obj-3" not in text
+    # ...they are shown as "Objective N" (learner-state card + section headings/form).
+    assert "Objective 1" in text
+    assert "Objective 2" in text
+    assert "Objective 3" in text
+
+
+def test_h2_html_worksheet_drops_explanation_label_and_citations() -> None:
+    detail = _h2_detail()
+    # Give a base section a citation-laden explanation that carries its own heading.
+    section = cast(list[dict[str, object]], detail["sections"])[0]
+    section_base = cast(dict[str, object], section["base_step"])
+    section_blocks = cast(list[dict[str, object]], section_base["blocks"])
+    section_blocks[0]["content"] = (
+        "### Common multiples\nShared multiples of two numbers (REF-1).\nSources: REF-1"
+    )
+    text = " ".join(_extract_pdf_text(_render(detail)).split())
+    # The content heading survives; the redundant "Explanation" block label is gone.
+    assert "Common multiples" in text
+    assert "Explanation" not in text
+    # Source citations are stripped from the reading note (the audit checks those).
+    assert "REF-1" not in text
+    assert "Sources" not in text
 
 
 def test_h2_html_worksheet_uses_teacher_friendly_rubric_labels() -> None:

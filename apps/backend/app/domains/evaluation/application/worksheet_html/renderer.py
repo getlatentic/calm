@@ -24,6 +24,7 @@ In the Docker image install the matching apt packages (see this module's README)
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping, Sequence
 from functools import lru_cache
 from html import escape
@@ -309,8 +310,73 @@ def _major_issue_flags() -> list[dict[str, object]]:
 
 # --- Markdown + text helpers ------------------------------------------------
 
+# Source citations are stripped from reading-note prose before markdown
+# conversion: the H1/H2 raters judge fit-to-objective, not source grounding (that
+# is the separate audit pack, which keeps its citations). We remove two shapes:
+#   1. Whole "Sources: …" lines — the trailing citation list a reading note often
+#      ends with — including an optional leading/trailing markdown emphasis ``_``.
+#   2. Inline citation markers — ``(REF-1)``, ``[REF-1]``, ``⟦REF-1⟧``, ``【REF-1】``,
+#      and a bare ``REF-1`` — wherever they appear mid-prose.
+# After removal we tidy any double spaces / stray space-before-punctuation the cut
+# leaves behind so surrounding prose reads naturally.
+_SOURCES_LINE_RE = re.compile(
+    r"^[ \t]*_?\s*sources?\s*:.*?_?[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+_INLINE_CITATION_RE = re.compile(
+    r"""
+    \s*                       # absorb a leading space so we don't orphan one
+    (?:
+        \(\s*REF-\d+\s*\)     # (REF-1)
+      | \[\s*REF-\d+\s*\]     # [REF-1]
+      | ⟦\s*REF-\d+\s*⟧       # ⟦REF-1⟧
+      | 【\s*REF-\d+\s*】       # 【REF-1】
+      | \bREF-\d+\b           # bare REF-1
+    )
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
+_MULTISPACE_RE = re.compile(r"[ \t]{2,}")
+_SPACE_BEFORE_PUNCT_RE = re.compile(r"[ \t]+([,.;:!?])")
 
-def _render_markdown(text: str) -> Markup:
+
+def _strip_source_citations(text: str) -> str:
+    """Remove source citations from reading-note prose (see module notes above).
+
+    Drops whole ``Sources: …`` lines and inline ``REF-N`` markers in their various
+    bracketings, then collapses the double spaces / space-before-punctuation the
+    removals can leave so the surrounding prose is not mangled. Markdown structure
+    (headings, lists, emphasis) is untouched.
+    """
+    without_lines = _SOURCES_LINE_RE.sub("", text)
+    without_inline = _INLINE_CITATION_RE.sub("", without_lines)
+    tidied = _SPACE_BEFORE_PUNCT_RE.sub(r"\1", without_inline)
+    # Collapse runs of spaces line-by-line so leading indentation (markdown list /
+    # code nesting) survives but mid-line double spaces from a cut are removed.
+    tidied = "\n".join(
+        _MULTISPACE_RE.sub(" ", line) if line[:1] not in (" ", "\t") else line
+        for line in tidied.split("\n")
+    )
+    return tidied
+
+
+# Computer Modern (the worksheet font) carries no emoji, so any emoji WeasyPrint
+# cannot draw renders as a missing-glyph box. Reading-note prose occasionally uses
+# emoji keycap digits ("1️⃣ 2️⃣ …") as ad-hoc numbered markers; normalise those to
+# plain "1." text and drop stray emoji variation/keycap selectors so numbered steps
+# read cleanly in print (the reportlab path did the same via its ASCII sanitiser).
+# U+FE0F/FE0E = emoji/text variation selectors; U+20E3 = combining enclosing keycap.
+_KEYCAP_RE = re.compile("([0-9#*])️?⃣")
+_EMOJI_SELECTOR_RE = re.compile("[︎️⃣]")
+
+
+def _normalize_text_glyphs(text: str) -> str:
+    """Map emoji the Computer Modern font cannot render to plain-text equivalents."""
+    text = _KEYCAP_RE.sub(r"\1.", text)
+    return _EMOJI_SELECTOR_RE.sub("", text)
+
+
+def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     """Convert trusted reading-note markdown to safe inline HTML.
 
     Safety model: XML-escape the raw text *first* so any literal ``<``/``>``/``&``
@@ -319,8 +385,15 @@ def _render_markdown(text: str) -> Markup:
     string, so the only HTML in the result is the markup markdown itself emits
     (``<strong>``, ``<em>``, ``<ul>``, …) — no passthrough of attacker HTML. The
     result is wrapped in ``Markup`` so Jinja emits it without re-escaping.
+
+    ``strip_citations`` (default on for the H1/H2 reading notes) removes source
+    citations (``Sources: …`` lines + inline ``REF-N`` markers): those raters judge
+    fit-to-objective, not source grounding. The source-grounding audit pack passes
+    ``strip_citations=False`` because the cited reference *is* what it audits.
     """
-    stripped = text.strip()
+    source = _strip_source_citations(text) if strip_citations else text
+    source = _normalize_text_glyphs(source)
+    stripped = source.strip()
     if not stripped:
         return Markup("—")
     escaped = escape(stripped)
