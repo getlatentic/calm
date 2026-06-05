@@ -224,6 +224,22 @@ table {
 .reading-note {
   margin-top: 2mm;
 }
+/* The embedded note reads like the real take-home artefact: a small rater-facing
+   tag above its actual topic title (the lesson subtopic). */
+.note-eyebrow {
+  font-size: 8.5pt;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0;
+}
+.note-title {
+  font-size: 15pt;
+  font-weight: bold;
+  color: var(--ink);
+  margin: 1pt 0 4mm 0;
+}
 .step {
   margin-bottom: 6mm;
 }

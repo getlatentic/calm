@@ -73,8 +73,9 @@ def test_h1_html_worksheet_contains_expected_text() -> None:
     # Verbatim welcome wording.
     assert "prepared by a teacher" in text
     assert "is clear and useful for the students" in text
-    # Section structure.
-    assert "Student reading note" in text
+    # Section structure. The "Student reading note" tag is uppercased by CSS, so
+    # the extracted text reads "STUDENT READING NOTE"; match case-insensitively.
+    assert "student reading note" in text.lower()
     assert "Rating sheet" in text
     assert "Flag any problems" in text
     # The major-issue flag plain labels.
