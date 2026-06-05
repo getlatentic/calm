@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/shared/components/ui/Button";
+
 import { ContextRow, ObjectivesPanel } from "./PacketMetaPanels";
 import { PacketIntroFrame } from "./PacketIntroShared";
 import { getCompactLearnerTraits, getLearnerSummary } from "../services/raterPresentation";
@@ -9,6 +11,8 @@ import { H2PacketDetail } from "../types";
 export function H2PacketIntro({
   completedCount,
   detail,
+  isDownloadingWorksheet = false,
+  onDownloadWorksheet,
   onContinue,
   packetPosition,
   queueLength,
@@ -17,6 +21,8 @@ export function H2PacketIntro({
 }: {
   completedCount: number;
   detail: H2PacketDetail;
+  isDownloadingWorksheet?: boolean;
+  onDownloadWorksheet?: () => void;
   onContinue: () => void;
   packetPosition: number | null;
   queueLength: number;
@@ -61,6 +67,18 @@ export function H2PacketIntro({
       }
       onContinue={onContinue}
       progress={{ completedCount, packetPosition, queueLength, remainingCount }}
+      secondaryAction={
+        onDownloadWorksheet ? (
+          <Button
+            isLoading={isDownloadingWorksheet}
+            onClick={onDownloadWorksheet}
+            type="button"
+            variant="outline"
+          >
+            Download worksheet PDF
+          </Button>
+        ) : null
+      }
       sessionName={sessionName}
     />
   );

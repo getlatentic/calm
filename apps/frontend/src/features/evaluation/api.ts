@@ -105,3 +105,17 @@ export const downloadH1PacketWorksheet = async (packetId: string, raterId: strin
     ),
   };
 };
+
+/** Downloads one H2 personalised-reading-note worksheet PDF for offline expert rating. */
+export const downloadH2PacketWorksheet = async (packetId: string, raterId: string) => {
+  const { blob, response } = await apiFetchBlob(
+    `/evaluation/h2/packets/${packetId}/worksheet.pdf?rater_id=${raterId}`
+  );
+  return {
+    blob,
+    filename: filenameFromDisposition(
+      response.headers.get("Content-Disposition"),
+      `${packetId}-h2-worksheet.pdf`
+    ),
+  };
+};

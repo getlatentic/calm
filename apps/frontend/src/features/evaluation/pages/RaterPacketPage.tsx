@@ -13,6 +13,7 @@ import { RaterPacketShell } from "../components/RaterPacketShell";
 import { ReviewPackPreview } from "../components/ReviewPackPreview";
 import {
   useDownloadH1Worksheet,
+  useDownloadH2Worksheet,
   useEvaluationPacket,
   useEvaluationQueue,
   useSaveEvaluationRating,
@@ -34,6 +35,10 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   const worksheetDownload = useDownloadH1Worksheet(
     hypothesis === "H1" ? packetId : undefined,
     hypothesis === "H1" ? session?.rater_id : undefined
+  );
+  const h2WorksheetDownload = useDownloadH2Worksheet(
+    hypothesis === "H2" ? packetId : undefined,
+    hypothesis === "H2" ? session?.rater_id : undefined
   );
   const [isIntroVisible, setIsIntroVisible] = useState(true);
   const [isBasePackOpen, setIsBasePackOpen] = useState(false);
@@ -130,6 +135,10 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
             <H2PacketIntro
               completedCount={completedCount}
               detail={detail}
+              isDownloadingWorksheet={h2WorksheetDownload.isPending}
+              onDownloadWorksheet={() =>
+                h2WorksheetDownload.mutateAsync().then(() => undefined)
+              }
               onContinue={() => setIsIntroVisible(false)}
               packetPosition={packetPosition}
               queueLength={queue.length}

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   downloadH1PacketWorksheet,
+  downloadH2PacketWorksheet,
   getAuditItem,
   getEvaluationMeta,
   getEvaluationPacket,
@@ -68,18 +69,28 @@ export const useSaveEvaluationRating = (
   });
 };
 
+/** Triggers a local browser save for a downloaded worksheet blob. */
+const saveWorksheetBlob = ({ blob, filename }: { blob: Blob; filename: string }) => {
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(objectUrl);
+};
+
 /** Downloads the H1 worksheet PDF and triggers a local browser save. */
 export const useDownloadH1Worksheet = (packetId?: string, raterId?: string) =>
   useMutation({
     mutationFn: async () => downloadH1PacketWorksheet(packetId ?? "", raterId ?? ""),
-    onSuccess: ({ blob, filename }) => {
-      const objectUrl = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = objectUrl;
-      anchor.download = filename;
-      anchor.click();
-      URL.revokeObjectURL(objectUrl);
-    },
+    onSuccess: saveWorksheetBlob,
+  });
+
+/** Downloads the H2 personalised-reading-note worksheet PDF and triggers a local save. */
+export const useDownloadH2Worksheet = (packetId?: string, raterId?: string) =>
+  useMutation({
+    mutationFn: async () => downloadH2PacketWorksheet(packetId ?? "", raterId ?? ""),
+    onSuccess: saveWorksheetBlob,
   });
 
 /** Lists source-grounding audit items for the active rater. */

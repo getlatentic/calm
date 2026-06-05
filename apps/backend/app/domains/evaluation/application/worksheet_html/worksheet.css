@@ -509,3 +509,253 @@ table {
 .criteria-table .comment-cell {
   width: 64mm;
 }
+
+/* =====================================================================
+   H2 personalised-reading-note worksheet (h2_worksheet.html.j2)
+   Net-new offline worksheet for the H2 rater track (Evaluation Protocol §4).
+   Reuses the shared institution band, doc-title, section headings, body,
+   kv-table, objectives-table, rating-header, markdown, and circle marker styles
+   above; the rules below add the learner-state card, the section-aligned
+   base-vs-personalised comparison, and the §4.4 section-level rating form.
+   ===================================================================== */
+
+/* The cover focal-learner profile line + section lead-ins. */
+.learner-case {
+  font-style: italic;
+  color: var(--muted);
+  margin: 0 0 2pt 0;
+}
+.notes-intro,
+.lead-in {
+  color: var(--muted);
+}
+
+/* --- Learner-state card (one row per objective) --- */
+.learner-state-table {
+  border: 0.6pt solid var(--rule);
+  margin: 0;
+}
+.learner-state-table th,
+.learner-state-table td {
+  border: 0.4pt solid var(--grid);
+  padding: 5pt 6pt;
+  vertical-align: top;
+  font-size: 8pt;
+  line-height: 1.22;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.learner-state-table thead th {
+  background: var(--fill);
+  font-weight: bold;
+  text-align: left;
+}
+.learner-state-table .ls-obj {
+  width: 62mm;
+}
+.learner-state-table .ls-obj-id {
+  display: block;
+  font-weight: bold;
+  font-size: 7.5pt;
+  color: var(--muted);
+}
+.learner-state-table .ls-obj-text {
+  display: block;
+  margin-top: 1pt;
+}
+.learner-state-table .ls-band {
+  width: 18mm;
+  font-weight: bold;
+}
+.learner-state-table .ls-signal {
+  width: 16mm;
+}
+.learner-state-table .ls-misc {
+  font-size: 7.5pt;
+  color: var(--muted-soft);
+}
+
+/* --- Section-aligned base vs personalised comparison --- */
+.reading-notes {
+  margin-top: 2mm;
+}
+.rn-section {
+  margin-bottom: 4mm;
+  break-inside: avoid;
+}
+.rn-section-title {
+  font-weight: bold;
+  font-size: 10.5pt;
+  margin: 0 0 1pt 0;
+}
+.rn-section-meta {
+  font-size: 8pt;
+  color: var(--muted);
+  margin: 0 0 1pt 0;
+}
+.compare-table {
+  border: 0.6pt solid var(--rule);
+  margin: 1.5mm 0 0 0;
+}
+.compare-table .cmp-head {
+  background: var(--fill);
+  font-weight: bold;
+  font-size: 8.5pt;
+  text-align: left;
+  width: 50%;
+  border: 0.4pt solid var(--grid);
+  padding: 4pt 6pt;
+}
+.compare-table .cmp-cell {
+  border: 0.4pt solid var(--grid);
+  padding: 5pt 6pt;
+  vertical-align: top;
+  width: 50%;
+}
+.compare-table .cmp-cell .block:first-child {
+  margin-top: 0;
+}
+.missing-note {
+  font-style: italic;
+  font-weight: bold;
+  color: var(--muted);
+  margin: 0;
+}
+.empty-note {
+  font-style: italic;
+  color: var(--muted);
+  margin: 0;
+}
+
+/* The §4.4 form has five circle-row dimension columns + a comment column; it is
+   wide, so its section is placed on a landscape A4 page (named @page below) to keep
+   every option legible. The footer carries the same reading-note code + page no. */
+@page landscape {
+  size: A4 landscape;
+  margin: 14mm 16mm 16mm 16mm;
+
+  @bottom-left {
+    content: string(packet-code);
+    font-family: "CMU Serif", serif;
+    font-size: 8pt;
+    color: var(--muted);
+    vertical-align: top;
+    padding-top: 2mm;
+    border-top: 0.5pt solid var(--rule);
+    width: 100%;
+  }
+  @bottom-right {
+    content: "Page " counter(page);
+    font-family: "CMU Serif", serif;
+    font-size: 8pt;
+    color: var(--muted);
+    vertical-align: top;
+    padding-top: 2mm;
+    border-top: 0.5pt solid var(--rule);
+    width: 100%;
+  }
+}
+.rating-sheet {
+  page: landscape;
+}
+
+/* --- §4.4 section-level rating form --- */
+.section-form-table {
+  border: 0.6pt solid var(--rule);
+  margin: 0;
+}
+.section-form-table th,
+.section-form-table td {
+  border: 0.4pt solid var(--grid);
+  padding: 4pt 4pt;
+  vertical-align: top;
+  font-size: 7.5pt;
+  line-height: 1.2;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.section-form-table thead th {
+  background: var(--fill);
+  font-weight: bold;
+  text-align: center;
+}
+.section-form-table .sf-section-head {
+  text-align: left;
+  width: 26mm;
+}
+.section-form-table .sf-dim-head {
+  width: 24mm;
+}
+.section-form-table .sf-comment-head {
+  text-align: left;
+  width: 26mm;
+}
+.section-form-table .sf-section-cell {
+  background: var(--fill);
+}
+.section-form-table .sf-section-cell .sf-section-title {
+  display: block;
+  font-weight: bold;
+}
+.section-form-table .sf-section-cell .sf-section-obj {
+  display: block;
+  font-size: 7pt;
+  color: var(--muted);
+}
+.section-form-table .sf-section-cell .sf-missing {
+  display: block;
+  margin-top: 1pt;
+  font-size: 6.5pt;
+  font-style: italic;
+  color: var(--muted);
+}
+.section-form-table .sf-score-cell {
+  vertical-align: middle;
+}
+.section-form-table .score-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5mm 2mm;
+}
+.section-form-table .score-option {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+.section-form-table .score-tick {
+  font-size: 6pt;
+  color: var(--muted);
+  margin-top: 0.5pt;
+}
+.section-form-table .sf-comment-cell {
+  height: 12mm;
+}
+
+/* --- Dimension-description key (under the form) --- */
+.dimension-key {
+  margin-top: 4mm;
+}
+.rubric-key-table {
+  border: 0.6pt solid var(--rule);
+  margin: 0;
+}
+.rubric-key-table td {
+  border: 0.4pt solid var(--grid);
+  padding: 5pt 6pt;
+  vertical-align: top;
+  font-size: 8.5pt;
+  line-height: 1.24;
+}
+.rubric-key-table .rk-label {
+  background: var(--fill);
+  width: 52mm;
+}
+.rubric-key-table .rk-label .rk-display {
+  font-weight: bold;
+}
+.rubric-key-table .rk-label .rk-tech {
+  display: block;
+  font-size: 7pt;
+  color: #777777;
+}

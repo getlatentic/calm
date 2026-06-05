@@ -25,6 +25,9 @@ from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_F
 from app.domains.evaluation.application.worksheet_html.audit_renderer import (
     render_source_audit_pack_html_pdf,
 )
+from app.domains.evaluation.application.worksheet_html.h2_renderer import (
+    render_h2_worksheet_html_pdf,
+)
 from app.domains.evaluation.application.worksheet_html.renderer import (
     render_h1_worksheet_html_pdf,
 )
@@ -420,6 +423,23 @@ class EvaluationApplicationService:
         pdf_bytes = render_h1_worksheet_html_pdf(detail)
         packet_code = str(detail.get("packet_code") or evaluation_packet_id)
         return pdf_bytes, f"{packet_code}-worksheet.pdf"
+
+    async def export_h2_packet_worksheet(
+        self,
+        *,
+        db: AsyncSession,
+        evaluation_packet_id: str,
+        rater_id: str,
+    ) -> tuple[bytes, str]:
+        detail = await self.get_packet_detail(
+            db=db,
+            hypothesis=Hypothesis.H2,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+        )
+        pdf_bytes = render_h2_worksheet_html_pdf(detail)
+        packet_code = str(detail.get("packet_code") or evaluation_packet_id)
+        return pdf_bytes, f"{packet_code}-h2-worksheet.pdf"
 
     async def save_rating(
         self,
@@ -1760,8 +1780,50 @@ class EvaluationApplicationService:
             "curriculum_profile": curriculum_profile,
             "preferences": preferences,
             "mastered_sections": mastered_sections,
+            "objective_states": self._objective_states_payload(
+                snapshot=snapshot,
+                objective_text_by_id=objective_text_by_id,
+            ),
             "selection_metadata": focal_case.selection_metadata_json,
         }
+
+    def _objective_states_payload(
+        self,
+        *,
+        snapshot: JsonObject,
+        objective_text_by_id: dict[str, str],
+    ) -> list[JsonObject]:
+        """Per-objective learner state for the H2 learner-state card (Protocol §4).
+
+        Reads the ``objective_states`` recorded on the focal case's learner-state
+        snapshot (a ``LearnerState.model_dump``); one row per lesson objective with
+        the assigned band (remediate/reinforce/extend), confidence, perceived
+        difficulty, and any recorded misconception + evidence. The objective text is
+        resolved from the session plan so the card reads without an objective lookup.
+        """
+        rows: list[JsonObject] = []
+        for raw_state in _json_object_list(snapshot.get("objective_states")):
+            lesson_objective_id = _text_or_none(raw_state.get("lesson_objective_id"))
+            if lesson_objective_id is None:
+                continue
+            rows.append(
+                {
+                    "lesson_objective_id": lesson_objective_id,
+                    "objective_text": objective_text_by_id.get(lesson_objective_id),
+                    "band": _text_or_none(raw_state.get("band")),
+                    "mastery_score": raw_state.get("mastery_score"),
+                    "confidence": _text_or_none(raw_state.get("confidence")),
+                    "perceived_difficulty": _text_or_none(
+                        raw_state.get("perceived_difficulty")
+                    ),
+                    "misconception_code": _text_or_none(raw_state.get("misconception_code")),
+                    "misconception_description": _text_or_none(
+                        raw_state.get("misconception_description")
+                    ),
+                    "evidence_refs": _string_list(raw_state.get("evidence_refs")),
+                }
+            )
+        return rows
 
     def _objective_text_by_id(self, session_plan: SessionPlanView) -> dict[str, str]:
         texts: dict[str, str] = {}

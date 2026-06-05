@@ -133,6 +133,7 @@ export type EvaluationLearnerStateCard = {
   curriculum_profile?: Record<string, unknown> | null;
   preferences?: Record<string, unknown> | null;
   mastered_sections: Array<Record<string, unknown>>;
+  objective_states?: Array<Record<string, unknown>>;
   selection_metadata?: Record<string, unknown> | null;
 };
 

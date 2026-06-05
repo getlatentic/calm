@@ -164,6 +164,28 @@ async def get_h2_packet(
     return H2PacketDetailResponse.model_validate(payload)
 
 
+@router.get("/h2/packets/{evaluation_packet_id}/worksheet.pdf")
+async def download_h2_packet_worksheet(
+    evaluation_packet_id: str,
+    rater_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    service = EvaluationApplicationService()
+    try:
+        pdf_bytes, filename = await service.export_h2_packet_worksheet(
+            db=db,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @router.put(
     "/h1/packets/{evaluation_packet_id}/ratings/{rater_id}",
     response_model=EvaluationRatingResponse,

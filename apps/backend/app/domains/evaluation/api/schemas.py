@@ -70,6 +70,7 @@ class EvaluationLearnerStateCardResponse(BaseModel):
     curriculum_profile: JsonObject | None = None
     preferences: JsonObject | None = None
     mastered_sections: list[JsonObject] = Field(default_factory=list)
+    objective_states: list[JsonObject] = Field(default_factory=list)
     selection_metadata: JsonObject | None = None
 
 
