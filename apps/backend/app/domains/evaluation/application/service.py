@@ -909,8 +909,8 @@ class EvaluationApplicationService:
             db, audit_item_db_ids=[item.id for item in items]
         )
         audit_rows: list[JsonObject] = []
-        for rating in audit_ratings:
-            item = item_by_id.get(rating.audit_item_db_id)
+        for audit_rating in audit_ratings:
+            item = item_by_id.get(audit_rating.audit_item_db_id)
             if item is None:
                 continue
             audit_rows.append(
@@ -921,13 +921,13 @@ class EvaluationApplicationService:
                     "generated_excerpt": item.generated_excerpt,
                     "source_ref": item.source_ref,
                     "source_excerpt": item.source_excerpt,
-                    "rater_id": str(rating.rater_db_id),
-                    "source_relevance": rating.source_relevance,
-                    "support_sufficiency": rating.support_sufficiency,
-                    "faithfulness": rating.faithfulness,
-                    "scope_correctness": rating.scope_correctness,
-                    "source_grounding_score": rating.source_grounding_score,
-                    "synthetic": bool((rating.notes_json or {}).get("synthetic")),
+                    "rater_id": str(audit_rating.rater_db_id),
+                    "source_relevance": audit_rating.source_relevance,
+                    "support_sufficiency": audit_rating.support_sufficiency,
+                    "faithfulness": audit_rating.faithfulness,
+                    "scope_correctness": audit_rating.scope_correctness,
+                    "source_grounding_score": audit_rating.source_grounding_score,
+                    "synthetic": bool((audit_rating.notes_json or {}).get("synthetic")),
                 }
             )
 
