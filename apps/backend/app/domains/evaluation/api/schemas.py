@@ -6,9 +6,10 @@ from pydantic import BaseModel, Field
 
 from app.shared.experiment_enums import FocalCaseType, Hypothesis, PacketStatus
 from app.shared.json_types import JsonObject
+from app.shared.schema_base import AuditScore, LikertScore, StrictRequest
 
 
-class EvaluationRaterSessionRequest(BaseModel):
+class EvaluationRaterSessionRequest(StrictRequest):
     display_name: str = Field(..., min_length=2, max_length=128)
 
 
@@ -142,21 +143,21 @@ class H2PacketDetailResponse(BaseModel):
     existing_rating: EvaluationRatingResponse | None = None
 
 
-class H1PacketRatingSaveRequest(BaseModel):
+class H1PacketRatingSaveRequest(StrictRequest):
     rubric_scores: dict[str, int] = Field(default_factory=dict)
     notes: JsonObject | None = None
 
 
-class H2SectionRatingSaveRequest(BaseModel):
+class H2SectionRatingSaveRequest(StrictRequest):
     section_id: str = Field(..., min_length=1)
-    learner_state_suitability: int = Field(..., ge=1, le=5)
-    scaffolding_appropriateness: int = Field(..., ge=1, le=5)
-    challenge_calibration: int = Field(..., ge=1, le=5)
-    misconception_support: int | None = Field(default=None, ge=1, le=5)
-    objective_preservation: int = Field(..., ge=1, le=5)
+    learner_state_suitability: LikertScore
+    scaffolding_appropriateness: LikertScore
+    challenge_calibration: LikertScore
+    misconception_support: LikertScore | None = None
+    objective_preservation: LikertScore
 
 
-class H2PacketRatingSaveRequest(BaseModel):
+class H2PacketRatingSaveRequest(StrictRequest):
     section_scores: list[H2SectionRatingSaveRequest] = Field(..., min_length=1)
     notes: JsonObject | None = None
 
@@ -172,7 +173,7 @@ class RatingImportRow(BaseModel):
     notes: str | None = None
 
 
-class RatingImportRequest(BaseModel):
+class RatingImportRequest(StrictRequest):
     ratings: list[RatingImportRow] = Field(..., min_length=1)
 
 
@@ -225,9 +226,9 @@ class SourceAuditItemDetailResponse(BaseModel):
     existing_rating: SourceAuditRatingResponse | None = None
 
 
-class SourceAuditRatingSaveRequest(BaseModel):
-    source_relevance: int = Field(..., ge=0, le=2)
-    support_sufficiency: int = Field(..., ge=0, le=2)
-    faithfulness: int = Field(..., ge=0, le=2)
-    scope_correctness: int = Field(..., ge=0, le=2)
+class SourceAuditRatingSaveRequest(StrictRequest):
+    source_relevance: AuditScore
+    support_sufficiency: AuditScore
+    faithfulness: AuditScore
+    scope_correctness: AuditScore
     notes: JsonObject | None = None

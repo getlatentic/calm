@@ -7,9 +7,10 @@ from pydantic import BaseModel, Field
 
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
+from app.shared.schema_base import StrictRequest
 
 
-class PlanGenerateRequest(BaseModel):
+class PlanGenerateRequest(StrictRequest):
     session_id: str = Field(..., min_length=1)
     teacher_id: str | None = Field(default=None)
     evidence_selection_strategy: Literal["per_kc_rlm", "global_rlm"] | None = Field(default=None)
@@ -26,7 +27,7 @@ class PlanGenerateResponse(BaseModel):
     compiled_artefact_id: str | None = None
 
 
-class PlanApproveRequest(BaseModel):
+class PlanApproveRequest(StrictRequest):
     approved_by: str | None = Field(default=None, min_length=1)
 
 

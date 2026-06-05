@@ -13,9 +13,10 @@ from app.domains.experiments.domain.types import (
     PacketStatus,
 )
 from app.shared.json_types import JsonObject
+from app.shared.schema_base import StrictRequest
 
 
-class ExperimentCreateRequest(BaseModel):
+class ExperimentCreateRequest(StrictRequest):
     teacher_workspace_id: uuid.UUID
     plan_version_id: str = Field(..., min_length=1)
 
@@ -83,11 +84,11 @@ class ExperimentResponse(BaseModel):
     investigation_code: str | None = None
 
 
-class ExperimentEndRequest(BaseModel):
+class ExperimentEndRequest(StrictRequest):
     ended_by: str | None = Field(default="researcher", min_length=1)
 
 
-class C4GovernanceDecisionRequest(BaseModel):
+class C4GovernanceDecisionRequest(StrictRequest):
     """A teacher's C4 governance decision (separate from H1 rating)."""
 
     # accepted | regenerate | rejected | accepted_after_regeneration
@@ -149,7 +150,7 @@ class ExperimentFocalLearnerOptionResponse(BaseModel):
     latest_submitted_at: datetime | None = None
 
 
-class ExperimentFocalLearnerUpdateRequest(BaseModel):
+class ExperimentFocalLearnerUpdateRequest(StrictRequest):
     learner_ids: list[str] = Field(..., min_length=1, max_length=8)
 
 
@@ -197,7 +198,7 @@ class EvaluationPacketExportResponse(BaseModel):
     packets: list[EvaluationPacketResponse] = Field(default_factory=list)
 
 
-class ExperimentExecutionCreateRequest(BaseModel):
+class ExperimentExecutionCreateRequest(StrictRequest):
     hypothesis: Hypothesis
     runtime_snapshot: JsonObject | None = None
     focal_case_count: int = Field(4, ge=1, le=8)
@@ -283,17 +284,17 @@ class ExperimentStoryResponse(BaseModel):
 # --- Investigations (multi-lesson study object) ---
 
 
-class InvestigationCreateRequest(BaseModel):
+class InvestigationCreateRequest(StrictRequest):
     teacher_workspace_id: uuid.UUID
     title: str = Field(..., min_length=1)
     lesson_period_ids: list[uuid.UUID] = Field(default_factory=list)
 
 
-class InvestigationLessonsUpdateRequest(BaseModel):
+class InvestigationLessonsUpdateRequest(StrictRequest):
     lesson_period_ids: list[uuid.UUID] = Field(default_factory=list)
 
 
-class InvestigationEndRequest(BaseModel):
+class InvestigationEndRequest(StrictRequest):
     ended_by: str | None = Field(default="researcher", min_length=1)
 
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, cast
+from typing import Annotated, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -73,8 +73,14 @@ class PracticeBlock(ContentBase):
     )
 
 
-ContentBlock = ExplanationBlock | VisualBlock | WorkedExampleBlock | PracticeBlock
-PlannerContentBlock = ExplanationBlock | PlannerVisualBlock | WorkedExampleBlock | PracticeBlock
+ContentBlock = Annotated[
+    ExplanationBlock | VisualBlock | WorkedExampleBlock | PracticeBlock,
+    Field(discriminator="type"),
+]
+PlannerContentBlock = Annotated[
+    ExplanationBlock | PlannerVisualBlock | WorkedExampleBlock | PracticeBlock,
+    Field(discriminator="type"),
+]
 
 BlockType = Literal["explanation", "worked_example", "practice"]
 BloomLevel = Literal["remember", "understand", "apply", "analyze"]
