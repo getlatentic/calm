@@ -697,13 +697,14 @@ table {
   margin: 0;
 }
 
-/* Two wide H2 sections sit on a landscape A4 page (the named @page below): the
-   section-aligned base-vs-personalised comparison (two full-width columns of
-   reading-note prose) and the §4.4 rating form (five circle-row dimension columns +
-   a comment column). Portrait crams both; landscape gives each column room to
-   breathe. The H1 single-note reading pages stay portrait (no comparison there);
-   only `.reading-notes` (H2, plural) is rotated, not H1's `.reading-note`. The
-   footer carries the same reading-note code + page no. */
+/* The wide H2 reading-note pages sit on a landscape A4 page (the named @page
+   below): each section is the section-aligned base-vs-personalised comparison (two
+   full-width columns of reading-note prose) immediately followed by its inline
+   "Rate this section" strip (five circle-group dimension columns + a comment
+   column). Portrait crams both; landscape gives each column room to breathe. The H1
+   single-note reading pages stay portrait (no comparison there); only
+   `.reading-notes` (H2, plural) is rotated, not H1's `.reading-note`. The footer
+   carries the same reading-note code + page no. */
 @page landscape {
   size: A4 landscape;
   margin: 10mm 12mm 12mm 12mm;
@@ -729,18 +730,56 @@ table {
     width: 100%;
   }
 }
-.reading-notes,
-.rating-sheet {
+.reading-notes {
   page: landscape;
 }
 
-/* --- §4.4 section-level rating form --- */
-.section-form-table {
+/* --- Rating intro (shown once, before the first section) ---
+   The rating header (Reading note ID / Date / Rater) + the how-to-score key with
+   the five teacher-friendly dimensions, so the rater understands the dimensions
+   before rating any section. Kept together so it never splits across a page. */
+.rating-intro {
+  margin: 0 0 5mm 0;
+}
+.rating-intro .rating-header {
+  margin-bottom: 2mm;
+}
+.rating-intro .section {
+  margin-top: 3mm;
+}
+
+/* --- Inline per-section rating strip (right after each comparison) ---
+   The objective is on the cover, so it is NOT restated here — just "Rate this
+   section", the per-section misconception call-out, then a one-row, five-dimension
+   circle-group strip + a comment column. */
+.section-rating {
+  margin: 2mm 0 0 0;
+  break-inside: avoid;
+}
+.section-rating .sr-head {
+  margin: 0 0 1mm 0;
+}
+.section-rating .sr-title {
+  font-weight: bold;
+  font-size: 9pt;
+}
+/* The per-section misconception call-out: either the recorded misconception (so
+   the rater can score Misconception help) or a note to mark it N/A. */
+.section-rating .sr-misc {
+  display: block;
+  margin-top: 0.5pt;
+  font-size: 8pt;
+  color: var(--muted-soft);
+}
+.section-rating .sr-misc.sr-misc-none {
+  font-style: italic;
+}
+.section-rating-table {
   border: 0.6pt solid var(--rule);
   margin: 0;
 }
-.section-form-table th,
-.section-form-table td {
+.section-rating-table th,
+.section-rating-table td {
   border: 0.4pt solid var(--grid);
   padding: 4pt 4pt;
   vertical-align: top;
@@ -749,81 +788,54 @@ table {
   word-wrap: break-word;
   overflow-wrap: anywhere;
 }
-.section-form-table thead th {
+.section-rating-table thead th {
   background: var(--fill);
   font-weight: bold;
   text-align: center;
 }
-.section-form-table .sf-section-head {
-  text-align: left;
-  width: 26mm;
-}
-.section-form-table .sf-dim-head {
+.section-rating-table .sr-dim-head {
   width: 24mm;
 }
-/* Misconception support carries six options (N/A + 1-5), so its column is wider
-   than the five-option dimensions; this keeps "N/A 1 2 3 4 5" on a single row
-   (see .sf-score-cell-na below) consistent with the other columns. */
-.section-form-table .sf-dim-head-na {
+/* Misconception help carries six options (N/A + 1-5), so its column is wider than
+   the five-option dimensions; this keeps "N/A 1 2 3 4 5" on a single row (see
+   .sr-score-cell-na below). */
+.section-rating-table .sr-dim-head-na {
   width: 36mm;
 }
-.section-form-table .sf-comment-head {
+.section-rating-table .sr-comment-head {
   text-align: left;
-  width: 26mm;
 }
-.section-form-table .sf-section-cell {
-  background: var(--fill);
-}
-.section-form-table .sf-section-cell .sf-section-title {
-  display: block;
-  font-weight: bold;
-}
-.section-form-table .sf-section-cell .sf-section-obj {
-  display: block;
-  font-size: 7pt;
-  color: var(--muted);
-}
-.section-form-table .sf-section-cell .sf-missing {
-  display: block;
-  margin-top: 1pt;
-  font-size: 6.5pt;
-  font-style: italic;
-  color: var(--muted);
-}
-.section-form-table .sf-score-cell {
+.section-rating-table .sr-score-cell {
   vertical-align: middle;
 }
 /* Keep every option on one row: N/A + 1-5 must not wrap to a second line, so the
-   row never wraps and the misconception cell gets a wider column (sf-dim-head-na)
+   row never wraps and the misconception cell gets a wider column (sr-dim-head-na)
    plus tighter horizontal spacing to fit its six options. */
-.section-form-table .score-row {
+.section-rating-table .score-row {
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
   gap: 0 1.6mm;
 }
-.section-form-table .sf-score-cell-na .score-row {
+.section-rating-table .sr-score-cell-na .score-row {
   gap: 0 1mm;
 }
-.section-form-table .score-option {
+.section-rating-table .score-option {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
 }
-.section-form-table .score-tick {
+.section-rating-table .score-tick {
   font-size: 6pt;
   color: var(--muted);
   margin-top: 0.5pt;
   white-space: nowrap;
 }
-.section-form-table .sf-comment-cell {
-  height: 12mm;
+.section-rating-table .sr-comment-cell {
+  height: 10mm;
 }
 
-/* --- Dimension-description key (under the form) --- */
-.dimension-key {
-  margin-top: 4mm;
-}
+/* --- Dimension-description key (in the rating intro) --- */
 .rubric-key-table {
   border: 0.6pt solid var(--rule);
   margin: 0;
@@ -841,9 +853,4 @@ table {
 }
 .rubric-key-table .rk-label .rk-display {
   font-weight: bold;
-}
-.rubric-key-table .rk-label .rk-tech {
-  display: block;
-  font-size: 7pt;
-  color: #777777;
 }

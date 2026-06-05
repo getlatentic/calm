@@ -237,9 +237,14 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
     assert "Personalised version" in text
     # The dropped section is shown as missing so it can be penalised.
     assert "missing from the personalised version" in text
-    # Section-level rating form with the five H2 dimensions as teacher-friendly
-    # column headers (no technical research term) + N/A.
-    assert "Section-level rating form" in text
+    # Each section is rated inline, right after its comparison — there is no
+    # consolidated rating form at the end.
+    assert "Rate this section" in text
+    assert "Section-level rating form" not in text
+    # The how-to-score reference + per-section call-out wording.
+    assert "How to rate each section" in text
+    assert "left out of that section's average" in text
+    # The five H2 dimensions appear as teacher-friendly headers (no technical term).
     assert "Fit for this learner" in text
     assert "Teaching support" in text
     assert "Challenge level" in text
@@ -320,9 +325,26 @@ def test_h2_html_worksheet_renders_to_multiple_pages() -> None:
     assert all(page.strip() for page in page_texts)
     # The learner-state card lives on the cover (page 1).
     assert "Learner-state card" in page_texts[0]
-    # The section-level rating form is the tail of the booklet.
-    tail = "\n".join(page_texts[-2:])
-    assert "Section-level rating form" in tail
+    full = " ".join("\n".join(page_texts).split())
+    # The how-to-score reference is shown once, near the top (before the sections),
+    # not on the cover.
+    assert "How to rate each section" not in page_texts[0]
+    assert "How to rate each section" in full
+    # Every section is rated inline (one "Rate this section" block per section),
+    # and there is no consolidated end-form.
+    assert full.count("Rate this section") == 3
+    assert "Section-level rating form" not in full
+
+
+def test_h2_html_worksheet_calls_out_per_section_misconception() -> None:
+    text = " ".join(_extract_pdf_text(_render(_h2_detail())).split())
+    # The section whose objective records a misconception calls it out so the rater
+    # knows to score Misconception help (obj-2: "Treats the LCM as the HCF").
+    assert "Recorded misconception: Treats the LCM as the HCF" in text
+    # Sections whose objective has no recorded misconception tell the rater to mark
+    # Misconception help as N/A instead of scoring it.
+    assert "No misconception recorded for this objective" in text
+    assert "mark Misconception help as N/A" in text
 
 
 def test_h2_html_worksheet_module_skips_without_weasyprint(monkeypatch: Any) -> None:

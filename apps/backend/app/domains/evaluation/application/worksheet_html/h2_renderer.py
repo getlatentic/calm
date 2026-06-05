@@ -14,14 +14,18 @@ What the H2 worksheet contains (Final Evaluation Protocol §4):
   goal); the lesson reference (topic + objectives + scope); and the learner-state
   card (one row per objective: band / confidence / difficulty / misconception +
   evidence).
-- **The two reading notes, section-aligned** — built from the BASE-pack sections
-  (Protocol §4 construction rule), each base section shown beside the matching
-  personalised (candidate) section. If the candidate dropped a section it is shown
-  as missing so the rater can penalise objective preservation.
-- **Section-level rating form (§4.4)** — one row per section/objective, the five H2
-  dimensions (Learner suitability, Scaffolding, Challenge, Misconception support
-  [N/A + 1-5], Objective preservation) as single-select circle rows, plus a Comment
-  cell.
+- **The two reading notes, section-aligned, rated inline** — built from the
+  BASE-pack sections (Protocol §4 construction rule), each base section shown beside
+  the matching personalised (candidate) section. If the candidate dropped a section
+  it is shown as missing so the rater can penalise objective preservation.
+  Immediately AFTER each section's base-vs-personalised comparison comes that
+  section's own "Rate this section" strip — the five H2 dimensions (Learner
+  suitability, Scaffolding, Challenge, Misconception support [N/A + 1-5], Objective
+  preservation) as single-select circle rows, a per-section misconception call-out
+  (so the rater knows whether to score Misconception help or mark N/A), and a
+  Comment line. The rating header (Reading note ID / Date / Rater) and the
+  dimension key / how-to-score reference are shown once, near the top, before the
+  first section — there is no consolidated rating form at the end.
 
 Why HTML/WeasyPrint (same rationale as H1): LLM-authored reading-note prose
 (``**bold**``, ``*italic*``, lists, exotic glyphs) renders natively via
@@ -59,10 +63,10 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
 _PACKAGE_DIR = Path(__file__).resolve().parent
 _TEMPLATE_NAME = "h2_worksheet.html.j2"
 
-# The five H2 dimensions get compact column headers on the §4.4 form; map the
-# canonical criterion_id to a short header so the landscape table stays legible.
-# Teacher-friendly column headers for the §4.4 rating form — the technical
-# research dimension names are not shown to raters (they stay in the dataset).
+# The five H2 dimensions get compact column headers on the inline "Rate this
+# section" strip; map the canonical criterion_id to a short header so the landscape
+# strip stays legible. Teacher-friendly column headers — the technical research
+# dimension names are not shown to raters (they stay in the dataset).
 _DIMENSION_COLUMN_HEADERS: dict[str, str] = {
     "learner_state_suitability": "Fit for this learner",
     "scaffolding_appropriateness": "Teaching support",
@@ -123,6 +127,11 @@ def _render_html(detail: Mapping[str, object]) -> str:
     # sees "Objective 1", never the internal id. The cover objectives list defines
     # the canonical order; sections/learner-state are labelled against it.
     objective_ordinals = _objective_ordinals(detail.get("objectives"))
+    # Per-objective recorded misconception, keyed by lesson_objective_id. Threaded
+    # into each section so its inline rating block can call out the misconception
+    # (or say none is recorded) — the rater then knows whether to score
+    # "Misconception help" or mark it N/A.
+    misconceptions_by_objective = _misconceptions_by_objective(focal_learner)
     context = {
         "institution_name": CONFIG.institution_name.upper(),
         "study_title": CONFIG.study_title,
@@ -139,7 +148,9 @@ def _render_html(detail: Mapping[str, object]) -> str:
         "base_scope": _text_or_dash(base_pack.get("scope")),
         "candidate_scope": _text_or_dash(candidate_pack.get("scope")),
         "learner_state": _learner_state(focal_learner, objective_ordinals),
-        "sections": _sections(detail.get("sections"), objective_ordinals),
+        "sections": _sections(
+            detail.get("sections"), objective_ordinals, misconceptions_by_objective
+        ),
         "rubric": rubric,
         "stylesheet": _stylesheet(),
     }
@@ -164,7 +175,7 @@ def _welcome_note() -> str:
         "objective by objective. Decide whether the personalised version fits this "
         "learner better — while still teaching the same objectives and staying "
         "within the same scope. Read both versions section by section on the next "
-        "pages, then complete the rating form at the end."
+        "pages and rate each section right after you read it."
     )
 
 
@@ -292,22 +303,58 @@ def _focal_case_label(value: object) -> str | None:
     return text.replace("_", " ")
 
 
-def _misconception_text(state: Mapping[str, object]) -> str:
-    """A combined misconception + evidence cell for the learner-state card."""
+def _misconception_evidence(state: Mapping[str, object]) -> str | None:
+    """The combined misconception + evidence string for one objective, or ``None``.
+
+    Returns ``None`` when the objective has no recorded misconception (no
+    description and no code) so callers can branch on "recorded vs none" — the
+    learner-state card shows "None recorded", the per-section call-out tells the
+    rater to mark Misconception help as N/A.
+    """
     description = _text_or_none(state.get("misconception_description"))
     code = _text_or_none(state.get("misconception_code"))
+    if not description and not code:
+        return None
     evidence = _string_list(state.get("evidence_refs"))
-    parts: list[str] = []
-    if description:
-        parts.append(description)
-    elif code:
-        parts.append(code)
+    parts: list[str] = [cast(str, description or code)]
     if evidence:
         parts.append("Evidence: " + ", ".join(evidence))
-    return " — ".join(parts) if parts else "None recorded"
+    return " — ".join(parts)
 
 
-def _sections(value: object, objective_ordinals: Mapping[str, int]) -> list[dict[str, object]]:
+def _misconception_text(state: Mapping[str, object]) -> str:
+    """A combined misconception + evidence cell for the learner-state card."""
+    return _misconception_evidence(state) or "None recorded"
+
+
+def _misconceptions_by_objective(
+    focal_learner: Mapping[str, object],
+) -> dict[str, str]:
+    """Map each ``lesson_objective_id`` to its recorded misconception evidence string.
+
+    Built from the focal learner's objective states. Objectives with no recorded
+    misconception are omitted, so a section whose objective is absent from this map
+    has no misconception to call out (rate Misconception help as N/A).
+    """
+    by_objective: dict[str, str] = {}
+    for entry in _sequence(focal_learner.get("objective_states")):
+        if not isinstance(entry, Mapping):
+            continue
+        state = cast(Mapping[str, object], entry)
+        objective_id = _text_or_none(state.get("lesson_objective_id"))
+        if objective_id is None:
+            continue
+        evidence = _misconception_evidence(state)
+        if evidence is not None:
+            by_objective[objective_id] = evidence
+    return by_objective
+
+
+def _sections(
+    value: object,
+    objective_ordinals: Mapping[str, int],
+    misconceptions_by_objective: Mapping[str, str],
+) -> list[dict[str, object]]:
     """One section per BASE-pack section, paired with its candidate counterpart.
 
     Protocol §4 construction rule: the rater packet is built from the base sections.
@@ -317,7 +364,10 @@ def _sections(value: object, objective_ordinals: Mapping[str, int]) -> list[dict
 
     Each section also gets a human ``objective_label`` ("Objective N", or ``None``
     when the section's objective id has no ordinal) so the rater never sees the raw
-    internal id.
+    internal id, and a ``misconception`` string looked up by the section's
+    ``lesson_objective_id`` (``None`` when the objective has no recorded
+    misconception). The inline rating block uses it to call out the misconception so
+    the rater knows whether to score Misconception help or mark it N/A.
     """
     sections: list[dict[str, object]] = []
     for index, entry in enumerate(_sequence(value), start=1):
@@ -330,8 +380,10 @@ def _sections(value: object, objective_ordinals: Mapping[str, int]) -> list[dict
         candidate_step = (
             _as_mapping(candidate_step_raw) if isinstance(candidate_step_raw, Mapping) else None
         )
-        objective_label = _objective_label(
-            _text_or_none(section.get("lesson_objective_id")), objective_ordinals
+        objective_id = _text_or_none(section.get("lesson_objective_id"))
+        objective_label = _objective_label(objective_id, objective_ordinals)
+        misconception = (
+            misconceptions_by_objective.get(objective_id) if objective_id is not None else None
         )
         sections.append(
             {
@@ -345,17 +397,19 @@ def _sections(value: object, objective_ordinals: Mapping[str, int]) -> list[dict
                     _step(candidate_step)["blocks"] if candidate_step is not None else []
                 ),
                 "candidate_missing": candidate_missing,
+                "misconception": misconception,
             }
         )
     return sections
 
 
 def _rubric(value: object) -> list[dict[str, object]]:
-    """Rubric rows for the §4.4 section-level form.
+    """Rubric rows for the inline per-section rating strips + the dimension key.
 
     Each row carries the teacher-friendly ``display_label`` (the bold lead), the
     canonical technical ``label`` (kept small for the dataset/thesis link), a short
-    column ``header``, and ``allow_na`` (only misconception support may be N/A).
+    column ``header`` for the inline strip, and ``allow_na`` (only misconception
+    support may be N/A).
     """
     rows: list[dict[str, object]] = []
     for entry in _sequence(value):

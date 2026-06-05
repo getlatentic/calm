@@ -9,13 +9,16 @@
               reference (topic + objectives + scope), and the learner-state card
               (one row per objective: band / confidence / difficulty /
               misconception + evidence), then a lead-in line.
-    Page 2+ — the two reading notes, section-aligned: iterate the BASE-pack
-              sections (Protocol §4 construction rule), and for each show the base
-              section content beside the matching personalised (candidate) section
-              content. A dropped candidate section is shown as missing.
-    Page n  — section-level rating form (§4.4): one row per section/objective, the
-              five H2 dimensions as single-select circle rows (misconception support
-              also offers N/A), plus a Comment cell.
+    Page 2+ — the two reading notes, section-aligned and rated inline: first a once
+              rating header (Reading note ID / Date / Rater) and a dimension key /
+              how-to-score reference, then iterate the BASE-pack sections (Protocol
+              §4 construction rule). For each section show the base section content
+              beside the matching personalised (candidate) section content (a
+              dropped candidate section is shown as missing), then — right below the
+              comparison — that section's own "Rate this section" strip: the five H2
+              dimensions as single-select circle rows (misconception support also
+              offers N/A), a per-section misconception call-out, and a Comment line.
+              There is no consolidated rating form at the end.
 
   No H1 "major-issue flag" panel (H1 only). No "packet"/"pack" wording — the rater
   sees "reading note" throughout. Reading-note prose is escaped then rendered as
@@ -162,9 +165,8 @@
     </table>
 
     <p class="body lead-in">
-      Read the base and personalised reading notes on the following pages section
-      by section, then complete the section-level rating form at the end of this
-      booklet.
+      Read the base and personalised reading notes on the following pages section by
+      section, and rate each section in the block right after its comparison.
     </p>
   </section>
 
@@ -184,10 +186,54 @@
     <hr class="note-header-rule">
     <p class="body notes-intro">
       Each section below shows the base reading note (left) beside the personalised
-      version for this learner (right). Where the personalised version has dropped or
-      replaced a section, that is shown so you can judge whether the lesson objective
-      is still preserved.
+      version for this learner (right), and is followed by its own rating block.
+      Where the personalised version has dropped or replaced a section, that is shown
+      so you can judge whether the lesson objective is still preserved.
     </p>
+
+    {# Shown once, before the first section: the rating header + a how-to-score key
+       so the rater understands the five dimensions before rating any section. #}
+    <div class="keep-together rating-intro">
+      <table class="rating-header">
+        <tbody>
+          <tr>
+            <td class="rh-label l-narrow">Reading note ID</td>
+            <td>{{ packet_code }}</td>
+            <td class="rh-label l-mid">Date</td>
+            <td class="rh-writein"></td>
+          </tr>
+          <tr>
+            <td class="rh-label l-narrow">Lesson</td>
+            <td>{{ lesson_subtitle or lesson_title or "&#8212;" }}</td>
+            <td class="rh-label l-mid">Rater</td>
+            <td class="rh-writein"></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 class="section">How to rate each section</h3>
+      <p class="body">
+        After reading a section, rate it in the block right below it: mark one score
+        (1&#8211;5) per dimension using the circles, then add a short comment. Score
+        the personalised version against the base version and this learner's state.
+        Mark <strong>N/A</strong> for Misconception help when no misconception is
+        recorded for that section's objective &#8212; it is then left out of that
+        section's average. The five dimensions:
+      </p>
+      <table class="rubric-key-table">
+        <tbody>
+          {% for criterion in rubric %}
+          <tr>
+            <td class="rk-label">
+              <span class="rk-display">{{ criterion.header }}</span>
+            </td>
+            <td class="rk-desc">{{ criterion.description }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
     {% for section in sections %}
     <div class="rn-section">
       <p class="rn-section-title">Section {{ section.index }}: {{ section.title }}</p>
@@ -214,95 +260,48 @@
           </tr>
         </tbody>
       </table>
+
+      {# Inline per-section rating strip — rate THIS section straight after reading
+         it. The objective is already on the cover, so it is not restated here. #}
+      <div class="section-rating">
+        <div class="sr-head">
+          <span class="sr-title">Rate this section</span>
+          {% if section.misconception %}
+          <span class="sr-misc"><strong>Recorded misconception:</strong> {{ section.misconception }}</span>
+          {% else %}
+          <span class="sr-misc sr-misc-none">No misconception recorded for this objective &#8212; mark Misconception help as N/A.</span>
+          {% endif %}
+        </div>
+        <table class="section-rating-table">
+          <thead>
+            <tr>
+              {% for criterion in rubric %}
+              <th class="sr-dim-head{% if criterion.allow_na %} sr-dim-head-na{% endif %}">{{ criterion.header }}</th>
+              {% endfor %}
+              <th class="sr-comment-head">Comment</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              {% for criterion in rubric %}
+              <td class="sr-score-cell{% if criterion.allow_na %} sr-score-cell-na{% endif %}">
+                <div class="score-row">
+                  {% if criterion.allow_na %}
+                  <span class="score-option"><span class="marker marker-circle"></span><span class="score-tick">N/A</span></span>
+                  {% endif %}
+                  {% for n in range(1, 6) %}
+                  <span class="score-option"><span class="marker marker-circle"></span><span class="score-tick">{{ n }}</span></span>
+                  {% endfor %}
+                </div>
+              </td>
+              {% endfor %}
+              <td class="sr-comment-cell"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
     {% endfor %}
-  </section>
-
-  <div class="page-break"></div>
-
-  {# ===================== SECTION-LEVEL RATING FORM (§4.4) ===================== #}
-  <section class="rating-sheet">
-    <h3 class="section tight">Section-level rating form</h3>
-    <p class="body">
-      For each section, mark one score (1&#8211;5) per dimension using the circles,
-      then add a short comment. Score the personalised version against the base
-      version and this learner's state. Mark <strong>N/A</strong> for misconception
-      support only when no misconception is recorded for that objective. The five
-      dimensions are described below the form.
-    </p>
-
-    <table class="rating-header">
-      <tbody>
-        <tr>
-          <td class="rh-label l-narrow">Reading note ID</td>
-          <td>{{ packet_code }}</td>
-          <td class="rh-label l-mid">Date</td>
-          <td class="rh-writein"></td>
-        </tr>
-        <tr>
-          <td class="rh-label l-narrow">Lesson</td>
-          <td>{{ lesson_subtitle or lesson_title or "&#8212;" }}</td>
-          <td class="rh-label l-mid">Rater</td>
-          <td class="rh-writein"></td>
-        </tr>
-      </tbody>
-    </table>
-
-    <table class="section-form-table">
-      <thead>
-        <tr>
-          <th class="sf-section-head">Section / Objective</th>
-          {% for criterion in rubric %}
-          <th class="sf-dim-head{% if criterion.allow_na %} sf-dim-head-na{% endif %}">{{ criterion.header }}</th>
-          {% endfor %}
-          <th class="sf-comment-head">Comment</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for section in sections %}
-        <tr>
-          <td class="sf-section-cell">
-            <span class="sf-section-title">Section {{ section.index }}</span>
-            {% if section.objective_label %}
-            <span class="sf-section-obj">{{ section.objective_label }}</span>
-            {% endif %}
-            {% if section.candidate_missing %}
-            <span class="sf-missing">missing in personalised version</span>
-            {% endif %}
-          </td>
-          {% for criterion in rubric %}
-          <td class="sf-score-cell{% if criterion.allow_na %} sf-score-cell-na{% endif %}">
-            <div class="score-row">
-              {% if criterion.allow_na %}
-              <span class="score-option"><span class="marker marker-circle"></span><span class="score-tick">N/A</span></span>
-              {% endif %}
-              {% for n in range(1, 6) %}
-              <span class="score-option"><span class="marker marker-circle"></span><span class="score-tick">{{ n }}</span></span>
-              {% endfor %}
-            </div>
-          </td>
-          {% endfor %}
-          <td class="sf-comment-cell"></td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-
-    <div class="keep-together dimension-key">
-      <h3 class="section">Dimension descriptions</h3>
-      <table class="rubric-key-table">
-        <tbody>
-          {% for criterion in rubric %}
-          <tr>
-            <td class="rk-label">
-              <span class="rk-display">{{ criterion.display_label }}</span>
-            </td>
-            <td class="rk-desc">{{ criterion.description }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
   </section>
 </body>
 </html>
