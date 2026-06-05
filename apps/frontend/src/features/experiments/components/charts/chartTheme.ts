@@ -19,7 +19,7 @@ export const SERIES = [CHART.accent, CHART.info, CHART.success, CHART.accentDeep
 /** Short human labels for the H1 rubric dimension ids (for grouped-bar legends). */
 export const H1_DIMENSION_LABELS: Record<string, string> = {
   objective_curriculum_alignment: "Objective/curriculum",
-  lesson_plan_fidelity: "Lesson-plan fidelity",
+  taught_lesson_alignment: "Taught-lesson alignment",
   scope_conceptual_correctness: "Scope/correctness",
   clarity_usefulness: "Clarity/usefulness",
 };

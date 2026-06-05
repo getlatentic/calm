@@ -74,11 +74,11 @@ H1_RUBRIC = (
         "scale_max": 5,
     },
     {
-        "criterion_id": "lesson_plan_fidelity",
-        "label": "Lesson-plan fidelity",
+        "criterion_id": "taught_lesson_alignment",
+        "label": "Taught-lesson alignment",
         "description": (
-            "Does it reflect the teacher-confirmed lesson sequence, emphasis, examples, "
-            "and assessment intent?"
+            "Does it reflect the taught lesson — its sequence, emphasis, activities, "
+            "and expected depth?"
         ),
         "scale_min": 1,
         "scale_max": 5,

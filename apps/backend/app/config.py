@@ -81,7 +81,7 @@ class AppConfig:
         default_factory=lambda: {
             # H1 — class-level reading-note quality
             "objective_curriculum_alignment": "Covers the right topics",
-            "lesson_plan_fidelity": "Follows the lesson plan",
+            "taught_lesson_alignment": "Matches the taught lesson",
             "scope_conceptual_correctness": "On-topic and correct",
             "clarity_usefulness": "Clear and useful for students",
             # H2 — personalised-version quality (mirrors the H2 form's copy)
