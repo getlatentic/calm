@@ -7,10 +7,8 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.evaluation.application.h1_worksheet_pdf import (
-    _collapse_references,
     _pdf_safe,
     render_h1_packet_worksheet_pdf,
 )
@@ -184,17 +182,11 @@ def test_render_has_no_missing_glyph_boxes_for_unicode_content() -> None:
     assert "_Sources" not in extracted_text
 
 
-def test_collapse_references_dedupes_to_chapter_with_textbook_name() -> None:
-    refs = [
-        "Chapter 1: Numbers big and small (ch01-b029)",
-        "Chapter 1: Numbers big and small (ch01-b041-i01)",
-        "Chapter 1: Numbers big and small (ch01-b038)",
-    ]
-    assert _collapse_references(refs) == [
-        f"{CONFIG.textbook_name} — Chapter 1: Numbers big and small"
-    ]
-    assert _collapse_references(None) == []
-    assert _collapse_references([]) == []
+def test_worksheet_has_no_references_row() -> None:
+    # Textbook references were removed from the H1/H2 rater worksheet (Final
+    # Evaluation Protocol) — they belong to the separate source-grounding audit.
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(_sample_detail()))
+    assert "References" not in extracted_text
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:

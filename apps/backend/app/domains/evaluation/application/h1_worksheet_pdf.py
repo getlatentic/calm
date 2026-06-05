@@ -22,7 +22,6 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from app.config import CONFIG
 from app.shared.json_types import JsonObject
 
 
@@ -155,32 +154,6 @@ def _section_heading(text: str, styles: dict[str, ParagraphStyle]) -> Paragraph:
     return Paragraph(escape(text), styles["section"])
 
 
-# A trailing "(ch01-b029)" / "(ch01-b041-i01)" internal block id on a reference.
-_BLOCK_ID_SUFFIX = re.compile(r"\s*\([^()]*\)\s*$")
-
-
-def _collapse_references(references: object) -> list[str]:
-    """Collapse grounded textbook references to one rater-facing line per source.
-
-    Raw references carry internal block ids (``Chapter 1: Numbers big and small
-    (ch01-b029)``) that mean nothing to a human rater and repeat the same chapter
-    many times over. Strip the id, dedupe to the chapter, and prefix the
-    configured textbook name so the rater sees the real source instead of a wall
-    of opaque ids.
-    """
-    if not isinstance(references, list):
-        return []
-    seen: set[str] = set()
-    collapsed: list[str] = []
-    for raw in references:
-        chapter = _BLOCK_ID_SUFFIX.sub("", str(raw)).strip()
-        if not chapter or chapter in seen:
-            continue
-        seen.add(chapter)
-        collapsed.append(f"{CONFIG.textbook_name} — {chapter}")
-    return collapsed
-
-
 def _reference_sheet_table(
     reference_sheet: Mapping[str, object],
     styles: dict[str, ParagraphStyle],
@@ -200,10 +173,8 @@ def _reference_sheet_table(
             _table_label("Instructional materials", styles),
             _table_value(cast(list, reference_sheet.get("instructional_materials", [])), styles),
         ],
-        [
-            _table_label("References", styles),
-            _table_value(_collapse_references(reference_sheet.get("references")), styles),
-        ],
+        # Textbook references are not shown to H1/H2 raters (they are not part of what
+        # H1/H2 measures) — source faithfulness is checked in the source-grounding audit.
     ]
     table = Table(rows, colWidths=[38 * mm, 138 * mm], hAlign="LEFT")
     table.setStyle(
