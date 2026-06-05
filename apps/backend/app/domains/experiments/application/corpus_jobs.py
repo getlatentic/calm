@@ -37,6 +37,10 @@ async def generate_term_plans(
     from app.domains.artefacts.types.lesson_plan.application.service import (
         LessonPlanApplicationService,
     )
+    from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+        get_lesson_generation_service,
+        get_session_plan_validator,
+    )
     from app.domains.experiments.application.service import ExperimentApplicationService
 
     lessons = await ExperimentApplicationService().list_workspace_lessons(
@@ -57,7 +61,11 @@ async def generate_term_plans(
     for lesson_period_id in pending_ids:
         title = f"Lesson {lesson_period_id[:8]}"
         try:
-            service = LessonPlanApplicationService(db=db)
+            service = LessonPlanApplicationService(
+                db=db,
+                generator=get_lesson_generation_service(),
+                validator=get_session_plan_validator(),
+            )
             result = await service.generate(PlanGenerateRequest(session_id=lesson_period_id))
             if approve:
                 await service.approve(version_id=result.version_id, approved_by="research")
