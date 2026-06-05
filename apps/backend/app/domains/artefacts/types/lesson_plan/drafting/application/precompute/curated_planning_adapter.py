@@ -66,11 +66,11 @@ def curated_artifacts_to_kc_planning_result(
     assessment_items = {}
     assessment_items_by_atomic_objective: dict[str, list] = {}
     for ao_id, item in artifacts.assessment_items.items():
-        lesson_objective_id = ao_to_lesson_objective.get(ao_id)
-        if lesson_objective_id is None:
+        mapped_objective_id = ao_to_lesson_objective.get(ao_id)
+        if mapped_objective_id is None:
             continue
-        rekeyed = item.model_copy(update={"lesson_objective_id": lesson_objective_id})
-        assessment_items[lesson_objective_id] = rekeyed
+        rekeyed = item.model_copy(update={"lesson_objective_id": mapped_objective_id})
+        assessment_items[mapped_objective_id] = rekeyed
         assessment_items_by_atomic_objective[ao_id] = [rekeyed]
 
     return KCPlanningResult(

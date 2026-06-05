@@ -181,11 +181,13 @@ async def rate_experiment(
     created = 0
     done = 0
     for packet in packets:
-        run = run_by_id.get(packet.primary_condition_run_id)
-        if run is None or not run.artefact_id:
+        condition_run = run_by_id.get(packet.primary_condition_run_id)
+        if condition_run is None or not condition_run.artefact_id:
             continue
         artefact = (
-            await db.execute(select(Artefact).where(Artefact.artefact_id == run.artefact_id))
+            await db.execute(
+                select(Artefact).where(Artefact.artefact_id == condition_run.artefact_id)
+            )
         ).scalar_one_or_none()
         if artefact is None:
             continue

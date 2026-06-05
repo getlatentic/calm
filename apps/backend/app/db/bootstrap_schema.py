@@ -71,18 +71,18 @@ async def _backfill_school_and_class_identity(session: AsyncSession) -> None:
         course = subject_offering.course
         if course is None:
             continue
-        classroom = classes_by_grade.get(course.grade_level_id)
-        if classroom is None:
+        existing_class = classes_by_grade.get(course.grade_level_id)
+        if existing_class is None:
             grade_name = grade_name_by_id.get(course.grade_level_id, "CLASS")
-            classroom = Class(
+            existing_class = Class(
                 id=uuid.uuid4(),
                 name=grade_name,
                 grade_level_id=course.grade_level_id,
                 school_id=school.id,
             )
-            session.add(classroom)
+            session.add(existing_class)
             await session.flush()
-            classes_by_grade[course.grade_level_id] = classroom
-        subject_offering.class_id = classroom.id
+            classes_by_grade[course.grade_level_id] = existing_class
+        subject_offering.class_id = existing_class.id
 
     await session.commit()
