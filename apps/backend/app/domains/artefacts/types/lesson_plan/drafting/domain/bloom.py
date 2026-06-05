@@ -52,13 +52,12 @@ def infer_bloom_level(verb: str) -> BloomLevel:
 
 
 def extract_primary_verb(objective_text: str) -> str:
-    for token in _WORD_RE.findall(objective_text):
-        normalized = token.lower().strip()
+    words = [str(token) for token in _WORD_RE.findall(objective_text)]
+    for word in words:
+        normalized = word.lower().strip()
         if normalized in BLOOM_VERB_MAP:
             return normalized
-    return (
-        _WORD_RE.findall(objective_text)[0].lower() if _WORD_RE.findall(objective_text) else "apply"
-    )
+    return words[0].lower() if words else "apply"
 
 
 def bloom_level_rank(level: BloomLevel) -> int:
