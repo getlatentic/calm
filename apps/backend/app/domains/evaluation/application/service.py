@@ -15,9 +15,18 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application import source_audit_builder
-from app.domains.evaluation.application.audit_pack_pdf import render_source_audit_pack_pdf
-from app.domains.evaluation.application.h1_worksheet_pdf import (
-    render_h1_packet_worksheet_pdf,
+
+# WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
+# it renders reading-note / excerpt markdown natively and carries full Unicode, so
+# no ``■`` missing-glyph boxes. The reportlab modules (``audit_pack_pdf``,
+# ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
+# still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
+from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
+from app.domains.evaluation.application.worksheet_html.audit_renderer import (
+    render_source_audit_pack_html_pdf,
+)
+from app.domains.evaluation.application.worksheet_html.renderer import (
+    render_h1_worksheet_html_pdf,
 )
 from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
@@ -54,7 +63,10 @@ H1_RUBRIC = (
     {
         "criterion_id": "objective_curriculum_alignment",
         "label": "Objective and curriculum alignment",
-        "description": "Does the pack cover the intended lesson objectives and curriculum target?",
+        "description": (
+            "Does the reading note cover the intended lesson objectives and "
+            "curriculum target?"
+        ),
         "scale_min": 1,
         "scale_max": 5,
     },
@@ -133,6 +145,22 @@ H2_RUBRIC = (
         "scale_max": 5,
     },
 )
+
+
+def _rubric_for_display(rubric: tuple[Mapping[str, object], ...]) -> list[dict[str, object]]:
+    """Attach a teacher-friendly ``display_label`` (from config) to each criterion.
+
+    The technical ``label`` stays for the dataset/thesis; ``display_label`` is what
+    raters see on the worksheet/form, sourced from ``CONFIG.rater_term_aliases``.
+    """
+    aliases = CONFIG.rater_term_aliases
+    result: list[dict[str, object]] = []
+    for criterion in rubric:
+        criterion_id = str(criterion["criterion_id"])
+        display_label = aliases.get(criterion_id, str(criterion["label"]))
+        result.append({**criterion, "display_label": display_label})
+    return result
+
 
 # Source-grounding audit criteria (Final Evaluation Protocol §5), each scored 0/1/2:
 # 0 = fail, 1 = partial, 2 = pass. Composite = mean of the four.
@@ -389,7 +417,7 @@ class EvaluationApplicationService:
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater_id,
         )
-        pdf_bytes = render_h1_packet_worksheet_pdf(detail)
+        pdf_bytes = render_h1_worksheet_html_pdf(detail)
         packet_code = str(detail.get("packet_code") or evaluation_packet_id)
         return pdf_bytes, f"{packet_code}-worksheet.pdf"
 
@@ -800,7 +828,18 @@ class EvaluationApplicationService:
             }
             if rating.hypothesis == Hypothesis.H1:
                 rubric = rating.rubric_scores_json or {}
-                row = {**base, "h1_composite": rating.overall_score}
+                notes = rating.notes_json or {}
+                major_issues = notes.get("major_issues")
+                row = {
+                    **base,
+                    "h1_composite": rating.overall_score,
+                    "major_issues": (
+                        [str(flag) for flag in major_issues]
+                        if isinstance(major_issues, list)
+                        else []
+                    ),
+                    "major_issue_other": notes.get("major_issue_other") or None,
+                }
                 for criterion in H1_RUBRIC:
                     criterion_id = str(criterion["criterion_id"])
                     row[criterion_id] = rubric.get(criterion_id)
@@ -1149,7 +1188,7 @@ class EvaluationApplicationService:
                 for item in items
             ],
         }
-        pdf_bytes = render_source_audit_pack_pdf(detail)
+        pdf_bytes = render_source_audit_pack_html_pdf(detail)
         return pdf_bytes, f"{experiment_id}-source-audit-pack.pdf"
 
     async def _textbook_snippet(self, db: AsyncSession, record_id: str) -> str | None:
@@ -1399,7 +1438,11 @@ class EvaluationApplicationService:
                 artefact=candidate_artefact,
                 manifest=candidate_manifest,
             ),
-            "rubric": list(H1_RUBRIC),
+            "rubric": _rubric_for_display(H1_RUBRIC),
+            "major_issue_flags": [
+                {"key": key, "label": label, "description": gloss}
+                for key, label, gloss in H1_MAJOR_ISSUE_FLAGS
+            ],
             "existing_rating": self._rating_payload(rating, rater_id=rater_id, packet=packet),
         }
 
@@ -1452,7 +1495,7 @@ class EvaluationApplicationService:
                 candidate_artefact=candidate_artefact,
                 candidate_manifest=candidate_manifest,
             ),
-            "rubric": list(H2_RUBRIC),
+            "rubric": _rubric_for_display(H2_RUBRIC),
             "existing_rating": self._rating_payload(rating, rater_id=rater_id, packet=packet),
         }
 

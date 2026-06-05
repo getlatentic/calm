@@ -1,0 +1,188 @@
+"""Tests for the WeasyPrint H1 reading-note review worksheet renderer.
+
+These exercise the *active* download path (``service.export_h1_packet_worksheet``
+now calls ``render_h1_worksheet_html_pdf``). WeasyPrint needs native libs
+(pango/cairo/gdk-pixbuf/fontconfig/harfbuzz); each test skips cleanly if the
+import fails so the suite stays green on a box without them. The reportlab tests
+in ``test_h1_packet_worksheet_pdf.py`` are left untouched as fallback coverage.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any, cast
+
+import pytest
+
+from app.domains.evaluation.application.service import H1_RUBRIC, _rubric_for_display
+from tests.test_h1_packet_worksheet_pdf import _sample_detail
+
+
+def _render(detail: dict[str, object]) -> bytes:
+    """Render via WeasyPrint, skipping if the native libs are unavailable."""
+    try:
+        from app.domains.evaluation.application.worksheet_html.renderer import (
+            render_h1_worksheet_html_pdf,
+        )
+
+        return render_h1_worksheet_html_pdf(detail)
+    except (ImportError, OSError) as exc:  # WeasyPrint or its native deps missing
+        pytest.skip(f"WeasyPrint unavailable: {exc}")
+
+
+def _h1_detail() -> dict[str, object]:
+    """The shared sample detail, but with the real H1 rubric (carries display_label)."""
+    detail = _sample_detail()
+    detail["rubric"] = _rubric_for_display(H1_RUBRIC)
+    return detail
+
+
+def _set_first_block_content(detail: dict[str, object], content: str) -> None:
+    """Overwrite the first reading-note block's prose (typed nav avoids ty noise)."""
+    candidate_pack = cast(dict[str, object], detail["candidate_pack"])
+    manifest = cast(dict[str, object], candidate_pack["manifest"])
+    steps = cast(list[dict[str, object]], manifest["steps"])
+    blocks = cast(list[dict[str, object]], steps[0]["blocks"])
+    blocks[0]["content"] = content
+
+
+def test_h1_html_worksheet_contains_expected_text() -> None:
+    pdf_bytes = _render(_h1_detail())
+
+    assert pdf_bytes.startswith(b"%PDF")
+    text = _extract_pdf_text(pdf_bytes).replace("\n", " ")
+    # Single-line title; no "Expert rater" eyebrow / "Welcome" heading.
+    assert "Reading-Note Review Worksheet for Expert Rater" in text
+    assert "Welcome, expert rater" not in text
+    # Verbatim welcome wording.
+    assert "prepared by a teacher" in text
+    assert "is clear and useful for the students" in text
+    # Section structure.
+    assert "Student reading note" in text
+    assert "Rating sheet" in text
+    assert "Flag any problems" in text
+    # The major-issue flag plain labels.
+    assert "Misses a required objective" in text
+    assert "Goes beyond this lesson" in text
+    # Institution band.
+    assert "UNIVERSITY OF LAGOS" in text
+    assert "Lesson-Plan-Driven Framework" in text
+
+
+def test_h1_html_worksheet_uses_teacher_friendly_rubric_labels() -> None:
+    # Collapse whitespace: a narrow rubric cell wraps the technical label across
+    # lines, so pdftotext inserts newlines mid-phrase.
+    text = " ".join(_extract_pdf_text(_render(_h1_detail())).split())
+    # Teacher-friendly display labels lead each rubric row...
+    assert "Covers the right topics" in text
+    assert "Clear and useful for students" in text
+    # ...with the canonical technical label kept alongside (small gray parens).
+    assert "Objective and curriculum alignment" in text
+
+
+def test_h1_html_worksheet_renders_markdown_emphasis_not_literal_markers() -> None:
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        "The millions digit(s) - *million*; the thousands digit(s) - *thousand*. "
+        "Use **clear examples** when teaching.",
+    )
+    text = _extract_pdf_text(_render(detail))
+    assert "million" in text
+    assert "thousand" in text
+    assert "clear examples" in text
+    # Emphasis must render as bold/italic, never leak as literal markers.
+    assert "*million*" not in text
+    assert "*thousand*" not in text
+    assert "**clear examples**" not in text
+
+
+def test_h1_html_worksheet_has_no_missing_glyph_boxes() -> None:
+    detail = _h1_detail()
+    # Exotic glyphs that would be ■ boxes under reportlab's CP1252 fonts; WeasyPrint
+    # renders the Computer Modern TTFs with full Unicode, so they survive.
+    _set_first_block_content(detail, "A billion equals 10⁹ (million → ten million → billion).")
+    text = _extract_pdf_text(_render(detail))
+    assert "■" not in text  # ■ missing-glyph box
+
+
+def test_h1_html_worksheet_renders_to_at_least_three_pages() -> None:
+    page_texts = _extract_pdf_page_texts(_render(_h1_detail()))
+    assert len(page_texts) >= 3
+    assert all(page.strip() for page in page_texts)
+    # Objectives on page 1; rating sheet at the tail.
+    assert "Identify common multiples" in page_texts[0]
+    tail = "\n".join(page_texts[-2:])
+    assert "Rating sheet" in tail
+    assert "Flag any problems" in tail
+
+
+# --- pdftotext helpers (mirror test_h1_packet_worksheet_pdf) -----------------
+
+
+def test_h1_html_worksheet_module_skips_without_weasyprint(monkeypatch: Any) -> None:
+    # Sanity-check the skip guard itself: simulate a missing native dep.
+    import app.domains.evaluation.application.worksheet_html.renderer as renderer_mod
+
+    def _boom(*_args: object, **_kwargs: object) -> bytes:
+        raise OSError("cannot load library 'libgobject-2.0-0'")
+
+    monkeypatch.setattr(renderer_mod, "render_h1_worksheet_html_pdf", _boom)
+    with pytest.raises(pytest.skip.Exception):
+        _render(_h1_detail())
+
+
+def _extract_pdf_text(pdf_bytes: bytes) -> str:
+    if shutil.which("pdftotext") is None:
+        pytest.skip("pdftotext is not available")
+    with TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / "worksheet.pdf"
+        text_path = Path(tmpdir) / "worksheet.txt"
+        pdf_path.write_bytes(pdf_bytes)
+        subprocess.run(
+            ["pdftotext", str(pdf_path), str(text_path)],
+            check=True,
+            capture_output=True,
+        )
+        return text_path.read_text(encoding="utf-8")
+
+
+def _extract_pdf_page_texts(pdf_bytes: bytes) -> list[str]:
+    if shutil.which("pdftotext") is None or shutil.which("pdfinfo") is None:
+        pytest.skip("pdftotext/pdfinfo is not available")
+    with TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / "worksheet.pdf"
+        pdf_path.write_bytes(pdf_bytes)
+        info = subprocess.run(
+            ["pdfinfo", str(pdf_path)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        page_count = 0
+        for line in info.stdout.splitlines():
+            if line.startswith("Pages:"):
+                page_count = int(line.split(":", maxsplit=1)[1].strip())
+                break
+        assert page_count > 0
+        page_texts: list[str] = []
+        for page_number in range(1, page_count + 1):
+            text_path = Path(tmpdir) / f"page-{page_number}.txt"
+            subprocess.run(
+                [
+                    "pdftotext",
+                    "-f",
+                    str(page_number),
+                    "-l",
+                    str(page_number),
+                    str(pdf_path),
+                    str(text_path),
+                ],
+                check=True,
+                capture_output=True,
+            )
+            page_texts.append(text_path.read_text(encoding="utf-8"))
+        return page_texts

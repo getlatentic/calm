@@ -1,0 +1,362 @@
+"""WeasyPrint renderer for the H1 reading-note review worksheet.
+
+A parallel, additive alternative to ``h1_worksheet_pdf.py``. It builds the same
+document — instruction cover, student reading note, rating sheet — from a Jinja2
+HTML template + print CSS, and renders it to PDF with WeasyPrint.
+
+Why this exists: the reportlab path hand-rolls markdown with regex (``_apply_
+emphasis``) and maps non-CP1252 glyphs to ASCII to dodge missing-glyph boxes.
+WeasyPrint renders real HTML with the full Unicode-capable Computer Modern TTFs,
+so reading-note markdown (``**bold**``, ``*italic*``, lists, headings, tables)
+renders natively via a proper markdown converter and exotic glyphs survive
+unchanged. Selection markers are CSS shapes (circle = single-select score cells,
+square = multi-select flags), not font glyphs.
+
+Public entry point: :func:`render_h1_worksheet_html_pdf`.
+
+Native libraries: WeasyPrint needs pango, cairo, gdk-pixbuf, fontconfig +
+harfbuzz. On macOS (Homebrew) those dylibs live under ``$(brew --prefix)/lib``;
+that directory is prepended to ``DYLD_FALLBACK_LIBRARY_PATH`` on import (only if
+unset) so ``import weasyprint`` resolves them without the caller exporting it.
+In the Docker image install the matching apt packages (see this module's README).
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping, Sequence
+from functools import lru_cache
+from html import escape
+from pathlib import Path
+from typing import Any, cast
+
+from markupsafe import Markup
+
+from app.config import CONFIG
+
+# Imported from its source-of-truth module (not ``service``) to avoid a circular
+# import: ``service`` imports this renderer for the active download path.
+from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
+
+_PACKAGE_DIR = Path(__file__).resolve().parent
+# The Computer Modern TTFs are vendored next to the reportlab renderer.
+_FONT_DIR = _PACKAGE_DIR.parent / "fonts"
+_TEMPLATE_NAME = "worksheet.html.j2"
+_STYLESHEET_NAME = "worksheet.css"
+
+_SCALE_HEADERS: tuple[tuple[str, str], ...] = (
+    ("1", "Poor"),
+    ("2", "Weak"),
+    ("3", "Adequate"),
+    ("4", "Strong"),
+    ("5", "Excellent"),
+)
+
+
+def _ensure_native_lib_path() -> None:
+    """Make Homebrew's native libs (pango/cairo/…) discoverable on macOS.
+
+    WeasyPrint loads libgobject/pango/cairo via ``ctypes``; on macOS those live in
+    ``$(brew --prefix)/lib`` which is not on the default dyld search path, so the
+    import fails with ``cannot load library 'libgobject-2.0-0'`` unless the caller
+    exported ``DYLD_FALLBACK_LIBRARY_PATH``. We add the common Homebrew lib dirs
+    here (idempotently, only when the var is unset) so the import just works. On
+    Linux/Docker this is a no-op — the libs are on the standard loader path.
+    """
+    if os.name != "posix":
+        return
+    existing = os.environ.get("DYLD_FALLBACK_LIBRARY_PATH")
+    if existing:
+        return
+    candidates = ["/opt/homebrew/lib", "/usr/local/lib"]
+    present = [path for path in candidates if Path(path).is_dir()]
+    if present:
+        os.environ["DYLD_FALLBACK_LIBRARY_PATH"] = os.pathsep.join(present)
+
+
+@lru_cache(maxsize=1)
+def _markdown_converter() -> Any:
+    """A reusable python-markdown converter for trusted reading-note prose.
+
+    ``extra`` gives fenced code, tables, and definition lists; ``sane_lists`` and
+    ``nl2br`` make loose LLM markdown render predictably (single newlines become
+    line breaks, mixed list markers do not merge). Input is XML-escaped *before*
+    conversion (see :func:`_render_markdown`), so this only ever processes our own
+    escaped text — no raw HTML injection path.
+    """
+    import markdown
+
+    return markdown.Markdown(
+        extensions=["extra", "sane_lists", "nl2br"],
+        output_format="html5",
+    )
+
+
+@lru_cache(maxsize=1)
+def _jinja_environment() -> Any:
+    """Autoescaping Jinja2 environment loaded from this package directory."""
+    from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+    return Environment(
+        loader=FileSystemLoader(str(_PACKAGE_DIR)),
+        autoescape=select_autoescape(default=True, enabled_extensions=("j2", "html")),
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+
+
+@lru_cache(maxsize=1)
+def _stylesheet() -> str:
+    """The print CSS with the {{ font_dir }} placeholder bound to a file:// URL.
+
+    The fonts are referenced by absolute ``file://`` URL so WeasyPrint resolves
+    them regardless of the process working directory.
+    """
+    raw = (_PACKAGE_DIR / _STYLESHEET_NAME).read_text(encoding="utf-8")
+    font_url = _FONT_DIR.as_uri()
+    return raw.replace("{{ font_dir }}", font_url)
+
+
+def render_h1_worksheet_html_pdf(detail: Mapping[str, object]) -> bytes:
+    """Render the H1 reading-note review worksheet to PDF bytes via WeasyPrint.
+
+    Accepts the same ``detail`` mapping as ``render_h1_packet_worksheet_pdf`` in
+    the reportlab renderer (see ``EvaluationApplicationService._build_h1_packet_
+    detail`` and ``tests.test_h1_packet_worksheet_pdf._sample_detail``). Returns a
+    complete PDF document as bytes.
+    """
+    _ensure_native_lib_path()
+    from weasyprint import HTML  # imported lazily so the native-lib path is set first
+
+    html = _render_html(detail)
+    # base_url lets any relative URLs (none today) resolve against this package.
+    return cast(bytes, HTML(string=html, base_url=str(_PACKAGE_DIR)).write_pdf())
+
+
+def render_h1_worksheet_html(detail: Mapping[str, object]) -> str:
+    """Render the worksheet HTML only (no PDF) — useful for debugging/tests."""
+    return _render_html(detail)
+
+
+def _render_html(detail: Mapping[str, object]) -> str:
+    reference_sheet = _as_mapping(detail.get("reference_sheet"))
+    candidate_pack = _as_mapping(detail.get("candidate_pack"))
+    manifest = _as_mapping(candidate_pack.get("manifest"))
+    steps = [
+        _step(cast(Mapping[str, object], step))
+        for step in _sequence(manifest.get("steps"))
+        if isinstance(step, Mapping)
+    ]
+
+    context = {
+        "institution_name": CONFIG.institution_name.upper(),
+        "study_title": CONFIG.study_title,
+        "packet_code": _text_or_dash(detail.get("packet_code")) or "H1",
+        "subtopic": _text_or_dash(reference_sheet.get("subtopic")),
+        "welcome_note": _welcome_note(reference_sheet),
+        "reference_rows": _reference_rows(reference_sheet),
+        "objectives": _objectives(detail.get("objectives")),
+        "steps": steps,
+        "rubric": _rubric(detail.get("rubric")),
+        "scale_headers": [{"num": num, "word": word} for num, word in _SCALE_HEADERS],
+        "major_issue_flags": _major_issue_flags(),
+        "stylesheet": _stylesheet(),
+    }
+    template = _jinja_environment().get_template(_TEMPLATE_NAME)
+    return cast(str, template.render(**context))
+
+
+# --- Context builders -------------------------------------------------------
+
+
+def _welcome_note(reference_sheet: Mapping[str, object]) -> str:
+    grade = _text_or_dash(reference_sheet.get("grade"))
+    subject = _text_or_dash(reference_sheet.get("subject"))
+    subtopic = _text_or_dash(reference_sheet.get("subtopic"))
+    return (
+        "This booklet contains one student reading note to review. It is a "
+        f"take-home reading note prepared by a teacher for a {grade} {subject} "
+        f"class on {subtopic}. Judge how well it covers the intended objectives "
+        "and curriculum, follows the teacher's lesson plan, stays on topic and is "
+        "conceptually correct, and is clear and useful for the students."
+    )
+
+
+def _reference_rows(reference_sheet: Mapping[str, object]) -> list[dict[str, object]]:
+    """Ordered key/value rows for the lesson-context table.
+
+    Scalar rows carry ``value`` (``items`` = None); list rows carry ``items`` (a
+    bulleted list) with ``value`` = None. Mirrors the reportlab reference table —
+    textbook references are intentionally omitted (they belong to the separate
+    source-grounding audit, not the H1 rater worksheet).
+    """
+    return [
+        _scalar_row("Subject", reference_sheet.get("subject")),
+        _scalar_row("Grade", reference_sheet.get("grade")),
+        _scalar_row("Term", reference_sheet.get("term")),
+        _scalar_row("Week", reference_sheet.get("week")),
+        _scalar_row("Subtopic", reference_sheet.get("subtopic")),
+        _scalar_row("Theme", reference_sheet.get("theme")),
+        _list_row("Curriculum objectives", reference_sheet.get("curriculum_objectives")),
+        _list_row("Instructional materials", reference_sheet.get("instructional_materials")),
+    ]
+
+
+def _scalar_row(label: str, value: object) -> dict[str, object]:
+    return {"label": label, "value": _text_or_dash(value), "list_items": None}
+
+
+def _list_row(label: str, value: object) -> dict[str, object]:
+    return {"label": label, "value": None, "list_items": _string_list(value)}
+
+
+def _objectives(value: object) -> list[str]:
+    texts: list[str] = []
+    for entry in _sequence(value):
+        if isinstance(entry, Mapping):
+            text = _text_or_none(entry.get("objective_text"))
+            texts.append(text or "—")
+    return texts
+
+
+def _rubric(value: object) -> list[dict[str, str]]:
+    """Rubric rows for the rating sheet.
+
+    Each row carries the teacher-friendly ``display_label`` (the bold lead, from
+    ``CONFIG.rater_term_aliases`` via ``_rubric_for_display``), the canonical
+    technical ``label`` (shown small/gray in parens for the dataset/thesis link),
+    and the ``description`` (the rater question). Mirrors the reportlab renderer.
+    """
+    rows: list[dict[str, str]] = []
+    for entry in _sequence(value):
+        if not isinstance(entry, Mapping):
+            continue
+        criterion = cast(Mapping[str, object], entry)
+        label = _text_or_dash(criterion.get("label"))
+        display_label = _text_or_none(criterion.get("display_label")) or label
+        rows.append(
+            {
+                "display_label": display_label,
+                "label": label,
+                "description": _text_or_dash(criterion.get("description")),
+            }
+        )
+    return rows
+
+
+def _step(step: Mapping[str, object]) -> dict[str, object]:
+    title = _text_or_none(step.get("title")) or _text_or_none(step.get("step_id")) or "Step"
+    return {
+        "title": title,
+        "blocks": [
+            rendered
+            for block in _sequence(step.get("blocks"))
+            if isinstance(block, Mapping)
+            for rendered in (_block(cast(Mapping[str, object], block)),)
+            if rendered is not None
+        ],
+    }
+
+
+def _block(block: Mapping[str, object]) -> dict[str, object] | None:
+    block_type = _text_or_none(block.get("type")) or ""
+    if block_type == "explanation":
+        return {
+            "type": "explanation",
+            "content_html": _render_markdown(_text_or_none(block.get("content")) or ""),
+        }
+    if block_type == "worked_example":
+        return {
+            "type": "worked_example",
+            "problem_html": _render_markdown(_text_or_none(block.get("problem")) or ""),
+            "steps_html": [
+                _render_markdown(_worked_step_text(cast(Mapping[str, object], step)))
+                for step in _sequence(block.get("steps"))
+                if isinstance(step, Mapping)
+            ],
+            "final_answer_html": _render_markdown(_text_or_none(block.get("final_answer")) or ""),
+        }
+    if block_type == "practice":
+        hints = _string_list(block.get("hints"))
+        answer = _text_or_none(block.get("answer"))
+        return {
+            "type": "practice",
+            "question_html": _render_markdown(_text_or_none(block.get("question")) or ""),
+            "hints_html": [_render_markdown(hint) for hint in hints],
+            "answer_html": _render_markdown(answer) if answer else None,
+        }
+    if block_type == "visual":
+        caption = _text_or_none(block.get("caption"))
+        if caption:
+            return {"type": "visual", "caption_html": _render_markdown(caption)}
+    return None
+
+
+def _worked_step_text(step: Mapping[str, object]) -> str:
+    label = _text_or_none(step.get("label")) or ""
+    content = _text_or_none(step.get("content")) or ""
+    if label and content:
+        return f"**{label}:** {content}"
+    return label or content
+
+
+def _major_issue_flags() -> list[dict[str, object]]:
+    flags: list[dict[str, object]] = []
+    for key, label, gloss in H1_MAJOR_ISSUE_FLAGS:
+        flags.append({"is_other": key == "other", "label": label, "gloss": gloss})
+    return flags
+
+
+# --- Markdown + text helpers ------------------------------------------------
+
+
+def _render_markdown(text: str) -> Markup:
+    """Convert trusted reading-note markdown to safe inline HTML.
+
+    Safety model: XML-escape the raw text *first* so any literal ``<``/``>``/``&``
+    (or an injected ``<script>``) becomes inert entities, then run the markdown
+    converter over the escaped text. The converter only ever sees our escaped
+    string, so the only HTML in the result is the markup markdown itself emits
+    (``<strong>``, ``<em>``, ``<ul>``, …) — no passthrough of attacker HTML. The
+    result is wrapped in ``Markup`` so Jinja emits it without re-escaping.
+    """
+    stripped = text.strip()
+    if not stripped:
+        return Markup("—")
+    escaped = escape(stripped)
+    converter = _markdown_converter()
+    converter.reset()
+    return Markup(converter.convert(escaped))
+
+
+def _as_mapping(value: object) -> Mapping[str, object]:
+    return value if isinstance(value, Mapping) else {}
+
+
+def _sequence(value: object) -> Sequence[object]:
+    """A non-string sequence, or an empty list — guards iteration over JSON values."""
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
+        return value
+    return []
+
+
+def _text_or_none(value: object) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        return text or None
+    return str(value)
+
+
+def _text_or_dash(value: object) -> str:
+    return _text_or_none(value) or "—"
+
+
+def _string_list(value: object) -> list[str]:
+    items: list[str] = []
+    for item in _sequence(value):
+        text = _text_or_none(item)
+        if text is not None:
+            items.append(text)
+    return items

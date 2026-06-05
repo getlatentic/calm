@@ -6,8 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.evaluation.api.schemas import (
+    EvaluationMetaResponse,
     EvaluationPacketQueueItemResponse,
     EvaluationRaterResponse,
     EvaluationRaterSessionRequest,
@@ -38,6 +40,16 @@ router = APIRouter(prefix="/evaluation", tags=["evaluation"])
 
 def _raise_http_error(error: EvaluationApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
+
+
+@router.get("/meta", response_model=EvaluationMetaResponse)
+async def get_evaluation_meta() -> EvaluationMetaResponse:
+    """Public study identity for the rater workspace header (mirrors the print packs)."""
+    return EvaluationMetaResponse(
+        institution_name=CONFIG.institution_name,
+        study_title=CONFIG.study_title,
+        textbook_name=CONFIG.textbook_name,
+    )
 
 
 @router.post("/raters/session", response_model=EvaluationRaterResponse)

@@ -22,9 +22,23 @@ class EvaluationRaterResponse(BaseModel):
 class EvaluationRubricCriterionResponse(BaseModel):
     criterion_id: str
     label: str
+    # Teacher-friendly alias shown to raters; falls back to ``label``.
+    display_label: str = ""
     description: str
     scale_min: int
     scale_max: int
+
+
+class EvaluationMetaResponse(BaseModel):
+    institution_name: str
+    study_title: str
+    textbook_name: str
+
+
+class EvaluationMajorIssueFlagResponse(BaseModel):
+    key: str
+    label: str
+    description: str = ""
 
 
 class EvaluationObjectiveResponse(BaseModel):
@@ -107,6 +121,7 @@ class H1PacketDetailResponse(BaseModel):
     reference_sheet: EvaluationReferenceSheetResponse
     candidate_pack: EvaluationReviewPackResponse
     rubric: list[EvaluationRubricCriterionResponse] = Field(default_factory=list)
+    major_issue_flags: list[EvaluationMajorIssueFlagResponse] = Field(default_factory=list)
     existing_rating: EvaluationRatingResponse | None = None
 
 

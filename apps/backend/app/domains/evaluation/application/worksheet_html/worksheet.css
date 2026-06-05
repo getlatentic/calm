@@ -1,0 +1,511 @@
+/*
+ * Print stylesheet for the H1 reading-note review worksheet (WeasyPrint).
+ *
+ * Design mirrors the reportlab renderer (h1_worksheet_pdf.py):
+ *   - Computer Modern (the thesis typeface) via @font-face, faces vendored under
+ *     ../fonts/ — the {{ font_dir }} placeholder is substituted with a file:// URL
+ *     by renderer.py so this works identically on CI/Docker (no system fonts).
+ *   - Print-safe monochrome: ink (#111), grays, light fills only. No colour.
+ *   - A4 with 16mm margins; an @page footer carries packet_code (left) + page
+ *     number (right) over a hairline rule.
+ *   - Selection markers are CSS shapes, not font glyphs: circle = single-select
+ *     (the 1-5 score cells), square = multi-select (the major-issue flags).
+ */
+
+/* --- Computer Modern faces (vendored TTFs) --- */
+@font-face {
+  font-family: "CMU Serif";
+  font-weight: normal;
+  font-style: normal;
+  src: url("{{ font_dir }}/cmunrm.ttf");
+}
+@font-face {
+  font-family: "CMU Serif";
+  font-weight: bold;
+  font-style: normal;
+  src: url("{{ font_dir }}/cmunbx.ttf");
+}
+@font-face {
+  font-family: "CMU Serif";
+  font-weight: normal;
+  font-style: italic;
+  src: url("{{ font_dir }}/cmunti.ttf");
+}
+@font-face {
+  font-family: "CMU Serif";
+  font-weight: bold;
+  font-style: italic;
+  src: url("{{ font_dir }}/cmunbi.ttf");
+}
+
+/* --- Palette (matches the reportlab monochrome constants) --- */
+:root {
+  --ink: #111111;        /* primary text + drawn marks */
+  --muted: #555555;      /* secondary text / table labels */
+  --muted-soft: #444444; /* small print */
+  --accent: #333333;     /* eyebrows / block labels */
+  --rule: #9a9a9a;       /* box borders / hairlines */
+  --grid: #cfcfcf;       /* inner grid lines */
+  --fill: #f2f2f2;       /* light panel fill */
+}
+
+/* --- Page geometry + footer --- */
+@page {
+  size: A4;
+  margin: 16mm 16mm 18mm 16mm;
+
+  @bottom-left {
+    content: string(packet-code);
+    font-family: "CMU Serif", serif;
+    font-size: 8pt;
+    color: var(--muted);
+    vertical-align: top;
+    padding-top: 2mm;
+    border-top: 0.5pt solid var(--rule);
+    width: 100%;
+  }
+  @bottom-right {
+    content: "Page " counter(page);
+    font-family: "CMU Serif", serif;
+    font-size: 8pt;
+    color: var(--muted);
+    vertical-align: top;
+    padding-top: 2mm;
+    border-top: 0.5pt solid var(--rule);
+    width: 100%;
+  }
+}
+
+html {
+  font-family: "CMU Serif", serif;
+  color: var(--ink);
+  font-size: 9.5pt;
+  line-height: 1.26;
+}
+
+body {
+  margin: 0;
+}
+
+/* The packet code is hoisted into a named string so every page footer can
+   reference it via string(packet-code) in @bottom-left above. */
+.packet-code-anchor {
+  string-set: packet-code content();
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* --- Page-break control --- */
+.page-break {
+  break-after: page;
+}
+
+.keep-together {
+  break-inside: avoid;
+}
+
+/* --- Institution band --- */
+.institution {
+  font-weight: bold;
+  font-size: 11pt;
+  line-height: 1.18;
+  margin: 0;
+}
+.study-title {
+  font-size: 9pt;
+  color: var(--muted);
+  line-height: 1.28;
+  margin: 1pt 0 0 0;
+}
+.band-rule {
+  border: none;
+  border-top: 0.8pt solid var(--rule);
+  margin: 1.5mm 0 3mm 0;
+}
+
+/* --- Headings --- */
+.doc-title {
+  font-weight: bold;
+  font-size: 18pt;
+  line-height: 1.22;
+  margin: 0 0 2pt 0;
+}
+.eyebrow {
+  font-weight: bold;
+  font-size: 9pt;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0;
+}
+.heading {
+  font-weight: bold;
+  font-size: 14pt;
+  margin: 4mm 0 2pt 0;
+}
+.section {
+  font-weight: bold;
+  font-size: 11pt;
+  margin: 4mm 0 4pt 0;
+}
+.section.tight {
+  margin-top: 0;
+}
+
+p.body {
+  margin: 0 0 2pt 0;
+}
+.lead-in {
+  margin-top: 4mm;
+}
+
+/* --- Generic key/value + content tables --- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+}
+
+.kv-table,
+.objectives-table,
+.rating-header,
+.rubric-table,
+.notes-table,
+.flags-table {
+  border: 0.6pt solid var(--rule);
+  margin: 0;
+}
+
+.kv-table td,
+.objectives-table td,
+.rating-header td,
+.rubric-table td,
+.rubric-table th,
+.notes-table td,
+.flags-table td {
+  border: 0.4pt solid var(--grid);
+  padding: 6pt 8pt;
+  vertical-align: top;
+  font-size: 8.5pt;
+  line-height: 1.24;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+
+.kv-table .kv-key {
+  background: var(--fill);
+  color: var(--muted);
+  font-weight: bold;
+  width: 38mm;
+}
+
+/* Lists rendered inside a key/value cell (curriculum objectives, materials). */
+.kv-table ul,
+.flags-table ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+/* --- Objectives table --- */
+.objectives-table .obj-num {
+  width: 12mm;
+  font-weight: bold;
+  font-size: 9.5pt;
+}
+.objectives-table .obj-text {
+  font-size: 9.5pt;
+}
+
+/* --- Student reading note --- */
+.reading-note {
+  margin-top: 2mm;
+}
+.step {
+  margin-bottom: 3mm;
+}
+.step-title {
+  font-weight: bold;
+  font-size: 10.5pt;
+  margin: 0 0 1pt 0;
+}
+.step-rule {
+  border: none;
+  border-top: 0.6pt solid var(--grid);
+  margin: 0 0 2mm 0;
+}
+.block {
+  margin: 2mm 0 0 0;
+}
+.block-label {
+  font-weight: bold;
+  font-size: 8.5pt;
+  color: var(--accent);
+  margin: 0 0 1pt 0;
+}
+/* Markdown rendered inside a block: keep spacing tight + print-safe. */
+.markdown {
+  font-size: 9.5pt;
+  line-height: 1.26;
+}
+.markdown p {
+  margin: 0 0 3pt 0;
+}
+.markdown p:last-child {
+  margin-bottom: 0;
+}
+.markdown ul,
+.markdown ol {
+  margin: 1pt 0 3pt 0;
+  padding-left: 1.2em;
+}
+.markdown li {
+  margin: 0 0 1pt 0;
+}
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4,
+.markdown h5,
+.markdown h6 {
+  font-size: 9.5pt;
+  font-weight: bold;
+  margin: 2pt 0 1pt 0;
+}
+.markdown code {
+  font-family: "CMU Serif", serif;
+}
+.markdown pre {
+  white-space: pre-wrap;
+  margin: 1pt 0 3pt 0;
+}
+.markdown table {
+  width: auto;
+  margin: 2pt 0;
+}
+.markdown table td,
+.markdown table th {
+  border: 0.4pt solid var(--grid);
+  padding: 2pt 4pt;
+}
+.step-end-rule {
+  border: none;
+  border-top: 0.6pt solid var(--grid);
+  margin: 2mm 0 3mm 0;
+}
+
+/* --- Rating header table --- */
+.rating-header .rh-label {
+  background: var(--fill);
+  color: var(--muted);
+  font-weight: bold;
+}
+.rating-header .rh-label.l-narrow {
+  width: 26mm;
+}
+.rating-header .rh-label.l-mid {
+  width: 20mm;
+}
+/* Write-in cells (Date, Rater) get a strong baseline rule to write on. */
+.rating-header .rh-writein {
+  border-bottom: 0.8pt solid var(--ink);
+  height: 6mm;
+}
+
+/* --- Rubric table (4 dimensions x 5 circle markers) --- */
+.rubric-table thead th {
+  background: var(--fill);
+  font-weight: bold;
+  font-size: 8pt;
+  text-align: center;
+  vertical-align: top;
+}
+.rubric-table thead th.crit-head {
+  text-align: left;
+  font-size: 8.5pt;
+  width: 70mm;
+}
+.rubric-table thead th .score-num {
+  display: block;
+  font-size: 9pt;
+}
+.rubric-table thead th .score-word {
+  display: block;
+  font-size: 7.5pt;
+  font-weight: normal;
+}
+.rubric-table .crit-cell {
+  background: var(--fill);
+  font-size: 8.5pt;
+}
+/* The teacher-friendly display label leads (bold); the canonical technical label
+   follows in small gray parens (kept for the dataset/thesis link); the rater
+   question (description) drops to its own line. Mirrors the reportlab markup. */
+.rubric-table .crit-cell .crit-label {
+  font-weight: bold;
+}
+.rubric-table .crit-cell .crit-tech {
+  font-size: 7pt;
+  color: #777777;
+}
+.rubric-table .crit-cell .crit-desc {
+  display: block;
+  margin-top: 1pt;
+}
+.rubric-table .score-cell {
+  text-align: center;
+  vertical-align: middle;
+  width: 22mm;
+}
+
+/* --- Notes table (Strengths / Concerns / Recommendation) --- */
+.notes-table .nt-label {
+  background: var(--fill);
+  color: var(--muted);
+  font-weight: bold;
+  width: 36mm;
+}
+.notes-table .nt-box {
+  height: 18mm;
+}
+
+/* --- Major-issue flag panel --- */
+.flags-intro {
+  margin: 0 0 2mm 0;
+}
+.flags-table {
+  background: var(--fill);
+}
+.flags-table .flag-mark {
+  width: 9mm;
+  text-align: center;
+  vertical-align: top;
+}
+.flags-table .flag-text {
+  font-size: 9.5pt;
+}
+.flags-table .flag-text .flag-label {
+  font-weight: bold;
+}
+.write-in-rule {
+  display: inline-block;
+  border-bottom: 0.6pt solid var(--ink);
+  width: 60mm;
+}
+
+/* --- Selection markers (CSS shapes, not glyphs) --- */
+/* circle = single-select (one score per rubric row). */
+.marker {
+  display: inline-block;
+  width: 3.4mm;
+  height: 3.4mm;
+  border: 0.9pt solid var(--ink);
+  background: transparent;
+  vertical-align: middle;
+}
+.marker-circle {
+  border-radius: 50%;
+}
+/* square = multi-select (tick all that apply). */
+.marker-square {
+  border-radius: 0;
+}
+
+/* =====================================================================
+   Source-grounding audit pack (audit_pack.html.j2)
+   Mirrors audit_pack_pdf.py: instructions + 0/1/2 legend, then one card per
+   audit item with a 4-criteria 0/1/2 grid + comment column. Reuses the shared
+   institution band, doc-title, eyebrow, body, markdown, and marker styles above.
+   ===================================================================== */
+
+/* The 0/1/2 scale legend under the instructions. */
+.legend {
+  font-weight: bold;
+  font-size: 8.5pt;
+  color: var(--muted);
+  margin: 2mm 0 4mm 0;
+}
+
+/* --- Per-item card --- */
+.audit-item {
+  break-inside: avoid;
+  margin-bottom: 5mm;
+}
+.item-head {
+  font-weight: bold;
+  font-size: 11pt;
+  margin: 0 0 1pt 0;
+}
+.audit-item .meta {
+  font-size: 8pt;
+  color: var(--muted);
+  margin: 0 0 1pt 0;
+}
+.item-rule {
+  border: none;
+  border-top: 0.6pt solid var(--grid);
+  margin: 1.5mm 0;
+}
+.audit-item .label {
+  font-weight: bold;
+  font-size: 8.5pt;
+  color: var(--accent);
+  margin: 1.5mm 0 1pt 0;
+}
+/* Cited-source snippet sits in a light fill panel (matches the reportlab source style). */
+.audit-item .source {
+  font-size: 9pt;
+  color: var(--muted-soft);
+  background: var(--fill);
+  padding: 4pt;
+  margin: 0;
+}
+.audit-item .scope {
+  margin-top: 1.5mm;
+}
+
+/* --- 4-criteria 0/1/2 grid + comment --- */
+.criteria-table {
+  border: 0.6pt solid var(--rule);
+  margin: 2mm 0 0 0;
+}
+.criteria-table td,
+.criteria-table th {
+  border: 0.4pt solid var(--grid);
+  padding: 5pt 6pt;
+  vertical-align: top;
+  font-size: 8.5pt;
+  line-height: 1.24;
+  word-wrap: break-word;
+  overflow-wrap: anywhere;
+}
+.criteria-table thead th {
+  background: var(--fill);
+  font-weight: bold;
+  text-align: left;
+}
+.criteria-table .score-head {
+  text-align: center;
+  width: 12mm;
+}
+.criteria-table .crit-head {
+  width: 78mm;
+}
+.criteria-table .comment-head {
+  width: 64mm;
+}
+.criteria-table .crit-cell .crit-label {
+  font-weight: bold;
+}
+.criteria-table .crit-cell .crit-desc {
+  display: block;
+  margin-top: 1pt;
+}
+.criteria-table .score-cell {
+  text-align: center;
+  vertical-align: middle;
+}
+.criteria-table .comment-cell {
+  width: 64mm;
+}

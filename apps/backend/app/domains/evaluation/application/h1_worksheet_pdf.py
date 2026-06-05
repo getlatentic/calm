@@ -13,7 +13,9 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import (
+    Flowable,
     HRFlowable,
+    KeepTogether,
     PageBreak,
     Paragraph,
     SimpleDocTemplate,
@@ -22,7 +24,85 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from app.config import CONFIG
+from app.domains.evaluation.application.pdf_fonts import (
+    FONT_BOLD,
+    FONT_REGULAR,
+    ensure_fonts_registered,
+)
 from app.shared.json_types import JsonObject
+
+# H1 major-issue flag (Final Evaluation Protocol §3.4): a categorical "what
+# specifically broke" tag the rater ticks alongside the 1-5 dimension scores —
+# a fast failure-mode signal, not a graded dimension. Persisted in the rating's
+# notes_json under "major_issues" (list of keys) + "major_issue_other" (text).
+# Each entry is (stable key for the dataset, plain rater-facing label, one-line
+# gloss). The plain labels avoid jargon; the keys keep the analysis rigorous.
+H1_MAJOR_ISSUE_FLAGS: tuple[tuple[str, str, str], ...] = (
+    (
+        "objective_missing",
+        "Misses a required objective",
+        "Skips something the lesson was meant to teach.",
+    ),
+    (
+        "scope_drift",
+        "Goes beyond this lesson",
+        "Includes material outside this lesson's scope (e.g. next week's topic).",
+    ),
+    (
+        "conceptual_error",
+        "Wrong or misleading content",
+        "Contains a mathematical or factual mistake.",
+    ),
+    (
+        "unclear_for_learners",
+        "Too hard for JSS1 to follow",
+        "Likely confusing for the students.",
+    ),
+    (
+        "other",
+        "Other",
+        "Something else — write it in.",
+    ),
+)
+
+# Print-safe monochrome palette. These worksheets are routinely printed in black
+# and white, so the design uses ink + grays only (no colour accents).
+_INK = colors.HexColor("#111111")  # primary text + drawn marks
+_MUTED = colors.HexColor("#555555")  # secondary text / table labels
+_MUTED_SOFT = colors.HexColor("#444444")  # small print
+_ACCENT = colors.HexColor("#333333")  # eyebrows / block labels (was terracotta)
+_RULE = colors.HexColor("#9a9a9a")  # box borders / hairlines
+_GRID = colors.HexColor("#cfcfcf")  # inner grid lines
+_FILL = colors.HexColor("#f2f2f2")  # light panel fill
+
+
+class _Marker(Flowable):
+    """A drawn tick mark — a circle for single-select, a square for multi-select.
+
+    Drawn as vector geometry rather than a font glyph, so it is crisp at any size
+    and immune to missing-glyph boxes. The shape encodes selection semantics:
+    ``circle`` = choose exactly one (the 1-5 score rows, the 0/1/2 audit rows),
+    ``square`` = choose any that apply (the major-issue flags).
+    """
+
+    def __init__(self, *, shape: str = "square", size: float = 3.4 * mm) -> None:
+        super().__init__()
+        self.shape = shape
+        self.size = size
+        self.width = size
+        self.height = size
+        self.hAlign = "CENTER"
+
+    def draw(self) -> None:
+        canvas = self.canv
+        canvas.setStrokeColor(_INK)
+        canvas.setLineWidth(0.9)
+        if self.shape == "circle":
+            radius = self.size / 2.0
+            canvas.circle(radius, radius, radius, stroke=1, fill=0)
+        else:
+            canvas.rect(0, 0, self.size, self.size, stroke=1, fill=0)
 
 
 def render_h1_packet_worksheet_pdf(detail: Mapping[str, object]) -> bytes:
@@ -31,6 +111,7 @@ def render_h1_packet_worksheet_pdf(detail: Mapping[str, object]) -> bytes:
     # non-breaking hyphens, exotic spaces, bracketed citation markers — each of
     # which reportlab renders as a ■ box. Normalise the whole detail tree once,
     # up front, so every downstream Paragraph receives renderable text.
+    ensure_fonts_registered()
     detail = cast(Mapping[str, object], _deep_pdf_safe(detail))
     buffer = BytesIO()
     document = SimpleDocTemplate(
@@ -40,7 +121,7 @@ def render_h1_packet_worksheet_pdf(detail: Mapping[str, object]) -> bytes:
         rightMargin=16 * mm,
         topMargin=16 * mm,
         bottomMargin=15 * mm,
-        title="Rater Worksheet to evaluate a Reading-note",
+        title="Reading-Note Review Worksheet",
         author="Plan-to-Tutor",
         pageCompression=0,
     )
@@ -59,30 +140,30 @@ def _worksheet_story(detail: Mapping[str, object], styles: dict[str, ParagraphSt
     candidate_pack = cast(Mapping[str, object], detail["candidate_pack"])
     manifest = cast(Mapping[str, object], candidate_pack["manifest"])
 
+    # Page 1 is the instruction cover: welcome + lesson context + objectives +
+    # what to do. The reading note itself starts on the next page, and the rating
+    # sheet follows it.
     story: list = [
-        Paragraph("Rater Worksheet to evaluate a Reading-note", styles["title"]),
-        Paragraph("Expert rater worksheet", styles["eyebrow"]),
-        Spacer(1, 4 * mm),
-        Paragraph("Welcome, expert rater", styles["heading"]),
+        *_institution_band(styles),
+        Paragraph("Reading-Note Review Worksheet for Expert Rater", styles["title"]),
+        Spacer(1, 3 * mm),
         Paragraph(_welcome_note(detail), styles["body"]),
         Spacer(1, 4 * mm),
         _section_heading("Lesson and reading-note context", styles),
-        Paragraph(_worksheet_heading(detail), styles["subheading_strong"]),
-        Paragraph(_lesson_context_line(detail), styles["subheading"]),
-        Spacer(1, 4 * mm),
         _reference_sheet_table(reference_sheet, styles),
         Spacer(1, 4 * mm),
         _section_heading("Lesson objectives", styles),
         _objectives_table(cast(list[JsonObject], detail["objectives"]), styles),
-        Spacer(1, 5 * mm),
-        _section_heading("Take-home student reading note", styles),
+        Spacer(1, 4 * mm),
         Paragraph(
             (
-                "Read the student teacher's take-home reading note below, then "
-                "complete the scoring sheet on the next page."
+                "Read the student reading note on the following pages, then complete "
+                "the rating sheet at the end of this booklet."
             ),
             styles["body"],
         ),
+        PageBreak(),
+        _section_heading("Student reading note", styles),
         Spacer(1, 2 * mm),
     ]
 
@@ -92,47 +173,37 @@ def _worksheet_story(detail: Mapping[str, object], styles: dict[str, ParagraphSt
     story.extend(
         [
             PageBreak(),
-            Paragraph("Rating worksheet", styles["section"]),
+            Paragraph("Rating sheet", styles["section"]),
             Paragraph(
                 (
                     "Mark one score per criterion, then use the notes section for "
-                    "strengths, concerns, and recommendations. Keep the lesson "
-                    "objectives in view while scoring."
+                    "strengths, concerns, and recommendations. The lesson objectives "
+                    "are on the first page for reference."
                 ),
                 styles["body"],
             ),
             Spacer(1, 4 * mm),
             _rating_header(detail, styles),
             Spacer(1, 4 * mm),
-            Paragraph("Objectives in scope", styles["section"]),
-            _objectives_table(cast(list[JsonObject], detail["objectives"]), styles),
-            Spacer(1, 4 * mm),
             _rating_worksheet(detail, styles),
             Spacer(1, 4 * mm),
             _rating_notes_table(styles),
+            Spacer(1, 4 * mm),
         ]
     )
+    story.extend(_major_issue_flag(styles))
     return story
 
 
-def _worksheet_heading(detail: Mapping[str, object]) -> str:
-    reference_sheet = cast(Mapping[str, object], detail["reference_sheet"])
-    subject = _value_or_dash(reference_sheet.get("subject"))
-    grade = _value_or_dash(reference_sheet.get("grade"))
-    subtopic = _value_or_dash(reference_sheet.get("subtopic"))
-    return f"Take-home student reading note for a {grade} {subject} class on {subtopic}"
-
-
-def _lesson_context_line(detail: Mapping[str, object]) -> str:
-    reference_sheet = cast(Mapping[str, object], detail["reference_sheet"])
-    pieces = [
-        _value_or_dash(reference_sheet.get("subject")),
-        _value_or_dash(reference_sheet.get("grade")),
-        _value_or_dash(reference_sheet.get("term")),
-        f"Week {reference_sheet['week']}" if reference_sheet.get("week") is not None else "Week —",
-        _value_or_dash(reference_sheet.get("subtopic")),
+def _institution_band(styles: dict[str, ParagraphStyle]) -> list:
+    """Institution + study-title header band shown atop the rater pack."""
+    return [
+        Paragraph(escape(CONFIG.institution_name.upper()), styles["institution"]),
+        Paragraph(escape(CONFIG.study_title), styles["study_title"]),
+        Spacer(1, 1.5 * mm),
+        HRFlowable(color=_RULE, thickness=0.8, width="100%"),
+        Spacer(1, 3 * mm),
     ]
-    return " · ".join(pieces)
 
 
 def _welcome_note(detail: Mapping[str, object]) -> str:
@@ -141,12 +212,11 @@ def _welcome_note(detail: Mapping[str, object]) -> str:
     subject = _value_or_dash(reference_sheet.get("subject"))
     subtopic = _value_or_dash(reference_sheet.get("subtopic"))
     return (
-        "This worksheet contains one new packet to review. You will evaluate a "
-        f"take-home student reading note for a student in a {grade} {subject} "
-        f"class who attended a lesson on {subtopic}. The reading note was "
-        "prepared by a student teacher. Judge how well the material aligns with "
-        "the lesson objectives, stays within lesson scope, remains factually "
-        "sound, and matches the intended teaching level."
+        "This booklet contains one student reading note to review. It is a "
+        f"take-home reading note prepared by a teacher for a {grade} {subject} "
+        f"class on {subtopic}. Judge how well it covers the intended objectives "
+        "and curriculum, follows the teacher's lesson plan, stays on topic and is "
+        "conceptually correct, and is clear and useful for the students."
     )
 
 
@@ -180,12 +250,12 @@ def _reference_sheet_table(
     table.setStyle(
         TableStyle(
             [
-                ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#faf7f4")),
-                ("TEXTCOLOR", (0, 0), (0, -1), colors.HexColor("#6e6a78")),
-                ("FONTNAME", (0, 0), (0, -1), "Helvetica-Bold"),
-                ("FONTNAME", (1, 0), (1, -1), "Helvetica"),
-                ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#dfd7cf")),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#e8e1d9")),
+                ("BACKGROUND", (0, 0), (0, -1), _FILL),
+                ("TEXTCOLOR", (0, 0), (0, -1), _MUTED),
+                ("FONTNAME", (0, 0), (0, -1), FONT_BOLD),
+                ("FONTNAME", (1, 0), (1, -1), FONT_REGULAR),
+                ("BOX", (0, 0), (-1, -1), 0.6, _RULE),
+                ("INNERGRID", (0, 0), (-1, -1), 0.4, _GRID),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 8),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 8),
@@ -212,8 +282,8 @@ def _objectives_table(objectives: list[JsonObject], styles: dict[str, ParagraphS
     table.setStyle(
         TableStyle(
             [
-                ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#dfd7cf")),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#e8e1d9")),
+                ("BOX", (0, 0), (-1, -1), 0.6, _RULE),
+                ("INNERGRID", (0, 0), (-1, -1), 0.4, _GRID),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 8),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 8),
@@ -232,8 +302,7 @@ def _step_section(step: JsonObject, styles: dict[str, ParagraphStyle]) -> list:
             escape(str(step.get("title") or step.get("step_id") or "Step")),
             styles["step_title"],
         ),
-        Paragraph(_step_meta_line(step), styles["step_meta"]),
-        HRFlowable(color=colors.HexColor("#e8e1d9"), thickness=0.6, width="100%"),
+        HRFlowable(color=_GRID, thickness=0.6, width="100%"),
         Spacer(1, 2 * mm),
     ]
     for block in blocks:
@@ -241,20 +310,11 @@ def _step_section(step: JsonObject, styles: dict[str, ParagraphStyle]) -> list:
     parts.extend(
         [
             Spacer(1, 2 * mm),
-            HRFlowable(color=colors.HexColor("#e8e1d9"), thickness=0.6, width="100%"),
+            HRFlowable(color=_GRID, thickness=0.6, width="100%"),
             Spacer(1, 3 * mm),
         ]
     )
     return parts
-
-
-def _step_meta_line(step: Mapping[str, object]) -> str:
-    pieces = [
-        _value_or_dash(step.get("step_kind")),
-        _value_or_dash(step.get("instructional_type")),
-        f"{step.get('estimated_minutes')} min" if step.get("estimated_minutes") else "— min",
-    ]
-    return " · ".join(pieces)
 
 
 def _render_block(block: JsonObject, styles: dict[str, ParagraphStyle]) -> list:
@@ -335,7 +395,7 @@ def _worked_step_text(step: Mapping[str, object]) -> str:
 def _rating_header(detail: Mapping[str, object], styles: dict[str, ParagraphStyle]) -> Table:
     rows = [
         [
-            _table_label("Packet code", styles),
+            _table_label("Reading note ID", styles),
             _table_value(detail.get("packet_code"), styles, allow_breaks=False),
             _table_label("Date", styles),
             Paragraph("", styles["table_value"]),
@@ -355,18 +415,18 @@ def _rating_header(detail: Mapping[str, object], styles: dict[str, ParagraphStyl
     table.setStyle(
         TableStyle(
             [
-                ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#dfd7cf")),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#e8e1d9")),
+                ("BOX", (0, 0), (-1, -1), 0.6, _RULE),
+                ("INNERGRID", (0, 0), (-1, -1), 0.4, _GRID),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 8),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 8),
                 ("TOPPADDING", (0, 0), (-1, -1), 6),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
                 ("BACKGROUND", (0, 0), (-1, -1), colors.white),
-                ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#faf7f4")),
-                ("BACKGROUND", (2, 0), (2, -1), colors.HexColor("#faf7f4")),
-                ("LINEBELOW", (3, 0), (3, 0), 0.8, colors.HexColor("#1f1d26")),
-                ("LINEBELOW", (3, 1), (3, 1), 0.8, colors.HexColor("#1f1d26")),
+                ("BACKGROUND", (0, 0), (0, -1), _FILL),
+                ("BACKGROUND", (2, 0), (2, -1), _FILL),
+                ("LINEBELOW", (3, 0), (3, 0), 0.8, _INK),
+                ("LINEBELOW", (3, 1), (3, 1), 0.8, _INK),
             ]
         )
     )
@@ -374,8 +434,11 @@ def _rating_header(detail: Mapping[str, object], styles: dict[str, ParagraphStyl
 
 
 def _rating_worksheet(detail: Mapping[str, object], styles: dict[str, ParagraphStyle]) -> Table:
-    rubric_rows = [[
-        Paragraph("Criterion", styles["worksheet_header"]),
+    rubric_rows: list[list[object]] = [[
+        Paragraph(
+            "Criterion <font size=7>(select one score per row)</font>",
+            styles["worksheet_header"],
+        ),
         *[
             Paragraph(label, styles["worksheet_scale_header"])
             for label in (
@@ -388,19 +451,21 @@ def _rating_worksheet(detail: Mapping[str, object], styles: dict[str, ParagraphS
         ],
     ]]
     for criterion in cast(list[JsonObject], detail["rubric"]):
+        display_label = escape(
+            str(criterion.get("display_label") or criterion.get("label") or "")
+        )
+        technical_label = escape(str(criterion.get("label") or ""))
         rubric_rows.append(
             [
                 Paragraph(
                     (
-                        f"<b>{escape(str(criterion.get('label') or ''))}</b><br/>"
+                        f"<b>{display_label}</b> "
+                        f"<font size=7 color='#777777'>({technical_label})</font><br/>"
                         f"{_rich_text(str(criterion.get('description') or ''))}"
                     ),
                     styles["worksheet_criterion"],
                 ),
-                *[
-                    Paragraph("[   ]", styles["worksheet_checkbox"])
-                    for _ in range(5)
-                ],
+                *[_Marker(shape="circle") for _ in range(5)],
             ]
         )
 
@@ -413,16 +478,17 @@ def _rating_worksheet(detail: Mapping[str, object], styles: dict[str, ParagraphS
     table.setStyle(
         TableStyle(
             [
-                ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#dfd7cf")),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#e8e1d9")),
+                ("BOX", (0, 0), (-1, -1), 0.8, _RULE),
+                ("INNERGRID", (0, 0), (-1, -1), 0.4, _GRID),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("VALIGN", (1, 1), (-1, -1), "MIDDLE"),
                 ("ALIGN", (1, 0), (-1, -1), "CENTER"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 8),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 8),
                 ("TOPPADDING", (0, 0), (-1, -1), 8),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#faf7f4")),
-                ("BACKGROUND", (0, 1), (0, -1), colors.HexColor("#faf7f4")),
+                ("BACKGROUND", (0, 0), (-1, 0), _FILL),
+                ("BACKGROUND", (0, 1), (0, -1), _FILL),
             ]
         )
     )
@@ -439,18 +505,67 @@ def _rating_notes_table(styles: dict[str, ParagraphStyle]) -> Table:
     table.setStyle(
         TableStyle(
             [
-                ("BOX", (0, 0), (-1, -1), 0.8, colors.HexColor("#dfd7cf")),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#e8e1d9")),
+                ("BOX", (0, 0), (-1, -1), 0.8, _RULE),
+                ("INNERGRID", (0, 0), (-1, -1), 0.4, _GRID),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
                 ("LEFTPADDING", (0, 0), (-1, -1), 8),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 8),
                 ("TOPPADDING", (0, 0), (-1, -1), 8),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
-                ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#faf7f4")),
+                ("BACKGROUND", (0, 0), (0, -1), _FILL),
             ]
         )
     )
     return table
+
+
+def _major_issue_flag(styles: dict[str, ParagraphStyle]) -> list:
+    """Render the Protocol §3.4 major-issue checklist as a blank tick-box panel.
+
+    A categorical failure-mode tag the rater ticks alongside the 1-5 dimension
+    scores — it records *what specifically broke*, not a graded quality. On the
+    offline worksheet it is a blank checklist; the digital form captures it as
+    checkboxes persisted in the rating's notes.
+    """
+    rows = []
+    for key, label, gloss in H1_MAJOR_ISSUE_FLAGS:
+        if key == "other":
+            text = f"<b>{escape(label)}:</b> ______________________________"
+        else:
+            text = f"<b>{escape(label)}</b> — {escape(gloss)}"
+        rows.append([_Marker(shape="square"), Paragraph(text, styles["body"])])
+    table = Table(rows, colWidths=[9 * mm, 171 * mm], hAlign="LEFT")
+    table.setStyle(
+        TableStyle(
+            [
+                ("BOX", (0, 0), (-1, -1), 0.8, _RULE),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 6),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ("BACKGROUND", (0, 0), (-1, -1), _FILL),
+            ]
+        )
+    )
+    # Keep the heading, helper line, and checklist on the same page — otherwise
+    # the section can orphan its heading at a page break.
+    return [
+        KeepTogether(
+            [
+                Paragraph("Flag any problems (optional)", styles["section"]),
+                Paragraph(
+                    (
+                        "Tick all that apply. These are separate from the scores above "
+                        "— leave blank if none apply."
+                    ),
+                    styles["body"],
+                ),
+                Spacer(1, 2 * mm),
+                table,
+            ]
+        )
+    ]
 
 
 def _page_template(detail: Mapping[str, object], styles: dict[str, ParagraphStyle]):
@@ -458,15 +573,15 @@ def _page_template(detail: Mapping[str, object], styles: dict[str, ParagraphStyl
 
     def _draw(canvas, doc) -> None:
         canvas.saveState()
-        canvas.setStrokeColor(colors.HexColor("#dfd7cf"))
+        canvas.setStrokeColor(_RULE)
         canvas.line(
             doc.leftMargin,
             doc.height + doc.topMargin + 6,
             A4[0] - doc.rightMargin,
             doc.height + doc.topMargin + 6,
         )
-        canvas.setFont("Helvetica", 8)
-        canvas.setFillColor(colors.HexColor("#6e6a78"))
+        canvas.setFont(FONT_REGULAR, 8)
+        canvas.setFillColor(_MUTED)
         canvas.drawString(doc.leftMargin, 10 * mm, packet_code)
         canvas.drawRightString(A4[0] - doc.rightMargin, 10 * mm, f"Page {doc.page}")
         canvas.restoreState()
@@ -477,172 +592,192 @@ def _page_template(detail: Mapping[str, object], styles: dict[str, ParagraphStyl
 def _styles() -> dict[str, ParagraphStyle]:
     sample = getSampleStyleSheet()
     return {
+        "institution": ParagraphStyle(
+            "H1WorksheetInstitution",
+            parent=sample["Normal"],
+            fontName=FONT_BOLD,
+            fontSize=11,
+            leading=13,
+            textColor=_INK,
+            alignment=TA_LEFT,
+            spaceAfter=1,
+        ),
+        "study_title": ParagraphStyle(
+            "H1WorksheetStudyTitle",
+            parent=sample["Normal"],
+            fontName=FONT_REGULAR,
+            fontSize=9,
+            leading=11.5,
+            textColor=_MUTED,
+            alignment=TA_LEFT,
+            spaceAfter=0,
+        ),
         "title": ParagraphStyle(
             "H1WorksheetTitle",
             parent=sample["Title"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=18,
             leading=22,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
             alignment=TA_LEFT,
             spaceAfter=2,
         ),
         "eyebrow": ParagraphStyle(
             "H1WorksheetEyebrow",
             parent=sample["Normal"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=9,
             leading=11,
-            textColor=colors.HexColor("#b85c1f"),
+            textColor=_ACCENT,
             uppercase=True,
             spaceAfter=0,
         ),
         "heading": ParagraphStyle(
             "H1WorksheetHeading",
             parent=sample["Heading1"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=14,
             leading=17,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
             spaceAfter=2,
         ),
         "subheading": ParagraphStyle(
             "H1WorksheetSubheading",
             parent=sample["Normal"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=10,
             leading=13,
-            textColor=colors.HexColor("#6e6a78"),
+            textColor=_MUTED,
             spaceAfter=0,
         ),
         "subheading_strong": ParagraphStyle(
             "H1WorksheetSubheadingStrong",
             parent=sample["Normal"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=11,
             leading=14,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
             spaceAfter=2,
         ),
         "section": ParagraphStyle(
             "H1WorksheetSection",
             parent=sample["Heading2"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=11,
             leading=14,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
             spaceAfter=4,
         ),
         "body": ParagraphStyle(
             "H1WorksheetBody",
             parent=sample["BodyText"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=9.5,
             leading=12,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
             alignment=TA_LEFT,
         ),
         "body_bold": ParagraphStyle(
             "H1WorksheetBodyBold",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=9.5,
             leading=12,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
             alignment=TA_LEFT,
         ),
         "body_small": ParagraphStyle(
             "H1WorksheetBodySmall",
             parent=sample["BodyText"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=8.5,
             leading=10.5,
-            textColor=colors.HexColor("#4b4656"),
+            textColor=_MUTED_SOFT,
             splitLongWords=1,
         ),
         "table_label": ParagraphStyle(
             "H1WorksheetTableLabel",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=8.5,
             leading=10.5,
-            textColor=colors.HexColor("#6e6a78"),
+            textColor=_MUTED,
         ),
         "table_value": ParagraphStyle(
             "H1WorksheetTableValue",
             parent=sample["BodyText"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=8.5,
             leading=10.5,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
             splitLongWords=1,
             wordWrap="CJK",
         ),
         "step_title": ParagraphStyle(
             "H1WorksheetStepTitle",
             parent=sample["Heading3"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=10.5,
             leading=13,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
             spaceAfter=1,
         ),
         "step_meta": ParagraphStyle(
             "H1WorksheetStepMeta",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=8.5,
             leading=10,
-            textColor=colors.HexColor("#6e6a78"),
+            textColor=_MUTED,
             spaceAfter=2,
         ),
         "block_label": ParagraphStyle(
             "H1WorksheetBlockLabel",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=8.5,
             leading=10,
-            textColor=colors.HexColor("#b85c1f"),
+            textColor=_ACCENT,
             spaceAfter=1,
         ),
         "worksheet_header": ParagraphStyle(
             "H1WorksheetHeader",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=8.5,
             leading=10.5,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
         ),
         "worksheet_scale_header": ParagraphStyle(
             "H1WorksheetScaleHeader",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=8,
             leading=9.5,
             alignment=TA_LEFT,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
         ),
         "worksheet_criterion": ParagraphStyle(
             "H1WorksheetCriterion",
             parent=sample["BodyText"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=8.5,
             leading=10.5,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
         ),
         "worksheet_checkbox": ParagraphStyle(
             "H1WorksheetCheckbox",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=11,
             leading=13,
-            textColor=colors.HexColor("#1f1d26"),
+            textColor=_INK,
             alignment=TA_LEFT,
         ),
         "note_box": ParagraphStyle(
             "H1WorksheetNoteBox",
             parent=sample["BodyText"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=8.5,
             leading=10.5,
             textColor=colors.white,
@@ -654,14 +789,14 @@ def _paragraph_text(value: str) -> str:
     text = value.strip()
     if not text:
         return "—"
-    return _rich_text(_normalize_markdown(text))
+    return _content_markup(text)
 
 
 def _bullet_text(items: list[object]) -> str:
     texts = [str(item).strip() for item in items if str(item).strip()]
     if not texts:
         return "—"
-    return "<br/>".join(f"- {_rich_text(_normalize_markdown(text))}" for text in texts)
+    return "<br/>".join(f"- {_content_markup(text)}" for text in texts)
 
 
 def _table_label(text: str, styles: dict[str, ParagraphStyle]) -> Paragraph:
@@ -682,19 +817,42 @@ def _table_value(
 
 
 def _normalize_markdown(text: str) -> str:
+    """Strip block-level markdown noise (headings, code spans, escaped brackets).
+
+    Inline emphasis (``**bold**`` / ``*italic*`` / ``_italic_``) is intentionally
+    left in place here — it is converted to reportlab ``<b>``/``<i>`` markup after
+    XML escaping by :func:`_apply_emphasis`, so it renders in the proper Computer
+    Modern bold/italic face rather than leaking as literal ``*`` / ``_`` markers.
+    """
     normalized = text.replace("\r\n", "\n")
     normalized = re.sub(r"(?m)^#{1,6}\s*", "", normalized)
-    normalized = re.sub(r"\*\*(.*?)\*\*", r"\1", normalized)
-    normalized = re.sub(r"__(.*?)__", r"\1", normalized)
-    # Drop single-underscore emphasis (e.g. ``_Sources: REF-1_``) so the markers
-    # don't leak as literal underscores. Anchored on non-word boundaries so it
-    # leaves snake_case identifiers untouched.
-    normalized = re.sub(r"(?<!\w)_(?=\S)([^_\n]+?)(?<=\S)_(?!\w)", r"\1", normalized)
     normalized = re.sub(r"`([^`]*)`", r"\1", normalized)
     normalized = normalized.replace("\\(", "(").replace("\\)", ")")
     normalized = normalized.replace("\\[", "[").replace("\\]", "]")
-    normalized = normalized.replace("\\*", "*")
     return normalized
+
+
+def _apply_emphasis(text: str) -> str:
+    """Convert markdown emphasis in already XML-escaped text to reportlab markup.
+
+    Bold runs before italic so ``**x**`` is not mis-split by the single-``*`` pass.
+    Single ``*``/``_`` delimiters are anchored on non-word boundaries, so prose
+    like ``*million*`` becomes italic while ``3 * 4`` and ``snake_case`` are left
+    untouched. Delimiters must hug their content (no inner leading/trailing space).
+    """
+    text = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"<b>\1</b>", text)
+    text = re.sub(r"(?<![\w_])__(?=\S)(.+?)(?<=\S)__(?![\w_])", r"<b>\1</b>", text)
+    text = re.sub(r"(?<![\w*])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![\w*])", r"<i>\1</i>", text)
+    text = re.sub(r"(?<!\w)_(?=\S)([^_\n]+?)(?<=\S)_(?!\w)", r"<i>\1</i>", text)
+    return text
+
+
+def _content_markup(value: str) -> str:
+    """Render reading-note prose: normalise → XML-escape → emphasis → line breaks."""
+    normalized = _normalize_markdown(value)
+    escaped = escape(normalized.strip() or "—")
+    escaped = _apply_emphasis(escaped)
+    return escaped.replace("\n", "<br/>")
 
 
 def _rich_text(value: str, *, allow_breaks: bool = False) -> str:
