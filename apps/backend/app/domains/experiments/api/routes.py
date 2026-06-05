@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.experiments.api.schemas import (
+    C4GovernanceDecisionRequest,
     EvaluationPacketExportResponse,
     EvaluationPacketResponse,
     ExperimentApprovedVersionResponse,
@@ -547,6 +548,49 @@ async def end_experiment(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return response
+
+
+@router.post("/{experiment_id}/c4-governance")
+async def record_c4_governance(
+    experiment_id: str,
+    payload: C4GovernanceDecisionRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(require_research_manager),
+) -> JsonObject:
+    """Record a teacher's C4 governance decision; drives the C4 teacher gate.
+
+    Separate from H1 rating: ``accepted`` approves the C4 pack (unblocking H2),
+    ``rejected`` rejects it; the structured record is descriptive evidence.
+    """
+    service = ExperimentApplicationService()
+    try:
+        await service.record_c4_governance_decision(
+            db=db,
+            experiment_id=experiment_id,
+            teacher_decision=payload.teacher_decision,
+            issue_category=payload.issue_category,
+            teacher_comment=payload.teacher_comment,
+            regeneration_count=payload.regeneration_count,
+            changed=payload.changed,
+            review_time_seconds=payload.review_time_seconds,
+            decided_by=actor.email or actor.auth_id,
+        )
+        return await service.c4_governance_summary(db=db, experiment_id=experiment_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.get("/{experiment_id}/c4-governance/summary")
+async def get_c4_governance_summary(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> JsonObject:
+    """Descriptive C4 governance aggregations (approval / regeneration / issues)."""
+    service = ExperimentApplicationService()
+    try:
+        return await service.c4_governance_summary(db=db, experiment_id=experiment_id)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
 
 
 @router.get("/research-defaults")

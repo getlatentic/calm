@@ -25,6 +25,7 @@ from app.domains.experiments.domain import (
     PacketStatus,
 )
 from app.domains.experiments.infrastructure.models import (
+    C4GovernanceDecision,
     EvaluationPacket,
     Experiment,
     ExperimentConditionRun,
@@ -359,13 +360,10 @@ class ExperimentApplicationService:
             )
         session_plan = _json_object_or_none(plan_version.session_plan) or {}
         lesson_title = _text_or_none(session_plan.get("title")) or lesson_plan.title
-        lesson_subtitle = (
-            _text_or_none(session_plan.get("subtopic"))
-            or (
-                lesson_period.subtopic.title
-                if lesson_period is not None and lesson_period.subtopic is not None
-                else None
-            )
+        lesson_subtitle = _text_or_none(session_plan.get("subtopic")) or (
+            lesson_period.subtopic.title
+            if lesson_period is not None and lesson_period.subtopic is not None
+            else None
         )
         if lesson_subtitle == lesson_title:
             lesson_subtitle = None
@@ -575,9 +573,7 @@ class ExperimentApplicationService:
             for candidate in await self.list_focal_learner_candidates(db=db, experiment=experiment)
         }
         return [
-            candidate_map[learner_id]
-            for learner_id in selected_ids
-            if learner_id in candidate_map
+            candidate_map[learner_id] for learner_id in selected_ids if learner_id in candidate_map
         ]
 
     async def update_focal_learners(
@@ -804,9 +800,7 @@ class ExperimentApplicationService:
         artefact = await self.repository.get_artefact(db, artefact_id)
         return artefact is not None and artefact.review_status == "approved"
 
-    async def _h1_run_export_state(
-        self, *, db: AsyncSession, run: ExperimentConditionRun
-    ) -> str:
+    async def _h1_run_export_state(self, *, db: AsyncSession, run: ExperimentConditionRun) -> str:
         """Classify one H1 condition run for packet export.
 
         - ``"ready"``    — ship a packet now (artefact built; if gated, approved).
@@ -1072,6 +1066,136 @@ class ExperimentApplicationService:
         """Whether the teacher has approved C4 — H2 personalisation's precondition."""
         return await self._find_approved_c4_artefact(db=db, experiment=experiment) is not None
 
+    async def _h1_c3_c4_runs(
+        self, *, db: AsyncSession, experiment: Experiment
+    ) -> tuple[ExperimentConditionRun | None, ExperimentConditionRun | None]:
+        """The latest C3 + C4 condition runs for the experiment's H1 execution(s)."""
+        c3_run: ExperimentConditionRun | None = None
+        c4_run: ExperimentConditionRun | None = None
+        for execution in await self.repository.list_executions_for_experiment(db, experiment.id):
+            if execution.hypothesis != Hypothesis.H1.value:
+                continue
+            for run in await self.repository.list_condition_runs(db, execution.id):
+                if run.condition_code == ConditionCode.C3.value:
+                    c3_run = run
+                elif run.condition_code == ConditionCode.C4.value:
+                    c4_run = run
+        return c3_run, c4_run
+
+    async def record_c4_governance_decision(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        teacher_decision: str,
+        issue_category: str | None = None,
+        teacher_comment: str | None = None,
+        regeneration_count: int = 0,
+        changed: bool = False,
+        review_time_seconds: int | None = None,
+        decided_by: str | None = None,
+    ) -> C4GovernanceDecision:
+        """Record a teacher's C4 governance decision and drive the C4 teacher gate.
+
+        The decision IS the C4 review gate: ``accepted`` approves the C4 artefact
+        (unblocking H2), ``rejected`` rejects it. The structured record is kept as
+        descriptive governance evidence, separate from the H1 rater score.
+        """
+        experiment = await self.repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        c3_run, c4_run = await self._h1_c3_c4_runs(db=db, experiment=experiment)
+        decision = C4GovernanceDecision(
+            decision_id=new_public_id(PublicIdPrefix.C4_GOVERNANCE_DECISION),
+            experiment_db_id=experiment.id,
+            experiment_condition_run_id=(
+                c4_run.experiment_condition_run_id if c4_run is not None else None
+            ),
+            lesson_id=experiment.plan_version_id,
+            c3_pack_id=c3_run.artefact_id if c3_run is not None else None,
+            final_pack_id=c4_run.artefact_id if c4_run is not None else None,
+            teacher_decision=teacher_decision,
+            regeneration_count=regeneration_count,
+            issue_category=issue_category,
+            teacher_comment=teacher_comment,
+            changed=changed,
+            review_time_seconds=review_time_seconds,
+            decided_by=decided_by,
+        )
+        saved = await self.repository.save_c4_governance_decision(db, decision)
+        if c4_run is not None and c4_run.artefact_id:
+            if teacher_decision in ("accepted", "accepted_after_regeneration"):
+                await self.repository.set_artefact_review_status(
+                    db,
+                    artefact_id=c4_run.artefact_id,
+                    review_status="approved",
+                    reviewed_by=decided_by,
+                )
+            elif teacher_decision == "rejected":
+                await self.repository.set_artefact_review_status(
+                    db,
+                    artefact_id=c4_run.artefact_id,
+                    review_status="rejected",
+                    reviewed_by=decided_by,
+                )
+        return saved
+
+    async def c4_governance_summary(self, *, db: AsyncSession, experiment_id: str) -> JsonObject:
+        """Descriptive C4 governance aggregations for the dashboard (not H1 scoring)."""
+        experiment = await self.repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        decisions = await self.repository.list_c4_governance_decisions(
+            db, experiment_db_ids=[experiment.id]
+        )
+        total = len(decisions)
+        by_decision: dict[str, int] = {}
+        by_issue: dict[str, int] = {}
+        for decision in decisions:
+            by_decision[decision.teacher_decision] = (
+                by_decision.get(decision.teacher_decision, 0) + 1
+            )
+            if decision.issue_category:
+                by_issue[decision.issue_category] = by_issue.get(decision.issue_category, 0) + 1
+        accepted = by_decision.get("accepted", 0) + by_decision.get(
+            "accepted_after_regeneration", 0
+        )
+        review_times = [
+            d.review_time_seconds for d in decisions if d.review_time_seconds is not None
+        ]
+        changed_count = sum(1 for d in decisions if d.changed)
+        return {
+            "experiment_id": experiment.experiment_id,
+            "total": total,
+            "by_decision": by_decision,
+            "by_issue_category": by_issue,
+            "approval_rate": (accepted / total) if total else 0.0,
+            "regeneration_requested_rate": (by_decision.get("regenerate", 0) / total)
+            if total
+            else 0.0,
+            "rejection_rate": (by_decision.get("rejected", 0) / total) if total else 0.0,
+            "total_regenerations": sum(d.regeneration_count for d in decisions),
+            "changed_count": changed_count,
+            "unchanged_count": total - changed_count,
+            "mean_review_time_seconds": (
+                sum(review_times) / len(review_times) if review_times else None
+            ),
+            "decisions": [
+                {
+                    "decision_id": d.decision_id,
+                    "teacher_decision": d.teacher_decision,
+                    "issue_category": d.issue_category,
+                    "regeneration_count": d.regeneration_count,
+                    "changed": d.changed,
+                    "review_time_seconds": d.review_time_seconds,
+                    "teacher_comment": d.teacher_comment,
+                    "decided_by": d.decided_by,
+                    "created_at": d.created_at.isoformat() if d.created_at else None,
+                }
+                for d in decisions
+            ],
+        }
+
     async def _approved_c4_base(
         self,
         *,
@@ -1303,9 +1427,7 @@ class ExperimentApplicationService:
             else None
         )
         term = (
-            workspace.term_class_subject.term
-            if workspace.term_class_subject is not None
-            else None
+            workspace.term_class_subject.term if workspace.term_class_subject is not None else None
         )
         if (
             _text_or_none(session_plan.get("subject")) not in {None, subject_name}
