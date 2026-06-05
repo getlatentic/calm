@@ -594,6 +594,11 @@ table {
 .lead-in {
   color: var(--muted);
 }
+/* Space the first comparison section away from the intro description (needs to
+   out-specify the generic `p.body` margin). */
+.reading-notes .notes-intro {
+  margin-bottom: 6mm;
+}
 
 /* --- Learner-state card (one row per objective) --- */
 .learner-state-table {
@@ -645,12 +650,12 @@ table {
   margin-top: 2mm;
 }
 .rn-section {
-  margin-bottom: 4mm;
+  margin-bottom: 6mm;
   break-inside: avoid;
 }
 .rn-section-title {
   font-weight: bold;
-  font-size: 10.5pt;
+  font-size: 12.5pt;
   margin: 0 0 1pt 0;
 }
 .rn-section-meta {

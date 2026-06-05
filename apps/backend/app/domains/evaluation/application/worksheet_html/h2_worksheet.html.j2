@@ -172,19 +172,25 @@
 
   {# ===================== THE TWO READING NOTES (SECTION-ALIGNED) ===================== #}
   <section class="reading-notes">
-    <h3 class="section tight">Base and personalised reading notes</h3>
+    <div class="note-header">
+      <h2 class="note-doc-title">Student Reading Note</h2>
+      <p class="note-topic"><strong>Topic:</strong> {{ subtopic }}</p>
+      <p class="note-meta">
+        <span><strong>Class:</strong> {{ grade }}</span>
+        <span><strong>Subject:</strong> {{ subject }}</span>
+        <span><strong>Week:</strong> {{ week }}</span>
+      </p>
+    </div>
+    <hr class="note-header-rule">
     <p class="body notes-intro">
-      Each section below is built from the base reading note (left) shown beside the
-      personalised version for this learner (right). Where the personalised version
-      has dropped or replaced a section, that is shown so you can judge whether the
-      lesson objective is still preserved.
+      Each section below shows the base reading note (left) beside the personalised
+      version for this learner (right). Where the personalised version has dropped or
+      replaced a section, that is shown so you can judge whether the lesson objective
+      is still preserved.
     </p>
     {% for section in sections %}
     <div class="rn-section">
       <p class="rn-section-title">Section {{ section.index }}: {{ section.title }}</p>
-      <p class="rn-section-meta">
-        {% if section.objective_label %}{{ section.objective_label }}{% if section.objective_text %} &#8212; {{ section.objective_text }}{% endif %}{% elif section.objective_text %}{{ section.objective_text }}{% endif %}
-      </p>
       <hr class="step-rule">
       <table class="compare-table">
         <thead>
