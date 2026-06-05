@@ -6,16 +6,51 @@ model name, generation modes, loop bounds, paths — lives here in code so the
 environment stays small and config is discoverable in one place.
 
 Import the singleton `CONFIG`; do not read these values from `os.getenv`.
+
+These settings are intentionally code-only: they do **not** read from the
+environment or a ``.env`` file (see ``_NoEnvSettings`` below). This preserves
+the historical behaviour of the frozen-dataclass tree this module replaced —
+the only env-sourced config lives in ``app/db/config.py``.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+)
 
 
-@dataclass(frozen=True)
-class LessonPlanConfig:
+class _NoEnvSettings(BaseSettings):
+    """A ``BaseSettings`` base that reads only code defaults — never the env.
+
+    The non-secret application tunables are deliberately *not* environment
+    driven. Overriding the settings sources to the empty tuple guarantees no
+    field is ever populated from ``os.environ`` or a ``.env`` file, keeping the
+    exact behaviour of the frozen dataclasses this replaced.
+    """
+
+    model_config = SettingsConfigDict(frozen=True)
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        # Only honour values passed at construction; ignore env, .env, secrets.
+        return (init_settings,)
+
+
+class LessonPlanConfig(BaseModel):
     """Lesson-plan generation tunables."""
+
+    model_config = ConfigDict(frozen=True)
 
     final_writer_mode: str = "chain_of_thought"
     evidence_selection_strategy: str = "cached"
@@ -39,8 +74,7 @@ class LessonPlanConfig:
     optimized_program_path: str | None = None
 
 
-@dataclass(frozen=True)
-class ResearchDefaultsConfig:
+class ResearchDefaultsConfig(BaseModel):
     """Default lesson context for the synthetic experiment harness.
 
     The teacher-in-the-loop synthetic flow starts by selecting the lesson context
@@ -49,14 +83,15 @@ class ResearchDefaultsConfig:
     demo exercises a post-foundational topic. Change the default subtopic here.
     """
 
+    model_config = ConfigDict(frozen=True)
+
     grade: str = "JSS1"
     subject: str = "Mathematics"
     term: str = "Third Term"
     subtopic: str = "Area of regular plane shapes such as: squares, rectangles, parallelogram, etc."
 
 
-@dataclass(frozen=True)
-class AppConfig:
+class AppConfig(_NoEnvSettings):
     """Top-level non-secret application config."""
 
     # DSPy / LLM model id used across the app (the API key is a secret, in env).
@@ -77,7 +112,7 @@ class AppConfig:
     # to raters on the worksheets/forms (math teachers, not researchers). Keyed by
     # rubric ``criterion_id``. The technical labels in H1_RUBRIC/H2_RUBRIC stay
     # canonical for the dataset/thesis; these are display-only and safe to reword.
-    rater_term_aliases: dict[str, str] = field(
+    rater_term_aliases: dict[str, str] = Field(
         default_factory=lambda: {
             # H1 — class-level reading-note quality
             "objective_curriculum_alignment": "Covers the right topics",
@@ -92,9 +127,9 @@ class AppConfig:
             "objective_preservation": "Keeps the lesson goal",
         }
     )
-    lesson_plan: LessonPlanConfig = field(default_factory=LessonPlanConfig)
+    lesson_plan: LessonPlanConfig = Field(default_factory=LessonPlanConfig)
     # Default lesson context the synthetic harness starts from (a 3rd-term subtopic).
-    research_defaults: ResearchDefaultsConfig = field(default_factory=ResearchDefaultsConfig)
+    research_defaults: ResearchDefaultsConfig = Field(default_factory=ResearchDefaultsConfig)
     # Persist every LLM call to the generation_events table (replay log). Enables
     # replaying offline generation during the presentation (cutting live latency)
     # and serves as additional research data. Replaces mlflow's tracking role.
