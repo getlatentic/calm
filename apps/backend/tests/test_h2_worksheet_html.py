@@ -237,13 +237,14 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
     assert "Personalised version" in text
     # The dropped section is shown as missing so it can be penalised.
     assert "missing from the personalised version" in text
-    # Section-level rating form with the five H2 dimensions (short headers) + N/A.
+    # Section-level rating form with the five H2 dimensions as teacher-friendly
+    # column headers (no technical research term) + N/A.
     assert "Section-level rating form" in text
-    assert "Learner suitability" in text
-    assert "Scaffolding" in text
-    assert "Challenge" in text
-    assert "Misconception support" in text
-    assert "Objective preservation" in text
+    assert "Fit for this learner" in text
+    assert "Teaching support" in text
+    assert "Challenge level" in text
+    assert "Misconception help" in text
+    assert "Keeps the lesson goal" in text
     assert "N/A" in text
     # Institution band.
     assert "UNIVERSITY OF LAGOS" in text

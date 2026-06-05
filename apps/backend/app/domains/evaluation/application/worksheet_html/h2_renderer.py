@@ -61,12 +61,14 @@ _TEMPLATE_NAME = "h2_worksheet.html.j2"
 
 # The five H2 dimensions get compact column headers on the §4.4 form; map the
 # canonical criterion_id to a short header so the landscape table stays legible.
+# Teacher-friendly column headers for the §4.4 rating form — the technical
+# research dimension names are not shown to raters (they stay in the dataset).
 _DIMENSION_COLUMN_HEADERS: dict[str, str] = {
-    "learner_state_suitability": "Learner suitability",
-    "scaffolding_appropriateness": "Scaffolding",
-    "challenge_calibration": "Challenge",
-    "misconception_support": "Misconception support",
-    "objective_preservation": "Objective preservation",
+    "learner_state_suitability": "Fit for this learner",
+    "scaffolding_appropriateness": "Teaching support",
+    "challenge_calibration": "Challenge level",
+    "misconception_support": "Misconception help",
+    "objective_preservation": "Keeps the lesson goal",
 }
 # Misconception support is the one dimension that may be N/A (no recorded
 # misconception), so its score row offers an extra N/A marker before 1-5.
