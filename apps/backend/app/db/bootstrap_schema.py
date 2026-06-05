@@ -3,10 +3,9 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import select, text
-from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.db.metadata import target_metadata
 from app.domains.school.models import Class, GradeLevel, School, TermClassSubject
 
 DEFAULT_SCHOOL_CODE = "DEFAULT"
@@ -15,51 +14,15 @@ DEFAULT_SCHOOL_NAME = "Plan-to-Tutor Default School"
 
 async def ensure_runtime_schema(
     *,
-    engine: AsyncEngine,
     session: AsyncSession,
 ) -> None:
-    await _create_missing_tables(engine)
-    await _add_missing_columns(session)
+    """Runtime **seed** only — the schema is owned by Alembic.
+
+    Run ``alembic upgrade head`` to create/upgrade tables (the migration chain is
+    self-sufficient from the squashed baseline). This step only backfills the
+    default school/class identity for the demo/dev environment.
+    """
     await _backfill_school_and_class_identity(session)
-
-
-async def _create_missing_tables(engine: AsyncEngine) -> None:
-    async with engine.begin() as connection:
-        await connection.run_sync(target_metadata.create_all)
-
-
-async def _add_missing_columns(session: AsyncSession) -> None:
-    dialect_name = session.bind.dialect.name if session.bind is not None else ""
-    if dialect_name != "postgresql":
-        return
-
-    statements = [
-        "ALTER TABLE classes ADD COLUMN IF NOT EXISTS school_id UUID",
-        (
-            "CREATE INDEX IF NOT EXISTS ix_classes_school_id "
-            "ON classes (school_id)"
-        ),
-        "ALTER TABLE term_class_subjects ADD COLUMN IF NOT EXISTS class_id UUID",
-        (
-            "CREATE INDEX IF NOT EXISTS ix_term_class_subjects_class_id "
-            "ON term_class_subjects (class_id)"
-        ),
-        (
-            "ALTER TABLE artefact_plans "
-            "ADD COLUMN IF NOT EXISTS experiment_condition_run_id VARCHAR(64)"
-        ),
-        (
-            "ALTER TABLE artefacts "
-            "ADD COLUMN IF NOT EXISTS experiment_condition_run_id VARCHAR(64)"
-        ),
-        (
-            "ALTER TABLE teachers "
-            "ADD COLUMN IF NOT EXISTS role VARCHAR(32) NOT NULL DEFAULT 'teacher'"
-        ),
-    ]
-    for statement in statements:
-        await session.execute(text(statement))
-    await session.commit()
 
 
 async def _backfill_school_and_class_identity(session: AsyncSession) -> None:
