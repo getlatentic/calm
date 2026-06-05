@@ -15,6 +15,11 @@ from app.domains.artefacts.types.lesson_plan.application.ports import (
     LessonPlanGeneratorPort,
     SessionPlanValidatorPort,
 )
+from app.domains.artefacts.types.lesson_plan.application.schemas import (
+    CurriculumScope,
+    SessionScope,
+    ValidationScope,
+)
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     normalize_session_plan_payload,
@@ -58,10 +63,10 @@ class GenerationFailedError(Exception):
 
 @dataclass(frozen=True)
 class PlanGenerationPayloads:
-    session_scope: JsonObject
-    curriculum_scope: JsonObject
+    session_scope: SessionScope
+    curriculum_scope: CurriculumScope
     reference_context: list[JsonObject]
-    validation_scope: JsonObject
+    validation_scope: ValidationScope
     grounding_mode: str = "manual_linkage"
     curated_objectives: list[JsonObject] = field(default_factory=list)
 
@@ -144,63 +149,63 @@ class SessionContextPayloadBuilder:
         return reference_context
 
     @staticmethod
-    def _session_scope(session_context: SessionContext) -> JsonObject:
-        return {
-            "session_id": session_context.session_id,
-            "subject": session_context.subject,
-            "track": session_context.track,
-            "grade": session_context.grade,
-            "term": session_context.term,
-            "week": session_context.week,
-            "day_index": session_context.day_index,
-            "topic": session_context.topic,
-            "subtopic": session_context.subtopic,
-            "duration_minutes": session_context.duration_minutes,
-            "session_objectives": session_context.session_objectives,
-            "theme": session_context.theme,
-            "performance_objectives": session_context.performance_objectives,
-            "entry_behaviour": session_context.entry_behaviour,
-            "instructional_materials": session_context.instructional_materials,
-            "average_age": session_context.average_age,
-        }
+    def _session_scope(session_context: SessionContext) -> SessionScope:
+        return SessionScope(
+            session_id=session_context.session_id,
+            subject=session_context.subject,
+            track=session_context.track,
+            grade=session_context.grade,
+            term=session_context.term,
+            week=session_context.week,
+            day_index=session_context.day_index,
+            topic=session_context.topic,
+            subtopic=session_context.subtopic,
+            duration_minutes=session_context.duration_minutes,
+            session_objectives=session_context.session_objectives,
+            theme=session_context.theme,
+            performance_objectives=session_context.performance_objectives,
+            entry_behaviour=session_context.entry_behaviour,
+            instructional_materials=session_context.instructional_materials,
+            average_age=session_context.average_age,
+        )
 
     @staticmethod
     def _curriculum_scope(
         session_context: SessionContext,
         curriculum_objectives: list[JsonObject],
-    ) -> JsonObject:
-        return {
-            "subject": session_context.subject,
-            "track": session_context.track,
-            "grade": session_context.grade,
-            "term": session_context.term,
-            "week": session_context.week,
-            "theme": session_context.theme,
-            "topic": session_context.topic,
-            "subtopic": session_context.subtopic,
-            "curriculum_objectives": curriculum_objectives,
-            "general_objectives": session_context.general_objectives,
-            "session_objectives": session_context.session_objectives,
-            "performance_objectives": session_context.performance_objectives,
-            "teacher_activities": session_context.teacher_activities,
-            "student_activities": session_context.student_activities,
-            "instructional_materials": session_context.instructional_materials,
-            "evaluation_guide": session_context.evaluation_guide,
-            "entry_behaviour": session_context.entry_behaviour,
-        }
+    ) -> CurriculumScope:
+        return CurriculumScope(
+            subject=session_context.subject,
+            track=session_context.track,
+            grade=session_context.grade,
+            term=session_context.term,
+            week=session_context.week,
+            theme=session_context.theme,
+            topic=session_context.topic,
+            subtopic=session_context.subtopic,
+            curriculum_objectives=curriculum_objectives,
+            general_objectives=session_context.general_objectives,
+            session_objectives=session_context.session_objectives,
+            performance_objectives=session_context.performance_objectives,
+            teacher_activities=session_context.teacher_activities,
+            student_activities=session_context.student_activities,
+            instructional_materials=session_context.instructional_materials,
+            evaluation_guide=session_context.evaluation_guide,
+            entry_behaviour=session_context.entry_behaviour,
+        )
 
     @staticmethod
-    def _validation_scope(session_context: SessionContext) -> JsonObject:
-        return {
-            "session_id": session_context.session_id,
-            "subject": session_context.subject,
-            "track": session_context.track,
-            "grade": session_context.grade,
-            "term": session_context.term,
-            "week": session_context.week,
-            "topic": session_context.topic,
-            "subtopic": session_context.subtopic,
-        }
+    def _validation_scope(session_context: SessionContext) -> ValidationScope:
+        return ValidationScope(
+            session_id=session_context.session_id,
+            subject=session_context.subject,
+            track=session_context.track,
+            grade=session_context.grade,
+            term=session_context.term,
+            week=session_context.week,
+            topic=session_context.topic,
+            subtopic=session_context.subtopic,
+        )
 
     def build(self, session_context: SessionContext) -> PlanGenerationPayloads:
         curriculum_objectives = self._curriculum_objective_refs(session_context)
@@ -286,8 +291,8 @@ class LessonPlanApplicationService:
                 grounding_mode=generation_payloads.grounding_mode,
             ):
                 generation = await self._generator.generate(
-                    session_context=generation_payloads.session_scope,
-                    curriculum_context=generation_payloads.curriculum_scope,
+                    session_context=generation_payloads.session_scope.model_dump(mode="json"),
+                    curriculum_context=generation_payloads.curriculum_scope.model_dump(mode="json"),
                     reference_context=generation_payloads.reference_context,
                     evidence_selection_strategy=payload.evidence_selection_strategy,
                     grounding_mode=generation_payloads.grounding_mode,
@@ -308,7 +313,7 @@ class LessonPlanApplicationService:
 
         validation_result = self._validator.validate(
             generation.session_plan,
-            generation_payloads.validation_scope,
+            generation_payloads.validation_scope.model_dump(mode="json"),
         )
         if validation_result.schema_errors:
             raise PlanValidationError({"errors": validation_result.schema_errors})
