@@ -26,6 +26,7 @@ from app.domains.evaluation.api.schemas import (
     SourceAuditRatingResponse,
     SourceAuditRatingSaveRequest,
 )
+from app.domains.evaluation.application.export_schemas import ExperimentDataset
 from app.domains.evaluation.application.service import (
     EvaluationApplicationError,
     EvaluationApplicationService,
@@ -326,7 +327,7 @@ async def import_ratings(
 async def export_experiment_dataset(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-) -> JsonObject:
+) -> ExperimentDataset:
     """Flat H1/H2/source-audit rating rows for analysis (protocol §8 export schemas)."""
     service = EvaluationApplicationService()
     try:
