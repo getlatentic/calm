@@ -92,12 +92,10 @@ class SessionPlanAssembler:
         inputs: PreparedGenerationInputs,
         artifacts: LessonGenerationArtifacts,
         draft: NormalizedLessonDraft,
-    ) -> JsonObject:
-        return {
+    ) -> SessionPlanContent:
+        content = {
             "curriculum_objectives": inputs.curriculum_objective_payloads(),
-            "lesson_plan_objectives": [
-                item.model_dump() for item in artifacts.lesson_plan_objectives
-            ],
+            "lesson_plan_objectives": artifacts.lesson_plan_objectives,
             "misconceptions": artifacts.kc_plan.misconceptions,
             "steps": [
                 draft.global_steps["intro_step"],
@@ -125,16 +123,16 @@ class SessionPlanAssembler:
                 inputs.textbook_record_payloads(),
             ),
         }
+        return SessionPlanContent.model_validate(content)
 
     def assemble(
         self,
         *,
         session: LessonGenerationSession,
-        session_plan_content: JsonObject,
+        session_plan_content: SessionPlanContent,
     ) -> JsonObject:
-        validated_content = SessionPlanContent.model_validate(session_plan_content)
         normalized_content = SessionPlanContent.model_validate(
-            normalize_session_plan_payload(validated_content.model_dump())
+            normalize_session_plan_payload(session_plan_content.model_dump())
         )
         return SessionPlan(
             plan_id=DRAFT_PLAN_ID,
