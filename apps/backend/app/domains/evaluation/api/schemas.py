@@ -68,7 +68,8 @@ class EvaluationH2SectionContextResponse(BaseModel):
     lesson_objective_id: str
     objective_text: str | None = None
     base_step: JsonObject
-    candidate_step: JsonObject
+    candidate_step: JsonObject | None = None
+    candidate_missing: bool = False
 
 
 class EvaluationRatingResponse(BaseModel):

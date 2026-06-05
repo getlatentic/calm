@@ -1469,40 +1469,45 @@ class EvaluationApplicationService:
         candidate_plan_steps = await self._plan_steps_by_step_id(db=db, artefact=candidate_artefact)
         base_plan_steps = await self._plan_steps_by_step_id(db=db, artefact=base_artefact)
         objective_text_by_id = self._objective_text_by_id(runtime.session_plan)
-        base_steps_by_id = {step.step_id: step for step in base_manifest.steps}
+        candidate_steps_by_id = {step.step_id: step for step in candidate_manifest.steps}
 
+        # Evaluation Protocol §4: build the rater packet from the BASE-pack sections,
+        # not the candidate, so a personalised section the candidate drops is visible
+        # and penalised under objective preservation. Iterate base sections, pair each
+        # with the candidate section sharing its step_id (stable across P0/P1), and set
+        # candidate_missing when the personalised pack has no matching section. The
+        # manifest is self-describing — each step carries its own lesson_objective_id —
+        # so resolve the objective from the step, falling back to a plan step if present.
         sections: list[dict[str, object]] = []
-        for step in candidate_manifest.steps:
-            # The conditioned study-pack manifest is self-describing: each step carries
-            # its own lesson_objective_id. Conditioned packs do not persist a separate
-            # artefact_plan, so prefer the manifest step's objective link and only fall
-            # back to a plan step when present (lesson-plan-derived packs).
-            plan_step = candidate_plan_steps.get(step.step_id) or base_plan_steps.get(step.step_id)
-            lesson_objective_id = step.lesson_objective_id or (
+        for base_step in base_manifest.steps:
+            plan_step = base_plan_steps.get(base_step.step_id) or candidate_plan_steps.get(
+                base_step.step_id
+            )
+            lesson_objective_id = base_step.lesson_objective_id or (
                 _text_or_none(plan_step.get("lesson_objective_id")) if plan_step else None
             )
             if lesson_objective_id is None:
                 continue
-            base_step = base_steps_by_id.get(step.step_id)
-            if base_step is None:
-                continue
+            candidate_step = candidate_steps_by_id.get(base_step.step_id)
             sections.append(
                 {
-                    "section_id": step.step_id,
-                    "step_id": step.step_id,
-                    "title": step.title,
-                    "step_kind": step.step_kind,
-                    "instructional_type": step.instructional_type,
+                    "section_id": base_step.step_id,
+                    "step_id": base_step.step_id,
+                    "title": base_step.title,
+                    "step_kind": base_step.step_kind,
+                    "instructional_type": base_step.instructional_type,
                     "lesson_objective_id": lesson_objective_id,
                     "objective_text": objective_text_by_id.get(lesson_objective_id),
                     "base_step": cast(
                         JsonObject,
                         base_step.model_dump(mode="json", exclude_none=True),
                     ),
-                    "candidate_step": cast(
-                        JsonObject,
-                        step.model_dump(mode="json", exclude_none=True),
+                    "candidate_step": (
+                        cast(JsonObject, candidate_step.model_dump(mode="json", exclude_none=True))
+                        if candidate_step is not None
+                        else None
                     ),
+                    "candidate_missing": candidate_step is None,
                 }
             )
         if not sections:
