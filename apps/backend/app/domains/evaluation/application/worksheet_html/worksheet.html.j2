@@ -89,11 +89,19 @@
 
   {# ===================== STUDENT READING NOTE ===================== #}
   <section class="reading-note">
-    <p class="note-eyebrow">Student reading note</p>
-    <h2 class="note-title">{{ subtopic }}</h2>
+    <div class="note-header">
+      <h2 class="note-doc-title">Student Reading Note</h2>
+      <p class="note-topic"><strong>Topic:</strong> {{ subtopic }}</p>
+      <p class="note-meta">
+        <span><strong>Class:</strong> {{ grade }}</span>
+        <span><strong>Subject:</strong> {{ subject }}</span>
+        <span><strong>Week:</strong> {{ week }}</span>
+      </p>
+    </div>
+    <hr class="note-header-rule">
     {% for step in steps %}
     <div class="step">
-      <p class="step-title">{{ step.title }}</p>
+      <p class="step-title">Section {{ loop.index }}: {{ step.title }}</p>
       <hr class="step-rule">
       {% for block in step.blocks %}
         {% if block.type == "explanation" %}

@@ -224,28 +224,41 @@ table {
 .reading-note {
   margin-top: 2mm;
 }
-/* The embedded note reads like the real take-home artefact: a small rater-facing
-   tag above its actual topic title (the lesson subtopic). */
-.note-eyebrow {
-  font-size: 8.5pt;
+/* The embedded note reads like the real take-home artefact: a centred title
+   block (note name + topic + class/subject/week), then numbered sections. */
+.note-header {
+  text-align: center;
+  margin-top: 1mm;
+}
+.note-doc-title {
+  font-size: 17pt;
   font-weight: bold;
-  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--muted);
+  letter-spacing: 0.06em;
   margin: 0;
 }
-.note-title {
-  font-size: 15pt;
-  font-weight: bold;
-  color: var(--ink);
-  margin: 1pt 0 4mm 0;
+.note-topic {
+  font-size: 11pt;
+  margin: 1.5mm 0 0 0;
+}
+.note-meta {
+  font-size: 10pt;
+  margin: 2mm 0 0 0;
+}
+.note-meta span {
+  margin: 0 4mm;
+}
+.note-header-rule {
+  border: none;
+  border-top: 0.8pt solid var(--rule);
+  margin: 2.5mm 0 4mm 0;
 }
 .step {
   margin-bottom: 6mm;
 }
 .step-title {
   font-weight: bold;
-  font-size: 10.5pt;
+  font-size: 12.5pt;
   margin: 0 0 1pt 0;
 }
 .step-rule {
