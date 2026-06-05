@@ -786,6 +786,21 @@ class EvaluationApplicationService:
         if inter_rater["krippendorff_alpha"] is None:
             notes.append("Inter-rater alpha needs overlapping ratings from >= 2 raters.")
 
+        # C4 teacher-governance decision counts (descriptive evidence, separate
+        # from the H1 score) — feeds the teacher-validation dashboard chart.
+        gov_decisions = await self.experiment_repository.list_c4_governance_decisions(
+            db, experiment_db_ids=[experiment.id]
+        )
+        gov_counts = {
+            "accepted": 0,
+            "regenerate": 0,
+            "rejected": 0,
+            "accepted_after_regeneration": 0,
+        }
+        for decision in gov_decisions:
+            if decision.teacher_decision in gov_counts:
+                gov_counts[decision.teacher_decision] += 1
+
         return {
             "experiment_id": experiment_id,
             "synthetic": synthetic_basis,
@@ -793,12 +808,16 @@ class EvaluationApplicationService:
             "h2": h2,
             "source_audit": source_audit,
             "teacher_validation": {
-                "available": False,
-                "approved": 0,
-                "regenerate": 0,
-                "rejected": 0,
-                "approved_after_regeneration": 0,
-                "note": "Teacher-validation (C4) gate not yet active — counts unavailable.",
+                "available": len(gov_decisions) > 0,
+                "approved": gov_counts["accepted"],
+                "regenerate": gov_counts["regenerate"],
+                "rejected": gov_counts["rejected"],
+                "approved_after_regeneration": gov_counts["accepted_after_regeneration"],
+                "note": (
+                    None
+                    if gov_decisions
+                    else "No C4 governance decisions recorded yet."
+                ),
             },
             "inter_rater": inter_rater,
             "notes": notes,
