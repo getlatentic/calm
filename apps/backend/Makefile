@@ -10,10 +10,13 @@
 #   coverage  branch coverage — which risky paths are actually tested
 #   bandit    common security smells
 #   vulture   dead code
+#   pylint    inference + design smells ruff can't do (duplicate-code,
+#             cyclic-import, no-member/not-callable, useless-return); curated
+#             to a complementary set in [tool.pylint.*] so it never echoes ruff
 
-.PHONY: quality lint format complexity metrics types coverage security deadcode
+.PHONY: quality lint format complexity metrics types coverage security deadcode pylint
 
-quality: lint complexity types coverage security deadcode
+quality: lint complexity types coverage security deadcode pylint
 
 lint:
 	uv run ruff check .
@@ -44,3 +47,8 @@ security:
 
 deadcode:
 	uv run vulture
+
+# Complementary to ruff: only the pylint-unique checks (inference + cross-file
+# design smells) are enabled — see [tool.pylint.*] in pyproject.toml.
+pylint:
+	uv run pylint app
