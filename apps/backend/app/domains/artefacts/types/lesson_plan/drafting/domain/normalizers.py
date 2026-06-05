@@ -172,7 +172,7 @@ class ContentBlockNormalizer:
             if not isinstance(raw_step, dict):
                 normalized_steps.append(raw_step)
                 continue
-            step_payload = cast(JsonObject, raw_step)
+            step_payload = raw_step
             if isinstance(step_payload.get("content"), str):
                 step_payload["content"] = clean_latex(str(step_payload["content"]))
             normalized_steps.append(step_payload)
@@ -253,7 +253,7 @@ def normalize_step_content(
     for block in blocks:
         if not isinstance(block, dict):
             continue
-        normalized = block_normalizer.normalize(cast(JsonObject, block))
+        normalized = block_normalizer.normalize(block)
         if normalized is not None:
             normalized_blocks.append(normalized)
 
@@ -284,7 +284,7 @@ def normalize_session_plan_payload(session_plan: JsonObject) -> JsonObject:
     steps = normalized.get("steps")
     if isinstance(steps, list):
         normalized["steps"] = [
-            normalize_step_content(cast(JsonObject, step), grounded_images=None)
+            normalize_step_content(step, grounded_images=None)
             if isinstance(step, dict)
             else step
             for step in steps

@@ -249,7 +249,7 @@ class ManualLinkageValidationReport:
     review_record_count: int
 
     def as_json(self) -> JsonObject:
-        return cast(JsonObject, asdict(self))
+        return asdict(self)
 
 
 def infer_bloom_verb(objective_text: str) -> str:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Annotated, Literal, cast
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -384,7 +384,7 @@ class PlanStep(StrictModel):
             for block in self.blocks:
                 if block.type != "practice":
                     raise ValueError("evaluation steps may only contain practice blocks")
-                practice_block = cast(PracticeBlock, block)
+                practice_block = block
                 if not practice_block.lesson_objective_id:
                     raise ValueError("evaluation practice blocks require lesson_objective_id")
             return self
@@ -457,7 +457,7 @@ class PlannerPlanStep(StrictModel):
             for block in self.blocks:
                 if block.type != "practice":
                     raise ValueError("evaluation steps may only contain practice blocks")
-                practice_block = cast(PracticeBlock, block)
+                practice_block = block
                 if not practice_block.lesson_objective_id:
                     raise ValueError("evaluation practice blocks require lesson_objective_id")
             return self

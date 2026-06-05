@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import asdict, dataclass
-from typing import cast
 
 from app.domains.expert_content.application.manual_ao_textbook_linkage import (
     AtomicObjectiveLinkage,
@@ -57,7 +56,7 @@ class AtomicObjectiveReviewTriage:
     evidence_classification: str | None
 
     def as_json(self) -> JsonObject:
-        return cast(JsonObject, asdict(self))
+        return asdict(self)
 
 
 @dataclass(frozen=True)
@@ -72,7 +71,7 @@ class CandidateAtomicObjectiveReviewTriage:
     status: str
 
     def as_json(self) -> JsonObject:
-        return cast(JsonObject, asdict(self))
+        return asdict(self)
 
 
 @dataclass(frozen=True)
@@ -95,7 +94,7 @@ class ManualLinkageRowReviewTriage:
         payload["candidate_atomic_objectives"] = [
             item.as_json() for item in self.candidate_atomic_objectives
         ]
-        return cast(JsonObject, payload)
+        return payload
 
 
 def triage_manual_linkage_row(row_payload: JsonObject) -> ManualLinkageRowReviewTriage:

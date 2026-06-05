@@ -252,7 +252,7 @@ class PacketRuntimeContext:
 def _json_object_list(value: JsonValue | None) -> list[JsonObject]:
     if not isinstance(value, list):
         return []
-    return [cast(JsonObject, item) for item in value if isinstance(item, dict)]
+    return [item for item in value if isinstance(item, dict)]
 
 
 def _text_or_none(value: object) -> str | None:
