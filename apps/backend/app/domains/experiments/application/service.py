@@ -3,10 +3,14 @@ from __future__ import annotations
 import re
 import uuid
 from dataclasses import dataclass
-from typing import cast
+from typing import TYPE_CHECKING, cast
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    from app.domains.artefacts.core.infrastructure.models import Artefact
+    from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
@@ -1046,17 +1050,61 @@ class ExperimentApplicationService:
         await db.commit()  # make the execution row visible to the worker
         run_conditioned_execution.delay(execution.execution_id)
 
+    async def _find_approved_c4_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        experiment: Experiment,
+    ) -> Artefact | None:
+        """The teacher-approved C4 artefact for this experiment, or None."""
+        for execution in await self.repository.list_executions_for_experiment(db, experiment.id):
+            if execution.hypothesis != Hypothesis.H1.value:
+                continue
+            for run in await self.repository.list_condition_runs(db, execution.id):
+                if run.condition_code != ConditionCode.C4.value or not run.artefact_id:
+                    continue
+                artefact = await self.repository.get_artefact(db, run.artefact_id)
+                if artefact is not None and artefact.review_status == "approved":
+                    return artefact
+        return None
+
+    async def c4_pack_approved(self, *, db: AsyncSession, experiment: Experiment) -> bool:
+        """Whether the teacher has approved C4 — H2 personalisation's precondition."""
+        return await self._find_approved_c4_artefact(db=db, experiment=experiment) is not None
+
+    async def _approved_c4_base(
+        self,
+        *,
+        db: AsyncSession,
+        experiment: Experiment,
+    ) -> tuple[list[StudyPackSectionOutput], str]:
+        """The teacher-approved C4 pack, recovered as H2's base sections.
+
+        H2 personalisation builds on the **teacher-validated C4 pack** (June-5
+        settled design), not the auto-approved C3 pack. Raises if no approved C4
+        artefact exists yet — the C4 teacher gate is H2's readiness precondition.
+        """
+        from app.domains.experiments.study_pack.artefact_adapter import (
+            review_pack_manifest_to_sections,
+        )
+
+        artefact = await self._find_approved_c4_artefact(db=db, experiment=experiment)
+        if artefact is not None:
+            sections = review_pack_manifest_to_sections(
+                _json_object_or_none(artefact.manifest_json) or {}
+            )
+            if sections:
+                return sections, f"c4-base:{artefact.artefact_id}"
+        raise ExperimentApplicationError(409, "h2_requires_approved_c4_base")
+
     async def run_h2_conditioned(
         self,
         *,
         db: AsyncSession,
         execution: ExperimentExecution,
     ) -> None:
-        """Spec-faithful H2: one approved C3 base pack, then P0 (reuse) + P1
+        """Spec-faithful H2: the teacher-approved C4 base pack, then P0 (reuse) + P1
         (objective-indexed personalisation) per selected focal learner."""
-        from app.domains.experiments.study_pack.profiles import (
-            profile_for as study_pack_profile_for,
-        )
         from app.domains.experiments.study_pack.runner import ConditionedExperimentRunner
         from app.domains.experiments.study_pack.service import ConditionedStudyPackService
         from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
@@ -1083,15 +1131,10 @@ class ExperimentApplicationService:
 
         service = ConditionedStudyPackService()
         runner = ConditionedExperimentRunner(service)
-        # The approved full-system base pack (C3), generated once and shared by
-        # every focal learner's P0 (reuse) and P1 (personalise).
-        base_result = await service.generate_base(
-            experiment_id=experiment.experiment_id,
-            lesson_id=experiment.plan_version_id,
-            session_plan=session_plan,
-            profile=study_pack_profile_for(Hypothesis.H1, ConditionCode.C3),
-        )
-        base_pack_id = f"c3-base:{execution.execution_id}"
+        # The teacher-validated C4 base pack, shared by every focal learner's P0
+        # (reuse) and P1 (personalise). Raises h2_requires_approved_c4_base if the
+        # teacher has not yet approved C4 — that gate is H2's precondition.
+        base_sections, base_pack_id = await self._approved_c4_base(db=db, experiment=experiment)
         for index, learner in enumerate(learners):
             learner_state, focal_case = await self._create_focal_case(
                 db=db, execution=execution, experiment=experiment, learner=learner, rank=index
@@ -1108,7 +1151,7 @@ class ExperimentApplicationService:
                 lesson_id=experiment.plan_version_id,
                 plan_version_id=experiment.plan_version_id,
                 session_plan=session_plan,
-                base_sections=base_result.sections,
+                base_sections=base_sections,
                 learner_states=learner_states,
                 base_pack_id=base_pack_id,
                 focal_learner_id=learner.student_id,

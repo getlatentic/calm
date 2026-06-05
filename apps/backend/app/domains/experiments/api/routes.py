@@ -76,14 +76,17 @@ def _readiness_response(
     experiment,
     context: ExperimentContext,
     selected_focal_learners: list[ExperimentFocalLearnerOptionResponse],
+    c4_pack_approved: bool,
 ) -> ExperimentReadinessResponse:
     focal_learner_count = len(experiment.focal_learner_ids_json or [])
     selected_focal_count = len(selected_focal_learners)
     lesson_approved = context.plan_version.status == "approved"
     base_pack_ready = context.base_pack_ready
     learner_evidence_ready = context.diagnostic_count > 0
+    # H2 personalises the teacher-validated C4 pack, so it is ready only once the
+    # teacher has approved C4 (June-5 settled design).
     h2_ready = (
-        base_pack_ready
+        c4_pack_approved
         and learner_evidence_ready
         and focal_learner_count > 0
         and focal_learner_count == selected_focal_count
@@ -93,7 +96,7 @@ def _readiness_response(
         baseline_selected=True,
         h1_ready=lesson_approved,
         base_pack_ready=base_pack_ready,
-        base_pack_approved=context.base_pack_approved,
+        base_pack_approved=c4_pack_approved,
         learner_evidence_ready=learner_evidence_ready,
         h2_ready=h2_ready,
     )
@@ -157,10 +160,12 @@ async def _experiment_response(
         else None
     )
 
+    c4_pack_approved = await service.c4_pack_approved(db=db, experiment=experiment)
     readiness = _readiness_response(
         experiment,
         context,
         selected_focal_learners,
+        c4_pack_approved,
     )
 
     return (
