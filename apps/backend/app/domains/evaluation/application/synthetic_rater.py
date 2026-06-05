@@ -50,7 +50,7 @@ PERSONAS: dict[str, str] = {
 
 H1_RUBRIC = (
     ("objective_curriculum_alignment", "Objective and curriculum alignment", 1, 5),
-    ("lesson_plan_fidelity", "Lesson-plan fidelity", 1, 5),
+    ("taught_lesson_alignment", "Taught-lesson alignment", 1, 5),
     ("scope_conceptual_correctness", "Scope and conceptual correctness", 1, 5),
     ("clarity_usefulness", "Student-facing clarity and usefulness", 1, 5),
 )
