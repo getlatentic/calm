@@ -659,7 +659,19 @@ export function H2RubricForm({
                   }
                   title="Learner version"
                 >
-                  <ReviewPackStepCard step={activeSection.candidate_step} tone="candidate" />
+                  {activeSection.candidate_missing || !activeSection.candidate_step ? (
+                    <div className="rounded-none border border-dashed border-[color:var(--danger)] bg-[color:var(--danger-tint)] p-4">
+                      <p className="text-sm font-semibold text-[color:var(--danger)]">
+                        Personalised section missing
+                      </p>
+                      <p className="mt-1 text-sm text-[color:var(--ink)]">
+                        The personalised pack produced no section for this objective. Penalise
+                        objective preservation accordingly.
+                      </p>
+                    </div>
+                  ) : (
+                    <ReviewPackStepCard step={activeSection.candidate_step} tone="candidate" />
+                  )}
                 </WorkspacePane>
               </div>
 

@@ -124,7 +124,10 @@ export type EvaluationH2SectionContext = {
   lesson_objective_id: string;
   objective_text?: string | null;
   base_step: EvaluationReviewPackStep;
-  candidate_step: EvaluationReviewPackStep;
+  /** Null when the personalised pack dropped this section (`candidate_missing`). */
+  candidate_step: EvaluationReviewPackStep | null;
+  /** True when the candidate omitted a base section — penalise objective preservation. */
+  candidate_missing: boolean;
 };
 
 export type H1PacketDetail = {
