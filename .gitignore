@@ -45,3 +45,4 @@ apps/frontend/cypress/screenshots
 !apps/backend/docs/data-migrations/lesson_plan_payload_audit.json
 !apps/backend/docs/data-migrations/lesson_plan_payload_repairs.jsonl
 dataset
+backups/
