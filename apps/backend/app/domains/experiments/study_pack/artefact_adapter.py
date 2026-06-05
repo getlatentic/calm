@@ -12,6 +12,10 @@ from __future__ import annotations
 from datetime import datetime
 
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+    ExplanationBlock,
+    VisualBlock,
+)
 from app.domains.artefacts.types.post_class_review_pack.schemas import (
     PostClassReviewPack,
     ReviewPackStep,
@@ -27,41 +31,41 @@ from app.shared.json_types import JsonObject
 def review_pack_manifest_to_sections(manifest: JsonObject) -> list[StudyPackSectionOutput]:
     """Reverse of ``sections_to_review_pack_manifest`` — recover spec sections from a
     stored PostClassReviewPack manifest (e.g. to reuse a cached C3 base for P1)."""
+    # Validate the stored dict back into the typed PostClassReviewPack once, then
+    # walk the typed models — no per-field dict.get()/cast guessing.
+    pack = PostClassReviewPack.model_validate(manifest)
     sections: list[StudyPackSectionOutput] = []
-    for step in manifest.get("steps", []):
-        if not isinstance(step, dict):
-            continue
-        objective_id = str(step.get("lesson_objective_id") or step.get("step_id") or "")
+    for step in pack.steps:
+        objective_id = step.lesson_objective_id or step.step_id or ""
         blocks: list[StudyPackBlock] = []
-        for index, block in enumerate(step.get("blocks", [])):
-            if not isinstance(block, dict):
-                continue
-            block_id = str(block.get("id") or f"{step.get('step_id', '')}:b{index}")
-            if str(block.get("type") or "") == "visual":
+        for index, block in enumerate(step.blocks):
+            block_id = block.id or f"{step.step_id}:b{index}"
+            if isinstance(block, VisualBlock):
                 blocks.append(
                     StudyPackBlock(
                         block_id=block_id,
                         block_type="visual",
                         lesson_objective_id=objective_id,
                         variant="image",
-                        url=(str(block.get("url") or "").strip() or None),
-                        caption=(str(block.get("caption") or "").strip() or None),
-                        source_record_id=(str(block.get("source_record_id") or "").strip() or None),
+                        url=((block.url or "").strip() or None),
+                        caption=((block.caption or "").strip() or None),
+                        source_record_id=((block.source_record_id or "").strip() or None),
                     )
                 )
             else:
+                text = block.content if isinstance(block, ExplanationBlock) else ""
                 blocks.append(
                     StudyPackBlock(
                         block_id=block_id,
                         block_type="explanation",
-                        text=str(block.get("content") or ""),
+                        text=text,
                         lesson_objective_id=objective_id,
                     )
                 )
         sections.append(
             StudyPackSectionOutput(
-                section_id=str(step.get("step_id") or objective_id),
-                title=str(step.get("title") or ""),
+                section_id=step.step_id or objective_id,
+                title=step.title or "",
                 lesson_objective_id=objective_id,
                 blocks=blocks,
             )
