@@ -27,12 +27,18 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "bandit>=1.9.4",
+    "coverage>=7.13.5",
     "httpx>=0.28.1",
+    "mypy>=2.1.0",
     "pytest>=9.0.2",
     "pytest-asyncio>=1.3.0",
     "pytest-cov>=7.0.0",
+    "radon>=6.0.1",
     "ruff>=0.14.10",
     "ty>=0.0.7",
+    "vulture>=2.16",
+    "xenon>=0.9.3",
 ]
 
 [tool.ruff]
@@ -102,3 +108,44 @@ extend-immutable-calls = [
 # Transport response-builders take ORM rows; annotating them would pull
 # cross-domain ORM types into the api layer. Grandfather ANN here (burn down).
 "app/domains/experiments/api/routes.py" = ["ANN"]
+
+# --- mypy: gradual. dspy/litellm/weasyprint ship no stubs; start lenient on
+# untyped defs and tighten per-module as the burn-down proceeds. (ty is also
+# wired via `npm run type-check`; mypy is the deeper second opinion.) ---
+[tool.mypy]
+python_version = "3.10"
+files = ["app"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_optional = true
+# Not yet: disallow_untyped_defs / strict — enable per-module as we go.
+
+[[tool.mypy.overrides]]
+module = ["dspy.*", "litellm.*", "weasyprint.*", "reportlab.*", "krippendorff.*"]
+ignore_missing_imports = true
+
+# --- coverage.py with branch coverage (line coverage alone lies on branchy code) ---
+[tool.coverage.run]
+branch = true
+source = ["app"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+# fail_under = <TBD>  # set once the baseline is measured; ratchet upward.
+
+# --- bandit: scan product code only; annotate true findings with `# nosec <id>` ---
+[tool.bandit]
+exclude_dirs = ["tests", "scripts", "experiments", ".venv", "alembic"]
+
+# --- vulture: dead-code finder. Dynamic frameworks (FastAPI routes, Celery
+# tasks, Pydantic validators, SQLAlchemy) cause false positives, so keep the
+# confidence high and curate an allowlist (vulture_allowlist.py) over time. ---
+[tool.vulture]
+paths = ["app"]
+min_confidence = 80
+ignore_decorators = ["@app.*", "@router.*", "@*.task", "@field_validator", "@model_validator", "@celery_app.task"]
+ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings"]
