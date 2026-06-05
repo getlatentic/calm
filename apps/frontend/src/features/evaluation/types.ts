@@ -7,9 +7,18 @@ export type RaterSession = {
   display_name: string;
 };
 
+/** Study identity shown in the rater workspace header (mirrors the print packs). */
+export type EvaluationMeta = {
+  institution_name: string;
+  study_title: string;
+  textbook_name: string;
+};
+
 export type EvaluationRubricCriterion = {
   criterion_id: string;
   label: string;
+  /** Teacher-friendly alias shown to raters; falls back to `label`. */
+  display_label?: string;
   description: string;
   scale_min: number;
   scale_max: number;
@@ -19,6 +28,18 @@ export type EvaluationNoteFields = {
   strengths?: string;
   concerns?: string;
   recommendation?: string;
+  /** Protocol §3.4 major-issue flags ticked by the rater (H1 only). */
+  major_issues?: string[];
+  /** Free-text detail when the "Other" major-issue flag is ticked. */
+  major_issue_other?: string;
+};
+
+/** A selectable H1 major-issue flag (Protocol §3.4 failure-mode tag). */
+export type EvaluationMajorIssueFlag = {
+  key: string;
+  label: string;
+  /** Plain one-line gloss explaining what the flag means. */
+  description?: string;
 };
 
 export type EvaluationH2StoredSectionScore = {
@@ -112,6 +133,7 @@ export type EvaluationLearnerStateCard = {
   curriculum_profile?: Record<string, unknown> | null;
   preferences?: Record<string, unknown> | null;
   mastered_sections: Array<Record<string, unknown>>;
+  objective_states?: Array<Record<string, unknown>>;
   selection_metadata?: Record<string, unknown> | null;
 };
 
@@ -141,6 +163,7 @@ export type H1PacketDetail = {
   reference_sheet: EvaluationReferenceSheet;
   candidate_pack: EvaluationReviewPack;
   rubric: EvaluationRubricCriterion[];
+  major_issue_flags: EvaluationMajorIssueFlag[];
   existing_rating?: EvaluationRating | null;
 };
 

@@ -53,7 +53,7 @@ export function RaterPacketShell({
             <div className="flex flex-col items-center gap-3">
               <button
                 aria-expanded={isDrawerOpen}
-                aria-label={isDrawerOpen ? "Close packet drawer" : "Open packet drawer"}
+                aria-label={isDrawerOpen ? "Close reading-note details" : "Open reading-note details"}
                 className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-[color:var(--line)] bg-white text-lg font-semibold text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
                 onClick={() => setIsDrawerOpen((current) => !current)}
                 type="button"
@@ -92,7 +92,7 @@ export function RaterPacketShell({
                 </p>
                 {packetPosition !== null ? (
                   <p className="text-sm font-semibold text-[color:var(--ink)]">
-                    Packet {packetPosition} of {queueLength}
+                    Reading note {packetPosition} of {queueLength}
                   </p>
                 ) : null}
                 <p className="text-sm text-[color:var(--muted)]">{packetCode}</p>
@@ -145,7 +145,7 @@ export function RaterPacketShell({
           {isDrawerOpen ? (
             <div className="fixed inset-0 z-30 bg-black/30 min-[1200px]:hidden">
               <button
-                aria-label="Close packet drawer"
+                aria-label="Close reading-note details"
                 className="absolute inset-0"
                 onClick={() => setIsDrawerOpen(false)}
                 type="button"
@@ -157,7 +157,7 @@ export function RaterPacketShell({
                   </p>
                   {packetPosition !== null ? (
                     <p className="text-sm font-semibold text-[color:var(--ink)]">
-                      Packet {packetPosition} of {queueLength}
+                      Reading note {packetPosition} of {queueLength}
                     </p>
                   ) : null}
                   <p className="text-sm text-[color:var(--muted)]">{packetCode}</p>

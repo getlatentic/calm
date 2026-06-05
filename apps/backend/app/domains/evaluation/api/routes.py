@@ -6,8 +6,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.evaluation.api.schemas import (
+    EvaluationMetaResponse,
     EvaluationPacketQueueItemResponse,
     EvaluationRaterResponse,
     EvaluationRaterSessionRequest,
@@ -38,6 +40,16 @@ router = APIRouter(prefix="/evaluation", tags=["evaluation"])
 
 def _raise_http_error(error: EvaluationApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
+
+
+@router.get("/meta", response_model=EvaluationMetaResponse)
+async def get_evaluation_meta() -> EvaluationMetaResponse:
+    """Public study identity for the rater workspace header (mirrors the print packs)."""
+    return EvaluationMetaResponse(
+        institution_name=CONFIG.institution_name,
+        study_title=CONFIG.study_title,
+        textbook_name=CONFIG.textbook_name,
+    )
 
 
 @router.post("/raters/session", response_model=EvaluationRaterResponse)
@@ -150,6 +162,28 @@ async def get_h2_packet(
     except EvaluationApplicationError as error:
         _raise_http_error(error)
     return H2PacketDetailResponse.model_validate(payload)
+
+
+@router.get("/h2/packets/{evaluation_packet_id}/worksheet.pdf")
+async def download_h2_packet_worksheet(
+    evaluation_packet_id: str,
+    rater_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    service = EvaluationApplicationService()
+    try:
+        pdf_bytes, filename = await service.export_h2_packet_worksheet(
+            db=db,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.put(

@@ -95,11 +95,9 @@ def test_render_h1_packet_worksheet_pdf_contains_expected_text() -> None:
 
     assert pdf_bytes.startswith(b"%PDF")
     extracted_text = _extract_pdf_text(pdf_bytes)
-    assert "Rater Worksheet to evaluate a Reading-note" in extracted_text
-    assert "Expert rater worksheet" in extracted_text
-    assert "Welcome, expert rater" in extracted_text
-    assert "student teacher" in extracted_text
-    assert "Take-home student reading note" in extracted_text
+    assert "Reading-Note Review Worksheet for Expert Rater" in extracted_text.replace("\n", " ")
+    assert "prepared by a teacher" in extracted_text.replace("\n", " ")
+    assert "Student reading note" in extracted_text
     assert "Objective" in extracted_text
     assert "coverage" in extracted_text
     assert "LCM of whole numbers" in extracted_text
@@ -114,9 +112,13 @@ def test_render_h1_packet_worksheet_pdf_avoids_blank_middle_pages() -> None:
 
     assert len(page_texts) >= 3
     assert all(text.strip() for text in page_texts)
-    assert "Rating worksheet" in page_texts[-1]
-    assert "Objectives in scope" in page_texts[-1]
-    assert "Identify common multiples of two or more whole numbers" in page_texts[-1]
+    # Lesson objectives live on the instruction cover (page 1), not repeated on
+    # the rating sheet.
+    assert "Identify common multiples of two or more whole numbers" in page_texts[0]
+    # The rating sheet is the final section of the booklet.
+    tail = "\n".join(page_texts[-2:])
+    assert "Rating sheet" in tail
+    assert "Flag any problems" in tail
 
 
 def test_download_h1_packet_worksheet_returns_pdf_attachment(monkeypatch) -> None:
@@ -146,6 +148,17 @@ def test_download_h1_packet_worksheet_returns_pdf_attachment(monkeypatch) -> Non
     assert response.content.startswith(b"%PDF")
 
     app.dependency_overrides.clear()
+
+
+def test_evaluation_meta_endpoint_returns_study_identity() -> None:
+    # The rater workspace header reads institution + study title from this
+    # endpoint, keeping the digital home in sync with the printed packs.
+    response = client.get("/evaluation/meta")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["institution_name"] == "University of Lagos"
+    assert "Lesson-Plan-Driven Framework" in body["study_title"]
+    assert body["textbook_name"]
 
 
 def test_pdf_safe_maps_unicode_offenders_to_renderable_ascii() -> None:
@@ -187,6 +200,46 @@ def test_worksheet_has_no_references_row() -> None:
     # Evaluation Protocol) — they belong to the separate source-grounding audit.
     extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(_sample_detail()))
     assert "References" not in extracted_text
+
+
+def test_worksheet_renders_major_issue_flag_section() -> None:
+    # The H1 rating worksheet carries the Final Evaluation Protocol §3.4
+    # major-issue checklist — a categorical failure-mode tag captured alongside
+    # the 1-5 scores. Labels are plain (no jargon); markers are drawn, not glyphs.
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(_sample_detail()))
+    assert "Flag any problems" in extracted_text
+    assert "Misses a required objective" in extracted_text
+    assert "Goes beyond this lesson" in extracted_text
+    assert "Wrong or misleading content" in extracted_text
+    assert "Too hard for JSS1 to follow" in extracted_text
+    assert "■" not in extracted_text
+
+
+def test_worksheet_renders_markdown_emphasis_not_literal_markers() -> None:
+    # Reading-note prose uses markdown emphasis; it must render as bold/italic
+    # (Computer Modern faces), never leak as literal * / ** / _ markers.
+    detail = _sample_detail()
+    steps = detail["candidate_pack"]["manifest"]["steps"]  # type: ignore[index]
+    steps[0]["blocks"][0]["content"] = (
+        "The millions digit(s) - *million*; the thousands digit(s) - *thousand*. "
+        "Use **clear examples** when teaching."
+    )
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(detail))
+    assert "million" in extracted_text
+    assert "thousand" in extracted_text
+    assert "clear examples" in extracted_text
+    assert "*million*" not in extracted_text
+    assert "*thousand*" not in extracted_text
+    assert "**clear examples**" not in extracted_text
+    assert "■" not in extracted_text
+
+
+def test_worksheet_renders_institution_band() -> None:
+    # Printed rater packs carry the institution + study title (Computer Modern,
+    # print-safe monochrome) so they match the thesis report.
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(_sample_detail()))
+    assert "UNIVERSITY OF LAGOS" in extracted_text
+    assert "Lesson-Plan-Driven Framework" in extracted_text
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:

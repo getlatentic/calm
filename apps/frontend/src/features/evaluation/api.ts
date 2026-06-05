@@ -2,6 +2,7 @@ import { apiFetch, apiFetchBlob } from "@/shared/api/client";
 
 import {
   EvaluationHypothesis,
+  EvaluationMeta,
   EvaluationPacketDetail,
   EvaluationPacketQueueItem,
   EvaluationRating,
@@ -14,6 +15,9 @@ import {
 } from "./types";
 
 const lane = (hypothesis: EvaluationHypothesis) => hypothesis.toLowerCase();
+
+/** Loads the study identity (institution + title) for the rater workspace header. */
+export const getEvaluationMeta = async () => apiFetch<EvaluationMeta>("/evaluation/meta");
 
 /** Creates or restores a named rater session. */
 export const createRaterSession = async (displayName: string) =>
@@ -98,6 +102,20 @@ export const downloadH1PacketWorksheet = async (packetId: string, raterId: strin
     filename: filenameFromDisposition(
       response.headers.get("Content-Disposition"),
       `${packetId}-worksheet.pdf`
+    ),
+  };
+};
+
+/** Downloads one H2 personalised-reading-note worksheet PDF for offline expert rating. */
+export const downloadH2PacketWorksheet = async (packetId: string, raterId: string) => {
+  const { blob, response } = await apiFetchBlob(
+    `/evaluation/h2/packets/${packetId}/worksheet.pdf?rater_id=${raterId}`
+  );
+  return {
+    blob,
+    filename: filenameFromDisposition(
+      response.headers.get("Content-Disposition"),
+      `${packetId}-h2-worksheet.pdf`
     ),
   };
 };

@@ -2,8 +2,9 @@
 
 Self-contained printable pack: instructions + the 0/1/2 scale legend, then one card
 per audit item (lesson objective, generated excerpt, cited source id + snippet, scope
-boundary, and a 4-criteria 0/1/2 checkbox grid + comment). Reuses the worksheet
-renderer's Helvetica-safe text sanitiser so no ■ missing-glyph boxes appear.
+boundary, and a 4-criteria 0/1/2 grid + comment). Shares the worksheet renderer's
+Computer Modern fonts, print-safe monochrome palette, drawn markers, and text
+sanitiser so the audit pack matches the H1/H2 worksheets (no ■ glyph boxes).
 """
 
 from __future__ import annotations
@@ -13,7 +14,6 @@ from io import BytesIO
 from typing import cast
 from xml.sax.saxutils import escape
 
-from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -27,7 +27,23 @@ from reportlab.platypus import (
     TableStyle,
 )
 
-from app.domains.evaluation.application.h1_worksheet_pdf import _deep_pdf_safe
+from app.config import CONFIG
+from app.domains.evaluation.application.h1_worksheet_pdf import (
+    _ACCENT,
+    _FILL,
+    _GRID,
+    _INK,
+    _MUTED,
+    _MUTED_SOFT,
+    _RULE,
+    _deep_pdf_safe,
+    _Marker,
+)
+from app.domains.evaluation.application.pdf_fonts import (
+    FONT_BOLD,
+    FONT_REGULAR,
+    ensure_fonts_registered,
+)
 from app.shared.json_types import JsonObject
 
 _CRITERIA = (
@@ -40,6 +56,7 @@ _CRITERIA = (
 
 def render_source_audit_pack_pdf(detail: Mapping[str, object]) -> bytes:
     """Render the source-grounding audit pack for one experiment's sampled items."""
+    ensure_fonts_registered()
     detail = cast(Mapping[str, object], _deep_pdf_safe(detail))
     buffer = BytesIO()
     document = SimpleDocTemplate(
@@ -58,6 +75,11 @@ def render_source_audit_pack_pdf(detail: Mapping[str, object]) -> bytes:
     items = cast(list[JsonObject], detail.get("items") or [])
 
     story: list = [
+        Paragraph(escape(CONFIG.institution_name.upper()), styles["institution"]),
+        Paragraph(escape(CONFIG.study_title), styles["study_title"]),
+        Spacer(1, 1.5 * mm),
+        HRFlowable(color=_RULE, thickness=0.8, width="100%"),
+        Spacer(1, 3 * mm),
         Paragraph("Source-Grounding Audit Pack", styles["title"]),
         Paragraph("Expert source-audit worksheet", styles["eyebrow"]),
         Spacer(1, 3 * mm),
@@ -106,8 +128,8 @@ def _item_card(index: int, item: Mapping[str, object], styles: dict[str, Paragra
             f"Audit item {index} · {escape(condition)} · cited {escape(source_ref)}",
             styles["item_head"],
         ),
-        Paragraph(f"<font color='#6e6a78'>{escape(audit_id)}</font>", styles["meta"]),
-        HRFlowable(color=colors.HexColor("#e8e1d9"), thickness=0.6, width="100%"),
+        Paragraph(f"{escape(audit_id)}", styles["meta"]),
+        HRFlowable(color=_GRID, thickness=0.6, width="100%"),
         Spacer(1, 1.5 * mm),
         Paragraph("Lesson objective", styles["label"]),
         Paragraph(escape(objective), styles["body"]),
@@ -126,7 +148,7 @@ def _item_card(index: int, item: Mapping[str, object], styles: dict[str, Paragra
 
 
 def _criteria_table(styles: dict[str, ParagraphStyle]) -> Table:
-    rows = [
+    rows: list[list[object]] = [
         [
             Paragraph("Criterion", styles["th"]),
             Paragraph("0", styles["th_c"]),
@@ -139,9 +161,9 @@ def _criteria_table(styles: dict[str, ParagraphStyle]) -> Table:
         rows.append(
             [
                 Paragraph(f"<b>{escape(label)}</b><br/>{escape(description)}", styles["crit"]),
-                Paragraph("[ ]", styles["box"]),
-                Paragraph("[ ]", styles["box"]),
-                Paragraph("[ ]", styles["box"]),
+                _Marker(shape="circle"),
+                _Marker(shape="circle"),
+                _Marker(shape="circle"),
                 Paragraph("", styles["body"]),
             ]
         )
@@ -149,11 +171,12 @@ def _criteria_table(styles: dict[str, ParagraphStyle]) -> Table:
     table.setStyle(
         TableStyle(
             [
-                ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#dfd7cf")),
-                ("INNERGRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#e8e1d9")),
+                ("BOX", (0, 0), (-1, -1), 0.6, _RULE),
+                ("INNERGRID", (0, 0), (-1, -1), 0.4, _GRID),
                 ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("VALIGN", (1, 1), (3, -1), "MIDDLE"),
                 ("ALIGN", (1, 0), (3, -1), "CENTER"),
-                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#faf7f4")),
+                ("BACKGROUND", (0, 0), (-1, 0), _FILL),
                 ("LEFTPADDING", (0, 0), (-1, -1), 6),
                 ("RIGHTPADDING", (0, 0), (-1, -1), 6),
                 ("TOPPADDING", (0, 0), (-1, -1), 5),
@@ -166,13 +189,32 @@ def _criteria_table(styles: dict[str, ParagraphStyle]) -> Table:
 
 def _styles() -> dict[str, ParagraphStyle]:
     sample = getSampleStyleSheet()
-    ink = colors.HexColor("#1f1d26")
-    muted = colors.HexColor("#6e6a78")
+    ink = _INK
+    muted = _MUTED
     return {
+        "institution": ParagraphStyle(
+            "AuditInstitution",
+            parent=sample["Normal"],
+            fontName=FONT_BOLD,
+            fontSize=11,
+            leading=13,
+            textColor=ink,
+            alignment=TA_LEFT,
+            spaceAfter=1,
+        ),
+        "study_title": ParagraphStyle(
+            "AuditStudyTitle",
+            parent=sample["Normal"],
+            fontName=FONT_REGULAR,
+            fontSize=9,
+            leading=11.5,
+            textColor=muted,
+            alignment=TA_LEFT,
+        ),
         "title": ParagraphStyle(
             "AuditTitle",
             parent=sample["Title"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=18,
             leading=22,
             textColor=ink,
@@ -182,16 +224,16 @@ def _styles() -> dict[str, ParagraphStyle]:
         "eyebrow": ParagraphStyle(
             "AuditEyebrow",
             parent=sample["Normal"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=9,
             leading=11,
-            textColor=colors.HexColor("#b85c1f"),
+            textColor=_ACCENT,
             uppercase=True,
         ),
         "body": ParagraphStyle(
             "AuditBody",
             parent=sample["BodyText"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=9.5,
             leading=12.5,
             textColor=ink,
@@ -200,17 +242,17 @@ def _styles() -> dict[str, ParagraphStyle]:
         "source": ParagraphStyle(
             "AuditSource",
             parent=sample["BodyText"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=9,
             leading=12,
-            textColor=colors.HexColor("#4b4656"),
-            backColor=colors.HexColor("#faf7f4"),
+            textColor=_MUTED_SOFT,
+            backColor=_FILL,
             borderPadding=4,
         ),
         "legend": ParagraphStyle(
             "AuditLegend",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=8.5,
             leading=11,
             textColor=muted,
@@ -218,7 +260,7 @@ def _styles() -> dict[str, ParagraphStyle]:
         "item_head": ParagraphStyle(
             "AuditItemHead",
             parent=sample["Heading3"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=11,
             leading=14,
             textColor=ink,
@@ -227,7 +269,7 @@ def _styles() -> dict[str, ParagraphStyle]:
         "meta": ParagraphStyle(
             "AuditMeta",
             parent=sample["BodyText"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=8,
             leading=10,
             textColor=muted,
@@ -235,16 +277,16 @@ def _styles() -> dict[str, ParagraphStyle]:
         "label": ParagraphStyle(
             "AuditLabel",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=8.5,
             leading=10.5,
-            textColor=colors.HexColor("#b85c1f"),
+            textColor=_ACCENT,
             spaceAfter=1,
         ),
         "crit": ParagraphStyle(
             "AuditCrit",
             parent=sample["BodyText"],
-            fontName="Helvetica",
+            fontName=FONT_REGULAR,
             fontSize=8.5,
             leading=10.5,
             textColor=ink,
@@ -252,7 +294,7 @@ def _styles() -> dict[str, ParagraphStyle]:
         "th": ParagraphStyle(
             "AuditTh",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=8.5,
             leading=10.5,
             textColor=ink,
@@ -260,7 +302,7 @@ def _styles() -> dict[str, ParagraphStyle]:
         "th_c": ParagraphStyle(
             "AuditThC",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=8.5,
             leading=10.5,
             textColor=ink,
@@ -269,7 +311,7 @@ def _styles() -> dict[str, ParagraphStyle]:
         "box": ParagraphStyle(
             "AuditBox",
             parent=sample["BodyText"],
-            fontName="Helvetica-Bold",
+            fontName=FONT_BOLD,
             fontSize=11,
             leading=13,
             textColor=ink,

@@ -5,28 +5,66 @@ import Link from "next/link";
 import { Card } from "@/shared/components/ui/Card";
 
 import { RaterIdentityForm } from "../components/RaterIdentityForm";
-import { useAuditQueue, useEvaluationQueue } from "../hooks/useEvaluation";
+import { RaterLaneCard } from "../components/RaterLaneCard";
+import { RaterStudyBanner } from "../components/RaterStudyBanner";
+import { useAuditQueue, useEvaluationMeta, useEvaluationQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
+import { auditEntries, packetEntries, summarizeLane } from "../services/laneProgress";
 
 /** Renders the top-level entry for named H1/H2/audit raters. */
 export function RaterLandingPage() {
   const { session, isHydrated, createSession, clearSession } = useRaterSession();
+  const meta = useEvaluationMeta();
   const h1Queue = useEvaluationQueue("H1", session?.rater_id);
   const h2Queue = useEvaluationQueue("H2", session?.rater_id);
   const auditQueue = useAuditQueue(session?.rater_id);
 
+  const lanes = [
+    {
+      key: "h1",
+      short: "H1 review",
+      eyebrow: "H1 queue",
+      title: "Rate H1 reading notes",
+      blurb: "Curriculum-alignment review of a take-home reading note.",
+      href: "/rater/h1",
+      progress: summarizeLane(packetEntries(h1Queue.data ?? []), "/rater/h1"),
+    },
+    {
+      key: "h2",
+      short: "H2 review",
+      eyebrow: "H2 queue",
+      title: "Rate H2 reading notes",
+      blurb: "Personalisation review for a focal learner.",
+      href: "/rater/h2",
+      progress: summarizeLane(packetEntries(h2Queue.data ?? []), "/rater/h2"),
+    },
+    {
+      key: "audit",
+      short: "source audit",
+      eyebrow: "Source audit",
+      title: "Audit source grounding",
+      blurb: "Check cited excerpts against the textbook (C2–C4).",
+      href: "/rater/audit",
+      progress: summarizeLane(auditEntries(auditQueue.data ?? []), "/rater/audit"),
+    },
+  ];
+
+  const nextLane = lanes.find((lane) => lane.progress.nextHref);
+
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
+      <RaterStudyBanner meta={meta.data} />
+
       <header className="max-w-3xl space-y-3">
         <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
           Rater workspace
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          Review blinded packets by lane
+          Review blinded reading notes
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          H1 and H2 use different packet contexts and different rubrics, so each queue stays
-          separate.
+          Pick a lane below. Reading notes are blinded and shuffled, each takes about 5–10 minutes,
+          and your scores stay anonymous.
         </p>
       </header>
 
@@ -39,7 +77,11 @@ export function RaterLandingPage() {
         />
       ) : (
         <>
-          <Card variant="glass" padding="lg" className="flex flex-wrap items-center justify-between gap-3">
+          <Card
+            variant="glass"
+            padding="lg"
+            className="flex flex-wrap items-center justify-between gap-3"
+          >
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
                 Signed in as
@@ -48,49 +90,36 @@ export function RaterLandingPage() {
                 {session.display_name}
               </p>
             </div>
-            <button
-              className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-              onClick={clearSession}
-              type="button"
-            >
-              Switch rater
-            </button>
+            <div className="flex flex-wrap items-center gap-4">
+              {nextLane?.progress.nextHref ? (
+                <Link
+                  className="bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
+                  href={nextLane.progress.nextHref}
+                >
+                  Continue {nextLane.short} →
+                </Link>
+              ) : null}
+              <button
+                className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
+                onClick={clearSession}
+                type="button"
+              >
+                Switch rater
+              </button>
+            </div>
           </Card>
 
           <div className="grid gap-4 md:grid-cols-3">
-            <Link href="/rater/h1">
-              <Card variant="glass" padding="lg" className="h-full space-y-3 transition hover:border-[color:var(--accent)]">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-                  H1 queue
-                </p>
-                <h2 className="text-xl font-semibold text-[color:var(--ink)]">Rate H1 packets</h2>
-                <p className="text-sm text-[color:var(--muted)]">
-                  {h1Queue.data?.length ?? 0} packets ready for curriculum-alignment review.
-                </p>
-              </Card>
-            </Link>
-            <Link href="/rater/h2">
-              <Card variant="glass" padding="lg" className="h-full space-y-3 transition hover:border-[color:var(--accent)]">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-                  H2 queue
-                </p>
-                <h2 className="text-xl font-semibold text-[color:var(--ink)]">Rate H2 packets</h2>
-                <p className="text-sm text-[color:var(--muted)]">
-                  {h2Queue.data?.length ?? 0} packets ready for personalization review.
-                </p>
-              </Card>
-            </Link>
-            <Link href="/rater/audit">
-              <Card variant="glass" padding="lg" className="h-full space-y-3 transition hover:border-[color:var(--accent)]">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-                  Source audit
-                </p>
-                <h2 className="text-xl font-semibold text-[color:var(--ink)]">Audit source grounding</h2>
-                <p className="text-sm text-[color:var(--muted)]">
-                  {auditQueue.data?.length ?? 0} cited excerpts to check against the textbook (C2–C4).
-                </p>
-              </Card>
-            </Link>
+            {lanes.map((lane) => (
+              <RaterLaneCard
+                key={lane.key}
+                blurb={lane.blurb}
+                eyebrow={lane.eyebrow}
+                href={lane.href}
+                progress={lane.progress}
+                title={lane.title}
+              />
+            ))}
           </div>
         </>
       )}
