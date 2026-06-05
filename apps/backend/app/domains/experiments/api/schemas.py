@@ -87,6 +87,18 @@ class ExperimentEndRequest(BaseModel):
     ended_by: str | None = Field(default="researcher", min_length=1)
 
 
+class C4GovernanceDecisionRequest(BaseModel):
+    """A teacher's C4 governance decision (separate from H1 rating)."""
+
+    # accepted | regenerate | rejected | accepted_after_regeneration
+    teacher_decision: str = Field(..., min_length=1)
+    issue_category: str | None = None
+    teacher_comment: str | None = None
+    regeneration_count: int = Field(default=0, ge=0)
+    changed: bool = False
+    review_time_seconds: int | None = Field(default=None, ge=0)
+
+
 class ExperimentWorkspaceOptionResponse(BaseModel):
     teacher_workspace_id: uuid.UUID
     term_class_subject_id: uuid.UUID

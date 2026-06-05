@@ -1,4 +1,5 @@
 from app.domains.experiments.infrastructure.models import (
+    C4GovernanceDecision,
     EvaluationPacket,
     Experiment,
     ExperimentConditionRun,
@@ -8,6 +9,7 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 
 __all__ = [
+    "C4GovernanceDecision",
     "EvaluationPacket",
     "Experiment",
     "ExperimentConditionRun",

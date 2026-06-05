@@ -21,6 +21,7 @@ from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationRating
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.models import (
+    C4GovernanceDecision,
     EvaluationPacket,
     Experiment,
     ExperimentConditionRun,
@@ -33,6 +34,7 @@ from app.domains.learners.models import LearnerProfile
 from app.domains.school.models.structure import Class, Course
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
+from app.shared.time import utc_now
 
 
 class ExperimentRepository:
@@ -361,9 +363,7 @@ class ExperimentRepository:
         # the dependent ratings first — they belong to the replaced packet and are
         # stale once it is gone. Without this the delete hits a FK violation.
         await db.execute(
-            delete(EvaluationRating).where(
-                EvaluationRating.evaluation_packet_db_id.in_(packet_ids)
-            )
+            delete(EvaluationRating).where(EvaluationRating.evaluation_packet_db_id.in_(packet_ids))
         )
         result = await db.execute(
             select(EvaluationPacket).where(EvaluationPacket.id.in_(packet_ids))
@@ -613,6 +613,25 @@ class ExperimentRepository:
         result = await db.execute(select(Artefact).where(Artefact.artefact_id == artefact_id))
         return result.scalars().first()
 
+    async def set_artefact_review_status(
+        self,
+        db: AsyncSession,
+        *,
+        artefact_id: str,
+        review_status: str,
+        reviewed_by: str | None,
+    ) -> Artefact | None:
+        """Drive a C4 artefact through its teacher gate from a governance decision."""
+        artefact = await self.get_artefact(db, artefact_id)
+        if artefact is None:
+            return None
+        artefact.review_status = review_status
+        artefact.reviewed_at = utc_now()
+        artefact.reviewed_by = reviewed_by
+        await db.commit()
+        await db.refresh(artefact)
+        return artefact
+
     # --- Investigations (multi-lesson study object) ---
 
     async def save_investigation(
@@ -722,3 +741,25 @@ class ExperimentRepository:
             .where(Investigation.status == "active")
         )
         return set(result.scalars().all())
+
+    # --- C4 teacher-governance decisions ---
+
+    async def save_c4_governance_decision(
+        self, db: AsyncSession, decision: C4GovernanceDecision
+    ) -> C4GovernanceDecision:
+        db.add(decision)
+        await db.commit()
+        await db.refresh(decision)
+        return decision
+
+    async def list_c4_governance_decisions(
+        self, db: AsyncSession, *, experiment_db_ids: list[uuid.UUID]
+    ) -> list[C4GovernanceDecision]:
+        if not experiment_db_ids:
+            return []
+        result = await db.execute(
+            select(C4GovernanceDecision)
+            .where(C4GovernanceDecision.experiment_db_id.in_(experiment_db_ids))
+            .order_by(C4GovernanceDecision.created_at.asc())
+        )
+        return list(result.scalars().all())
