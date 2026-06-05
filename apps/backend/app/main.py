@@ -27,7 +27,7 @@ from fastapi.staticfiles import StaticFiles  # noqa: E402
 from app.config import CONFIG  # noqa: E402
 from app.db.bootstrap_schema import ensure_runtime_schema  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: F401,E402
-from app.db.session import AsyncSessionLocal, engine  # noqa: E402
+from app.db.session import AsyncSessionLocal  # noqa: E402
 from app.domains.artefact_revision.api.routes import (  # noqa: E402
     router as artefact_revision_router,
 )
@@ -86,7 +86,7 @@ if CONFIG.lesson_plan.rlm_verbose:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with AsyncSessionLocal() as db:
-        await ensure_runtime_schema(engine=engine, session=db)
+        await ensure_runtime_schema(session=db)
     yield
     # Shutdown logic if any
 
