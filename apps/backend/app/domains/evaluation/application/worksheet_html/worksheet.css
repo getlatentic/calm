@@ -651,7 +651,11 @@ table {
 }
 .rn-section {
   margin-bottom: 6mm;
-  break-inside: avoid;
+  /* Each section starts on its own landscape page: read both versions, then rate,
+     with room to breathe and a real comment box. The comparison table and the
+     rating block are each individually unsplittable (below), but the rating may
+     flow onto the same page right after the comparison when it fits. */
+  break-before: page;
 }
 .rn-section-title {
   font-weight: bold;
@@ -666,21 +670,43 @@ table {
 .compare-table {
   border: 0.6pt solid var(--rule);
   margin: 1.5mm 0 0 0;
+  break-inside: avoid;
 }
 .compare-table .cmp-head {
   background: var(--fill);
   font-weight: bold;
-  font-size: 8.5pt;
+  font-size: 10pt;
   text-align: left;
   width: 50%;
   border: 0.4pt solid var(--grid);
-  padding: 4pt 6pt;
+  padding: 5pt 6pt;
 }
 .compare-table .cmp-cell {
   border: 0.4pt solid var(--grid);
   padding: 5pt 6pt;
   vertical-align: top;
   width: 50%;
+}
+/* B&W "colour coding": the personalised column is shaded + separated by a heavy
+   ink rule so the rater never confuses it with the base version. */
+.compare-table .cmp-head-personalised,
+.compare-table .cmp-cell-personalised {
+  background: #ededed;
+  border-left: 1.4pt solid var(--ink);
+}
+.compare-table .cmp-tag {
+  display: inline-block;
+  font-size: 6.5pt;
+  letter-spacing: 0.05em;
+  font-weight: bold;
+  border: 0.6pt solid var(--ink);
+  border-radius: 1pt;
+  padding: 0 2.5pt;
+  margin-right: 3pt;
+}
+.compare-table .cmp-head-personalised .cmp-tag {
+  background: var(--ink);
+  color: #fff;
 }
 .compare-table .cmp-cell .block:first-child {
   margin-top: 0;
@@ -753,15 +779,15 @@ table {
    section", the per-section misconception call-out, then a one-row, five-dimension
    circle-group strip + a comment column. */
 .section-rating {
-  margin: 2mm 0 0 0;
+  margin: 4mm 0 0 0;
   break-inside: avoid;
 }
 .section-rating .sr-head {
-  margin: 0 0 1mm 0;
+  margin: 0 0 2mm 0;
 }
 .section-rating .sr-title {
   font-weight: bold;
-  font-size: 9pt;
+  font-size: 11pt;
 }
 /* The per-section misconception call-out: either the recorded misconception (so
    the rater can score Misconception help) or a note to mark it N/A. */
@@ -777,14 +803,15 @@ table {
 .section-rating-table {
   border: 0.6pt solid var(--rule);
   margin: 0;
+  width: 100%;
 }
 .section-rating-table th,
 .section-rating-table td {
   border: 0.4pt solid var(--grid);
-  padding: 4pt 4pt;
+  padding: 6pt 5pt;
   vertical-align: top;
-  font-size: 7.5pt;
-  line-height: 1.2;
+  font-size: 9pt;
+  line-height: 1.25;
   word-wrap: break-word;
   overflow-wrap: anywhere;
 }
@@ -794,31 +821,25 @@ table {
   text-align: center;
 }
 .section-rating-table .sr-dim-head {
-  width: 24mm;
+  width: 17%;
 }
 /* Misconception help carries six options (N/A + 1-5), so its column is wider than
-   the five-option dimensions; this keeps "N/A 1 2 3 4 5" on a single row (see
-   .sr-score-cell-na below). */
+   the five-option dimensions to keep "N/A 1 2 3 4 5" on one row. */
 .section-rating-table .sr-dim-head-na {
-  width: 36mm;
-}
-.section-rating-table .sr-comment-head {
-  text-align: left;
+  width: 32%;
 }
 .section-rating-table .sr-score-cell {
   vertical-align: middle;
 }
-/* Keep every option on one row: N/A + 1-5 must not wrap to a second line, so the
-   row never wraps and the misconception cell gets a wider column (sr-dim-head-na)
-   plus tighter horizontal spacing to fit its six options. */
+/* Spaced-out option markers; never wrap (N/A + 1-5 stays on one line). */
 .section-rating-table .score-row {
   display: flex;
   flex-wrap: nowrap;
   justify-content: center;
-  gap: 0 1.6mm;
+  gap: 0 3mm;
 }
 .section-rating-table .sr-score-cell-na .score-row {
-  gap: 0 1mm;
+  gap: 0 2.4mm;
 }
 .section-rating-table .score-option {
   display: inline-flex;
@@ -826,13 +847,23 @@ table {
   align-items: center;
 }
 .section-rating-table .score-tick {
-  font-size: 6pt;
+  font-size: 7pt;
   color: var(--muted);
-  margin-top: 0.5pt;
+  margin-top: 1pt;
   white-space: nowrap;
 }
-.section-rating-table .sr-comment-cell {
-  height: 10mm;
+/* A real comment box under each section's rating strip — room to write. */
+.section-rating .sr-comment {
+  margin-top: 3mm;
+}
+.section-rating .sr-comment-label {
+  font-weight: bold;
+  font-size: 9pt;
+}
+.section-rating .sr-comment-box {
+  border: 0.6pt solid var(--rule);
+  height: 24mm;
+  margin-top: 1mm;
 }
 
 /* --- Dimension-description key (in the rating intro) --- */

@@ -233,8 +233,8 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
     assert "Remediate" in text
     assert "Extend" in text
     # Both reading notes appear, section-aligned.
-    assert "Base version" in text
-    assert "Personalised version" in text
+    assert "Class version" in text
+    assert "For this learner" in text
     # The dropped section is shown as missing so it can be penalised.
     assert "missing from the personalised version" in text
     # Each section is rated inline, right after its comparison — there is no

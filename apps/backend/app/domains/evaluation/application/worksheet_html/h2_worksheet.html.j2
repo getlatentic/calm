@@ -241,8 +241,8 @@
       <table class="compare-table">
         <thead>
           <tr>
-            <th class="cmp-head">Base version</th>
-            <th class="cmp-head">Personalised version</th>
+            <th class="cmp-head"><span class="cmp-tag">BASE</span> Class version</th>
+            <th class="cmp-head cmp-head-personalised"><span class="cmp-tag">PERSONALISED</span> For this learner</th>
           </tr>
         </thead>
         <tbody>
@@ -250,7 +250,7 @@
             <td class="cmp-cell">
               {{ render_blocks(section.base_blocks) }}
             </td>
-            <td class="cmp-cell">
+            <td class="cmp-cell cmp-cell-personalised">
               {% if section.candidate_missing %}
               <p class="body missing-note">This section is missing from the personalised version.</p>
               {% else %}
@@ -265,7 +265,7 @@
          it. The objective is already on the cover, so it is not restated here. #}
       <div class="section-rating">
         <div class="sr-head">
-          <span class="sr-title">Rate this section</span>
+          <span class="sr-title">Rate this section &#8212; Section {{ section.index }}: {{ section.title }}</span>
           {% if section.misconception %}
           <span class="sr-misc"><strong>Recorded misconception:</strong> {{ section.misconception }}</span>
           {% else %}
@@ -278,7 +278,6 @@
               {% for criterion in rubric %}
               <th class="sr-dim-head{% if criterion.allow_na %} sr-dim-head-na{% endif %}">{{ criterion.header }}</th>
               {% endfor %}
-              <th class="sr-comment-head">Comment</th>
             </tr>
           </thead>
           <tbody>
@@ -295,10 +294,13 @@
                 </div>
               </td>
               {% endfor %}
-              <td class="sr-comment-cell"></td>
             </tr>
           </tbody>
         </table>
+        <div class="sr-comment">
+          <span class="sr-comment-label">Comment</span>
+          <div class="sr-comment-box"></div>
+        </div>
       </div>
     </div>
     {% endfor %}
