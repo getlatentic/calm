@@ -281,9 +281,11 @@ def test_h2_html_worksheet_drops_explanation_label_and_citations() -> None:
 
 def test_h2_html_worksheet_uses_teacher_friendly_rubric_labels() -> None:
     text = " ".join(_extract_pdf_text(_render(_h2_detail())).split())
-    # The dimension-description key carries the canonical technical labels...
-    assert "Learner-state suitability" in text
-    assert "Objective preservation" in text
+    # The dimension-description key uses the teacher-friendly labels; the full
+    # technical research term is not shown to raters.
+    assert "Fit for this learner" in text
+    assert "Keeps the lesson goal" in text
+    assert "Learner-state suitability" not in text
 
 
 def test_h2_html_worksheet_renders_markdown_emphasis_not_literal_markers() -> None:

@@ -87,14 +87,12 @@ def test_h1_html_worksheet_contains_expected_text() -> None:
 
 
 def test_h1_html_worksheet_uses_teacher_friendly_rubric_labels() -> None:
-    # Collapse whitespace: a narrow rubric cell wraps the technical label across
-    # lines, so pdftotext inserts newlines mid-phrase.
     text = " ".join(_extract_pdf_text(_render(_h1_detail())).split())
     # Teacher-friendly display labels lead each rubric row...
     assert "Covers the right topics" in text
     assert "Clear and useful for students" in text
-    # ...with the canonical technical label kept alongside (small gray parens).
-    assert "Objective and curriculum alignment" in text
+    # ...and the technical research term is NOT shown to raters (data only).
+    assert "Objective and curriculum alignment" not in text
 
 
 def test_h1_html_worksheet_renders_markdown_emphasis_not_literal_markers() -> None:

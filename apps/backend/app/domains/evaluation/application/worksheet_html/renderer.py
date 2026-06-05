@@ -379,6 +379,14 @@ def _normalize_text_glyphs(text: str) -> str:
     return _EMOJI_SELECTOR_RE.sub("", text)
 
 
+# Reading notes use underscore runs ("____" / "_ _ _") as fill-in answer blanks.
+# Markdown mis-reads those underscores as emphasis (``<strong><em>_</em>…``), so
+# we swap each run for a private-use sentinel before conversion and turn it into a
+# single underlined blank afterwards — a clean connected fill-in line.
+_BLANK_RE = re.compile(r"(?<!\w)_(?: ?_)+")
+_BLANK_SENTINEL = ""
+
+
 def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     """Convert trusted reading-note markdown to safe inline HTML.
 
@@ -396,13 +404,16 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     """
     source = _strip_source_citations(text) if strip_citations else text
     source = _normalize_text_glyphs(source)
+    source = _BLANK_RE.sub(_BLANK_SENTINEL, source)
     stripped = source.strip()
     if not stripped:
         return Markup("—")
     escaped = escape(stripped)
     converter = _markdown_converter()
     converter.reset()
-    return Markup(converter.convert(escaped))
+    html = converter.convert(escaped)
+    html = html.replace(_BLANK_SENTINEL, '<span class="fill-blank"></span>')
+    return Markup(html)
 
 
 def _as_mapping(value: object) -> Mapping[str, object]:

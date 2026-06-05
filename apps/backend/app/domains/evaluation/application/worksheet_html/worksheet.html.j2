@@ -191,7 +191,6 @@
         <tr>
           <td class="crit-cell">
             <span class="crit-label">{{ criterion.display_label }}</span>
-            <span class="crit-tech">({{ criterion.label }})</span>
             <span class="crit-desc">{{ criterion.description }}</span>
           </td>
           {% for _ in range(5) %}
@@ -202,11 +201,20 @@
       </tbody>
     </table>
 
-    <table class="notes-table">
+    <table class="notes-table notes-row">
+      <thead>
+        <tr>
+          <th>Strengths</th>
+          <th>Concerns</th>
+          <th>Recommendation</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr><td class="nt-label">Strengths</td><td class="nt-box"></td></tr>
-        <tr><td class="nt-label">Concerns</td><td class="nt-box"></td></tr>
-        <tr><td class="nt-label">Recommendation</td><td class="nt-box"></td></tr>
+        <tr>
+          <td class="nt-box"></td>
+          <td class="nt-box"></td>
+          <td class="nt-box"></td>
+        </tr>
       </tbody>
     </table>
 

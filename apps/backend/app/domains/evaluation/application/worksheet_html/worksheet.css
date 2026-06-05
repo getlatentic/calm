@@ -294,6 +294,19 @@ table {
 .markdown li {
   margin: 0 0 1pt 0;
 }
+/* A fill-in answer blank rendered as one connected underline (see renderer). */
+.fill-blank {
+  display: inline-block;
+  min-width: 26mm;
+  border-bottom: 0.7pt solid var(--ink);
+}
+/* A markdown thematic break ("---", e.g. between worked examples) reads as a gap,
+   not a heavy rule. */
+.markdown hr {
+  border: none;
+  height: 0;
+  margin: 4mm 0;
+}
 .markdown h1,
 .markdown h2,
 .markdown h3,
@@ -394,6 +407,32 @@ table {
 }
 .notes-table .nt-box {
   height: 18mm;
+}
+/* On the landscape rating sheet the three note areas sit side by side (a column
+   each) instead of stacked, so the whole sheet — rubric, notes, flag — fits and
+   fills one landscape page. */
+.notes-row {
+  margin-top: 2mm;
+}
+.notes-row th {
+  background: var(--fill);
+  color: var(--muted);
+  font-weight: bold;
+  text-align: left;
+  width: 33.33%;
+}
+.notes-row .nt-box {
+  height: 22mm;
+}
+/* The landscape rating sheet packs rubric + notes + flag onto one page; tighten
+   the row padding there so it fits and fills without a stray page break. */
+.rating-sheet .rubric-table td,
+.rating-sheet .rubric-table th,
+.rating-sheet .rating-header td,
+.rating-sheet .notes-row th,
+.rating-sheet .flags-table td {
+  padding-top: 3.5pt;
+  padding-bottom: 3.5pt;
 }
 
 /* --- Major-issue flag panel --- */

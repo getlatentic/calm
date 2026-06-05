@@ -454,13 +454,11 @@ def _rating_worksheet(detail: Mapping[str, object], styles: dict[str, ParagraphS
         display_label = escape(
             str(criterion.get("display_label") or criterion.get("label") or "")
         )
-        technical_label = escape(str(criterion.get("label") or ""))
         rubric_rows.append(
             [
                 Paragraph(
                     (
-                        f"<b>{display_label}</b> "
-                        f"<font size=7 color='#777777'>({technical_label})</font><br/>"
+                        f"<b>{display_label}</b><br/>"
                         f"{_rich_text(str(criterion.get('description') or ''))}"
                     ),
                     styles["worksheet_criterion"],
