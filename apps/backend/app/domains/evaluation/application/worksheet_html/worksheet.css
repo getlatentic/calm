@@ -225,7 +225,7 @@ table {
   margin-top: 2mm;
 }
 .step {
-  margin-bottom: 3mm;
+  margin-bottom: 6mm;
 }
 .step-title {
   font-weight: bold;
@@ -290,11 +290,6 @@ table {
 .markdown table th {
   border: 0.4pt solid var(--grid);
   padding: 2pt 4pt;
-}
-.step-end-rule {
-  border: none;
-  border-top: 0.6pt solid var(--grid);
-  margin: 2mm 0 3mm 0;
 }
 
 /* --- Rating header table --- */
