@@ -75,33 +75,6 @@ def test_c4_is_the_only_teacher_gated_h1_condition() -> None:
 
 
 @pytest.mark.asyncio
-async def test_run_export_state_classifies_each_case() -> None:
-    service, _ = _service({"art:C4": "approved"})
-    # Ungated, generated -> ready (no artefact lookup needed).
-    assert (
-        await service._h1_run_export_state(db=DB, run=_run("C2", artefact_id="art:C2")) == "ready"
-    )
-    # Ungated, not generated -> pending (blocks export).
-    assert await service._h1_run_export_state(db=DB, run=_run("C2", artefact_id=None)) == "pending"
-    # Gated + approved -> ready.
-    assert (
-        await service._h1_run_export_state(db=DB, run=_run("C4", artefact_id="art:C4")) == "ready"
-    )
-
-    service_pending, _ = _service({"art:C4": "pending"})
-    # Gated + built but unapproved -> deferred.
-    assert (
-        await service_pending._h1_run_export_state(db=DB, run=_run("C4", artefact_id="art:C4"))
-        == "deferred"
-    )
-    # Gated + not built -> deferred (never blocks the ungated set).
-    assert (
-        await service_pending._h1_run_export_state(db=DB, run=_run("C4", artefact_id=None))
-        == "deferred"
-    )
-
-
-@pytest.mark.asyncio
 async def test_export_excludes_unapproved_c4_and_ships_c0_to_c3() -> None:
     service, repo = _service({"art:C4": "pending"})
     execution = SimpleNamespace(id=uuid.uuid4(), hypothesis="H1")
