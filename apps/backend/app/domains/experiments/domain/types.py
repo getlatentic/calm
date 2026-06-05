@@ -2,10 +2,10 @@ from __future__ import annotations
 
 from enum import Enum
 
-
-class Hypothesis(str, Enum):
-    H1 = "H1"
-    H2 = "H2"
+# Hypothesis, PacketStatus and FocalCaseType are shared with the evaluation
+# domain and now live in the shared kernel; re-exported here so this domain's
+# existing call sites keep importing them from ``experiments.domain``.
+from app.shared.experiment_enums import FocalCaseType, Hypothesis, PacketStatus
 
 
 class ConditionCode(str, Enum):
@@ -26,14 +26,10 @@ class ExecutionStatus(str, Enum):
     FAILED = "failed"
 
 
-class PacketStatus(str, Enum):
-    CREATED = "created"
-    READY = "ready"
-    FAILED = "failed"
-
-
-class FocalCaseType(str, Enum):
-    REMEDIATE = "remediate"
-    REINFORCE = "reinforce"
-    EXTEND = "extend"
-    MIXED_OR_MISCONCEPTION = "mixed_or_misconception"
+__all__ = [
+    "ConditionCode",
+    "ExecutionStatus",
+    "FocalCaseType",
+    "Hypothesis",
+    "PacketStatus",
+]

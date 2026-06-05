@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
-from app.domains.experiments.domain.types import FocalCaseType, Hypothesis, PacketStatus
+from app.shared.experiment_enums import FocalCaseType, Hypothesis, PacketStatus
 from app.shared.json_types import JsonObject
 
 

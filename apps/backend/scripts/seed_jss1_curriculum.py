@@ -133,8 +133,8 @@ async def _delete_experiment_rows_for_workspace_ids(
     if not workspace_ids:
         return
 
+    from app.domains.evaluation.infrastructure.models import EvaluationPacket
     from app.domains.experiments.infrastructure.models import (
-        EvaluationPacket,
         Experiment,
         ExperimentConditionRun,
         ExperimentExecution,

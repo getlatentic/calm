@@ -34,6 +34,7 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
 from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationAuditRating,
+    EvaluationPacket,
     EvaluationRater,
     EvaluationRating,
 )
@@ -42,9 +43,7 @@ from app.domains.experiments.application.service import (
     ExperimentApplicationService,
     ExperimentContext,
 )
-from app.domains.experiments.domain.types import FocalCaseType, Hypothesis
 from app.domains.experiments.infrastructure.models import (
-    EvaluationPacket,
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
@@ -53,6 +52,7 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.study_pack.profiles import condition_codes, h1_main_condition_codes
 from app.domains.expert_content.models.textbook import TextbookRecord
+from app.shared.experiment_enums import FocalCaseType, Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.session_plan_view import SessionPlanView

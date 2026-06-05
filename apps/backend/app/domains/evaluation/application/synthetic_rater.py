@@ -18,9 +18,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.evaluation.infrastructure.models import EvaluationRater, EvaluationRating
-from app.domains.experiments.infrastructure.models import (
+from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
+    EvaluationRater,
+    EvaluationRating,
+)
+from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,

@@ -31,8 +31,8 @@ from app.domains.evaluation.application.service import (
     EvaluationApplicationService,
     OfflineRatingRow,
 )
-from app.domains.experiments.domain.types import Hypothesis
 from app.shared.auth import Actor, require_research_manager
+from app.shared.experiment_enums import Hypothesis
 from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/evaluation", tags=["evaluation"])

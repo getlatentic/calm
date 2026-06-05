@@ -17,6 +17,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     PlanVersion,
 )
 from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.domain import (
     ConditionCode,
     ExecutionStatus,
@@ -26,7 +27,6 @@ from app.domains.experiments.domain import (
 )
 from app.domains.experiments.infrastructure.models import (
     C4GovernanceDecision,
-    EvaluationPacket,
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,

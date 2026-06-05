@@ -23,12 +23,12 @@ from app.domains.curriculum.models.themes import CurriculumTheme
 from app.domains.evaluation.infrastructure import (
     EvaluationAuditItem,
     EvaluationAuditRating,
+    EvaluationPacket,
     EvaluationRater,
     EvaluationRating,
 )
 from app.domains.events.models.events import Event
 from app.domains.experiments.infrastructure import (
-    EvaluationPacket,
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,

@@ -6,12 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationAuditRating,
+    EvaluationPacket,
     EvaluationRater,
     EvaluationRating,
 )
 from app.domains.events.models.events import Event
-from app.domains.experiments.domain.types import PacketStatus
-from app.domains.experiments.infrastructure.models import EvaluationPacket
+from app.shared.experiment_enums import PacketStatus
 
 
 class EvaluationRepository:

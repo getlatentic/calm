@@ -3,6 +3,7 @@
 from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationAuditRating,
+    EvaluationPacket,
     EvaluationRater,
     EvaluationRating,
 )
@@ -11,6 +12,7 @@ from app.domains.evaluation.infrastructure.repository import EvaluationRepositor
 __all__ = [
     "EvaluationAuditItem",
     "EvaluationAuditRating",
+    "EvaluationPacket",
     "EvaluationRater",
     "EvaluationRating",
     "EvaluationRepository",

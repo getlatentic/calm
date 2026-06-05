@@ -137,35 +137,6 @@ class ExperimentConditionRun(Base):
     )
 
 
-class EvaluationPacket(Base):
-    __tablename__ = "evaluation_packets"
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    evaluation_packet_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    execution_db_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("experiment_executions.id"),
-        index=True,
-    )
-    packet_code: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    hypothesis: Mapped[str] = mapped_column(String(8), index=True)
-    status: Mapped[str] = mapped_column(String(16), index=True)
-    primary_condition_run_id: Mapped[str] = mapped_column(String(64), index=True)
-    experiment_focal_case_id: Mapped[str | None] = mapped_column(
-        String(64),
-        index=True,
-        nullable=True,
-    )
-    export_refs_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    condition_run_ids_json: Mapped[list[str]] = mapped_column(JSONB)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
-    )
-
-
 class Investigation(Base):
     """A research study scoping a workspace + multiple lessons (groups experiments)."""
 

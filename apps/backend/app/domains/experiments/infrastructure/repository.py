@@ -18,11 +18,10 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     PlanVersion,
 )
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.evaluation.infrastructure.models import EvaluationRating
+from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.models import (
     C4GovernanceDecision,
-    EvaluationPacket,
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
