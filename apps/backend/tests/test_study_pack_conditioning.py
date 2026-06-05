@@ -76,10 +76,11 @@ def _h1_request(condition: ConditionCode):
 
 
 def test_study_design_packet_counts() -> None:
-    # H1 = lessons x C-conditions (5: C0-C4); H2 = lessons x focal learners x P-conditions.
-    assert PILOT_ONE_LESSON_CONFIG.expected_h1_packets() == 5
+    # H1 = lessons x main C-conditions (4: C0-C3; C4 is teacher-governance evidence,
+    # not a rater packet — June-5 settled design); H2 = lessons x focal learners x P.
+    assert PILOT_ONE_LESSON_CONFIG.expected_h1_packets() == 4
     assert PILOT_ONE_LESSON_CONFIG.expected_h2_packets() == 8
-    assert PUBLICATION_CONFIG.expected_h1_packets() == 60
+    assert PUBLICATION_CONFIG.expected_h1_packets() == 48
     assert PUBLICATION_CONFIG.expected_h2_packets() == 96
 
 
