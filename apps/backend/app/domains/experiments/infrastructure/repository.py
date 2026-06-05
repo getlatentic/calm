@@ -356,6 +356,15 @@ class ExperimentRepository:
     ) -> None:
         if not packet_ids:
             return
+        # Ratings reference packets via FK. A re-export replaces a packet set (e.g.
+        # after regeneration, or when a condition leaves the rater queue), so clear
+        # the dependent ratings first — they belong to the replaced packet and are
+        # stale once it is gone. Without this the delete hits a FK violation.
+        await db.execute(
+            delete(EvaluationRating).where(
+                EvaluationRating.evaluation_packet_db_id.in_(packet_ids)
+            )
+        )
         result = await db.execute(
             select(EvaluationPacket).where(EvaluationPacket.id.in_(packet_ids))
         )

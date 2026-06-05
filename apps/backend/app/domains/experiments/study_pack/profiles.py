@@ -246,6 +246,23 @@ def condition_codes(hypothesis: Hypothesis) -> tuple[ConditionCode, ...]:
     return tuple(_registry_for(hypothesis))
 
 
+def h1_main_condition_codes() -> tuple[ConditionCode, ...]:
+    """H1 conditions in the MAIN comparison: C0–C3.
+
+    Excludes teacher-validation-gated conditions (C4), which are separate
+    teacher-governance evidence, not part of the H1 rater comparison (June-5
+    settled design). Derived from the registry's ``teacher_validation`` flag, so
+    it tracks the gate automatically — H1 scale, packet export, and statistics
+    all use this set; generation still runs the full ``condition_codes(H1)``.
+    """
+    registry = _registry_for(Hypothesis.H1)
+    return tuple(
+        code
+        for code in condition_codes(Hypothesis.H1)
+        if not registry[code].teacher_validation.enabled
+    )
+
+
 def profile_for(hypothesis: Hypothesis, condition_code: ConditionCode) -> ConditionProfile:
     """Look up the condition profile for a hypothesis + condition code."""
     profile = _registry_for(hypothesis).get(condition_code)
