@@ -12,13 +12,8 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     CurriculumObjectiveRef,
 )
+from app.shared.json_coerce import as_str_list
 from app.shared.json_types import JsonObject
-
-
-def _string_list(value: object) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    return [str(item).strip() for item in value if str(item).strip()]
 
 
 def _mapping_value(payload: Mapping[str, object], key: str) -> object:
@@ -90,7 +85,7 @@ class LessonGenerationSession(BaseModel):
             "entry_behaviour",
             "instructional_materials",
         ):
-            data[key] = _string_list(data.get(key))
+            data[key] = as_str_list(data.get(key))
         theme = str(data.get("theme") or "").strip()
         data["theme"] = theme or None
         return data
@@ -138,7 +133,7 @@ class LessonCurriculumContext(BaseModel):
             "evaluation_guide",
             "entry_behaviour",
         ):
-            data[key] = _string_list(data.get(key))
+            data[key] = as_str_list(data.get(key))
         objectives = data.get("curriculum_objectives") or []
         if not isinstance(objectives, list):
             data["curriculum_objectives"] = []

@@ -3,8 +3,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from time import perf_counter
-from typing import cast
 
+from app.shared.json_coerce import as_str_list
 from app.shared.json_types import JsonObject
 
 from ...infrastructure.dspy.modules.assessment_designer import AssessmentDesigner
@@ -43,14 +43,6 @@ def _token_set(value: str) -> set[str]:
     return set(re.findall(r"[a-z0-9]+", str(value or "").lower()))
 
 
-def _object_list(value: object) -> list[object]:
-    if not isinstance(value, list):
-        return []
-    return cast(list[object], value)
-
-
-def _string_list(value: object) -> list[str]:
-    return [str(item).strip() for item in _object_list(value) if str(item).strip()]
 
 
 class InfrastructurePlanningPipeline:
@@ -182,7 +174,7 @@ class InfrastructurePlanningPipeline:
         atomic_objectives = self._atomizer(
             curriculum_objectives=curriculum_objectives,
             subtopic_title=str(scope_context.get("subtopic") or ""),
-            evaluation_guide=_string_list(curriculum_context.get("evaluation_guide")),
+            evaluation_guide=as_str_list(curriculum_context.get("evaluation_guide")),
         )
         (
             kc_plans,
@@ -207,8 +199,8 @@ class InfrastructurePlanningPipeline:
                     candidate_kc.model_dump() for candidate_kc in normalized_candidate_kcs
                 ],
                 "theme": scope_context.get("theme"),
-                "entry_behaviour": _string_list(curriculum_context.get("entry_behaviour")),
-                "instructional_materials": _string_list(
+                "entry_behaviour": as_str_list(curriculum_context.get("entry_behaviour")),
+                "instructional_materials": as_str_list(
                     curriculum_context.get("instructional_materials")
                 ),
             }

@@ -4,11 +4,8 @@ from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from typing import cast
 
+from app.shared.json_coerce import as_object_list
 from app.shared.json_types import JsonObject
-
-
-def _object_list(value: object) -> list[object]:
-    return cast(list[object], value) if isinstance(value, list) else []
 
 
 def _object_dict(value: object) -> JsonObject | None:
@@ -62,7 +59,7 @@ def build_record_catalog(textbook_records: list[JsonObject]) -> list[JsonObject]
                     asset is not None
                     and str(asset.get("asset_type") or "").strip() == "image"
                     and str(asset.get("src") or "").strip()
-                    for raw_asset in _object_list(record.get("asset_refs"))
+                    for raw_asset in as_object_list(record.get("asset_refs"))
                     for asset in [_object_dict(raw_asset)]
                 ),
             }
@@ -78,7 +75,7 @@ def derive_textbook_references(
     references: list[str] = []
 
     for summary in evidence_summaries:
-        for raw_record in _object_list(summary.get("records")):
+        for raw_record in as_object_list(summary.get("records")):
             record = _object_dict(raw_record)
             if record is None:
                 continue

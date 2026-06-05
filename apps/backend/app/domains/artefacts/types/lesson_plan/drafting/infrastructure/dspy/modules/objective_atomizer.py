@@ -4,17 +4,12 @@ from dataclasses import dataclass
 
 import dspy
 
+from app.shared.json_coerce import as_str_list
 from app.shared.json_types import JsonObject
 
 from ....domain.bloom import extract_primary_verb, infer_bloom_level
 from ....schemas.session_plan import AtomicObjective
 from ..signatures.objective_atomization import AtomizeObjectiveSignature
-
-
-def _string_list(value: object) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    return [str(item).strip() for item in value if str(item).strip()]
 
 
 @dataclass(frozen=True)
@@ -119,8 +114,8 @@ class ObjectiveAtomizer(dspy.Module):
         )
         self.last_llm_calls += 1
 
-        atomic_texts = _string_list(getattr(prediction, "atomic_texts", None))
-        bloom_verbs = _string_list(getattr(prediction, "bloom_verbs", None))
+        atomic_texts = as_str_list(getattr(prediction, "atomic_texts", None))
+        bloom_verbs = as_str_list(getattr(prediction, "bloom_verbs", None))
         if not atomic_texts:
             return [self._fallback_draft(objective_text)]
 

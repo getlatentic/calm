@@ -18,6 +18,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 from app.domains.artefacts.types.lesson_plan.drafting.validation.session_plan_rules import (
     MAX_LESSON_OBJECTIVES,
 )
+from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject
 
 
@@ -35,12 +36,6 @@ def _record_type_lookup(textbook_records: list[TextbookRecordPayload]) -> dict[s
 
 def _as_list(value: object) -> list[object]:
     return cast(list[object], value) if isinstance(value, list) else []
-
-
-def _as_dict(value: object) -> JsonObject | None:
-    if not isinstance(value, dict):
-        return None
-    return cast(JsonObject, value)
 
 
 def _as_strings(value: object) -> list[str]:
@@ -190,7 +185,7 @@ class SemanticPlanValidator:
         evaluation_blocks = [
             block_payload
             for raw_block in _as_list(evaluation_step.get("blocks"))
-            for block_payload in [_as_dict(raw_block)]
+            for block_payload in [as_object(raw_block)]
             if block_payload is not None and block_payload.get("type") == "practice"
         ]
         covered_objectives = {

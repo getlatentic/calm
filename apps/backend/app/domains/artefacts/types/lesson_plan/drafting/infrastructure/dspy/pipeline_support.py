@@ -16,6 +16,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     StepEvidencePlan,
     required_block_types_for_kc,
 )
+from app.shared.json_coerce import as_object_list
 from app.shared.json_types import JsonObject
 
 ModelT = TypeVar("ModelT", bound=BaseModel)
@@ -57,10 +58,6 @@ SUPPORT_STOPWORDS = {
 }
 
 
-def _object_list(value: object) -> list[object]:
-    if not isinstance(value, list):
-        return []
-    return cast(list[object], value)
 
 
 def _record_object(record: Mapping[str, object]) -> JsonObject:
@@ -280,7 +277,7 @@ def _record_has_grounded_image(record: JsonObject) -> bool:
     return any(
         isinstance(raw_asset, dict)
         and str(cast(JsonObject, raw_asset).get("asset_type") or "").strip() == "image"
-        for raw_asset in _object_list(record.get("asset_refs"))
+        for raw_asset in as_object_list(record.get("asset_refs"))
     )
 
 

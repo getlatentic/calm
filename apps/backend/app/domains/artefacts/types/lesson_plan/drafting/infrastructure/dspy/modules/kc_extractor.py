@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import dspy
 from dspy import Prediction
 
+from app.shared.json_coerce import as_str_list
 from app.shared.json_types import JsonObject
 
 from ....application.precompute.types import ObjectiveContext
@@ -40,12 +41,6 @@ def _coerce_kc_type(raw: str) -> str:
     if value in _VALID_KC_TYPES:
         return value
     return _KC_TYPE_ALIASES.get(value, "concept")
-
-
-def _string_list(value: object) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    return [str(item).strip() for item in value if str(item).strip()]
 
 
 def _nested_string_lists(value: object) -> list[list[str]]:
@@ -199,7 +194,7 @@ class KCExtractor(dspy.Module):
     ) -> list[str]:
         return [
             record_id
-            for record_id in _string_list(getattr(prediction, "exercise_record_ids", None))
+            for record_id in as_str_list(getattr(prediction, "exercise_record_ids", None))
             if record_id in available_record_ids
         ]
 
@@ -211,20 +206,20 @@ class KCExtractor(dspy.Module):
         available_record_ids: set[str],
         exercise_record_ids: list[str],
     ) -> list[KCExtractionDraft]:
-        kc_names = _string_list(getattr(prediction, "kc_names", None))
+        kc_names = as_str_list(getattr(prediction, "kc_names", None))
         if not kc_names:
             return []
 
-        kc_descriptions = _string_list(getattr(prediction, "kc_descriptions", None))
-        kc_types = _string_list(getattr(prediction, "kc_types", None))
-        kc_bloom_levels = _string_list(getattr(prediction, "kc_bloom_levels", None))
+        kc_descriptions = as_str_list(getattr(prediction, "kc_descriptions", None))
+        kc_types = as_str_list(getattr(prediction, "kc_types", None))
+        kc_bloom_levels = as_str_list(getattr(prediction, "kc_bloom_levels", None))
         kc_source_record_ids = _nested_string_lists(
             getattr(prediction, "kc_source_record_ids", None)
         )
         kc_prerequisite_indices = _nested_int_lists(
             getattr(prediction, "kc_prerequisite_indices", None)
         )
-        kc_focuses = _string_list(getattr(prediction, "kc_focuses", None))
+        kc_focuses = as_str_list(getattr(prediction, "kc_focuses", None))
         kc_is_prior = list(getattr(prediction, "kc_is_prior", []) or [])
 
         return [

@@ -54,6 +54,7 @@ from app.domains.experiments.study_pack.profiles import condition_codes, h1_main
 from app.domains.expert_content.models.textbook import TextbookRecord
 from app.shared.experiment_enums import FocalCaseType, Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
@@ -246,12 +247,6 @@ class PacketRuntimeContext:
     condition_runs: list[ExperimentConditionRun]
     run_by_id: dict[str, ExperimentConditionRun]
     focal_case_by_id: dict[str, ExperimentFocalCase]
-
-
-def _json_object_or_none(value: object) -> JsonObject | None:
-    if not isinstance(value, dict):
-        return None
-    return cast(JsonObject, value)
 
 
 def _json_object_list(value: JsonValue | None) -> list[JsonObject]:
@@ -1112,7 +1107,7 @@ class EvaluationApplicationService:
             db=db, experiment=experiment
         )
         session_plan = SessionPlanView.model_validate(
-            _json_object_or_none(experiment_context.plan_version.session_plan) or {}
+            as_object(experiment_context.plan_version.session_plan) or {}
         )
         ref_record = source_audit_builder.reference_record_map(list(session_plan.references))
         objective_text_by_id = {
@@ -1148,7 +1143,7 @@ class EvaluationApplicationService:
                 artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
                 if artefact is None:
                     continue
-                manifest = _json_object_or_none(artefact.manifest_json) or {}
+                manifest = as_object(artefact.manifest_json) or {}
                 candidates.extend(
                     source_audit_builder.candidate_audit_items(
                         condition_code=run.condition_code,
@@ -1397,7 +1392,7 @@ class EvaluationApplicationService:
             experiment=experiment,
         )
         session_plan_payload = (
-            _json_object_or_none(experiment_context.plan_version.session_plan) or {}
+            as_object(experiment_context.plan_version.session_plan) or {}
         )
         session_plan = SessionPlanView.model_validate(session_plan_payload)
         condition_runs = await self.experiment_repository.list_condition_runs(db, execution.id)
@@ -1751,7 +1746,7 @@ class EvaluationApplicationService:
         )
         if plan is None:
             return {}
-        payload = _json_object_or_none(plan.plan_json) or {}
+        payload = as_object(plan.plan_json) or {}
         steps = _json_object_list(payload.get("steps"))
         indexed_steps: dict[str, JsonObject] = {}
         for raw_step in steps:
@@ -1767,9 +1762,9 @@ class EvaluationApplicationService:
         focal_case: ExperimentFocalCase,
         session_plan: SessionPlanView,
     ) -> dict[str, object]:
-        snapshot = _json_object_or_none(focal_case.learner_state_snapshot_json) or {}
-        preferences = _json_object_or_none(snapshot.get("preferences"))
-        curriculum_profile = _json_object_or_none(snapshot.get("curriculum_profile"))
+        snapshot = as_object(focal_case.learner_state_snapshot_json) or {}
+        preferences = as_object(snapshot.get("preferences"))
+        curriculum_profile = as_object(snapshot.get("curriculum_profile"))
         mastered_step_ids = _string_list(snapshot.get("mastered_step_ids"))
         step_index = {
             step.step_id: step

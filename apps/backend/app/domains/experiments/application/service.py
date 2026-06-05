@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 import uuid
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,6 +48,7 @@ from app.domains.learner_state.domain.models import (
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
 from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
@@ -91,12 +92,6 @@ class ExperimentContext:
     diagnostic_count: int
     base_pack_ready: bool
     base_pack_approved: bool
-
-
-def _json_object_or_none(value: object) -> JsonObject | None:
-    if not isinstance(value, dict):
-        return None
-    return cast(JsonObject, value)
 
 
 def _safe_uuid(value: str | None) -> uuid.UUID | None:
@@ -361,7 +356,7 @@ class ExperimentApplicationService:
                 class_id=workspace.term_class_subject.class_id,
                 plan_version_id=experiment.plan_version_id,
             )
-        session_plan = _json_object_or_none(plan_version.session_plan) or {}
+        session_plan = as_object(plan_version.session_plan) or {}
         lesson_title = _text_or_none(session_plan.get("title")) or lesson_plan.title
         lesson_subtitle = _text_or_none(session_plan.get("subtopic")) or (
             lesson_period.subtopic.title
@@ -420,7 +415,7 @@ class ExperimentApplicationService:
         experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
         context = await self.get_experiment_context(db=db, experiment=experiment)
 
-        session_plan = _json_object_or_none(context.plan_version.session_plan) or {}
+        session_plan = as_object(context.plan_version.session_plan) or {}
         curriculum = {
             "subject": session_plan.get("subject"),
             "grade": session_plan.get("grade"),
@@ -618,7 +613,7 @@ class ExperimentApplicationService:
         if context.plan_version.status != "approved":
             raise ExperimentApplicationError(409, "plan_version_not_approved")
 
-        session_plan_payload = _json_object_or_none(context.plan_version.session_plan)
+        session_plan_payload = as_object(context.plan_version.session_plan)
         if session_plan_payload is None:
             raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
 
@@ -1191,7 +1186,7 @@ class ExperimentApplicationService:
         artefact = await self._find_approved_c4_artefact(db=db, experiment=experiment)
         if artefact is not None:
             sections = review_pack_manifest_to_sections(
-                _json_object_or_none(artefact.manifest_json) or {}
+                as_object(artefact.manifest_json) or {}
             )
             if sections:
                 return sections, f"c4-base:{artefact.artefact_id}"
@@ -1213,7 +1208,7 @@ class ExperimentApplicationService:
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
         context = await self.get_experiment_context(db=db, experiment=experiment)
-        session_plan = _json_object_or_none(context.plan_version.session_plan)
+        session_plan = as_object(context.plan_version.session_plan)
         if session_plan is None:
             raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
         class_id = (
@@ -1304,7 +1299,7 @@ class ExperimentApplicationService:
             plan_version_id=experiment.plan_version_id,
         )
         diagnostic_results = (
-            _json_object_or_none(diagnostic.results_json) if diagnostic is not None else None
+            as_object(diagnostic.results_json) if diagnostic is not None else None
         )
         learner_state = self.learner_state_service.build(
             student_id=learner.student_id,
@@ -1391,7 +1386,7 @@ class ExperimentApplicationService:
                 raise ExperimentApplicationError(409, "plan_version_workspace_mismatch")
             return
 
-        session_plan = _json_object_or_none(plan_version.session_plan) or {}
+        session_plan = as_object(plan_version.session_plan) or {}
         subject_name = (
             workspace.term_class_subject.course.subject.name
             if workspace.term_class_subject and workspace.term_class_subject.course
