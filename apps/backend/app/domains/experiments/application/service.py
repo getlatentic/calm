@@ -795,30 +795,6 @@ class ExperimentApplicationService:
             return False
         return profile.teacher_validation.enabled
 
-    async def _artefact_is_approved(self, *, db: AsyncSession, artefact_id: str) -> bool:
-        """Whether a materialised artefact has cleared the teacher review gate."""
-        artefact = await self.repository.get_artefact(db, artefact_id)
-        return artefact is not None and artefact.review_status == "approved"
-
-    async def _h1_run_export_state(self, *, db: AsyncSession, run: ExperimentConditionRun) -> str:
-        """Classify one H1 condition run for packet export.
-
-        - ``"ready"``    — ship a packet now (artefact built; if gated, approved).
-        - ``"deferred"`` — a teacher-validation-gated condition (C4) whose artefact
-          is still building or awaiting approval. Skipped *without* blocking the
-          other conditions; re-exported automatically once approved.
-        - ``"pending"``  — an ungated condition (C0-C3) that has not finished
-          generating. Blocks export (the caller raises ``not_ready``).
-        """
-        if not run.experiment_condition_run_id:
-            return "pending"
-        gated = self._h1_condition_is_teacher_gated(run.condition_code)
-        if not run.artefact_id:
-            return "deferred" if gated else "pending"
-        if gated and not await self._artefact_is_approved(db=db, artefact_id=run.artefact_id):
-            return "deferred"
-        return "ready"
-
     async def _export_h1_packets(
         self,
         *,
@@ -844,17 +820,14 @@ class ExperimentApplicationService:
         if len(sorted_runs) != len(main_codes):
             raise ExperimentApplicationError(409, "h1_packet_export_condition_count_mismatch")
 
-        # Main conditions are ungated, so each must be fully generated before export.
-        ready_runs: list[ExperimentConditionRun] = []
+        # Main conditions (C0–C3) are ungated, so each must be fully generated
+        # before export — a missing artefact means the run is still pending.
         for run in sorted_runs:
-            state = await self._h1_run_export_state(db=db, run=run)
-            if state == "pending":
+            if not run.artefact_id:
                 raise ExperimentApplicationError(409, "execution_packets_not_ready")
-            if state == "ready":
-                ready_runs.append(run)
 
         packets: list[EvaluationPacket] = []
-        for run in ready_runs:
+        for run in sorted_runs:
             packets.append(
                 EvaluationPacket(
                     evaluation_packet_id=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
@@ -967,7 +940,7 @@ class ExperimentApplicationService:
             for run in condition_runs:
                 if self._h1_condition_is_teacher_gated(run.condition_code):
                     continue
-                if await self._h1_run_export_state(db=db, run=run) == "ready":
+                if run.artefact_id:
                     expected_run_ids.add(run.experiment_condition_run_id)
             if len(expected_run_ids) != len(h1_main_condition_codes()):
                 return False
