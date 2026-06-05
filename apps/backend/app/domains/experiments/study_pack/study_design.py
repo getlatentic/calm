@@ -10,7 +10,7 @@ from __future__ import annotations
 from pydantic import BaseModel, ConfigDict
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.profiles import condition_codes
+from app.domains.experiments.study_pack.profiles import condition_codes, h1_main_condition_codes
 
 # Derived from the profile registry (the single source of truth): the default study design
 # runs whatever conditions exist, so adding/removing a condition needs no change here.
@@ -36,8 +36,13 @@ class StudyDesignConfig(BaseModel):
     randomise_packet_order: bool = True
 
     def expected_h1_packets(self) -> int:
-        """One H1 packet per lesson × C condition."""
-        return self.lesson_count * len(self.h1_conditions)
+        """One H1 rater packet per lesson × main C-condition (C0–C3).
+
+        C4 is teacher-governance evidence, not a rater packet, so it is excluded
+        from the H1 packet count (June-5 settled design).
+        """
+        main = set(h1_main_condition_codes())
+        return self.lesson_count * sum(1 for code in self.h1_conditions if code in main)
 
     def expected_h2_packets(self) -> int:
         """One H2 packet per lesson × focal learner × P condition."""

@@ -1,10 +1,11 @@
-"""Unit tests for the C4 teacher-validation export gate (experiments service).
+"""Unit tests for the H1 packet export (experiments service).
 
-These prove — without a DB — that a teacher-validation-gated condition (C4) is
-*deferred* from packet export until its artefact is approved, while the ungated
-conditions (C0-C3) export immediately. The same gate drives both packet creation
-(`_export_h1_packets`) and the idempotency check (`_packets_match_execution`), so a
-deferred C4 does not trigger perpetual re-export.
+June-5 settled design: a teacher-validation-gated condition (C4) is **separate
+teacher-governance evidence, not an H1 rater packet**. These prove — without a DB
+— that `_export_h1_packets` ships exactly the main comparison conditions (C0-C3)
+and never C4, regardless of C4's approval state, and that `_packets_match_execution`
+treats the C0-C3 set as the complete current set (so C4 approval never triggers a
+re-export). `C4` remains generated/gated; it just does not enter the rater queue.
 """
 
 from __future__ import annotations
@@ -101,7 +102,7 @@ async def test_run_export_state_classifies_each_case() -> None:
 
 
 @pytest.mark.asyncio
-async def test_export_defers_unapproved_c4_but_ships_c0_to_c3() -> None:
+async def test_export_excludes_unapproved_c4_and_ships_c0_to_c3() -> None:
     service, repo = _service({"art:C4": "pending"})
     execution = SimpleNamespace(id=uuid.uuid4(), hypothesis="H1")
     packets = await service._export_h1_packets(
@@ -110,12 +111,13 @@ async def test_export_defers_unapproved_c4_but_ships_c0_to_c3() -> None:
         condition_runs=_all_runs(c4_artefact="art:C4", c4_status="pending"),
     )
     exported_codes = {packet.export_refs_json["condition_code"] for packet in packets}
-    assert exported_codes == {"C0", "C1", "C2", "C3"}  # C4 deferred
+    assert exported_codes == {"C0", "C1", "C2", "C3"}  # C4 is governance, not a packet
     assert repo.saved_packets is not None and len(repo.saved_packets) == 4
 
 
 @pytest.mark.asyncio
-async def test_export_includes_c4_once_approved() -> None:
+async def test_export_excludes_c4_even_when_approved() -> None:
+    # C4 is teacher-governance evidence, never an H1 rater packet — even approved.
     service, repo = _service({"art:C4": "approved"})
     execution = SimpleNamespace(id=uuid.uuid4(), hypothesis="H1")
     packets = await service._export_h1_packets(
@@ -124,7 +126,7 @@ async def test_export_includes_c4_once_approved() -> None:
         condition_runs=_all_runs(c4_artefact="art:C4", c4_status="approved"),
     )
     exported_codes = {packet.export_refs_json["condition_code"] for packet in packets}
-    assert exported_codes == {"C0", "C1", "C2", "C3", "C4"}
+    assert exported_codes == {"C0", "C1", "C2", "C3"}
 
 
 @pytest.mark.asyncio
@@ -146,8 +148,9 @@ async def test_packets_match_treats_deferred_c4_as_complete() -> None:
 
 
 @pytest.mark.asyncio
-async def test_packets_match_false_when_c4_newly_approved() -> None:
-    # C4 just got approved: the old 4-packet set is now stale -> re-export.
+async def test_packets_match_true_regardless_of_c4_approval() -> None:
+    # C4 is never an H1 packet, so its approval does not make the C0-C3 set stale:
+    # the idempotency check stays True (no spurious re-export when C4 is approved).
     service, _ = _service({"art:C4": "approved"})
     execution = SimpleNamespace(hypothesis="H1")
     runs = _all_runs(c4_artefact="art:C4", c4_status="approved")
@@ -158,7 +161,7 @@ async def test_packets_match_false_when_c4_newly_approved() -> None:
         await service._packets_match_execution(
             db=DB, execution=cast("object", execution), condition_runs=runs, packets=packets
         )
-        is False
+        is True
     )
 
 

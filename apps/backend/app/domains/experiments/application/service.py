@@ -28,7 +28,10 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.profiles import condition_codes, profile_for
+from app.domains.experiments.study_pack.profiles import (
+    h1_main_condition_codes,
+    profile_for,
+)
 from app.domains.learner_state import LearnerStateService
 from app.domains.learner_state.domain.models import LearnerState
 from app.domains.learner_state.domain.models import (
@@ -825,17 +828,25 @@ class ExperimentApplicationService:
         execution: ExperimentExecution,
         condition_runs: list[ExperimentConditionRun],
     ) -> list[EvaluationPacket]:
-        order = {code.value: index for index, code in enumerate(condition_codes(Hypothesis.H1))}
+        # June-5 settled design: C4 (teacher-gated) is separate teacher-governance
+        # evidence, NOT an H1 rater packet. Only the main comparison conditions
+        # (C0–C3) are exported to the rater queue; C4 is generated + gated but tracked
+        # on its own governance track.
+        main_codes = h1_main_condition_codes()
+        order = {code.value: index for index, code in enumerate(main_codes)}
+        main_runs = [
+            run
+            for run in condition_runs
+            if not self._h1_condition_is_teacher_gated(run.condition_code)
+        ]
         sorted_runs = sorted(
-            condition_runs,
+            main_runs,
             key=lambda run: order.get(run.condition_code, len(order)),
         )
-        if len(sorted_runs) != len(condition_codes(Hypothesis.H1)):
+        if len(sorted_runs) != len(main_codes):
             raise ExperimentApplicationError(409, "h1_packet_export_condition_count_mismatch")
 
-        # Teacher-validation gate (C4): ungated conditions must be fully generated
-        # before any export; a gated condition that is unbuilt/unapproved is deferred
-        # (skipped now, exported on a later call once the teacher approves it).
+        # Main conditions are ungated, so each must be fully generated before export.
         ready_runs: list[ExperimentConditionRun] = []
         for run in sorted_runs:
             state = await self._h1_run_export_state(db=db, run=run)
@@ -952,26 +963,16 @@ class ExperimentApplicationService:
         packets: list[EvaluationPacket],
     ) -> bool:
         if execution.hypothesis == Hypothesis.H1.value:
-            # Gate-aware match (mirrors _export_h1_packets): the existing packet set
-            # is "current" only when every ungated condition is exported and the
-            # gated (C4) packets exactly track which ones the teacher has approved.
-            ungated_expected: set[str] = set()
-            gated_ready: set[str] = set()
+            # Only the main comparison conditions (C0–C3) are H1 rater packets; C4
+            # (teacher-gated) is separate governance evidence, never exported here.
+            expected_run_ids: set[str] = set()
             for run in condition_runs:
-                if await self._h1_run_export_state(db=db, run=run) != "ready":
-                    continue
                 if self._h1_condition_is_teacher_gated(run.condition_code):
-                    gated_ready.add(run.experiment_condition_run_id)
-                else:
-                    ungated_expected.add(run.experiment_condition_run_id)
-            ungated_total = sum(
-                1
-                for code in condition_codes(Hypothesis.H1)
-                if not self._h1_condition_is_teacher_gated(code.value)
-            )
-            if len(ungated_expected) != ungated_total:
+                    continue
+                if await self._h1_run_export_state(db=db, run=run) == "ready":
+                    expected_run_ids.add(run.experiment_condition_run_id)
+            if len(expected_run_ids) != len(h1_main_condition_codes()):
                 return False
-            expected_run_ids = ungated_expected | gated_ready
             actual_run_ids = {packet.primary_condition_run_id for packet in packets}
             return actual_run_ids == expected_run_ids
 

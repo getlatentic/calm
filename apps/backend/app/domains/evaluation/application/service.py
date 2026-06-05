@@ -51,7 +51,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.profiles import condition_codes
+from app.domains.experiments.study_pack.profiles import condition_codes, h1_main_condition_codes
 from app.domains.expert_content.models.textbook import TextbookRecord
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject, JsonValue
@@ -690,7 +690,8 @@ class EvaluationApplicationService:
             )
             return summary
 
-        h1_codes = [code.value for code in condition_codes(Hypothesis.H1)]
+        # H1 stats cover the main comparison only (C0–C3); C4 is separate governance.
+        h1_codes = [code.value for code in h1_main_condition_codes()]
         h2_codes = [code.value for code in condition_codes(Hypothesis.H2)]
 
         # Per-dimension means by condition (H1) — feeds the dimension chart.
