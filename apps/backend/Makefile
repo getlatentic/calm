@@ -13,14 +13,22 @@
 #   pylint    inference + design smells ruff can't do (duplicate-code,
 #             cyclic-import, no-member/not-callable, useless-return); curated
 #             to a complementary set in [tool.pylint.*] so it never echoes ruff
+#   imports   import-linter — dependency DIRECTION (pylint finds cycles, not
+#             direction); contracts in [tool.importlinter]
 
-.PHONY: quality lint format complexity metrics types coverage security deadcode pylint
+.PHONY: quality lint imports format complexity metrics types coverage security deadcode pylint
 
-quality: lint complexity types coverage security deadcode pylint
+quality: lint imports complexity types coverage security deadcode pylint
 
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
+
+# Enforce dependency DIRECTION. Only contracts that pass today are active; the
+# aspirational ones (pending P3.10/P4.3) are noted in [tool.importlinter] and
+# docs/audit-remediation-todo.md (P0.5).
+imports:
+	uv run lint-imports
 
 format:
 	uv run ruff format .
@@ -30,8 +38,8 @@ metrics:
 	uv run radon cc app -a -s
 	uv run radon mi app -s
 
-# Gate: no single block worse than rank B (>10 == C); module + repo averages capped.
-# Currently RED on purpose — it is the burn-down target (see docs/audit.md).
+# Gate: no single block worse than rank C; module + repo averages capped. Green as
+# of the complexity burn-down — see docs/audit-remediation-todo.md.
 complexity:
 	uv run xenon app --max-absolute C --max-modules B --max-average A
 

@@ -30,6 +30,7 @@ dev = [
     "bandit>=1.9.4",
     "coverage>=7.13.5",
     "httpx>=0.28.1",
+    "import-linter>=2.0",
     "mypy>=2.1.0",
     "pylint>=4.0.5",
     "pytest>=9.0.2",
@@ -238,3 +239,41 @@ ignore-comments = true
 ignore-docstrings = true
 ignore-imports = true
 ignore-signatures = true
+
+# --- import-linter: enforce dependency DIRECTION (pylint catches cycles, not
+# direction). Only contracts that pass today are active; aspirational ones that
+# need the boundary fixes (P3.10/P4.3) land are noted in docs/audit-remediation-todo.md. ---
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "evaluation transport+persistence do not DIRECTLY import experiments (PR-1 win)"
+type = "forbidden"
+source_modules = ["app.domains.evaluation.api", "app.domains.evaluation.infrastructure"]
+forbidden_modules = ["app.domains.experiments"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "leaf/reference domains import no peer domain"
+type = "forbidden"
+source_modules = [
+    "app.domains.curriculum", "app.domains.events", "app.domains.expert_content",
+    "app.domains.learner_state", "app.domains.replay",
+]
+forbidden_modules = [
+    "app.domains.artefacts", "app.domains.artefact_revision", "app.domains.assessments",
+    "app.domains.evaluation", "app.domains.experiments", "app.domains.learners",
+    "app.domains.school", "app.domains.teaching", "app.domains.tutor", "app.domains.users",
+]
+
+# Aspirational contracts — ENABLE as the blocking remediation lands (keep make quality green):
+#   experiments ↛ evaluation  — blocked: experiments imports evaluation's EvaluationPacket/
+#     EvaluationRating ORM (P3.10 / lift to a shared kernel). Then:
+#       [[tool.importlinter.contracts]]
+#       name = "experiments does not import evaluation"
+#       type = "forbidden"
+#       source_modules = ["app.domains.experiments"]
+#       forbidden_modules = ["app.domains.evaluation"]
+#   domain-layer independence — blocked by P4.3 (artefacts core domain → learner_state).
+#     Note: artefacts/core/domain has no __init__.py; reference concrete modules
+#     (e.g. app.domains.artefacts.core.domain.base) once the peer import is removed.
