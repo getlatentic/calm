@@ -96,10 +96,14 @@ class PlanVersionObjective(Base):
     objective_order: Mapped[int] = mapped_column(Integer)
     kc_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
     kc_focus: Mapped[str | None] = mapped_column(Text, nullable=True)
-    # No FK on curriculum_objective_id yet — promotion of the static
-    # curriculum performance_objectives JSONB is P5.6 Phase 2.
     curriculum_objective_id: Mapped[str | None] = mapped_column(
-        String(200), nullable=True, index=True
+        String(200),
+        ForeignKey(
+            "curriculum_performance_objectives.curriculum_objective_id",
+            name="fk_plan_version_objectives_curriculum_objective_id",
+        ),
+        nullable=True,
+        index=True,
     )
     curriculum_objective_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(

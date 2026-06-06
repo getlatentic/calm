@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, String, text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -54,6 +54,52 @@ class CurriculumSubtopic(Base):
     evaluation_guide: Mapped[list | None] = mapped_column(JSONB, nullable=True)
 
     topic: Mapped[CurriculumTopic] = relationship("CurriculumTopic", back_populates="subtopics")
+
+
+class CurriculumPerformanceObjective(Base):
+    """One curriculum-published performance objective (NERDC po-id) under a subtopic.
+
+    P5.6 Phase 2: promotes the curriculum-side performance objectives into a real
+    table so ``plan_version_objectives.curriculum_objective_id`` has a proper FK
+    target. The expert-content ``ao_textbook_objective_links`` table already
+    carried each ``curriculum_objective_id`` at the atomic-objective grain (with
+    duplicates per AO decomposition); this new table is at the canonical
+    one-row-per-objective grain so ``curriculum_objective_id`` can be UNIQUE
+    and FK-targetable.
+
+    The curriculum domain owns this table. The expert_content
+    ``ao_textbook_objective_links`` table remains the place where each curriculum
+    objective is decomposed into atomic objectives + linked to textbook
+    evidence — a separate concern at a finer grain. The backfill that lands
+    this table is sourced from the existing rows in
+    ``ao_textbook_objective_links`` (the only place the structured po-id +
+    text data lives today; the legacy ``CurriculumSubtopic.performance_objectives``
+    JSONB is a plain string array and isn't the source of truth for ids).
+    """
+
+    __tablename__ = "curriculum_performance_objectives"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    subtopic_id: Mapped[str] = mapped_column(
+        String(200),
+        ForeignKey(
+            "curriculum_subtopics.subtopic_id",
+            name="fk_curriculum_performance_objectives_subtopic_id",
+            ondelete="RESTRICT",
+        ),
+        index=True,
+    )
+    # Globally unique business key (e.g. ``jss1-math-...-po01``). The string
+    # carries the subtopic identifier inside it, so it's unique cross-subtopic;
+    # the UNIQUE constraint here makes it FK-targetable from elsewhere.
+    curriculum_objective_id: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    curriculum_objective_text: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
 
 
 class ClassSession(Base):
