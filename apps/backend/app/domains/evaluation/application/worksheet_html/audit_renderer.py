@@ -118,7 +118,7 @@ def _criteria() -> list[dict[str, str]]:
     import is local to break the import cycle: ``service`` imports this renderer for
     the active download path, while ``SOURCE_AUDIT_CRITERIA`` lives in ``service``.
     """
-    from app.domains.evaluation.application.service import SOURCE_AUDIT_CRITERIA
+    from app.domains.evaluation.application.constants import SOURCE_AUDIT_CRITERIA
 
     return [
         {

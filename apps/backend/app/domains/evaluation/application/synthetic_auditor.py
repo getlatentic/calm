@@ -16,10 +16,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.evaluation.application.service import (
-    _SOURCE_AUDIT_CRITERION_IDS,
-    EvaluationApplicationService,
-)
+from app.domains.evaluation.application.audit_service import AuditApplicationService
+from app.domains.evaluation.application.constants import _SOURCE_AUDIT_CRITERION_IDS
 from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationAuditRating,
@@ -96,7 +94,7 @@ async def audit_experiment(
     on_progress: ProgressFn | None = None,
 ) -> JsonObject:
     """Build (if needed) and synthetically score every source-audit item of an experiment."""
-    service = EvaluationApplicationService()
+    service = AuditApplicationService()
     await service.build_source_audit_items(db=db, experiment_id=experiment_id)
 
     experiment = (

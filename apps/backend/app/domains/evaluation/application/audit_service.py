@@ -1,0 +1,345 @@
+"""Source-grounding audit lane (C2-C4): materialise audit items, render the
+offline audit pack, and run the rater audit queue / detail / save flow.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import cast
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import CONFIG
+from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.evaluation.application import source_audit_builder
+from app.domains.evaluation.application.constants import (
+    _SOURCE_AUDIT_CRITERION_IDS,
+    SOURCE_AUDIT_CRITERIA,
+)
+from app.domains.evaluation.application.errors import EvaluationApplicationError, bounded_int
+
+# WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
+# it renders reading-note / excerpt markdown natively and carries full Unicode, so
+# no ``■`` missing-glyph boxes. The reportlab modules (``audit_pack_pdf``,
+# ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
+# still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
+from app.domains.evaluation.application.worksheet_html.audit_renderer import (
+    render_source_audit_pack_html_pdf,
+)
+from app.domains.evaluation.infrastructure.models import (
+    EvaluationAuditItem,
+    EvaluationAuditRating,
+)
+from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.experiments.application.service import (
+    ExperimentApplicationService,
+)
+from app.domains.experiments.infrastructure.models import (
+    Experiment,
+)
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.domains.expert_content.models.textbook import TextbookRecord
+from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.json_coerce import as_json_array, as_object
+from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
+from app.shared.time import utc_now
+
+
+class AuditApplicationService:
+    def __init__(
+        self,
+        repository: EvaluationRepository | None = None,
+        experiment_repository: ExperimentRepository | None = None,
+        experiment_service: ExperimentApplicationService | None = None,
+        artefact_repository: ArtefactRepository | None = None,
+    ) -> None:
+        self.repository = repository or EvaluationRepository()
+        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_service = experiment_service or ExperimentApplicationService()
+        self.artefact_repository = artefact_repository or ArtefactRepository()
+
+    async def build_source_audit_items(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+    ) -> JsonObject:
+        """Materialise source-grounding audit items for an experiment's C2-C4 runs.
+
+        Idempotent per execution: executions that already have items are skipped, so
+        this is safe to call repeatedly (e.g. before a synthetic-audit dry run).
+        """
+        result = await db.execute(
+            select(Experiment).where(Experiment.experiment_id == experiment_id)
+        )
+        experiment = result.scalars().first()
+        if experiment is None:
+            raise EvaluationApplicationError(404, "experiment_not_found")
+
+        experiment_context = await self.experiment_service.get_experiment_context(
+            db=db, experiment=experiment
+        )
+        session_plan = SessionPlanView.model_validate(
+            as_object(experiment_context.plan_version.session_plan) or {}
+        )
+        ref_record = source_audit_builder.reference_record_map(list(session_plan.references))
+        objective_text_by_id = {
+            objective.lesson_objective_id: (
+                objective.objective_text or objective.lesson_objective_id
+            )
+            for objective in session_plan.lesson_plan_objectives
+            if objective.lesson_objective_id
+        }
+        scope_boundary = session_plan.subtopic or session_plan.topic
+        lesson_id = getattr(experiment_context.plan_version, "version_id", None)
+
+        executions = await self.experiment_repository.list_executions_for_experiment(
+            db, experiment.id
+        )
+        created = 0
+        dropped = 0
+        skipped_executions = 0
+        for execution in executions:
+            existing = await self.repository.count_audit_items_for_execution(
+                db, execution_db_id=execution.id
+            )
+            if existing > 0:
+                skipped_executions += 1
+                continue
+            candidates: list[JsonObject] = []
+            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
+                if (
+                    run.condition_code not in source_audit_builder.AUDIT_CONDITIONS
+                    or not run.artefact_id
+                ):
+                    continue
+                artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
+                if artefact is None:
+                    continue
+                manifest = as_object(artefact.manifest_json) or {}
+                candidates.extend(
+                    source_audit_builder.candidate_audit_items(
+                        condition_code=run.condition_code,
+                        condition_run_id=run.experiment_condition_run_id,
+                        lesson_id=lesson_id,
+                        manifest=manifest,
+                        objective_text_by_id=objective_text_by_id,
+                        scope_boundary=scope_boundary,
+                    )
+                )
+            kept, dropped_here = source_audit_builder.sample_items(candidates)
+            dropped += dropped_here
+            items: list[EvaluationAuditItem] = []
+            for candidate in kept:
+                record_id = ref_record.get(str(candidate.get("source_ref") or "")) or None
+                snippet = await self._textbook_snippet(db, record_id) if record_id else None
+                items.append(
+                    EvaluationAuditItem(
+                        audit_item_id=new_public_id(PublicIdPrefix.EVALUATION_AUDIT_ITEM),
+                        execution_db_id=execution.id,
+                        condition_run_id=str(candidate["condition_run_id"]),
+                        condition_code=str(candidate["condition_code"]),
+                        lesson_id=lesson_id,
+                        lesson_objective_id=cast(str | None, candidate.get("lesson_objective_id")),
+                        objective_text=cast(str | None, candidate.get("objective_text")),
+                        generated_excerpt=str(candidate["generated_excerpt"]),
+                        source_ref=cast(str | None, candidate.get("source_ref")),
+                        source_record_id=record_id,
+                        source_excerpt=snippet,
+                        scope_boundary=cast(str | None, candidate.get("scope_boundary")),
+                        status="ready",
+                        created_at=utc_now(),
+                        updated_at=utc_now(),
+                    )
+                )
+            await self.repository.save_audit_items(db, items)
+            created += len(items)
+        return {
+            "created": created,
+            "dropped": dropped,
+            "skipped_executions": skipped_executions,
+        }
+
+    async def export_source_audit_pack(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+    ) -> tuple[bytes, str]:
+        """Render the offline source-grounding audit pack PDF for an experiment."""
+        result = await db.execute(
+            select(Experiment).where(Experiment.experiment_id == experiment_id)
+        )
+        experiment = result.scalars().first()
+        if experiment is None:
+            raise EvaluationApplicationError(404, "experiment_not_found")
+        executions = await self.experiment_repository.list_executions_for_experiment(
+            db, experiment.id
+        )
+        items = await self.repository.list_audit_items_for_executions(
+            db, execution_db_ids=[execution.id for execution in executions]
+        )
+        detail = {
+            "textbook_name": CONFIG.textbook_name,
+            "items": [
+                {
+                    "audit_item_id": item.audit_item_id,
+                    "condition_code": item.condition_code,
+                    "lesson_objective_id": item.lesson_objective_id,
+                    "objective_text": item.objective_text,
+                    "generated_excerpt": item.generated_excerpt,
+                    "source_ref": item.source_ref,
+                    "source_record_id": item.source_record_id,
+                    "source_excerpt": item.source_excerpt,
+                    "scope_boundary": item.scope_boundary,
+                }
+                for item in items
+            ],
+        }
+        pdf_bytes = render_source_audit_pack_html_pdf(detail)
+        return pdf_bytes, f"{experiment_id}-source-audit-pack.pdf"
+
+    async def _textbook_snippet(self, db: AsyncSession, record_id: str) -> str | None:
+        result = await db.execute(
+            select(TextbookRecord).where(TextbookRecord.record_id == record_id)
+        )
+        record = result.scalars().first()
+        if record is None:
+            return None
+        if record.content_text and record.content_text.strip():
+            return record.content_text
+        stitched = "\n\n".join(
+            part for part in (record.prompt_text, record.answer_text) if part and part.strip()
+        )
+        return stitched or (record.retrieval_text or None)
+
+    async def list_audit_queue(
+        self,
+        *,
+        db: AsyncSession,
+        rater_id: str,
+    ) -> list[JsonObject]:
+        rater = await self.repository.get_rater(db, rater_id=rater_id)
+        items = await self.repository.list_audit_items(db)
+        my_rating_item_ids: set = set()
+        if rater is not None:
+            ratings = await self.repository.list_audit_ratings_for_items(
+                db, audit_item_db_ids=[item.id for item in items]
+            )
+            my_rating_item_ids = {
+                rating.audit_item_db_id for rating in ratings if rating.rater_db_id == rater.id
+            }
+        return [
+            {
+                "audit_item_id": item.audit_item_id,
+                "condition_code": item.condition_code,
+                "lesson_objective_id": item.lesson_objective_id,
+                "source_ref": item.source_ref,
+                "status": item.status,
+                "rated": item.id in my_rating_item_ids,
+            }
+            for item in items
+        ]
+
+    async def get_audit_item_detail(
+        self,
+        *,
+        db: AsyncSession,
+        audit_item_id: str,
+        rater_id: str,
+    ) -> JsonObject:
+        item = await self.repository.get_audit_item(db, audit_item_id=audit_item_id)
+        if item is None:
+            raise EvaluationApplicationError(404, "audit_item_not_found")
+        existing = await self._existing_audit_rating(db, item=item, rater_id=rater_id)
+        return {
+            "audit_item_id": item.audit_item_id,
+            "condition_code": item.condition_code,
+            "lesson_objective_id": item.lesson_objective_id,
+            "objective_text": item.objective_text,
+            "generated_excerpt": item.generated_excerpt,
+            "source_ref": item.source_ref,
+            "source_record_id": item.source_record_id,
+            "source_excerpt": item.source_excerpt,
+            "scope_boundary": item.scope_boundary,
+            "criteria": as_json_array(SOURCE_AUDIT_CRITERIA),
+            "existing_rating": self._audit_rating_payload(existing),
+        }
+
+    async def save_audit_rating(
+        self,
+        *,
+        db: AsyncSession,
+        audit_item_id: str,
+        rater_id: str,
+        scores: Mapping[str, object],
+        notes: JsonObject | None = None,
+    ) -> EvaluationAuditRating:
+        item = await self.repository.get_audit_item(db, audit_item_id=audit_item_id)
+        if item is None:
+            raise EvaluationApplicationError(404, "audit_item_not_found")
+        rater = await self.repository.get_rater(db, rater_id=rater_id)
+        if rater is None:
+            raise EvaluationApplicationError(404, "rater_not_found")
+        validated = {
+            criterion_id: bounded_int(
+                scores.get(criterion_id),
+                minimum=0,
+                maximum=2,
+                error_detail=f"audit_{criterion_id}_out_of_range",
+            )
+            for criterion_id in _SOURCE_AUDIT_CRITERION_IDS
+        }
+        composite = round(sum(validated.values()) / len(validated), 3)
+        existing = await self.repository.get_audit_rating(
+            db, audit_item_db_id=item.id, rater_db_id=rater.id
+        )
+        if existing is None:
+            existing = EvaluationAuditRating(
+                rating_id=new_public_id(PublicIdPrefix.EVALUATION_AUDIT_RATING),
+                audit_item_db_id=item.id,
+                rater_db_id=rater.id,
+                created_at=utc_now(),
+                **validated,
+                source_grounding_score=composite,
+                notes_json=notes,
+                updated_at=utc_now(),
+                submitted_at=utc_now(),
+            )
+        else:
+            for criterion_id, value in validated.items():
+                setattr(existing, criterion_id, value)
+            existing.source_grounding_score = composite
+            existing.notes_json = notes
+            existing.updated_at = utc_now()
+            existing.submitted_at = utc_now()
+        return await self.repository.save_audit_rating(db, existing)
+
+    async def _existing_audit_rating(
+        self,
+        db: AsyncSession,
+        *,
+        item: EvaluationAuditItem,
+        rater_id: str,
+    ) -> EvaluationAuditRating | None:
+        rater = await self.repository.get_rater(db, rater_id=rater_id)
+        if rater is None:
+            return None
+        return await self.repository.get_audit_rating(
+            db, audit_item_db_id=item.id, rater_db_id=rater.id
+        )
+
+    def _audit_rating_payload(self, rating: EvaluationAuditRating | None) -> JsonObject | None:
+        if rating is None:
+            return None
+        return {
+            "rating_id": rating.rating_id,
+            "source_relevance": rating.source_relevance,
+            "support_sufficiency": rating.support_sufficiency,
+            "faithfulness": rating.faithfulness,
+            "scope_correctness": rating.scope_correctness,
+            "source_grounding_score": rating.source_grounding_score,
+            "submitted_at": rating.submitted_at.isoformat() if rating.submitted_at else None,
+        }

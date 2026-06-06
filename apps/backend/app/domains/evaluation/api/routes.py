@@ -25,6 +25,7 @@ from app.domains.evaluation.api.schemas import (
     SourceAuditRatingResponse,
     SourceAuditRatingSaveRequest,
 )
+from app.domains.evaluation.application.audit_service import AuditApplicationService
 from app.domains.evaluation.application.export_schemas import ExperimentDataset
 from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
@@ -360,7 +361,7 @@ async def build_source_audit(
     _actor: Actor = Depends(require_research_manager),
 ) -> SourceAuditBuildResponse:
     """Materialise source-grounding audit items for an experiment's C2-C4 runs (idempotent)."""
-    service = EvaluationApplicationService()
+    service = AuditApplicationService()
     try:
         result = await service.build_source_audit_items(db=db, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
@@ -374,7 +375,7 @@ async def download_source_audit_pack(
     db: AsyncSession = Depends(get_db),
 ) -> Response:
     """Download the offline source-grounding audit pack PDF for an experiment."""
-    service = EvaluationApplicationService()
+    service = AuditApplicationService()
     try:
         pdf_bytes, filename = await service.export_source_audit_pack(
             db=db, experiment_id=experiment_id
@@ -393,7 +394,7 @@ async def list_audit_items(
     rater_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> list[SourceAuditQueueItemResponse]:
-    service = EvaluationApplicationService()
+    service = AuditApplicationService()
     items = await service.list_audit_queue(db=db, rater_id=rater_id)
     return [SourceAuditQueueItemResponse.model_validate(item) for item in items]
 
@@ -404,7 +405,7 @@ async def get_audit_item(
     rater_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> SourceAuditItemDetailResponse:
-    service = EvaluationApplicationService()
+    service = AuditApplicationService()
     try:
         detail = await service.get_audit_item_detail(
             db=db, audit_item_id=audit_item_id, rater_id=rater_id
@@ -424,7 +425,7 @@ async def save_audit_rating(
     payload: SourceAuditRatingSaveRequest,
     db: AsyncSession = Depends(get_db),
 ) -> SourceAuditRatingResponse:
-    service = EvaluationApplicationService()
+    service = AuditApplicationService()
     try:
         saved = await service.save_audit_rating(
             db=db,
