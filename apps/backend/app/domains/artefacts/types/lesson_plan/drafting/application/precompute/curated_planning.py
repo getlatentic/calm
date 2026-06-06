@@ -35,6 +35,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from app.shared.json_coerce import as_object_list, as_str_list
 from app.shared.json_types import JsonObject
 
 from ...schemas.session_plan import (
@@ -112,7 +113,7 @@ class CuratedObjective:
 
 def normalize_curated_objective(payload: JsonObject) -> CuratedObjective:
     """Turn one raw curated AO dict into a normalised CuratedObjective."""
-    links = payload.get("record_links") or []
+    links = as_object_list(payload.get("record_links"))
     by_role: dict[str, list[tuple[int, str]]] = {}
     for link in links:
         if not isinstance(link, dict):
@@ -141,19 +142,22 @@ def normalize_curated_objective(payload: JsonObject) -> CuratedObjective:
 
     # Practice prefers the explicitly-curated practice_record_ids; fall back to
     # exercise-role links so a procedure always has practice evidence available.
-    curated_practice = [
-        str(record_id).strip()
-        for record_id in (payload.get("practice_record_ids") or [])
-        if str(record_id).strip()
-    ]
+    curated_practice = as_str_list(payload.get("practice_record_ids"))
     practice = curated_practice or ordered_for(_PRACTICE_ROLES)
 
     assessment = payload.get("assessment")
     assessment_obj = assessment if isinstance(assessment, dict) else None
 
+    ao_order_raw = payload.get("ao_order")
+    ao_order = (
+        int(ao_order_raw)
+        if isinstance(ao_order_raw, (int, float, str)) and ao_order_raw
+        else 0
+    )
+
     return CuratedObjective(
         ao_id=str(payload.get("ao_id") or "").strip(),
-        ao_order=int(payload.get("ao_order") or 0),
+        ao_order=ao_order,
         curriculum_objective_id=str(payload.get("curriculum_objective_id") or "").strip(),
         objective_text=str(payload.get("objective_text") or "").strip(),
         bloom_level=str(payload.get("bloom_level") or "").strip(),

@@ -33,6 +33,7 @@ from app.domains.expert_content.models import (
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.json_coerce import as_json_array
 from app.shared.json_types import JsonObject
 
 PlanVersionRow = tuple[
@@ -209,7 +210,7 @@ async def _load_curated_objectives(
                 "objective_text": row.objective_text,
                 "bloom_level": row.bloom_level,
                 "assessment": assessment,
-                "record_links": links_by_ao.get(row.ao_id, []),
+                "record_links": as_json_array(links_by_ao.get(row.ao_id, [])),
                 "practice_record_ids": practice,
             }
         )
@@ -388,11 +389,11 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
     student_activities: list[str] = []
     instructional_materials: list[str] = []
     evaluation_guide: list[str] = []
-    textbook_refs: list[JsonObject] = []
-    entry_behaviour: list[str] = []
+    textbook_refs = []
+    entry_behaviour = []
     theme_title = ""
     grounding_mode = "curriculum_only"
-    curated_objectives: list[JsonObject] = []
+    curated_objectives = []
 
     if subtopic_obj:
         performance_objectives = list(subtopic_obj.performance_objectives or [])

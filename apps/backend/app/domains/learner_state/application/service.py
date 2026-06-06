@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+from typing import cast
+
 from app.domains.learner_state.domain.models import (
     LearnerCurriculumProfile,
     LearnerPreferences,
     LearnerState,
     ObjectiveBand,
     ObjectiveLearnerState,
+    SignalLevel,
 )
+from app.shared.json_coerce import as_object_list
 from app.shared.json_types import JsonObject
 
 MASTERED_STEP_IDS_KEY = "mastered_step_ids"
@@ -101,7 +105,7 @@ class LearnerStateService:
                     ),
                     evidence_refs=[
                         str(ref)
-                        for ref in (item.get("evidence_refs") or [])
+                        for ref in as_object_list(item.get("evidence_refs"))
                         if isinstance(ref, str)
                     ],
                 )
@@ -124,5 +128,7 @@ class LearnerStateService:
         return value if isinstance(value, str) and value.strip() else None
 
     @staticmethod
-    def _signal(value: object) -> str | None:
-        return value if isinstance(value, str) and value in _SIGNAL_LEVELS else None
+    def _signal(value: object) -> SignalLevel | None:
+        if isinstance(value, str) and value in _SIGNAL_LEVELS:
+            return cast(SignalLevel, value)
+        return None
