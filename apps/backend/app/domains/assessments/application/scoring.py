@@ -14,11 +14,30 @@ from __future__ import annotations
 
 from collections import OrderedDict
 
+from pydantic import BaseModel
+
 from app.domains.assessments.schemas import (
     ExitAssessmentItemResponse,
     ExitAssessmentObjectiveSurvey,
 )
 from app.shared.json_types import JsonObject
+
+
+class ScoredObjectiveDiagnostic(BaseModel):
+    """One objective's diagnostic result in the personalisation `results_json`."""
+
+    lesson_objective_id: str
+    score: int
+    max_score: int
+    confidence: str | None = None
+    perceived_difficulty: str | None = None
+    misconception_code: str | None = None
+
+
+class ObjectiveDiagnosticResults(BaseModel):
+    """The `results_json` contract consumed by LearnerStateService -> P1."""
+
+    objectives: list[ScoredObjectiveDiagnostic]
 
 
 def score_objective_diagnostic(
@@ -41,21 +60,28 @@ def score_objective_diagnostic(
             # A missed item's flagged misconception is the diagnostic signal.
             agg["misconceptions"].append(response.misconception_code)
 
-    objectives: list[JsonObject] = []
+    objectives: list[ScoredObjectiveDiagnostic] = []
     for objective_id, agg in aggregates.items():
-        objective: JsonObject = {
-            "lesson_objective_id": objective_id,
-            "score": agg["score"],
-            "max_score": agg["max_score"],
-        }
         survey_entry = survey_by_objective.get(objective_id)
-        if survey_entry and survey_entry.confidence:
-            objective["confidence"] = survey_entry.confidence
-        if survey_entry and survey_entry.perceived_difficulty:
-            objective["perceived_difficulty"] = survey_entry.perceived_difficulty
         # Only surface a misconception when the objective is not fully mastered.
-        if agg["misconceptions"] and agg["score"] < agg["max_score"]:
-            objective["misconception_code"] = agg["misconceptions"][0]
-        objectives.append(objective)
+        surfaces_misconception = bool(agg["misconceptions"]) and agg["score"] < agg["max_score"]
+        objectives.append(
+            ScoredObjectiveDiagnostic(
+                lesson_objective_id=objective_id,
+                score=agg["score"],
+                max_score=agg["max_score"],
+                confidence=(
+                    survey_entry.confidence if survey_entry and survey_entry.confidence else None
+                ),
+                perceived_difficulty=(
+                    survey_entry.perceived_difficulty
+                    if survey_entry and survey_entry.perceived_difficulty
+                    else None
+                ),
+                misconception_code=agg["misconceptions"][0] if surfaces_misconception else None,
+            )
+        )
 
-    return {"objectives": objectives}
+    return ObjectiveDiagnosticResults(objectives=objectives).model_dump(
+        mode="json", exclude_none=True
+    )

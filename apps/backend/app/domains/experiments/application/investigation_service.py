@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import uuid
 
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.service import (
@@ -22,6 +23,14 @@ from app.domains.experiments.infrastructure.repository import ExperimentReposito
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
+
+
+class InvestigationLessonsResult(BaseModel):
+    """The scoped-lessons rollup returned by the investigation resolver."""
+
+    lessons: list[JsonObject]
+    lesson_count: int
+    experiment_count: int
 
 
 class InvestigationApplicationService:
@@ -170,8 +179,8 @@ class InvestigationApplicationService:
                 }
             )
 
-        return {
-            "lessons": lessons,
-            "lesson_count": len(scoped),
-            "experiment_count": experiment_count,
-        }
+        return InvestigationLessonsResult(
+            lessons=lessons,
+            lesson_count=len(scoped),
+            experiment_count=experiment_count,
+        ).model_dump(mode="json")

@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from uuid import UUID
 
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.shared.json_types import JsonObject
@@ -22,6 +23,14 @@ ProgressFn = Callable[[JsonObject], None]
 def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
     if on_progress is not None:
         on_progress(event)
+
+
+class LessonCorpusResult(BaseModel):
+    """Completion summary for a batch term-plan generation run."""
+
+    generated: int
+    total: int
+    lessons: list[JsonObject]
 
 
 async def generate_term_plans(
@@ -85,4 +94,6 @@ async def generate_term_plans(
 
     _emit(on_progress, {"type": "done", "phase": "plans", "done": len(generated), "total": total,
                         "message": f"{len(generated)}/{total} lesson plans generated"})
-    return {"generated": len(generated), "total": total, "lessons": generated}
+    return LessonCorpusResult(
+        generated=len(generated), total=total, lessons=generated
+    ).model_dump(mode="json")

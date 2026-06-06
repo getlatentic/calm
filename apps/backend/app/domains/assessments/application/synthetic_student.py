@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import dspy
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -63,6 +64,13 @@ def _clean_letter(raw: str, options: object) -> str:
 def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
     if on_progress is not None:
         on_progress(event)
+
+
+class SyntheticStudentBatchResult(BaseModel):
+    """Completion summary for a synthetic-student diagnostic run."""
+
+    created: int
+    students: list[JsonObject]
 
 
 async def answer_diagnostic(
@@ -153,4 +161,6 @@ async def answer_diagnostic(
     _emit(on_progress, {"type": "done", "phase": "students", "done": len(summary),
                         "total": total,
                         "message": f"{len(summary)} synthetic students answered; packs queued"})
-    return {"created": len(summary), "students": summary}
+    return SyntheticStudentBatchResult(
+        created=len(summary), students=summary
+    ).model_dump(mode="json")

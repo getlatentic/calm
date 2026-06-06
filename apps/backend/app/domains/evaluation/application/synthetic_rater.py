@@ -13,6 +13,7 @@ from collections.abc import Callable
 from statistics import mean
 
 import dspy
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -134,6 +135,14 @@ async def _rater(db: AsyncSession, persona: str) -> EvaluationRater:
     return rater
 
 
+class SyntheticRatingResult(BaseModel):
+    """Completion summary for a synthetic packet-rating run."""
+
+    created: int
+    packets: int
+    personas: list[str]
+
+
 async def rate_experiment(
     db: AsyncSession,
     *,
@@ -234,4 +243,6 @@ async def rate_experiment(
     await db.commit()
     _emit(on_progress, {"type": "done", "phase": "ratings", "done": done, "total": total,
                         "message": f"{created} synthetic ratings across {len(packets)} packs"})
-    return {"created": created, "packets": len(packets), "personas": chosen}
+    return SyntheticRatingResult(
+        created=created, packets=len(packets), personas=chosen
+    ).model_dump(mode="json")
