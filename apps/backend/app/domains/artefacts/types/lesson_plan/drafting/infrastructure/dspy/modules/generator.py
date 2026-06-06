@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from time import perf_counter
+from typing import TypedDict
 
 import dspy
 
@@ -42,6 +43,30 @@ from ..signatures.global_step_drafting import GenerateGlobalStepsSignature
 from .assessment_designer import AssessmentDesigner
 
 FINAL_WRITER_MODES = {"predict", "chain_of_thought"}
+
+
+class _CoreStepInputs(TypedDict):
+    """LLM input bundle for one core step, spread as kwargs into the DSPy signature."""
+
+    scope_context: JsonObject
+    curriculum_context: JsonObject
+    lesson_objective: JsonObject
+    knowledge_component: JsonObject
+    step_blueprint: JsonObject
+    step_evidence_plan: JsonObject
+    evidence_bundle: dict[str, list[JsonObject]]
+    target_assessment: JsonObject
+
+
+class _GlobalStepInputs(TypedDict):
+    """LLM input bundle for the global (intro/evaluation) steps."""
+
+    scope_context: JsonObject
+    curriculum_context: JsonObject
+    lesson_objectives: list[JsonObject]
+    core_steps: dict[str, list[JsonObject]]
+    evidence_summaries: dict[str, list[JsonObject]]
+    prior_violations: list[str]
 
 
 @dataclass(frozen=True)
@@ -111,7 +136,7 @@ class LessonDraftWriter(dspy.Module):
         evidence_plan: StepEvidencePlan,
         evidence_bundle: list[JsonObject],
         target_assessment: AssessmentItem | None,
-    ) -> JsonObject:
+    ) -> _CoreStepInputs:
         lesson_objective = lesson_structure.objectives_by_id[lesson_objective_id]
         blueprint = next(
             item
@@ -140,7 +165,7 @@ class LessonDraftWriter(dspy.Module):
         evidence_summaries: list[JsonObject],
         request: PreparedGenerationInputs,
         prior_violations: list[str] | None = None,
-    ) -> JsonObject:
+    ) -> _GlobalStepInputs:
         return {
             "scope_context": request.scope_payload(),
             "curriculum_context": request.curriculum_payload(),
