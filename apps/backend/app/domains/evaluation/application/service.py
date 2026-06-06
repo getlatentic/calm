@@ -29,6 +29,7 @@ from app.domains.evaluation.application.export_schemas import (
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
+from app.domains.evaluation.application.rating_metrics import is_synthetic, mean_score
 from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
     ExperimentStatistics,
@@ -90,6 +91,7 @@ def _str_or_none(value: object) -> str | None:
     """Coerce a JSON value to a non-empty str, or None."""
     return (value or None) if isinstance(value, str) else None
 
+
 # Rater rubrics per the Final Evaluation Protocol (§6). H1 = 4 pack-level dimensions;
 # H2 = 5 section-level dimensions. All scored 1-5. Textbook factual fidelity / source
 # support are deliberately NOT H1 dimensions — they are checked in the separate
@@ -99,8 +101,7 @@ H1_RUBRIC = (
         "criterion_id": "objective_curriculum_alignment",
         "label": "Objective and curriculum alignment",
         "description": (
-            "Does the reading note cover the intended lesson objectives and "
-            "curriculum target?"
+            "Does the reading note cover the intended lesson objectives and curriculum target?"
         ),
         "scale_min": 1,
         "scale_max": 5,
@@ -129,8 +130,7 @@ H1_RUBRIC = (
         "criterion_id": "clarity_usefulness",
         "label": "Student-facing clarity and usefulness",
         "description": (
-            "Can JSS1 learners understand and use it meaningfully as take-home review "
-            "material?"
+            "Can JSS1 learners understand and use it meaningfully as take-home review material?"
         ),
         "scale_min": 1,
         "scale_max": 5,
@@ -243,20 +243,6 @@ _SOURCE_AUDIT_CRITERION_IDS: tuple[str, ...] = (
 class EvaluationApplicationError(Exception):
     status_code: int
     detail: str
-
-
-def _mean_score(scores: list[float]) -> float | None:
-    return round(sum(scores) / len(scores), 3) if scores else None
-
-
-def _is_synthetic(rating: EvaluationRating) -> bool:
-    """A rating produced by the synthetic-rater dry run (notes_json.synthetic == true).
-
-    Synthetic ratings are a development proxy and must be excluded from every reported
-    (expert) aggregate; they are surfaced separately, clearly labelled.
-    """
-    notes = rating.notes_json or {}
-    return bool(notes.get("synthetic")) if isinstance(notes, Mapping) else False
 
 
 @dataclass(frozen=True)
@@ -605,8 +591,8 @@ class EvaluationApplicationService:
         packets, all_ratings, executions = await self._experiment_packets_and_ratings(
             db, experiment_id
         )
-        expert = [r for r in all_ratings if not _is_synthetic(r)]
-        synthetic = [r for r in all_ratings if _is_synthetic(r)]
+        expert = [r for r in all_ratings if not is_synthetic(r)]
+        synthetic = [r for r in all_ratings if is_synthetic(r)]
 
         by_hypothesis: dict[str, JsonObject] = {}
         for hypothesis in (Hypothesis.H1.value, Hypothesis.H2.value):
@@ -615,7 +601,7 @@ class EvaluationApplicationService:
             by_hypothesis[hypothesis] = {
                 "packet_count": len(hyp_packets),
                 "rating_count": len(hyp_scores),
-                "mean_overall": _mean_score(hyp_scores),
+                "mean_overall": mean_score(hyp_scores),
             }
 
         synthetic_block: JsonObject | None = None
@@ -630,9 +616,9 @@ class EvaluationApplicationService:
                 "rating_count": len(synthetic),
                 "rated_packet_count": len({r.evaluation_packet_db_id for r in synthetic}),
                 "distinct_raters": len({r.rater_db_id for r in synthetic}),
-                "mean_overall": _mean_score([r.overall_score for r in synthetic]),
+                "mean_overall": mean_score([r.overall_score for r in synthetic]),
                 "by_condition": {
-                    code: _mean_score(scores) for code, scores in sorted(by_condition.items())
+                    code: mean_score(scores) for code, scores in sorted(by_condition.items())
                 },
             }
 
@@ -643,7 +629,7 @@ class EvaluationApplicationService:
                 "rated_packet_count": len({r.evaluation_packet_db_id for r in expert}),
                 "total_ratings": len(expert),
                 "distinct_raters": len({r.rater_db_id for r in expert}),
-                "mean_overall": _mean_score([r.overall_score for r in expert]),
+                "mean_overall": mean_score([r.overall_score for r in expert]),
                 "by_hypothesis": by_hypothesis,
                 "synthetic": synthetic_block,
             }
@@ -683,9 +669,9 @@ class EvaluationApplicationService:
         # Reported results are expert ratings only; fall back to synthetic ratings
         # (clearly flagged) when no expert ratings exist yet so the dashboard/story
         # charts render during the synthetic rehearsal.
-        expert_ratings = [r for r in all_ratings if not _is_synthetic(r)]
-        synthetic_basis = not expert_ratings and any(_is_synthetic(r) for r in all_ratings)
-        ratings = expert_ratings if expert_ratings else [r for r in all_ratings if _is_synthetic(r)]
+        expert_ratings = [r for r in all_ratings if not is_synthetic(r)]
+        synthetic_basis = not expert_ratings and any(is_synthetic(r) for r in all_ratings)
+        ratings = expert_ratings if expert_ratings else [r for r in all_ratings if is_synthetic(r)]
         packet_code = {
             packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets
         }
@@ -740,7 +726,7 @@ class EvaluationApplicationService:
                     dim_scores[(str(criterion_id), code)].append(float(value))
         dimensions = {
             criterion_id: {
-                code: _mean_score(dim_scores.get((criterion_id, code), [])) for code in h1_codes
+                code: mean_score(dim_scores.get((criterion_id, code), [])) for code in h1_codes
             }
             for criterion_id in dimension_ids
         }
@@ -780,7 +766,7 @@ class EvaluationApplicationService:
             p0 = focal_cond.get((focal, "P0"))
             p1 = focal_cond.get((focal, "P1"))
             if p0 and p1:
-                pairs.append({"label": focal, "p0": _mean_score(p0), "p1": _mean_score(p1)})
+                pairs.append({"label": focal, "p0": mean_score(p0), "p1": mean_score(p1)})
 
         h2_n_ratings = sum(len(cond_scores.get(code, [])) for code in h2_codes)
         h2 = {
@@ -894,7 +880,7 @@ class EvaluationApplicationService:
                 condition_code=run_code.get(packet.primary_condition_run_id),
                 packet_id=packet.evaluation_packet_id,
                 rater_id=str(rating.rater_db_id),
-                synthetic=_is_synthetic(rating),
+                synthetic=is_synthetic(rating),
             )
             if rating.hypothesis == Hypothesis.H1:
                 rubric = rating.rubric_scores_json or {}
@@ -1023,7 +1009,7 @@ class EvaluationApplicationService:
             {
                 "n_items": len(items),
                 "n_ratings": len(ratings),
-                "mean_score": _mean_score(scores),
+                "mean_score": mean_score(scores),
                 "criteria": criteria,
             }
         )
@@ -1057,11 +1043,9 @@ class EvaluationApplicationService:
         all_scores: list[float] = []
         rater_db_ids: set[object] = set()
         for experiment_id in experiment_ids:
-            packets, all_ratings, _ = await self._experiment_packets_and_ratings(
-                db, experiment_id
-            )
+            packets, all_ratings, _ = await self._experiment_packets_and_ratings(db, experiment_id)
             # Investigation rollups are reported results — expert ratings only.
-            ratings = [r for r in all_ratings if not _is_synthetic(r)]
+            ratings = [r for r in all_ratings if not is_synthetic(r)]
             scores = [rating.overall_score for rating in ratings]
             packet_count += len(packets)
             rated_packet_count += len({rating.evaluation_packet_db_id for rating in ratings})
@@ -1073,7 +1057,7 @@ class EvaluationApplicationService:
                     "packet_count": len(packets),
                     "rated_packet_count": len({r.evaluation_packet_db_id for r in ratings}),
                     "total_ratings": len(ratings),
-                    "mean_overall": _mean_score(scores),
+                    "mean_overall": mean_score(scores),
                 }
             )
 
@@ -1085,7 +1069,7 @@ class EvaluationApplicationService:
                 "rated_packet_count": rated_packet_count,
                 "total_ratings": len(all_scores),
                 "distinct_raters": len(rater_db_ids),
-                "mean_overall": _mean_score(all_scores),
+                "mean_overall": mean_score(all_scores),
                 "per_experiment": per_experiment,
             }
         )
@@ -1456,9 +1440,7 @@ class EvaluationApplicationService:
             db=db,
             experiment=experiment,
         )
-        session_plan_payload = (
-            as_object(experiment_context.plan_version.session_plan) or {}
-        )
+        session_plan_payload = as_object(experiment_context.plan_version.session_plan) or {}
         session_plan = SessionPlanView.model_validate(session_plan_payload)
         condition_runs = await self.experiment_repository.list_condition_runs(db, execution.id)
         focal_cases = await self.experiment_repository.list_focal_cases(db, execution.id)
@@ -1745,9 +1727,7 @@ class EvaluationApplicationService:
             section_score = _mean(applicable_scores)
             section_means.append(section_score)
 
-            dimension_values["learner_state_suitability"].append(
-                float(learner_state_suitability)
-            )
+            dimension_values["learner_state_suitability"].append(float(learner_state_suitability))
             dimension_values["scaffolding_appropriateness"].append(float(scaffolding))
             dimension_values["challenge_calibration"].append(float(challenge_calibration))
             dimension_values["objective_preservation"].append(float(objective_preservation))
@@ -1831,11 +1811,7 @@ class EvaluationApplicationService:
         preferences = as_object(snapshot.get("preferences"))
         curriculum_profile = as_object(snapshot.get("curriculum_profile"))
         mastered_step_ids = _string_list(snapshot.get("mastered_step_ids"))
-        step_index = {
-            step.step_id: step
-            for step in session_plan.steps
-            if step.step_id
-        }
+        step_index = {step.step_id: step for step in session_plan.steps if step.step_id}
         objective_text_by_id = self._objective_text_by_id(session_plan)
         mastered_sections: list[JsonObject] = []
         for mastered_step_id in mastered_step_ids:
@@ -1893,9 +1869,7 @@ class EvaluationApplicationService:
                     "band": _text_or_none(raw_state.get("band")),
                     "mastery_score": raw_state.get("mastery_score"),
                     "confidence": _text_or_none(raw_state.get("confidence")),
-                    "perceived_difficulty": _text_or_none(
-                        raw_state.get("perceived_difficulty")
-                    ),
+                    "perceived_difficulty": _text_or_none(raw_state.get("perceived_difficulty")),
                     "misconception_code": _text_or_none(raw_state.get("misconception_code")),
                     "misconception_description": _text_or_none(
                         raw_state.get("misconception_description")
@@ -1937,12 +1911,16 @@ class EvaluationApplicationService:
             if (text := _first_text(raw, ("objective_text", "text", "description", "title")))
             is not None
         ]
-        manifest_curriculum_objectives = [
-            text
-            for raw in pack_manifest.curriculum_objectives
-            if (text := _first_text(raw, ("objective_text", "text", "description", "title")))
-            is not None
-        ] if pack_manifest else []
+        manifest_curriculum_objectives = (
+            [
+                text
+                for raw in pack_manifest.curriculum_objectives
+                if (text := _first_text(raw, ("objective_text", "text", "description", "title")))
+                is not None
+            ]
+            if pack_manifest
+            else []
+        )
         return {
             "subject": session_plan.subject or (pack_manifest.subject if pack_manifest else None),
             "grade": session_plan.grade or (pack_manifest.grade if pack_manifest else None),
@@ -1950,8 +1928,7 @@ class EvaluationApplicationService:
             "week": session_plan.week or (pack_manifest.week if pack_manifest else None),
             "topic": session_plan.topic or (pack_manifest.topic if pack_manifest else None),
             "subtopic": (
-                session_plan.subtopic
-                or (pack_manifest.subtopic if pack_manifest else None)
+                session_plan.subtopic or (pack_manifest.subtopic if pack_manifest else None)
             ),
             "theme": session_plan.theme or (pack_manifest.theme if pack_manifest else None),
             "curriculum_objectives": curriculum_objectives or manifest_curriculum_objectives,
