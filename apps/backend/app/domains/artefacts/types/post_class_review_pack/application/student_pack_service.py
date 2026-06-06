@@ -10,6 +10,8 @@ and approve it before the student sees it. Students never trigger this.
 
 from __future__ import annotations
 
+from typing import TypedDict
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -42,6 +44,11 @@ from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 _SPEC_C3_BASE_MARKER = {"kind": "spec_c3_base"}
+
+
+class MissingPackStudent(TypedDict):
+    student_id: str
+    full_name: str
 
 
 class StudentPackGenerationError(Exception):
@@ -230,7 +237,7 @@ class StudentPackGenerationService:
 
     async def list_students_missing_pack(
         self, *, db: AsyncSession, plan_version_id: str
-    ) -> list[JsonObject]:
+    ) -> list[MissingPackStudent]:
         """Students who submitted the exit assessment for this lesson but have no
         learner-level pack yet (generation pending or failed). Drives the teacher's
         per-student 'regenerate' action — the pack is produced by the same worker."""
@@ -258,16 +265,18 @@ class StudentPackGenerationService:
         missing = sorted(submitters - have_pack)
         if not missing:
             return []
-        names = dict(
-            (
-                await db.execute(
-                    select(LearnerProfile.student_id, LearnerProfile.full_name).where(
-                        LearnerProfile.student_id.in_(missing)
-                    )
+        name_rows = (
+            await db.execute(
+                select(LearnerProfile.student_id, LearnerProfile.full_name).where(
+                    LearnerProfile.student_id.in_(missing)
                 )
-            ).all()
-        )
-        return [{"student_id": sid, "full_name": names.get(sid, sid)} for sid in missing]
+            )
+        ).all()
+        names = {student_id: full_name for student_id, full_name in name_rows}
+        return [
+            MissingPackStudent(student_id=sid, full_name=names.get(sid, sid))
+            for sid in missing
+        ]
 
     def _materialise(
         self,

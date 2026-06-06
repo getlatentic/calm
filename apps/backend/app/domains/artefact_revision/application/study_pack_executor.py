@@ -20,6 +20,7 @@ from app.domains.artefact_revision.application.lesson_plan_executor import (
 )
 from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.shared.json_coerce import as_objects
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
@@ -142,8 +143,7 @@ class StudyPackRevisionExecutor:
         manifest: JsonObject = artefact.manifest_json or {}
         sections = review_pack_manifest_to_sections(manifest)
         lesson_context = _lesson_context_from_manifest(manifest, sections)
-        raw_objectives = manifest.get("lesson_plan_objectives")
-        lesson_plan_objectives = raw_objectives if isinstance(raw_objectives, list) else []
+        lesson_plan_objectives = as_objects(manifest.get("lesson_plan_objectives"))
 
         result = await self.reviser.revise(
             current_sections=sections,

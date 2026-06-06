@@ -11,8 +11,11 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from pydantic import TypeAdapter
+
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+    ContentBlock,
     ExplanationBlock,
     VisualBlock,
 )
@@ -111,10 +114,16 @@ def _visual_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObj
     }
 
 
-def _manifest_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
-    if block.block_type == "visual":
-        return _visual_block(block, section_id, index)
-    return _explanation_block(block, section_id, index)
+_CONTENT_BLOCK: TypeAdapter[ContentBlock] = TypeAdapter(ContentBlock)
+
+
+def _manifest_block(block: StudyPackBlock, section_id: str, index: int) -> ContentBlock:
+    raw = (
+        _visual_block(block, section_id, index)
+        if block.block_type == "visual"
+        else _explanation_block(block, section_id, index)
+    )
+    return _CONTENT_BLOCK.validate_python(raw)
 
 
 def sections_to_review_pack_manifest(

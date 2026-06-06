@@ -27,6 +27,13 @@ def as_object_list(value: object) -> list[object]:
     return cast(list[object], value)
 
 
+def as_objects(value: object) -> list[JsonObject]:
+    """Return ``value`` as a list of JSON objects, dropping any non-dict items."""
+    if not isinstance(value, list):
+        return []
+    return [cast(JsonObject, item) for item in value if isinstance(item, dict)]
+
+
 def as_str_list(value: object) -> list[str]:
     """Return ``value`` as a list of stripped, non-empty strings, or ``[]``."""
     if not isinstance(value, list):
