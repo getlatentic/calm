@@ -259,7 +259,7 @@ async def get_c4_governance_summary(
 
 @router.get("/research-defaults")
 async def get_research_defaults() -> JsonObject:
-    """The configured default lesson context for the synthetic harness (a 3rd-term subtopic).
+    """Return the configured default lesson context for the synthetic harness (a 3rd-term subtopic).
 
     Declared before ``/{experiment_id}`` so the literal path is matched first.
     """
@@ -277,7 +277,7 @@ async def get_experiment_story(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentStoryResponse:
-    """The experiment's pipeline as an ordered, log-traceable story (per-step trace)."""
+    """Render the experiment's pipeline as an ordered, log-traceable story (per-step trace)."""
     service = ExperimentApplicationService()
     try:
         story = await ExperimentStoryApplicationService(service.repository).build_experiment_story(
@@ -296,7 +296,7 @@ async def get_experiment(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentDetailResponse:
-    """The full experiment detail view (header + executions + focal candidates + summary)."""
+    """Return the full experiment detail view (header + executions + focal candidates + summary)."""
     service = ExperimentApplicationService()
     try:
         experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
@@ -493,7 +493,7 @@ async def get_execution(
     execution_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentExecutionResponse:
-    """The detail DTO for one execution (runs + focal cases + packets)."""
+    """Return the detail DTO for one execution (runs + focal cases + packets)."""
     try:
         return await ExperimentViewBuilder().build_execution_detail_view(
             db=db, execution_id=execution_id

@@ -107,7 +107,8 @@ def _preserve_coverage(
     original: list[DiagnosticItemForRevision],
     revised: list[DiagnosticItemForRevision],
 ) -> list[DiagnosticItemForRevision]:
-    """Drop malformed revised items; restore an objective's originals if the model
+    """Drop malformed revised items; restore an objective's originals if the model.
+
     dropped every item for it, so a turn can never lose objective coverage.
     """
     kept = [_clean(item) for item in revised if _well_formed(item)]

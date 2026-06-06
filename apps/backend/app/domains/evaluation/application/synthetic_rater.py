@@ -85,6 +85,7 @@ def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
 
 class PackJudge(dspy.Signature):
     """Score a student review pack against a rubric as the described expert teacher-rater.
+
     Return ONLY a JSON object mapping each criterion_id to an integer within its scale.
     """
 

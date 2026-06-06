@@ -395,7 +395,7 @@ def _check_ao_block_types(
 def _check_ao_reused_assessment(
     actual_ao: AtomicObjectiveLinkage, source_record_map: dict[str, JsonObject]
 ) -> list[str]:
-    """A reused assessment must reference an exercise_item with the matching prompt + answer."""
+    """Validate a reused assessment references an exercise_item with matching prompt + answer."""
     errors: list[str] = []
     if actual_ao.assessment is not None and actual_ao.assessment.method == "reused":
         source_exercise_id = str(actual_ao.assessment.source_exercise_id or "").strip()

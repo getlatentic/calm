@@ -194,7 +194,7 @@ class C4GovernanceApplicationService:
         db: AsyncSession,
         experiment: Experiment,
     ) -> Artefact | None:
-        """The teacher-approved C4 artefact for this experiment, or None."""
+        """Return the teacher-approved C4 artefact for this experiment, or None."""
         for execution in await self.repository.list_executions_for_experiment(db, experiment.id):
             if execution.hypothesis != Hypothesis.H1.value:
                 continue
@@ -209,7 +209,7 @@ class C4GovernanceApplicationService:
     async def _h1_c3_c4_runs(
         self, *, db: AsyncSession, experiment: Experiment
     ) -> tuple[ExperimentConditionRun | None, ExperimentConditionRun | None]:
-        """The latest C3 + C4 condition runs for the experiment's H1 execution(s)."""
+        """Return the latest C3 + C4 condition runs for the experiment's H1 execution(s)."""
         c3_run: ExperimentConditionRun | None = None
         c4_run: ExperimentConditionRun | None = None
         for execution in await self.repository.list_executions_for_experiment(db, experiment.id):

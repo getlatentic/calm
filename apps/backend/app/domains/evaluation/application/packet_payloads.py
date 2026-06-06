@@ -1,4 +1,5 @@
-"""Pure builders for the rater packet-detail view — no I/O, just shape typed
+"""Pure builders for the rater packet-detail view — no I/O, just shape typed.
+
 inputs (session plan, focal-case snapshot, review pack) into the detail payloads.
 """
 

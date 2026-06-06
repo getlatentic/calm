@@ -71,9 +71,6 @@ ignore = [
     # initiative (~880 findings across the tree) — out of scope for P0.6.
     "D100", "D101", "D102", "D103", "D104", "D107",  # must-have-docstring (coverage)
     "D203", "D213",   # incompatible with D211/D212 (ruff conflict)
-    # --- Content burn-down: 34 D205 + 24 D401 + 2 D400/D415 left after the P0.6
-    # auto-fix pass. Manual rewrites — tracked in audit-remediation-todo.md P4.8. ---
-    "D205", "D400", "D401", "D415",
 ]
 
 [tool.ruff.lint.pydocstyle]

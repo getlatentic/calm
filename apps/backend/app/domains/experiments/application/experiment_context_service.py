@@ -234,7 +234,7 @@ class ExperimentContextApplicationService:
         db: AsyncSession,
         experiment: Experiment,
     ) -> list[ExperimentFocalLearnerCandidate]:
-        """The subset of focal-learner candidates the teacher has selected (in order)."""
+        """Return the subset of focal-learner candidates the teacher has selected (in order)."""
         selected_ids = list(experiment.focal_learner_ids_json or [])
         if not selected_ids:
             return []

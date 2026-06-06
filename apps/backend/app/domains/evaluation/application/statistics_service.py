@@ -77,7 +77,8 @@ def _build_h1(
     packet_code: dict[uuid.UUID, str | None],
     h1_codes: list[str],
 ) -> tuple[dict[str, object], int]:
-    """H1 grounding-ablation block (C0-C3): per-condition CIs, per-dimension means,
+    """H1 grounding-ablation block (C0-C3): per-condition CIs, per-dimension means,.
+
     adjacent pairwise effects, omnibus Kruskal-Wallis, and the C0-vs-strongest effect.
     """
     dimension_ids = [str(criterion["criterion_id"]) for criterion in H1_RUBRIC]
@@ -246,8 +247,9 @@ class StatisticsApplicationService:
         db: AsyncSession,
         experiment_id: str,
     ) -> ExperimentRatingsSummary:
-        """Rater-rating progress for a study (drives the research results dashboard):
-        how many packets have been rated, by how many raters, and the mean scores.
+        """Compute rater-rating progress for a study (drives the research results dashboard).
+
+        Counts how many packets have been rated, by how many raters, and the mean scores.
 
         Top-level fields are **expert-only** (the reported numbers); synthetic dry-run
         ratings are excluded here and surfaced separately under ``synthetic`` as a

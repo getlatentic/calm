@@ -40,7 +40,7 @@ from app.shared.time import utc_now
 
 
 def _h1_condition_is_teacher_gated(condition_code: str) -> bool:
-    """True when this H1 condition carries a teacher-validation gate (C4).
+    """Return True when this H1 condition carries a teacher-validation gate (C4).
 
     Reads the single condition registry, so adding/removing a gated condition
     needs no change here.
@@ -225,7 +225,7 @@ class PacketExportApplicationService:
         condition_runs: list[ExperimentConditionRun],
         packets: list[EvaluationPacket],
     ) -> bool:
-        """Cache-validity policy: are the persisted packets still in sync with the runs?"""
+        """Return True when the persisted packets are still in sync with the runs (cache-validity policy)."""  # noqa: E501
         matcher = self._MATCHER_BY_HYPOTHESIS[Hypothesis(execution.hypothesis)]
         return matcher(condition_runs=condition_runs, packets=packets)
 

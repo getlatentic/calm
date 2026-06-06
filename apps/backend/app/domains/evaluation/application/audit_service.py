@@ -1,5 +1,7 @@
-"""Source-grounding audit lane (C2-C4): materialise audit items, render the
-offline audit pack, and run the rater audit queue / detail / save flow.
+"""Source-grounding audit lane (C2-C4).
+
+Materialise audit items, render the offline audit pack, and run the rater
+audit queue / detail / save flow.
 """
 
 from __future__ import annotations

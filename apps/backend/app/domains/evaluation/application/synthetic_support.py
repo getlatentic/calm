@@ -48,7 +48,7 @@ async def load_experiment_executions(
     *,
     repository: ExperimentRepositoryPort,
 ) -> list[ExperimentExecution] | None:
-    """Executions for an experiment, or ``None`` if the experiment does not exist."""
+    """Return the executions for an experiment, or ``None`` if the experiment does not exist."""
     experiment = await repository.get_experiment(db, experiment_id)
     if experiment is None:
         return None

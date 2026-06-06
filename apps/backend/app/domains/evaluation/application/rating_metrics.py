@@ -16,7 +16,9 @@ def mean_score(scores: list[float]) -> float | None:
 
 
 def is_synthetic(rating: EvaluationRating) -> bool:
-    """A rating produced by the synthetic-rater dry run (notes_json.synthetic == true).
+    """Return True when the rating is from the synthetic-rater dry run.
+
+    Marked by ``notes_json.synthetic == True`` on the persisted rating.
 
     Synthetic ratings are a development proxy and must be excluded from every reported
     (expert) aggregate; they are surfaced separately, clearly labelled.

@@ -15,9 +15,11 @@ class ArtefactLifecycleError(Exception):
 
 
 class ArtefactLifecycleManager:
-    """Read/approve/export operations over artefacts. (Generation is done directly by
-    the spec pipeline — StudentPackGenerationService / the experiment runner — so there
-    is no build-job orchestration here.).
+    """Read/approve/export operations over artefacts.
+
+    Generation runs directly through the spec pipeline
+    (``StudentPackGenerationService`` / the experiment runner), so there is no
+    build-job orchestration here.
     """
 
     def __init__(

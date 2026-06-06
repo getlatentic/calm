@@ -29,7 +29,8 @@ class ArtefactApplicationError(Exception):
 
 
 class ArtefactApplicationService:
-    """Read/approve/export operations over persisted artefacts. Artefact *generation*
+    """Read/approve/export operations over persisted artefacts. Artefact *generation*.
+
     lives in the spec pipeline (StudentPackGenerationService / the experiment runner),
     not here — there is no build-job rendering path.
     """

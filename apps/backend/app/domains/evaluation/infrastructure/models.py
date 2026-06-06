@@ -73,7 +73,8 @@ class EvaluationRating(Base):
 
 
 class EvaluationAuditItem(Base):
-    """One source-grounding audit item: a generated excerpt paired with the cited
+    """One source-grounding audit item: a generated excerpt paired with the cited.
+
     textbook source snippet + lesson objective, for C2-C4 conditions only. Audit
     raters check whether the source actually supports the generated content.
     """

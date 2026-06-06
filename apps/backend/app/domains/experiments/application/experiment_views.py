@@ -210,7 +210,7 @@ class ExperimentViewBuilder:
         experiment_id: str,
         execution: ExperimentExecution,
     ) -> ExperimentExecutionResponse:
-        """Same as ``build_execution_detail_view`` but for an execution already in hand."""
+        """Build the execution-detail view from an execution already in hand (variant of ``build_execution_detail_view``)."""  # noqa: E501
         return await self._execution_payload(
             db=db, experiment_id=experiment_id, execution=execution
         )

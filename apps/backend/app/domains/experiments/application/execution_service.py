@@ -135,7 +135,8 @@ class ExecutionApplicationService:
         db: AsyncSession,
         execution: ExperimentExecution,
     ) -> ExperimentExecution:
-        """Read an execution's current state. Conditioned executions own their terminal
+        """Read an execution's current state. Conditioned executions own their terminal.
+
         status (the worker writes it directly), so this is a no-op kept as a seam
         for future reconciliation work.
         """
@@ -148,7 +149,8 @@ class ExecutionApplicationService:
         db: AsyncSession,
         execution: ExperimentExecution,
     ) -> None:
-        """Spec-faithful H2: teacher-approved C4 base, then P0 (reuse) + P1
+        """Spec-faithful H2: teacher-approved C4 base, then P0 (reuse) + P1.
+
         (objective-indexed personalisation) per selected focal learner.
         """
         from app.domains.experiments.study_pack.runner import (
@@ -282,8 +284,10 @@ class ExecutionApplicationService:
         learner: LearnerProfile,
         rank: int,
     ) -> tuple[LearnerState, ExperimentFocalCase]:
-        """Build a learner state from the learner's latest diagnostic, persist as an
-        ``ExperimentFocalCase`` row, and return both for the H2 personalisation loop.
+        """Build a learner state from the learner's latest diagnostic and persist a focal-case row.
+
+        Returns both the built learner state and the persisted
+        ``ExperimentFocalCase`` row for the H2 personalisation loop.
         """
         diagnostic = await self.repository.latest_diagnostic_for_learner(
             db,

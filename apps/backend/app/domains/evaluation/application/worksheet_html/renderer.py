@@ -77,7 +77,7 @@ def _ensure_native_lib_path() -> None:
 
 @lru_cache(maxsize=1)
 def _markdown_converter() -> Any:
-    """A reusable python-markdown converter for trusted reading-note prose.
+    """Build a reusable python-markdown converter for trusted reading-note prose.
 
     ``extra`` gives fenced code, tables, and definition lists; ``sane_lists`` and
     ``nl2br`` make loose LLM markdown render predictably (single newlines become
@@ -108,7 +108,7 @@ def _jinja_environment() -> Any:
 
 @lru_cache(maxsize=1)
 def _stylesheet() -> str:
-    """The print CSS with the {{ font_dir }} placeholder bound to a file:// URL.
+    """Return the print CSS with the {{ font_dir }} placeholder bound to a file:// URL.
 
     The fonts are referenced by absolute ``file://`` URL so WeasyPrint resolves
     them regardless of the process working directory.
@@ -422,7 +422,7 @@ def _as_mapping(value: object) -> Mapping[str, object]:
 
 
 def _sequence(value: object) -> Sequence[object]:
-    """A non-string sequence, or an empty list — guards iteration over JSON values."""
+    """Return a non-string sequence, or an empty list — guards iteration over JSON values."""
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
         return value
     return []

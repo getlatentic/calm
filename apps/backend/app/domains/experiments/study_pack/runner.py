@@ -319,8 +319,9 @@ class ConditionedExperimentRunner:
         learner_id: str | None,
         profile: ConditionProfile,
     ) -> str:
-        """Render the conditioned sections as a PostClassReviewPack artefact so the
-        existing rater UI displays them by artefact_id.
+        """Render the conditioned sections as a PostClassReviewPack artefact.
+
+        The existing rater UI then displays them by ``artefact_id``.
 
         Conditions with a teacher-validation gate (C4) land the artefact as ``pending``
         so it enters the existing teacher review queue and flows through the standard

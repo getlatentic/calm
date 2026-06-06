@@ -163,7 +163,7 @@ def _render_html(detail: Mapping[str, object]) -> str:
 
 
 def _welcome_note() -> str:
-    """The cover task framing — compares against the base, judges fit-to-learner.
+    """Return the cover task framing — compare against the base, judge fit-to-learner.
 
     Tight version that still maps to the H2 rubric: fit-to-learner (suitability +
     scaffolding + challenge), the misconception cue, and objective preservation
@@ -252,7 +252,7 @@ def _objective_label(objective_id: str | None, ordinals: Mapping[str, int]) -> s
 def _learner_state(
     focal_learner: Mapping[str, object], objective_ordinals: Mapping[str, int]
 ) -> dict[str, object]:
-    """The learner-state card payload for the cover (Protocol §4.3).
+    """Build the learner-state card payload for the cover (Protocol §4.3).
 
     One row per objective: the human "Objective N" label (the raw id is internal
     and dropped), band (Remediate/Reinforce/Extend), confidence, perceived
@@ -305,7 +305,7 @@ def _focal_case_label(value: object) -> str | None:
 
 
 def _misconception_evidence(state: Mapping[str, object]) -> str | None:
-    """The combined misconception + evidence string for one objective, or ``None``.
+    """Return the combined misconception + evidence string for one objective, or ``None``.
 
     Returns ``None`` when the objective has no recorded misconception (no
     description and no code) so callers can branch on "recorded vs none" — the
@@ -324,7 +324,7 @@ def _misconception_evidence(state: Mapping[str, object]) -> str | None:
 
 
 def _misconception_text(state: Mapping[str, object]) -> str:
-    """A combined misconception + evidence cell for the learner-state card."""
+    """Return the combined misconception + evidence cell for the learner-state card."""
     return _misconception_evidence(state) or "None recorded"
 
 

@@ -147,7 +147,7 @@ class StudentPackGenerationService:
     async def _find_base_artefact(
         self, *, db: AsyncSession, plan_version_id: str
     ) -> Artefact | None:
-        """The lesson's cached C3 base pack, preferring the teacher-approved one."""
+        """Return the lesson's cached C3 base pack, preferring the teacher-approved one."""
         rows = await db.execute(
             select(Artefact)
             .where(Artefact.plan_version_id == plan_version_id)
@@ -202,7 +202,8 @@ class StudentPackGenerationService:
         return sections
 
     async def ensure_base_artefact(self, *, db: AsyncSession, plan_version_id: str) -> Artefact:
-        """Return the lesson's class-level base pack for teacher review, generating it
+        """Return the lesson's class-level base pack for teacher review, generating it.
+
         (as ``pending``) if it doesn't exist yet. Backs the teacher base-review screen.
         """
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
@@ -230,7 +231,8 @@ class StudentPackGenerationService:
     async def list_students_missing_pack(
         self, *, db: AsyncSession, plan_version_id: str
     ) -> list[MissingPackStudent]:
-        """Students who submitted the exit assessment for this lesson but have no
+        """Students who submitted the exit assessment for this lesson but have no.
+
         learner-level pack yet (generation pending or failed). Drives the teacher's
         per-student 'regenerate' action — the pack is produced by the same worker.
         """

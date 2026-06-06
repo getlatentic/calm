@@ -37,8 +37,10 @@ ProgressFn = Callable[[JsonObject], None]
 
 
 class StudentAnswer(dspy.Signature):
-    """Answer a multiple-choice question AS the described student (you do NOT know the
-    key). Reason in character, then output only the single option letter you'd pick.
+    """Answer a multiple-choice question AS the described student.
+
+    You do NOT know the key. Reason in character, then output only the single
+    option letter you'd pick.
     """
 
     profile: str = dspy.InputField(desc="the student's ability and tendencies")

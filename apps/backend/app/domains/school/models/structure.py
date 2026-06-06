@@ -61,6 +61,7 @@ class Class(Base):
 
 class Course(Base):
     """The distinct curriculum unit: Subject + Grade Level.
+
     Example: "SS1 Mathematics".
     """
 

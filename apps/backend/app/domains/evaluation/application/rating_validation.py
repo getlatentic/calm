@@ -170,7 +170,7 @@ class RatingValidationService:
         candidate_artefact: Artefact,
         candidate_manifest: PostClassReviewPack,
     ) -> list[dict[str, object]]:
-        """The H2 rater-packet sections, built from the BASE pack (Evaluation Protocol §4).
+        """Build the H2 rater-packet sections from the BASE pack (Evaluation Protocol §4).
 
         Iterates base sections so a personalised section the candidate drops is
         visible + penalised under objective preservation. Each section pairs the
@@ -270,7 +270,7 @@ class RatingValidationService:
         runtime: PacketRuntimeContext,
         packet: EvaluationPacket,
     ) -> ExperimentConditionRun:
-        """The packet's primary condition run; 404 if not present in the runtime."""
+        """Return the packet's primary condition run; raise 404 if not present in the runtime."""
         run = runtime.run_by_id.get(packet.primary_condition_run_id)
         if run is None:
             raise EvaluationApplicationError(404, "packet_primary_run_not_found")
@@ -282,7 +282,7 @@ class RatingValidationService:
         runtime: PacketRuntimeContext,
         packet: EvaluationPacket,
     ) -> ExperimentConditionRun:
-        """The P0 (base) run for an H2 packet; falls back to the primary if it is P0."""
+        """Return the P0 (base) run for an H2 packet; fall back to the primary if it is P0."""
         for condition_run_id in packet.condition_run_ids_json or []:
             run = runtime.run_by_id.get(condition_run_id)
             if run is None:

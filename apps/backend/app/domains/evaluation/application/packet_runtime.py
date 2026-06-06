@@ -1,4 +1,5 @@
-"""Shared packet runtime: resolve a packet's execution / experiment / session-plan
+"""Shared packet runtime: resolve a packet's execution / experiment / session-plan.
+
 context and the rater / packet lookups, used by both the packet-detail view and
 the rating-write path.
 """

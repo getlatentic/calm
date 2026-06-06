@@ -111,7 +111,7 @@ def _item(index: int, item: Mapping[str, object]) -> dict[str, object]:
 
 
 def _criteria() -> list[dict[str, str]]:
-    """The four 0/1/2 audit criteria, in protocol order, from service.py.
+    """Return the four 0/1/2 audit criteria, in protocol order, from service.py.
 
     Sourced from ``SOURCE_AUDIT_CRITERIA`` (the canonical definition shared with the
     digital audit form and the reportlab pack) so all three stay in lockstep. The

@@ -57,7 +57,8 @@ class ExitAssessmentAnswer(BaseModel):
 
 
 class ExitAssessmentSubmitRequest(BaseModel):
-    """Student submits selected MCQ options; the server grades them (correctness
+    """Student submits selected MCQ options; the server grades them (correctness.
+
     + misconception from the chosen distractor) and scores the diagnostic.
     """
 

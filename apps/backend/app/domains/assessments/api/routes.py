@@ -60,7 +60,7 @@ async def list_exit_assessment_submissions(
     student_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> list[ExitTicketSubmissionResponse]:
-    """The exit-assessments a student has submitted (drives per-lesson status)."""
+    """List the exit-assessments a student has submitted (drives per-lesson status)."""
     service = AssessmentApplicationService()
     submissions = await service.list_student_submissions(db=db, student_id=student_id)
     return [_submission_response(submission) for submission in submissions]
@@ -107,8 +107,9 @@ async def submit_exit_assessment(
     payload: ExitAssessmentSubmitRequest,
     db: AsyncSession = Depends(get_db),
 ) -> ExitTicketSubmissionResponse:
-    """Student submits graded responses; the server scores them into the
-    objective-indexed diagnostic that personalises the review pack.
+    """Submit graded responses; server scores them into the diagnostic.
+
+    The objective-indexed diagnostic personalises the per-student review pack.
     """
     service = AssessmentApplicationService()
     try:

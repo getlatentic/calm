@@ -42,7 +42,8 @@ class DiagnosticItemSet(BaseModel):
 
 
 class GenerateDiagnosticItemsSignature(dspy.Signature):
-    """Write short multiple-choice diagnostic items for ONE JSS1 mathematics
+    """Write short multiple-choice diagnostic items for ONE JSS1 mathematics.
+
     lesson objective.
 
     Each item must have: a clear stem; exactly four options keyed "A"-"D"; one

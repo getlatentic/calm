@@ -61,7 +61,7 @@ def _item_payload(item: ExitTicketItem) -> JsonObject:
 
 
 async def build_diagnostic_payload(db: AsyncSession, plan_version_id: str) -> JsonObject:
-    """The current diagnostic as the chat seed: every MCQ item (with answers)."""
+    """Return the current diagnostic as the chat seed: every MCQ item (with answers)."""
     from app.domains.assessments.infrastructure.repository import AssessmentRepository
 
     items = await AssessmentRepository().get_exit_ticket_items(db, plan_version_id)

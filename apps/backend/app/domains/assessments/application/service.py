@@ -135,9 +135,11 @@ class AssessmentApplicationService:
         db: AsyncSession,
         payload: ExitAssessmentSubmitRequest,
     ) -> ExitTicketSubmission:
-        """Grade the student's selected options (correctness + misconception from
-        the chosen distractor), score into the objective-indexed diagnostic, and
-        persist it (the input that drives P1 personalisation).
+        """Grade the student's selected options and persist the diagnostic.
+
+        Reads correctness + the misconception from each chosen distractor, scores
+        the result into the objective-indexed diagnostic, and persists it
+        (the input that drives P1 personalisation).
         """
         await self._require_student_and_plan(db, payload.student_id, payload.plan_version_id)
         items = await self.repository.get_exit_ticket_items(db, payload.plan_version_id)

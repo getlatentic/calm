@@ -25,7 +25,7 @@ if TYPE_CHECKING:
 async def load_executions_packets_run_codes(
     experiment_repository: ExperimentRepositoryPort, db: AsyncSession, experiment_id: str
 ) -> tuple[Experiment, list[ExperimentExecution], list[EvaluationPacket], dict[str, str]]:
-    """The experiment, its executions + packets, and the condition-run -> code map.
+    """Load the experiment, its executions + packets, and the condition-run -> code map.
 
     Raises ``EvaluationApplicationError(404)`` if the experiment does not exist.
     """

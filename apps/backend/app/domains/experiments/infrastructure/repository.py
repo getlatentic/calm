@@ -639,7 +639,7 @@ class ExperimentRepository:
         lesson_period_id: uuid.UUID,
         teacher_workspace_id: uuid.UUID | None = None,
     ) -> Investigation | None:
-        """The investigation whose scope includes this lesson — an experiment's parent.
+        """Return the investigation whose scope includes this lesson — an experiment's parent.
 
         Returns the most recent matching investigation (a lesson can in principle sit in
         more than one study); ``None`` if the lesson belongs to no investigation.

@@ -250,7 +250,7 @@ def _registry_for(hypothesis: Hypothesis) -> dict[ConditionCode, ConditionProfil
 
 
 def condition_codes(hypothesis: Hypothesis) -> tuple[ConditionCode, ...]:
-    """The canonical, ordered condition codes for a hypothesis.
+    """Return the canonical, ordered condition codes for a hypothesis.
 
     Derived from the profile registry — the single source of truth. Adding or removing a
     condition is done by editing the registry (plus the ``ConditionCode`` enum and the

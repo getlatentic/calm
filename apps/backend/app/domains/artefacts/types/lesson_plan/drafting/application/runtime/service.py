@@ -250,7 +250,8 @@ class LessonGenerationService:
         runner: Callable[..., GenerationArtifacts | Awaitable[GenerationArtifacts]],
         stage_name: str,
     ) -> tuple[GenerationArtifacts, NormalizedLessonDraft, list[str], int]:
-        """Bounded in-loop refine shared by both layers: generate -> collect_issues
+        """Bounded in-loop refine shared by both layers: generate -> collect_issues.
+
         (non-raising) -> feed the FULL violation set back -> keep the best attempt.
         Returns (artifacts, normalized_draft, residual_issues, attempts).
         """
@@ -318,7 +319,7 @@ class LessonGenerationService:
         attempts: int,
         lm_calls_before: int | None,
     ) -> JsonObject:
-        """Generation metrics for either artifact type (staged or monolithic)."""
+        """Return generation metrics for either artifact type (staged or monolithic)."""
         if isinstance(artifacts, LessonGenerationArtifacts):
             metrics = self._build_generation_metrics(
                 session_subtopic=inputs.session.subtopic,
