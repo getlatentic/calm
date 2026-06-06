@@ -51,9 +51,11 @@ async def generate_term_plans(
         get_lesson_generation_service,
         get_session_plan_validator,
     )
-    from app.domains.experiments.application.service import ExperimentApplicationService
+    from app.domains.experiments.application.experiment_context_service import (
+        ExperimentContextApplicationService,
+    )
 
-    lessons = await ExperimentApplicationService().list_workspace_lessons(
+    lessons = await ExperimentContextApplicationService().list_workspace_lessons(
         db=db, workspace_id=UUID(str(workspace_id))
     )
     pending = [candidate for candidate in lessons if not candidate.approved_versions]

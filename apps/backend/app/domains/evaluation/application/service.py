@@ -46,10 +46,10 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRating,
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.application.service import (
-    ExperimentApplicationService,
+from app.domains.experiments.application.experiment_context_service import (
+    ExperimentContextApplicationService,
 )
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
 )
@@ -106,16 +106,18 @@ class EvaluationApplicationService:
         self,
         repository: EvaluationRepositoryPort | None = None,
         experiment_repository: ExperimentRepositoryPort | None = None,
-        experiment_service: ExperimentApplicationService | None = None,
+        experiment_context_service: ExperimentContextApplicationService | None = None,
         artefact_repository: ArtefactRepository | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
         self.experiment_repository = experiment_repository or ExperimentRepository()
-        self.experiment_service = experiment_service or ExperimentApplicationService()
+        self.experiment_context_service = (
+            experiment_context_service or ExperimentContextApplicationService()
+        )
         self.artefact_repository = artefact_repository or ArtefactRepository()
         self.payloads = PacketDetailPayloads()
         self.runtime = PacketRuntime(
-            self.repository, self.experiment_repository, self.experiment_service
+            self.repository, self.experiment_repository, self.experiment_context_service
         )
 
     async def identify_rater(

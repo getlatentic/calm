@@ -14,10 +14,11 @@ import uuid
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.experiments.application.service import (
-    ExperimentApplicationError,
-    ExperimentApplicationService,
+from app.domains.experiments.application.errors import ExperimentApplicationError
+from app.domains.experiments.application.experiment_context_service import (
+    ExperimentContextApplicationService,
 )
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Investigation
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -38,11 +39,9 @@ class InvestigationApplicationService:
 
     def __init__(
         self,
-        repository: ExperimentRepository | None = None,
-        experiments: ExperimentApplicationService | None = None,
+        repository: ExperimentRepositoryPort | None = None,
     ) -> None:
-        self.repository = repository or ExperimentRepository()
-        self.experiments = experiments or ExperimentApplicationService()
+        self.repository: ExperimentRepositoryPort = repository or ExperimentRepository()
 
     async def create_investigation(
         self,
@@ -117,9 +116,9 @@ class InvestigationApplicationService:
 
     async def build_detail(self, *, db: AsyncSession, investigation: Investigation) -> JsonObject:
         """Resolve each scoped lesson to its plan/experiment state for the detail view."""
-        candidates = await self.experiments.list_workspace_lessons(
-            db=db, workspace_id=investigation.teacher_workspace_id
-        )
+        candidates = await ExperimentContextApplicationService(
+            self.repository
+        ).list_workspace_lessons(db=db, workspace_id=investigation.teacher_workspace_id)
         by_id = {candidate.lesson_period.id: candidate for candidate in candidates}
         scoped = await self.repository.list_investigation_lessons(db, investigation.id)
 

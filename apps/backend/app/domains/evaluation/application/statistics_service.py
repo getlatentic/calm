@@ -35,9 +35,6 @@ from app.domains.evaluation.infrastructure.models import (
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.application.service import (
-    ExperimentApplicationService,
-)
 from app.domains.experiments.infrastructure.models import (
     C4GovernanceDecision,
     ExperimentExecution,
@@ -206,11 +203,9 @@ class StatisticsApplicationService:
         self,
         repository: EvaluationRepositoryPort | None = None,
         experiment_repository: ExperimentRepositoryPort | None = None,
-        experiment_service: ExperimentApplicationService | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
         self.experiment_repository = experiment_repository or ExperimentRepository()
-        self.experiment_service = experiment_service or ExperimentApplicationService()
 
     async def _experiment_packets_and_ratings(
         self, db: AsyncSession, experiment_id: str
@@ -403,7 +398,7 @@ class StatisticsApplicationService:
             InvestigationApplicationService,
         )
 
-        investigations = InvestigationApplicationService(experiments=self.experiment_service)
+        investigations = InvestigationApplicationService(self.experiment_repository)
         investigation = await investigations.get_investigation(
             db=db, investigation_id=investigation_id
         )

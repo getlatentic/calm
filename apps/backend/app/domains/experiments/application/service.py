@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import uuid
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -14,10 +13,12 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     LessonPlan,
     PlanVersion,
 )
-from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
-from app.domains.experiments.application import experiment_naming
+from app.domains.experiments.application import experiment_naming, lookups
 from app.domains.experiments.application.errors import ExperimentApplicationError
+from app.domains.experiments.application.experiment_context_service import (
+    ExperimentContextApplicationService,
+)
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
     ConditionCode,
@@ -37,10 +38,9 @@ from app.domains.experiments.study_pack.profiles import (
     profile_for,
 )
 from app.domains.learner_state import LearnerStateService
-from app.domains.learners.models import LearnerProfile
-from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
+from app.domains.teaching.models import TeacherWorkspace
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_object
+from app.shared.json_coerce import as_object, as_text
 from app.shared.time import utc_now
 
 FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
@@ -49,50 +49,6 @@ FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
     FocalCaseType.EXTEND,
     FocalCaseType.MIXED_OR_MISCONCEPTION,
 )
-
-
-@dataclass(frozen=True)
-class ExperimentLessonCandidate:
-    lesson_period: LessonPeriod
-    approved_versions: list[tuple[PlanVersion, LessonPlan]]
-
-
-@dataclass(frozen=True)
-class ExperimentFocalLearnerCandidate:
-    learner: LearnerProfile
-    diagnostic: ExitTicketSubmission | None
-
-
-@dataclass(frozen=True)
-class ExperimentContext:
-    workspace: TeacherWorkspace
-    plan_version: PlanVersion
-    lesson_plan: LessonPlan
-    lesson_period: LessonPeriod | None
-    workspace_name: str
-    lesson_title: str | None
-    lesson_subtitle: str | None
-    baseline_version_label: str
-    learner_count: int
-    diagnostic_count: int
-    base_pack_ready: bool
-    base_pack_approved: bool
-
-
-def _safe_uuid(value: str | None) -> uuid.UUID | None:
-    if value is None:
-        return None
-    try:
-        return uuid.UUID(value)
-    except ValueError:
-        return None
-
-
-def _text_or_none(value: object) -> str | None:
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    return text or None
 
 
 class ExperimentApplicationService:
@@ -111,10 +67,9 @@ class ExperimentApplicationService:
         teacher_workspace_id: UUID,
         plan_version_id: str,
     ) -> Experiment:
-        workspace = await self._workspace_or_error(db=db, workspace_id=teacher_workspace_id)
-        plan_version, lesson_plan = await self._plan_version_record_or_error(
-            db=db,
-            plan_version_id=plan_version_id,
+        workspace = await lookups.workspace_or_error(self.repository, db, teacher_workspace_id)
+        plan_version, lesson_plan = await lookups.plan_version_record_or_error(
+            self.repository, db, plan_version_id
         )
         if plan_version.status != "approved":
             raise ExperimentApplicationError(409, "plan_version_not_approved")
@@ -187,73 +142,6 @@ class ExperimentApplicationService:
                 matching.append(experiment)
         return matching
 
-    async def list_workspace_options(
-        self,
-        *,
-        db: AsyncSession,
-        school_id: UUID | None = None,
-    ) -> list[TeacherWorkspace]:
-        return list(
-            await self.repository.list_researcher_workspaces(
-                db,
-                school_id=school_id,
-            )
-        )
-
-    async def list_workspace_lessons(
-        self,
-        *,
-        db: AsyncSession,
-        workspace_id: UUID,
-    ) -> list[ExperimentLessonCandidate]:
-        workspace = await self._workspace_or_error(db=db, workspace_id=workspace_id)
-        if workspace.term_class_subject is None:
-            raise ExperimentApplicationError(409, "workspace_term_class_subject_missing")
-
-        lessons = await self.repository.list_lessons_for_term_class_subject(
-            db,
-            term_class_subject_id=workspace.term_class_subject.id,
-        )
-        candidates: list[ExperimentLessonCandidate] = []
-        for lesson in lessons:
-            approved_versions = await self.repository.list_approved_plan_versions_for_session(
-                db,
-                session_id=str(lesson.id),
-            )
-            candidates.append(
-                ExperimentLessonCandidate(
-                    lesson_period=lesson,
-                    approved_versions=approved_versions,
-                )
-            )
-        return candidates
-
-    async def list_approved_versions_for_workspace_lesson(
-        self,
-        *,
-        db: AsyncSession,
-        workspace_id: UUID,
-        lesson_period_id: UUID,
-    ) -> list[tuple[PlanVersion, LessonPlan, LessonPeriod]]:
-        workspace = await self._workspace_or_error(db=db, workspace_id=workspace_id)
-        lesson_period = await self.repository.get_lesson_period(db, lesson_period_id)
-        if lesson_period is None or lesson_period.scheme_of_work is None:
-            raise ExperimentApplicationError(404, "lesson_period_not_found")
-        if (
-            workspace.term_class_subject is None
-            or lesson_period.scheme_of_work.term_class_subject_id != workspace.term_class_subject.id
-        ):
-            raise ExperimentApplicationError(409, "lesson_not_in_workspace")
-
-        approved_versions = await self.repository.list_approved_plan_versions_for_session(
-            db,
-            session_id=str(lesson_period.id),
-        )
-        return [
-            (plan_version, lesson_plan, lesson_period)
-            for plan_version, lesson_plan in approved_versions
-        ]
-
     async def get_experiment(
         self,
         *,
@@ -279,72 +167,6 @@ class ExperimentApplicationService:
         experiment.ended_by = ended_by
         return await self.repository.save_experiment(db, experiment)
 
-    async def get_experiment_context(
-        self,
-        *,
-        db: AsyncSession,
-        experiment: Experiment,
-    ) -> ExperimentContext:
-        workspace = await self._workspace_or_error(
-            db=db,
-            workspace_id=experiment.teacher_workspace_id,
-        )
-        plan_version, lesson_plan = await self._plan_version_record_or_error(
-            db=db,
-            plan_version_id=experiment.plan_version_id,
-        )
-        lesson_period = await self._resolve_lesson_period(db, lesson_plan.session_id)
-        learner_count = 0
-        diagnostic_count = 0
-        if workspace.term_class_subject is not None:
-            learner_count = await self.repository.count_learners_for_class(
-                db,
-                class_id=workspace.term_class_subject.class_id,
-            )
-            diagnostic_count = await self.repository.count_diagnostics_for_class_plan(
-                db,
-                class_id=workspace.term_class_subject.class_id,
-                plan_version_id=experiment.plan_version_id,
-            )
-        session_plan = as_object(plan_version.session_plan) or {}
-        lesson_title = _text_or_none(session_plan.get("title")) or lesson_plan.title
-        lesson_subtitle = _text_or_none(session_plan.get("subtopic")) or (
-            lesson_period.subtopic.title
-            if lesson_period is not None and lesson_period.subtopic is not None
-            else None
-        )
-        if lesson_subtitle == lesson_title:
-            lesson_subtitle = None
-        base_pack_ready = (
-            await self.repository.get_latest_class_level_artefact(
-                db,
-                plan_version_id=experiment.plan_version_id,
-            )
-            is not None
-        )
-        base_pack_approved = (
-            await self.repository.get_latest_class_level_artefact(
-                db,
-                plan_version_id=experiment.plan_version_id,
-                approved_only=True,
-            )
-            is not None
-        )
-        return ExperimentContext(
-            workspace=workspace,
-            plan_version=plan_version,
-            lesson_plan=lesson_plan,
-            lesson_period=lesson_period,
-            workspace_name=experiment_naming.workspace_name(workspace),
-            lesson_title=lesson_title,
-            lesson_subtitle=lesson_subtitle,
-            baseline_version_label=experiment_naming.baseline_version_label(plan_version),
-            learner_count=learner_count,
-            diagnostic_count=diagnostic_count,
-            base_pack_ready=base_pack_ready,
-            base_pack_approved=base_pack_approved,
-        )
-
     async def build_experiment_story(
         self,
         *,
@@ -363,7 +185,9 @@ class ExperimentApplicationService:
         from app.domains.replay.application.service import ReplayApplicationService
 
         experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
-        context = await self.get_experiment_context(db=db, experiment=experiment)
+        context = await ExperimentContextApplicationService(self.repository).get_experiment_context(
+            db=db, experiment=experiment
+        )
 
         session_plan = as_object(context.plan_version.session_plan) or {}
         curriculum = {
@@ -477,53 +301,6 @@ class ExperimentApplicationService:
             "stages": stages,
         }
 
-    async def list_focal_learner_candidates(
-        self,
-        *,
-        db: AsyncSession,
-        experiment: Experiment,
-    ) -> list[ExperimentFocalLearnerCandidate]:
-        context = await self.get_experiment_context(db=db, experiment=experiment)
-        if context.workspace.term_class_subject is None:
-            return []
-
-        learners = await self.repository.list_all_learners_for_class(
-            db,
-            class_id=context.workspace.term_class_subject.class_id,
-        )
-        candidates: list[ExperimentFocalLearnerCandidate] = []
-        for learner in learners:
-            diagnostic = await self.repository.latest_diagnostic_for_learner(
-                db,
-                learner_id=learner.student_id,
-                plan_version_id=experiment.plan_version_id,
-            )
-            candidates.append(
-                ExperimentFocalLearnerCandidate(
-                    learner=learner,
-                    diagnostic=diagnostic,
-                )
-            )
-        return candidates
-
-    async def list_selected_focal_learner_candidates(
-        self,
-        *,
-        db: AsyncSession,
-        experiment: Experiment,
-    ) -> list[ExperimentFocalLearnerCandidate]:
-        selected_ids = list(experiment.focal_learner_ids_json or [])
-        if not selected_ids:
-            return []
-
-        candidate_map = {
-            candidate.learner.student_id: candidate
-            for candidate in await self.list_focal_learner_candidates(db=db, experiment=experiment)
-        }
-        return [
-            candidate_map[learner_id] for learner_id in selected_ids if learner_id in candidate_map
-        ]
-
     async def update_focal_learners(
         self,
         *,
@@ -533,7 +310,9 @@ class ExperimentApplicationService:
     ) -> Experiment:
         experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
         normalized_ids = list(dict.fromkeys(learner_ids))
-        candidates = await self.list_focal_learner_candidates(db=db, experiment=experiment)
+        candidates = await ExperimentContextApplicationService(
+            self.repository
+        ).list_focal_learner_candidates(db=db, experiment=experiment)
         candidate_map = {candidate.learner.student_id: candidate for candidate in candidates}
 
         if not normalized_ids:
@@ -784,31 +563,6 @@ class ExperimentApplicationService:
             )
         return len(grouped_packets) * 2 == len(packets)
 
-    async def _workspace_or_error(
-        self,
-        *,
-        db: AsyncSession,
-        workspace_id: UUID,
-    ) -> TeacherWorkspace:
-        workspace = await self.repository.get_workspace(db, workspace_id)
-        if workspace is None:
-            raise ExperimentApplicationError(404, "teacher_workspace_not_found")
-        return workspace
-
-    async def _plan_version_record_or_error(
-        self,
-        *,
-        db: AsyncSession,
-        plan_version_id: str,
-    ) -> tuple[PlanVersion, LessonPlan]:
-        record = await self.repository.get_plan_version_plan(
-            db,
-            plan_version_id=plan_version_id,
-        )
-        if record is None:
-            raise ExperimentApplicationError(404, "plan_version_not_found")
-        return record
-
     async def _ensure_plan_matches_workspace(
         self,
         *,
@@ -817,7 +571,9 @@ class ExperimentApplicationService:
         lesson_plan: LessonPlan,
         plan_version: PlanVersion,
     ) -> None:
-        lesson_period = await self._resolve_lesson_period(db, lesson_plan.session_id)
+        lesson_period = await lookups.resolve_lesson_period(
+            self.repository, db, lesson_plan.session_id
+        )
         if lesson_period is not None and lesson_period.scheme_of_work is not None:
             if (
                 workspace.term_class_subject is None
@@ -842,18 +598,8 @@ class ExperimentApplicationService:
             workspace.term_class_subject.term if workspace.term_class_subject is not None else None
         )
         if (
-            _text_or_none(session_plan.get("subject")) not in {None, subject_name}
-            or _text_or_none(session_plan.get("grade")) not in {None, grade_level}
-            or _text_or_none(session_plan.get("term")) not in {None, term}
+            as_text(session_plan.get("subject")) not in {None, subject_name}
+            or as_text(session_plan.get("grade")) not in {None, grade_level}
+            or as_text(session_plan.get("term")) not in {None, term}
         ):
             raise ExperimentApplicationError(409, "plan_version_workspace_mismatch")
-
-    async def _resolve_lesson_period(
-        self,
-        db: AsyncSession,
-        session_id: str,
-    ) -> LessonPeriod | None:
-        lesson_period_id = _safe_uuid(session_id)
-        if lesson_period_id is None:
-            return None
-        return await self.repository.get_lesson_period(db, lesson_period_id)

@@ -39,6 +39,11 @@ from app.domains.experiments.application.corpus_progress import corpus_channel
 from app.domains.experiments.application.execution_service import (
     ExecutionApplicationService,
 )
+from app.domains.experiments.application.experiment_context_service import (
+    ExperimentContext,
+    ExperimentContextApplicationService,
+    ExperimentFocalLearnerCandidate,
+)
 from app.domains.experiments.application.result_schemas import C4GovernanceSummary
 from app.domains.experiments.application.results_summary_service import (
     ResultsSummaryApplicationService,
@@ -46,8 +51,6 @@ from app.domains.experiments.application.results_summary_service import (
 from app.domains.experiments.application.service import (
     ExperimentApplicationError,
     ExperimentApplicationService,
-    ExperimentContext,
-    ExperimentFocalLearnerCandidate,
 )
 from app.domains.experiments.application.synthetic_progress import synthetic_channel
 from app.domains.experiments.domain.types import (
@@ -145,7 +148,9 @@ async def _experiment_response(
     db: AsyncSession,
     experiment,
 ) -> tuple[ExperimentResponse, list[ExperimentFocalLearnerOptionResponse]]:
-    context = await service.get_experiment_context(db=db, experiment=experiment)
+    context = await ExperimentContextApplicationService(service.repository).get_experiment_context(
+        db=db, experiment=experiment
+    )
     executions = [
         await ExecutionApplicationService(
             service.repository, service.learner_state_service
@@ -155,7 +160,9 @@ async def _experiment_response(
     latest_execution = executions[0] if executions else None
     selected_focal_learners = [
         _focal_candidate_response(candidate)
-        for candidate in await service.list_selected_focal_learner_candidates(
+        for candidate in await ExperimentContextApplicationService(
+            service.repository
+        ).list_selected_focal_learner_candidates(
             db=db,
             experiment=experiment,
         )
@@ -314,7 +321,9 @@ async def list_experiment_workspaces(
     db: AsyncSession = Depends(get_db),
 ) -> list[ExperimentWorkspaceOptionResponse]:
     service = ExperimentApplicationService()
-    workspaces = await service.list_workspace_options(db=db, school_id=school_id)
+    workspaces = await ExperimentContextApplicationService(
+        service.repository
+    ).list_workspace_options(db=db, school_id=school_id)
     responses: list[ExperimentWorkspaceOptionResponse] = []
     for workspace in workspaces:
         if workspace.term_class_subject is None or workspace.term_class_subject.course is None:
@@ -366,7 +375,9 @@ async def list_workspace_lessons(
 ) -> list[ExperimentLessonOptionResponse]:
     service = ExperimentApplicationService()
     try:
-        lessons = await service.list_workspace_lessons(db=db, workspace_id=workspace_id)
+        lessons = await ExperimentContextApplicationService(
+            service.repository
+        ).list_workspace_lessons(db=db, workspace_id=workspace_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     under_study = await service.repository.list_under_study_lesson_period_ids(
@@ -416,7 +427,9 @@ async def list_workspace_lesson_versions(
 ) -> list[ExperimentApprovedVersionResponse]:
     service = ExperimentApplicationService()
     try:
-        versions = await service.list_approved_versions_for_workspace_lesson(
+        versions = await ExperimentContextApplicationService(
+            service.repository
+        ).list_approved_versions_for_workspace_lesson(
             db=db,
             workspace_id=workspace_id,
             lesson_period_id=lesson_period_id,
@@ -515,7 +528,9 @@ async def update_focal_learners(
             experiment_id=experiment_id,
             learner_ids=payload.learner_ids,
         )
-        selected = await service.list_selected_focal_learner_candidates(
+        selected = await ExperimentContextApplicationService(
+            service.repository
+        ).list_selected_focal_learner_candidates(
             db=db,
             experiment=experiment,
         )
@@ -675,7 +690,9 @@ async def get_experiment(
             experiment_response.investigation_code = parent.investigation_code
     focal_learner_candidates = [
         _focal_candidate_response(candidate)
-        for candidate in await service.list_focal_learner_candidates(
+        for candidate in await ExperimentContextApplicationService(
+            service.repository
+        ).list_focal_learner_candidates(
             db=db,
             experiment=experiment,
         )
@@ -733,7 +750,9 @@ async def trigger_synthetic_students(
     service = ExperimentApplicationService()
     try:
         experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
-        context = await service.get_experiment_context(db=db, experiment=experiment)
+        context = await ExperimentContextApplicationService(
+            service.repository
+        ).get_experiment_context(db=db, experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     if not context.base_pack_approved:

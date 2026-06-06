@@ -22,11 +22,11 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRater,
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.application.service import (
-    ExperimentApplicationService,
+from app.domains.experiments.application.experiment_context_service import (
     ExperimentContext,
+    ExperimentContextApplicationService,
 )
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
@@ -56,11 +56,13 @@ class PacketRuntime:
         self,
         repository: EvaluationRepositoryPort | None = None,
         experiment_repository: ExperimentRepositoryPort | None = None,
-        experiment_service: ExperimentApplicationService | None = None,
+        experiment_context_service: ExperimentContextApplicationService | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
         self.experiment_repository = experiment_repository or ExperimentRepository()
-        self.experiment_service = experiment_service or ExperimentApplicationService()
+        self.experiment_context_service = (
+            experiment_context_service or ExperimentContextApplicationService()
+        )
 
     async def load_packet_runtime(
         self,
@@ -80,7 +82,7 @@ class PacketRuntime:
         )
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
-        experiment_context = await self.experiment_service.get_experiment_context(
+        experiment_context = await self.experiment_context_service.get_experiment_context(
             db=db,
             experiment=experiment,
         )
