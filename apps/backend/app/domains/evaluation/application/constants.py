@@ -6,6 +6,9 @@ lives here rather than in any one service module.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
+from app.shared.experiment_enums import Hypothesis
 from app.shared.json_types import JsonObject
 
 H1_RUBRIC = (
@@ -132,3 +135,21 @@ _SOURCE_AUDIT_CRITERION_IDS: tuple[str, ...] = (
     "faithfulness",
     "scope_correctness",
 )
+
+
+# ===== Per-hypothesis registry (OCP) =====
+#
+# Replaces ``rubric = H1_RUBRIC if hyp == Hypothesis.H1 else H2_RUBRIC``-style
+# switches scattered through the codebase. Adding a new hypothesis means adding
+# one entry here, not editing every call site.
+
+RUBRIC_BY_HYPOTHESIS: Mapping[Hypothesis, tuple[Mapping[str, object], ...]] = {
+    Hypothesis.H1: H1_RUBRIC,
+    Hypothesis.H2: H2_RUBRIC,
+}
+
+
+def rubric_for(hypothesis: Hypothesis | str) -> tuple[Mapping[str, object], ...]:
+    """Return the per-hypothesis rubric (accepts enum or string value)."""
+    key = hypothesis if isinstance(hypothesis, Hypothesis) else Hypothesis(hypothesis)
+    return RUBRIC_BY_HYPOTHESIS[key]

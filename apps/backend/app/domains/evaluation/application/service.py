@@ -181,12 +181,9 @@ class EvaluationApplicationService:
         rating = await self.repository.get_rating(
             db, evaluation_packet_db_id=packet.id, rater_db_id=rater.id
         )
-        if hypothesis == Hypothesis.H1:
-            return await self._build_h1_packet_detail(
-                db=db, packet=packet, runtime=runtime, rating=rating, rater_id=rater.rater_id
-            )
-        return await self._build_h2_packet_detail(
-            db=db, packet=packet, runtime=runtime, rating=rating, rater_id=rater.rater_id
+        builder = self._DETAIL_BUILDER_BY_HYPOTHESIS[hypothesis]
+        return await builder(
+            self, db=db, packet=packet, runtime=runtime, rating=rating, rater_id=rater.rater_id
         )
 
     async def export_h1_packet_worksheet(
@@ -485,3 +482,10 @@ class EvaluationApplicationService:
             "updated_at": rating.updated_at,
             "submitted_at": rating.submitted_at,
         }
+
+    # Hypothesis-keyed dispatch for ``get_packet_detail`` — adding a hypothesis
+    # adds one entry, not a new `if hyp == H1` branch.
+    _DETAIL_BUILDER_BY_HYPOTHESIS = {
+        Hypothesis.H1: _build_h1_packet_detail,
+        Hypothesis.H2: _build_h2_packet_detail,
+    }

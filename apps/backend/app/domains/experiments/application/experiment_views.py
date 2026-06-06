@@ -70,6 +70,14 @@ def _opt(value: _T | None, project: Callable[[_T], _R]) -> _R | None:
     return None if value is None else project(value)
 
 
+# Hypothesis-keyed readiness-flag registry — replaces
+# ``readiness.h1_ready if hyp == H1 else readiness.h2_ready`` ternaries.
+_READY_FLAG_BY_HYPOTHESIS: dict[Hypothesis, Callable[[ExperimentReadinessResponse], bool]] = {
+    Hypothesis.H1: lambda r: r.h1_ready,
+    Hypothesis.H2: lambda r: r.h2_ready,
+}
+
+
 def matches_experiment_query(experiment: ExperimentResponse, query: str) -> bool:
     """Whether a normalised search query matches one of the experiment's display fields."""
     normalized = query.strip().lower()
@@ -517,7 +525,7 @@ class ExperimentViewBuilder:
         ]
         latest = filtered[0] if filtered else None
         return ExperimentHypothesisSummaryResponse(
-            ready=readiness.h1_ready if hypothesis == Hypothesis.H1 else readiness.h2_ready,
+            ready=_READY_FLAG_BY_HYPOTHESIS[hypothesis](readiness),
             execution_count=len(filtered),
             latest_execution_id=None if latest is None else latest.execution_id,
             latest_execution_status=None if latest is None else latest.status,

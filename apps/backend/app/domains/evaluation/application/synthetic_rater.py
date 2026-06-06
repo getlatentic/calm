@@ -69,6 +69,12 @@ H2_RUBRIC = (
     ("objective_preservation", "Objective preservation", 1, 5),
 )
 
+# Hypothesis-keyed registry — replaces ``H1_RUBRIC if hyp == "H1" else H2_RUBRIC``.
+_RUBRIC_BY_HYPOTHESIS: dict[str, tuple[tuple[str, str, int, int], ...]] = {
+    "H1": H1_RUBRIC,
+    "H2": H2_RUBRIC,
+}
+
 ProgressFn = Callable[[JsonObject], None]
 
 
@@ -188,7 +194,7 @@ async def rate_experiment(
         if artefact is None:
             continue
         text = _pack_text(artefact.manifest_json)
-        rubric = H1_RUBRIC if packet.hypothesis == "H1" else H2_RUBRIC
+        rubric = _RUBRIC_BY_HYPOTHESIS[packet.hypothesis]
         spec = _rubric_text(rubric)
         for persona, rater in raters.items():
             done += 1

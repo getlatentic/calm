@@ -226,9 +226,8 @@ class PacketExportApplicationService:
         packets: list[EvaluationPacket],
     ) -> bool:
         """Cache-validity policy: are the persisted packets still in sync with the runs?"""
-        if execution.hypothesis == Hypothesis.H1.value:
-            return self._h1_packets_match(condition_runs=condition_runs, packets=packets)
-        return self._h2_packets_match(condition_runs=condition_runs, packets=packets)
+        matcher = self._MATCHER_BY_HYPOTHESIS[Hypothesis(execution.hypothesis)]
+        return matcher(condition_runs=condition_runs, packets=packets)
 
     @staticmethod
     def _h1_packets_match(
@@ -283,3 +282,10 @@ class PacketExportApplicationService:
                 packet.primary_condition_run_id
             )
         return len(grouped_packets) * 2 == len(packets)
+
+    # Hypothesis-keyed dispatch — adding a hypothesis adds one entry, not a new
+    # `if hyp == H1` branch in ``_packets_match_execution``.
+    _MATCHER_BY_HYPOTHESIS = {
+        Hypothesis.H1: _h1_packets_match,
+        Hypothesis.H2: _h2_packets_match,
+    }
