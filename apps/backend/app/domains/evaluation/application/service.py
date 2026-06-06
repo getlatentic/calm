@@ -19,6 +19,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.evaluation.api.schemas import (
+    H1PacketRatingSaveRequest,
+    H2PacketRatingSaveRequest,
+)
 from app.domains.evaluation.application.constants import H1_RUBRIC, H2_RUBRIC
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 
@@ -297,6 +301,56 @@ class EvaluationApplicationService:
         if payload is None:
             raise EvaluationApplicationError(500, "rating_payload_missing")
         return payload
+
+    async def save_h1_rating(
+        self,
+        *,
+        db: AsyncSession,
+        evaluation_packet_id: str,
+        rater_id: str,
+        payload: H1PacketRatingSaveRequest,
+    ) -> dict[str, object]:
+        """Save an H1 packet rating from the typed request — owns the H1 payload contract."""
+        return await self.save_rating(
+            db=db,
+            hypothesis=Hypothesis.H1,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+            rubric_scores=payload.rubric_scores,
+            section_scores=None,
+            diagnostic_scores=None,
+            notes=payload.notes,
+        )
+
+    async def save_h2_rating(
+        self,
+        *,
+        db: AsyncSession,
+        evaluation_packet_id: str,
+        rater_id: str,
+        payload: H2PacketRatingSaveRequest,
+    ) -> dict[str, object]:
+        """Save an H2 packet rating from the typed request — flattens the section scores."""
+        return await self.save_rating(
+            db=db,
+            hypothesis=Hypothesis.H2,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+            rubric_scores={},
+            section_scores=[
+                {
+                    "section_id": score.section_id,
+                    "learner_state_suitability": score.learner_state_suitability,
+                    "scaffolding_appropriateness": score.scaffolding_appropriateness,
+                    "challenge_calibration": score.challenge_calibration,
+                    "misconception_support": score.misconception_support,
+                    "objective_preservation": score.objective_preservation,
+                }
+                for score in payload.section_scores
+            ],
+            diagnostic_scores={},
+            notes=payload.notes,
+        )
 
     async def summary(
         self,

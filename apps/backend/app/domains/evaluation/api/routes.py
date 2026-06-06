@@ -212,15 +212,11 @@ async def save_h1_rating(
 ) -> EvaluationRatingResponse:
     service = EvaluationApplicationService()
     try:
-        saved = await service.save_rating(
+        saved = await service.save_h1_rating(
             db=db,
-            hypothesis=Hypothesis.H1,
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater_id,
-            rubric_scores=payload.rubric_scores,
-            section_scores=None,
-            diagnostic_scores=None,
-            notes=payload.notes,
+            payload=payload,
         )
     except EvaluationApplicationError as error:
         _raise_http_error(error)
@@ -239,25 +235,11 @@ async def save_h2_rating(
 ) -> EvaluationRatingResponse:
     service = EvaluationApplicationService()
     try:
-        saved = await service.save_rating(
+        saved = await service.save_h2_rating(
             db=db,
-            hypothesis=Hypothesis.H2,
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater_id,
-            rubric_scores={},
-            section_scores=[
-                {
-                    "section_id": score.section_id,
-                    "learner_state_suitability": score.learner_state_suitability,
-                    "scaffolding_appropriateness": score.scaffolding_appropriateness,
-                    "challenge_calibration": score.challenge_calibration,
-                    "misconception_support": score.misconception_support,
-                    "objective_preservation": score.objective_preservation,
-                }
-                for score in payload.section_scores
-            ],
-            diagnostic_scores={},
-            notes=payload.notes,
+            payload=payload,
         )
     except EvaluationApplicationError as error:
         _raise_http_error(error)
@@ -428,13 +410,7 @@ async def save_audit_rating(
             db=db,
             audit_item_id=audit_item_id,
             rater_id=rater_id,
-            scores={
-                "source_relevance": payload.source_relevance,
-                "support_sufficiency": payload.support_sufficiency,
-                "faithfulness": payload.faithfulness,
-                "scope_correctness": payload.scope_correctness,
-            },
-            notes=payload.notes,
+            payload=payload,
         )
     except EvaluationApplicationError as error:
         _raise_http_error(error)

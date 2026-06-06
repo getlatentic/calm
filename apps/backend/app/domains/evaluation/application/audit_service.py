@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.evaluation.api.schemas import SourceAuditRatingSaveRequest
 from app.domains.evaluation.application import source_audit_builder
 from app.domains.evaluation.application.constants import (
     _SOURCE_AUDIT_CRITERION_IDS,
@@ -272,15 +273,21 @@ class AuditApplicationService:
         db: AsyncSession,
         audit_item_id: str,
         rater_id: str,
-        scores: Mapping[str, object],
-        notes: JsonObject | None = None,
+        payload: SourceAuditRatingSaveRequest,
     ) -> EvaluationAuditRating:
+        """Persist an audit rating from the typed request — owns the criterion shape."""
         item = await self.repository.get_audit_item(db, audit_item_id=audit_item_id)
         if item is None:
             raise EvaluationApplicationError(404, "audit_item_not_found")
         rater = await self.repository.get_rater(db, rater_id=rater_id)
         if rater is None:
             raise EvaluationApplicationError(404, "rater_not_found")
+        scores: Mapping[str, object] = {
+            "source_relevance": payload.source_relevance,
+            "support_sufficiency": payload.support_sufficiency,
+            "faithfulness": payload.faithfulness,
+            "scope_correctness": payload.scope_correctness,
+        }
         validated = {
             criterion_id: bounded_int(
                 scores.get(criterion_id),
@@ -302,7 +309,7 @@ class AuditApplicationService:
                 created_at=utc_now(),
                 **validated,
                 source_grounding_score=composite,
-                notes_json=notes,
+                notes_json=payload.notes,
                 updated_at=utc_now(),
                 submitted_at=utc_now(),
             )
@@ -310,7 +317,7 @@ class AuditApplicationService:
             for criterion_id, value in validated.items():
                 setattr(existing, criterion_id, value)
             existing.source_grounding_score = composite
-            existing.notes_json = notes
+            existing.notes_json = payload.notes
             existing.updated_at = utc_now()
             existing.submitted_at = utc_now()
         return await self.repository.save_audit_rating(db, existing)
