@@ -1,5 +1,12 @@
 """Offline source-grounding audit pack PDF (Final Evaluation Protocol §5.4).
 
+**FROZEN FALLBACK — do not grow.** Sibling of ``h1_worksheet_pdf.py``: kept as a
+reportlab fallback for environments without the WeasyPrint native libs (see
+``apps/backend/AGENTS.md``). New audit-pack work goes in the WeasyPrint
+renderer; only bug fixes that keep WeasyPrint + reportlab outputs in parity
+belong here. Per the audit-remediation todo P2.7, this module is **explicitly
+fenced from the ~400 LOC trip-wire**.
+
 Self-contained printable pack: instructions + the 0/1/2 scale legend, then one card
 per audit item (lesson objective, generated excerpt, cited source id + snippet, scope
 boundary, and a 4-criteria 0/1/2 grid + comment). Shares the worksheet renderer's
