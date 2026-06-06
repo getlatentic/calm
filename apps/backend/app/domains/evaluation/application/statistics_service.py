@@ -18,6 +18,9 @@ from app.domains.evaluation.application.constants import (
     H1_RUBRIC,
 )
 from app.domains.evaluation.application.errors import EvaluationApplicationError
+from app.domains.evaluation.application.experiment_packets import (
+    load_executions_packets_run_codes,
+)
 from app.domains.evaluation.application.rating_metrics import is_synthetic, mean_score
 from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
@@ -305,18 +308,9 @@ class StatisticsApplicationService:
         H2 = personalisation P0 vs P1; reliability = Krippendorff's alpha over the
         rater x packet overall-score matrix. Underpowered until the full corpus is rated.
         """
-        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
-        if experiment is None:
-            raise EvaluationApplicationError(404, "experiment_not_found")
-        executions = await self.experiment_repository.list_executions_for_experiment(
-            db, experiment.id
+        experiment, executions, packets, run_code = await load_executions_packets_run_codes(
+            self.experiment_repository, db, experiment_id
         )
-        packets: list[EvaluationPacket] = []
-        run_code: dict[str, str] = {}
-        for execution in executions:
-            packets.extend(await self.experiment_repository.list_packets(db, execution.id))
-            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
-                run_code[run.experiment_condition_run_id] = run.condition_code
         all_ratings = await self.repository.list_all_ratings_for_packets(
             db, evaluation_packet_db_ids=[packet.id for packet in packets]
         )

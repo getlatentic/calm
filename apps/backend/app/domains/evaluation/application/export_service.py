@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.evaluation.application.errors import EvaluationApplicationError
+from app.domains.evaluation.application.experiment_packets import (
+    load_executions_packets_run_codes,
+)
 from app.domains.evaluation.application.export_schemas import (
     ExperimentDataset,
     H1RatingRow,
@@ -114,18 +116,9 @@ class ExportApplicationService:
         Emits H1, H2, and source-audit rows. ``condition_code`` is present (researcher
         export); a ``synthetic`` flag lets the analyst exclude dry-run proxy ratings.
         """
-        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
-        if experiment is None:
-            raise EvaluationApplicationError(404, "experiment_not_found")
-        executions = await self.experiment_repository.list_executions_for_experiment(
-            db, experiment.id
+        _experiment, executions, packets, run_code = await load_executions_packets_run_codes(
+            self.experiment_repository, db, experiment_id
         )
-        packets: list[EvaluationPacket] = []
-        run_code: dict[str, str] = {}
-        for execution in executions:
-            packets.extend(await self.experiment_repository.list_packets(db, execution.id))
-            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
-                run_code[run.experiment_condition_run_id] = run.condition_code
         packet_by_id = {packet.id: packet for packet in packets}
         ratings = await self.repository.list_all_ratings_for_packets(
             db, evaluation_packet_db_ids=[packet.id for packet in packets]
