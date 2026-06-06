@@ -21,10 +21,11 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.mixins import TimestampMixin
 from app.shared.time import utc_now
 
 
-class TextbookPacket(Base):
+class TextbookPacket(TimestampMixin, Base):
     __tablename__ = "textbook_packets"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -32,18 +33,9 @@ class TextbookPacket(Base):
     source_response_path: Mapped[str] = mapped_column(Text)
     source_packet_manifest: Mapped[str | None] = mapped_column(Text, nullable=True)
     record_count: Mapped[int] = mapped_column(Integer)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=utc_now,
-        server_default=text("now()"),
-        onupdate=utc_now,
-    )
 
 
-class TextbookRecord(Base):
+class TextbookRecord(TimestampMixin, Base):
     __tablename__ = "textbook_records"
     __table_args__ = (
         CheckConstraint(
@@ -87,15 +79,6 @@ class TextbookRecord(Base):
     )
     link_status: Mapped[str] = mapped_column(String(32))
     link_notes: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=utc_now,
-        server_default=text("now()"),
-        onupdate=utc_now,
-    )
 
 
 class TextbookRecordSubtopic(Base):

@@ -26,10 +26,11 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.mixins import TimestampMixin
 from app.shared.time import utc_now
 
 
-class AoTextbookLinkage(Base):
+class AoTextbookLinkage(TimestampMixin, Base):
     __tablename__ = "ao_textbook_linkages"
     __table_args__ = (
         CheckConstraint(
@@ -50,15 +51,6 @@ class AoTextbookLinkage(Base):
     review_categories: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
     shared_foundation_record_ids: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
     source_set: Mapped[str] = mapped_column(String(64))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=utc_now,
-        server_default=text("now()"),
-        onupdate=utc_now,
-    )
 
 
 class AoTextbookObjectiveLink(Base):
