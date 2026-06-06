@@ -55,4 +55,3 @@ def first_text(raw: JsonObject, keys: tuple[str, ...]) -> str | None:
         if text is not None:
             return text
     return None
-
