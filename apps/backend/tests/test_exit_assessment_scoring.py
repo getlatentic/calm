@@ -38,7 +38,9 @@ def test_scoring_produces_objective_indexed_results() -> None:
         ExitAssessmentObjectiveSurvey(lesson_objective_id="lop01", confidence="low"),
         ExitAssessmentObjectiveSurvey(lesson_objective_id="lop02", confidence="high"),
     ]
-    results = score_objective_diagnostic(_responses(), survey)
+    results = score_objective_diagnostic(_responses(), survey).model_dump(
+        mode="json", exclude_none=True
+    )
     by_id = {o["lesson_objective_id"]: o for o in results["objectives"]}
     assert by_id["lop01"] == {
         "lesson_objective_id": "lop01",
@@ -54,7 +56,9 @@ def test_scoring_produces_objective_indexed_results() -> None:
 
 
 def test_scored_results_drive_correct_bands() -> None:
-    results = score_objective_diagnostic(_responses())
+    results = score_objective_diagnostic(_responses()).model_dump(
+        mode="json", exclude_none=True
+    )
     state = LearnerStateService().build(
         student_id="s1", student_profile=object(), diagnostic_results=results
     )
@@ -72,5 +76,5 @@ def test_full_mastery_has_no_misconception() -> None:
                 misconception_code="should-be-ignored",
             )
         ]
-    )
+    ).model_dump(mode="json", exclude_none=True)
     assert "misconception_code" not in results["objectives"][0]

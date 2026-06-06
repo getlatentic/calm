@@ -177,13 +177,6 @@ class RatingImportRequest(StrictRequest):
     ratings: list[RatingImportRow] = Field(..., min_length=1)
 
 
-class RatingImportResponse(BaseModel):
-    imported: int
-    updated: int
-    skipped: int
-    errors: list[str] = Field(default_factory=list)
-
-
 # --- Source-grounding audit (C2-C4) ---
 
 

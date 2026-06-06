@@ -19,7 +19,6 @@ from app.domains.evaluation.api.schemas import (
     H2PacketDetailResponse,
     H2PacketRatingSaveRequest,
     RatingImportRequest,
-    RatingImportResponse,
     SourceAuditBuildResponse,
     SourceAuditItemDetailResponse,
     SourceAuditQueueItemResponse,
@@ -31,6 +30,7 @@ from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
     ExperimentStatistics,
     InvestigationResultsRollup,
+    RatingImportResult,
 )
 from app.domains.evaluation.application.service import (
     EvaluationApplicationError,
@@ -313,12 +313,12 @@ async def investigation_results_rollup(
         _raise_http_error(error)
 
 
-@router.post("/ratings/import", response_model=RatingImportResponse)
+@router.post("/ratings/import", response_model=RatingImportResult)
 async def import_ratings(
     payload: RatingImportRequest,
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(require_research_manager),
-) -> RatingImportResponse:
+) -> RatingImportResult:
     """Bulk-import offline rater ratings (research-manager action)."""
     service = EvaluationApplicationService()
     rows = [
@@ -331,8 +331,7 @@ async def import_ratings(
         )
         for row in payload.ratings
     ]
-    result = await service.import_ratings(db=db, rows=rows)
-    return RatingImportResponse.model_validate(result)
+    return await service.import_ratings(db=db, rows=rows)
 
 
 @router.get("/experiments/{experiment_id}/export")

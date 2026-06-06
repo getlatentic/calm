@@ -20,7 +20,6 @@ from app.domains.assessments.schemas import (
     ExitAssessmentItemResponse,
     ExitAssessmentObjectiveSurvey,
 )
-from app.shared.json_types import JsonObject
 
 
 class ScoredObjectiveDiagnostic(BaseModel):
@@ -43,7 +42,7 @@ class ObjectiveDiagnosticResults(BaseModel):
 def score_objective_diagnostic(
     item_responses: list[ExitAssessmentItemResponse],
     survey: list[ExitAssessmentObjectiveSurvey] | None = None,
-) -> JsonObject:
+) -> ObjectiveDiagnosticResults:
     """Aggregate item responses by objective into the diagnostic results shape."""
     survey_by_objective = {entry.lesson_objective_id: entry for entry in (survey or [])}
 
@@ -82,6 +81,4 @@ def score_objective_diagnostic(
             )
         )
 
-    return ObjectiveDiagnosticResults(objectives=objectives).model_dump(
-        mode="json", exclude_none=True
-    )
+    return ObjectiveDiagnosticResults(objectives=objectives)

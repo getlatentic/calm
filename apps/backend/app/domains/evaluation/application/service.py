@@ -33,6 +33,7 @@ from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
     ExperimentStatistics,
     InvestigationResultsRollup,
+    RatingImportResult,
     SourceAuditDescriptives,
 )
 from app.domains.evaluation.application.worksheet_html.audit_renderer import (
@@ -1091,7 +1092,7 @@ class EvaluationApplicationService:
 
     async def import_ratings(
         self, *, db: AsyncSession, rows: list[OfflineRatingRow]
-    ) -> JsonObject:
+    ) -> RatingImportResult:
         """Bulk-import offline rater ratings (research-manager action). Each row
         resolves its packet by code + rater by name and upserts the rating."""
         imported = 0
@@ -1140,12 +1141,12 @@ class EvaluationApplicationService:
             except EvaluationApplicationError as error:
                 skipped += 1
                 errors.append(f"row {index + 1}: {error.detail}")
-        return {
-            "imported": imported,
-            "updated": updated,
-            "skipped": skipped,
-            "errors": as_json_array(errors),
-        }
+        return RatingImportResult(
+            imported=imported,
+            updated=updated,
+            skipped=skipped,
+            errors=errors,
+        )
 
     # --- Source-grounding audit (C2-C4) ---
 

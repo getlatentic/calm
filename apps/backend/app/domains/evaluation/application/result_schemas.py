@@ -49,6 +49,15 @@ class ExperimentRatingsSummary(BaseModel):
     synthetic: JsonObject | None
 
 
+class RatingImportResult(BaseModel):
+    """Outcome of a bulk offline-rating import (research-manager action)."""
+
+    imported: int
+    updated: int
+    skipped: int
+    errors: list[str]
+
+
 class InvestigationResultsRollup(BaseModel):
     """Rater results rolled up across an investigation's experiments."""
 
