@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefact_revision.application.lesson_plan_executor import (
     RevisionExecutionOutcome,
 )
@@ -38,23 +39,6 @@ async def _answered_item_ids(db: AsyncSession, item_ids: list[uuid.UUID]) -> set
         select(StudentItemResponse.item_id).where(StudentItemResponse.item_id.in_(item_ids))
     )
     return set(rows.scalars().all())
-
-
-def _format_highlight(highlight: JsonObject | None) -> str:
-    if not highlight:
-        return ""
-    anchors = [
-        f"{key}={highlight[key]}"
-        for key in ("item_id", "lesson_objective_id")
-        if highlight.get(key)
-    ]
-    selected = str(highlight.get("selected_text") or "").strip()
-    parts: list[str] = []
-    if anchors:
-        parts.append("anchor: " + ", ".join(anchors))
-    if selected:
-        parts.append(f'selected text: "{selected}"')
-    return " | ".join(parts)
 
 
 def _difficulty(value: object) -> Literal["easy", "medium", "hard"]:
@@ -153,7 +137,7 @@ class DiagnosticRevisionExecutor:
         result = await self.reviser.revise(
             current_items=current,
             objectives=_objective_texts(plan_version),
-            highlighted_part=_format_highlight(highlight),
+            highlighted_part=format_highlight(highlight, ("item_id", "lesson_objective_id")),
             instruction=instruction,
             conversation_summary=conversation_summary,
             correlation_id=subject_id,

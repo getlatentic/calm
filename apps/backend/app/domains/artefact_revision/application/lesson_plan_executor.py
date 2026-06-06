@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.types.lesson_plan.drafting.application.revision import (
     LessonPlanReviser,
 )
@@ -30,23 +31,6 @@ class RevisionExecutionOutcome:
     session_plan: JsonObject
     change_summary: str
     validation_passed: bool
-
-
-def _format_highlight(highlight: JsonObject | None) -> str:
-    if not highlight:
-        return ""
-    anchors = [
-        f"{key}={highlight[key]}"
-        for key in ("step_id", "block_id", "lesson_objective_id")
-        if highlight.get(key)
-    ]
-    selected = str(highlight.get("selected_text") or "").strip()
-    parts: list[str] = []
-    if anchors:
-        parts.append("anchor: " + ", ".join(anchors))
-    if selected:
-        parts.append(f'selected text: "{selected}"')
-    return " | ".join(parts)
 
 
 class LessonPlanRevisionExecutor:
@@ -75,7 +59,9 @@ class LessonPlanRevisionExecutor:
 
         result = await self.reviser.revise_plan(
             current_session_plan=current_plan,
-            highlighted_part=_format_highlight(highlight),
+            highlighted_part=format_highlight(
+                highlight, ("step_id", "block_id", "lesson_objective_id")
+            ),
             instruction=instruction,
             conversation_summary=conversation_summary,
             plan_id=plan.plan_id,

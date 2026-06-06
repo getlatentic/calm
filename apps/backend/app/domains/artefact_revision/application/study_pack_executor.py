@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefact_revision.application.lesson_plan_executor import (
     RevisionExecutionOutcome,
 )
@@ -34,23 +35,6 @@ if TYPE_CHECKING:
         StudyPackSectionOutput,
     )
     from app.domains.experiments.study_pack.revision import StudyPackSectionReviser
-
-
-def _format_highlight(highlight: JsonObject | None) -> str:
-    if not highlight:
-        return ""
-    anchors = [
-        f"{key}={highlight[key]}"
-        for key in ("step_id", "block_id", "lesson_objective_id")
-        if highlight.get(key)
-    ]
-    selected = str(highlight.get("selected_text") or "").strip()
-    parts: list[str] = []
-    if anchors:
-        parts.append("anchor: " + ", ".join(anchors))
-    if selected:
-        parts.append(f'selected text: "{selected}"')
-    return " | ".join(parts)
 
 
 def _opt_str(value: object) -> str | None:
@@ -148,7 +132,9 @@ class StudyPackRevisionExecutor:
         result = await self.reviser.revise(
             current_sections=sections,
             lesson_context=lesson_context,
-            highlighted_part=_format_highlight(highlight),
+            highlighted_part=format_highlight(
+                highlight, ("step_id", "block_id", "lesson_objective_id")
+            ),
             instruction=instruction,
             conversation_summary=conversation_summary,
             correlation_id=artefact.artefact_id,
