@@ -27,6 +27,7 @@ from app.domains.evaluation.api.schemas import (
 )
 from app.domains.evaluation.application.audit_service import AuditApplicationService
 from app.domains.evaluation.application.export_schemas import ExperimentDataset
+from app.domains.evaluation.application.export_service import ExportApplicationService
 from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
     ExperimentStatistics,
@@ -344,7 +345,7 @@ async def export_experiment_dataset(
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentDataset:
     """Flat H1/H2/source-audit rating rows for analysis (protocol §8 export schemas)."""
-    service = EvaluationApplicationService()
+    service = ExportApplicationService()
     try:
         return await service.export_experiment_dataset(db=db, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
