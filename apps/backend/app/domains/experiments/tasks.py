@@ -92,8 +92,8 @@ async def run_conditioned_execution_async(
             if execution.hypothesis == Hypothesis.H1.value:
                 await _run_h1(db=db, execution=execution, config=config, on_progress=on_progress)
             elif execution.hypothesis == Hypothesis.H2.value:
-                from app.domains.experiments.application.service import (
-                    ExperimentApplicationService,
+                from app.domains.experiments.application.execution_service import (
+                    ExecutionApplicationService,
                 )
 
                 on_progress(
@@ -103,7 +103,7 @@ async def run_conditioned_execution_async(
                         "message": "Generating personalised packs (P0/P1)…",
                     }
                 )
-                await ExperimentApplicationService().run_h2_conditioned(db=db, execution=execution)
+                await ExecutionApplicationService().run_h2_conditioned(db=db, execution=execution)
                 on_progress(
                     {"type": "done", "phase": "generation", "message": "H2 generation complete"}
                 )

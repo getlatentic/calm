@@ -36,6 +36,9 @@ from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
 from app.domains.experiments.application.corpus_progress import corpus_channel
+from app.domains.experiments.application.execution_service import (
+    ExecutionApplicationService,
+)
 from app.domains.experiments.application.result_schemas import C4GovernanceSummary
 from app.domains.experiments.application.results_summary_service import (
     ResultsSummaryApplicationService,
@@ -144,7 +147,9 @@ async def _experiment_response(
 ) -> tuple[ExperimentResponse, list[ExperimentFocalLearnerOptionResponse]]:
     context = await service.get_experiment_context(db=db, experiment=experiment)
     executions = [
-        await service.sync_execution_progress(db=db, execution=execution)
+        await ExecutionApplicationService(
+            service.repository, service.learner_state_service
+        ).sync_execution_progress(db=db, execution=execution)
         for execution in await service.repository.list_executions_for_experiment(db, experiment.id)
     ]
     latest_execution = executions[0] if executions else None
@@ -625,7 +630,9 @@ async def get_experiment(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     executions = [
-        await service.sync_execution_progress(db=db, execution=execution)
+        await ExecutionApplicationService(
+            service.repository, service.learner_state_service
+        ).sync_execution_progress(db=db, execution=execution)
         for execution in await service.repository.list_executions_for_experiment(db, experiment.id)
     ]
     execution_payloads = []
@@ -692,7 +699,9 @@ async def create_experiment_execution(
     service = ExperimentApplicationService()
     try:
         experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
-        execution = await service.start_execution(
+        execution = await ExecutionApplicationService(
+            service.repository, service.learner_state_service
+        ).start_execution(
             db=db,
             experiment_id=experiment_id,
             hypothesis=payload.hypothesis,
@@ -862,9 +871,12 @@ async def get_execution(
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentExecutionResponse:
     service = ExperimentApplicationService()
+    execution_service = ExecutionApplicationService(
+        service.repository, service.learner_state_service
+    )
     try:
-        execution = await service.get_execution(db=db, execution_id=execution_id)
-        execution = await service.sync_execution_progress(db=db, execution=execution)
+        execution = await execution_service.get_execution(db=db, execution_id=execution_id)
+        execution = await execution_service.sync_execution_progress(db=db, execution=execution)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     experiment = await service.repository.get_experiment_by_db_id(db, execution.experiment_db_id)
@@ -892,9 +904,12 @@ async def export_execution_packets(
     _actor: Actor = Depends(require_research_manager),
 ) -> EvaluationPacketExportResponse:
     service = ExperimentApplicationService()
+    execution_service = ExecutionApplicationService(
+        service.repository, service.learner_state_service
+    )
     try:
-        execution = await service.get_execution(db=db, execution_id=execution_id)
-        execution = await service.sync_execution_progress(db=db, execution=execution)
+        execution = await execution_service.get_execution(db=db, execution_id=execution_id)
+        execution = await execution_service.sync_execution_progress(db=db, execution=execution)
         packets = await service.export_packets(db=db, execution_id=execution_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)

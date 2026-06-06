@@ -8,9 +8,7 @@ from uuid import UUID
 from sqlalchemy.ext.asyncio import AsyncSession
 
 if TYPE_CHECKING:
-    from app.domains.experiments.study_pack.requests import (
-        ObjectiveLearnerState as SpecObjectiveLearnerState,
-    )
+    pass
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
@@ -19,14 +17,10 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application import experiment_naming
-from app.domains.experiments.application.c4_governance_service import (
-    C4GovernanceApplicationService,
-)
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
     ConditionCode,
-    ExecutionStatus,
     FocalCaseType,
     Hypothesis,
     PacketStatus,
@@ -43,15 +37,10 @@ from app.domains.experiments.study_pack.profiles import (
     profile_for,
 )
 from app.domains.learner_state import LearnerStateService
-from app.domains.learner_state.domain.models import LearnerState
-from app.domains.learner_state.domain.models import (
-    ObjectiveLearnerState as LearnerObjectiveState,
-)
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_coerce import as_object
-from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
@@ -104,23 +93,6 @@ def _text_or_none(value: object) -> str | None:
         return None
     text = value.strip()
     return text or None
-
-
-def _to_spec_objective_state(state: LearnerObjectiveState) -> SpecObjectiveLearnerState:
-    """Map a production objective-indexed learner state to the spec H2 contract."""
-    from app.domains.experiments.study_pack.requests import (
-        ObjectiveLearnerState as SpecObjectiveLearnerState,
-    )
-
-    return SpecObjectiveLearnerState(
-        lesson_objective_id=state.lesson_objective_id,
-        status=state.band,
-        mastery_score=state.mastery_score,
-        confidence=state.confidence,
-        difficulty=state.perceived_difficulty,
-        misconceptions=[state.misconception_code] if state.misconception_code else [],
-        evidence_refs=list(state.evidence_refs),
-    )
 
 
 class ExperimentApplicationService:
@@ -576,95 +548,15 @@ class ExperimentApplicationService:
         experiment.focal_learner_ids_json = normalized_ids
         return await self.repository.update_experiment(db, experiment)
 
-    async def start_execution(
-        self,
-        *,
-        db: AsyncSession,
-        experiment_id: str,
-        hypothesis: Hypothesis,
-        runtime_snapshot: JsonObject | None,
-        focal_case_count: int,
-    ) -> ExperimentExecution:
-        experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
-        context = await self.get_experiment_context(db=db, experiment=experiment)
-
-        if context.plan_version.status != "approved":
-            raise ExperimentApplicationError(409, "plan_version_not_approved")
-
-        session_plan_payload = as_object(context.plan_version.session_plan)
-        if session_plan_payload is None:
-            raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
-
-        execution = await self.repository.save_execution(
-            db,
-            ExperimentExecution(
-                execution_id=new_public_id(PublicIdPrefix.EXPERIMENT_EXECUTION),
-                experiment_db_id=experiment.id,
-                hypothesis=hypothesis.value,
-                attempt_number=await self.repository.next_attempt_number(
-                    db,
-                    experiment_db_id=experiment.id,
-                    hypothesis=hypothesis,
-                ),
-                status=ExecutionStatus.CREATED.value,
-                runtime_snapshot_json=runtime_snapshot,
-                error_message=None,
-                created_at=utc_now(),
-                updated_at=utc_now(),
-            ),
-        )
-
-        if hypothesis == Hypothesis.H1:
-            await self._start_h1_execution(
-                db=db,
-                experiment=experiment,
-                execution=execution,
-                session_plan_payload=session_plan_payload,
-            )
-        else:
-            await self._start_h2_execution(
-                db=db,
-                experiment=experiment,
-                execution=execution,
-                workspace=context.workspace,
-                focal_case_count=focal_case_count,
-            )
-
-        execution.status = ExecutionStatus.QUEUED.value
-        execution.updated_at = utc_now()
-        await self.repository.update_execution(db, execution)
-        return execution
-
-    async def get_execution(
-        self,
-        *,
-        db: AsyncSession,
-        execution_id: str,
-    ) -> ExperimentExecution:
-        execution = await self.repository.get_execution(db, execution_id)
-        if execution is None:
-            raise ExperimentApplicationError(404, "execution_not_found")
-        return execution
-
-    async def sync_execution_progress(
-        self,
-        *,
-        db: AsyncSession,
-        execution: ExperimentExecution,
-    ) -> ExperimentExecution:
-        # Conditioned executions own their terminal status: the background spec task
-        # generates each condition run synchronously and writes its status directly.
-        # There are no build jobs to reconcile, so the execution is read as-is.
-        return execution
-
     async def export_packets(
         self,
         *,
         db: AsyncSession,
         execution_id: str,
     ) -> list[EvaluationPacket]:
-        execution = await self.get_execution(db=db, execution_id=execution_id)
-        execution = await self.sync_execution_progress(db=db, execution=execution)
+        execution = await self.repository.get_execution(db, execution_id)
+        if execution is None:
+            raise ExperimentApplicationError(404, "execution_not_found")
         existing_packets = await self.repository.list_packets(db, execution.id)
         condition_runs = await self.repository.list_condition_runs(db, execution.id)
         if existing_packets and await self._packets_match_execution(
@@ -891,181 +783,6 @@ class ExperimentApplicationService:
                 packet.primary_condition_run_id
             )
         return len(grouped_packets) * 2 == len(packets)
-
-    async def _start_h1_execution(
-        self,
-        *,
-        db: AsyncSession,
-        experiment: Experiment,
-        execution: ExperimentExecution,
-        session_plan_payload: JsonObject,
-    ) -> None:
-        # Spec-faithful conditioned generation (eval-plan §8-23) runs in the
-        # background on the artefacts queue: each H1 condition (C0-C3) becomes a
-        # reproducible ExperimentConditionRun with a materialised
-        # PostClassReviewPack artefact, so raters evaluate genuinely different
-        # conditions. The task re-reads the plan version, so the payload is unused.
-        del session_plan_payload, experiment
-        from app.infra.celery_app import celery_app
-
-        await db.commit()  # make the execution row visible to the worker
-        # Enqueue by task name, not by importing the transport module, so the
-        # application service stays decoupled from tasks (no service<->tasks cycle).
-        celery_app.send_task("experiments.run_conditioned_execution", args=[execution.execution_id])
-
-    async def _start_h2_execution(
-        self,
-        *,
-        db: AsyncSession,
-        experiment: Experiment,
-        execution: ExperimentExecution,
-        workspace: TeacherWorkspace,
-        focal_case_count: int,
-    ) -> None:
-        # Spec-faithful P0/P1 generation runs in the background (artefacts queue):
-        # the task calls run_h2_conditioned (approved C3 base -> P0 reuse + P1
-        # personalised per focal learner). Validation/selection happens there.
-        del workspace, focal_case_count, experiment
-        from app.infra.celery_app import celery_app
-
-        await db.commit()  # make the execution row visible to the worker
-        # Enqueue by task name, not by importing the transport module, so the
-        # application service stays decoupled from tasks (no service<->tasks cycle).
-        celery_app.send_task("experiments.run_conditioned_execution", args=[execution.execution_id])
-
-    async def run_h2_conditioned(
-        self,
-        *,
-        db: AsyncSession,
-        execution: ExperimentExecution,
-    ) -> None:
-        """Spec-faithful H2: the teacher-approved C4 base pack, then P0 (reuse) + P1
-        (objective-indexed personalisation) per selected focal learner.
-        """
-        from app.domains.experiments.study_pack.runner import ConditionedExperimentRunner
-        from app.domains.experiments.study_pack.service import ConditionedStudyPackService
-        from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
-
-        experiment = await self.repository.get_experiment_by_db_id(db, execution.experiment_db_id)
-        if experiment is None:
-            raise ExperimentApplicationError(404, "experiment_not_found")
-        context = await self.get_experiment_context(db=db, experiment=experiment)
-        session_plan = as_object(context.plan_version.session_plan)
-        if session_plan is None:
-            raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
-        class_id = (
-            context.workspace.term_class_subject.class_id
-            if context.workspace.term_class_subject is not None
-            else None
-        )
-        if class_id is None:
-            raise ExperimentApplicationError(409, "workspace_class_not_found")
-        learners = await self._selected_focal_learners(
-            db=db, experiment=experiment, class_id=class_id
-        )
-        if not learners:
-            raise ExperimentApplicationError(409, "focal_learners_not_selected")
-
-        service = ConditionedStudyPackService()
-        runner = ConditionedExperimentRunner(service)
-        # The teacher-validated C4 base pack, shared by every focal learner's P0
-        # (reuse) and P1 (personalise). Raises h2_requires_approved_c4_base if the
-        # teacher has not yet approved C4 — that gate is H2's precondition.
-        base_sections, base_pack_id = await C4GovernanceApplicationService(
-            self.repository
-        ).approved_c4_base(db=db, experiment=experiment)
-        for index, learner in enumerate(learners):
-            learner_state, focal_case = await self._create_focal_case(
-                db=db, execution=execution, experiment=experiment, learner=learner, rank=index
-            )
-            learner_states = {
-                objective.lesson_objective_id: _to_spec_objective_state(objective)
-                for objective in learner_state.objective_states
-            }
-            await runner.run_h2_for_learner(
-                db=db,
-                execution_db_id=execution.id,
-                execution_id=execution.execution_id,
-                experiment_id=experiment.experiment_id,
-                lesson_id=experiment.plan_version_id,
-                plan_version_id=experiment.plan_version_id,
-                session_plan=session_plan,
-                base_sections=base_sections,
-                learner_states=learner_states,
-                base_pack_id=base_pack_id,
-                focal_learner_id=learner.student_id,
-                focal_case_db_id=focal_case.id,
-                study_config=PILOT_ONE_LESSON_CONFIG,
-            )
-
-    async def _selected_focal_learners(
-        self,
-        *,
-        db: AsyncSession,
-        experiment: Experiment,
-        class_id: UUID,
-    ) -> list[LearnerProfile]:
-        selected_ids = list(experiment.focal_learner_ids_json or [])
-        if not selected_ids:
-            return []
-
-        learner_map = {
-            learner.student_id: learner
-            for learner in await self.repository.list_all_learners_for_class(db, class_id=class_id)
-        }
-        learners: list[LearnerProfile] = []
-        for learner_id in selected_ids:
-            learner = learner_map.get(learner_id)
-            if learner is None:
-                raise ExperimentApplicationError(409, "focal_learner_not_in_workspace_class")
-            diagnostic = await self.repository.latest_diagnostic_for_learner(
-                db,
-                learner_id=learner.student_id,
-                plan_version_id=experiment.plan_version_id,
-            )
-            if diagnostic is None:
-                raise ExperimentApplicationError(409, "focal_learner_evidence_missing")
-            learners.append(learner)
-        return learners
-
-    async def _create_focal_case(
-        self,
-        *,
-        db: AsyncSession,
-        execution: ExperimentExecution,
-        experiment: Experiment,
-        learner: LearnerProfile,
-        rank: int,
-    ) -> tuple[LearnerState, ExperimentFocalCase]:
-        diagnostic = await self.repository.latest_diagnostic_for_learner(
-            db,
-            learner_id=learner.student_id,
-            plan_version_id=experiment.plan_version_id,
-        )
-        diagnostic_results = as_object(diagnostic.results_json) if diagnostic is not None else None
-        learner_state = self.learner_state_service.build(
-            student_id=learner.student_id,
-            student_profile=learner,
-            diagnostic_id=diagnostic.diagnostic_id if diagnostic is not None else None,
-            diagnostic_results=diagnostic_results,
-        )
-        focal_case_type = FOCAL_CASE_SEQUENCE[rank % len(FOCAL_CASE_SEQUENCE)]
-        focal_case = await self.repository.save_focal_case(
-            db,
-            ExperimentFocalCase(
-                experiment_focal_case_id=new_public_id(PublicIdPrefix.EXPERIMENT_FOCAL_CASE),
-                execution_db_id=execution.id,
-                learner_id=learner.student_id,
-                focal_case_type=focal_case_type.value,
-                learner_state_snapshot_json=learner_state.model_dump(mode="json"),
-                selection_metadata_json={
-                    "selection_rank": rank + 1,
-                    "source": "selected_focal_learners",
-                },
-                created_at=utc_now(),
-            ),
-        )
-        return learner_state, focal_case
 
     async def _workspace_or_error(
         self,
