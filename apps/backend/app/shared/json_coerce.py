@@ -39,3 +39,20 @@ def as_str_list(value: object) -> list[str]:
         return []
     return [str(item).strip() for item in value if str(item).strip()]
 
+
+def as_text(value: object) -> str | None:
+    """Return ``value`` as a stripped, non-empty string, or ``None``."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    return text or None
+
+
+def first_text(raw: JsonObject, keys: tuple[str, ...]) -> str | None:
+    """First key in ``keys`` whose value is non-empty text, else ``None``."""
+    for key in keys:
+        text = as_text(raw.get(key))
+        if text is not None:
+            return text
+    return None
+

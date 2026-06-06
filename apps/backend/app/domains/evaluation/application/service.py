@@ -52,8 +52,8 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.experiment_enums import FocalCaseType, Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_object
-from app.shared.json_types import JsonObject, JsonValue
+from app.shared.json_coerce import as_object, as_objects, as_str_list, as_text, first_text
+from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
@@ -100,38 +100,6 @@ class PacketRuntimeContext:
     condition_runs: list[ExperimentConditionRun]
     run_by_id: dict[str, ExperimentConditionRun]
     focal_case_by_id: dict[str, ExperimentFocalCase]
-
-
-def _json_object_list(value: JsonValue | None) -> list[JsonObject]:
-    if not isinstance(value, list):
-        return []
-    return [item for item in value if isinstance(item, dict)]
-
-
-def _text_or_none(value: object) -> str | None:
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    return text or None
-
-
-def _string_list(value: object) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    items: list[str] = []
-    for item in value:
-        text = _text_or_none(item)
-        if text is not None:
-            items.append(text)
-    return items
-
-
-def _first_text(raw: JsonObject, keys: tuple[str, ...]) -> str | None:
-    for key in keys:
-        text = _text_or_none(raw.get(key))
-        if text is not None:
-            return text
-    return None
 
 
 def _mean(values: list[float]) -> float:
@@ -632,7 +600,7 @@ class EvaluationApplicationService:
                 base_step.step_id
             )
             lesson_objective_id = base_step.lesson_objective_id or (
-                _text_or_none(plan_step.get("lesson_objective_id")) if plan_step else None
+                as_text(plan_step.get("lesson_objective_id")) if plan_step else None
             )
             if lesson_objective_id is None:
                 continue
@@ -696,7 +664,7 @@ class EvaluationApplicationService:
         }
         section_means: list[float] = []
         for raw_section_score in section_scores:
-            section_id = _text_or_none(raw_section_score.get("section_id"))
+            section_id = as_text(raw_section_score.get("section_id"))
             if section_id is None:
                 raise EvaluationApplicationError(422, "h2_section_id_required")
             if section_id in submitted_scores:
@@ -815,10 +783,10 @@ class EvaluationApplicationService:
         if plan is None:
             return {}
         payload = as_object(plan.plan_json) or {}
-        steps = _json_object_list(payload.get("steps"))
+        steps = as_objects(payload.get("steps"))
         indexed_steps: dict[str, JsonObject] = {}
         for raw_step in steps:
-            step_id = _text_or_none(raw_step.get("step_id"))
+            step_id = as_text(raw_step.get("step_id"))
             if step_id is None:
                 continue
             indexed_steps[step_id] = raw_step
@@ -833,7 +801,7 @@ class EvaluationApplicationService:
         snapshot = as_object(focal_case.learner_state_snapshot_json) or {}
         preferences = as_object(snapshot.get("preferences"))
         curriculum_profile = as_object(snapshot.get("curriculum_profile"))
-        mastered_step_ids = _string_list(snapshot.get("mastered_step_ids"))
+        mastered_step_ids = as_str_list(snapshot.get("mastered_step_ids"))
         step_index = {step.step_id: step for step in session_plan.steps if step.step_id}
         objective_text_by_id = self._objective_text_by_id(session_plan)
         mastered_sections: list[JsonObject] = []
@@ -881,23 +849,23 @@ class EvaluationApplicationService:
         resolved from the session plan so the card reads without an objective lookup.
         """
         rows: list[dict[str, object]] = []
-        for raw_state in _json_object_list(snapshot.get("objective_states")):
-            lesson_objective_id = _text_or_none(raw_state.get("lesson_objective_id"))
+        for raw_state in as_objects(snapshot.get("objective_states")):
+            lesson_objective_id = as_text(raw_state.get("lesson_objective_id"))
             if lesson_objective_id is None:
                 continue
             rows.append(
                 {
                     "lesson_objective_id": lesson_objective_id,
                     "objective_text": objective_text_by_id.get(lesson_objective_id),
-                    "band": _text_or_none(raw_state.get("band")),
+                    "band": as_text(raw_state.get("band")),
                     "mastery_score": raw_state.get("mastery_score"),
-                    "confidence": _text_or_none(raw_state.get("confidence")),
-                    "perceived_difficulty": _text_or_none(raw_state.get("perceived_difficulty")),
-                    "misconception_code": _text_or_none(raw_state.get("misconception_code")),
-                    "misconception_description": _text_or_none(
+                    "confidence": as_text(raw_state.get("confidence")),
+                    "perceived_difficulty": as_text(raw_state.get("perceived_difficulty")),
+                    "misconception_code": as_text(raw_state.get("misconception_code")),
+                    "misconception_description": as_text(
                         raw_state.get("misconception_description")
                     ),
-                    "evidence_refs": _string_list(raw_state.get("evidence_refs")),
+                    "evidence_refs": as_str_list(raw_state.get("evidence_refs")),
                 }
             )
         return rows
@@ -931,14 +899,14 @@ class EvaluationApplicationService:
         curriculum_objectives = [
             text
             for raw in session_plan.curriculum_objectives
-            if (text := _first_text(raw, ("objective_text", "text", "description", "title")))
+            if (text := first_text(raw, ("objective_text", "text", "description", "title")))
             is not None
         ]
         manifest_curriculum_objectives = (
             [
                 text
                 for raw in pack_manifest.curriculum_objectives
-                if (text := _first_text(raw, ("objective_text", "text", "description", "title")))
+                if (text := first_text(raw, ("objective_text", "text", "description", "title")))
                 is not None
             ]
             if pack_manifest
