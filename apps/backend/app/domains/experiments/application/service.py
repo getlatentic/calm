@@ -24,9 +24,6 @@ from app.domains.experiments.application.c4_governance_service import (
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.application.result_schemas import (
-    ExperimentResultSummary,
-)
 from app.domains.experiments.domain import (
     ConditionCode,
     ExecutionStatus,
@@ -697,71 +694,6 @@ class ExperimentApplicationService:
             focal_cases=focal_cases,
         )
 
-    async def build_results_summary(
-        self,
-        *,
-        db: AsyncSession,
-        experiment_id: str | None = None,
-        execution_id: str | None = None,
-    ) -> ExperimentResultSummary:
-        execution = await self._resolve_summary_execution(
-            db=db,
-            experiment_id=experiment_id,
-            execution_id=execution_id,
-        )
-        execution = await self.sync_execution_progress(db=db, execution=execution)
-        condition_runs = await self.repository.list_condition_runs(db, execution.id)
-        focal_cases = await self.repository.list_focal_cases(db, execution.id)
-        packets = await self.repository.list_packets(db, execution.id)
-
-        status_counts: dict[str, int] = {}
-        for run in condition_runs:
-            status_counts[run.status] = status_counts.get(run.status, 0) + 1
-
-        summary = {
-            "execution_id": execution.execution_id,
-            "hypothesis": execution.hypothesis,
-            "attempt_number": execution.attempt_number,
-            "status": execution.status,
-            "condition_run_count": len(condition_runs),
-            "focal_case_count": len(focal_cases),
-            "packet_count": len(packets),
-            "status_counts": status_counts,
-            "condition_runs": [
-                {
-                    "experiment_condition_run_id": run.experiment_condition_run_id,
-                    "condition_code": run.condition_code,
-                    "status": run.status,
-                    "learner_id": run.learner_id,
-                    "artefact_plan_id": run.artefact_plan_id,
-                    "artefact_build_job_id": run.artefact_build_job_id,
-                    "artefact_id": run.artefact_id,
-                    "error_message": run.error_message,
-                }
-                for run in condition_runs
-            ],
-            "focal_cases": [
-                {
-                    "experiment_focal_case_id": focal_case.experiment_focal_case_id,
-                    "learner_id": focal_case.learner_id,
-                    "focal_case_type": focal_case.focal_case_type,
-                }
-                for focal_case in focal_cases
-            ],
-            "packets": [
-                {
-                    "evaluation_packet_id": packet.evaluation_packet_id,
-                    "packet_code": packet.packet_code,
-                    "status": packet.status,
-                    "primary_condition_run_id": packet.primary_condition_run_id,
-                    "experiment_focal_case_id": packet.experiment_focal_case_id,
-                    "condition_run_ids": list(packet.condition_run_ids_json),
-                }
-                for packet in packets
-            ],
-        }
-        return ExperimentResultSummary.model_validate(summary)
-
     @staticmethod
     def _h1_condition_is_teacher_gated(condition_code: str) -> bool:
         """True when this H1 condition carries a teacher-validation gate (C4).
@@ -1134,24 +1066,6 @@ class ExperimentApplicationService:
             ),
         )
         return learner_state, focal_case
-
-    async def _resolve_summary_execution(
-        self,
-        *,
-        db: AsyncSession,
-        experiment_id: str | None,
-        execution_id: str | None,
-    ) -> ExperimentExecution:
-        if execution_id is not None:
-            return await self.get_execution(db=db, execution_id=execution_id)
-        if experiment_id is None:
-            raise ExperimentApplicationError(422, "experiment_or_execution_required")
-
-        experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
-        executions = await self.repository.list_executions_for_experiment(db, experiment.id)
-        if not executions:
-            raise ExperimentApplicationError(404, "experiment_execution_not_found")
-        return executions[0]
 
     async def _workspace_or_error(
         self,

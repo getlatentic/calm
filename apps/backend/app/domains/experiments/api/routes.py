@@ -37,6 +37,9 @@ from app.domains.experiments.application.c4_governance_service import (
 )
 from app.domains.experiments.application.corpus_progress import corpus_channel
 from app.domains.experiments.application.result_schemas import C4GovernanceSummary
+from app.domains.experiments.application.results_summary_service import (
+    ResultsSummaryApplicationService,
+)
 from app.domains.experiments.application.service import (
     ExperimentApplicationError,
     ExperimentApplicationService,
@@ -641,7 +644,9 @@ async def get_experiment(
         )
     latest_summary = None
     if executions:
-        latest_summary = await service.build_results_summary(
+        latest_summary = await ResultsSummaryApplicationService(
+            service.repository
+        ).build_results_summary(
             db=db,
             execution_id=executions[0].execution_id,
         )
