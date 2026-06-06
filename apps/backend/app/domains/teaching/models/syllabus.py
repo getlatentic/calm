@@ -77,41 +77,41 @@ class LessonPeriod(Base):
 
 
 class LessonDelivery(Base):
-    """Recorded lesson delivery for a lesson period."""
+    """Recorded lesson delivery for a lesson period.
+
+    P5.2 Phase 4 / audit §2.4: the table previously carried duplicate columns
+    from an incomplete rename — ``workspace_id`` and ``teacher_workspace_id``
+    both FK'd to ``teacher_workspaces.id``; ``syllabus_day_id`` and
+    ``lesson_period_id`` both FK'd to ``lesson_periods.id``; ``date`` shadowed
+    ``delivered_on``. The new names (``teacher_workspace_id``,
+    ``lesson_period_id``, ``delivered_on``) survive; the old shadows are
+    dropped. Promoted to ``NOT NULL`` where the semantics call for it
+    (workspace + lesson_period must be present; ``delivered_on`` stays
+    nullable — a planned delivery has no actual date until it happens).
+    """
 
     __tablename__ = "lesson_deliveries"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    workspace_id: Mapped[uuid.UUID] = mapped_column(
+    teacher_workspace_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("teacher_workspaces.id"),
+        ForeignKey("teacher_workspaces.id", name="fk_lesson_deliveries_teacher_workspace_id"),
         index=True,
     )
-    syllabus_day_id: Mapped[uuid.UUID] = mapped_column(
+    lesson_period_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("lesson_periods.id"),
+        ForeignKey("lesson_periods.id", name="fk_lesson_deliveries_lesson_period_id"),
         index=True,
     )
-    date: Mapped[calendar_date | None] = mapped_column(Date, nullable=True)
+    plan_version_id: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("plan_versions.version_id", name="fk_lesson_deliveries_plan_version_id"),
+        nullable=True,
+    )
     status: Mapped[LessonDeliveryStatus] = mapped_column(
         status_enum(LessonDeliveryStatus, name="lesson_delivery_status"),
         default=LessonDeliveryStatus.PLANNED,
         server_default=text("'planned'"),
-    )
-    lesson_period_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("lesson_periods.id"),
-        nullable=True,
-    )
-    plan_version_id: Mapped[str | None] = mapped_column(
-        String(64),
-        ForeignKey("plan_versions.version_id"),
-        nullable=True,
-    )
-    teacher_workspace_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("teacher_workspaces.id"),
-        nullable=True,
     )
     delivered_on: Mapped[calendar_date | None] = mapped_column(Date, nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
