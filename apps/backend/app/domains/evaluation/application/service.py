@@ -26,6 +26,10 @@ from app.domains.evaluation.application.errors import EvaluationApplicationError
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
 from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
+from app.domains.evaluation.application.packet_runtime import (
+    PacketRuntime,
+    PacketRuntimeContext,
+)
 from app.domains.evaluation.application.result_schemas import (
     RatingImportResult,
 )
@@ -43,19 +47,15 @@ from app.domains.evaluation.infrastructure.models import (
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.service import (
     ExperimentApplicationService,
-    ExperimentContext,
 )
 from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
-    ExperimentExecution,
-    ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.experiment_enums import Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_coerce import as_object, as_objects, as_text
 from app.shared.json_types import JsonObject
-from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
 
@@ -93,16 +93,6 @@ class OfflineRatingRow:
     notes: str | None = None
 
 
-@dataclass(frozen=True)
-class PacketRuntimeContext:
-    execution: ExperimentExecution
-    experiment_context: ExperimentContext
-    session_plan: SessionPlanView
-    condition_runs: list[ExperimentConditionRun]
-    run_by_id: dict[str, ExperimentConditionRun]
-    focal_case_by_id: dict[str, ExperimentFocalCase]
-
-
 def _mean(values: list[float]) -> float:
     if not values:
         raise EvaluationApplicationError(422, "empty_score_set")
@@ -122,6 +112,9 @@ class EvaluationApplicationService:
         self.experiment_service = experiment_service or ExperimentApplicationService()
         self.artefact_repository = artefact_repository or ArtefactRepository()
         self.payloads = PacketDetailPayloads()
+        self.runtime = PacketRuntime(
+            self.repository, self.experiment_repository, self.experiment_service
+        )
 
     async def identify_rater(
         self,
@@ -155,7 +148,7 @@ class EvaluationApplicationService:
         hypothesis: Hypothesis,
         rater_id: str,
     ) -> list[dict[str, object]]:
-        rater = await self._rater_or_error(db=db, rater_id=rater_id)
+        rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
         packets = await self.repository.list_packets(db, hypothesis=hypothesis.value)
         ready_packets: list[EvaluationPacket] = []
         for packet in packets:
@@ -193,15 +186,15 @@ class EvaluationApplicationService:
         evaluation_packet_id: str,
         rater_id: str,
     ) -> dict[str, object]:
-        rater = await self._rater_or_error(db=db, rater_id=rater_id)
-        packet = await self._packet_or_error(
+        rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
+        packet = await self.runtime.packet_or_error(
             db=db,
             evaluation_packet_id=evaluation_packet_id,
         )
         if packet.hypothesis != hypothesis.value:
             raise EvaluationApplicationError(409, "packet_hypothesis_mismatch")
 
-        runtime = await self._load_packet_runtime(db=db, packet=packet)
+        runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
         rating = await self.repository.get_rating(
             db,
             evaluation_packet_db_id=packet.id,
@@ -271,8 +264,8 @@ class EvaluationApplicationService:
         diagnostic_scores: JsonObject | None,
         notes: JsonObject | None,
     ) -> dict[str, object]:
-        rater = await self._rater_or_error(db=db, rater_id=rater_id)
-        packet = await self._packet_or_error(
+        rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
+        packet = await self.runtime.packet_or_error(
             db=db,
             evaluation_packet_id=evaluation_packet_id,
         )
@@ -288,7 +281,7 @@ class EvaluationApplicationService:
             normalized_section_scores = None
             normalized_diagnostic_scores = None
         else:
-            runtime = await self._load_packet_runtime(db=db, packet=packet)
+            runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
             (
                 normalized_rubric_scores,
                 normalized_section_scores,
@@ -411,49 +404,6 @@ class EvaluationApplicationService:
 
     # --- Source-grounding audit (C2-C4) ---
 
-    async def _load_packet_runtime(
-        self,
-        *,
-        db: AsyncSession,
-        packet: EvaluationPacket,
-    ) -> PacketRuntimeContext:
-        execution = await self.experiment_repository.get_execution_by_db_id(
-            db,
-            packet.execution_db_id,
-        )
-        if execution is None:
-            raise EvaluationApplicationError(404, "execution_not_found")
-        experiment = await self.experiment_repository.get_experiment_by_db_id(
-            db,
-            execution.experiment_db_id,
-        )
-        if experiment is None:
-            raise EvaluationApplicationError(404, "experiment_not_found")
-        experiment_context = await self.experiment_service.get_experiment_context(
-            db=db,
-            experiment=experiment,
-        )
-        session_plan_payload = as_object(experiment_context.plan_version.session_plan) or {}
-        session_plan = SessionPlanView.model_validate(session_plan_payload)
-        condition_runs = await self.experiment_repository.list_condition_runs(db, execution.id)
-        focal_cases = await self.experiment_repository.list_focal_cases(db, execution.id)
-        return PacketRuntimeContext(
-            execution=execution,
-            experiment_context=experiment_context,
-            session_plan=session_plan,
-            condition_runs=condition_runs,
-            run_by_id={
-                run.experiment_condition_run_id: run
-                for run in condition_runs
-                if run.experiment_condition_run_id
-            },
-            focal_case_by_id={
-                focal_case.experiment_focal_case_id: focal_case
-                for focal_case in focal_cases
-                if focal_case.experiment_focal_case_id
-            },
-        )
-
     async def _packet_is_rater_ready(
         self,
         *,
@@ -461,7 +411,7 @@ class EvaluationApplicationService:
         packet: EvaluationPacket,
     ) -> bool:
         try:
-            runtime = await self._load_packet_runtime(db=db, packet=packet)
+            runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
             primary_run = self._primary_run_or_error(runtime=runtime, packet=packet)
             await self._artefact_for_run(db=db, run=primary_run)
             if packet.hypothesis == Hypothesis.H2.value:
@@ -840,31 +790,6 @@ class EvaluationApplicationService:
         if primary_run.condition_code == "P0":
             return primary_run
         raise EvaluationApplicationError(404, "packet_base_run_not_found")
-
-    async def _rater_or_error(
-        self,
-        *,
-        db: AsyncSession,
-        rater_id: str,
-    ) -> EvaluationRater:
-        rater = await self.repository.get_rater(db=db, rater_id=rater_id)
-        if rater is None:
-            raise EvaluationApplicationError(404, "rater_not_found")
-        return rater
-
-    async def _packet_or_error(
-        self,
-        *,
-        db: AsyncSession,
-        evaluation_packet_id: str,
-    ) -> EvaluationPacket:
-        packet = await self.repository.get_packet(
-            db,
-            evaluation_packet_id=evaluation_packet_id,
-        )
-        if packet is None:
-            raise EvaluationApplicationError(404, "evaluation_packet_not_found")
-        return packet
 
     def _packet_sort_key(self, *, packet_code: str, rater_id: str) -> str:
         return hashlib.sha256(f"{rater_id}:{packet_code}".encode()).hexdigest()
