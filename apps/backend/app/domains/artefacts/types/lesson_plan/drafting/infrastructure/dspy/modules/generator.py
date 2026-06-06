@@ -345,9 +345,9 @@ class CachedLessonDraftingModule(LessonDraftWriter):
         for lesson_objective in lesson_structure.objectives:
             lesson_objective_id = lesson_objective.lesson_objective_id
             candidate_kc = lesson_structure.kcs_by_objective_id[lesson_objective_id]
-            evidence_plan = evidence_by_objective.get(lesson_objective_id)
-            freshly_built = evidence_plan is None
-            if freshly_built:
+            cached_plan = evidence_by_objective.get(lesson_objective_id)
+            freshly_built = cached_plan is None
+            if cached_plan is None:
                 evidence_plan = build_supported_evidence_plan(
                     lesson_objective=lesson_objective,
                     candidate_kc=candidate_kc,
@@ -357,6 +357,8 @@ class CachedLessonDraftingModule(LessonDraftWriter):
                     raise ValueError(
                         f"missing cached evidence plan for lesson objective: {lesson_objective_id}"
                     )
+            else:
+                evidence_plan = cached_plan
             # Validate freshly-built plans, and re-validate cached plans on the LLM
             # path. The authoritative curated path is trusted as-is: the expert
             # curation decided the per-objective roles, which need not satisfy the
@@ -384,6 +386,11 @@ class LessonGenerationModule(dspy.Module):
         self.infrastructure_planner = InfrastructurePlanningModule()
         self.draft_builder = CachedLessonDraftingModule(final_writer_mode=self.final_writer_mode)
 
+    def _llm_plan(self, request: PreparedGenerationInputs) -> KCPlanningResult:
+        """Run the LLM infrastructure-planning stage (the untyped dspy boundary)."""
+        result: KCPlanningResult = self.infrastructure_planner(request=request)
+        return result
+
     def _plan(self, request: PreparedGenerationInputs) -> KCPlanningResult:
         """Authoritative curated planning for the manual-linkage path; otherwise
         the LLM planning stage. Falls back to LLM planning if the curated rows
@@ -398,11 +405,11 @@ class LessonGenerationModule(dspy.Module):
                 )
             except ValueError:
                 # No grounded curated objective -> fall back to LLM planning.
-                return self.infrastructure_planner(request=request)
+                return self._llm_plan(request)
             return curated_artifacts_to_kc_planning_result(
                 curated, scope_context=request.scope_payload()
             )
-        return self.infrastructure_planner(request=request)
+        return self._llm_plan(request)
 
     def forward(
         self,
