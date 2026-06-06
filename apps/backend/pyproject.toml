@@ -61,10 +61,23 @@ select = [
     "C901",    # mccabe cyclomatic complexity
     "PLR0912", # too-many-branches
     "PLR0915", # too-many-statements
+    "D",       # pydocstyle: google-style docstring quality (NOT coverage — see below)
 ]
 ignore = [
     "ANN401",  # `Any` is permitted where justified (e.g. cast(Any, litellm) monkeypatches)
+    # --- D: enable docstring QUALITY, not docstring COVERAGE. The audit (now in
+    # docs/audit-remediation-todo.md, was §6) suggested D scoped via per-file-
+    # ignores; we scope by rule instead (cleaner). Docstring COVERAGE is a separate
+    # initiative (~880 findings across the tree) — out of scope for P0.6.
+    "D100", "D101", "D102", "D103", "D104", "D107",  # must-have-docstring (coverage)
+    "D203", "D213",   # incompatible with D211/D212 (ruff conflict)
+    # --- Content burn-down: 34 D205 + 24 D401 + 2 D400/D415 left after the P0.6
+    # auto-fix pass. Manual rewrites — tracked in audit-remediation-todo.md P4.8. ---
+    "D205", "D400", "D401", "D415",
 ]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.lint.mccabe]
 max-complexity = 10
@@ -88,15 +101,15 @@ extend-immutable-calls = [
 # Tests + one-off research/maintenance scripts: don't require full annotation
 # coverage, deliberate broad-except, or the complexity gate. The typing and
 # complexity gates target product code under app/.
-"tests/**" = ["ANN", "BLE", "C901", "PLR0912", "PLR0915"]
-"scripts/**" = ["ANN", "BLE", "C901", "PLR0912", "PLR0915"]
-"experiments/**" = ["ANN", "BLE", "C901", "PLR0912", "PLR0915"]
-"data_migrations/**" = ["C901", "PLR0912", "PLR0915"]
-"alembic/**" = ["C901", "PLR0912", "PLR0915"]
+"tests/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
+"scripts/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
+"experiments/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
+"data_migrations/**" = ["C901", "D", "PLR0912", "PLR0915"]
+"alembic/**" = ["C901", "D", "PLR0912", "PLR0915"]
 # Root-level operational/debug scripts (same category as scripts/).
-"debug_*.py" = ["ANN"]
-"seed_math_schemes.py" = ["ANN", "C901", "PLR0912", "PLR0915"]
-"verify_syllabus_api.py" = ["ANN", "BLE"]
+"debug_*.py" = ["ANN", "D"]
+"seed_math_schemes.py" = ["ANN", "C901", "D", "PLR0912", "PLR0915"]
+"verify_syllabus_api.py" = ["ANN", "BLE", "D"]
 # --- Existing complexity debt in product code: BURN DOWN per docs/audit.md. ---
 # The gate stays enabled repo-wide so new/other functions are caught; these
 # specific files house the known-complex functions pending refactor.

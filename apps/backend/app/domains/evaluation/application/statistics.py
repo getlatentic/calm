@@ -6,7 +6,7 @@ import numpy as np
 
 
 def summarize(scores: list[float]) -> dict:
-    """n / mean / std for a group of scores (std is the sample SD; None when n<2)."""
+    """N / mean / std for a group of scores (std is the sample SD; None when n<2)."""
     if not scores:
         return {"n": 0, "mean": None, "std": None}
     arr = np.asarray(scores, dtype=float)

@@ -37,7 +37,8 @@ class SourceAuditJudge(dspy.Signature):
     """Score whether a cited textbook source supports a generated excerpt.
 
     Return ONLY a JSON object mapping each of source_relevance, support_sufficiency,
-    faithfulness, scope_correctness to an integer 0 (fail), 1 (partial), or 2 (pass)."""
+    faithfulness, scope_correctness to an integer 0 (fail), 1 (partial), or 2 (pass).
+    """
 
     lesson_objective: str = dspy.InputField(desc="the lesson objective being taught")
     generated_excerpt: str = dspy.InputField(desc="the generated text under audit")

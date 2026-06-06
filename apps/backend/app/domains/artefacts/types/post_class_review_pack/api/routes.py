@@ -76,7 +76,8 @@ async def ensure_base_review_pack(
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
     """Ensure the lesson's class-level base pack exists (generate as pending if
-    missing) and return it for teacher review/revision/approval (step 4a)."""
+    missing) and return it for teacher review/revision/approval (step 4a).
+    """
     # Lazy import: student_pack_service pulls in experiments.study_pack, whose eager
     # import at app boot trips the experiments<->artefacts circular import.
     from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
@@ -99,7 +100,8 @@ async def list_students_missing_pack(
     db: AsyncSession = Depends(get_db),
 ) -> list[MissingPackStudentResponse]:
     """Students who submitted this lesson's exit assessment but have no pack yet
-    (generation pending or failed) — the teacher's per-student regenerate queue."""
+    (generation pending or failed) — the teacher's per-student regenerate queue.
+    """
     # Lazy import: student_pack_service pulls in experiments.study_pack (boot cycle).
     from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
         StudentPackGenerationService,
@@ -121,7 +123,8 @@ async def regenerate_student_pack(
 ) -> RegenerateStudentPackResponse:
     """(Re)generate a student's pack via the SAME spec worker that runs on submit.
     With a student_id, regenerates that one; without, regenerates every student that
-    submitted but has no pack. Each enqueued pack lands as ``pending`` for review."""
+    submitted but has no pack. Each enqueued pack lands as ``pending`` for review.
+    """
     from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
         StudentPackGenerationService,
     )
@@ -148,7 +151,8 @@ async def list_review_pack_statuses(
     db: AsyncSession = Depends(get_db),
 ) -> list[ReviewPackStatusResponse]:
     """A learner's pack statuses (all states), without manifest content — so the student
-    can be shown 'awaiting review' vs 'ready' without seeing an unapproved pack."""
+    can be shown 'awaiting review' vs 'ready' without seeing an unapproved pack.
+    """
     manager = ArtefactLifecycleManager()
     artefacts = await manager.list_learner_artefacts(
         db=db,

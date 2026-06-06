@@ -33,7 +33,8 @@ from app.shared.json_types import JsonObject
 
 def review_pack_manifest_to_sections(manifest: JsonObject) -> list[StudyPackSectionOutput]:
     """Reverse of ``sections_to_review_pack_manifest`` — recover spec sections from a
-    stored PostClassReviewPack manifest (e.g. to reuse a cached C3 base for P1)."""
+    stored PostClassReviewPack manifest (e.g. to reuse a cached C3 base for P1).
+    """
     # Validate the stored dict back into the typed PostClassReviewPack once, then
     # walk the typed models — no per-field dict.get()/cast guessing.
     pack = PostClassReviewPack.model_validate(manifest)

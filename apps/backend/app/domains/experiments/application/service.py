@@ -1209,7 +1209,8 @@ class ExperimentApplicationService:
         execution: ExperimentExecution,
     ) -> None:
         """Spec-faithful H2: the teacher-approved C4 base pack, then P0 (reuse) + P1
-        (objective-indexed personalisation) per selected focal learner."""
+        (objective-indexed personalisation) per selected focal learner.
+        """
         from app.domains.experiments.study_pack.runner import ConditionedExperimentRunner
         from app.domains.experiments.study_pack.service import ConditionedStudyPackService
         from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG

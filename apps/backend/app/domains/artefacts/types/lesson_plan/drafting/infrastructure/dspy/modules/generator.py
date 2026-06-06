@@ -394,7 +394,8 @@ class LessonGenerationModule(dspy.Module):
     def _plan(self, request: PreparedGenerationInputs) -> KCPlanningResult:
         """Authoritative curated planning for the manual-linkage path; otherwise
         the LLM planning stage. Falls back to LLM planning if the curated rows
-        carry no usable textbook evidence."""
+        carry no usable textbook evidence.
+        """
         if request.grounding_mode == "manual_linkage" and request.curated_objectives:
             try:
                 curated = build_curated_planning(

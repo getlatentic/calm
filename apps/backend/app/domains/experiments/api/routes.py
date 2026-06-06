@@ -817,7 +817,8 @@ async def generate_term_plans(
     _actor: Actor = Depends(require_research_manager),
 ) -> JsonObject:
     """Research testing: generate (and by default approve) a lesson plan for every lesson
-    in the workspace that has no approved plan yet — to seed a whole term's corpus."""
+    in the workspace that has no approved plan yet — to seed a whole term's corpus.
+    """
     from app.domains.experiments.tasks import generate_term_plans as task
 
     task.delay(str(workspace_id), approve)

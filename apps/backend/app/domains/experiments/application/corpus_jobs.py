@@ -41,7 +41,8 @@ async def generate_term_plans(
     on_progress: ProgressFn | None = None,
 ) -> JsonObject:
     """Generate (and optionally approve) a lesson plan for every lesson in the workspace
-    that has no approved plan yet."""
+    that has no approved plan yet.
+    """
     from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateRequest
     from app.domains.artefacts.types.lesson_plan.application.service import (
         LessonPlanApplicationService,

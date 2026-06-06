@@ -220,7 +220,8 @@ class StudentPackGenerationService:
 
     async def ensure_base_artefact(self, *, db: AsyncSession, plan_version_id: str) -> Artefact:
         """Return the lesson's class-level base pack for teacher review, generating it
-        (as ``pending``) if it doesn't exist yet. Backs the teacher base-review screen."""
+        (as ``pending``) if it doesn't exist yet. Backs the teacher base-review screen.
+        """
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
         if existing is not None:
             return existing
@@ -248,7 +249,8 @@ class StudentPackGenerationService:
     ) -> list[MissingPackStudent]:
         """Students who submitted the exit assessment for this lesson but have no
         learner-level pack yet (generation pending or failed). Drives the teacher's
-        per-student 'regenerate' action — the pack is produced by the same worker."""
+        per-student 'regenerate' action — the pack is produced by the same worker.
+        """
         submitters = set(
             (
                 await db.execute(

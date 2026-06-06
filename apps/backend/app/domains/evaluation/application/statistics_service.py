@@ -76,7 +76,8 @@ def _build_h1(
     h1_codes: list[str],
 ) -> tuple[dict[str, object], int]:
     """H1 grounding-ablation block (C0-C3): per-condition CIs, per-dimension means,
-    adjacent pairwise effects, omnibus Kruskal-Wallis, and the C0-vs-strongest effect."""
+    adjacent pairwise effects, omnibus Kruskal-Wallis, and the C0-vs-strongest effect.
+    """
     dimension_ids = [str(criterion["criterion_id"]) for criterion in H1_RUBRIC]
     dim_scores: dict[tuple[str, str], list[float]] = defaultdict(list)
     for rating in ratings:

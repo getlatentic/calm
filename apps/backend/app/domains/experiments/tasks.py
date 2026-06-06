@@ -186,6 +186,7 @@ async def generate_term_plans_async(workspace_id: str, approve: bool) -> None:
 @celery_app.task(name="experiments.generate_term_plans")
 def generate_term_plans(workspace_id: str, approve: bool = True) -> None:
     """Browser-triggered: generate (+ optionally approve) a plan for every lesson in the
-    workspace that lacks an approved one."""
+    workspace that lacks an approved one.
+    """
     reset_litellm_logging_worker()
     asyncio.run(generate_term_plans_async(workspace_id, approve))

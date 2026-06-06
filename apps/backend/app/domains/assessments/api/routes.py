@@ -108,7 +108,8 @@ async def submit_exit_assessment(
     db: AsyncSession = Depends(get_db),
 ) -> ExitTicketSubmissionResponse:
     """Student submits graded responses; the server scores them into the
-    objective-indexed diagnostic that personalises the review pack."""
+    objective-indexed diagnostic that personalises the review pack.
+    """
     service = AssessmentApplicationService()
     try:
         submission = await service.submit_exit_assessment(db=db, payload=payload)

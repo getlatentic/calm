@@ -348,7 +348,8 @@ class EvaluationApplicationService:
         self, *, db: AsyncSession, rows: list[OfflineRatingRow]
     ) -> RatingImportResult:
         """Bulk-import offline rater ratings (research-manager action). Each row
-        resolves its packet by code + rater by name and upserts the rating."""
+        resolves its packet by code + rater by name and upserts the rating.
+        """
         imported = 0
         updated = 0
         skipped = 0

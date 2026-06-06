@@ -61,7 +61,8 @@ class TeacherReviewPack(dspy.Signature):
     """Review a student review pack as the described expert teacher before it reaches the
     learner. Approve ONLY if it is correct, covers every objective, stays on scope, and is
     pedagogically sound. Otherwise request changes with exactly ONE concrete, actionable
-    instruction the author can apply to fix the most important problem."""
+    instruction the author can apply to fix the most important problem.
+    """
 
     persona: str = dspy.InputField(desc="the reviewing teacher's disposition")
     lesson_context: str = dspy.InputField(

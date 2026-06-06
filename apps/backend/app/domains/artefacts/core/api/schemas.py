@@ -38,7 +38,8 @@ class MissingPackStudentResponse(BaseModel):
 
 class ReviewPackStatusResponse(BaseModel):
     """Status-only view of a learner's pack — no manifest, so pending pack content is
-    never exposed to the student; just whether one is awaiting review or approved."""
+    never exposed to the student; just whether one is awaiting review or approved.
+    """
 
     plan_version_id: str
     review_status: str

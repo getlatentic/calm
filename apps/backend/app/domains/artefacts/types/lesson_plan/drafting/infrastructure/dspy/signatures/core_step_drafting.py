@@ -9,7 +9,8 @@ class GenerateCoreStepSignature(dspy.Signature):
     Figures: the source's image figures are attached automatically after your text, each with
     its own caption. Do NOT reproduce or invent what a figure shows (e.g. do not state the
     numbers or steps in a chart you cannot see) — refer to it generally ("the chart below")
-    and let its caption carry the specifics. Reproduce source *tables* as LaTeX as usual."""
+    and let its caption carry the specifics. Reproduce source *tables* as LaTeX as usual.
+    """
 
     scope_context = dspy.InputField(
         desc="Lesson scope object with subject, grade, term, week, topic, subtopic, and duration."
