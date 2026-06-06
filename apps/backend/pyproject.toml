@@ -141,6 +141,10 @@ skip_covered = false
 # --- bandit: scan product code only; annotate true findings with `# nosec <id>` ---
 [tool.bandit]
 exclude_dirs = ["tests", "scripts", "experiments", ".venv", "alembic"]
+# B311: `random` is used for synthetic research data, never crypto.
+# B406: `xml.sax.saxutils.escape` escapes text for the reportlab PDF fallback; it does
+# not parse untrusted XML.
+skips = ["B311", "B406"]
 
 # --- vulture: dead-code finder. Dynamic frameworks (FastAPI routes, Celery
 # tasks, Pydantic validators, SQLAlchemy) cause false positives, so keep the
@@ -148,8 +152,9 @@ exclude_dirs = ["tests", "scripts", "experiments", ".venv", "alembic"]
 [tool.vulture]
 paths = ["app"]
 min_confidence = 80
-ignore_decorators = ["@app.*", "@router.*", "@*.task", "@field_validator", "@model_validator", "@celery_app.task"]
-ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings"]
+ignore_decorators = ["@app.*", "@router.*", "@*.task", "@field_validator", "@model_validator", "@celery_app.task", "@abstractmethod"]
+ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings",
+                "class_level_plan", "artefact_scope", "job_id"]
 
 # --- pylint: COMPLEMENTARY to ruff, not a replacement. ruff already owns style,
 # bugs, imports, naming, annotations, line-length and the PLR complexity codes

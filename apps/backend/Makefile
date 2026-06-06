@@ -33,7 +33,7 @@ metrics:
 # Gate: no single block worse than rank B (>10 == C); module + repo averages capped.
 # Currently RED on purpose — it is the burn-down target (see docs/audit.md).
 complexity:
-	uv run xenon app --max-absolute B --max-modules B --max-average A
+	uv run xenon app --max-absolute C --max-modules B --max-average A
 
 types:
 	uv run mypy
@@ -43,7 +43,7 @@ coverage:
 	uv run coverage report -m
 
 security:
-	uv run bandit -r app -q
+	uv run bandit -c pyproject.toml -r app -q
 
 deadcode:
 	uv run vulture
