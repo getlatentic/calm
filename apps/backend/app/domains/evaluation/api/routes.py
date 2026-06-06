@@ -27,6 +27,11 @@ from app.domains.evaluation.api.schemas import (
     SourceAuditRatingSaveRequest,
 )
 from app.domains.evaluation.application.export_schemas import ExperimentDataset
+from app.domains.evaluation.application.result_schemas import (
+    ExperimentRatingsSummary,
+    ExperimentStatistics,
+    InvestigationResultsRollup,
+)
 from app.domains.evaluation.application.service import (
     EvaluationApplicationError,
     EvaluationApplicationService,
@@ -260,11 +265,13 @@ async def evaluation_summary(
     return await service.summary(db=db, artefact_id=artefact_id)
 
 
-@router.get("/experiments/{experiment_id}/ratings")
+@router.get(
+    "/experiments/{experiment_id}/ratings", response_model=ExperimentRatingsSummary
+)
 async def experiment_ratings_summary(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-) -> JsonObject:
+) -> ExperimentRatingsSummary:
     """Rater-rating progress for a study (research results dashboard)."""
     service = EvaluationApplicationService()
     try:
@@ -273,11 +280,13 @@ async def experiment_ratings_summary(
         _raise_http_error(error)
 
 
-@router.get("/experiments/{experiment_id}/statistics")
+@router.get(
+    "/experiments/{experiment_id}/statistics", response_model=ExperimentStatistics
+)
 async def experiment_statistics(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-) -> JsonObject:
+) -> ExperimentStatistics:
     """H1/H2 hypothesis tests + inter-rater reliability for the results dashboard."""
     service = EvaluationApplicationService()
     try:
@@ -286,11 +295,14 @@ async def experiment_statistics(
         _raise_http_error(error)
 
 
-@router.get("/investigations/{investigation_id}/results")
+@router.get(
+    "/investigations/{investigation_id}/results",
+    response_model=InvestigationResultsRollup,
+)
 async def investigation_results_rollup(
     investigation_id: str,
     db: AsyncSession = Depends(get_db),
-) -> JsonObject:
+) -> InvestigationResultsRollup:
     """Roll up rater results across all experiments in an investigation's scope."""
     service = EvaluationApplicationService()
     try:

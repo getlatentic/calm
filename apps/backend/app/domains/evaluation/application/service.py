@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import cast
 
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -29,6 +29,12 @@ from app.domains.evaluation.application.export_schemas import (
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
+from app.domains.evaluation.application.result_schemas import (
+    ExperimentRatingsSummary,
+    ExperimentStatistics,
+    InvestigationResultsRollup,
+    SourceAuditDescriptives,
+)
 from app.domains.evaluation.application.worksheet_html.audit_renderer import (
     render_source_audit_pack_html_pdf,
 )
@@ -61,7 +67,7 @@ from app.domains.experiments.study_pack.profiles import condition_codes, h1_main
 from app.domains.expert_content.models.textbook import TextbookRecord
 from app.shared.experiment_enums import FocalCaseType, Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_json_array, as_json_object, as_object
+from app.shared.json_coerce import as_json_array, as_object
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
@@ -284,28 +290,6 @@ def _text_or_none(value: object) -> str | None:
         return None
     text = value.strip()
     return text or None
-
-
-class ExperimentStatistics(BaseModel):
-    """H1/H2 hypothesis test + reliability summary (the statistics endpoint shape)."""
-
-    experiment_id: str
-    synthetic: bool
-    h1: JsonObject
-    h2: JsonObject
-    source_audit: JsonObject
-    teacher_validation: JsonObject
-    inter_rater: JsonObject
-    notes: list[str]
-
-
-class SourceAuditDescriptives(BaseModel):
-    """Pass/partial/fail counts per criterion + mean over the audit ratings."""
-
-    n_items: int
-    n_ratings: int
-    mean_score: float | None
-    criteria: JsonObject
 
 
 def _string_list(value: object) -> list[str]:
@@ -609,7 +593,7 @@ class EvaluationApplicationService:
         *,
         db: AsyncSession,
         experiment_id: str,
-    ) -> JsonObject:
+    ) -> ExperimentRatingsSummary:
         """Rater-rating progress for a study (drives the research results dashboard):
         how many packets have been rated, by how many raters, and the mean scores.
 
@@ -651,23 +635,25 @@ class EvaluationApplicationService:
                 },
             }
 
-        return {
-            "experiment_id": experiment_id,
-            "packet_count": len(packets),
-            "rated_packet_count": len({r.evaluation_packet_db_id for r in expert}),
-            "total_ratings": len(expert),
-            "distinct_raters": len({r.rater_db_id for r in expert}),
-            "mean_overall": _mean_score([r.overall_score for r in expert]),
-            "by_hypothesis": as_json_object(by_hypothesis),
-            "synthetic": synthetic_block,
-        }
+        return ExperimentRatingsSummary.model_validate(
+            {
+                "experiment_id": experiment_id,
+                "packet_count": len(packets),
+                "rated_packet_count": len({r.evaluation_packet_db_id for r in expert}),
+                "total_ratings": len(expert),
+                "distinct_raters": len({r.rater_db_id for r in expert}),
+                "mean_overall": _mean_score([r.overall_score for r in expert]),
+                "by_hypothesis": by_hypothesis,
+                "synthetic": synthetic_block,
+            }
+        )
 
     async def experiment_statistics(
         self,
         *,
         db: AsyncSession,
         experiment_id: str,
-    ) -> JsonObject:
+    ) -> ExperimentStatistics:
         """H1/H2 hypothesis tests + inter-rater reliability over an experiment's ratings.
 
         H1 = grounding ablation across C0-C3 (omnibus Kruskal-Wallis + C0-vs-C3 effect);
@@ -865,7 +851,7 @@ class EvaluationApplicationService:
                 "inter_rater": inter_rater,
                 "notes": notes,
             }
-        ).model_dump(mode="json")
+        )
 
     async def export_experiment_dataset(
         self,
@@ -1012,7 +998,7 @@ class EvaluationApplicationService:
         db: AsyncSession,
         *,
         executions: list[ExperimentExecution],
-    ) -> JsonObject:
+    ) -> SourceAuditDescriptives:
         """Pass/partial/fail counts per criterion + mean score over the audit ratings."""
         items = await self.repository.list_audit_items_for_executions(
             db, execution_db_ids=[execution.id for execution in executions]
@@ -1039,14 +1025,14 @@ class EvaluationApplicationService:
                 "mean_score": _mean_score(scores),
                 "criteria": criteria,
             }
-        ).model_dump(mode="json")
+        )
 
     async def investigation_results_rollup(
         self,
         *,
         db: AsyncSession,
         investigation_id: str,
-    ) -> JsonObject:
+    ) -> InvestigationResultsRollup:
         """Roll up rater results across all experiments in an investigation's scope."""
         from app.domains.experiments.application.investigation_service import (
             InvestigationApplicationService,
@@ -1090,16 +1076,18 @@ class EvaluationApplicationService:
                 }
             )
 
-        return {
-            "investigation_id": investigation_id,
-            "experiment_count": len(experiment_ids),
-            "packet_count": packet_count,
-            "rated_packet_count": rated_packet_count,
-            "total_ratings": len(all_scores),
-            "distinct_raters": len(rater_db_ids),
-            "mean_overall": _mean_score(all_scores),
-            "per_experiment": as_json_array(per_experiment),
-        }
+        return InvestigationResultsRollup.model_validate(
+            {
+                "investigation_id": investigation_id,
+                "experiment_count": len(experiment_ids),
+                "packet_count": packet_count,
+                "rated_packet_count": rated_packet_count,
+                "total_ratings": len(all_scores),
+                "distinct_raters": len(rater_db_ids),
+                "mean_overall": _mean_score(all_scores),
+                "per_experiment": per_experiment,
+            }
+        )
 
     async def import_ratings(
         self, *, db: AsyncSession, rows: list[OfflineRatingRow]
