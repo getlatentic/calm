@@ -16,10 +16,8 @@ from typing import TYPE_CHECKING, Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
-from app.domains.artefact_revision.application.lesson_plan_executor import (
-    RevisionExecutionOutcome,
-)
 from app.shared.json_types import JsonObject
 
 if TYPE_CHECKING:
@@ -98,6 +96,16 @@ class DiagnosticRevisionExecutor:
 
             reviser = DiagnosticReviser()
         self.reviser = reviser
+
+    async def current_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        subject_id: str,
+    ) -> tuple[str | None, JsonObject | None]:
+        """Return ``(subject_id, assembled-payload)`` — the diagnostic is read-by-assembly."""
+        payload = await build_diagnostic_payload(db, subject_id)
+        return subject_id, payload
 
     async def revise(
         self,

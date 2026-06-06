@@ -15,10 +15,8 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
-from app.domains.artefact_revision.application.lesson_plan_executor import (
-    RevisionExecutionOutcome,
-)
 from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.shared.json_coerce import as_objects
@@ -104,6 +102,18 @@ class StudyPackRevisionExecutor:
             reviser = StudyPackSectionReviser()
         self.reviser = reviser
         self.repository = repository or ArtefactRepository()
+
+    async def current_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        subject_id: str,
+    ) -> tuple[str | None, JsonObject | None]:
+        """Return the current ``(artefact_id, manifest_json)`` for the subject id."""
+        artefact = await self.repository.get_artefact(db, subject_id)
+        if artefact is None:
+            return None, None
+        return artefact.artefact_id, artefact.manifest_json
 
     async def revise(
         self,

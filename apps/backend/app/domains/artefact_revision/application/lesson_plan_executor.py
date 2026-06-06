@@ -7,10 +7,9 @@ lesson-plan repository (load latest / persist revised version) and the
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.types.lesson_plan.drafting.application.revision import (
     LessonPlanReviser,
@@ -22,17 +21,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
 from app.shared.json_types import JsonObject
 
 
-@dataclass(frozen=True)
-class RevisionExecutionOutcome:
-    """What an executor produced for one turn (persisted by the service)."""
-
-    base_version_id: str
-    result_version_id: str
-    session_plan: JsonObject
-    change_summary: str
-    validation_passed: bool
-
-
 class LessonPlanRevisionExecutor:
     """Revises a lesson plan and persists the result as a new chained version."""
 
@@ -40,6 +28,19 @@ class LessonPlanRevisionExecutor:
 
     def __init__(self, reviser: LessonPlanReviser | None = None) -> None:
         self.reviser = reviser or LessonPlanReviser()
+
+    async def current_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        subject_id: str,
+    ) -> tuple[str | None, JsonObject | None]:
+        """Return the latest ``(plan_version_id, session_plan)`` for the subject id."""
+        row = await get_plan_row(db, plan_or_version_id=subject_id)
+        if row is None:
+            return None, None
+        plan_version, _plan = row
+        return plan_version.version_id, plan_version.session_plan
 
     async def revise(
         self,
