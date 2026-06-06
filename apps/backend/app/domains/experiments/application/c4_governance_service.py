@@ -177,7 +177,7 @@ class C4GovernanceApplicationService:
         settled design), not the auto-approved C3 pack. Raises if no approved C4
         artefact exists yet — the C4 teacher gate is H2's readiness precondition.
         """
-        from app.domains.experiments.study_pack.artefact_adapter import (
+        from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (  # noqa: E501
             review_pack_manifest_to_sections,
         )
 

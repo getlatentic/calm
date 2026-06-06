@@ -115,7 +115,7 @@ class StudyPackRevisionExecutor:
         highlight: JsonObject | None,
         conversation_summary: str,
     ) -> RevisionExecutionOutcome:
-        from app.domains.experiments.study_pack.artefact_adapter import (
+        from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (  # noqa: E501
             review_pack_manifest_to_sections,
             sections_to_review_pack_manifest,
         )

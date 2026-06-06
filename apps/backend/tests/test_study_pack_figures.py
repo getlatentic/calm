@@ -12,8 +12,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
+    sections_to_review_pack_manifest,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.artefact_adapter import sections_to_review_pack_manifest
 from app.domains.experiments.study_pack.generation import _normalise_section
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder

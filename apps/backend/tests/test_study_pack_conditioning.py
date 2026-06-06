@@ -230,10 +230,10 @@ def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
     from datetime import datetime, timezone
 
     from app.domains.artefacts.core.domain.types import ArtefactScope
-    from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
-    from app.domains.experiments.study_pack.artefact_adapter import (
+    from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
         sections_to_review_pack_manifest,
     )
+    from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
     from app.domains.experiments.study_pack.requests import LessonContextForGeneration
 
     manifest = sections_to_review_pack_manifest(

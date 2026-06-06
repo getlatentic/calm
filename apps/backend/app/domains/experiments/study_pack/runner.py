@@ -17,9 +17,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import CONFIG
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
+    sections_to_review_pack_manifest,
+)
 from app.domains.experiments.domain.types import ConditionCode, ExecutionStatus, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
-from app.domains.experiments.study_pack.artefact_adapter import sections_to_review_pack_manifest
 from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
 from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
