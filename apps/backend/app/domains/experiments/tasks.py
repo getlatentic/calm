@@ -38,20 +38,9 @@ from app.domains.experiments.study_pack.study_design import (  # noqa: E402
     StudyDesignConfig,
 )
 from app.infra.celery_app import celery_app  # noqa: E402
+from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
 
 logger = logging.getLogger(__name__)
-
-
-def _reset_litellm_logging_worker() -> None:
-    try:
-        from litellm.litellm_core_utils.logging_worker import GLOBAL_LOGGING_WORKER
-
-        GLOBAL_LOGGING_WORKER._queue = None
-        GLOBAL_LOGGING_WORKER._worker_task = None
-        GLOBAL_LOGGING_WORKER._sem = None
-        GLOBAL_LOGGING_WORKER._running_tasks = set()
-    except ImportError:
-        pass
 
 
 async def run_conditioned_execution_async(
@@ -171,7 +160,7 @@ async def _run_h1(
 @celery_app.task(name="experiments.run_conditioned_execution")
 def run_conditioned_execution(execution_id: str) -> None:
     """Celery entrypoint — runs the async core in the worker."""
-    _reset_litellm_logging_worker()
+    reset_litellm_logging_worker()
     asyncio.run(run_conditioned_execution_async(execution_id))
 
 
@@ -198,5 +187,5 @@ async def generate_term_plans_async(workspace_id: str, approve: bool) -> None:
 def generate_term_plans(workspace_id: str, approve: bool = True) -> None:
     """Browser-triggered: generate (+ optionally approve) a plan for every lesson in the
     workspace that lacks an approved one."""
-    _reset_litellm_logging_worker()
+    reset_litellm_logging_worker()
     asyncio.run(generate_term_plans_async(workspace_id, approve))

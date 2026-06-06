@@ -20,20 +20,9 @@ cast(Any, litellm).failure_callback = []
 
 from app.db.session import AsyncSessionLocal  # noqa: E402
 from app.infra.celery_app import celery_app  # noqa: E402
+from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
 
 logger = logging.getLogger(__name__)
-
-
-def _reset_litellm_logging_worker() -> None:
-    try:
-        from litellm.litellm_core_utils.logging_worker import GLOBAL_LOGGING_WORKER
-
-        GLOBAL_LOGGING_WORKER._queue = None
-        GLOBAL_LOGGING_WORKER._worker_task = None
-        GLOBAL_LOGGING_WORKER._sem = None
-        GLOBAL_LOGGING_WORKER._running_tasks = set()
-    except ImportError:
-        pass
 
 
 async def synthetic_rate_async(experiment_id: str, personas: list[str] | None) -> None:
@@ -58,7 +47,7 @@ async def synthetic_rate_async(experiment_id: str, personas: list[str] | None) -
 @celery_app.task(name="evaluation.synthetic_rate")
 def synthetic_rate(experiment_id: str, personas: list[str] | None = None) -> None:
     """Browser-triggered: synthetically rate every packet of an experiment."""
-    _reset_litellm_logging_worker()
+    reset_litellm_logging_worker()
     asyncio.run(synthetic_rate_async(experiment_id, personas))
 
 
@@ -86,7 +75,7 @@ async def synthetic_teacher_async(experiment_id: str, max_rounds: int) -> None:
 @celery_app.task(name="evaluation.synthetic_teacher")
 def synthetic_teacher(experiment_id: str, max_rounds: int = 2) -> None:
     """Browser-triggered: synthetically teacher-review every pending pack of an experiment."""
-    _reset_litellm_logging_worker()
+    reset_litellm_logging_worker()
     asyncio.run(synthetic_teacher_async(experiment_id, max_rounds))
 
 
@@ -120,5 +109,5 @@ def synthetic_loop(
     experiment_id: str, max_rounds: int = 2, personas: list[str] | None = None
 ) -> None:
     """Browser-triggered: run the full synthetic evaluation loop (review -> export -> rate)."""
-    _reset_litellm_logging_worker()
+    reset_litellm_logging_worker()
     asyncio.run(synthetic_loop_async(experiment_id, max_rounds, personas))
