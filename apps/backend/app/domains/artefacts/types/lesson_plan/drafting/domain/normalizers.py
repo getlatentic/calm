@@ -4,7 +4,7 @@ import re
 from copy import deepcopy
 from typing import cast
 
-from app.shared.json_coerce import as_json_array, as_object_list
+from app.shared.json_coerce import as_object_list
 from app.shared.json_types import JsonObject, JsonValue
 
 GroundedImage = dict[str, str]
@@ -266,7 +266,9 @@ def normalize_step_content(
                 step_id=str(step.get("step_id") or "step"),
             )
         )
-    step["blocks"] = as_json_array(normalized_blocks)
+    # Raw pre-validation blocks: build_grounded_figure_blocks needs list[JsonObject],
+    # but the JSONB slot is JsonValue — an always-safe upcast (every JsonObject is one).
+    step["blocks"] = cast("list[JsonValue]", normalized_blocks)
 
     step_kind = str(step.get("step_kind") or "").strip()
     block_types = {str(block.get("type") or "").strip() for block in normalized_blocks}

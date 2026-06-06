@@ -41,7 +41,7 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.expert_content.models.textbook import TextbookRecord
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_json_array, as_object
+from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
@@ -249,7 +249,7 @@ class AuditApplicationService:
         db: AsyncSession,
         audit_item_id: str,
         rater_id: str,
-    ) -> JsonObject:
+    ) -> dict[str, object]:
         item = await self.repository.get_audit_item(db, audit_item_id=audit_item_id)
         if item is None:
             raise EvaluationApplicationError(404, "audit_item_not_found")
@@ -264,7 +264,7 @@ class AuditApplicationService:
             "source_record_id": item.source_record_id,
             "source_excerpt": item.source_excerpt,
             "scope_boundary": item.scope_boundary,
-            "criteria": as_json_array(SOURCE_AUDIT_CRITERIA),
+            "criteria": list(SOURCE_AUDIT_CRITERIA),
             "existing_rating": self._audit_rating_payload(existing),
         }
 
