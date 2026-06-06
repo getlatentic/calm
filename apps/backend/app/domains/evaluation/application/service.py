@@ -25,6 +25,7 @@ from app.domains.evaluation.application.errors import EvaluationApplicationError
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
+from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
 from app.domains.evaluation.application.result_schemas import (
     RatingImportResult,
 )
@@ -50,9 +51,9 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.shared.experiment_enums import FocalCaseType, Hypothesis
+from app.shared.experiment_enums import Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_object, as_objects, as_str_list, as_text, first_text
+from app.shared.json_coerce import as_object, as_objects, as_text
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
@@ -120,6 +121,7 @@ class EvaluationApplicationService:
         self.experiment_repository = experiment_repository or ExperimentRepository()
         self.experiment_service = experiment_service or ExperimentApplicationService()
         self.artefact_repository = artefact_repository or ArtefactRepository()
+        self.payloads = PacketDetailPayloads()
 
     async def identify_rater(
         self,
@@ -502,12 +504,12 @@ class EvaluationApplicationService:
             "status": packet.status,
             "lesson_title": runtime.experiment_context.lesson_title,
             "lesson_subtitle": runtime.experiment_context.lesson_subtitle,
-            "objectives": self._objectives_payload(runtime.session_plan),
-            "reference_sheet": self._reference_sheet_payload(
+            "objectives": self.payloads.objectives_payload(runtime.session_plan),
+            "reference_sheet": self.payloads.reference_sheet_payload(
                 runtime.session_plan,
                 pack_manifest=candidate_manifest,
             ),
-            "candidate_pack": self._review_pack_payload(
+            "candidate_pack": self.payloads.review_pack_payload(
                 artefact=candidate_artefact,
                 manifest=candidate_manifest,
             ),
@@ -547,16 +549,16 @@ class EvaluationApplicationService:
             "status": packet.status,
             "lesson_title": runtime.experiment_context.lesson_title,
             "lesson_subtitle": runtime.experiment_context.lesson_subtitle,
-            "objectives": self._objectives_payload(runtime.session_plan),
-            "base_pack": self._review_pack_payload(
+            "objectives": self.payloads.objectives_payload(runtime.session_plan),
+            "base_pack": self.payloads.review_pack_payload(
                 artefact=base_artefact,
                 manifest=base_manifest,
             ),
-            "focal_learner": self._learner_state_card_payload(
+            "focal_learner": self.payloads.learner_state_card_payload(
                 focal_case=focal_case,
                 session_plan=runtime.session_plan,
             ),
-            "candidate_pack": self._review_pack_payload(
+            "candidate_pack": self.payloads.review_pack_payload(
                 artefact=candidate_artefact,
                 manifest=candidate_manifest,
             ),
@@ -584,7 +586,7 @@ class EvaluationApplicationService:
     ) -> list[dict[str, object]]:
         candidate_plan_steps = await self._plan_steps_by_step_id(db=db, artefact=candidate_artefact)
         base_plan_steps = await self._plan_steps_by_step_id(db=db, artefact=base_artefact)
-        objective_text_by_id = self._objective_text_by_id(runtime.session_plan)
+        objective_text_by_id = self.payloads.objective_text_by_id(runtime.session_plan)
         candidate_steps_by_id = {step.step_id: step for step in candidate_manifest.steps}
 
         # Evaluation Protocol §4: build the rater packet from the BASE-pack sections,
@@ -791,179 +793,6 @@ class EvaluationApplicationService:
                 continue
             indexed_steps[step_id] = raw_step
         return indexed_steps
-
-    def _learner_state_card_payload(
-        self,
-        *,
-        focal_case: ExperimentFocalCase,
-        session_plan: SessionPlanView,
-    ) -> dict[str, object]:
-        snapshot = as_object(focal_case.learner_state_snapshot_json) or {}
-        preferences = as_object(snapshot.get("preferences"))
-        curriculum_profile = as_object(snapshot.get("curriculum_profile"))
-        mastered_step_ids = as_str_list(snapshot.get("mastered_step_ids"))
-        step_index = {step.step_id: step for step in session_plan.steps if step.step_id}
-        objective_text_by_id = self._objective_text_by_id(session_plan)
-        mastered_sections: list[JsonObject] = []
-        for mastered_step_id in mastered_step_ids:
-            step = step_index.get(mastered_step_id)
-            if step is None:
-                mastered_sections.append({"step_id": mastered_step_id})
-                continue
-            mastered_sections.append(
-                {
-                    "step_id": step.step_id,
-                    "title": step.title,
-                    "lesson_objective_id": step.lesson_objective_id,
-                    "objective_text": (
-                        objective_text_by_id.get(step.lesson_objective_id or "")
-                        if step.lesson_objective_id
-                        else None
-                    ),
-                }
-            )
-        return {
-            "focal_case_type": FocalCaseType(focal_case.focal_case_type),
-            "curriculum_profile": curriculum_profile,
-            "preferences": preferences,
-            "mastered_sections": mastered_sections,
-            "objective_states": self._objective_states_payload(
-                snapshot=snapshot,
-                objective_text_by_id=objective_text_by_id,
-            ),
-            "selection_metadata": focal_case.selection_metadata_json,
-        }
-
-    def _objective_states_payload(
-        self,
-        *,
-        snapshot: JsonObject,
-        objective_text_by_id: dict[str, str],
-    ) -> list[dict[str, object]]:
-        """Per-objective learner state for the H2 learner-state card (Protocol §4).
-
-        Reads the ``objective_states`` recorded on the focal case's learner-state
-        snapshot (a ``LearnerState.model_dump``); one row per lesson objective with
-        the assigned band (remediate/reinforce/extend), confidence, perceived
-        difficulty, and any recorded misconception + evidence. The objective text is
-        resolved from the session plan so the card reads without an objective lookup.
-        """
-        rows: list[dict[str, object]] = []
-        for raw_state in as_objects(snapshot.get("objective_states")):
-            lesson_objective_id = as_text(raw_state.get("lesson_objective_id"))
-            if lesson_objective_id is None:
-                continue
-            rows.append(
-                {
-                    "lesson_objective_id": lesson_objective_id,
-                    "objective_text": objective_text_by_id.get(lesson_objective_id),
-                    "band": as_text(raw_state.get("band")),
-                    "mastery_score": raw_state.get("mastery_score"),
-                    "confidence": as_text(raw_state.get("confidence")),
-                    "perceived_difficulty": as_text(raw_state.get("perceived_difficulty")),
-                    "misconception_code": as_text(raw_state.get("misconception_code")),
-                    "misconception_description": as_text(
-                        raw_state.get("misconception_description")
-                    ),
-                    "evidence_refs": as_str_list(raw_state.get("evidence_refs")),
-                }
-            )
-        return rows
-
-    def _objective_text_by_id(self, session_plan: SessionPlanView) -> dict[str, str]:
-        texts: dict[str, str] = {}
-        for objective in session_plan.lesson_plan_objectives:
-            if not objective.lesson_objective_id:
-                continue
-            texts[objective.lesson_objective_id] = (
-                objective.objective_text or objective.lesson_objective_id
-            )
-        return texts
-
-    def _objectives_payload(self, session_plan: SessionPlanView) -> list[dict[str, str | None]]:
-        return [
-            {
-                "lesson_objective_id": objective.lesson_objective_id,
-                "objective_text": objective.objective_text or objective.lesson_objective_id,
-            }
-            for objective in session_plan.lesson_plan_objectives
-            if objective.lesson_objective_id
-        ]
-
-    def _reference_sheet_payload(
-        self,
-        session_plan: SessionPlanView,
-        *,
-        pack_manifest: PostClassReviewPack | None,
-    ) -> dict[str, object]:
-        curriculum_objectives = [
-            text
-            for raw in session_plan.curriculum_objectives
-            if (text := first_text(raw, ("objective_text", "text", "description", "title")))
-            is not None
-        ]
-        manifest_curriculum_objectives = (
-            [
-                text
-                for raw in pack_manifest.curriculum_objectives
-                if (text := first_text(raw, ("objective_text", "text", "description", "title")))
-                is not None
-            ]
-            if pack_manifest
-            else []
-        )
-        return {
-            "subject": session_plan.subject or (pack_manifest.subject if pack_manifest else None),
-            "grade": session_plan.grade or (pack_manifest.grade if pack_manifest else None),
-            "term": session_plan.term or (pack_manifest.term if pack_manifest else None),
-            "week": session_plan.week or (pack_manifest.week if pack_manifest else None),
-            "topic": session_plan.topic or (pack_manifest.topic if pack_manifest else None),
-            "subtopic": (
-                session_plan.subtopic or (pack_manifest.subtopic if pack_manifest else None)
-            ),
-            "theme": session_plan.theme or (pack_manifest.theme if pack_manifest else None),
-            "curriculum_objectives": curriculum_objectives or manifest_curriculum_objectives,
-            "instructional_materials": (
-                list(session_plan.instructional_materials)
-                or (list(pack_manifest.instructional_materials) if pack_manifest else [])
-            ),
-            # Textbook references are NOT shown to H1/H2 raters (Final Evaluation
-            # Protocol §6/§9). Source faithfulness is checked in the separate
-            # source-grounding audit, which reads references from the condition run.
-        }
-
-    def _review_pack_payload(
-        self,
-        *,
-        artefact: Artefact,
-        manifest: PostClassReviewPack,
-    ) -> dict[str, object]:
-        return {
-            "scope": artefact.scope,
-            "manifest": self._review_pack_manifest_payload(manifest),
-        }
-
-    def _review_pack_manifest_payload(
-        self,
-        manifest: PostClassReviewPack,
-    ) -> JsonObject:
-        return {
-            "subject": manifest.subject,
-            "track": manifest.track,
-            "grade": manifest.grade,
-            "term": manifest.term,
-            "week": manifest.week,
-            "topic": manifest.topic,
-            "subtopic": manifest.subtopic,
-            "theme": manifest.theme,
-            "misconceptions": list(manifest.misconceptions),
-            "steps": [
-                cast(JsonObject, step.model_dump(mode="json", exclude_none=True))
-                for step in manifest.steps
-            ],
-            "instructional_materials": list(manifest.instructional_materials),
-            "references": list(manifest.references),
-        }
 
     def _review_pack_or_error(self, artefact: Artefact) -> PostClassReviewPack:
         try:
