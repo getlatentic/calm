@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import asdict, dataclass
 
-from app.domains.expert_content.application.manual_ao_textbook_linkage import (
+from app.domains.expert_content.application.linkage_models import (
     AtomicObjectiveLinkage,
     CandidateAtomicObjective,
     JsonObject,

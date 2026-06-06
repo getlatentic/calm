@@ -105,11 +105,15 @@ def build_structured_review_audit(
     records_path: Path,
     generated_at: str,
 ) -> JsonObject:
-    from app.domains.expert_content.application.manual_ao_textbook_linkage import (
-        ManualSubtopicLinkageRow,
+    from app.domains.expert_content.application.linkage_inference import (
         flatten_atomic_objectives,
         load_reduced_subtopic_textbook_records,
         load_subtopic_atomic_objective_source,
+    )
+    from app.domains.expert_content.application.linkage_models import (
+        ManualSubtopicLinkageRow,
+    )
+    from app.domains.expert_content.application.linkage_validation import (
         validate_manual_linkage_row,
     )
 

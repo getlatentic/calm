@@ -1,346 +1,42 @@
-"""Manual AO-to-textbook linkage helpers.
+"""Validate a manual linkage row against its source atomic-objective + records.
 
-This module supports a manual, one-subtopic-at-a-time workflow:
-
-1. Extract the atomic-objective source row for one subtopic.
-2. Extract the reduced textbook records for the same subtopic.
-3. Render the corrected prompt template with those inputs.
-4. Validate the returned cache row against the source records.
+Top-level entry: ``validate_manual_linkage_row``. Internally it coordinates 6
+row-level checks and 5 per-atomic-objective checks (each ``_check_*`` helper
+owns one validation concern, behaviour-preserving from the original 800-line
+monolith). Imports from ``linkage_models`` for the typed row + return shape,
+and from ``linkage_inference`` for bloom-level/AO-flatten helpers.
 """
 
 from __future__ import annotations
 
-import json
 from collections import Counter
-from dataclasses import asdict, dataclass
-from pathlib import Path
-from typing import Any, Literal, cast
+from dataclasses import dataclass
+from typing import cast
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from app.domains.expert_content.application.linkage_inference import (
+    flatten_atomic_objectives,
+    infer_bloom_level,
+    infer_bloom_verb,
+)
+from app.domains.expert_content.application.linkage_models import (
+    AtomicObjectiveLinkage,
+    BlockType,
+    BloomLevel,
+    JsonObject,
+    ManualLinkageValidationReport,
+    ManualSubtopicLinkageRow,
+)
 
-JsonObject = dict[str, Any]
-
-BloomLevel = Literal["remember", "understand", "apply", "analyze"]
-LinkageStatus = Literal["mapped", "needs_review", "no_records"]
-LinkageRole = Literal["foundation", "instruction", "worked_example", "exercise"]
-LinkageMethod = Literal["rule_type", "rule_heading", "judgment"]
-BlockType = Literal["explanation", "worked_example", "practice"]
-InstructionalType = Literal[
-    "explain_only",
-    "explain_practice",
-    "explain_example_practice",
-]
-ReviewCategory = Literal[
-    "ambiguous_record_scope",
-    "ao_no_evidence",
-    "candidate_new_atomic_objective",
-    "no_reused_assessment",
-    "corpus_gap",
-    "curriculum_textbook_mismatch",
-    "prerequisite_only_evidence",
-]
-AOEvidenceClassification = Literal["direct", "prerequisite_only", "none"]
-CandidateAtomicObjectiveKind = Literal[
-    "prerequisite",
-    "missing_direct_objective",
-    "extension_or_enrichment",
-    "curriculum_textbook_mismatch",
-]
-CandidateAtomicObjectiveStatus = Literal["candidate_for_expert_review"]
-CandidateAtomicObjectiveReviewVerdict = Literal[
-    "has_candidates",
-    "no_candidate_records",
-    "no_source_records",
-]
-
-ATOMIC_OBJECTIVE_PLACEHOLDER = "{{ATOMIC_OBJECTIVES}}"
-TEXTBOOK_RECORDS_PLACEHOLDER = "{{TEXTBOOK_RECORDS}}"
-
-BLOOM_VERB_MAP: dict[str, BloomLevel] = {
-    "list": "remember",
-    "name": "remember",
-    "state": "remember",
-    "define": "remember",
-    "identify": "remember",
-    "recall": "remember",
-    "recognise": "remember",
-    "recognize": "remember",
-    "count": "remember",
-    "write": "remember",
-    "read": "remember",
-    "explain": "understand",
-    "describe": "understand",
-    "discuss": "understand",
-    "distinguish": "understand",
-    "classify": "understand",
-    "compare": "understand",
-    "interpret": "understand",
-    "convert": "apply",
-    "solve": "apply",
-    "calculate": "apply",
-    "apply": "apply",
-    "use": "apply",
-    "draw": "apply",
-    "construct": "apply",
-    "find": "apply",
-    "determine": "apply",
-    "compute": "apply",
-    "add": "apply",
-    "subtract": "apply",
-    "multiply": "apply",
-    "divide": "apply",
-    "round": "apply",
-    "estimate": "apply",
-    "approximate": "apply",
-    "express": "apply",
-    "present": "apply",
-    "bisect": "apply",
-    "measure": "apply",
-    "analyze": "analyze",
-    "analyse": "analyze",
-    "differentiate": "analyze",
-    "examine": "analyze",
-    "verify": "analyze",
-}
-
-
-class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class RecordLink(StrictModel):
-    record_id: str = Field(..., min_length=1)
-    role: LinkageRole
-    method: LinkageMethod
-    rationale: str | None = None
-
-    @model_validator(mode="after")
-    def _validate_rationale(self) -> RecordLink:
-        if self.method == "judgment" and not (self.rationale or "").strip():
-            raise ValueError("judgment links require a rationale")
-        if self.method != "judgment" and self.rationale is not None:
-            raise ValueError("rule-based links must use rationale=null")
-        return self
-
-
-class StepBlueprint(StrictModel):
-    block_types: list[BlockType] = Field(..., min_length=1)
-    instructional_type: InstructionalType
-
-    @model_validator(mode="after")
-    def _validate_consistency(self) -> StepBlueprint:
-        expected_block_types = list(dict.fromkeys(self.block_types))
-        if expected_block_types != self.block_types:
-            raise ValueError("block_types must not contain duplicates")
-        if not self.block_types or self.block_types[0] != "explanation":
-            raise ValueError("block_types must start with explanation")
-
-        has_worked_example = "worked_example" in self.block_types
-        has_practice = "practice" in self.block_types
-        expected_instructional_type: InstructionalType
-        if has_worked_example:
-            expected_instructional_type = "explain_example_practice"
-        elif has_practice:
-            expected_instructional_type = "explain_practice"
-        else:
-            expected_instructional_type = "explain_only"
-        if self.instructional_type != expected_instructional_type:
-            raise ValueError("instructional_type must match the derived value from block_types")
-        return self
-
-
-class Assessment(StrictModel):
-    question: str = Field(..., min_length=1)
-    expected_answer: str = Field(..., min_length=1)
-    bloom_level: BloomLevel
-    source_exercise_id: str | None = None
-    hints: list[str] = Field(default_factory=list)
-    method: Literal["reused", "llm_grounded"]
-
-    @model_validator(mode="after")
-    def _validate_method(self) -> Assessment:
-        if self.method == "reused" and not (self.source_exercise_id or "").strip():
-            raise ValueError("reused assessments require source_exercise_id")
-        if self.method == "llm_grounded" and self.source_exercise_id is not None:
-            raise ValueError("llm_grounded assessments must set source_exercise_id=null")
-        return self
-
-
-class ExcludedRecord(StrictModel):
-    record_id: str = Field(..., min_length=1)
-    record_type: str = Field(..., min_length=1)
-    reason: str = Field(..., min_length=1)
-
-
-class ReviewItem(StrictModel):
-    record_id: str = Field(..., min_length=1)
-    candidate_ao_ids: list[str] = Field(default_factory=list)
-    candidate_roles: list[str] = Field(default_factory=list)
-    issue: str = Field(..., min_length=1)
-    rationale: str = Field(..., min_length=1)
-
-
-class CategoryReason(StrictModel):
-    category: ReviewCategory
-    reason: str = Field(..., min_length=1)
-
-
-class CandidateAtomicObjective(StrictModel):
-    candidate_ao_id: str = Field(..., min_length=1)
-    candidate_kind: CandidateAtomicObjectiveKind
-    proposed_objective_text: str = Field(..., min_length=1)
-    bloom_verb: str = Field(..., min_length=1)
-    bloom_level: BloomLevel
-    source_record_ids: list[str] = Field(..., min_length=1)
-    evidence_quote: str = Field(..., min_length=1)
-    closest_existing_ao_ids: list[str] = Field(default_factory=list)
-    rationale: str = Field(..., min_length=1)
-    status: CandidateAtomicObjectiveStatus
-
-
-class CandidateAtomicObjectiveReview(StrictModel):
-    reviewed: bool
-    verdict: CandidateAtomicObjectiveReviewVerdict
-    rationale: str = Field(..., min_length=1)
-
-
-class AtomicObjectiveLinkage(StrictModel):
-    ao_id: str = Field(..., min_length=1)
-    ao_order: int = Field(..., ge=1)
-    curriculum_objective_id: str = Field(..., min_length=1)
-    curriculum_objective_text: str = Field(..., min_length=1)
-    text: str = Field(..., min_length=1)
-    bloom_verb: str = Field(..., min_length=1)
-    bloom_level: BloomLevel
-    record_links: list[RecordLink] = Field(default_factory=list)
-    practice_record_ids: list[str] = Field(default_factory=list)
-    step_blueprint: StepBlueprint
-    assessment: Assessment | None = None
-    evidence_classification: AOEvidenceClassification | None = None
-    review_categories: list[ReviewCategory] = Field(default_factory=list)
-
-
-class ManualSubtopicLinkageRow(StrictModel):
-    subtopic_id: str = Field(..., min_length=1)
-    subtopic_title: str = Field(..., min_length=1)
-    status: LinkageStatus
-    status_reasons: list[str] = Field(default_factory=list)
-    shared_foundation_record_ids: list[str] = Field(default_factory=list)
-    excluded_records: list[ExcludedRecord] = Field(default_factory=list)
-    review_items: list[ReviewItem] = Field(default_factory=list)
-    candidate_atomic_objectives: list[CandidateAtomicObjective] = Field(default_factory=list)
-    candidate_atomic_objective_review: CandidateAtomicObjectiveReview | None = None
-    atomic_objectives: list[AtomicObjectiveLinkage] = Field(default_factory=list)
-    review_categories: list[ReviewCategory] = Field(default_factory=list)
-    category_reasons: list[CategoryReason] = Field(default_factory=list)
-
-
-@dataclass(frozen=True)
-class ManualLinkageValidationReport:
-    valid: bool
-    errors: list[str]
-    warnings: list[str]
-    total_source_records: int
-    assigned_record_count: int
-    shared_foundation_count: int
-    excluded_record_count: int
-    review_record_count: int
-
-    def as_json(self) -> JsonObject:
-        return asdict(self)
-
-
-def infer_bloom_verb(objective_text: str) -> str:
-    words = objective_text.strip().split()
-    if not words:
-        return ""
-    return words[0].lower().strip(".,:;!?")
-
-
-def infer_bloom_level(objective_text: str) -> BloomLevel:
-    verb = infer_bloom_verb(objective_text)
-    return BLOOM_VERB_MAP.get(verb, "apply")
-
-
-def flatten_atomic_objectives(subtopic_row: JsonObject) -> list[JsonObject]:
-    ordered: list[JsonObject] = []
-    order = 1
-    for curriculum_objective in subtopic_row.get("curriculum_objectives") or []:
-        if not isinstance(curriculum_objective, dict):
-            continue
-        source = cast(JsonObject, curriculum_objective.get("source") or {})
-        curriculum_objective_id = str(source.get("curriculum_objective_id") or "").strip()
-        curriculum_objective_text = str(source.get("text") or "").strip()
-        for atomic_objective in curriculum_objective.get("atomic_decomposition") or []:
-            if not isinstance(atomic_objective, dict):
-                continue
-            text = str(atomic_objective.get("text") or "").strip()
-            ordered.append(
-                {
-                    "ao_id": str(atomic_objective.get("atomic_objective_id") or "").strip(),
-                    "ao_order": order,
-                    "curriculum_objective_id": curriculum_objective_id,
-                    "curriculum_objective_text": curriculum_objective_text,
-                    "text": text,
-                    "bloom_verb": infer_bloom_verb(text),
-                    "bloom_level": infer_bloom_level(text),
-                }
-            )
-            order += 1
-    return ordered
-
-
-def load_subtopic_atomic_objective_source(path: Path, subtopic_id: str) -> JsonObject:
-    with path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            payload = json.loads(line)
-            if str(payload.get("subtopic_id") or "").strip() == subtopic_id:
-                return cast(JsonObject, payload)
-    raise ValueError(f"Unknown subtopic_id in atomic-objective source: {subtopic_id}")
-
-
-def load_reduced_subtopic_textbook_records(path: Path, subtopic_id: str) -> list[JsonObject]:
-    reduced: list[JsonObject] = []
-    with path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            payload = cast(JsonObject, json.loads(line))
-            linked_subtopics = payload.get("subtopic_ids") or []
-            if subtopic_id not in linked_subtopics:
-                continue
-            reduced.append(
-                {
-                    "record_id": str(payload.get("record_id") or "").strip(),
-                    "record_type": str(payload.get("record_type") or "").strip(),
-                    "heading_path": payload.get("heading_path"),
-                    "content_text": str(payload.get("content_text") or ""),
-                    "prompt_text": str(payload.get("prompt_text") or ""),
-                    "answer_text": str(payload.get("answer_text") or ""),
-                    "primary_subtopic_id": str(payload.get("primary_subtopic_id") or "").strip()
-                    or None,
-                }
-            )
-    return reduced
-
-
-def build_manual_ao_textbook_linkage_prompt(
-    *,
-    template_text: str,
-    atomic_objective_source: JsonObject,
-    textbook_records: list[JsonObject],
-) -> str:
-    atomic_json = json.dumps(atomic_objective_source, ensure_ascii=False, indent=2)
-    records_json = json.dumps(textbook_records, ensure_ascii=False, indent=2)
-    return template_text.replace(ATOMIC_OBJECTIVE_PLACEHOLDER, atomic_json).replace(
-        TEXTBOOK_RECORDS_PLACEHOLDER,
-        records_json,
-    )
+# ----- Small pure helpers shared by several checks -----
 
 
 def _unique_duplicates(items: list[str]) -> list[str]:
+    """Return the sorted-unique items that appear more than once."""
     return sorted(item for item, count in Counter(items).items() if count > 1)
 
 
 def _record_id_list(items: list[JsonObject], key: str) -> list[str]:
+    """Extract stripped non-empty string values for ``key`` across ``items``."""
     ids: list[str] = []
     for item in items:
         value = str(item.get(key) or "").strip()
@@ -354,11 +50,13 @@ def _assessment_pool_ids(
     exercise_ids: list[str],
     practice_ids: list[str],
 ) -> list[str]:
+    """Exercise records that are NOT already serving as practice — the assessment pool."""
     practice_set = set(practice_ids)
     return [record_id for record_id in exercise_ids if record_id not in practice_set]
 
 
 def _expected_practice_ids(exercise_ids: list[str]) -> list[str]:
+    """Derive the expected practice subset: 2 of 3+, 1 of 2, else empty."""
     if len(exercise_ids) >= 3:
         return exercise_ids[:2]
     if len(exercise_ids) == 2:
@@ -371,6 +69,7 @@ def _expected_block_types(
     has_worked_example: bool,
     has_practice: bool,
 ) -> list[BlockType]:
+    """Derive the expected ``block_types`` for an AO from what its links contain."""
     block_types: list[BlockType] = ["explanation"]
     if has_worked_example:
         block_types.append("worked_example")
@@ -379,9 +78,15 @@ def _expected_block_types(
     return block_types
 
 
+# ----- Row-level checks -----
+
+
 def _check_identity(
-    row: ManualSubtopicLinkageRow, atomic_objective_source: JsonObject, source_ao_ids: list[str]
+    row: ManualSubtopicLinkageRow,
+    atomic_objective_source: JsonObject,
+    source_ao_ids: list[str],
 ) -> list[str]:
+    """Subtopic id/title + AO order must match the source row exactly."""
     errors: list[str] = []
     if row.subtopic_id != str(atomic_objective_source.get("subtopic_id") or "").strip():
         errors.append("subtopic_id does not match the atomic-objective source row")
@@ -399,6 +104,7 @@ def _check_duplicate_record_ids(
     review_ids: list[str],
     candidate_ids: list[str],
 ) -> list[str]:
+    """No category of record ids may contain duplicates."""
     errors: list[str] = []
     duplicate_shared = _unique_duplicates(shared_ids)
     duplicate_linked = _unique_duplicates(linked_ids)
@@ -425,6 +131,7 @@ def _check_membership_and_overlap(
     review_set: set[str],
     source_record_id_set: set[str],
 ) -> list[str]:
+    """Every record id known + categories disjoint + every source row accounted for."""
     errors: list[str] = []
     for category_name, record_ids in {
         "shared_foundation_record_ids": shared_set,
@@ -465,6 +172,7 @@ def _check_membership_and_overlap(
 
 
 def _check_status(row: ManualSubtopicLinkageRow, source_record_ids: list[str]) -> list[str]:
+    """Status must agree with (presence of review items, presence of source records)."""
     errors: list[str] = []
     if row.review_items and row.status == "mapped":
         errors.append("status='mapped' is invalid when review_items are present")
@@ -475,7 +183,10 @@ def _check_status(row: ManualSubtopicLinkageRow, source_record_ids: list[str]) -
     return errors
 
 
-def _check_review_metadata(row: ManualSubtopicLinkageRow, row_category_set: set[str]) -> list[str]:
+def _check_candidate_categories_consistency(
+    row: ManualSubtopicLinkageRow, row_category_set: set[str]
+) -> list[str]:
+    """Candidate AOs ↔ ``candidate_new_atomic_objective`` flag ↔ verdict must agree."""
     errors: list[str] = []
     if row.candidate_atomic_objectives:
         if "candidate_new_atomic_objective" not in row_category_set:
@@ -503,20 +214,38 @@ def _check_review_metadata(row: ManualSubtopicLinkageRow, row_category_set: set[
             "candidate_atomic_objective_review verdict 'has_candidates' requires "
             "candidate proposals"
         )
+    return errors
 
+
+def _check_needs_review_metadata(row: ManualSubtopicLinkageRow) -> list[str]:
+    """``needs_review`` rows require a recorded + reviewed candidate-AO verdict."""
+    errors: list[str] = []
     if row.status == "needs_review":
         if row.candidate_atomic_objective_review is None:
             errors.append("needs_review rows require candidate review metadata")
         elif not row.candidate_atomic_objective_review.reviewed:
             errors.append("candidate_atomic_objective_review.reviewed must be true")
+    return errors
 
+
+def _check_category_reasons_complete(
+    row: ManualSubtopicLinkageRow, row_category_set: set[str]
+) -> list[str]:
+    """Every review category needs a matching ``category_reasons`` entry."""
     category_reason_set = {item.category for item in row.category_reasons}
     missing_category_reasons = sorted(row_category_set - category_reason_set)
-    if missing_category_reasons:
-        errors.append(
-            f"review_categories missing category_reasons entries: {missing_category_reasons}"
-        )
-    return errors
+    if not missing_category_reasons:
+        return []
+    return [f"review_categories missing category_reasons entries: {missing_category_reasons}"]
+
+
+def _check_review_metadata(row: ManualSubtopicLinkageRow, row_category_set: set[str]) -> list[str]:
+    """Compose the three review-metadata checks (candidate consistency, needs-review, reasons)."""
+    return (
+        _check_candidate_categories_consistency(row, row_category_set)
+        + _check_needs_review_metadata(row)
+        + _check_category_reasons_complete(row, row_category_set)
+    )
 
 
 def _check_candidate_objectives(
@@ -526,6 +255,7 @@ def _check_candidate_objectives(
     source_record_map: dict[str, JsonObject],
     source_ao_ids: list[str],
 ) -> list[str]:
+    """Per-candidate AO: duplicates/unknown/excluded sources, evidence quote, bloom inference."""
     errors: list[str] = []
     for candidate in row.candidate_atomic_objectives:
         candidate_source_ids = list(candidate.source_record_ids)
@@ -594,7 +324,11 @@ def _check_candidate_objectives(
     return errors
 
 
+# ----- Per-atomic-objective checks -----
+
+
 def _check_ao_field_match(actual_ao: AtomicObjectiveLinkage, expected_ao: JsonObject) -> list[str]:
+    """ao_order + curriculum-objective parent + AO text + bloom inference all match the source."""
     errors: list[str] = []
     if actual_ao.ao_order != int(expected_ao["ao_order"]):
         errors.append(f"AO {actual_ao.ao_id} ao_order does not match the source ordering")
@@ -615,8 +349,11 @@ def _check_ao_field_match(actual_ao: AtomicObjectiveLinkage, expected_ao: JsonOb
 
 
 def _check_ao_practice(
-    actual_ao: AtomicObjectiveLinkage, exercise_ids: list[str], source_record_index: dict[str, int]
+    actual_ao: AtomicObjectiveLinkage,
+    exercise_ids: list[str],
+    source_record_index: dict[str, int],
 ) -> list[str]:
+    """practice_record_ids must be <=2, subset of exercises, and in source order."""
     errors: list[str] = []
     if len(actual_ao.practice_record_ids) > 2:
         errors.append(f"AO {actual_ao.ao_id} practice_record_ids exceeds max length of 2")
@@ -636,8 +373,11 @@ def _check_ao_practice(
 
 
 def _check_ao_block_types(
-    actual_ao: AtomicObjectiveLinkage, exercise_ids: list[str], has_worked_example: bool
+    actual_ao: AtomicObjectiveLinkage,
+    exercise_ids: list[str],
+    has_worked_example: bool,
 ) -> list[str]:
+    """step_blueprint.block_types must match the value derived from links + practice."""
     errors: list[str] = []
     assessment_pool_ids = _assessment_pool_ids(
         exercise_ids=exercise_ids,
@@ -655,6 +395,7 @@ def _check_ao_block_types(
 def _check_ao_reused_assessment(
     actual_ao: AtomicObjectiveLinkage, source_record_map: dict[str, JsonObject]
 ) -> list[str]:
+    """A reused assessment must reference an exercise_item with the matching prompt + answer."""
     errors: list[str] = []
     if actual_ao.assessment is not None and actual_ao.assessment.method == "reused":
         source_exercise_id = str(actual_ao.assessment.source_exercise_id or "").strip()
@@ -682,16 +423,22 @@ def _check_ao_reused_assessment(
     return errors
 
 
-def _check_one_atomic_objective(
+@dataclass(frozen=True)
+class _AORecordLinksState:
+    """Per-AO derived state from walking ``record_links``: roles + exercises + flags + errors."""
+
+    role_errors: list[str]
+    exercise_ids: list[str]
+    has_worked_example: bool
+
+
+def _walk_ao_record_links(
     actual_ao: AtomicObjectiveLinkage,
-    expected_ao: JsonObject,
-    row: ManualSubtopicLinkageRow,
     shared_set: set[str],
     source_record_index: dict[str, int],
-    source_record_map: dict[str, JsonObject],
-) -> list[str]:
+) -> _AORecordLinksState:
+    """Walk an AO's record_links once and derive (errors, exercise_ids, has_worked_example)."""
     errors: list[str] = []
-    errors += _check_ao_field_match(actual_ao, expected_ao)
     role_to_indices: dict[str, list[int]] = {}
     exercise_ids: list[str] = []
     has_worked_example = False
@@ -712,15 +459,45 @@ def _check_one_atomic_objective(
     for role, indices in role_to_indices.items():
         if indices != sorted(indices):
             errors.append(f"AO {actual_ao.ao_id} role '{role}' is not in source textbook order")
-    errors += _check_ao_practice(actual_ao, exercise_ids, source_record_index)
-    errors += _check_ao_block_types(actual_ao, exercise_ids, has_worked_example)
-    errors += _check_ao_reused_assessment(actual_ao, source_record_map)
-    if row.status == "mapped":
-        if not actual_ao.record_links:
-            errors.append(f"AO {actual_ao.ao_id} has no accepted record links")
-        if actual_ao.assessment is None:
-            errors.append(f"AO {actual_ao.ao_id} is missing an assessment")
+    return _AORecordLinksState(
+        role_errors=errors,
+        exercise_ids=exercise_ids,
+        has_worked_example=has_worked_example,
+    )
+
+
+def _check_ao_mapped_completeness(
+    actual_ao: AtomicObjectiveLinkage, row: ManualSubtopicLinkageRow
+) -> list[str]:
+    """``status=mapped`` requires every AO to have at least one link + an assessment."""
+    if row.status != "mapped":
+        return []
+    errors: list[str] = []
+    if not actual_ao.record_links:
+        errors.append(f"AO {actual_ao.ao_id} has no accepted record links")
+    if actual_ao.assessment is None:
+        errors.append(f"AO {actual_ao.ao_id} is missing an assessment")
     return errors
+
+
+def _check_one_atomic_objective(
+    actual_ao: AtomicObjectiveLinkage,
+    expected_ao: JsonObject,
+    row: ManualSubtopicLinkageRow,
+    shared_set: set[str],
+    source_record_index: dict[str, int],
+    source_record_map: dict[str, JsonObject],
+) -> list[str]:
+    """Compose all per-AO checks (fields, link ordering, practice, blocks, reused assessment)."""
+    state = _walk_ao_record_links(actual_ao, shared_set, source_record_index)
+    return (
+        _check_ao_field_match(actual_ao, expected_ao)
+        + state.role_errors
+        + _check_ao_practice(actual_ao, state.exercise_ids, source_record_index)
+        + _check_ao_block_types(actual_ao, state.exercise_ids, state.has_worked_example)
+        + _check_ao_reused_assessment(actual_ao, source_record_map)
+        + _check_ao_mapped_completeness(actual_ao, row)
+    )
 
 
 def _check_atomic_objective_links(
@@ -730,6 +507,7 @@ def _check_atomic_objective_links(
     source_record_index: dict[str, int],
     source_record_map: dict[str, JsonObject],
 ) -> list[str]:
+    """Iterate the (source, row) AO pairs and run every per-AO check."""
     errors: list[str] = []
     for expected_ao, actual_ao in zip(
         source_atomic_objectives, row.atomic_objectives, strict=False
@@ -740,12 +518,21 @@ def _check_atomic_objective_links(
     return errors
 
 
+# ----- Top-level orchestrator -----
+
+
 def validate_manual_linkage_row(
     *,
     row_payload: JsonObject,
     atomic_objective_source: JsonObject,
     textbook_records: list[JsonObject],
 ) -> ManualLinkageValidationReport:
+    """Validate a curated linkage row against its source AO + textbook records.
+
+    The orchestrator builds the shared lookup state (record id lists, sets,
+    index, map; AO order; row category set), runs each ``_check_*`` group, and
+    rolls the errors + warnings into a ``ManualLinkageValidationReport``.
+    """
     row = ManualSubtopicLinkageRow.model_validate(row_payload)
     source_record_ids = [str(record.get("record_id") or "").strip() for record in textbook_records]
     source_record_ids = [record_id for record_id in source_record_ids if record_id]
