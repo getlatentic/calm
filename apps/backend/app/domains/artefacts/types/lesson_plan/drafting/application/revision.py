@@ -10,9 +10,11 @@ subject/grade/objectives coverage. Each LM call is tagged for the replay log.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import dspy
+from pydantic import BaseModel
 
 from app.config import CONFIG
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
@@ -124,11 +126,12 @@ class LessonPlanReviser:
         return last
 
     def _coerce(self, revised: object, original: JsonObject) -> JsonObject:
-        payload = (
-            revised.model_dump(mode="json", exclude_none=True)
-            if hasattr(revised, "model_dump")
-            else dict(revised)  # type: ignore[arg-type]
-        )
+        if isinstance(revised, BaseModel):
+            payload: JsonObject = revised.model_dump(mode="json", exclude_none=True)
+        elif isinstance(revised, Mapping):
+            payload = dict(revised)
+        else:
+            raise LessonPlanRevisionError("revision_payload_invalid")
         for field in _PRESERVED_FIELDS:
             if field in original:
                 payload[field] = original[field]

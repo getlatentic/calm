@@ -350,7 +350,7 @@ def prepare_generation_inputs(
     requested_strategy: str | None,
     default_strategy: str,
     grounding_mode: str = "manual_linkage",
-    curated_objectives: Sequence[Mapping[str, object]] | None = None,
+    curated_objectives: Sequence[JsonObject] | None = None,
 ) -> PreparedGenerationInputs:
     session = LessonGenerationSession.model_validate(session_context)
     curriculum_objectives = build_curriculum_objectives(session_context, curriculum_context)
@@ -414,6 +414,23 @@ def compact_json_preview(value: object, *, max_chars: int = 4000) -> str:
     return text[:max_chars] + "...<truncated>"
 
 
+class RunPromptInputs(BaseModel):
+    scope_context: JsonObject
+    curriculum_context: JsonObject
+    textbook_records: list[JsonObject]
+    evidence_selection_strategy: str
+    final_writer_mode: str
+    dspy_status_logging: bool
+
+
+class RunMetadata(BaseModel):
+    """Provenance metadata persisted alongside a generated plan (run_metadata)."""
+
+    model: str
+    generated_at: str
+    prompt_inputs: RunPromptInputs
+
+
 def build_run_metadata(
     *,
     model_name: str,
@@ -422,15 +439,15 @@ def build_run_metadata(
     final_writer_mode: str,
     dspy_status_logging: bool,
 ) -> JsonObject:
-    return {
-        "model": model_name,
-        "generated_at": generated_at,
-        "prompt_inputs": {
-            "scope_context": inputs.scope_payload(),
-            "curriculum_context": inputs.curriculum_payload(),
-            "textbook_records": inputs.textbook_record_payloads(),
-            "evidence_selection_strategy": inputs.evidence_selection_strategy,
-            "final_writer_mode": final_writer_mode,
-            "dspy_status_logging": dspy_status_logging,
-        },
-    }
+    return RunMetadata(
+        model=model_name,
+        generated_at=generated_at,
+        prompt_inputs=RunPromptInputs(
+            scope_context=inputs.scope_payload(),
+            curriculum_context=inputs.curriculum_payload(),
+            textbook_records=inputs.textbook_record_payloads(),
+            evidence_selection_strategy=inputs.evidence_selection_strategy,
+            final_writer_mode=final_writer_mode,
+            dspy_status_logging=dspy_status_logging,
+        ),
+    ).model_dump(mode="json")

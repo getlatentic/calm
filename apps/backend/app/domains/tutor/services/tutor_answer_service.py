@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, ValidationError
 from app.config import CONFIG
 from app.domains.tutor.dspy.modules.tutor import TutorModule
 from app.domains.tutor.schemas import TutorQueryResponse
+from app.shared.json_coerce import as_json_array
 from app.shared.json_types import JsonObject
 from app.shared.review_pack_view import ReviewPackManifestView, ReviewPackStepView
 
@@ -74,7 +75,7 @@ class TutorAnswerService:
             "week": review_pack.week,
             "topic": review_pack.topic,
             "subtopic": review_pack.subtopic,
-            "lesson_plan_objectives": review_pack.lesson_plan_objectives,
+            "lesson_plan_objectives": as_json_array(review_pack.lesson_plan_objectives),
         }
 
     def _step_context(self, step: ReviewPackStepView) -> JsonObject:

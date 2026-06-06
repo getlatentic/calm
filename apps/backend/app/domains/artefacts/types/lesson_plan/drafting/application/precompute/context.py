@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import cast
 
+from pydantic import BaseModel
+
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types import (
     ObjectiveContext,
     derive_scope_keys,
@@ -48,6 +50,19 @@ def _optional_str(value: object) -> str | None:
 
 
 
+class _IndexedSubtopic(BaseModel):
+    subtopic_id: str
+    title: str
+    performance_objectives: list[str]
+    entry_behaviour: list[str]
+    position: int
+
+
+class _IndexedTopic(BaseModel):
+    topic_key: str
+    subtopics: list[_IndexedSubtopic]
+
+
 class ObjectiveContextBuilder:
     """Build the constrained input for KC extraction using only local data."""
 
@@ -80,7 +95,7 @@ class ObjectiveContextBuilder:
         ]
         self._topic_key, self._subtopic_id = derive_scope_keys(self._scope_context)
         self._topics_by_key = self._index_topics(topics_enriched or [])
-        self._scheme_index = self._index_scheme(dict(scheme or {}))
+        self._scheme_index = self._index_scheme(_json_object_from_mapping(scheme or {}))
         self._records_by_subtopic: dict[str, list[JsonObject]] = {
             self._subtopic_id: list(self._textbook_records),
         }
@@ -99,7 +114,7 @@ class ObjectiveContextBuilder:
             topic_key = str(topic.get("topic_key") or "").strip() or slugify(
                 str(topic.get("topic") or "topic")
             )
-            subtopics = []
+            subtopics: list[_IndexedSubtopic] = []
             subtopic_rows = as_object_list(topic.get("subtopics"))
             for position, raw_subtopic in enumerate(subtopic_rows, start=1):
                 subtopic = as_object(raw_subtopic)
@@ -109,22 +124,21 @@ class ObjectiveContextBuilder:
                 if not subtopic_id:
                     continue
                 subtopics.append(
-                    {
-                        "subtopic_id": subtopic_id,
-                        "title": str(
+                    _IndexedSubtopic(
+                        subtopic_id=subtopic_id,
+                        title=str(
                             subtopic.get("subtopic_title") or subtopic.get("title") or ""
                         ).strip(),
-                        "performance_objectives": _coerce_objective_list(
+                        performance_objectives=_coerce_objective_list(
                             subtopic.get("performance_objectives")
                         ),
-                        "entry_behaviour": _coerce_objective_list(subtopic.get("entry_behaviour")),
-                        "position": position,
-                    }
+                        entry_behaviour=_coerce_objective_list(subtopic.get("entry_behaviour")),
+                        position=position,
+                    )
                 )
-            indexed[topic_key] = {
-                "topic_key": topic_key,
-                "subtopics": subtopics,
-            }
+            indexed[topic_key] = _IndexedTopic(
+                topic_key=topic_key, subtopics=subtopics
+            ).model_dump(mode="json")
         return indexed
 
     def _index_scheme(self, scheme: JsonObject) -> dict[str, JsonObject]:

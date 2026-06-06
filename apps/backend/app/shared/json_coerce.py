@@ -7,9 +7,10 @@ LLM output) and must be narrowed before use. Consolidated from ~16 local copies
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import cast
 
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 
 def as_object(value: object) -> JsonObject | None:
@@ -31,3 +32,13 @@ def as_str_list(value: object) -> list[str]:
     if not isinstance(value, list):
         return []
     return [str(item).strip() for item in value if str(item).strip()]
+
+
+def as_json_array(items: Iterable[JsonObject]) -> list[JsonValue]:
+    """Widen a list of JSON objects to a ``JsonValue`` list.
+
+    Bridges list invariance: a ``list[JsonObject]`` is genuinely a JSON value but is
+    not assignable to a ``JsonValue`` slot, so storing one inside another
+    ``JsonObject`` needs this always-safe upcast.
+    """
+    return cast("list[JsonValue]", list(items))

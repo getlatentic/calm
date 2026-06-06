@@ -4,8 +4,8 @@ import re
 from copy import deepcopy
 from typing import cast
 
-from app.shared.json_coerce import as_object_list
-from app.shared.json_types import JsonObject
+from app.shared.json_coerce import as_json_array, as_object_list
+from app.shared.json_types import JsonObject, JsonValue
 
 GroundedImage = dict[str, str]
 
@@ -167,7 +167,7 @@ class ContentBlockNormalizer:
         raw_steps = block.get("steps")
         if not isinstance(raw_steps, list):
             return block
-        normalized_steps: list[object] = []
+        normalized_steps: list[JsonValue] = []
         for raw_step in raw_steps:
             if not isinstance(raw_step, dict):
                 normalized_steps.append(raw_step)
@@ -266,7 +266,7 @@ def normalize_step_content(
                 step_id=str(step.get("step_id") or "step"),
             )
         )
-    step["blocks"] = normalized_blocks
+    step["blocks"] = as_json_array(normalized_blocks)
 
     step_kind = str(step.get("step_kind") or "").strip()
     block_types = {str(block.get("type") or "").strip() for block in normalized_blocks}
