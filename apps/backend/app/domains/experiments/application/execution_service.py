@@ -177,7 +177,11 @@ class ExecutionApplicationService:
         """Spec-faithful H2: teacher-approved C4 base, then P0 (reuse) + P1
         (objective-indexed personalisation) per selected focal learner.
         """
-        from app.domains.experiments.study_pack.runner import ConditionedExperimentRunner
+        from app.domains.experiments.study_pack.runner import (
+            ConditionedExperimentRunner,
+            H2ExecutionContext,
+            H2LearnerContext,
+        )
         from app.domains.experiments.study_pack.service import ConditionedStudyPackService
         from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
 
@@ -212,28 +216,31 @@ class ExecutionApplicationService:
         base_sections, base_pack_id = await C4GovernanceApplicationService(
             self.repository
         ).approved_c4_base(db=db, experiment=experiment)
+        execution_ctx = H2ExecutionContext(
+            execution_db_id=execution.id,
+            execution_id=execution.execution_id,
+            experiment_id=experiment.experiment_id,
+            lesson_id=experiment.plan_version_id,
+            plan_version_id=experiment.plan_version_id,
+            session_plan=session_plan,
+            base_sections=base_sections,
+            base_pack_id=base_pack_id,
+            study_config=PILOT_ONE_LESSON_CONFIG,
+        )
         for index, learner in enumerate(learners):
             learner_state, focal_case = await self._create_focal_case(
                 db=db, execution=execution, experiment=experiment, learner=learner, rank=index
             )
-            learner_states = {
-                objective.lesson_objective_id: _to_spec_objective_state(objective)
-                for objective in learner_state.objective_states
-            }
-            await runner.run_h2_for_learner(
-                db=db,
-                execution_db_id=execution.id,
-                execution_id=execution.execution_id,
-                experiment_id=experiment.experiment_id,
-                lesson_id=experiment.plan_version_id,
-                plan_version_id=experiment.plan_version_id,
-                session_plan=session_plan,
-                base_sections=base_sections,
-                learner_states=learner_states,
-                base_pack_id=base_pack_id,
+            learner_ctx = H2LearnerContext(
                 focal_learner_id=learner.student_id,
                 focal_case_db_id=focal_case.id,
-                study_config=PILOT_ONE_LESSON_CONFIG,
+                learner_states={
+                    objective.lesson_objective_id: _to_spec_objective_state(objective)
+                    for objective in learner_state.objective_states
+                },
+            )
+            await runner.run_h2_for_learner(
+                db=db, execution_ctx=execution_ctx, learner_ctx=learner_ctx
             )
 
     async def _dispatch_conditioned(

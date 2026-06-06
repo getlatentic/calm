@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -38,6 +39,36 @@ from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 PROMPT_VERSION = "study_pack_v1"
+
+
+@dataclass(frozen=True)
+class H2ExecutionContext:
+    """Lesson/execution-invariant data for an H2 run — built once, reused per learner.
+
+    Splits the per-execution invariants (lesson identity, base pack, study config)
+    from the per-focal-learner data (``H2LearnerContext``) so ``run_h2_for_learner``
+    can take three params (``db``, both contexts) instead of 13 individual kwargs
+    (P4.6 / Rule 4: ports + per-call data, not a flat argument tape).
+    """
+
+    execution_db_id: uuid.UUID
+    execution_id: str
+    experiment_id: str
+    lesson_id: str
+    plan_version_id: str
+    session_plan: JsonObject
+    base_sections: list[StudyPackSectionOutput]
+    base_pack_id: str
+    study_config: StudyDesignConfig
+
+
+@dataclass(frozen=True)
+class H2LearnerContext:
+    """Per-focal-learner data for one H2 ``run_h2_for_learner`` call."""
+
+    focal_learner_id: str
+    focal_case_db_id: uuid.UUID
+    learner_states: dict[str, ObjectiveLearnerState]
 
 
 def _pack_payload(result: ConditionedGenerationResult) -> JsonObject:
@@ -167,68 +198,58 @@ class ConditionedExperimentRunner:
         self,
         *,
         db: AsyncSession,
-        execution_db_id: uuid.UUID,
-        execution_id: str,
-        experiment_id: str,
-        lesson_id: str,
-        plan_version_id: str,
-        session_plan: JsonObject,
-        base_sections: list[StudyPackSectionOutput],
-        learner_states: dict[str, ObjectiveLearnerState],
-        base_pack_id: str,
-        focal_learner_id: str,
-        focal_case_db_id: uuid.UUID,
-        study_config: StudyDesignConfig,
+        execution_ctx: H2ExecutionContext,
+        learner_ctx: H2LearnerContext,
     ) -> list[ExperimentConditionRun]:
         """Persist P0 (base reused, no LLM) + P1 (personalised) for one focal learner."""
         runs: list[ExperimentConditionRun] = []
-        for code in study_config.h2_conditions:
+        for code in execution_ctx.study_config.h2_conditions:
             profile = profile_for(Hypothesis.H2, code)
             if profile.personalisation.reuses_base_sections:
                 result = ConditionedGenerationResult(
                     request=self.service.builder.build_h2_request(
-                        experiment_id=experiment_id,
-                        lesson_id=lesson_id,
-                        session_plan=session_plan,
-                        base_pack_id=base_pack_id,
-                        focal_learner_id=focal_learner_id,
-                        learner_states=learner_states,
+                        experiment_id=execution_ctx.experiment_id,
+                        lesson_id=execution_ctx.lesson_id,
+                        session_plan=execution_ctx.session_plan,
+                        base_pack_id=execution_ctx.base_pack_id,
+                        focal_learner_id=learner_ctx.focal_learner_id,
+                        learner_states=learner_ctx.learner_states,
                         profile=profile,
                     ),
-                    sections=base_sections,
+                    sections=execution_ctx.base_sections,
                 )
             else:
                 with replay_context(
                     kind="experiment_condition",
-                    correlation_id=execution_id,
-                    experiment_id=experiment_id,
-                    plan_version_id=plan_version_id,
+                    correlation_id=execution_ctx.execution_id,
+                    experiment_id=execution_ctx.experiment_id,
+                    plan_version_id=execution_ctx.plan_version_id,
                     hypothesis=Hypothesis.H2.value,
                     condition_code=code.value,
-                    learner_id=focal_learner_id,
+                    learner_id=learner_ctx.focal_learner_id,
                 ):
                     result = await self.service.personalise(
-                        experiment_id=experiment_id,
-                        lesson_id=lesson_id,
-                        session_plan=session_plan,
-                        base_sections=base_sections,
-                        learner_states=learner_states,
-                        base_pack_id=base_pack_id,
-                        focal_learner_id=focal_learner_id,
+                        experiment_id=execution_ctx.experiment_id,
+                        lesson_id=execution_ctx.lesson_id,
+                        session_plan=execution_ctx.session_plan,
+                        base_sections=execution_ctx.base_sections,
+                        learner_states=learner_ctx.learner_states,
+                        base_pack_id=execution_ctx.base_pack_id,
+                        focal_learner_id=learner_ctx.focal_learner_id,
                         profile=profile,
                     )
             runs.append(
                 self._persist_run(
                     db=db,
-                    execution_db_id=execution_db_id,
+                    execution_db_id=execution_ctx.execution_db_id,
                     hypothesis=Hypothesis.H2,
                     condition_code=code,
                     profile=profile,
                     result=result,
-                    plan_version_id=plan_version_id,
+                    plan_version_id=execution_ctx.plan_version_id,
                     scope=ArtefactScope.LEARNER_LEVEL,
-                    learner_id=focal_learner_id,
-                    focal_case_db_id=focal_case_db_id,
+                    learner_id=learner_ctx.focal_learner_id,
+                    focal_case_db_id=learner_ctx.focal_case_db_id,
                 )
             )
         await db.commit()
