@@ -10,6 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.school.application import SchoolApplicationError, SchoolApplicationService
+from app.domains.school.application.workspace_provisioning_service import (
+    WorkspaceProvisioningApplicationService,
+)
 from app.domains.school.domain import load_subject_catalog
 from app.domains.school.schemas import (
     ClassResponse,
@@ -107,7 +110,7 @@ async def create_school_setup_workspace(
     payload: SchoolWorkspaceCreateRequest,
     db: AsyncSession = Depends(get_db),
 ) -> SchoolWorkspaceResponse:
-    service = SchoolApplicationService()
+    service = WorkspaceProvisioningApplicationService()
     try:
         return await service.create_workspace(db=db, payload=payload)
     except SchoolApplicationError as error:
