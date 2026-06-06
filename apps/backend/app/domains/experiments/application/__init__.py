@@ -4,4 +4,3 @@ from app.domains.experiments.application.service import (
 )
 
 __all__ = ["ExperimentApplicationError", "ExperimentApplicationService"]
-

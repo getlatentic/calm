@@ -1,4 +1,5 @@
 """Teaching-sequence models for schemes, periods, and delivery."""
+
 from __future__ import annotations
 
 import uuid

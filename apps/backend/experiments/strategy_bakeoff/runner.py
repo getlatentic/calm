@@ -195,8 +195,7 @@ def _render_markdown(report: dict) -> str:
         "| Backend | Reasoning | Strategy | Stratum | Subtopic | judge overall | "
         "HELD-OUT pass | OPT pass | Full pass | mean reward | mean ms | mean calls "
         "| violation codes |",
-        "| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: "
-        "| ---: | --- |",
+        "| --- | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
     ]
     for cell in report["cells"]:
         agg = cell["aggregate"]

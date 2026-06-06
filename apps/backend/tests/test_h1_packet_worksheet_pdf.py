@@ -79,8 +79,7 @@ def _sample_detail() -> dict[str, object]:
                 "criterion_id": "objective_coverage",
                 "label": "Objective coverage",
                 "description": (
-                    "Judge how fully the review pack covers the intended lesson "
-                    "objectives."
+                    "Judge how fully the review pack covers the intended lesson objectives."
                 ),
                 "scale_min": 1,
                 "scale_max": 5,

@@ -126,9 +126,7 @@ class WholeLessonGenerationModule(dspy.Module):
                 )
             self.writer.load(str(path))
             self.optimized_loaded = True
-            self.logger.info(
-                "whole_lesson_generator loaded GEPA-optimized program from %s", path
-            )
+            self.logger.info("whole_lesson_generator loaded GEPA-optimized program from %s", path)
 
     @staticmethod
     def _default_optimized_path() -> Path:

@@ -85,8 +85,10 @@ async def verify_baseline(*, repair: bool) -> int:
         expected_periods = canonical_period_map()
 
         subject = (
-            await db.execute(select(Subject).where(Subject.code == SUBJECT_CODE))
-        ).scalars().first()
+            (await db.execute(select(Subject).where(Subject.code == SUBJECT_CODE)))
+            .scalars()
+            .first()
+        )
         if subject is None:
             issues.append("Missing Mathematics subject with code MATH.")
         elif subject.name != SUBJECT:
@@ -96,30 +98,40 @@ async def verify_baseline(*, repair: bool) -> int:
             )
 
         school = (
-            await db.execute(select(School).where(School.code == SCHOOL_CODE))
-        ).scalars().first()
+            (await db.execute(select(School).where(School.code == SCHOOL_CODE))).scalars().first()
+        )
         if school is None:
             issues.append(f"Missing canonical school with code {SCHOOL_CODE}.")
 
         klass = None
         if school is not None:
             klass = (
-                await db.execute(
-                    select(Class).where(
-                        Class.name == GRADE,
-                        Class.school_id == school.id,
+                (
+                    await db.execute(
+                        select(Class).where(
+                            Class.name == GRADE,
+                            Class.school_id == school.id,
+                        )
                     )
                 )
-            ).scalars().first()
+                .scalars()
+                .first()
+            )
         if klass is None:
             issues.append("Missing canonical JSS1 class linked to the canonical school.")
 
         canonical_theme_keys = {str(theme["key"]) for theme in themes_data}
         theme_rows = (
-            await db.execute(
-                select(CurriculumTheme).where(CurriculumTheme.theme_key.in_(canonical_theme_keys))
+            (
+                await db.execute(
+                    select(CurriculumTheme).where(
+                        CurriculumTheme.theme_key.in_(canonical_theme_keys)
+                    )
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         found_theme_keys = {theme.theme_key for theme in theme_rows}
         missing_theme_keys = sorted(canonical_theme_keys - found_theme_keys)
         for theme_key in missing_theme_keys:
@@ -127,10 +139,16 @@ async def verify_baseline(*, repair: bool) -> int:
 
         canonical_topic_keys = {str(topic["topic_key"]) for topic in topics_data}
         topic_rows = (
-            await db.execute(
-                select(CurriculumTopic).where(CurriculumTopic.topic_key.in_(canonical_topic_keys))
+            (
+                await db.execute(
+                    select(CurriculumTopic).where(
+                        CurriculumTopic.topic_key.in_(canonical_topic_keys)
+                    )
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         topic_by_key = {topic.topic_key: topic for topic in topic_rows}
         for topic in topics_data:
             topic_key = str(topic["topic_key"])
@@ -151,12 +169,16 @@ async def verify_baseline(*, repair: bool) -> int:
             for subtopic in topic.get("subtopics", [])
         }
         subtopic_rows = (
-            await db.execute(
-                select(CurriculumSubtopic).where(
-                    CurriculumSubtopic.subtopic_id.in_(canonical_subtopic_map.keys())
+            (
+                await db.execute(
+                    select(CurriculumSubtopic).where(
+                        CurriculumSubtopic.subtopic_id.in_(canonical_subtopic_map.keys())
+                    )
                 )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
         subtopic_by_id = {subtopic.subtopic_id: subtopic for subtopic in subtopic_rows}
         for subtopic_id, expected_topic_key in canonical_subtopic_map.items():
             subtopic_row = subtopic_by_id.get(subtopic_id)
@@ -173,41 +195,51 @@ async def verify_baseline(*, repair: bool) -> int:
 
         if subject is not None and klass is not None:
             course = (
-                await db.execute(
-                    select(Course).where(
-                        Course.subject_id == subject.id,
-                        Course.grade_level_id == klass.grade_level_id,
+                (
+                    await db.execute(
+                        select(Course).where(
+                            Course.subject_id == subject.id,
+                            Course.grade_level_id == klass.grade_level_id,
+                        )
                     )
                 )
-            ).scalars().first()
+                .scalars()
+                .first()
+            )
             if course is None:
                 issues.append("Missing canonical JSS1 Mathematics course.")
             else:
                 for term_name, weeks in expected_periods.items():
                     term_class_subject = (
-                        await db.execute(
-                            select(TermClassSubject).where(
-                                TermClassSubject.course_id == course.id,
-                                TermClassSubject.class_id == klass.id,
-                                TermClassSubject.term == term_name,
+                        (
+                            await db.execute(
+                                select(TermClassSubject).where(
+                                    TermClassSubject.course_id == course.id,
+                                    TermClassSubject.class_id == klass.id,
+                                    TermClassSubject.term == term_name,
+                                )
                             )
                         )
-                    ).scalars().first()
+                        .scalars()
+                        .first()
+                    )
                     if term_class_subject is None:
-                        issues.append(
-                            f"Missing term-class-subject row for {term_name}."
-                        )
+                        issues.append(f"Missing term-class-subject row for {term_name}.")
                         continue
 
                     for week_number, expected_subtopic_ids in weeks.items():
                         scheme_row = (
-                            await db.execute(
-                                select(SchemeOfWork).where(
-                                    SchemeOfWork.term_class_subject_id == term_class_subject.id,
-                                    SchemeOfWork.week_number == week_number,
+                            (
+                                await db.execute(
+                                    select(SchemeOfWork).where(
+                                        SchemeOfWork.term_class_subject_id == term_class_subject.id,
+                                        SchemeOfWork.week_number == week_number,
+                                    )
                                 )
                             )
-                        ).scalars().first()
+                            .scalars()
+                            .first()
+                        )
                         if scheme_row is None:
                             issues.append(
                                 f"Missing scheme-of-work row for {term_name} week {week_number}."
@@ -215,12 +247,16 @@ async def verify_baseline(*, repair: bool) -> int:
                             continue
 
                         period_rows = (
-                            await db.execute(
-                                select(LessonPeriod)
-                                .where(LessonPeriod.scheme_of_work_id == scheme_row.id)
-                                .order_by(LessonPeriod.period_number.asc())
+                            (
+                                await db.execute(
+                                    select(LessonPeriod)
+                                    .where(LessonPeriod.scheme_of_work_id == scheme_row.id)
+                                    .order_by(LessonPeriod.period_number.asc())
+                                )
                             )
-                        ).scalars().all()
+                            .scalars()
+                            .all()
+                        )
                         actual_subtopic_ids = [period.subtopic_id for period in period_rows]
                         if any(subtopic_id is None for subtopic_id in actual_subtopic_ids):
                             issues.append(
@@ -262,18 +298,22 @@ async def verify_baseline(*, repair: bool) -> int:
 
         if subject is not None and klass is not None:
             course = (
-                await db.execute(
-                    select(Course).where(
-                        Course.subject_id == subject.id,
-                        Course.grade_level_id == klass.grade_level_id,
+                (
+                    await db.execute(
+                        select(Course).where(
+                            Course.subject_id == subject.id,
+                            Course.grade_level_id == klass.grade_level_id,
+                        )
                     )
                 )
-            ).scalars().first()
+                .scalars()
+                .first()
+            )
             teacher = (
-                await db.execute(
-                    select(Teacher).where(Teacher.auth_id == "code|uncle-tosin")
-                )
-            ).scalars().first()
+                (await db.execute(select(Teacher).where(Teacher.auth_id == "code|uncle-tosin")))
+                .scalars()
+                .first()
+            )
             if course is not None and teacher is not None:
                 workspace_rows = (
                     await db.execute(
@@ -297,8 +337,7 @@ async def verify_baseline(*, repair: bool) -> int:
                 missing_terms = sorted(expected_terms - actual_terms)
                 for term_name in missing_terms:
                     issues.append(
-                        "Missing canonical teacher workspace for "
-                        f"uncle-tosin in {term_name}."
+                        f"Missing canonical teacher workspace for uncle-tosin in {term_name}."
                     )
                 wrong_subject_terms = [
                     term_name

@@ -135,9 +135,7 @@ async def test_errored_attempt_scores_as_non_pass() -> None:
 @pytest.mark.asyncio
 async def test_best_of_n_prefers_clean_attempt_over_errored() -> None:
     # Errored first (reward 0), clean second: the clean plan must be chosen.
-    service = _StubService(
-        [_gen(["generation_error: ValueError: boom"]), _gen([])]
-    )
+    service = _StubService([_gen(["generation_error: ValueError: boom"]), _gen([])])
     result = await run_best_of_n(
         service=service,  # type: ignore[arg-type]
         payloads=_PAYLOADS,
@@ -173,9 +171,7 @@ async def test_refine_early_stops_on_clean_first_attempt() -> None:
 @pytest.mark.asyncio
 async def test_refine_does_not_feed_held_out_violations_forward() -> None:
     # Held-out violations must NOT leak into the optimisation signal (§4b).
-    service = _RecordingService(
-        [_gen(["ungrounded_evaluation_material: worksheet"]), _gen([])]
-    )
+    service = _RecordingService([_gen(["ungrounded_evaluation_material: worksheet"]), _gen([])])
     await run_refine(
         service=service,  # type: ignore[arg-type]
         payloads=_PAYLOADS,
@@ -190,9 +186,7 @@ async def test_refine_does_not_feed_held_out_violations_forward() -> None:
 async def test_best_of_n_does_not_early_stop_on_errored_attempt() -> None:
     # An errored attempt has reward 0.0, so it must NOT satisfy the clean
     # early-stop condition; the loop continues to the clean attempt.
-    service = _StubService(
-        [_gen(["generation_error: ValueError: boom"]), _gen([])]
-    )
+    service = _StubService([_gen(["generation_error: ValueError: boom"]), _gen([])])
     result = await run_best_of_n(
         service=service,  # type: ignore[arg-type]
         payloads=_PAYLOADS,

@@ -60,8 +60,8 @@ async def main() -> int:
         if not dry:
             await db.commit()
         remaining = (
-            await db.execute(select(ClassSession).where(ClassSession.term == ""))
-        ).scalars().all()
+            (await db.execute(select(ClassSession).where(ClassSession.term == ""))).scalars().all()
+        )
         print(f"{'DRY-RUN ' if dry else ''}sessions updated: {updated}")
         print(f"sessions still with empty term: {len(remaining)}")
     return 0

@@ -43,8 +43,6 @@ def _token_set(value: str) -> set[str]:
     return set(re.findall(r"[a-z0-9]+", str(value or "").lower()))
 
 
-
-
 class InfrastructurePlanningPipeline:
     """Build and cache planning infrastructure before drafting lesson content."""
 

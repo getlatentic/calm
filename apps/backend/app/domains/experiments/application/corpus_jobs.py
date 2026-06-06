@@ -57,8 +57,16 @@ async def generate_term_plans(
     )
     pending = [candidate for candidate in lessons if not candidate.approved_versions]
     total = len(pending)
-    _emit(on_progress, {"type": "start", "phase": "plans", "done": 0, "total": total,
-                        "message": f"Generating {total} lesson plan(s) for the term…"})
+    _emit(
+        on_progress,
+        {
+            "type": "start",
+            "phase": "plans",
+            "done": 0,
+            "total": total,
+            "message": f"Generating {total} lesson plan(s) for the term…",
+        },
+    )
 
     # Capture the stable primary keys up front. The non-PK columns/relationships on these
     # LessonPeriod objects are not reliably materialised in the async worker, so touching
@@ -78,22 +86,47 @@ async def generate_term_plans(
             result = await service.generate(PlanGenerateRequest(session_id=lesson_period_id))
             if approve:
                 await service.approve(version_id=result.version_id, approved_by="research")
-            generated.append({
-                "lesson_period_id": lesson_period_id,
-                "version_id": result.version_id,
-                "title": title,
-            })
-            _emit(on_progress, {"type": "progress", "phase": "plans", "done": len(generated),
-                                "total": total,
-                                "message": f"{title}: plan {'approved' if approve else 'drafted'}"})
+            generated.append(
+                {
+                    "lesson_period_id": lesson_period_id,
+                    "version_id": result.version_id,
+                    "title": title,
+                }
+            )
+            _emit(
+                on_progress,
+                {
+                    "type": "progress",
+                    "phase": "plans",
+                    "done": len(generated),
+                    "total": total,
+                    "message": f"{title}: plan {'approved' if approve else 'drafted'}",
+                },
+            )
         except Exception as exc:  # noqa: BLE001 - one lesson's failure shouldn't abort the batch
             await db.rollback()
             reason = type(exc).__name__
-            _emit(on_progress, {"type": "progress", "phase": "plans", "done": len(generated),
-                                "total": total, "message": f"{title}: failed ({reason})"})
+            _emit(
+                on_progress,
+                {
+                    "type": "progress",
+                    "phase": "plans",
+                    "done": len(generated),
+                    "total": total,
+                    "message": f"{title}: failed ({reason})",
+                },
+            )
 
-    _emit(on_progress, {"type": "done", "phase": "plans", "done": len(generated), "total": total,
-                        "message": f"{len(generated)}/{total} lesson plans generated"})
-    return LessonCorpusResult(
-        generated=len(generated), total=total, lessons=generated
-    ).model_dump(mode="json")
+    _emit(
+        on_progress,
+        {
+            "type": "done",
+            "phase": "plans",
+            "done": len(generated),
+            "total": total,
+            "message": f"{len(generated)}/{total} lesson plans generated",
+        },
+    )
+    return LessonCorpusResult(generated=len(generated), total=total, lessons=generated).model_dump(
+        mode="json"
+    )

@@ -96,14 +96,18 @@ async def _load_records(record_ids: list[str]) -> dict[str, JsonObject]:
     async with AsyncSessionLocal() as db:
         for rid in record_ids:
             row = (
-                await db.execute(
-                    text(
-                        "SELECT record_id, content_text, asset_refs "
-                        "FROM textbook_records WHERE record_id=:r"
-                    ),
-                    {"r": rid},
+                (
+                    await db.execute(
+                        text(
+                            "SELECT record_id, content_text, asset_refs "
+                            "FROM textbook_records WHERE record_id=:r"
+                        ),
+                        {"r": rid},
+                    )
                 )
-            ).mappings().first()
+                .mappings()
+                .first()
+            )
             if row is not None:
                 out[rid] = dict(row)
     return out
@@ -214,8 +218,11 @@ def _aggregate(runs: list[JsonObject], stamp: str) -> str:
 
     # Per-variant deterministic + judge aggregates
     lines.append("## Per-variant aggregates\n")
-    lines.append("| variant | valid% | refs clean% | mean llm_chars | "
-                 + " | ".join(f"{m.split('/')[-1]} mean±sd" for m in JUDGE_MODELS) + " |")
+    lines.append(
+        "| variant | valid% | refs clean% | mean llm_chars | "
+        + " | ".join(f"{m.split('/')[-1]} mean±sd" for m in JUDGE_MODELS)
+        + " |"
+    )
     lines.append("|---|---|---|---|" + "---|" * len(JUDGE_MODELS))
     for key in variants:
         cells = [c for c in runs if c["variant"] == key and not c.get("error")]
@@ -223,10 +230,13 @@ def _aggregate(runs: list[JsonObject], stamp: str) -> str:
             lines.append(f"| {key} | (all failed) | | | |")
             continue
         valid = mean(1.0 if _mbool(c, "latex_valid") else 0.0 for c in cells) * 100
-        clean = mean(
-            0.0 if _mlist(c, "refs_hallucinated") or _mlist(c, "refs_missed") else 1.0
-            for c in cells
-        ) * 100
+        clean = (
+            mean(
+                0.0 if _mlist(c, "refs_hallucinated") or _mlist(c, "refs_missed") else 1.0
+                for c in cells
+            )
+            * 100
+        )
         chars = mean(_mint(c, "llm_authored_chars") for c in cells)
         judge_cols = []
         for jm in JUDGE_MODELS:
@@ -250,10 +260,26 @@ def _aggregate(runs: list[JsonObject], stamp: str) -> str:
             wins = ties = losses = 0
             for topic in TOPICS:
                 for seed in SEEDS:
-                    fcell = next((c for c in runs if c["variant"] == FOCAL
-                                  and c["topic"] == topic.record_id and c["seed"] == seed), None)
-                    ocell = next((c for c in runs if c["variant"] == other
-                                  and c["topic"] == topic.record_id and c["seed"] == seed), None)
+                    fcell = next(
+                        (
+                            c
+                            for c in runs
+                            if c["variant"] == FOCAL
+                            and c["topic"] == topic.record_id
+                            and c["seed"] == seed
+                        ),
+                        None,
+                    )
+                    ocell = next(
+                        (
+                            c
+                            for c in runs
+                            if c["variant"] == other
+                            and c["topic"] == topic.record_id
+                            and c["seed"] == seed
+                        ),
+                        None,
+                    )
                     if not fcell or not ocell:
                         continue
                     fv, ov = _cell_mean(fcell, jm), _cell_mean(ocell, jm)

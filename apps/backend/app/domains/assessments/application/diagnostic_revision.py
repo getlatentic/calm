@@ -88,9 +88,7 @@ class DiagnosticRevisionResult:
 
 def _well_formed(item: DiagnosticItemForRevision) -> bool:
     return (
-        bool(item.stem.strip())
-        and len(item.options) >= 2
-        and item.correct_option in item.options
+        bool(item.stem.strip()) and len(item.options) >= 2 and item.correct_option in item.options
     )
 
 

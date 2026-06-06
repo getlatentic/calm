@@ -91,8 +91,7 @@ def _global_steps(evaluation_text: str, covered_objective_ids: list[str]) -> dic
         "evaluation_step": {
             "content": evaluation_text,
             "blocks": [
-                {"type": "practice", "lesson_objective_id": oid}
-                for oid in covered_objective_ids
+                {"type": "practice", "lesson_objective_id": oid} for oid in covered_objective_ids
             ],
         }
     }
@@ -240,9 +239,7 @@ def test_ungrounded_evaluation_term_is_flagged() -> None:
             "lop01": _evidence("lop01", ["ch04-b044"], ["ch04-b044"]),
             "lop02": _evidence("lop02", ["ch04-b039"], ["ch04-b039"]),
         },
-        global_steps=_global_steps(
-            "Hand out the worksheet and answer key.", ["lop01", "lop02"]
-        ),
+        global_steps=_global_steps("Hand out the worksheet and answer key.", ["lop01", "lop02"]),
         textbook_records=_TEXTBOOK,
         curriculum_context=_ctx(),
     )

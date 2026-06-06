@@ -48,8 +48,6 @@ def _optional_str(value: object) -> str | None:
     return normalized or None
 
 
-
-
 class _IndexedSubtopic(BaseModel):
     subtopic_id: str
     title: str
@@ -136,9 +134,9 @@ class ObjectiveContextBuilder:
                         position=position,
                     )
                 )
-            indexed[topic_key] = _IndexedTopic(
-                topic_key=topic_key, subtopics=subtopics
-            ).model_dump(mode="json")
+            indexed[topic_key] = _IndexedTopic(topic_key=topic_key, subtopics=subtopics).model_dump(
+                mode="json"
+            )
         return indexed
 
     def _index_scheme(self, scheme: JsonObject) -> dict[str, JsonObject]:

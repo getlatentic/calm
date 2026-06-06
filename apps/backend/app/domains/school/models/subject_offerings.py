@@ -1,4 +1,5 @@
 """School-domain subject offering model."""
+
 from __future__ import annotations
 
 import uuid

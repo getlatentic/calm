@@ -47,7 +47,5 @@ def test_safety_net_flags_more_than_max_objectives() -> None:
 
 
 def test_safety_net_allows_exactly_max_objectives() -> None:
-    issues = validate_lesson_objective_step_alignment(
-        _plan_with_objectives(MAX_LESSON_OBJECTIVES)
-    )
+    issues = validate_lesson_objective_step_alignment(_plan_with_objectives(MAX_LESSON_OBJECTIVES))
     assert not _has_cap_issue(issues)

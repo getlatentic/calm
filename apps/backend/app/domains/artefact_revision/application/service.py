@@ -60,12 +60,16 @@ class ArtefactRevisionService:
         if artefact_type not in self._executors:
             raise ArtefactRevisionError(422, f"unsupported_artefact_type:{artefact_type}")
         existing = (
-            await db.execute(
-                select(RevisionThread)
-                .where(RevisionThread.artefact_type == artefact_type)
-                .where(RevisionThread.subject_id == subject_id)
+            (
+                await db.execute(
+                    select(RevisionThread)
+                    .where(RevisionThread.artefact_type == artefact_type)
+                    .where(RevisionThread.subject_id == subject_id)
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if existing is not None:
             return existing
         thread = RevisionThread(
@@ -138,10 +142,14 @@ class ArtefactRevisionService:
 
     async def _thread_or_error(self, *, db: AsyncSession, thread_id: str) -> RevisionThread:
         thread = (
-            await db.execute(
-                select(RevisionThread).where(RevisionThread.revision_thread_id == thread_id)
+            (
+                await db.execute(
+                    select(RevisionThread).where(RevisionThread.revision_thread_id == thread_id)
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if thread is None:
             raise ArtefactRevisionError(404, "revision_thread_not_found")
         return thread

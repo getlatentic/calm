@@ -150,9 +150,7 @@ def normalize_curated_objective(payload: JsonObject) -> CuratedObjective:
 
     ao_order_raw = payload.get("ao_order")
     ao_order = (
-        int(ao_order_raw)
-        if isinstance(ao_order_raw, (int, float, str)) and ao_order_raw
-        else 0
+        int(ao_order_raw) if isinstance(ao_order_raw, (int, float, str)) and ao_order_raw else 0
     )
 
     return CuratedObjective(
@@ -198,9 +196,7 @@ def _merge_curated_objectives(objectives: list[CuratedObjective]) -> CuratedObje
         if text and text not in texts:
             texts.append(text)
 
-    assessment = next(
-        (objective.assessment for objective in ordered if objective.assessment), None
-    )
+    assessment = next((objective.assessment for objective in ordered if objective.assessment), None)
     return CuratedObjective(
         ao_id=primary.ao_id,
         ao_order=primary.ao_order,
@@ -346,9 +342,7 @@ def build_curated_planning(
     """
     normalized = [normalize_curated_objective(payload) for payload in curated_objectives]
     grounded = [
-        objective
-        for objective in normalized
-        if objective.ao_id and objective.supporting_record_ids
+        objective for objective in normalized if objective.ao_id and objective.supporting_record_ids
     ]
     grounded.sort(key=lambda objective: objective.ao_order)
 

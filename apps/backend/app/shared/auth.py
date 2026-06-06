@@ -5,6 +5,7 @@ Identity is carried by the ``x-teacher-code`` header. A code ``X`` resolves to a
 authorization. There is intentionally no login/session layer — this is a
 research prototype whose identities are short codes.
 """
+
 from __future__ import annotations
 
 import uuid

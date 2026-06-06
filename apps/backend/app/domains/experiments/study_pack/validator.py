@@ -60,9 +60,7 @@ class StudyPackValidator:
             "scope_compliance": lambda: self._scope_compliance(sections, request),
             "source_refs_present": lambda: self._source_refs_present(sections),
             "source_refs_valid": lambda: self._source_refs_valid(sections, request),
-            "objective_preservation": lambda: self._objective_preservation(
-                sections, base_sections
-            ),
+            "objective_preservation": lambda: self._objective_preservation(sections, base_sections),
         }
         results = [dispatch[check]() for check in profile.validation.checks if check in dispatch]
         return ValidationResult(passed=all(item.passed for item in results), checks=results)
@@ -101,9 +99,7 @@ class StudyPackValidator:
         sections: list[StudyPackSectionOutput],
     ) -> CheckResult:
         missing = sorted(
-            section.lesson_objective_id
-            for section in sections
-            if not _section_source_refs(section)
+            section.lesson_objective_id for section in sections if not _section_source_refs(section)
         )
         return CheckResult(
             check="source_refs_present",

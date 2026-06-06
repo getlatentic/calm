@@ -58,8 +58,6 @@ SUPPORT_STOPWORDS = {
 }
 
 
-
-
 def _record_object(record: Mapping[str, object]) -> JsonObject:
     return cast(JsonObject, dict(record))
 

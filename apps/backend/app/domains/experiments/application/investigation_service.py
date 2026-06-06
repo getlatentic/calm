@@ -73,9 +73,7 @@ class InvestigationApplicationService:
             )
         return investigation
 
-    async def get_investigation(
-        self, *, db: AsyncSession, investigation_id: str
-    ) -> Investigation:
+    async def get_investigation(self, *, db: AsyncSession, investigation_id: str) -> Investigation:
         investigation = await self.repository.get_investigation(db, investigation_id)
         if investigation is None:
             raise ExperimentApplicationError(404, "investigation_not_found")
@@ -117,9 +115,7 @@ class InvestigationApplicationService:
         investigation.ended_by = ended_by
         return await self.repository.save_investigation(db, investigation)
 
-    async def build_detail(
-        self, *, db: AsyncSession, investigation: Investigation
-    ) -> JsonObject:
+    async def build_detail(self, *, db: AsyncSession, investigation: Investigation) -> JsonObject:
         """Resolve each scoped lesson to its plan/experiment state for the detail view."""
         candidates = await self.experiments.list_workspace_lessons(
             db=db, workspace_id=investigation.teacher_workspace_id

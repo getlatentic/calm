@@ -88,21 +88,29 @@ class StudentPackGenerationService:
         session_plan = plan_version.session_plan or {}
 
         profile = (
-            await db.execute(
-                select(LearnerProfile).where(LearnerProfile.student_id == student_id)
+            (
+                await db.execute(
+                    select(LearnerProfile).where(LearnerProfile.student_id == student_id)
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if profile is None:
             raise StudentPackGenerationError("student_not_found")
 
         submission = (
-            await db.execute(
-                select(ExitTicketSubmission)
-                .where(ExitTicketSubmission.student_id == student_id)
-                .where(ExitTicketSubmission.plan_version_id == plan_version_id)
-                .order_by(ExitTicketSubmission.created_at.desc())
+            (
+                await db.execute(
+                    select(ExitTicketSubmission)
+                    .where(ExitTicketSubmission.student_id == student_id)
+                    .where(ExitTicketSubmission.plan_version_id == plan_version_id)
+                    .order_by(ExitTicketSubmission.created_at.desc())
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if submission is None:
             raise StudentPackGenerationError("diagnostic_not_found")
 
@@ -248,7 +256,9 @@ class StudentPackGenerationService:
                         ExitTicketSubmission.plan_version_id == plan_version_id
                     )
                 )
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
         have_pack = set(
             (
@@ -260,7 +270,9 @@ class StudentPackGenerationService:
                         Artefact.student_id.isnot(None),
                     )
                 )
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
         missing = sorted(submitters - have_pack)
         if not missing:
@@ -274,8 +286,7 @@ class StudentPackGenerationService:
         ).all()
         names = {student_id: full_name for student_id, full_name in name_rows}
         return [
-            MissingPackStudent(student_id=sid, full_name=names.get(sid, sid))
-            for sid in missing
+            MissingPackStudent(student_id=sid, full_name=names.get(sid, sid)) for sid in missing
         ]
 
     def _materialise(

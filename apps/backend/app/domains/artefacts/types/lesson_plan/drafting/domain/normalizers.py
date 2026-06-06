@@ -286,9 +286,7 @@ def normalize_session_plan_payload(session_plan: JsonObject) -> JsonObject:
     steps = normalized.get("steps")
     if isinstance(steps, list):
         normalized["steps"] = [
-            normalize_step_content(step, grounded_images=None)
-            if isinstance(step, dict)
-            else step
+            normalize_step_content(step, grounded_images=None) if isinstance(step, dict) else step
             for step in steps
         ]
 

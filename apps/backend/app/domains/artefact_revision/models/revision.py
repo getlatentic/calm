@@ -16,9 +16,7 @@ class RevisionThread(Base):
 
     __tablename__ = "revision_threads"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     revision_thread_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     # lesson_plan (now) | post_class_review_pack | diagnostic (future).
     artefact_type: Mapped[str] = mapped_column(String(64), index=True)
@@ -35,9 +33,7 @@ class RevisionTurn(Base):
 
     __tablename__ = "revision_turns"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     revision_turn_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     thread_db_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("revision_threads.id"), index=True

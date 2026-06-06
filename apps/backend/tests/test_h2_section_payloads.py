@@ -4,6 +4,7 @@ Per the Evaluation Protocol §4, H2 rating sections are built from the BASE pack
 a personalised section the candidate drops is surfaced (not silently skipped) and
 penalised under objective preservation.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone

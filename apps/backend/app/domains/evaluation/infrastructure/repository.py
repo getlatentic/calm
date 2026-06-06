@@ -200,9 +200,7 @@ class EvaluationRepository:
         audit_item_id: str,
     ) -> EvaluationAuditItem | None:
         result = await db.execute(
-            select(EvaluationAuditItem).where(
-                EvaluationAuditItem.audit_item_id == audit_item_id
-            )
+            select(EvaluationAuditItem).where(EvaluationAuditItem.audit_item_id == audit_item_id)
         )
         return result.scalars().first()
 

@@ -20,7 +20,8 @@ def _responses() -> list[ExitAssessmentItemResponse]:
         # lop01: 1/4 correct, a missed item flags the misconception -> remediate
         ExitAssessmentItemResponse(lesson_objective_id="lop01", is_correct=True),
         ExitAssessmentItemResponse(
-            lesson_objective_id="lop01", is_correct=False,
+            lesson_objective_id="lop01",
+            is_correct=False,
             misconception_code="area-perimeter-confusion",
         ),
         ExitAssessmentItemResponse(lesson_objective_id="lop01", is_correct=False),
@@ -56,9 +57,7 @@ def test_scoring_produces_objective_indexed_results() -> None:
 
 
 def test_scored_results_drive_correct_bands() -> None:
-    results = score_objective_diagnostic(_responses()).model_dump(
-        mode="json", exclude_none=True
-    )
+    results = score_objective_diagnostic(_responses()).model_dump(mode="json", exclude_none=True)
     state = LearnerStateService().build(
         student_id="s1", student_profile=object(), diagnostic_results=results
     )
@@ -72,7 +71,8 @@ def test_full_mastery_has_no_misconception() -> None:
     results = score_objective_diagnostic(
         [
             ExitAssessmentItemResponse(
-                lesson_objective_id="lop01", is_correct=True,
+                lesson_objective_id="lop01",
+                is_correct=True,
                 misconception_code="should-be-ignored",
             )
         ]

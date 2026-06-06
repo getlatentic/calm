@@ -168,9 +168,7 @@ class StudyPackSectionGenerator:
     async def generate_pack(
         self, *, request: StudyPackGenerationRequest
     ) -> list[StudyPackSectionOutput]:
-        return [
-            await self.generate_section(request=request, unit=unit) for unit in request.units
-        ]
+        return [await self.generate_section(request=request, unit=unit) for unit in request.units]
 
 
 class ExperimentStudyPackPersonaliser:

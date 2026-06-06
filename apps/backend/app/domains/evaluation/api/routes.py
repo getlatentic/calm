@@ -270,9 +270,7 @@ async def evaluation_summary(
     return await service.summary(db=db, artefact_id=artefact_id)
 
 
-@router.get(
-    "/experiments/{experiment_id}/ratings", response_model=ExperimentRatingsSummary
-)
+@router.get("/experiments/{experiment_id}/ratings", response_model=ExperimentRatingsSummary)
 async def experiment_ratings_summary(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
@@ -285,9 +283,7 @@ async def experiment_ratings_summary(
         _raise_http_error(error)
 
 
-@router.get(
-    "/experiments/{experiment_id}/statistics", response_model=ExperimentStatistics
-)
+@router.get("/experiments/{experiment_id}/statistics", response_model=ExperimentStatistics)
 async def experiment_statistics(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
@@ -311,9 +307,7 @@ async def investigation_results_rollup(
     """Roll up rater results across all experiments in an investigation's scope."""
     service = StatisticsApplicationService()
     try:
-        return await service.investigation_results_rollup(
-            db=db, investigation_id=investigation_id
-        )
+        return await service.investigation_results_rollup(db=db, investigation_id=investigation_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
 

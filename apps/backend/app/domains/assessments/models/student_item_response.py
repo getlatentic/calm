@@ -37,4 +37,5 @@ class StudentItemResponse(Base):
         server_default=text("now()"),
     )
 
+
 __all__ = ["StudentItemResponse"]

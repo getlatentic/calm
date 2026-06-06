@@ -95,9 +95,7 @@ def _lesson_context(manifest: object) -> str:
         return "(lesson context unavailable)"
     data = cast("dict[str, object]", manifest)
     header_parts = [
-        str(data.get(key))
-        for key in ("subject", "grade", "topic", "subtopic")
-        if data.get(key)
+        str(data.get(key)) for key in ("subject", "grade", "topic", "subtopic") if data.get(key)
     ]
     objectives: list[str] = []
     raw_objectives = data.get("lesson_plan_objectives")
@@ -120,21 +118,29 @@ async def _experiment_condition_run_ids(db: AsyncSession, experiment_id: str) ->
     if experiment is None:
         return set()
     execution_ids = (
-        await db.execute(
-            select(ExperimentExecution.id).where(
-                ExperimentExecution.experiment_db_id == experiment.id
+        (
+            await db.execute(
+                select(ExperimentExecution.id).where(
+                    ExperimentExecution.experiment_db_id == experiment.id
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not execution_ids:
         return set()
     run_ids = (
-        await db.execute(
-            select(ExperimentConditionRun.experiment_condition_run_id).where(
-                ExperimentConditionRun.execution_db_id.in_(execution_ids)
+        (
+            await db.execute(
+                select(ExperimentConditionRun.experiment_condition_run_id).where(
+                    ExperimentConditionRun.execution_db_id.in_(execution_ids)
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return {run_id for run_id in run_ids if run_id}
 
 
@@ -144,13 +150,17 @@ async def _pending_experiment_artefact_ids(db: AsyncSession, experiment_id: str)
     if not run_ids:
         return []
     rows = (
-        await db.execute(
-            select(Artefact.artefact_id)
-            .where(Artefact.experiment_condition_run_id.in_(run_ids))
-            .where(Artefact.review_status == "pending")
-            .order_by(Artefact.created_at.asc())
+        (
+            await db.execute(
+                select(Artefact.artefact_id)
+                .where(Artefact.experiment_condition_run_id.in_(run_ids))
+                .where(Artefact.review_status == "pending")
+                .order_by(Artefact.created_at.asc())
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)
 
 

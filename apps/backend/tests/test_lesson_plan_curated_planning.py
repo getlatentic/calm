@@ -70,9 +70,7 @@ def test_curated_adapter_produces_aligned_kc_planning_result() -> None:
     assert objective_ids == ["lop01", "lop02"]  # re-keyed by build_lesson_structure_from_kcs
     # evidence + assessments re-keyed to match the lesson structure ids
     assert set(kpr.step_evidence_plans) == {"lop01", "lop02"}
-    assert all(
-        plan.lesson_objective_id == key for key, plan in kpr.step_evidence_plans.items()
-    )
+    assert all(plan.lesson_objective_id == key for key, plan in kpr.step_evidence_plans.items())
     # only the objective that carried a curated assessment yields one
     assert set(kpr.assessment_items) == {"lop01"}
     assert kpr.assessment_items["lop01"].lesson_objective_id == "lop01"

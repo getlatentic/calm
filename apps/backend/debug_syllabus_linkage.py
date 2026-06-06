@@ -16,6 +16,7 @@ DATABASE_URL = os.environ.get(
     "postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5433/plan_to_tutor",
 )
 
+
 def check_workspaces():
     engine = create_engine(DATABASE_URL)
     session_local = sessionmaker(bind=engine)
@@ -44,9 +45,11 @@ def check_workspaces():
                 print(f"     - Subject ID: {course.subject_id}")
                 print(f"     - Grade ID: {course.grade_level_id}")
 
-                schemes = db.query(SchemeOfWork).filter(
-                    SchemeOfWork.term_class_subject_id == tcs.id
-                ).all()
+                schemes = (
+                    db.query(SchemeOfWork)
+                    .filter(SchemeOfWork.term_class_subject_id == tcs.id)
+                    .all()
+                )
                 for scheme in schemes:
                     print(f"     -> Scheme Week {scheme.week_number}: {scheme.title}")
                 if not schemes:

@@ -50,8 +50,7 @@ def _scheme_of_work_response(week: SchemeOfWork) -> SchemeOfWorkResponse:
         title=week.title,
         objectives=week.objectives,
         lesson_periods=[
-            _lesson_period_response(lesson_period)
-            for lesson_period in week.lesson_periods
+            _lesson_period_response(lesson_period) for lesson_period in week.lesson_periods
         ],
     )
 

@@ -45,13 +45,7 @@ def _project_root() -> Path:
 
 
 def default_source_dir() -> Path:
-    return (
-        _project_root()
-        / "dataset"
-        / "processed"
-        / "ao_textbook_linkage"
-        / "manual"
-    )
+    return _project_root() / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 
 
 def parse_args() -> argparse.Namespace:
@@ -241,9 +235,7 @@ async def run_seed(paths: list[Path], source_dir: Path) -> int:
         known_subtopics = set(
             (await db.execute(select(CurriculumSubtopic.subtopic_id))).scalars().all()
         )
-        known_records = set(
-            (await db.execute(select(TextbookRecord.record_id))).scalars().all()
-        )
+        known_records = set((await db.execute(select(TextbookRecord.record_id))).scalars().all())
 
         seed_run = AoTextbookLinkageSeedRun(
             seed_name="ao_textbook_linkage_seed",
@@ -280,9 +272,7 @@ async def run_seed(paths: list[Path], source_dir: Path) -> int:
                     continue
 
                 await db.execute(
-                    delete(AoTextbookLinkage).where(
-                        AoTextbookLinkage.subtopic_id == subtopic_id
-                    )
+                    delete(AoTextbookLinkage).where(AoTextbookLinkage.subtopic_id == subtopic_id)
                 )
                 await db.flush()
 
@@ -328,9 +318,7 @@ async def run_seed(paths: list[Path], source_dir: Path) -> int:
                     inserted_objectives += 1
                     await db.flush()
 
-                    for link_order, link in enumerate(
-                        atomic_objective.get("record_links") or []
-                    ):
+                    for link_order, link in enumerate(atomic_objective.get("record_links") or []):
                         db.add(
                             AoTextbookRecordLink(
                                 subtopic_id=subtopic_id,

@@ -108,8 +108,7 @@ def _validate_lesson_objectives(
         issues.append(
             _issue(
                 ["lesson_plan_objectives"],
-                "lesson plan may define at most "
-                f"{MAX_LESSON_OBJECTIVES} core lesson objectives",
+                f"lesson plan may define at most {MAX_LESSON_OBJECTIVES} core lesson objectives",
             )
         )
 

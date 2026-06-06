@@ -96,9 +96,7 @@ class LearnerStateService:
                     mastery_score=mastery,
                     band=band,
                     misconception_code=self._opt_str(item.get("misconception_code")),
-                    misconception_description=self._opt_str(
-                        item.get("misconception_description")
-                    ),
+                    misconception_description=self._opt_str(item.get("misconception_description")),
                     confidence=self._signal(item.get("confidence")),
                     perceived_difficulty=self._signal(
                         item.get("perceived_difficulty") or item.get("difficulty")

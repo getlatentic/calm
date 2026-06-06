@@ -61,14 +61,17 @@ def test_candidate_audit_items_ignores_blocks_without_citations() -> None:
             }
         ]
     }
-    assert candidate_audit_items(
-        condition_code="C3",
-        condition_run_id="ECR-2",
-        lesson_id=None,
-        manifest=manifest,
-        objective_text_by_id={},
-        scope_boundary=None,
-    ) == []
+    assert (
+        candidate_audit_items(
+            condition_code="C3",
+            condition_run_id="ECR-2",
+            lesson_id=None,
+            manifest=manifest,
+            objective_text_by_id={},
+            scope_boundary=None,
+        )
+        == []
+    )
 
 
 def test_sample_items_caps_and_balances_across_conditions() -> None:
@@ -82,8 +85,7 @@ def test_sample_items_caps_and_balances_across_conditions() -> None:
     assert dropped == len(items) - 6
     # Balanced: round-robin keeps two of each condition in the first six.
     counts = {
-        code: sum(1 for k in kept if k["condition_code"] == code)
-        for code in ("C2", "C3", "C4")
+        code: sum(1 for k in kept if k["condition_code"] == code) for code in ("C2", "C3", "C4")
     }
     assert counts == {"C2": 2, "C3": 2, "C4": 2}
 

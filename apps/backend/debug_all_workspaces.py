@@ -7,7 +7,9 @@ from app.domains.teaching.models import TeacherWorkspace
 from app.domains.users.models import Teacher
 
 # Setup DB connection
-SQLALCHEMY_DATABASE_URL = "postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5433/plan_to_tutor"
+SQLALCHEMY_DATABASE_URL = (
+    "postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5433/plan_to_tutor"
+)
 engine = create_engine(SQLALCHEMY_DATABASE_URL)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

@@ -13,4 +13,3 @@ __all__ = [
     "Hypothesis",
     "PacketStatus",
 ]
-

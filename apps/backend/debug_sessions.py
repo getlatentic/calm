@@ -5,6 +5,7 @@ from app.domains.curriculum.models.curriculum import ClassSession
 
 os.environ["DATABASE_URL"] = "postgresql+psycopg://postgres:postgres@localhost:5433/plan_to_tutor"
 
+
 def list_sessions():
     db = SessionLocal()
     try:
@@ -20,6 +21,7 @@ def list_sessions():
             print(f"  Subtopic: {s.subtopic_id}")
     finally:
         db.close()
+
 
 if __name__ == "__main__":
     list_sessions()

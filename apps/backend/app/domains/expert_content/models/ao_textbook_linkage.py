@@ -4,6 +4,7 @@ Stores the manual atomic-objective -> textbook-record linkage (roles, step
 blueprints, reused assessments) so the lesson-plan pipeline can ground on
 expert-validated links instead of BM25 retrieval.
 """
+
 from __future__ import annotations
 
 import uuid

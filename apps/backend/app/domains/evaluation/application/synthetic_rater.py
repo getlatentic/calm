@@ -161,32 +161,53 @@ async def rate_experiment(
     if experiment is None:
         return {"created": 0, "note": "experiment not found"}
     executions = (
-        await db.execute(
-            select(ExperimentExecution).where(ExperimentExecution.experiment_db_id == experiment.id)
+        (
+            await db.execute(
+                select(ExperimentExecution).where(
+                    ExperimentExecution.experiment_db_id == experiment.id
+                )
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     run_by_id: dict[str, ExperimentConditionRun] = {}
     packets: list[EvaluationPacket] = []
     for execution in executions:
         for run in (
-            await db.execute(
-                select(ExperimentConditionRun).where(
-                    ExperimentConditionRun.execution_db_id == execution.id
+            (
+                await db.execute(
+                    select(ExperimentConditionRun).where(
+                        ExperimentConditionRun.execution_db_id == execution.id
+                    )
                 )
             )
-        ).scalars().all():
+            .scalars()
+            .all()
+        ):
             run_by_id[run.experiment_condition_run_id] = run
         packets += (
-            await db.execute(
-                select(EvaluationPacket).where(EvaluationPacket.execution_db_id == execution.id)
+            (
+                await db.execute(
+                    select(EvaluationPacket).where(EvaluationPacket.execution_db_id == execution.id)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
     raters = {persona: await _rater(db, persona) for persona in chosen}
     total = len(packets) * len(chosen)
-    _emit(on_progress, {"type": "start", "phase": "ratings", "done": 0, "total": total,
-                        "message": f"Expert raters scoring {len(packets)} packs "
-                                   f"× {len(chosen)} personas…"})
+    _emit(
+        on_progress,
+        {
+            "type": "start",
+            "phase": "ratings",
+            "done": 0,
+            "total": total,
+            "message": f"Expert raters scoring {len(packets)} packs × {len(chosen)} personas…",
+        },
+    )
     created = 0
     done = 0
     for packet in packets:
@@ -214,9 +235,16 @@ async def rate_experiment(
                 )
             ).scalar_one_or_none()
             if exists is not None:
-                _emit(on_progress, {"type": "progress", "phase": "ratings", "done": done,
-                                    "total": total,
-                                    "message": f"{packet.hypothesis} · {persona} (cached)"})
+                _emit(
+                    on_progress,
+                    {
+                        "type": "progress",
+                        "phase": "ratings",
+                        "done": done,
+                        "total": total,
+                        "message": f"{packet.hypothesis} · {persona} (cached)",
+                    },
+                )
                 continue
             with dspy.settings.context(lm=lm):
                 out = judge(persona=PERSONAS[persona], rubric=spec, pack_text=text)
@@ -236,13 +264,28 @@ async def rate_experiment(
                 )
             )
             created += 1
-            _emit(on_progress, {"type": "progress", "phase": "ratings", "done": done,
-                                "total": total,
-                                "message": f"{packet.hypothesis} · {persona}: "
-                                           f"{round(mean(scores.values()), 2)}"})
+            _emit(
+                on_progress,
+                {
+                    "type": "progress",
+                    "phase": "ratings",
+                    "done": done,
+                    "total": total,
+                    "message": f"{packet.hypothesis} · {persona}: "
+                    f"{round(mean(scores.values()), 2)}",
+                },
+            )
     await db.commit()
-    _emit(on_progress, {"type": "done", "phase": "ratings", "done": done, "total": total,
-                        "message": f"{created} synthetic ratings across {len(packets)} packs"})
-    return SyntheticRatingResult(
-        created=created, packets=len(packets), personas=chosen
-    ).model_dump(mode="json")
+    _emit(
+        on_progress,
+        {
+            "type": "done",
+            "phase": "ratings",
+            "done": done,
+            "total": total,
+            "message": f"{created} synthetic ratings across {len(packets)} packs",
+        },
+    )
+    return SyntheticRatingResult(created=created, packets=len(packets), personas=chosen).model_dump(
+        mode="json"
+    )

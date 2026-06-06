@@ -13,6 +13,7 @@ Usage:
     uv run python scripts/run_pilot_inv0001.py [--dry-run] \
         [--investigation INV-9b18...] [--focal 4] [--synth 6]
 """
+
 from __future__ import annotations
 
 import argparse
@@ -189,9 +190,7 @@ def run_lesson(lesson: dict, workspace_id: str, focal_n: int, synth_n: int, dry:
     detail = api("GET", f"/experiments/{experiment_id}")
     for ex in detail.get("executions", []):
         if ex.get("status") == "succeeded":
-            packets = api(
-                "POST", f"/experiments/executions/{ex['execution_id']}/packets/export"
-            )
+            packets = api("POST", f"/experiments/executions/{ex['execution_id']}/packets/export")
             log(f"  [export] {ex['hypothesis']} -> {len(packets)} packets")
     return experiment_id
 

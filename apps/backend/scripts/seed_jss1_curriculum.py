@@ -144,9 +144,7 @@ async def _delete_experiment_rows_for_workspace_ids(
     experiment_ids = list(
         (
             await db.execute(
-                select(Experiment.id).where(
-                    Experiment.teacher_workspace_id.in_(workspace_ids)
-                )
+                select(Experiment.id).where(Experiment.teacher_workspace_id.in_(workspace_ids))
             )
         ).scalars()
     )
@@ -164,9 +162,7 @@ async def _delete_experiment_rows_for_workspace_ids(
     )
     if execution_ids:
         await db.execute(
-            delete(EvaluationPacket).where(
-                EvaluationPacket.execution_db_id.in_(execution_ids)
-            )
+            delete(EvaluationPacket).where(EvaluationPacket.execution_db_id.in_(execution_ids))
         )
         await db.execute(
             delete(ExperimentConditionRun).where(
@@ -179,9 +175,7 @@ async def _delete_experiment_rows_for_workspace_ids(
             )
         )
         await db.execute(
-            delete(ExperimentExecution).where(
-                ExperimentExecution.id.in_(execution_ids)
-            )
+            delete(ExperimentExecution).where(ExperimentExecution.id.in_(execution_ids))
         )
 
     await db.execute(delete(Experiment).where(Experiment.id.in_(experiment_ids)))
@@ -235,9 +229,7 @@ async def _purge_noncanonical_ptrs_jss1_teaching_rows(
     period_ids = list(
         (
             await db.execute(
-                select(LessonPeriod.id).where(
-                    LessonPeriod.scheme_of_work_id.in_(scheme_ids)
-                )
+                select(LessonPeriod.id).where(LessonPeriod.scheme_of_work_id.in_(scheme_ids))
             )
         ).scalars()
     )
@@ -253,9 +245,7 @@ async def _purge_noncanonical_ptrs_jss1_teaching_rows(
                 )
             )
         )
-        await db.execute(
-            delete(TeacherWorkspace).where(TeacherWorkspace.id.in_(workspace_ids))
-        )
+        await db.execute(delete(TeacherWorkspace).where(TeacherWorkspace.id.in_(workspace_ids)))
 
     if period_ids:
         await db.execute(
@@ -271,9 +261,7 @@ async def _purge_noncanonical_ptrs_jss1_teaching_rows(
     if scheme_ids:
         await db.execute(delete(SchemeOfWork).where(SchemeOfWork.id.in_(scheme_ids)))
 
-    await db.execute(
-        delete(TermClassSubject).where(TermClassSubject.id.in_(contaminated_tcs_ids))
-    )
+    await db.execute(delete(TermClassSubject).where(TermClassSubject.id.in_(contaminated_tcs_ids)))
 
 
 async def seed_jss1(db: AsyncSession):
@@ -512,9 +500,7 @@ async def seed_jss1(db: AsyncSession):
                 subtopic_row.performance_objectives = st.get("performance_objectives")
                 subtopic_row.teacher_activities = st.get("teacher_activities")
                 subtopic_row.student_activities = st.get("student_activities")
-                subtopic_row.teaching_learning_materials = st.get(
-                    "teaching_learning_materials"
-                )
+                subtopic_row.teaching_learning_materials = st.get("teaching_learning_materials")
                 subtopic_row.evaluation_guide = st.get("evaluation_guide")
     await db.flush()
     logger.info(
@@ -699,16 +685,12 @@ async def seed_jss1(db: AsyncSession):
                 extra_period_ids = [
                     period.id for period in existing_periods[len(deduped_periods) :]
                 ]
-                await db.execute(
-                    delete(LessonPeriod).where(LessonPeriod.id.in_(extra_period_ids))
-                )
+                await db.execute(delete(LessonPeriod).where(LessonPeriod.id.in_(extra_period_ids)))
 
         existing_weeks = list(
             (
                 await db.execute(
-                    select(SchemeOfWork).where(
-                        SchemeOfWork.term_class_subject_id == tcs.id
-                    )
+                    select(SchemeOfWork).where(SchemeOfWork.term_class_subject_id == tcs.id)
                 )
             ).scalars()
         )
@@ -716,9 +698,7 @@ async def seed_jss1(db: AsyncSession):
         if extra_weeks:
             extra_week_ids = [week.id for week in extra_weeks]
             await db.execute(
-                delete(LessonPeriod).where(
-                    LessonPeriod.scheme_of_work_id.in_(extra_week_ids)
-                )
+                delete(LessonPeriod).where(LessonPeriod.scheme_of_work_id.in_(extra_week_ids))
             )
             await db.execute(delete(SchemeOfWork).where(SchemeOfWork.id.in_(extra_week_ids)))
     await db.flush()

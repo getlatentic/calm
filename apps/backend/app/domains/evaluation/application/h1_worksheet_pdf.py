@@ -434,26 +434,26 @@ def _rating_header(detail: Mapping[str, object], styles: dict[str, ParagraphStyl
 
 
 def _rating_worksheet(detail: Mapping[str, object], styles: dict[str, ParagraphStyle]) -> Table:
-    rubric_rows: list[list[object]] = [[
-        Paragraph(
-            "Criterion <font size=7>(select one score per row)</font>",
-            styles["worksheet_header"],
-        ),
-        *[
-            Paragraph(label, styles["worksheet_scale_header"])
-            for label in (
-                "1<br/>Poor",
-                "2<br/>Weak",
-                "3<br/>Adequate",
-                "4<br/>Strong",
-                "5<br/>Excellent",
-            )
-        ],
-    ]]
+    rubric_rows: list[list[object]] = [
+        [
+            Paragraph(
+                "Criterion <font size=7>(select one score per row)</font>",
+                styles["worksheet_header"],
+            ),
+            *[
+                Paragraph(label, styles["worksheet_scale_header"])
+                for label in (
+                    "1<br/>Poor",
+                    "2<br/>Weak",
+                    "3<br/>Adequate",
+                    "4<br/>Strong",
+                    "5<br/>Excellent",
+                )
+            ],
+        ]
+    ]
     for criterion in cast(list[JsonObject], detail["rubric"]):
-        display_label = escape(
-            str(criterion.get("display_label") or criterion.get("label") or "")
-        )
+        display_label = escape(str(criterion.get("display_label") or criterion.get("label") or ""))
         rubric_rows.append(
             [
                 Paragraph(
@@ -880,15 +880,40 @@ def _value_or_dash(value: object) -> str:
 # offenders to readable ASCII equivalents, then drop anything still unrenderable.
 
 _SUPERSCRIPT_MAP = {
-    "²": "2", "³": "3", "¹": "1", "⁰": "0", "ⁱ": "i",
-    "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8",
-    "⁹": "9", "⁺": "+", "⁻": "-", "⁼": "=", "⁽": "(",
-    "⁾": ")", "ⁿ": "n",
+    "²": "2",
+    "³": "3",
+    "¹": "1",
+    "⁰": "0",
+    "ⁱ": "i",
+    "⁴": "4",
+    "⁵": "5",
+    "⁶": "6",
+    "⁷": "7",
+    "⁸": "8",
+    "⁹": "9",
+    "⁺": "+",
+    "⁻": "-",
+    "⁼": "=",
+    "⁽": "(",
+    "⁾": ")",
+    "ⁿ": "n",
 }
 _SUBSCRIPT_MAP = {
-    "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4",
-    "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9",
-    "₊": "+", "₋": "-", "₌": "=", "₍": "(", "₎": ")",
+    "₀": "0",
+    "₁": "1",
+    "₂": "2",
+    "₃": "3",
+    "₄": "4",
+    "₅": "5",
+    "₆": "6",
+    "₇": "7",
+    "₈": "8",
+    "₉": "9",
+    "₊": "+",
+    "₋": "-",
+    "₌": "=",
+    "₍": "(",
+    "₎": ")",
 }
 _SUPERSCRIPT_RUN = re.compile("[" + re.escape("".join(_SUPERSCRIPT_MAP)) + "]+")
 _SUBSCRIPT_RUN = re.compile("[" + re.escape("".join(_SUBSCRIPT_MAP)) + "]+")
@@ -896,18 +921,53 @@ _SUBSCRIPT_RUN = re.compile("[" + re.escape("".join(_SUBSCRIPT_MAP)) + "]+")
 # Single-character substitutions for glyphs CP1252 lacks but that carry meaning.
 # (En/em dashes, curly quotes, ½, ×, ÷, …, • are already in CP1252 — left alone.)
 _GLYPH_REPLACEMENTS = {
-    "‐": "-", "‑": "-", "‒": "-", "―": "-", "−": "-",
-    "→": "->", "←": "<-", "↔": "<->", "⇒": "=>",
-    "⇐": "<=", "⇔": "<=>", "≠": "!=", "≤": "<=",
-    "≥": ">=", "≈": "~=", "≡": "=",
-    " ": " ", " ": " ", " ": " ", " ": " ", " ": " ",
-    " ": " ", " ": " ", " ": " ",
-    "​": "", "‌": "", "‍": "", "﻿": "",
-    "′": "'", "″": '"', "⁄": "/", "⋅": "·", "∗": "*",
+    "‐": "-",
+    "‑": "-",
+    "‒": "-",
+    "―": "-",
+    "−": "-",
+    "→": "->",
+    "←": "<-",
+    "↔": "<->",
+    "⇒": "=>",
+    "⇐": "<=",
+    "⇔": "<=>",
+    "≠": "!=",
+    "≤": "<=",
+    "≥": ">=",
+    "≈": "~=",
+    "≡": "=",
+    " ": " ",
+    " ": " ",
+    " ": " ",
+    " ": " ",
+    " ": " ",
+    " ": " ",
+    " ": " ",
+    " ": " ",
+    "​": "",
+    "‌": "",
+    "‍": "",
+    "﻿": "",
+    "′": "'",
+    "″": '"',
+    "⁄": "/",
+    "⋅": "·",
+    "∗": "*",
     # Exotic citation-wrapping brackets -> plain square brackets, so an inline
     # marker like ``⟦REF-1⟧`` survives as a readable ``[REF-1]``.
-    "⟦": "[", "⟧": "]", "【": "[", "】": "]", "〔": "[", "〕": "]",
-    "「": "[", "」": "]", "⌈": "[", "⌉": "]", "⌊": "[", "⌋": "]",
+    "⟦": "[",
+    "⟧": "]",
+    "【": "[",
+    "】": "]",
+    "〔": "[",
+    "〕": "]",
+    "「": "[",
+    "」": "]",
+    "⌈": "[",
+    "⌉": "]",
+    "⌊": "[",
+    "⌋": "]",
 }
 _TRANSLATION_TABLE = {ord(key): value for key, value in _GLYPH_REPLACEMENTS.items()}
 
@@ -924,9 +984,7 @@ def _pdf_safe(text: str) -> str:
     text = _SUPERSCRIPT_RUN.sub(
         lambda m: "^" + "".join(_SUPERSCRIPT_MAP[c] for c in m.group()), text
     )
-    text = _SUBSCRIPT_RUN.sub(
-        lambda m: "_" + "".join(_SUBSCRIPT_MAP[c] for c in m.group()), text
-    )
+    text = _SUBSCRIPT_RUN.sub(lambda m: "_" + "".join(_SUBSCRIPT_MAP[c] for c in m.group()), text)
     text = text.translate(_TRANSLATION_TABLE)
     if not text.isascii():
         text = "".join(_renderable(char) for char in text)

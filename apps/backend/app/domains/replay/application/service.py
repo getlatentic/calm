@@ -82,10 +82,6 @@ class ReplayApplicationService:
         if session_id:
             match.append(GenerationEvent.context["session_id"].astext == session_id)
             match.append(GenerationEvent.correlation_id == session_id)
-        stmt = (
-            select(GenerationEvent)
-            .where(or_(*match))
-            .order_by(GenerationEvent.seq.asc())
-        )
+        stmt = select(GenerationEvent).where(or_(*match)).order_by(GenerationEvent.seq.asc())
         rows = (await self._db.execute(stmt)).scalars().all()
         return [ReplayEvent.from_model(row) for row in rows]

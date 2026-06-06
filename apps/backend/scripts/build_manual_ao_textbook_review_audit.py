@@ -36,9 +36,7 @@ DEFAULT_ATOMIC_OBJECTIVES_PATH = (
     / "manual_authoring"
     / "jss1-math_atomic_objectives_all_topics.jsonl"
 )
-DEFAULT_LINKAGE_DIR = (
-    PROJECT_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
-)
+DEFAULT_LINKAGE_DIR = PROJECT_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 DEFAULT_OUTPUT_DIR = DEFAULT_LINKAGE_DIR / "review_audit"
 
 JsonObject = dict[str, Any]
@@ -88,13 +86,9 @@ def main() -> int:
                 "output_dir": str(Path(args.output_dir)),
                 "row_count": manifest["row_count"],
                 "subtopic_file_count": manifest["subtopic_file_count"],
-                "atomic_objective_file_count": manifest[
-                    "atomic_objective_file_count"
-                ],
+                "atomic_objective_file_count": manifest["atomic_objective_file_count"],
                 "chapter_file_count": manifest["chapter_file_count"],
-                "candidate_atomic_objective_count": manifest[
-                    "candidate_atomic_objective_count"
-                ],
+                "candidate_atomic_objective_count": manifest["candidate_atomic_objective_count"],
             },
             ensure_ascii=False,
             indent=2,
@@ -171,9 +165,7 @@ def build_structured_review_audit(
             )
 
         record_subtopic_link_count += len(textbook_records)
-        record_map = {
-            str(record.get("record_id") or ""): record for record in textbook_records
-        }
+        record_map = {str(record.get("record_id") or ""): record for record in textbook_records}
         placement_by_record_id = _placements_by_record_id(row)
         candidate_by_ao_id = _candidates_by_closest_ao(row)
         candidate_count += len(row.candidate_atomic_objectives)
@@ -210,9 +202,7 @@ def build_structured_review_audit(
                 "path": _relative(subtopic_path),
                 "source_record_count": len(textbook_records),
                 "atomic_objective_count": len(row.atomic_objectives),
-                "candidate_atomic_objective_count": len(
-                    row.candidate_atomic_objectives
-                ),
+                "candidate_atomic_objective_count": len(row.candidate_atomic_objectives),
                 "candidate_review_verdict": (
                     row.candidate_atomic_objective_review.verdict
                     if row.candidate_atomic_objective_review is not None
@@ -296,9 +286,7 @@ def build_structured_review_audit(
         "chapter_file_count": len(chapter_manifest_entries),
         "record_subtopic_link_count": record_subtopic_link_count,
         "candidate_atomic_objective_count": candidate_count,
-        "candidate_atomic_objective_kind_counts": dict(
-            sorted(candidate_kind_counts.items())
-        ),
+        "candidate_atomic_objective_kind_counts": dict(sorted(candidate_kind_counts.items())),
         "candidate_source_record_count": candidate_source_record_count,
         "candidate_review_verdict_counts": dict(sorted(candidate_review_counts.items())),
         "subtopics": subtopic_manifest_entries,
@@ -343,9 +331,7 @@ def _build_subtopic_payload(
             _atomic_objective_summary(ao, candidate_by_ao_id[ao.ao_id])
             for ao in row.atomic_objectives
         ],
-        "source_atomic_objective_order": [
-            item["ao_id"] for item in source_atomic_objectives
-        ],
+        "source_atomic_objective_order": [item["ao_id"] for item in source_atomic_objectives],
         "record_accounting": _record_accounting(row),
         "records": [
             _record_view(
@@ -589,10 +575,8 @@ def _write_index(path: Path, manifest: JsonObject) -> None:
         f"- Subtopic files: {manifest['subtopic_file_count']}",
         f"- Atomic-objective files: {manifest['atomic_objective_file_count']}",
         f"- Chapter files: {manifest['chapter_file_count']}",
-        "- Candidate atomic objectives: "
-        f"{manifest['candidate_atomic_objective_count']}",
-        "- Candidate source-record references: "
-        f"{manifest['candidate_source_record_count']}",
+        f"- Candidate atomic objectives: {manifest['candidate_atomic_objective_count']}",
+        f"- Candidate source-record references: {manifest['candidate_source_record_count']}",
         "",
         "## How To Review",
         "",

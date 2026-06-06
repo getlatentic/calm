@@ -66,12 +66,16 @@ async def run_conditioned_execution_async(
     config = study_config or PILOT_ONE_LESSON_CONFIG
     async with AsyncSessionLocal() as db:
         execution = (
-            await db.execute(
-                select(ExperimentExecution).where(
-                    ExperimentExecution.execution_id == execution_id
+            (
+                await db.execute(
+                    select(ExperimentExecution).where(
+                        ExperimentExecution.execution_id == execution_id
+                    )
                 )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if execution is None:
             logger.warning("conditioned execution not found: %s", execution_id)
             return
@@ -81,10 +85,14 @@ async def run_conditioned_execution_async(
         )
 
         experiment = (
-            await db.execute(
-                select(Experiment).where(Experiment.id == execution.experiment_db_id)
+            (
+                await db.execute(
+                    select(Experiment).where(Experiment.id == execution.experiment_db_id)
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         experiment_id = experiment.experiment_id if experiment is not None else None
 
         def on_progress(event: dict) -> None:
@@ -100,12 +108,13 @@ async def run_conditioned_execution_async(
                 )
 
                 on_progress(
-                    {"type": "start", "phase": "generation",
-                     "message": "Generating personalised packs (P0/P1)…"}
+                    {
+                        "type": "start",
+                        "phase": "generation",
+                        "message": "Generating personalised packs (P0/P1)…",
+                    }
                 )
-                await ExperimentApplicationService().run_h2_conditioned(
-                    db=db, execution=execution
-                )
+                await ExperimentApplicationService().run_h2_conditioned(db=db, execution=execution)
                 on_progress(
                     {"type": "done", "phase": "generation", "message": "H2 generation complete"}
                 )
@@ -117,9 +126,7 @@ async def run_conditioned_execution_async(
             logger.exception("conditioned execution failed: %s", execution_id)
             execution.status = ExecutionStatus.FAILED.value
             execution.error_message = str(exc)
-            on_progress(
-                {"type": "error", "phase": "generation", "message": "generation failed"}
-            )
+            on_progress({"type": "error", "phase": "generation", "message": "generation failed"})
         await db.commit()
 
 
@@ -131,15 +138,21 @@ async def _run_h1(
     on_progress: Callable[[dict], None] | None = None,
 ) -> None:
     experiment = (
-        await db.execute(select(Experiment).where(Experiment.id == execution.experiment_db_id))
-    ).scalars().first()
+        (await db.execute(select(Experiment).where(Experiment.id == execution.experiment_db_id)))
+        .scalars()
+        .first()
+    )
     if experiment is None:
         raise RuntimeError("conditioned_execution_inputs_missing")
     plan_version = (
-        await db.execute(
-            select(PlanVersion).where(PlanVersion.version_id == experiment.plan_version_id)
+        (
+            await db.execute(
+                select(PlanVersion).where(PlanVersion.version_id == experiment.plan_version_id)
+            )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if plan_version is None or not isinstance(plan_version.session_plan, dict):
         raise RuntimeError("conditioned_execution_inputs_missing")
     await ConditionedExperimentRunner().run_h1(

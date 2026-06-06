@@ -75,6 +75,7 @@ def review_pack_manifest_to_sections(manifest: JsonObject) -> list[StudyPackSect
         )
     return sections
 
+
 _BLOCK_LABELS = {
     "worked_example": "**Worked example**\n\n",
     "practice": "**Practice**\n\n",

@@ -103,19 +103,29 @@ async def audit_experiment(
     if experiment is None:
         return {"created": 0, "note": "experiment not found"}
     executions = (
-        await db.execute(
-            select(ExperimentExecution).where(
-                ExperimentExecution.experiment_db_id == experiment.id
+        (
+            await db.execute(
+                select(ExperimentExecution).where(
+                    ExperimentExecution.experiment_db_id == experiment.id
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     items = (
-        await db.execute(
-            select(EvaluationAuditItem).where(
-                EvaluationAuditItem.execution_db_id.in_([e.id for e in executions])
+        (
+            await db.execute(
+                select(EvaluationAuditItem).where(
+                    EvaluationAuditItem.execution_db_id.in_([e.id for e in executions])
+                )
             )
         )
-    ).scalars().all() if executions else []
+        .scalars()
+        .all()
+        if executions
+        else []
+    )
 
     rater = await _auditor(db)
     judge = dspy.ChainOfThought(SourceAuditJudge)
@@ -159,9 +169,7 @@ async def audit_experiment(
         )
         created += 1
         if on_progress:
-            on_progress(
-                {"type": "progress", "phase": "source_audit", "done": done, "total": total}
-            )
+            on_progress({"type": "progress", "phase": "source_audit", "done": done, "total": total})
     await db.commit()
     if on_progress:
         on_progress({"type": "done", "phase": "source_audit", "done": total, "total": total})

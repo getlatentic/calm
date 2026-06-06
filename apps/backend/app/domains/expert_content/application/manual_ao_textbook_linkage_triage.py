@@ -88,9 +88,7 @@ class ManualLinkageRowReviewTriage:
 
     def as_json(self) -> JsonObject:
         payload = asdict(self)
-        payload["atomic_objectives"] = [
-            item.as_json() for item in self.atomic_objectives
-        ]
+        payload["atomic_objectives"] = [item.as_json() for item in self.atomic_objectives]
         payload["candidate_atomic_objectives"] = [
             item.as_json() for item in self.candidate_atomic_objectives
         ]
@@ -110,8 +108,11 @@ def triage_manual_linkage_row(row_payload: JsonObject) -> ManualLinkageRowReview
         subtopic_id=row.subtopic_id,
         status=row.status,
         categories=categories,
-        category_reasons={category: category_reasons[category] for category in categories
-                          if category in category_reasons},
+        category_reasons={
+            category: category_reasons[category]
+            for category in categories
+            if category in category_reasons
+        },
         review_item_count=len(row.review_items),
         review_item_issue_counts=dict(
             sorted(Counter(item.issue for item in row.review_items).items())

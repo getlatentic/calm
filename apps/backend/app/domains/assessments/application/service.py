@@ -190,7 +190,8 @@ class AssessmentApplicationService:
             generate_student_pack.delay(payload.student_id, payload.plan_version_id)
         except Exception:  # noqa: BLE001 - enqueue failure must not fail the submit
             logging.getLogger(__name__).warning(
-                "failed to enqueue student pack generation for %s", payload.student_id,
+                "failed to enqueue student pack generation for %s",
+                payload.student_id,
                 exc_info=True,
             )
         return submission

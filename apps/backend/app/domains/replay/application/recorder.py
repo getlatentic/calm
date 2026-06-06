@@ -71,9 +71,7 @@ def _extract_request(inputs: dict[str, Any] | None) -> dict[str, Any]:
     if inputs.get("prompt") is not None:
         request["prompt"] = _jsonable(inputs["prompt"])
     params = {
-        key: _jsonable(value)
-        for key, value in inputs.items()
-        if key not in {"messages", "prompt"}
+        key: _jsonable(value) for key, value in inputs.items() if key not in {"messages", "prompt"}
     }
     if params:
         request["params"] = params
@@ -103,9 +101,7 @@ class GenerationReplayRecorder(BaseCallback):
         # call_id -> (started_at, request, model, tags)
         self._calls: dict[str, tuple[float, dict[str, Any], str, dict[str, Any]]] = {}
 
-    def on_lm_start(
-        self, call_id: str, instance: object, inputs: dict[str, object]
-    ) -> None:
+    def on_lm_start(self, call_id: str, instance: object, inputs: dict[str, object]) -> None:
         model = str(getattr(instance, "model", None) or instance.__class__.__name__)
         tags = dict(_replay_context.get() or {})
         self._calls[call_id] = (perf_counter(), _extract_request(inputs), model, tags)
@@ -118,9 +114,11 @@ class GenerationReplayRecorder(BaseCallback):
         )
         duration_ms = round((perf_counter() - started_at) * 1000, 1)
         kind = str(tags.pop("kind", "lm_call"))
-        correlation_id = tags.pop("correlation_id", None) or tags.get(
-            "plan_version_id"
-        ) or tags.get("artefact_plan_id")
+        correlation_id = (
+            tags.pop("correlation_id", None)
+            or tags.get("plan_version_id")
+            or tags.get("artefact_plan_id")
+        )
         response = (
             {"error": str(exception)} if exception is not None else _extract_response(outputs)
         )
