@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import uuid
-from typing import NoReturn
+from collections.abc import Callable
+from typing import NoReturn, TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,6 +56,15 @@ router = APIRouter(prefix="/experiments", tags=["experiments"])
 
 def _raise_http_error(error: ExperimentApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
+
+
+_T = TypeVar("_T")
+_R = TypeVar("_R")
+
+
+def _opt(value: _T | None, project: Callable[[_T], _R]) -> _R | None:
+    """Apply ``project`` when ``value`` is present, else ``None`` (safe navigation)."""
+    return None if value is None else project(value)
 
 
 def _focal_candidate_response(
@@ -139,21 +149,12 @@ async def _experiment_response(
         )
     ]
 
-    classroom = (
-        context.workspace.term_class_subject.classroom
-        if context.workspace.term_class_subject is not None
-        else None
-    )
-    school = classroom.school if classroom is not None else None
+    tcs = context.workspace.term_class_subject
+    classroom = _opt(tcs, lambda t: t.classroom)
+    school = _opt(classroom, lambda c: c.school)
     teacher = context.workspace.teacher
-    course = (
-        context.workspace.term_class_subject.course
-        if context.workspace.term_class_subject is not None
-        else None
-    )
-    hypothesis_value = (
-        Hypothesis(latest_execution.hypothesis) if latest_execution is not None else None
-    )
+    course = _opt(tcs, lambda t: t.course)
+    hypothesis_value = _opt(latest_execution, lambda e: Hypothesis(e.hypothesis))
 
     c4_pack_approved = await service.c4_pack_approved(db=db, experiment=experiment)
     readiness = _readiness_response(
@@ -169,31 +170,23 @@ async def _experiment_response(
             experiment_code=experiment.experiment_code,
             teacher_workspace_id=experiment.teacher_workspace_id,
             workspace_name=context.workspace_name,
-            teacher_id=None if teacher is None else teacher.id,
-            teacher_name=None if teacher is None else teacher.full_name,
-            school_id=None if school is None else school.id,
-            school_name=None if school is None else school.name,
-            school_code=None if school is None else school.code,
-            class_id=None if classroom is None else classroom.id,
-            class_name=None if classroom is None else classroom.name,
-            subject_name=None if course is None or course.subject is None else course.subject.name,
-            subject_code=None if course is None or course.subject is None else course.subject.code,
-            grade_level=(
-                None if course is None or course.grade_level is None else course.grade_level.name
+            teacher_id=_opt(teacher, lambda t: t.id),
+            teacher_name=_opt(teacher, lambda t: t.full_name),
+            school_id=_opt(school, lambda s: s.id),
+            school_name=_opt(school, lambda s: s.name),
+            school_code=_opt(school, lambda s: s.code),
+            class_id=_opt(classroom, lambda c: c.id),
+            class_name=_opt(classroom, lambda c: c.name),
+            subject_name=_opt(course, lambda c: c.subject.name if c.subject is not None else None),
+            subject_code=_opt(course, lambda c: c.subject.code if c.subject is not None else None),
+            grade_level=_opt(
+                course, lambda c: c.grade_level.name if c.grade_level is not None else None
             ),
-            term=(
-                context.workspace.term_class_subject.term
-                if context.workspace.term_class_subject is not None
-                else None
-            ),
-            academic_year=(
-                context.workspace.term_class_subject.year
-                if context.workspace.term_class_subject is not None
-                else None
-            ),
+            term=_opt(tcs, lambda t: t.term),
+            academic_year=_opt(tcs, lambda t: t.year),
             plan_version_id=experiment.plan_version_id,
             baseline_version_label=context.baseline_version_label,
-            lesson_period_id=(None if context.lesson_period is None else context.lesson_period.id),
+            lesson_period_id=_opt(context.lesson_period, lambda lp: lp.id),
             lesson_title=context.lesson_title,
             lesson_subtitle=context.lesson_subtitle,
             learner_count=context.learner_count,
@@ -216,9 +209,7 @@ async def _experiment_response(
             ended_at=getattr(experiment, "ended_at", None),
             ended_by=getattr(experiment, "ended_by", None),
             execution_count=len(executions),
-            latest_execution_status=(
-                latest_execution.status if latest_execution is not None else None
-            ),
+            latest_execution_status=_opt(latest_execution, lambda e: e.status),
             created_at=experiment.created_at,
         ),
         selected_focal_learners,

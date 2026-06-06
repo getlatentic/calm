@@ -172,15 +172,16 @@ class TextbookRecordPayload(BaseModel):
         data["record_id"] = record_id
         data["title"] = str(data.get("title") or "").strip()
         data["section_ref"] = str(data.get("section_ref") or record_id).strip() or record_id
-        data["content"] = str(data.get("content") or "").strip()
-        data["answer_text"] = str(data.get("answer_text") or "").strip()
-        data["prompt_text"] = str(data.get("prompt_text") or "").strip()
-        data["retrieval_text"] = str(data.get("retrieval_text") or "").strip()
-        data["record_type"] = str(data.get("record_type") or "").strip() or None
-        data["primary_subtopic_id"] = str(data.get("primary_subtopic_id") or "").strip() or None
-        data["matched_subtopic_id"] = str(data.get("matched_subtopic_id") or "").strip() or None
-        data["source_html_path"] = str(data.get("source_html_path") or "").strip() or None
-        data["source_anchor_id"] = str(data.get("source_anchor_id") or "").strip() or None
+        for key in ("content", "answer_text", "prompt_text", "retrieval_text"):
+            data[key] = str(data.get(key) or "").strip()
+        for key in (
+            "record_type",
+            "primary_subtopic_id",
+            "matched_subtopic_id",
+            "source_html_path",
+            "source_anchor_id",
+        ):
+            data[key] = str(data.get(key) or "").strip() or None
         asset_refs = data.get("asset_refs")
         data["asset_refs"] = asset_refs if isinstance(asset_refs, list) else []
         return data
