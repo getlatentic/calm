@@ -18,7 +18,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.artifacts import (
     GenerationArtifacts,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
     select_textbook_records,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (

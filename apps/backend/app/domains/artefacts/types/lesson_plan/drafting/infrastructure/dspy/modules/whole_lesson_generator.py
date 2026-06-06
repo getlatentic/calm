@@ -27,8 +27,9 @@ from ....schemas.session_plan import (
     PlannerPlanStep,
     StepEvidencePlan,
 )
-from ..pipeline_support import select_textbook_records, summarize_evidence_bundle
+from ..evidence_plan import summarize_evidence_bundle
 from ..signatures.whole_lesson_drafting import DraftWholeLessonPlanSignature
+from ..textbook_support import select_textbook_records
 
 
 @dataclass(frozen=True)

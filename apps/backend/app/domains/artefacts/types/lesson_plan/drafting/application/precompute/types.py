@@ -8,7 +8,7 @@ from hashlib import sha256
 
 from pydantic import BaseModel
 
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
     LessonStructure,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (

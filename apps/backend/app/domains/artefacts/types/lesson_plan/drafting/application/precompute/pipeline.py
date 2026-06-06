@@ -7,15 +7,17 @@ from time import perf_counter
 from app.shared.json_coerce import as_str_list
 from app.shared.json_types import JsonObject
 
+from ...infrastructure.dspy.evidence_plan import build_supported_evidence_plan
+from ...infrastructure.dspy.kc_compression import (
+    LessonStructure,
+    build_lesson_structure_from_kcs,
+    compress_knowledge_components,
+)
 from ...infrastructure.dspy.modules.assessment_designer import AssessmentDesigner
 from ...infrastructure.dspy.modules.kc_extractor import KCExtractor
 from ...infrastructure.dspy.modules.objective_atomizer import ObjectiveAtomizer
-from ...infrastructure.dspy.pipeline_support import (
+from ...infrastructure.dspy.textbook_support import (
     PRACTICE_SUPPORT_TYPES,
-    LessonStructure,
-    build_lesson_structure_from_kcs,
-    build_supported_evidence_plan,
-    compress_knowledge_components,
     normalize_candidate_kcs_for_support,
     select_textbook_records,
 )

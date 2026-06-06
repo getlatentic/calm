@@ -15,7 +15,7 @@ the deterministic curated structure is authoritative.
 
 from __future__ import annotations
 
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
     build_lesson_structure_from_kcs,
 )
 from app.shared.json_types import JsonObject

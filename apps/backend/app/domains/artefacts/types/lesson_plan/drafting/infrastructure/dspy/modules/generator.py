@@ -29,17 +29,16 @@ from ....schemas.session_plan import (
     PlannerPlanStep,
     StepEvidencePlan,
 )
-from ..pipeline_support import (
-    PRACTICE_SUPPORT_TYPES,
-    LessonStructure,
+from ..evidence_plan import (
     build_supported_evidence_plan,
     ensure_evidence_matches_objective,
-    read_validated_model,
-    select_textbook_records,
     summarize_evidence_bundle,
 )
+from ..kc_compression import LessonStructure
+from ..model_io import read_validated_model
 from ..signatures.core_step_drafting import GenerateCoreStepSignature
 from ..signatures.global_step_drafting import GenerateGlobalStepsSignature
+from ..textbook_support import PRACTICE_SUPPORT_TYPES, select_textbook_records
 from .assessment_designer import AssessmentDesigner
 
 FINAL_WRITER_MODES = {"predict", "chain_of_thought"}

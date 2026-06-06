@@ -11,7 +11,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.typ
     Violation,
     slugify,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
     LessonStructure,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (

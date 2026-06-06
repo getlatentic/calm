@@ -6,7 +6,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.typ
 )
 from app.domains.artefacts.types.lesson_plan.drafting.domain.bloom import bloom_level_rank
 from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import textbook_record_id
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
     CONCEPT_SUPPORT_TYPES,
     MODELING_SUPPORT_TYPES,
     PRACTICE_SUPPORT_TYPES,
