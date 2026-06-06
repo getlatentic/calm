@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 import uuid
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -19,6 +18,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
+from app.domains.experiments.application import experiment_naming
 from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
@@ -109,24 +109,6 @@ def _text_or_none(value: object) -> str | None:
     return text or None
 
 
-def _normalize_segment(value: str | None, fallback: str) -> str:
-    if value is None:
-        return fallback
-    cleaned = re.sub(r"[^A-Z0-9]+", "-", value.upper()).strip("-")
-    return cleaned or fallback
-
-
-def _term_code(term: str | None) -> str:
-    normalized = (term or "").strip().lower()
-    if "first" in normalized or "1st" in normalized or normalized.endswith("1"):
-        return "T1"
-    if "second" in normalized or "2nd" in normalized or normalized.endswith("2"):
-        return "T2"
-    if "third" in normalized or "3rd" in normalized or normalized.endswith("3"):
-        return "T3"
-    return _normalize_segment(term, "TERM")
-
-
 def _to_spec_objective_state(state: LearnerObjectiveState) -> SpecObjectiveLearnerState:
     """Map a production objective-indexed learner state to the spec H2 contract."""
     from app.domains.experiments.study_pack.requests import (
@@ -182,7 +164,7 @@ class ExperimentApplicationService:
         if existing is not None:
             return existing
 
-        code_prefix = self._experiment_code_prefix(workspace)
+        code_prefix = experiment_naming.experiment_code_prefix(workspace)
         sequence = await self.repository.next_experiment_code_sequence(
             db,
             code_prefix=code_prefix,
@@ -384,10 +366,10 @@ class ExperimentApplicationService:
             plan_version=plan_version,
             lesson_plan=lesson_plan,
             lesson_period=lesson_period,
-            workspace_name=self._workspace_name(workspace),
+            workspace_name=experiment_naming.workspace_name(workspace),
             lesson_title=lesson_title,
             lesson_subtitle=lesson_subtitle,
-            baseline_version_label=self._baseline_version_label(plan_version),
+            baseline_version_label=experiment_naming.baseline_version_label(plan_version),
             learner_count=learner_count,
             diagnostic_count=diagnostic_count,
             base_pack_ready=base_pack_ready,
@@ -1244,60 +1226,3 @@ class ExperimentApplicationService:
         if lesson_period_id is None:
             return None
         return await self.repository.get_lesson_period(db, lesson_period_id)
-
-    def _workspace_name(self, workspace: TeacherWorkspace) -> str:
-        school_name = (
-            workspace.term_class_subject.classroom.school.name
-            if workspace.term_class_subject
-            and workspace.term_class_subject.classroom
-            and workspace.term_class_subject.classroom.school
-            else "School"
-        )
-        class_name = (
-            workspace.term_class_subject.classroom.name
-            if workspace.term_class_subject and workspace.term_class_subject.classroom
-            else "Class"
-        )
-        subject_name = (
-            workspace.term_class_subject.course.subject.name
-            if workspace.term_class_subject and workspace.term_class_subject.course
-            else "Subject"
-        )
-        term = workspace.term_class_subject.term if workspace.term_class_subject else "Term"
-        teacher_name = workspace.teacher.full_name or "Teacher" if workspace.teacher else "Teacher"
-        return " · ".join([school_name, class_name, subject_name, term, teacher_name])
-
-    def _baseline_version_label(self, plan_version: PlanVersion) -> str:
-        if plan_version.approved_at is not None:
-            stamp = plan_version.approved_at.strftime("%d %b %Y")
-            return f"{plan_version.version_id} · approved {stamp}"
-        return plan_version.version_id
-
-    def _experiment_code_prefix(self, workspace: TeacherWorkspace) -> str:
-        school_code = (
-            workspace.term_class_subject.classroom.school.code
-            if workspace.term_class_subject
-            and workspace.term_class_subject.classroom
-            and workspace.term_class_subject.classroom.school
-            else None
-        )
-        grade_level = (
-            workspace.term_class_subject.course.grade_level.name
-            if workspace.term_class_subject and workspace.term_class_subject.course
-            else None
-        )
-        subject_code = (
-            workspace.term_class_subject.course.subject.code
-            if workspace.term_class_subject and workspace.term_class_subject.course
-            else None
-        )
-        term = workspace.term_class_subject.term if workspace.term_class_subject else None
-        return "-".join(
-            [
-                "EXP",
-                _normalize_segment(school_code, "SCH"),
-                _normalize_segment(grade_level, "GRADE"),
-                _normalize_segment(subject_code, "SUBJ"),
-                _term_code(term),
-            ]
-        )

@@ -31,6 +31,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
 )
+from app.domains.experiments.application import experiment_naming
 from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
@@ -340,7 +341,7 @@ async def list_experiment_workspaces(
                 academic_year=workspace.term_class_subject.year,
                 teacher_id=teacher.id,
                 teacher_name=teacher.full_name,
-                workspace_name=service._workspace_name(workspace),
+                workspace_name=experiment_naming.workspace_name(workspace),
                 is_primary=workspace.is_primary,
             )
         )
@@ -386,7 +387,7 @@ async def list_workspace_lessons(
                 else None
             ),
             latest_approved_version_label=(
-                service._baseline_version_label(candidate.approved_versions[0][0])
+                experiment_naming.baseline_version_label(candidate.approved_versions[0][0])
                 if candidate.approved_versions
                 else None
             ),
@@ -422,7 +423,7 @@ async def list_workspace_lesson_versions(
             lesson_title=lesson_period.title
             or (lesson_period.subtopic.title if lesson_period.subtopic else lesson_plan.title),
             lesson_subtitle=lesson_period.subtopic.title if lesson_period.subtopic else None,
-            version_label=service._baseline_version_label(plan_version),
+            version_label=experiment_naming.baseline_version_label(plan_version),
             approved_at=plan_version.approved_at,
             approved_by=plan_version.approved_by,
         )
