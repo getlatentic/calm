@@ -28,6 +28,22 @@ from app.shared.session_plan_view import SessionPlanView
 # source-grounding audit. There is no separate H2 clarity diagnostic.
 
 
+_REFERENCE_IDENTITY_FIELDS = ("subject", "grade", "term", "week", "topic", "subtopic", "theme")
+
+
+def _coalesced_identity(
+    session_plan: SessionPlanView, pack_manifest: PostClassReviewPack | None
+) -> dict[str, object]:
+    """Prefer the session-plan value per identity field, else the pack manifest's."""
+    identity: dict[str, object] = {}
+    for field in _REFERENCE_IDENTITY_FIELDS:
+        value = getattr(session_plan, field)
+        if not value and pack_manifest is not None:
+            value = getattr(pack_manifest, field)
+        identity[field] = value
+    return identity
+
+
 class PacketDetailPayloads:
     """Stateless payload builders composed by the packet-detail path."""
 
@@ -152,15 +168,7 @@ class PacketDetailPayloads:
             else []
         )
         return {
-            "subject": session_plan.subject or (pack_manifest.subject if pack_manifest else None),
-            "grade": session_plan.grade or (pack_manifest.grade if pack_manifest else None),
-            "term": session_plan.term or (pack_manifest.term if pack_manifest else None),
-            "week": session_plan.week or (pack_manifest.week if pack_manifest else None),
-            "topic": session_plan.topic or (pack_manifest.topic if pack_manifest else None),
-            "subtopic": (
-                session_plan.subtopic or (pack_manifest.subtopic if pack_manifest else None)
-            ),
-            "theme": session_plan.theme or (pack_manifest.theme if pack_manifest else None),
+            **_coalesced_identity(session_plan, pack_manifest),
             "curriculum_objectives": curriculum_objectives or manifest_curriculum_objectives,
             "instructional_materials": (
                 list(session_plan.instructional_materials)

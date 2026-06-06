@@ -21,6 +21,7 @@ from app.domains.evaluation.application.export_schemas import (
 from app.domains.evaluation.application.rating_metrics import is_synthetic
 from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
+    EvaluationRating,
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
@@ -43,6 +44,54 @@ def _float_or_none(value: object) -> float | None:
 def _str_or_none(value: object) -> str | None:
     """Coerce a JSON value to a non-empty str, or None."""
     return (value or None) if isinstance(value, str) else None
+
+
+def _h1_row(base: RatingRowBase, rating: EvaluationRating) -> H1RatingRow:
+    rubric = rating.rubric_scores_json or {}
+    notes = rating.notes_json or {}
+    major_issues = notes.get("major_issues")
+    return H1RatingRow(
+        **base.model_dump(),
+        h1_composite=rating.overall_score,
+        major_issues=(
+            [str(flag) for flag in major_issues] if isinstance(major_issues, list) else []
+        ),
+        major_issue_other=_str_or_none(notes.get("major_issue_other")),
+        objective_curriculum_alignment=_int_or_none(rubric.get("objective_curriculum_alignment")),
+        taught_lesson_alignment=_int_or_none(rubric.get("taught_lesson_alignment")),
+        scope_conceptual_correctness=_int_or_none(rubric.get("scope_conceptual_correctness")),
+        clarity_usefulness=_int_or_none(rubric.get("clarity_usefulness")),
+        learner_state_suitability=_int_or_none(rubric.get("learner_state_suitability")),
+        scaffolding_appropriateness=_int_or_none(rubric.get("scaffolding_appropriateness")),
+        challenge_calibration=_int_or_none(rubric.get("challenge_calibration")),
+        misconception_support=_int_or_none(rubric.get("misconception_support")),
+    )
+
+
+def _h2_rows(
+    base: RatingRowBase, rating: EvaluationRating, packet: EvaluationPacket
+) -> list[H2RatingRow]:
+    sections = rating.section_scores_json or {}
+    rows: list[H2RatingRow] = []
+    for section_id, scores in sections.items():
+        section = as_object(scores) or {}
+        rows.append(
+            H2RatingRow(
+                **base.model_dump(),
+                focal_learner_id=packet.experiment_focal_case_id,
+                section_id=section_id,
+                packet_score=rating.overall_score,
+                learner_state_suitability=_float_or_none(section.get("learner_state_suitability")),
+                scaffolding_appropriateness=_float_or_none(
+                    section.get("scaffolding_appropriateness")
+                ),
+                challenge_calibration=_float_or_none(section.get("challenge_calibration")),
+                misconception_support=_float_or_none(section.get("misconception_support")),
+                objective_preservation=_float_or_none(section.get("objective_preservation")),
+                section_score=_float_or_none(section.get("section_score")),
+            )
+        )
+    return rows
 
 
 class ExportApplicationService:
@@ -97,65 +146,9 @@ class ExportApplicationService:
                 synthetic=is_synthetic(rating),
             )
             if rating.hypothesis == Hypothesis.H1:
-                rubric = rating.rubric_scores_json or {}
-                notes = rating.notes_json or {}
-                major_issues = notes.get("major_issues")
-                h1_rows.append(
-                    H1RatingRow(
-                        **base.model_dump(),
-                        h1_composite=rating.overall_score,
-                        major_issues=(
-                            [str(flag) for flag in major_issues]
-                            if isinstance(major_issues, list)
-                            else []
-                        ),
-                        major_issue_other=_str_or_none(notes.get("major_issue_other")),
-                        objective_curriculum_alignment=_int_or_none(
-                            rubric.get("objective_curriculum_alignment")
-                        ),
-                        taught_lesson_alignment=_int_or_none(rubric.get("taught_lesson_alignment")),
-                        scope_conceptual_correctness=_int_or_none(
-                            rubric.get("scope_conceptual_correctness")
-                        ),
-                        clarity_usefulness=_int_or_none(rubric.get("clarity_usefulness")),
-                        learner_state_suitability=_int_or_none(
-                            rubric.get("learner_state_suitability")
-                        ),
-                        scaffolding_appropriateness=_int_or_none(
-                            rubric.get("scaffolding_appropriateness")
-                        ),
-                        challenge_calibration=_int_or_none(rubric.get("challenge_calibration")),
-                        misconception_support=_int_or_none(rubric.get("misconception_support")),
-                    )
-                )
+                h1_rows.append(_h1_row(base, rating))
             else:
-                sections = rating.section_scores_json or {}
-                for section_id, scores in sections.items():
-                    section = as_object(scores) or {}
-                    h2_rows.append(
-                        H2RatingRow(
-                            **base.model_dump(),
-                            focal_learner_id=packet.experiment_focal_case_id,
-                            section_id=section_id,
-                            packet_score=rating.overall_score,
-                            learner_state_suitability=_float_or_none(
-                                section.get("learner_state_suitability")
-                            ),
-                            scaffolding_appropriateness=_float_or_none(
-                                section.get("scaffolding_appropriateness")
-                            ),
-                            challenge_calibration=_float_or_none(
-                                section.get("challenge_calibration")
-                            ),
-                            misconception_support=_float_or_none(
-                                section.get("misconception_support")
-                            ),
-                            objective_preservation=_float_or_none(
-                                section.get("objective_preservation")
-                            ),
-                            section_score=_float_or_none(section.get("section_score")),
-                        )
-                    )
+                h2_rows.extend(_h2_rows(base, rating, packet))
 
         items = await self.repository.list_audit_items_for_executions(
             db, execution_db_ids=[execution.id for execution in executions]
