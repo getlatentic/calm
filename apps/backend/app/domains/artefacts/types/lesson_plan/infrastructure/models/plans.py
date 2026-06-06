@@ -3,13 +3,14 @@
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, String, text
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.enums import status_enum
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
+from app.shared.time import utc_now
 
 
 class LessonPlan(Base):
@@ -54,5 +55,60 @@ class PlanVersion(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=lambda: datetime.now(timezone.utc),
+        server_default=text("now()"),
+    )
+
+
+class PlanVersionObjective(Base):
+    """A single ``lesson_objective`` row derived from a plan_version's session_plan JSONB.
+
+    P5.6 promotes the per-plan-version ``lesson_plan_objectives`` array out of
+    ``plan_versions.session_plan`` into a real table so ``exit_ticket_items
+    .lesson_objective_id`` can be FK-enforced (composite FK on
+    ``(plan_version_id, lesson_objective_id)``). The JSONB stays as the LLM's
+    natural output shape; this table is **derived** — kept in sync on every
+    ``persist_plan_version`` / ``persist_revised_plan_version`` write.
+
+    Future P5.6 Phase 2 will promote ``CurriculumSubtopic.performance_objectives``
+    to its own table and FK ``curriculum_objective_id`` here to it.
+    """
+
+    __tablename__ = "plan_version_objectives"
+    __table_args__ = (
+        UniqueConstraint(
+            "plan_version_id",
+            "lesson_objective_id",
+            name="uq_plan_version_objectives_pv_lop",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    plan_version_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey(
+            "plan_versions.version_id",
+            name="fk_plan_version_objectives_plan_version_id",
+        ),
+        index=True,
+    )
+    lesson_objective_id: Mapped[str] = mapped_column(String(64), index=True)
+    objective_text: Mapped[str] = mapped_column(Text)
+    objective_order: Mapped[int] = mapped_column(Integer)
+    kc_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    kc_focus: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # No FK on curriculum_objective_id yet — promotion of the static
+    # curriculum performance_objectives JSONB is P5.6 Phase 2.
+    curriculum_objective_id: Mapped[str | None] = mapped_column(
+        String(200), nullable=True, index=True
+    )
+    curriculum_objective_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=utc_now,
+        server_default=text("now()"),
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime,
+        default=utc_now,
         server_default=text("now()"),
     )

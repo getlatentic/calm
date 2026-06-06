@@ -504,6 +504,79 @@ async def _session_context_from_lesson_period(
     )
 
 
+async def _sync_plan_version_objectives(
+    db: AsyncSession,
+    *,
+    plan_version_id: str,
+    session_plan: JsonObject,
+) -> None:
+    """Mirror ``session_plan.lesson_plan_objectives`` into the derived table.
+
+    P5.6 Phase 1: the JSONB stays canonical at write time. This helper UPSERTs
+    one row per ``(plan_version_id, lesson_objective_id)`` pair using the
+    ``uq_plan_version_objectives_pv_lop`` constraint so re-runs against an
+    existing version_id repair drift rather than duplicating rows.
+    """
+    raw_objectives = session_plan.get("lesson_plan_objectives")
+    if not isinstance(raw_objectives, list) or not raw_objectives:
+        return
+    for ordinal, entry in enumerate(raw_objectives, start=1):
+        if not isinstance(entry, dict):
+            continue
+        lesson_objective_id = str(entry.get("lesson_objective_id") or "").strip()
+        if not lesson_objective_id:
+            continue
+        objective_order_raw = entry.get("objective_order")
+        if isinstance(objective_order_raw, int):
+            objective_order = objective_order_raw
+        elif isinstance(objective_order_raw, str) and objective_order_raw.isdigit():
+            objective_order = int(objective_order_raw)
+        else:
+            objective_order = ordinal
+        await db.execute(
+            sa.text(
+                """
+                INSERT INTO plan_version_objectives (
+                    id, plan_version_id, lesson_objective_id, objective_text,
+                    objective_order, kc_type, kc_focus,
+                    curriculum_objective_id, curriculum_objective_text
+                )
+                VALUES (
+                    :id, :plan_version_id, :lesson_objective_id, :objective_text,
+                    :objective_order, :kc_type, :kc_focus,
+                    :curriculum_objective_id, :curriculum_objective_text
+                )
+                ON CONFLICT (plan_version_id, lesson_objective_id) DO UPDATE SET
+                    objective_text = EXCLUDED.objective_text,
+                    objective_order = EXCLUDED.objective_order,
+                    kc_type = EXCLUDED.kc_type,
+                    kc_focus = EXCLUDED.kc_focus,
+                    curriculum_objective_id = EXCLUDED.curriculum_objective_id,
+                    curriculum_objective_text = EXCLUDED.curriculum_objective_text,
+                    updated_at = now()
+                """
+            ),
+            {
+                "id": uuid.uuid4(),
+                "plan_version_id": plan_version_id,
+                "lesson_objective_id": lesson_objective_id,
+                "objective_text": str(entry.get("objective_text") or "").strip(),
+                "objective_order": objective_order,
+                "kc_type": _opt_str(entry.get("kc_type")),
+                "kc_focus": _opt_str(entry.get("kc_focus")),
+                "curriculum_objective_id": _opt_str(entry.get("curriculum_objective_id")),
+                "curriculum_objective_text": _opt_str(entry.get("curriculum_objective_text")),
+            },
+        )
+
+
+def _opt_str(value: object) -> str | None:
+    if value is None:
+        return None
+    text_value = str(value).strip()
+    return text_value or None
+
+
 async def persist_plan_version(
     db: AsyncSession,
     session_context: SessionContext,
@@ -559,6 +632,11 @@ async def persist_plan_version(
     db.add(plan_version)
     await db.commit()
 
+    await _sync_plan_version_objectives(
+        db, plan_version_id=version_id, session_plan=strict_session_plan
+    )
+    await db.commit()
+
     return PlanVersionInfo(plan_id=plan.plan_id, version_id=version_id, status=plan_version.status)
 
 
@@ -596,6 +674,10 @@ async def persist_revised_plan_version(
         run_metadata=run_metadata or {},
     )
     db.add(plan_version)
+    await db.commit()
+    await _sync_plan_version_objectives(
+        db, plan_version_id=version_id, session_plan=strict_session_plan
+    )
     await db.commit()
     return PlanVersionInfo(plan_id=plan_id, version_id=version_id, status=plan_version.status)
 
