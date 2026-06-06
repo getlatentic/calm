@@ -23,6 +23,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.synthetic_rater import rate_experiment
 from app.domains.evaluation.application.synthetic_teacher import review_experiment
+from app.domains.experiments.application.packet_export_service import (
+    PacketExportApplicationService,
+)
 from app.domains.experiments.application.service import (
     ExperimentApplicationError,
     ExperimentApplicationService,
@@ -51,7 +54,9 @@ async def _export_all_executions(
     skipped = 0
     for execution in executions:
         try:
-            packets = await service.export_packets(db=db, execution_id=execution.execution_id)
+            packets = await PacketExportApplicationService(service.repository).export_packets(
+                db=db, execution_id=execution.execution_id
+            )
             exported += len(packets)
         except ExperimentApplicationError as error:
             skipped += 1

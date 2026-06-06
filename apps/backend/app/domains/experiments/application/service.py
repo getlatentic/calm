@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import uuid
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -13,7 +12,6 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     LessonPlan,
     PlanVersion,
 )
-from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application import experiment_naming, lookups
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.experiment_context_service import (
@@ -21,22 +19,13 @@ from app.domains.experiments.application.experiment_context_service import (
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
-    ConditionCode,
     FocalCaseType,
     Hypothesis,
-    PacketStatus,
 )
 from app.domains.experiments.infrastructure.models import (
     Experiment,
-    ExperimentConditionRun,
-    ExperimentExecution,
-    ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.profiles import (
-    h1_main_condition_codes,
-    profile_for,
-)
 from app.domains.learner_state import LearnerStateService
 from app.domains.teaching.models import TeacherWorkspace
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -326,242 +315,6 @@ class ExperimentApplicationService:
 
         experiment.focal_learner_ids_json = normalized_ids
         return await self.repository.update_experiment(db, experiment)
-
-    async def export_packets(
-        self,
-        *,
-        db: AsyncSession,
-        execution_id: str,
-    ) -> list[EvaluationPacket]:
-        execution = await self.repository.get_execution(db, execution_id)
-        if execution is None:
-            raise ExperimentApplicationError(404, "execution_not_found")
-        existing_packets = await self.repository.list_packets(db, execution.id)
-        condition_runs = await self.repository.list_condition_runs(db, execution.id)
-        if existing_packets and await self._packets_match_execution(
-            db=db,
-            execution=execution,
-            condition_runs=condition_runs,
-            packets=existing_packets,
-        ):
-            return sorted(existing_packets, key=lambda packet: packet.created_at)
-        if existing_packets:
-            await self.repository.delete_packets(
-                db,
-                packet_ids=[packet.id for packet in existing_packets],
-            )
-        if execution.hypothesis == Hypothesis.H1.value:
-            return await self._export_h1_packets(
-                db=db,
-                execution=execution,
-                condition_runs=condition_runs,
-            )
-
-        focal_cases = await self.repository.list_focal_cases(db, execution.id)
-        return await self._export_h2_packets(
-            db=db,
-            execution=execution,
-            condition_runs=condition_runs,
-            focal_cases=focal_cases,
-        )
-
-    @staticmethod
-    def _h1_condition_is_teacher_gated(condition_code: str) -> bool:
-        """True when this H1 condition carries a teacher-validation gate (C4).
-
-        Reads the single condition registry, so adding/removing a gated
-        condition needs no change here.
-        """
-        try:
-            profile = profile_for(Hypothesis.H1, ConditionCode(condition_code))
-        except ValueError:
-            return False
-        return profile.teacher_validation.enabled
-
-    async def _export_h1_packets(
-        self,
-        *,
-        db: AsyncSession,
-        execution: ExperimentExecution,
-        condition_runs: list[ExperimentConditionRun],
-    ) -> list[EvaluationPacket]:
-        # June-5 settled design: C4 (teacher-gated) is separate teacher-governance
-        # evidence, NOT an H1 rater packet. Only the main comparison conditions
-        # (C0–C3) are exported to the rater queue; C4 is generated + gated but tracked
-        # on its own governance track.
-        main_codes = h1_main_condition_codes()
-        order = {code.value: index for index, code in enumerate(main_codes)}
-        main_runs = [
-            run
-            for run in condition_runs
-            if not self._h1_condition_is_teacher_gated(run.condition_code)
-        ]
-        sorted_runs = sorted(
-            main_runs,
-            key=lambda run: order.get(run.condition_code, len(order)),
-        )
-        if len(sorted_runs) != len(main_codes):
-            raise ExperimentApplicationError(409, "h1_packet_export_condition_count_mismatch")
-
-        # Main conditions (C0–C3) are ungated, so each must be fully generated
-        # before export — a missing artefact means the run is still pending.
-        for run in sorted_runs:
-            if not run.artefact_id:
-                raise ExperimentApplicationError(409, "execution_packets_not_ready")
-
-        packets: list[EvaluationPacket] = []
-        for run in sorted_runs:
-            packets.append(
-                EvaluationPacket(
-                    evaluation_packet_id=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                    execution_db_id=execution.id,
-                    packet_code=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                    hypothesis=execution.hypothesis,
-                    status=PacketStatus.READY.value,
-                    primary_condition_run_id=run.experiment_condition_run_id,
-                    experiment_focal_case_id=None,
-                    export_refs_json={
-                        "condition_code": run.condition_code,
-                        "artefact_ids": [run.artefact_id],
-                    },
-                    condition_run_ids_json=[run.experiment_condition_run_id],
-                    created_at=utc_now(),
-                    updated_at=utc_now(),
-                )
-            )
-        return await self.repository.save_packets(db, packets=packets)
-
-    async def _export_h2_packets(
-        self,
-        *,
-        db: AsyncSession,
-        execution: ExperimentExecution,
-        condition_runs: list[ExperimentConditionRun],
-        focal_cases: list[ExperimentFocalCase],
-    ) -> list[EvaluationPacket]:
-        focal_case_by_id = {focal_case.id: focal_case for focal_case in focal_cases}
-        runs_by_focal_case: dict[uuid.UUID, dict[str, ExperimentConditionRun]] = {}
-        for run in condition_runs:
-            if run.focal_case_db_id is None:
-                continue
-            runs_by_focal_case.setdefault(run.focal_case_db_id, {})[run.condition_code] = run
-
-        packets: list[EvaluationPacket] = []
-        for focal_case in focal_cases:
-            run_pair = runs_by_focal_case.get(focal_case.id, {})
-            p0_run = run_pair.get(ConditionCode.P0.value)
-            p1_run = run_pair.get(ConditionCode.P1.value)
-            if p0_run is None or p1_run is None:
-                raise ExperimentApplicationError(409, "h2_packet_export_condition_pair_missing")
-            if (
-                not p0_run.experiment_condition_run_id
-                or not p1_run.experiment_condition_run_id
-                or not p0_run.artefact_id
-                or not p1_run.artefact_id
-            ):
-                raise ExperimentApplicationError(409, "execution_packets_not_ready")
-
-            packets.extend(
-                [
-                    EvaluationPacket(
-                        evaluation_packet_id=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                        execution_db_id=execution.id,
-                        packet_code=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                        hypothesis=execution.hypothesis,
-                        status=PacketStatus.READY.value,
-                        primary_condition_run_id=p0_run.experiment_condition_run_id,
-                        experiment_focal_case_id=focal_case.experiment_focal_case_id,
-                        export_refs_json={
-                            "condition_code": p0_run.condition_code,
-                            "focal_case_type": focal_case.focal_case_type,
-                            "artefact_ids": [p0_run.artefact_id],
-                        },
-                        condition_run_ids_json=[p0_run.experiment_condition_run_id],
-                        created_at=utc_now(),
-                        updated_at=utc_now(),
-                    ),
-                    EvaluationPacket(
-                        evaluation_packet_id=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                        execution_db_id=execution.id,
-                        packet_code=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                        hypothesis=execution.hypothesis,
-                        status=PacketStatus.READY.value,
-                        primary_condition_run_id=p1_run.experiment_condition_run_id,
-                        experiment_focal_case_id=focal_case.experiment_focal_case_id,
-                        export_refs_json={
-                            "condition_code": p1_run.condition_code,
-                            "focal_case_type": focal_case.focal_case_type,
-                            "artefact_ids": [p0_run.artefact_id, p1_run.artefact_id],
-                        },
-                        condition_run_ids_json=[
-                            p0_run.experiment_condition_run_id,
-                            p1_run.experiment_condition_run_id,
-                        ],
-                        created_at=utc_now(),
-                        updated_at=utc_now(),
-                    ),
-                ]
-            )
-
-        expected_packet_count = len(focal_case_by_id) * 2
-        if len(packets) != expected_packet_count:
-            raise ExperimentApplicationError(409, "h2_packet_export_count_mismatch")
-        return await self.repository.save_packets(db, packets=packets)
-
-    async def _packets_match_execution(
-        self,
-        *,
-        db: AsyncSession,
-        execution: ExperimentExecution,
-        condition_runs: list[ExperimentConditionRun],
-        packets: list[EvaluationPacket],
-    ) -> bool:
-        if execution.hypothesis == Hypothesis.H1.value:
-            # Only the main comparison conditions (C0–C3) are H1 rater packets; C4
-            # (teacher-gated) is separate governance evidence, never exported here.
-            expected_run_ids: set[str] = set()
-            for run in condition_runs:
-                if self._h1_condition_is_teacher_gated(run.condition_code):
-                    continue
-                if run.artefact_id:
-                    expected_run_ids.add(run.experiment_condition_run_id)
-            if len(expected_run_ids) != len(h1_main_condition_codes()):
-                return False
-            actual_run_ids = {packet.primary_condition_run_id for packet in packets}
-            return actual_run_ids == expected_run_ids
-
-        focal_case_run_pairs: dict[uuid.UUID, set[str]] = {}
-        for run in condition_runs:
-            if (
-                run.focal_case_db_id is None
-                or not run.experiment_condition_run_id
-                or not run.artefact_id
-            ):
-                continue
-            focal_case_run_pairs.setdefault(run.focal_case_db_id, set()).add(run.condition_code)
-
-        if len(packets) != len(focal_case_run_pairs) * 2:
-            return False
-
-        grouped_packets: dict[str, set[str]] = {}
-        packet_run_ids = {
-            packet.primary_condition_run_id for packet in packets if packet.experiment_focal_case_id
-        }
-        valid_run_ids = {
-            run.experiment_condition_run_id
-            for run in condition_runs
-            if run.experiment_condition_run_id and run.artefact_id
-        }
-        if not packet_run_ids.issubset(valid_run_ids):
-            return False
-
-        for packet in packets:
-            if not packet.experiment_focal_case_id:
-                return False
-            grouped_packets.setdefault(packet.experiment_focal_case_id, set()).add(
-                packet.primary_condition_run_id
-            )
-        return len(grouped_packets) * 2 == len(packets)
 
     async def _ensure_plan_matches_workspace(
         self,

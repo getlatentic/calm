@@ -17,7 +17,10 @@ from typing import cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.experiments.application.service import ExperimentApplicationService
+from app.domains.experiments.application.packet_export_service import (
+    PacketExportApplicationService,
+    _h1_condition_is_teacher_gated,
+)
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.study_pack.profiles import condition_codes
@@ -61,17 +64,16 @@ def _all_runs(*, c4_artefact: str | None, c4_status: str | None) -> list[SimpleN
 
 def _service(
     review_status_by_artefact: dict[str, str],
-) -> tuple[ExperimentApplicationService, FakeRepo]:
+) -> tuple[PacketExportApplicationService, FakeRepo]:
     repo = FakeRepo(review_status_by_artefact)
-    service = ExperimentApplicationService(repository=cast(ExperimentRepository, repo))
+    service = PacketExportApplicationService(repository=cast(ExperimentRepository, repo))
     return service, repo
 
 
 def test_c4_is_the_only_teacher_gated_h1_condition() -> None:
-    service, _ = _service({})
-    assert service._h1_condition_is_teacher_gated("C4") is True
+    assert _h1_condition_is_teacher_gated("C4") is True
     for code in ("C0", "C1", "C2", "C3"):
-        assert service._h1_condition_is_teacher_gated(code) is False
+        assert _h1_condition_is_teacher_gated(code) is False
 
 
 @pytest.mark.asyncio
@@ -114,7 +116,7 @@ async def test_packets_match_treats_deferred_c4_as_complete() -> None:
     ]
     assert (
         await service._packets_match_execution(
-            db=DB, execution=cast("object", execution), condition_runs=runs, packets=packets
+            execution=cast("object", execution), condition_runs=runs, packets=packets
         )
         is True
     )
@@ -132,7 +134,7 @@ async def test_packets_match_true_regardless_of_c4_approval() -> None:
     ]
     assert (
         await service._packets_match_execution(
-            db=DB, execution=cast("object", execution), condition_runs=runs, packets=packets
+            execution=cast("object", execution), condition_runs=runs, packets=packets
         )
         is True
     )
@@ -149,7 +151,7 @@ async def test_packets_match_false_when_ungated_condition_missing() -> None:
     ]
     assert (
         await service._packets_match_execution(
-            db=DB, execution=cast("object", execution), condition_runs=runs, packets=packets
+            execution=cast("object", execution), condition_runs=runs, packets=packets
         )
         is False
     )

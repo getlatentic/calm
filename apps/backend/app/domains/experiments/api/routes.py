@@ -44,6 +44,9 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
     ExperimentFocalLearnerCandidate,
 )
+from app.domains.experiments.application.packet_export_service import (
+    PacketExportApplicationService,
+)
 from app.domains.experiments.application.result_schemas import C4GovernanceSummary
 from app.domains.experiments.application.results_summary_service import (
     ResultsSummaryApplicationService,
@@ -929,7 +932,9 @@ async def export_execution_packets(
     try:
         execution = await execution_service.get_execution(db=db, execution_id=execution_id)
         execution = await execution_service.sync_execution_progress(db=db, execution=execution)
-        packets = await service.export_packets(db=db, execution_id=execution_id)
+        packets = await PacketExportApplicationService(service.repository).export_packets(
+            db=db, execution_id=execution_id
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return EvaluationPacketExportResponse(

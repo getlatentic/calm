@@ -30,18 +30,20 @@ class _FakeRepo:
 
 
 class _FakeService:
-    """Stand-in for ExperimentApplicationService: lists executions and exports packets.
+    """Stand-in for ExperimentApplicationService: lists executions only (export moved out)."""
 
-    ``not_ready`` execution ids raise to exercise the skip path; everything else
-    exports two packets and records the call order.
-    """
-
-    def __init__(self, executions: list[SimpleNamespace], calls: list[str]) -> None:
+    def __init__(self, executions: list[SimpleNamespace]) -> None:
         self.repository = _FakeRepo(executions)
-        self._calls = calls
 
     async def get_experiment(self, *, db: AsyncSession, experiment_id: str) -> SimpleNamespace:
         return SimpleNamespace(id="exp-db-id")
+
+
+class _FakePacketExportService:
+    """Stand-in for PacketExportApplicationService: records each export and skips not-ready."""
+
+    def __init__(self, calls: list[str]) -> None:
+        self._calls = calls
 
     async def export_packets(self, *, db: AsyncSession, execution_id: str) -> list[object]:
         self._calls.append(f"export:{execution_id}")
@@ -64,7 +66,10 @@ def _patch(monkeypatch: pytest.MonkeyPatch, *, executions: list[str]) -> list[st
 
     monkeypatch.setattr(sl, "review_experiment", _review)
     monkeypatch.setattr(sl, "rate_experiment", _rate)
-    monkeypatch.setattr(sl, "ExperimentApplicationService", lambda: _FakeService(exec_objs, calls))
+    monkeypatch.setattr(sl, "ExperimentApplicationService", lambda: _FakeService(exec_objs))
+    monkeypatch.setattr(
+        sl, "PacketExportApplicationService", lambda _repo: _FakePacketExportService(calls)
+    )
     return calls
 
 
