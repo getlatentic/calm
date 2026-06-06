@@ -7,7 +7,7 @@ LLM output) and must be narrowed before use. Consolidated from ~16 local copies
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import cast
 
 from app.shared.json_types import JsonObject, JsonValue
@@ -41,11 +41,20 @@ def as_str_list(value: object) -> list[str]:
     return [str(item).strip() for item in value if str(item).strip()]
 
 
-def as_json_array(items: Iterable[JsonObject]) -> list[JsonValue]:
-    """Widen a list of JSON objects to a ``JsonValue`` list.
+def as_json_array(items: Iterable[JsonValue]) -> list[JsonValue]:
+    """Widen an iterable of JSON values to a ``JsonValue`` list.
 
-    Bridges list invariance: a ``list[JsonObject]`` is genuinely a JSON value but is
-    not assignable to a ``JsonValue`` slot, so storing one inside another
-    ``JsonObject`` needs this always-safe upcast.
+    Bridges list invariance: a ``list[str]`` / ``list[JsonObject]`` is genuinely a
+    JSON value but is not assignable to a ``JsonValue`` slot, so storing one inside
+    a ``JsonObject`` needs this always-safe upcast.
     """
     return cast("list[JsonValue]", list(items))
+
+
+def as_json_object(value: Mapping[str, JsonValue]) -> JsonObject:
+    """Widen a string-keyed mapping of JSON values to a ``JsonObject``.
+
+    The dict analogue of ``as_json_array`` — bridges dict value-invariance for a
+    one-level mapping whose values are already JSON.
+    """
+    return cast(JsonObject, dict(value))

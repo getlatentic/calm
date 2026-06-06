@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import cast
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -61,7 +61,7 @@ from app.domains.experiments.study_pack.profiles import condition_codes, h1_main
 from app.domains.expert_content.models.textbook import TextbookRecord
 from app.shared.experiment_enums import FocalCaseType, Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_object
+from app.shared.json_coerce import as_json_array, as_json_object, as_object
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
@@ -192,7 +192,7 @@ def _rubric_for_display(rubric: tuple[Mapping[str, object], ...]) -> list[dict[s
 
 # Source-grounding audit criteria (Final Evaluation Protocol §5), each scored 0/1/2:
 # 0 = fail, 1 = partial, 2 = pass. Composite = mean of the four.
-SOURCE_AUDIT_CRITERIA = (
+SOURCE_AUDIT_CRITERIA: tuple[JsonObject, ...] = (
     {
         "criterion_id": "source_relevance",
         "label": "Source relevance",
@@ -284,6 +284,28 @@ def _text_or_none(value: object) -> str | None:
         return None
     text = value.strip()
     return text or None
+
+
+class ExperimentStatistics(BaseModel):
+    """H1/H2 hypothesis test + reliability summary (the statistics endpoint shape)."""
+
+    experiment_id: str
+    synthetic: bool
+    h1: JsonObject
+    h2: JsonObject
+    source_audit: JsonObject
+    teacher_validation: JsonObject
+    inter_rater: JsonObject
+    notes: list[str]
+
+
+class SourceAuditDescriptives(BaseModel):
+    """Pass/partial/fail counts per criterion + mean over the audit ratings."""
+
+    n_items: int
+    n_ratings: int
+    mean_score: float | None
+    criteria: JsonObject
 
 
 def _string_list(value: object) -> list[str]:
@@ -481,8 +503,11 @@ class EvaluationApplicationService:
             raise EvaluationApplicationError(409, "packet_hypothesis_mismatch")
 
         if hypothesis == Hypothesis.H1:
-            normalized_rubric_scores = self._validate_h1_rubric_scores(rubric_scores)
-            overall_score = _mean(list(normalized_rubric_scores.values()))
+            h1_rubric = self._validate_h1_rubric_scores(rubric_scores)
+            overall_score = _mean(list(h1_rubric.values()))
+            normalized_rubric_scores: dict[str, float | None] = cast(
+                "dict[str, float | None]", h1_rubric
+            )
             normalized_section_scores = None
             normalized_diagnostic_scores = None
         else:
@@ -633,7 +658,7 @@ class EvaluationApplicationService:
             "total_ratings": len(expert),
             "distinct_raters": len({r.rater_db_id for r in expert}),
             "mean_overall": _mean_score([r.overall_score for r in expert]),
-            "by_hypothesis": by_hypothesis,
+            "by_hypothesis": as_json_object(by_hypothesis),
             "synthetic": synthetic_block,
         }
 
@@ -740,6 +765,7 @@ class EvaluationApplicationService:
             if effect:
                 contrasts.append({"from": previous, "to": current, **effect})
 
+        h1_n_ratings = sum(len(cond_scores.get(code, [])) for code in h1_codes)
         h1 = {
             "conditions": {code: with_ci(cond_scores.get(code, [])) for code in h1_codes},
             "dimensions": dimensions,
@@ -749,7 +775,7 @@ class EvaluationApplicationService:
                 cond_scores.get(h1_codes[-1], []) if h1_codes else [],
                 cond_scores.get("C0", []),
             ),
-            "n_ratings": sum(len(cond_scores.get(code, [])) for code in h1_codes),
+            "n_ratings": h1_n_ratings,
         }
 
         # Per-focal-learner P0->P1 pairs within this lesson — feeds the H2 paired plot.
@@ -769,11 +795,12 @@ class EvaluationApplicationService:
             if p0 and p1:
                 pairs.append({"label": focal, "p0": _mean_score(p0), "p1": _mean_score(p1)})
 
+        h2_n_ratings = sum(len(cond_scores.get(code, [])) for code in h2_codes)
         h2 = {
             "conditions": {code: with_ci(cond_scores.get(code, [])) for code in h2_codes},
             "pairs": pairs,
             "p1_vs_p0": contrast(cond_scores.get("P1", []), cond_scores.get("P0", [])),
-            "n_ratings": sum(len(cond_scores.get(code, [])) for code in h2_codes),
+            "n_ratings": h2_n_ratings,
         }
 
         source_audit = await self._source_audit_descriptives(db, executions=executions)
@@ -798,9 +825,9 @@ class EvaluationApplicationService:
             notes.append(
                 "Shown from synthetic dry-run ratings (no expert ratings yet) — illustrative only."
             )
-        if h1["n_ratings"] < 20:
+        if h1_n_ratings < 20:
             notes.append("H1 underpowered — few ratings per condition (pilot data).")
-        if h2["n_ratings"] < 20:
+        if h2_n_ratings < 20:
             notes.append("H2 underpowered — few ratings per condition (pilot data).")
         if inter_rater["krippendorff_alpha"] is None:
             notes.append("Inter-rater alpha needs overlapping ratings from >= 2 raters.")
@@ -820,27 +847,25 @@ class EvaluationApplicationService:
             if decision.teacher_decision in gov_counts:
                 gov_counts[decision.teacher_decision] += 1
 
-        return {
-            "experiment_id": experiment_id,
-            "synthetic": synthetic_basis,
-            "h1": h1,
-            "h2": h2,
-            "source_audit": source_audit,
-            "teacher_validation": {
-                "available": len(gov_decisions) > 0,
-                "approved": gov_counts["accepted"],
-                "regenerate": gov_counts["regenerate"],
-                "rejected": gov_counts["rejected"],
-                "approved_after_regeneration": gov_counts["accepted_after_regeneration"],
-                "note": (
-                    None
-                    if gov_decisions
-                    else "No C4 governance decisions recorded yet."
-                ),
-            },
-            "inter_rater": inter_rater,
-            "notes": notes,
-        }
+        return ExperimentStatistics.model_validate(
+            {
+                "experiment_id": experiment_id,
+                "synthetic": synthetic_basis,
+                "h1": h1,
+                "h2": h2,
+                "source_audit": source_audit,
+                "teacher_validation": {
+                    "available": len(gov_decisions) > 0,
+                    "approved": gov_counts["accepted"],
+                    "regenerate": gov_counts["regenerate"],
+                    "rejected": gov_counts["rejected"],
+                    "approved_after_regeneration": gov_counts["accepted_after_regeneration"],
+                    "note": (None if gov_decisions else "No C4 governance decisions recorded yet."),
+                },
+                "inter_rater": inter_rater,
+                "notes": notes,
+            }
+        ).model_dump(mode="json")
 
     async def export_experiment_dataset(
         self,
@@ -1007,12 +1032,14 @@ class EvaluationApplicationService:
                 value = int(getattr(rating, criterion_id))
                 if value in bucket:
                     criteria[criterion_id][bucket[value]] += 1
-        return {
-            "n_items": len(items),
-            "n_ratings": len(ratings),
-            "mean_score": _mean_score(scores),
-            "criteria": criteria,
-        }
+        return SourceAuditDescriptives.model_validate(
+            {
+                "n_items": len(items),
+                "n_ratings": len(ratings),
+                "mean_score": _mean_score(scores),
+                "criteria": criteria,
+            }
+        ).model_dump(mode="json")
 
     async def investigation_results_rollup(
         self,
@@ -1071,7 +1098,7 @@ class EvaluationApplicationService:
             "total_ratings": len(all_scores),
             "distinct_raters": len(rater_db_ids),
             "mean_overall": _mean_score(all_scores),
-            "per_experiment": per_experiment,
+            "per_experiment": as_json_array(per_experiment),
         }
 
     async def import_ratings(
@@ -1125,7 +1152,12 @@ class EvaluationApplicationService:
             except EvaluationApplicationError as error:
                 skipped += 1
                 errors.append(f"row {index + 1}: {error.detail}")
-        return {"imported": imported, "updated": updated, "skipped": skipped, "errors": errors}
+        return {
+            "imported": imported,
+            "updated": updated,
+            "skipped": skipped,
+            "errors": as_json_array(errors),
+        }
 
     # --- Source-grounding audit (C2-C4) ---
 
@@ -1333,7 +1365,7 @@ class EvaluationApplicationService:
             "source_record_id": item.source_record_id,
             "source_excerpt": item.source_excerpt,
             "scope_boundary": item.scope_boundary,
-            "criteria": list(SOURCE_AUDIT_CRITERIA),
+            "criteria": as_json_array(SOURCE_AUDIT_CRITERIA),
             "existing_rating": self._audit_rating_payload(existing),
         }
 
@@ -1879,7 +1911,7 @@ class EvaluationApplicationService:
                     "misconception_description": _text_or_none(
                         raw_state.get("misconception_description")
                     ),
-                    "evidence_refs": _string_list(raw_state.get("evidence_refs")),
+                    "evidence_refs": as_json_array(_string_list(raw_state.get("evidence_refs"))),
                 }
             )
         return rows
