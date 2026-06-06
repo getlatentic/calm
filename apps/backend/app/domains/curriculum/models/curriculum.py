@@ -1,5 +1,7 @@
 """Curriculum and session models."""
 
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 
@@ -11,15 +13,87 @@ from app.db.base import Base
 from app.shared.time import utc_now
 
 
+# Audit §2.3 (P5.7 finish): the 4 curriculum-identity reference catalogs the
+# curriculum tables FK into. These hold what the NERDC-published curriculum
+# carries (curriculum identity, not joined to the school-side `subjects` /
+# `grade_levels` / `terms` tables which encode a school's offering).
+class CurriculumSubject(Base):
+    __tablename__ = "curriculum_subjects"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+
+
+class CurriculumTrack(Base):
+    __tablename__ = "curriculum_tracks"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+
+
+class CurriculumGrade(Base):
+    __tablename__ = "curriculum_grades"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+
+
+class CurriculumTerm(Base):
+    __tablename__ = "curriculum_terms"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+
+
 class CurriculumTopic(Base):
     __tablename__ = "curriculum_topics"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     topic_key: Mapped[str] = mapped_column(String(128), unique=True, index=True)
-    subject: Mapped[str] = mapped_column(String(128), index=True)
-    track: Mapped[str] = mapped_column(String(64), index=True)
-    grade: Mapped[str] = mapped_column(String(32), index=True)
-    term: Mapped[str] = mapped_column(String(32), index=True)
+    subject: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("curriculum_subjects.name", name="fk_curriculum_topics_subject"),
+        index=True,
+    )
+    track: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("curriculum_tracks.name", name="fk_curriculum_topics_track"),
+        index=True,
+    )
+    grade: Mapped[str] = mapped_column(
+        String(32),
+        ForeignKey("curriculum_grades.name", name="fk_curriculum_topics_grade"),
+        index=True,
+    )
+    term: Mapped[str] = mapped_column(
+        String(32),
+        ForeignKey("curriculum_terms.name", name="fk_curriculum_topics_term"),
+        index=True,
+    )
     week: Mapped[int] = mapped_column(Integer, index=True)
     topic: Mapped[str] = mapped_column(String(256))
     general_objectives: Mapped[list] = mapped_column(JSONB)
@@ -30,10 +104,10 @@ class CurriculumTopic(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
 
-    subtopics: Mapped[list["CurriculumSubtopic"]] = relationship(
+    subtopics: Mapped[list[CurriculumSubtopic]] = relationship(
         "CurriculumSubtopic", back_populates="topic", cascade="all, delete-orphan"
     )
-    sessions: Mapped[list["ClassSession"]] = relationship(
+    sessions: Mapped[list[ClassSession]] = relationship(
         "ClassSession", back_populates="topic", cascade="all, delete-orphan"
     )
 
@@ -113,10 +187,26 @@ class ClassSession(Base):
     subtopic_id: Mapped[str] = mapped_column(
         String(200), ForeignKey("curriculum_subtopics.subtopic_id"), index=True
     )
-    subject: Mapped[str] = mapped_column(String(128), index=True)
-    track: Mapped[str] = mapped_column(String(64), index=True)
-    grade: Mapped[str] = mapped_column(String(32), index=True)
-    term: Mapped[str] = mapped_column(String(32), index=True)
+    subject: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("curriculum_subjects.name", name="fk_class_sessions_subject"),
+        index=True,
+    )
+    track: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("curriculum_tracks.name", name="fk_class_sessions_track"),
+        index=True,
+    )
+    grade: Mapped[str] = mapped_column(
+        String(32),
+        ForeignKey("curriculum_grades.name", name="fk_class_sessions_grade"),
+        index=True,
+    )
+    term: Mapped[str] = mapped_column(
+        String(32),
+        ForeignKey("curriculum_terms.name", name="fk_class_sessions_term"),
+        index=True,
+    )
     week: Mapped[int] = mapped_column(Integer, index=True)
     day_index: Mapped[int] = mapped_column(Integer)
     sequence_in_topic: Mapped[int] = mapped_column(Integer)
@@ -133,9 +223,21 @@ class ReferenceMaterial(Base):
     source_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     type: Mapped[str] = mapped_column(String(64))
     title: Mapped[str] = mapped_column(String(256))
-    subject: Mapped[str] = mapped_column(String(128), index=True)
-    track: Mapped[str] = mapped_column(String(64), index=True)
-    grade: Mapped[str] = mapped_column(String(32), index=True)
+    subject: Mapped[str] = mapped_column(
+        String(128),
+        ForeignKey("curriculum_subjects.name", name="fk_reference_materials_subject"),
+        index=True,
+    )
+    track: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("curriculum_tracks.name", name="fk_reference_materials_track"),
+        index=True,
+    )
+    grade: Mapped[str] = mapped_column(
+        String(32),
+        ForeignKey("curriculum_grades.name", name="fk_reference_materials_grade"),
+        index=True,
+    )
     license: Mapped[str] = mapped_column(String(64))
     topics: Mapped[list] = mapped_column(JSONB)
     chunk_refs: Mapped[list] = mapped_column(JSONB)

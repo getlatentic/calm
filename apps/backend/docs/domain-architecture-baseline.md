@@ -154,15 +154,25 @@ Key points:
 - `class_session` is **curriculum reference data**. The spec pipeline may
   consult it (e.g., the recommended subtopic for week N day M) but
   `lesson_plan.session_id` does NOT FK to it.
-- Subject / grade / term are deliberately double-modelled: relationally on
-  the school side (`subjects`, `classes`, `terms`, `term_class_subjects`),
-  and as denormalised strings inside the curriculum tables
-  (`subject`, `track`, `grade`, `term` on `curriculum_topics`,
-  `curriculum_subtopics`, `class_sessions`). The curriculum strings are part
-  of the curriculum's natural identity (NERDC math JSS1 term-1 week-1 is
-  a specific cell in the published curriculum); they are NOT FKs into the
-  school side. Cross-side joins go through subtopic_id (which IS FK'd) plus
-  matching strings.
+- Subject / grade / term are deliberately modelled **twice — on different
+  sides, for different purposes**:
+  - **School side** (`subjects`, `classes`, `terms`, `term_class_subjects`)
+    encodes what a school *offers* in a given academic year (institutional
+    choice). Standard relational catalogs with surrogate-PK FKs.
+  - **Curriculum side** (`curriculum_subjects`, `curriculum_tracks`,
+    `curriculum_grades`, `curriculum_terms`, all owned by the curriculum
+    domain — P5.7 step b) encodes what the *NERDC-published curriculum
+    carries* (curriculum identity). The denormalised `subject`/`track`/
+    `grade`/`term` columns on `curriculum_topics`, `class_sessions`, and
+    `reference_materials` FK into these catalogs via the catalogs' `name`
+    UNIQUE column (canonical-key rule): existing `WHERE subject = 'Mathematics'`
+    queries keep working unchanged; the FK just enforces every value is a
+    catalog row.
+  - The two sides are **not joined**. Curriculum's `track` dimension and
+    its track-qualified `Mathematics (Further)` / `Mathematics (General)`
+    subjects have no school-side counterparts; the school's per-year offering
+    decisions don't constrain what curriculum cells exist. Cross-side joins
+    still go through `subtopic_id` (which IS FK'd) plus matching strings.
 
 ### P5.7 FK: `lesson_plan.session_id -> lesson_period.id`
 
