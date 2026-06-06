@@ -98,12 +98,14 @@ async def _load_ao_linkage_references(
     link order, so the curated scope replaces BM25 ranking.
     """
     linkage = (
-        await db.execute(
-            select(AoTextbookLinkage).filter(
-                AoTextbookLinkage.subtopic_id == subtopic_id
+        (
+            await db.execute(
+                select(AoTextbookLinkage).filter(AoTextbookLinkage.subtopic_id == subtopic_id)
             )
         )
-    ).scalars().first()
+        .scalars()
+        .first()
+    )
     if linkage is None:
         return "curriculum_only", []
 
@@ -119,20 +121,24 @@ async def _load_ao_linkage_references(
                 ordered_record_ids.append(record_id)
 
     link_rows = (
-        await db.execute(
-            select(AoTextbookRecordLink)
-            .join(
-                AoTextbookObjectiveLink,
-                (AoTextbookRecordLink.subtopic_id == AoTextbookObjectiveLink.subtopic_id)
-                & (AoTextbookRecordLink.ao_id == AoTextbookObjectiveLink.ao_id),
-            )
-            .filter(AoTextbookRecordLink.subtopic_id == subtopic_id)
-            .order_by(
-                AoTextbookObjectiveLink.ao_order,
-                AoTextbookRecordLink.link_order,
+        (
+            await db.execute(
+                select(AoTextbookRecordLink)
+                .join(
+                    AoTextbookObjectiveLink,
+                    (AoTextbookRecordLink.subtopic_id == AoTextbookObjectiveLink.subtopic_id)
+                    & (AoTextbookRecordLink.ao_id == AoTextbookObjectiveLink.ao_id),
+                )
+                .filter(AoTextbookRecordLink.subtopic_id == subtopic_id)
+                .order_by(
+                    AoTextbookObjectiveLink.ao_order,
+                    AoTextbookRecordLink.link_order,
+                )
             )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     for link in link_rows:
         record_id = str(link.record_id or "").strip()
         if record_id and record_id not in seen:
@@ -145,10 +151,14 @@ async def _load_ao_linkage_references(
         return "curriculum_only", []
 
     records = (
-        await db.execute(
-            select(TextbookRecord).filter(TextbookRecord.record_id.in_(ordered_record_ids))
+        (
+            await db.execute(
+                select(TextbookRecord).filter(TextbookRecord.record_id.in_(ordered_record_ids))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     record_by_id = {record.record_id: record for record in records}
 
     references = [
@@ -171,22 +181,30 @@ async def _load_curated_objectives(
     linkage exists for the subtopic.
     """
     objective_rows = (
-        await db.execute(
-            select(AoTextbookObjectiveLink)
-            .filter(AoTextbookObjectiveLink.subtopic_id == subtopic_id)
-            .order_by(AoTextbookObjectiveLink.ao_order)
+        (
+            await db.execute(
+                select(AoTextbookObjectiveLink)
+                .filter(AoTextbookObjectiveLink.subtopic_id == subtopic_id)
+                .order_by(AoTextbookObjectiveLink.ao_order)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not objective_rows:
         return []
 
     record_links = (
-        await db.execute(
-            select(AoTextbookRecordLink)
-            .filter(AoTextbookRecordLink.subtopic_id == subtopic_id)
-            .order_by(AoTextbookRecordLink.ao_id, AoTextbookRecordLink.link_order)
+        (
+            await db.execute(
+                select(AoTextbookRecordLink)
+                .filter(AoTextbookRecordLink.subtopic_id == subtopic_id)
+                .order_by(AoTextbookRecordLink.ao_id, AoTextbookRecordLink.link_order)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     links_by_ao: dict[str, list[JsonValue]] = {}
     for link in record_links:
         links_by_ao.setdefault(link.ao_id, []).append(
@@ -220,115 +238,154 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
     # 1. Try Legacy ClassSession (String ID)
     result = await db.execute(select(ClassSession).filter(ClassSession.session_id == session_id))
     session_row = result.scalars().first()
-
     if session_row:
-        topic_result = await db.execute(
-            select(CurriculumTopic).filter(CurriculumTopic.topic_key == session_row.topic_key)
-        )
-        topic_row = topic_result.scalars().first()
-
-        subtopic_result = await db.execute(
-            select(CurriculumSubtopic).filter(
-                CurriculumSubtopic.subtopic_id == session_row.subtopic_id
-            )
-        )
-        subtopic_row = subtopic_result.scalars().first()
-
-        if topic_row and subtopic_row:
-            ref_result = await db.execute(
-                select(ReferenceMaterial).filter(
-                    ReferenceMaterial.subject == session_row.subject,
-                    ReferenceMaterial.track == session_row.track,
-                    ReferenceMaterial.grade == session_row.grade,
-                )
-            )
-            reference_rows = ref_result.scalars().all()
-            reference_materials: list[JsonObject] = [
-                typing_cast(
-                    JsonObject,
-                    {
-                        "source_id": ref.source_id,
-                        "type": ref.type,
-                        "title": ref.title,
-                        "topics": ref.topics,
-                        "chunk_refs": ref.chunk_refs,
-                    },
-                )
-                for ref in reference_rows
-            ]
-
-            # Load theme
-            theme_title = ""
-            if topic_row.theme_id:
-                theme_result = await db.execute(
-                    select(CurriculumTheme).filter(CurriculumTheme.id == topic_row.theme_id)
-                )
-                theme_row = theme_result.scalars().first()
-                if theme_row:
-                    theme_title = theme_row.title
-
-            # Load expert-validated AO->textbook linkage (no BM25 retrieval).
-            grounding_mode, textbook_refs = await _load_ao_linkage_references(
-                db,
-                subtopic_row.subtopic_id,
-            )
-            curated_objectives = (
-                await _load_curated_objectives(db, subtopic_row.subtopic_id)
-                if grounding_mode == "manual_linkage"
-                else []
-            )
-
-            # Derive entry behaviour from previous session
-            entry_behaviour: list[str] = []
-            prev_result = await db.execute(
-                select(ClassSession).filter(
-                    ClassSession.topic_key == session_row.topic_key,
-                    ClassSession.sequence_in_topic == session_row.sequence_in_topic - 1,
-                )
-            )
-            prev_session = prev_result.scalars().first()
-            if prev_session:
-                prev_sub_result = await db.execute(
-                    select(CurriculumSubtopic).filter(
-                        CurriculumSubtopic.subtopic_id == prev_session.subtopic_id
-                    )
-                )
-                prev_sub = prev_sub_result.scalars().first()
-                if prev_sub and prev_sub.performance_objectives:
-                    entry_behaviour = list(prev_sub.performance_objectives)
-
-            return SessionContext(
-                session_id=session_row.session_id,
-                subject=session_row.subject,
-                track=session_row.track,
-                grade=session_row.grade,
-                term=session_row.term,
-                week=session_row.week,
-                day_index=session_row.day_index,
-                topic=topic_row.topic,
-                subtopic=subtopic_row.title,
-                duration_minutes=session_row.duration_minutes,
-                session_objectives=list(session_row.session_objectives or []),
-                general_objectives=list(topic_row.general_objectives or []),
-                reference_materials=reference_materials,
-                theme=theme_title,
-                performance_objectives=list(subtopic_row.performance_objectives or []),
-                teacher_activities=list(subtopic_row.teacher_activities or []),
-                student_activities=list(subtopic_row.student_activities or []),
-                instructional_materials=list(subtopic_row.teaching_learning_materials or []),
-                evaluation_guide=list(subtopic_row.evaluation_guide or []),
-                textbook_references=textbook_refs,
-                grounding_mode=grounding_mode,
-                curated_objectives=curated_objectives,
-                entry_behaviour=entry_behaviour,
-            )
+        context = await _session_context_from_class_session(db, session_row)
+        if context is not None:
+            return context
 
     # 2. Try LessonPeriod (UUID)
     try:
         uuid_obj = uuid.UUID(session_id)
     except ValueError:
         return None
+    return await _session_context_from_lesson_period(db, uuid_obj)
 
+
+async def _session_context_from_class_session(
+    db: AsyncSession, session_row: ClassSession
+) -> SessionContext | None:
+    topic_result = await db.execute(
+        select(CurriculumTopic).filter(CurriculumTopic.topic_key == session_row.topic_key)
+    )
+    topic_row = topic_result.scalars().first()
+
+    subtopic_result = await db.execute(
+        select(CurriculumSubtopic).filter(CurriculumSubtopic.subtopic_id == session_row.subtopic_id)
+    )
+    subtopic_row = subtopic_result.scalars().first()
+    if not (topic_row and subtopic_row):
+        return None
+    ref_result = await db.execute(
+        select(ReferenceMaterial).filter(
+            ReferenceMaterial.subject == session_row.subject,
+            ReferenceMaterial.track == session_row.track,
+            ReferenceMaterial.grade == session_row.grade,
+        )
+    )
+    reference_rows = ref_result.scalars().all()
+    reference_materials: list[JsonObject] = [
+        typing_cast(
+            JsonObject,
+            {
+                "source_id": ref.source_id,
+                "type": ref.type,
+                "title": ref.title,
+                "topics": ref.topics,
+                "chunk_refs": ref.chunk_refs,
+            },
+        )
+        for ref in reference_rows
+    ]
+
+    # Load theme
+    theme_title = ""
+    if topic_row.theme_id:
+        theme_result = await db.execute(
+            select(CurriculumTheme).filter(CurriculumTheme.id == topic_row.theme_id)
+        )
+        theme_row = theme_result.scalars().first()
+        if theme_row:
+            theme_title = theme_row.title
+
+    # Load expert-validated AO->textbook linkage (no BM25 retrieval).
+    grounding_mode, textbook_refs = await _load_ao_linkage_references(
+        db,
+        subtopic_row.subtopic_id,
+    )
+    curated_objectives = (
+        await _load_curated_objectives(db, subtopic_row.subtopic_id)
+        if grounding_mode == "manual_linkage"
+        else []
+    )
+
+    # Derive entry behaviour from previous session
+    entry_behaviour: list[str] = []
+    prev_result = await db.execute(
+        select(ClassSession).filter(
+            ClassSession.topic_key == session_row.topic_key,
+            ClassSession.sequence_in_topic == session_row.sequence_in_topic - 1,
+        )
+    )
+    prev_session = prev_result.scalars().first()
+    if prev_session:
+        prev_sub_result = await db.execute(
+            select(CurriculumSubtopic).filter(
+                CurriculumSubtopic.subtopic_id == prev_session.subtopic_id
+            )
+        )
+        prev_sub = prev_sub_result.scalars().first()
+        if prev_sub and prev_sub.performance_objectives:
+            entry_behaviour = list(prev_sub.performance_objectives)
+
+    return SessionContext(
+        session_id=session_row.session_id,
+        subject=session_row.subject,
+        track=session_row.track,
+        grade=session_row.grade,
+        term=session_row.term,
+        week=session_row.week,
+        day_index=session_row.day_index,
+        topic=topic_row.topic,
+        subtopic=subtopic_row.title,
+        duration_minutes=session_row.duration_minutes,
+        session_objectives=list(session_row.session_objectives or []),
+        general_objectives=list(topic_row.general_objectives or []),
+        reference_materials=reference_materials,
+        theme=theme_title,
+        performance_objectives=list(subtopic_row.performance_objectives or []),
+        teacher_activities=list(subtopic_row.teacher_activities or []),
+        student_activities=list(subtopic_row.student_activities or []),
+        instructional_materials=list(subtopic_row.teaching_learning_materials or []),
+        evaluation_guide=list(subtopic_row.evaluation_guide or []),
+        textbook_references=textbook_refs,
+        grounding_mode=grounding_mode,
+        curated_objectives=curated_objectives,
+        entry_behaviour=entry_behaviour,
+    )
+
+
+async def _lesson_period_theme_title(db: AsyncSession, subtopic_obj: CurriculumSubtopic) -> str:
+    topic_result = await db.execute(
+        select(CurriculumTopic).filter(CurriculumTopic.topic_key == subtopic_obj.topic_key)
+    )
+    topic_row = topic_result.scalars().first()
+    if not (topic_row and topic_row.theme_id):
+        return ""
+    theme_result = await db.execute(
+        select(CurriculumTheme).filter(CurriculumTheme.id == topic_row.theme_id)
+    )
+    theme_row = theme_result.scalars().first()
+    return theme_row.title if theme_row else ""
+
+
+async def _lesson_period_entry_behaviour(db: AsyncSession, day_row: LessonPeriod) -> list[str]:
+    if day_row.period_number <= 1:
+        return []
+    prev_period_result = await db.execute(
+        select(LessonPeriod).filter(
+            LessonPeriod.scheme_of_work_id == day_row.scheme_of_work_id,
+            LessonPeriod.period_number == day_row.period_number - 1,
+        )
+    )
+    prev_period = prev_period_result.scalars().first()
+    if prev_period and prev_period.subtopic:
+        return list(prev_period.subtopic.performance_objectives or [])
+    return []
+
+
+async def _session_context_from_lesson_period(
+    db: AsyncSession, uuid_obj: uuid.UUID
+) -> SessionContext | None:
     from app.domains.school.models.structure import Course
 
     day_result = await db.execute(
@@ -388,8 +445,8 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
     student_activities: list[str] = []
     instructional_materials: list[str] = []
     evaluation_guide: list[str] = []
-    textbook_refs = []
-    entry_behaviour = []
+    textbook_refs: list[JsonObject] = []
+    entry_behaviour: list[str] = []
     theme_title = ""
     grounding_mode = "curriculum_only"
     curated_objectives = []
@@ -401,18 +458,7 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
         instructional_materials = list(subtopic_obj.teaching_learning_materials or [])
         evaluation_guide = list(subtopic_obj.evaluation_guide or [])
 
-        # Load theme via topic
-        topic_result = await db.execute(
-            select(CurriculumTopic).filter(CurriculumTopic.topic_key == subtopic_obj.topic_key)
-        )
-        topic_row = topic_result.scalars().first()
-        if topic_row and topic_row.theme_id:
-            theme_result = await db.execute(
-                select(CurriculumTheme).filter(CurriculumTheme.id == topic_row.theme_id)
-            )
-            theme_row = theme_result.scalars().first()
-            if theme_row:
-                theme_title = theme_row.title
+        theme_title = await _lesson_period_theme_title(db, subtopic_obj)
 
         # Load expert-validated AO->textbook linkage (no BM25 retrieval).
         grounding_mode, textbook_refs = await _load_ao_linkage_references(
@@ -422,17 +468,7 @@ async def build_session_context(db: AsyncSession, session_id: str) -> SessionCon
         if grounding_mode == "manual_linkage":
             curated_objectives = await _load_curated_objectives(db, subtopic_obj.subtopic_id)
 
-        # Derive entry behaviour from previous period
-        if day_row.period_number > 1:
-            prev_period_result = await db.execute(
-                select(LessonPeriod).filter(
-                    LessonPeriod.scheme_of_work_id == day_row.scheme_of_work_id,
-                    LessonPeriod.period_number == day_row.period_number - 1,
-                )
-            )
-            prev_period = prev_period_result.scalars().first()
-            if prev_period and prev_period.subtopic:
-                entry_behaviour = list(prev_period.subtopic.performance_objectives or [])
+        entry_behaviour = await _lesson_period_entry_behaviour(db, day_row)
 
     return SessionContext(
         session_id=str(day_row.id),
