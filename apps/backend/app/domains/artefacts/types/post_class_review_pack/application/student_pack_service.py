@@ -15,7 +15,11 @@ from typing import TypedDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
@@ -138,7 +142,7 @@ class StudentPackGenerationService:
             plan_version_id=plan_version_id,
             scope=ArtefactScope.LEARNER_LEVEL,
             student_id=student_id,
-            review_status="pending",
+            review_status=ArtefactReviewStatus.PENDING,
         )
         await db.commit()
         await db.refresh(artefact)
@@ -162,7 +166,7 @@ class StudentPackGenerationService:
         if not bases:
             return None
         for artefact in bases:
-            if artefact.review_status == "approved":
+            if artefact.review_status == ArtefactReviewStatus.APPROVED:
                 return artefact
         return bases[0]  # newest; still pending teacher review
 
@@ -185,7 +189,7 @@ class StudentPackGenerationService:
             plan_version_id=plan_version_id,
             scope=ArtefactScope.CLASS_LEVEL,
             student_id=None,
-            review_status="pending",
+            review_status=ArtefactReviewStatus.PENDING,
             artefact_refs=dict(_SPEC_C3_BASE_MARKER),
         )
         return artefact, base.sections
@@ -285,7 +289,7 @@ class StudentPackGenerationService:
         plan_version_id: str,
         scope: ArtefactScope,
         student_id: str | None,
-        review_status: str,
+        review_status: ArtefactReviewStatus,
         artefact_refs: JsonObject | None = None,
     ) -> Artefact:
         artefact_id = new_public_id(PublicIdPrefix.ARTEFACT)

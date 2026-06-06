@@ -109,11 +109,11 @@ async def run_conditioned_execution_async(
                 )
             else:
                 return
-            execution.status = ExecutionStatus.SUCCEEDED.value
+            execution.status = ExecutionStatus.SUCCEEDED
             execution.error_message = None
         except Exception as exc:  # noqa: BLE001 - record failure on the execution
             logger.exception("conditioned execution failed: %s", execution_id)
-            execution.status = ExecutionStatus.FAILED.value
+            execution.status = ExecutionStatus.FAILED
             execution.error_message = str(exc)
             on_progress({"type": "error", "phase": "generation", "message": "generation failed"})
         await db.commit()

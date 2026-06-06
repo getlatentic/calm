@@ -8,7 +8,9 @@ from pydantic import BaseModel, Field
 from app.domains.experiments.application.result_schemas import ExperimentResultSummary
 from app.domains.experiments.domain.types import (
     ConditionCode,
+    ConditionRunStatus,
     ExecutionStatus,
+    ExperimentLifecycleStatus,
     FocalCaseType,
     Hypothesis,
     PacketStatus,
@@ -70,7 +72,7 @@ class ExperimentResponse(BaseModel):
     h2_summary: ExperimentHypothesisSummaryResponse
     hypothesis: Hypothesis | None = None
     status: str = "created"
-    lifecycle_status: str = "active"
+    lifecycle_status: ExperimentLifecycleStatus = ExperimentLifecycleStatus.ACTIVE
     ended_at: datetime | None = None
     ended_by: str | None = None
     execution_count: int | None = None
@@ -169,7 +171,7 @@ class ExperimentConditionRunResponse(BaseModel):
     artefact_plan_id: str | None = None
     artefact_build_job_id: str | None = None
     artefact_id: str | None = None
-    status: ExecutionStatus
+    status: ConditionRunStatus
     error_message: str | None = None
 
 

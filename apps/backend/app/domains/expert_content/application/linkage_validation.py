@@ -26,6 +26,7 @@ from app.domains.expert_content.application.linkage_models import (
     ManualLinkageValidationReport,
     ManualSubtopicLinkageRow,
 )
+from app.domains.expert_content.domain.types import AoTextbookLinkageStatus
 
 # ----- Small pure helpers shared by several checks -----
 
@@ -174,11 +175,11 @@ def _check_membership_and_overlap(
 def _check_status(row: ManualSubtopicLinkageRow, source_record_ids: list[str]) -> list[str]:
     """Status must agree with (presence of review items, presence of source records)."""
     errors: list[str] = []
-    if row.review_items and row.status == "mapped":
+    if row.review_items and row.status == AoTextbookLinkageStatus.MAPPED:
         errors.append("status='mapped' is invalid when review_items are present")
-    if not source_record_ids and row.status != "no_records":
+    if not source_record_ids and row.status != AoTextbookLinkageStatus.NO_RECORDS:
         errors.append("status must be 'no_records' when the source record set is empty")
-    if source_record_ids and row.status == "no_records":
+    if source_record_ids and row.status == AoTextbookLinkageStatus.NO_RECORDS:
         errors.append("status='no_records' is invalid when source records exist")
     return errors
 
@@ -220,7 +221,7 @@ def _check_candidate_categories_consistency(
 def _check_needs_review_metadata(row: ManualSubtopicLinkageRow) -> list[str]:
     """``needs_review`` rows require a recorded + reviewed candidate-AO verdict."""
     errors: list[str] = []
-    if row.status == "needs_review":
+    if row.status == AoTextbookLinkageStatus.NEEDS_REVIEW:
         if row.candidate_atomic_objective_review is None:
             errors.append("needs_review rows require candidate review metadata")
         elif not row.candidate_atomic_objective_review.reviewed:
@@ -470,7 +471,7 @@ def _check_ao_mapped_completeness(
     actual_ao: AtomicObjectiveLinkage, row: ManualSubtopicLinkageRow
 ) -> list[str]:
     """``status=mapped`` requires every AO to have at least one link + an assessment."""
-    if row.status != "mapped":
+    if row.status != AoTextbookLinkageStatus.MAPPED:
         return []
     errors: list[str] = []
     if not actual_ao.record_links:
@@ -572,7 +573,7 @@ def validate_manual_linkage_row(
     )
 
     warnings: list[str] = []
-    if row.status == "mapped" and row.status_reasons:
+    if row.status == AoTextbookLinkageStatus.MAPPED and row.status_reasons:
         warnings.append("status_reasons is non-empty for a mapped row")
 
     return ManualLinkageValidationReport(

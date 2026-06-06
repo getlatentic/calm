@@ -22,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import CONFIG
 from app.domains.artefact_revision.application.service import ArtefactRevisionService
 from app.domains.artefacts.core.application.service import ArtefactApplicationService
+from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.evaluation.application.synthetic_rater import _pack_text
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
@@ -136,7 +137,7 @@ async def _pending_experiment_artefact_ids(db: AsyncSession, experiment_id: str)
             await db.execute(
                 select(Artefact.artefact_id)
                 .where(Artefact.experiment_condition_run_id.in_(run_ids))
-                .where(Artefact.review_status == "pending")
+                .where(Artefact.review_status == ArtefactReviewStatus.PENDING)
                 .order_by(Artefact.created_at.asc())
             )
         )

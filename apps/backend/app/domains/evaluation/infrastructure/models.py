@@ -17,6 +17,9 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.enums import status_enum
+from app.domains.evaluation.domain.types import AuditItemStatus
+from app.shared.experiment_enums import PacketStatus
 from app.shared.time import utc_now
 
 
@@ -98,7 +101,10 @@ class EvaluationAuditItem(Base):
     source_record_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     source_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
     scope_boundary: Mapped[str | None] = mapped_column(Text, nullable=True)
-    status: Mapped[str] = mapped_column(String(16), index=True)
+    status: Mapped[AuditItemStatus] = mapped_column(
+        status_enum(AuditItemStatus, name="audit_item_status"),
+        index=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
@@ -167,7 +173,10 @@ class EvaluationPacket(Base):
     )
     packet_code: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     hypothesis: Mapped[str] = mapped_column(String(8), index=True)
-    status: Mapped[str] = mapped_column(String(16), index=True)
+    status: Mapped[PacketStatus] = mapped_column(
+        status_enum(PacketStatus, name="packet_status"),
+        index=True,
+    )
     primary_condition_run_id: Mapped[str] = mapped_column(String(64), index=True)
     experiment_focal_case_id: Mapped[str | None] = mapped_column(
         String(64),

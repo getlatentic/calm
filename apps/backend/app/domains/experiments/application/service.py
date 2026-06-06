@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 if TYPE_CHECKING:
     pass
 
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -19,6 +20,7 @@ from app.domains.experiments.application.experiment_context_service import (
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
+    ExperimentLifecycleStatus,
     FocalCaseType,
     Hypothesis,
 )
@@ -60,7 +62,7 @@ class ExperimentApplicationService:
         plan_version, lesson_plan = await lookups.plan_version_record_or_error(
             self.repository, db, plan_version_id
         )
-        if plan_version.status != "approved":
+        if plan_version.status != PlanVersionStatus.APPROVED:
             raise ExperimentApplicationError(409, "plan_version_not_approved")
         await self._ensure_plan_matches_workspace(
             db=db,
@@ -151,7 +153,7 @@ class ExperimentApplicationService:
     ) -> Experiment:
         """Close a study (research-manager action): mark it ended + stamp who/when."""
         experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
-        experiment.lifecycle_status = "ended"
+        experiment.lifecycle_status = ExperimentLifecycleStatus.ENDED
         experiment.ended_at = utc_now()
         experiment.ended_by = ended_by
         return await self.repository.save_experiment(db, experiment)

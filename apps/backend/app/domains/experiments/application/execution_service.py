@@ -19,6 +19,7 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
@@ -84,7 +85,7 @@ class ExecutionApplicationService:
         plan_version = await self.repository.get_plan_version(db, experiment.plan_version_id)
         if plan_version is None:
             raise ExperimentApplicationError(404, "plan_version_not_found")
-        if plan_version.status != "approved":
+        if plan_version.status != PlanVersionStatus.APPROVED:
             raise ExperimentApplicationError(409, "plan_version_not_approved")
         if as_object(plan_version.session_plan) is None:
             raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
@@ -100,7 +101,7 @@ class ExecutionApplicationService:
                     experiment_db_id=experiment.id,
                     hypothesis=hypothesis,
                 ),
-                status=ExecutionStatus.CREATED.value,
+                status=ExecutionStatus.CREATED,
                 runtime_snapshot_json=runtime_snapshot,
                 error_message=None,
                 created_at=utc_now(),
@@ -112,7 +113,7 @@ class ExecutionApplicationService:
         # the worker reads the execution's hypothesis to pick C0-C3 vs P0/P1.
         await self._dispatch_conditioned(db=db, execution=execution)
 
-        execution.status = ExecutionStatus.QUEUED.value
+        execution.status = ExecutionStatus.QUEUED
         execution.updated_at = utc_now()
         await self.repository.update_execution(db, execution)
         return execution

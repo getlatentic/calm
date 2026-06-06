@@ -3,7 +3,11 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
     ArtefactPlan,
@@ -106,7 +110,7 @@ class ArtefactRepository:
             select(Artefact)
             .filter(Artefact.artefact_type == artefact_type.value)
             .filter(Artefact.scope == ArtefactScope.LEARNER_LEVEL.value)
-            .filter(Artefact.review_status == "pending")
+            .filter(Artefact.review_status == ArtefactReviewStatus.PENDING)
         )
         if plan_version_id:
             stmt = stmt.filter(Artefact.plan_version_id == plan_version_id)

@@ -1,8 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import Enum
 
 from app.shared.json_types import JsonObject
+
+
+class PlanVersionStatus(str, Enum):
+    """Lifecycle of a ``PlanVersion`` row — draft until a teacher approves it."""
+
+    DRAFT = "draft"
+    APPROVED = "approved"
 
 
 @dataclass

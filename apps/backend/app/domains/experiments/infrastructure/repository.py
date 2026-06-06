@@ -8,15 +8,20 @@ from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
-from app.domains.experiments.domain.types import Hypothesis
+from app.domains.experiments.domain.types import Hypothesis, InvestigationStatus
 from app.domains.experiments.infrastructure.models import (
     C4GovernanceDecision,
     Experiment,
@@ -131,7 +136,7 @@ class ExperimentRepository:
             .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
             .where(
                 LessonPlan.session_id == session_id,
-                PlanVersion.status == "approved",
+                PlanVersion.status == PlanVersionStatus.APPROVED,
             )
             .order_by(
                 PlanVersion.approved_at.desc().nullslast(),
@@ -529,7 +534,7 @@ class ExperimentRepository:
             Artefact.plan_version_id == plan_version_id,
         )
         if approved_only:
-            query = query.where(Artefact.review_status == "approved")
+            query = query.where(Artefact.review_status == ArtefactReviewStatus.APPROVED)
         result = await db.execute(query.order_by(Artefact.created_at.desc()))
         return result.scalars().first()
 
@@ -546,7 +551,7 @@ class ExperimentRepository:
         db: AsyncSession,
         *,
         artefact_id: str,
-        review_status: str,
+        review_status: ArtefactReviewStatus,
         reviewed_by: str | None,
     ) -> Artefact | None:
         """Drive a C4 artefact through its teacher gate from a governance decision."""
@@ -666,7 +671,7 @@ class ExperimentRepository:
             select(InvestigationLesson.lesson_period_id)
             .join(Investigation, Investigation.id == InvestigationLesson.investigation_db_id)
             .where(Investigation.teacher_workspace_id == teacher_workspace_id)
-            .where(Investigation.status == "active")
+            .where(Investigation.status == InvestigationStatus.ACTIVE)
         )
         return set(result.scalars().all())
 

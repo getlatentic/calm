@@ -10,7 +10,11 @@ from sqlalchemy.orm import selectinload
 
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionInfo, SessionContext
+from app.domains.artefacts.types.lesson_plan.domain.types import (
+    PlanVersionInfo,
+    PlanVersionStatus,
+    SessionContext,
+)
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -599,7 +603,7 @@ async def approve_plan_version(
     if plan_version is None:
         return None
 
-    plan_version.status = "approved"
+    plan_version.status = PlanVersionStatus.APPROVED
     plan_version.approved_at = datetime.now(timezone.utc)
     plan_version.approved_by = approved_by
     await db.commit()

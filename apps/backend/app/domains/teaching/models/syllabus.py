@@ -12,6 +12,8 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.enums import status_enum
+from app.domains.teaching.domain.types import LessonDeliveryStatus
 from app.shared.time import utc_now
 
 if TYPE_CHECKING:
@@ -91,7 +93,11 @@ class LessonDelivery(Base):
         index=True,
     )
     date: Mapped[calendar_date | None] = mapped_column(Date, nullable=True)
-    status: Mapped[str] = mapped_column(String(32), default="planned")
+    status: Mapped[LessonDeliveryStatus] = mapped_column(
+        status_enum(LessonDeliveryStatus, name="lesson_delivery_status"),
+        default=LessonDeliveryStatus.PLANNED,
+        server_default=text("'planned'"),
+    )
     lesson_period_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("lesson_periods.id"),

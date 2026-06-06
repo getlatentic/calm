@@ -23,6 +23,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
@@ -93,14 +94,14 @@ class C4GovernanceApplicationService:
                 await self.repository.set_artefact_review_status(
                     db,
                     artefact_id=c4_run.artefact_id,
-                    review_status="approved",
+                    review_status=ArtefactReviewStatus.APPROVED,
                     reviewed_by=decided_by,
                 )
             elif teacher_decision == "rejected":
                 await self.repository.set_artefact_review_status(
                     db,
                     artefact_id=c4_run.artefact_id,
-                    review_status="rejected",
+                    review_status=ArtefactReviewStatus.REJECTED,
                     reviewed_by=decided_by,
                 )
         return saved
@@ -202,7 +203,7 @@ class C4GovernanceApplicationService:
                 if run.condition_code != ConditionCode.C4.value or not run.artefact_id:
                     continue
                 artefact = await self.repository.get_artefact(db, run.artefact_id)
-                if artefact is not None and artefact.review_status == "approved":
+                if artefact is not None and artefact.review_status == ArtefactReviewStatus.APPROVED:
                     return artefact
         return None
 

@@ -11,6 +11,7 @@ from app.domains.artefacts.core.domain.definitions import (
 from app.domains.artefacts.core.domain.registry import ArtefactTypeRegistry
 from app.domains.artefacts.core.domain.types import (
     DEFAULT_ARTEFACT_TYPE,
+    ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
@@ -110,7 +111,7 @@ class ArtefactApplicationService:
         artefact: Artefact,
         reviewed_by: str | None,
     ) -> Artefact:
-        artefact.review_status = "approved"
+        artefact.review_status = ArtefactReviewStatus.APPROVED
         artefact.reviewed_at = utc_now()
         artefact.reviewed_by = reviewed_by
         await db.commit()

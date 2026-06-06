@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
-from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.shared.json_coerce import as_objects
 from app.shared.json_types import JsonObject
@@ -165,7 +165,7 @@ class StudyPackRevisionExecutor:
         # Revise in place; a revised pack still needs teacher approval before the
         # student sees it (the service commits this mutation alongside the turn).
         artefact.manifest_json = new_manifest
-        artefact.review_status = "pending"
+        artefact.review_status = ArtefactReviewStatus.PENDING
 
         return RevisionExecutionOutcome(
             base_version_id=artefact.artefact_id,

@@ -17,6 +17,13 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.enums import status_enum
+from app.domains.experiments.domain.types import (
+    ConditionRunStatus,
+    ExecutionStatus,
+    ExperimentLifecycleStatus,
+    InvestigationStatus,
+)
 from app.shared.time import utc_now
 
 
@@ -46,8 +53,11 @@ class Experiment(Base):
     focal_learner_ids_json: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     # Study lifecycle (distinct from per-execution status): "active" until a
     # researcher ends the study, then "ended".
-    lifecycle_status: Mapped[str] = mapped_column(
-        String(16), default="active", server_default=text("'active'"), index=True
+    lifecycle_status: Mapped[ExperimentLifecycleStatus] = mapped_column(
+        status_enum(ExperimentLifecycleStatus, name="experiment_lifecycle_status"),
+        default=ExperimentLifecycleStatus.ACTIVE,
+        server_default=text("'active'"),
+        index=True,
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     ended_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -68,7 +78,10 @@ class ExperimentExecution(Base):
     )
     hypothesis: Mapped[str] = mapped_column(String(8), index=True)
     attempt_number: Mapped[int] = mapped_column(Integer)
-    status: Mapped[str] = mapped_column(String(16), index=True)
+    status: Mapped[ExecutionStatus] = mapped_column(
+        status_enum(ExecutionStatus, name="execution_status"),
+        index=True,
+    )
     runtime_snapshot_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
@@ -119,7 +132,10 @@ class ExperimentConditionRun(Base):
     artefact_plan_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     artefact_build_job_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     artefact_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    status: Mapped[str] = mapped_column(String(16), index=True)
+    status: Mapped[ConditionRunStatus] = mapped_column(
+        status_enum(ConditionRunStatus, name="condition_run_status"),
+        index=True,
+    )
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Reproducibility (eval-plan §23): the exact condition profile used, the
     # deterministic validation outcome, the generated pack, and model/prompt
@@ -151,8 +167,11 @@ class Investigation(Base):
         ForeignKey("teacher_workspaces.id"),
         index=True,
     )
-    status: Mapped[str] = mapped_column(
-        String(16), default="active", server_default=text("'active'"), index=True
+    status: Mapped[InvestigationStatus] = mapped_column(
+        status_enum(InvestigationStatus, name="investigation_status"),
+        default=InvestigationStatus.ACTIVE,
+        server_default=text("'active'"),
+        index=True,
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     ended_by: Mapped[str | None] = mapped_column(String(64), nullable=True)

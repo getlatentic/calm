@@ -19,6 +19,7 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.experiments.domain.types import InvestigationStatus
 from app.domains.experiments.infrastructure.models import Investigation
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -60,7 +61,7 @@ class InvestigationApplicationService:
             investigation_code=f"INV-{sequence:04d}",
             title=title.strip() or f"Investigation {sequence:04d}",
             teacher_workspace_id=teacher_workspace_id,
-            status="active",
+            status=InvestigationStatus.ACTIVE,
             created_at=utc_now(),
         )
         investigation = await self.repository.save_investigation(db, investigation)
@@ -109,7 +110,7 @@ class InvestigationApplicationService:
         self, *, db: AsyncSession, investigation_id: str, ended_by: str | None
     ) -> Investigation:
         investigation = await self.get_investigation(db=db, investigation_id=investigation_id)
-        investigation.status = "ended"
+        investigation.status = InvestigationStatus.ENDED
         investigation.ended_at = utc_now()
         investigation.ended_by = ended_by
         return await self.repository.save_investigation(db, investigation)

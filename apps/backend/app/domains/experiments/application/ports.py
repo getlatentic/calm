@@ -17,6 +17,7 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
@@ -163,7 +164,7 @@ class ExperimentRepositoryPort(Protocol):
         db: AsyncSession,
         *,
         artefact_id: str,
-        review_status: str,
+        review_status: ArtefactReviewStatus,
         reviewed_by: str | None,
     ) -> Artefact | None: ...
 

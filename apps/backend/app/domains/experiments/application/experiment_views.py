@@ -20,6 +20,7 @@ from typing import TypeVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.api.schemas import (
     EvaluationPacketResponse,
@@ -52,7 +53,7 @@ from app.domains.experiments.application.results_summary_service import (
 )
 from app.domains.experiments.domain import (
     ConditionCode,
-    ExecutionStatus,
+    ExperimentLifecycleStatus,
     FocalCaseType,
     Hypothesis,
     PacketStatus,
@@ -491,7 +492,7 @@ class ExperimentViewBuilder:
         """Compute the readiness flags for one experiment (h1/h2 ready + supporting flags)."""
         focal_learner_count = len(experiment.focal_learner_ids_json or [])
         selected_focal_count = len(selected_focal_learners)
-        lesson_approved = context.plan_version.status == "approved"
+        lesson_approved = context.plan_version.status == PlanVersionStatus.APPROVED
         base_pack_ready = context.base_pack_ready
         learner_evidence_ready = context.diagnostic_count > 0
         # H2 personalises the teacher-validated C4 pack, so it is ready only once the
@@ -584,7 +585,9 @@ class ExperimentViewBuilder:
             ),
             hypothesis=hypothesis_value,
             status=latest_execution.status if latest_execution is not None else "created",
-            lifecycle_status=getattr(experiment, "lifecycle_status", "active") or "active",
+            lifecycle_status=(
+                getattr(experiment, "lifecycle_status", None) or ExperimentLifecycleStatus.ACTIVE
+            ),
             ended_at=getattr(experiment, "ended_at", None),
             ended_by=getattr(experiment, "ended_by", None),
             execution_count=len(executions),
@@ -641,7 +644,7 @@ def _execution_response(
         experiment_id=experiment_id,
         hypothesis=Hypothesis(execution.hypothesis),
         attempt_number=execution.attempt_number,
-        status=ExecutionStatus(execution.status),
+        status=execution.status,
         runtime_snapshot=execution.runtime_snapshot_json,
         error_message=execution.error_message,
         created_at=execution.created_at,
@@ -655,7 +658,7 @@ def _execution_response(
                 artefact_plan_id=run.artefact_plan_id,
                 artefact_build_job_id=run.artefact_build_job_id,
                 artefact_id=run.artefact_id,
-                status=ExecutionStatus(run.status),
+                status=run.status,
                 error_message=run.error_message,
             )
             for run in condition_runs

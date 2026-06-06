@@ -31,6 +31,7 @@ from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.application.worksheet_html.audit_renderer import (
     render_source_audit_pack_html_pdf,
 )
+from app.domains.evaluation.domain.types import AuditItemStatus
 from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationAuditRating,
@@ -153,7 +154,7 @@ class AuditApplicationService:
                         source_record_id=record_id,
                         source_excerpt=snippet,
                         scope_boundary=cast(str | None, candidate.get("scope_boundary")),
-                        status="ready",
+                        status=AuditItemStatus.READY,
                         created_at=utc_now(),
                         updated_at=utc_now(),
                     )

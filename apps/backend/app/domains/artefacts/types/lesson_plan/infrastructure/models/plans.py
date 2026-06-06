@@ -8,6 +8,8 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.enums import status_enum
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 
 
 class LessonPlan(Base):
@@ -38,7 +40,11 @@ class PlanVersion(Base):
     parent_version_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     session_plan: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     run_metadata: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    status: Mapped[str] = mapped_column(String(16), default="draft", server_default=text("'draft'"))
+    status: Mapped[PlanVersionStatus] = mapped_column(
+        status_enum(PlanVersionStatus, name="plan_version_status"),
+        default=PlanVersionStatus.DRAFT,
+        server_default=text("'draft'"),
+    )
     approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

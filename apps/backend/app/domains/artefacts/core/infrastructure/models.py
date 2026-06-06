@@ -8,6 +8,8 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.enums import status_enum
+from app.domains.artefacts.core.domain.types import ArtefactPlanStatus, ArtefactReviewStatus
 
 ARTEFACT_TYPE_DB_COLUMN_NAME = "artefact_kind"
 
@@ -37,7 +39,11 @@ class ArtefactPlan(Base):
     )
     plan_json: Mapped[dict] = mapped_column(JSONB)
     learner_state_snapshot_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    status: Mapped[str] = mapped_column(String(16), default="draft", server_default=text("'draft'"))
+    status: Mapped[ArtefactPlanStatus] = mapped_column(
+        status_enum(ArtefactPlanStatus, name="artefact_plan_status"),
+        default=ArtefactPlanStatus.DRAFT,
+        server_default=text("'draft'"),
+    )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
@@ -73,8 +79,11 @@ class Artefact(Base):
     # "pending" until a teacher approves it, and only approved packs are shown to
     # the student. Defaults to "approved" so existing/non-student artefacts stay
     # visible.
-    review_status: Mapped[str] = mapped_column(
-        String(16), default="approved", server_default=text("'approved'"), index=True
+    review_status: Mapped[ArtefactReviewStatus] = mapped_column(
+        status_enum(ArtefactReviewStatus, name="artefact_review_status"),
+        default=ArtefactReviewStatus.APPROVED,
+        server_default=text("'approved'"),
+        index=True,
     )
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)

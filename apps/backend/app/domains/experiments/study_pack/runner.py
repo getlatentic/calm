@@ -16,7 +16,11 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     sections_to_review_pack_manifest,
@@ -273,9 +277,7 @@ class ConditionedExperimentRunner:
         # Generation succeeded; a failed validation is surfaced via the JSON, not a
         # hard failure (keep expert eval unblocked — best-effort, needs_review).
         status = (
-            ExecutionStatus.SUCCEEDED.value
-            if validation is None or validation.passed
-            else "needs_review"
+            ExecutionStatus.SUCCEEDED if validation is None or validation.passed else "needs_review"
         )
         condition_run_id = new_public_id(PublicIdPrefix.EXPERIMENT_CONDITION_RUN)
         artefact_id = self._materialise_artefact(
@@ -330,7 +332,11 @@ class ConditionedExperimentRunner:
         see. Conditions without the gate (C0-C3) auto-finalise as ``approved``.
         """
         artefact_id = new_public_id(PublicIdPrefix.ARTEFACT)
-        review_status = "pending" if profile.teacher_validation.enabled else "approved"
+        review_status = (
+            ArtefactReviewStatus.PENDING
+            if profile.teacher_validation.enabled
+            else ArtefactReviewStatus.APPROVED
+        )
         units = result.request.units
         manifest = sections_to_review_pack_manifest(
             sections=result.sections,
