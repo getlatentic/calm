@@ -55,6 +55,7 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
     _jinja_environment,
     _sequence,
     _step,
+    _string_list,
     _stylesheet,
     _text_or_dash,
     _text_or_none,
@@ -431,15 +432,3 @@ def _rubric(value: object) -> list[dict[str, object]]:
             }
         )
     return rows
-
-
-# --- Local text helpers -----------------------------------------------------
-
-
-def _string_list(value: object) -> list[str]:
-    items: list[str] = []
-    for item in _sequence(value):
-        text = _text_or_none(item)
-        if text is not None:
-            items.append(text)
-    return items

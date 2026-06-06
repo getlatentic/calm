@@ -15,7 +15,6 @@ independent. Depends on ``ExperimentRepositoryPort`` and the
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,6 +23,7 @@ from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
+from app.domains.experiments.application.learner_state_mapper import to_spec_objective_state
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
     ExecutionStatus,
@@ -38,20 +38,11 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learner_state import LearnerStateService
 from app.domains.learner_state.domain.models import LearnerState
-from app.domains.learner_state.domain.models import (
-    ObjectiveLearnerState as LearnerObjectiveState,
-)
 from app.domains.learners.models import LearnerProfile
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
-
-if TYPE_CHECKING:
-    from app.domains.experiments.study_pack.requests import (
-        ObjectiveLearnerState as SpecObjectiveLearnerState,
-    )
-
 
 FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
     FocalCaseType.REMEDIATE,
@@ -59,23 +50,6 @@ FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
     FocalCaseType.EXTEND,
     FocalCaseType.MIXED_OR_MISCONCEPTION,
 )
-
-
-def _to_spec_objective_state(state: LearnerObjectiveState) -> SpecObjectiveLearnerState:
-    """Map a production objective-indexed learner state to the spec H2 contract."""
-    from app.domains.experiments.study_pack.requests import (
-        ObjectiveLearnerState as SpecObjectiveLearnerState,
-    )
-
-    return SpecObjectiveLearnerState(
-        lesson_objective_id=state.lesson_objective_id,
-        status=state.band,
-        mastery_score=state.mastery_score,
-        confidence=state.confidence,
-        difficulty=state.perceived_difficulty,
-        misconceptions=[state.misconception_code] if state.misconception_code else [],
-        evidence_refs=list(state.evidence_refs),
-    )
 
 
 class ExecutionApplicationService:
@@ -235,7 +209,7 @@ class ExecutionApplicationService:
                 focal_learner_id=learner.student_id,
                 focal_case_db_id=focal_case.id,
                 learner_states={
-                    objective.lesson_objective_id: _to_spec_objective_state(objective)
+                    objective.lesson_objective_id: to_spec_objective_state(objective)
                     for objective in learner_state.objective_states
                 },
             )

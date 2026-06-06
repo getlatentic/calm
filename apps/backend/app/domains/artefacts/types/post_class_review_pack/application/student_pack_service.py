@@ -23,20 +23,15 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
     sections_to_review_pack_manifest,
 )
 from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.experiments.application.learner_state_mapper import to_spec_objective_state
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.requests import (
-    ObjectiveLearnerState as SpecObjectiveLearnerState,
-)
 from app.domains.experiments.study_pack.service import ConditionedStudyPackService
 from app.domains.learner_state.application.service import LearnerStateService
-from app.domains.learner_state.domain.models import (
-    ObjectiveLearnerState as ProdObjectiveLearnerState,
-)
 from app.domains.learners.models import LearnerProfile
 from app.domains.replay.application.recorder import replay_context
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -53,18 +48,6 @@ class MissingPackStudent(TypedDict):
 
 class StudentPackGenerationError(Exception):
     """Raised when a student's pack cannot be generated."""
-
-
-def _to_spec_state(state: ProdObjectiveLearnerState) -> SpecObjectiveLearnerState:
-    return SpecObjectiveLearnerState(
-        lesson_objective_id=state.lesson_objective_id,
-        status=state.band,
-        mastery_score=state.mastery_score,
-        confidence=state.confidence,
-        difficulty=state.perceived_difficulty,
-        misconceptions=[state.misconception_code] if state.misconception_code else [],
-        evidence_refs=list(state.evidence_refs),
-    )
 
 
 class StudentPackGenerationService:
@@ -121,7 +104,7 @@ class StudentPackGenerationService:
             diagnostic_results=submission.results_json,
         )
         spec_states = {
-            objective.lesson_objective_id: _to_spec_state(objective)
+            objective.lesson_objective_id: to_spec_objective_state(objective)
             for objective in learner_state.objective_states
         }
 
