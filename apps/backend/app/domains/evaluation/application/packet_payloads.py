@@ -54,7 +54,7 @@ class PacketDetailPayloads:
         focal_case: ExperimentFocalCase,
         session_plan: SessionPlanView,
     ) -> dict[str, object]:
-        snapshot = as_object(focal_case.learner_state_snapshot_json) or {}
+        snapshot = as_object(focal_case.learner_state_snapshot) or {}
         preferences = as_object(snapshot.get("preferences"))
         curriculum_profile = as_object(snapshot.get("curriculum_profile"))
         mastered_step_ids = as_str_list(snapshot.get("mastered_step_ids"))
@@ -87,7 +87,7 @@ class PacketDetailPayloads:
                 snapshot=snapshot,
                 objective_text_by_id=objective_text_by_id,
             ),
-            "selection_metadata": focal_case.selection_metadata_json,
+            "selection_metadata": focal_case.selection_metadata,
         }
 
     def objective_states_payload(

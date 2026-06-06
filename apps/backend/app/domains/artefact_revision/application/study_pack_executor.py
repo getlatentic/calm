@@ -109,11 +109,11 @@ class StudyPackRevisionExecutor:
         db: AsyncSession,
         subject_id: str,
     ) -> tuple[str | None, JsonObject | None]:
-        """Return the current ``(artefact_id, manifest_json)`` for the subject id."""
+        """Return the current ``(artefact_id, manifest)`` for the subject id."""
         artefact = await self.repository.get_artefact(db, subject_id)
         if artefact is None:
             return None, None
-        return artefact.artefact_id, artefact.manifest_json
+        return artefact.artefact_id, artefact.manifest
 
     async def revise(
         self,
@@ -134,7 +134,7 @@ class StudyPackRevisionExecutor:
         if artefact is None:
             raise LookupError("artefact_not_found")
 
-        manifest: JsonObject = artefact.manifest_json or {}
+        manifest: JsonObject = artefact.manifest or {}
         sections = review_pack_manifest_to_sections(manifest)
         lesson_context = _lesson_context_from_manifest(manifest, sections)
         lesson_plan_objectives = as_objects(manifest.get("lesson_plan_objectives"))
@@ -164,7 +164,7 @@ class StudyPackRevisionExecutor:
         )
         # Revise in place; a revised pack still needs teacher approval before the
         # student sees it (the service commits this mutation alongside the turn).
-        artefact.manifest_json = new_manifest
+        artefact.manifest = new_manifest
         artefact.review_status = ArtefactReviewStatus.PENDING
 
         return RevisionExecutionOutcome(

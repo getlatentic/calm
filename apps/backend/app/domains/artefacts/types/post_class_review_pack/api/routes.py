@@ -53,7 +53,7 @@ def _artefact_response(artefact: Artefact) -> ArtefactResponse:
         plan_version_id=artefact.plan_version_id,
         artefact_plan_id=artefact.source_artefact_plan_id,
         learner_id=artefact.student_id,
-        manifest=artefact.manifest_json,
+        manifest=artefact.manifest,
         artefact_refs=artefact.artefact_refs,
         review_status=artefact.review_status,
         reviewed_at=artefact.reviewed_at,

@@ -85,7 +85,7 @@ class ResultsSummaryApplicationService:
                     "status": packet.status,
                     "primary_condition_run_id": packet.primary_condition_run_id,
                     "experiment_focal_case_id": packet.experiment_focal_case_id,
-                    "condition_run_ids": list(packet.condition_run_ids_json),
+                    "condition_run_ids": list(packet.condition_run_ids),
                 }
                 for packet in packets
             ],

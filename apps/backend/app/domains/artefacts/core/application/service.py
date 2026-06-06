@@ -135,7 +135,7 @@ class ArtefactApplicationService:
     async def export_review_pack(self, *, db: AsyncSession, artefact: Artefact) -> Artefact:
         artefact.artefact_refs = self.artefact_store.export_review_pack(
             artefact.artefact_id,
-            artefact.manifest_json,
+            artefact.manifest,
         )
         await db.commit()
         await db.refresh(artefact)

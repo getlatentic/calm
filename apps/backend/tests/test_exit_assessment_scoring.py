@@ -1,6 +1,6 @@
 """No-LLM tests for the exit-assessment -> objective-indexed diagnostic bridge.
 
-Proves the connection: graded student responses score into the exact results_json
+Proves the connection: graded student responses score into the exact results
 shape, and that shape derives the correct objective bands via LearnerStateService
 (the input that drives P1 personalisation).
 """

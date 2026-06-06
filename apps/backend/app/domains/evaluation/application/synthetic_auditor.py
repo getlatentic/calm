@@ -2,7 +2,7 @@
 
 Builds audit items for an experiment (idempotent) then scores each on the four
 source-grounding criteria (0/1/2). Ratings are stored as ``EvaluationAuditRating`` with
-``notes_json.synthetic == true`` so they are clearly separable from real audit ratings —
+``notes.synthetic == true`` so they are clearly separable from real audit ratings —
 the protocol treats LLM-as-judge as a secondary check only.
 """
 
@@ -135,7 +135,7 @@ async def audit_experiment(
                 audit_item_db_id=item.id,
                 rater_db_id=rater.id,
                 source_grounding_score=composite,
-                notes_json={"synthetic": True},
+                notes={"synthetic": True},
                 created_at=utc_now(),
                 updated_at=utc_now(),
                 submitted_at=utc_now(),

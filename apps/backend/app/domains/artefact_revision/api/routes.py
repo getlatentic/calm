@@ -28,7 +28,7 @@ def _turn_response(turn: RevisionTurn) -> RevisionTurnResponse:
         revision_turn_id=turn.revision_turn_id,
         turn_number=turn.turn_number,
         instruction=turn.instruction,
-        highlight=RevisionHighlight(**turn.highlight_json) if turn.highlight_json else None,
+        highlight=RevisionHighlight(**turn.highlight) if turn.highlight else None,
         base_version_id=turn.base_version_id,
         result_version_id=turn.result_version_id,
         summary=turn.summary,

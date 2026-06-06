@@ -299,9 +299,9 @@ class ConditionedExperimentRunner:
             artefact_id=artefact_id,
             status=status,
             error_message=None,
-            condition_profile_json=profile.model_dump(mode="json"),
-            validation_result_json=(validation.model_dump(mode="json") if validation else None),
-            generated_pack_json=_pack_payload(result),
+            condition_profile=profile.model_dump(mode="json"),
+            validation_result=(validation.model_dump(mode="json") if validation else None),
+            generated_pack=_pack_payload(result),
             model_name=CONFIG.dspy_model,
             prompt_version=PROMPT_VERSION,
             created_at=utc_now(),
@@ -367,7 +367,7 @@ class ConditionedExperimentRunner:
                 plan_version_id=plan_version_id,
                 student_id=student_id,
                 experiment_condition_run_id=condition_run_id,
-                manifest_json=manifest,
+                manifest=manifest,
                 review_status=review_status,
             )
         )

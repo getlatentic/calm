@@ -48,7 +48,7 @@ from app.shared.json_types import JsonObject
 # H1 major-issue flag (Final Evaluation Protocol §3.4): a categorical "what
 # specifically broke" tag the rater ticks alongside the 1-5 dimension scores —
 # a fast failure-mode signal, not a graded dimension. Persisted in the rating's
-# notes_json under "major_issues" (list of keys) + "major_issue_other" (text).
+# notes under "major_issues" (list of keys) + "major_issue_other" (text).
 # Each entry is (stable key for the dataset, plain rater-facing label, one-line
 # gloss). The plain labels avoid jargon; the keys keep the analysis rigorous.
 H1_MAJOR_ISSUE_FLAGS: tuple[tuple[str, str, str], ...] = (

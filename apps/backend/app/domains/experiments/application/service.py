@@ -89,7 +89,7 @@ class ExperimentApplicationService:
             experiment_code=f"{code_prefix}-{sequence:03d}",
             teacher_workspace_id=teacher_workspace_id,
             plan_version_id=plan_version_id,
-            focal_learner_ids_json=[],
+            focal_learner_ids=[],
         )
         return await self.repository.save_experiment(db, experiment)
 
@@ -181,7 +181,7 @@ class ExperimentApplicationService:
             if candidate.diagnostic is None:
                 raise ExperimentApplicationError(409, "focal_learner_evidence_missing")
 
-        experiment.focal_learner_ids_json = normalized_ids
+        experiment.focal_learner_ids = normalized_ids
         return await self.repository.update_experiment(db, experiment)
 
     async def _ensure_plan_matches_workspace(

@@ -51,8 +51,8 @@ def _str_or_none(value: object) -> str | None:
 
 
 def _h1_row(base: RatingRowBase, rating: EvaluationRating) -> H1RatingRow:
-    rubric = rating.rubric_scores_json or {}
-    notes = rating.notes_json or {}
+    rubric = rating.rubric_scores or {}
+    notes = rating.notes or {}
     major_issues = notes.get("major_issues")
     return H1RatingRow(
         **base.model_dump(),
@@ -75,7 +75,7 @@ def _h1_row(base: RatingRowBase, rating: EvaluationRating) -> H1RatingRow:
 def _h2_rows(
     base: RatingRowBase, rating: EvaluationRating, packet: EvaluationPacket
 ) -> list[H2RatingRow]:
-    sections = rating.section_scores_json or {}
+    sections = rating.section_scores or {}
     rows: list[H2RatingRow] = []
     for section_id, scores in sections.items():
         section = as_object(scores) or {}
@@ -171,7 +171,7 @@ class ExportApplicationService:
                     faithfulness=audit_rating.faithfulness,
                     scope_correctness=audit_rating.scope_correctness,
                     source_grounding_score=audit_rating.source_grounding_score,
-                    synthetic=bool((audit_rating.notes_json or {}).get("synthetic")),
+                    synthetic=bool((audit_rating.notes or {}).get("synthetic")),
                 )
             )
 

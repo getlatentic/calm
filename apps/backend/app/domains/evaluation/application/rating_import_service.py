@@ -98,8 +98,8 @@ class RatingImportApplicationService:
                     rater_db_id=rater.id,
                     hypothesis=packet.hypothesis,
                     overall_score=float(row.overall_score),
-                    rubric_scores_json=dict(row.rubric_scores),
-                    notes_json=notes,
+                    rubric_scores=dict(row.rubric_scores),
+                    notes=notes,
                     created_at=utc_now(),
                     updated_at=utc_now(),
                     submitted_at=utc_now(),
@@ -107,8 +107,8 @@ class RatingImportApplicationService:
             )
             return "imported"
         existing.overall_score = float(row.overall_score)
-        existing.rubric_scores_json = dict(row.rubric_scores)
-        existing.notes_json = notes
+        existing.rubric_scores = dict(row.rubric_scores)
+        existing.notes = notes
         existing.updated_at = utc_now()
         existing.submitted_at = utc_now()
         await self.repository.save_rating(db, existing)

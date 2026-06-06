@@ -26,7 +26,7 @@ class ExitTicketSubmission(Base):
     plan_version_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("plan_versions.version_id"), index=True
     )
-    results_json: Mapped[dict] = mapped_column(JSONB)
+    results: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

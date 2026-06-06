@@ -237,7 +237,7 @@ class ExperimentContextApplicationService:
         experiment: Experiment,
     ) -> list[ExperimentFocalLearnerCandidate]:
         """Return the subset of focal-learner candidates the teacher has selected (in order)."""
-        selected_ids = list(experiment.focal_learner_ids_json or [])
+        selected_ids = list(experiment.focal_learner_ids or [])
         if not selected_ids:
             return []
 

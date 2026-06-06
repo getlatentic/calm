@@ -279,10 +279,10 @@ class EvaluationApplicationService:
                 rater_db_id=rater.id,
                 hypothesis=hypothesis.value,
                 overall_score=overall_score,
-                rubric_scores_json=normalized_rubric_scores,
-                section_scores_json=normalized_section_scores,
-                diagnostic_scores_json=normalized_diagnostic_scores,
-                notes_json=notes,
+                rubric_scores=normalized_rubric_scores,
+                section_scores=normalized_section_scores,
+                diagnostic_scores=normalized_diagnostic_scores,
+                notes=notes,
                 created_at=utc_now(),
                 updated_at=utc_now(),
                 submitted_at=utc_now(),
@@ -290,10 +290,10 @@ class EvaluationApplicationService:
         else:
             rating.hypothesis = hypothesis.value
             rating.overall_score = overall_score
-            rating.rubric_scores_json = normalized_rubric_scores
-            rating.section_scores_json = normalized_section_scores
-            rating.diagnostic_scores_json = normalized_diagnostic_scores
-            rating.notes_json = notes
+            rating.rubric_scores = normalized_rubric_scores
+            rating.section_scores = normalized_section_scores
+            rating.diagnostic_scores = normalized_diagnostic_scores
+            rating.notes = notes
             rating.updated_at = utc_now()
             rating.submitted_at = utc_now()
         persisted = await self.repository.save_rating(db, rating)
@@ -528,10 +528,10 @@ class EvaluationApplicationService:
             "rater_id": rater_id or "",
             "hypothesis": Hypothesis(rating.hypothesis),
             "overall_score": rating.overall_score,
-            "rubric_scores": dict(rating.rubric_scores_json or {}),
-            "section_scores": rating.section_scores_json,
-            "diagnostic_scores": rating.diagnostic_scores_json,
-            "notes": rating.notes_json,
+            "rubric_scores": dict(rating.rubric_scores or {}),
+            "section_scores": rating.section_scores,
+            "diagnostic_scores": rating.diagnostic_scores,
+            "notes": rating.notes,
             "created_at": rating.created_at,
             "updated_at": rating.updated_at,
             "submitted_at": rating.submitted_at,

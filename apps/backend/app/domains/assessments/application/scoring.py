@@ -1,7 +1,7 @@
 """Score a student's exit assessment into the objective-indexed diagnostic shape.
 
 Turns per-item student responses (+ an optional per-objective confidence/difficulty
-survey) into exactly the `results_json` the personalisation pipeline consumes:
+survey) into exactly the `results` the personalisation pipeline consumes:
 
     {"objectives": [{"lesson_objective_id","score","max_score",
                      "confidence?","perceived_difficulty?","misconception_code?"}, ...]}
@@ -23,7 +23,7 @@ from app.domains.assessments.schemas import (
 
 
 class ScoredObjectiveDiagnostic(BaseModel):
-    """One objective's diagnostic result in the personalisation `results_json`."""
+    """One objective's diagnostic result in the personalisation `results`."""
 
     lesson_objective_id: str
     score: int
@@ -34,7 +34,7 @@ class ScoredObjectiveDiagnostic(BaseModel):
 
 
 class ObjectiveDiagnosticResults(BaseModel):
-    """The `results_json` contract consumed by LearnerStateService -> P1."""
+    """The `results` contract consumed by LearnerStateService -> P1."""
 
     objectives: list[ScoredObjectiveDiagnostic]
 

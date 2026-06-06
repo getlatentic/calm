@@ -129,7 +129,7 @@ class ArtefactRevisionService:
             thread_db_id=thread.id,
             turn_number=len(prior_turns) + 1,
             instruction=instruction,
-            highlight_json=highlight,
+            highlight=highlight,
             base_version_id=outcome.base_version_id,
             result_version_id=outcome.result_version_id,
             summary=outcome.change_summary,

@@ -123,7 +123,7 @@ class AuditApplicationService:
                 artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
                 if artefact is None:
                     continue
-                manifest = as_object(artefact.manifest_json) or {}
+                manifest = as_object(artefact.manifest) or {}
                 candidates.extend(
                     source_audit_builder.candidate_audit_items(
                         condition_code=run.condition_code,
@@ -312,7 +312,7 @@ class AuditApplicationService:
                 created_at=utc_now(),
                 **validated,
                 source_grounding_score=composite,
-                notes_json=payload.notes,
+                notes=payload.notes,
                 updated_at=utc_now(),
                 submitted_at=utc_now(),
             )
@@ -320,7 +320,7 @@ class AuditApplicationService:
             for criterion_id, value in validated.items():
                 setattr(existing, criterion_id, value)
             existing.source_grounding_score = composite
-            existing.notes_json = payload.notes
+            existing.notes = payload.notes
             existing.updated_at = utc_now()
             existing.submitted_at = utc_now()
         return await self.repository.save_audit_rating(db, existing)

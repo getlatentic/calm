@@ -1,6 +1,6 @@
 """Render conditioned sections as a PostClassReviewPack manifest.
 
-The rater UI loads a packet's pack from ``artefacts.manifest_json`` (a
+The rater UI loads a packet's pack from ``artefacts.manifest`` (a
 ``PostClassReviewPack``) via the condition run's ``artefact_id``. Materialising
 the spec-pipeline output into that shape lets the entire existing evaluation flow
 display the conditioned packs unchanged — raters see C0-C3/P0-P1 packs exactly
@@ -96,7 +96,7 @@ def _block_markdown(block: StudyPackBlock) -> str:
 def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
     # Map every text spec block to an ExplanationBlock (always valid + renderable);
     # the original block_type is preserved as a markdown label and in the raw
-    # generated_pack_json for research.
+    # generated_pack for research.
     return {
         "id": block.block_id or f"{section_id}:b{index}",
         "type": "explanation",

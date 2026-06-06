@@ -228,7 +228,7 @@ class AssessmentApplicationService:
             diagnostic_id=diagnostic_id,
             student_id=student_id,
             plan_version_id=plan_version_id,
-            results_json=results,
+            results=results,
             created_at=datetime.now(timezone.utc),
         )
         return await self.repository.save_submission(db, submission)

@@ -129,11 +129,11 @@ class PacketExportApplicationService:
                     status=PacketStatus.READY.value,
                     primary_condition_run_id=run.experiment_condition_run_id,
                     experiment_focal_case_id=None,
-                    export_refs_json={
+                    export_refs={
                         "condition_code": run.condition_code,
                         "artefact_ids": [run.artefact_id],
                     },
-                    condition_run_ids_json=[run.experiment_condition_run_id],
+                    condition_run_ids=[run.experiment_condition_run_id],
                     created_at=utc_now(),
                     updated_at=utc_now(),
                 )
@@ -181,12 +181,12 @@ class PacketExportApplicationService:
                         status=PacketStatus.READY.value,
                         primary_condition_run_id=p0_run.experiment_condition_run_id,
                         experiment_focal_case_id=focal_case.experiment_focal_case_id,
-                        export_refs_json={
+                        export_refs={
                             "condition_code": p0_run.condition_code,
                             "focal_case_type": focal_case.focal_case_type,
                             "artefact_ids": [p0_run.artefact_id],
                         },
-                        condition_run_ids_json=[p0_run.experiment_condition_run_id],
+                        condition_run_ids=[p0_run.experiment_condition_run_id],
                         created_at=utc_now(),
                         updated_at=utc_now(),
                     ),
@@ -198,12 +198,12 @@ class PacketExportApplicationService:
                         status=PacketStatus.READY.value,
                         primary_condition_run_id=p1_run.experiment_condition_run_id,
                         experiment_focal_case_id=focal_case.experiment_focal_case_id,
-                        export_refs_json={
+                        export_refs={
                             "condition_code": p1_run.condition_code,
                             "focal_case_type": focal_case.focal_case_type,
                             "artefact_ids": [p0_run.artefact_id, p1_run.artefact_id],
                         },
-                        condition_run_ids_json=[
+                        condition_run_ids=[
                             p0_run.experiment_condition_run_id,
                             p1_run.experiment_condition_run_id,
                         ],

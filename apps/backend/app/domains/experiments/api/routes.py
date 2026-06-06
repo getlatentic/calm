@@ -182,7 +182,7 @@ async def update_focal_learners(
     ).build_experiment_view(db=db, experiment=experiment)
     return ExperimentFocalLearnerSelectionResponse(
         experiment_id=experiment.experiment_id,
-        learner_ids=list(experiment.focal_learner_ids_json or []),
+        learner_ids=list(experiment.focal_learner_ids or []),
         candidates=selected_focal_learners,
     )
 

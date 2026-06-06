@@ -259,17 +259,17 @@ class ExperimentRepository:
 
         ``synthetic`` (rated only by synthetic raters), ``live`` (only real raters), or
         ``mixed``. Experiments with no ratings are absent from the result. Synthetic
-        ratings are flagged ``notes_json.synthetic == true`` by the synthetic rater.
+        ratings are flagged ``notes.synthetic == true`` by the synthetic rater.
         """
         if not experiment_db_ids:
             return {}
-        synth_marker = EvaluationRating.notes_json["synthetic"].astext == "true"
+        synth_marker = EvaluationRating.notes["synthetic"].astext == "true"
         rows = await db.execute(
             select(
                 ExperimentExecution.experiment_db_id,
                 func.bool_or(synth_marker).label("has_synth"),
                 func.bool_or(
-                    EvaluationRating.notes_json["synthetic"].astext.is_distinct_from("true")
+                    EvaluationRating.notes["synthetic"].astext.is_distinct_from("true")
                 ).label("has_live"),
             )
             .select_from(EvaluationRating)

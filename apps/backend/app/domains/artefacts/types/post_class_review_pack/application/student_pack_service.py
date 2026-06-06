@@ -105,7 +105,7 @@ class StudentPackGenerationService:
             student_id=student_id,
             student_profile=profile,
             diagnostic_id=submission.diagnostic_id,
-            diagnostic_results=submission.results_json,
+            diagnostic_results=submission.results,
         )
         spec_states = {
             objective.lesson_objective_id: to_spec_objective_state(objective)
@@ -199,7 +199,7 @@ class StudentPackGenerationService:
     ) -> list[StudyPackSectionOutput]:
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
         if existing is not None:
-            return review_pack_manifest_to_sections(existing.manifest_json)
+            return review_pack_manifest_to_sections(existing.manifest)
         _artefact, sections = await self._generate_base_artefact(
             db=db, plan_id=plan_id, plan_version_id=plan_version_id, session_plan=session_plan
         )
@@ -308,7 +308,7 @@ class StudentPackGenerationService:
             scope=scope.value,
             plan_version_id=plan_version_id,
             student_id=student_id,
-            manifest_json=manifest,
+            manifest=manifest,
             artefact_refs=artefact_refs,
             review_status=review_status,
         )

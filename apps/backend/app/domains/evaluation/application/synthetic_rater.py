@@ -194,7 +194,7 @@ async def rate_experiment(
         ).scalar_one_or_none()
         if artefact is None:
             continue
-        text = _pack_text(artefact.manifest_json)
+        text = _pack_text(artefact.manifest)
         rubric = _RUBRIC_BY_HYPOTHESIS[packet.hypothesis]
         spec = _rubric_text(rubric)
         for persona, rater in raters.items():
@@ -229,8 +229,8 @@ async def rate_experiment(
                     rater_db_id=rater.id,
                     hypothesis=packet.hypothesis,
                     overall_score=round(mean(scores.values()), 3),
-                    rubric_scores_json=scores,
-                    notes_json={"synthetic": True, "persona": persona},
+                    rubric_scores=scores,
+                    notes={"synthetic": True, "persona": persona},
                     created_at=utc_now(),
                     updated_at=utc_now(),
                     submitted_at=utc_now(),

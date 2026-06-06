@@ -128,7 +128,7 @@ def _patch_loop(
     async def _load(db: AsyncSession, artefact_id: str) -> SimpleNamespace:
         return SimpleNamespace(
             artefact_id=artefact_id,
-            manifest_json={
+            manifest={
                 "subject": "Mathematics",
                 "topic": "Area",
                 "lesson_plan_objectives": [{"objective_text": "Find area"}],

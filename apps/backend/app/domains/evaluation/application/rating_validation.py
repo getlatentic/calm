@@ -230,7 +230,7 @@ class RatingValidationService:
         plan = await self.artefact_repository.get_plan(db, artefact.source_artefact_plan_id)
         if plan is None:
             return {}
-        payload = as_object(plan.plan_json) or {}
+        payload = as_object(plan.payload) or {}
         steps = as_objects(payload.get("steps"))
         indexed_steps: dict[str, JsonObject] = {}
         for raw_step in steps:
@@ -246,7 +246,7 @@ class RatingValidationService:
     def review_pack_or_error(artefact: Artefact) -> PostClassReviewPack:
         """Parse the artefact's manifest as a ``PostClassReviewPack``; 409 if invalid."""
         try:
-            return PostClassReviewPack.model_validate(artefact.manifest_json)
+            return PostClassReviewPack.model_validate(artefact.manifest)
         except ValidationError as error:
             raise EvaluationApplicationError(409, "review_pack_manifest_invalid") from error
 
@@ -283,7 +283,7 @@ class RatingValidationService:
         packet: EvaluationPacket,
     ) -> ExperimentConditionRun:
         """Return the P0 (base) run for an H2 packet; fall back to the primary if it is P0."""
-        for condition_run_id in packet.condition_run_ids_json or []:
+        for condition_run_id in packet.condition_run_ids or []:
             run = runtime.run_by_id.get(condition_run_id)
             if run is None:
                 continue

@@ -87,7 +87,7 @@ def _build_h1(
         if rating.hypothesis != Hypothesis.H1:
             continue
         code = packet_code.get(rating.evaluation_packet_db_id)
-        rubric = rating.rubric_scores_json or {}
+        rubric = rating.rubric_scores or {}
         if not code or not isinstance(rubric, dict):
             continue
         for criterion_id, value in rubric.items():

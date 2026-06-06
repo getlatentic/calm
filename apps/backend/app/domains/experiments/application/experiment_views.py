@@ -490,7 +490,7 @@ class ExperimentViewBuilder:
         c4_pack_approved: bool,
     ) -> ExperimentReadinessResponse:
         """Compute the readiness flags for one experiment (h1/h2 ready + supporting flags)."""
-        focal_learner_count = len(experiment.focal_learner_ids_json or [])
+        focal_learner_count = len(experiment.focal_learner_ids or [])
         selected_focal_count = len(selected_focal_learners)
         lesson_approved = context.plan_version.status == PlanVersionStatus.APPROVED
         base_pack_ready = context.base_pack_ready
@@ -575,7 +575,7 @@ class ExperimentViewBuilder:
             lesson_subtitle=context.lesson_subtitle,
             learner_count=context.learner_count,
             diagnostic_count=context.diagnostic_count,
-            focal_learner_count=len(experiment.focal_learner_ids_json or []),
+            focal_learner_count=len(experiment.focal_learner_ids or []),
             readiness=readiness,
             h1_summary=self._hypothesis_summary_response(
                 readiness=readiness, executions=executions, hypothesis=Hypothesis.H1
@@ -608,8 +608,8 @@ def render_evaluation_packet_response(packet: EvaluationPacket) -> EvaluationPac
         status=PacketStatus(packet.status),
         primary_condition_run_id=packet.primary_condition_run_id,
         experiment_focal_case_id=packet.experiment_focal_case_id,
-        export_refs=packet.export_refs_json,
-        condition_run_ids=list(packet.condition_run_ids_json),
+        export_refs=packet.export_refs,
+        condition_run_ids=list(packet.condition_run_ids),
     )
 
 
@@ -645,7 +645,7 @@ def _execution_response(
         hypothesis=Hypothesis(execution.hypothesis),
         attempt_number=execution.attempt_number,
         status=execution.status,
-        runtime_snapshot=execution.runtime_snapshot_json,
+        runtime_snapshot=execution.runtime_snapshot,
         error_message=execution.error_message,
         created_at=execution.created_at,
         updated_at=execution.updated_at,
@@ -668,8 +668,8 @@ def _execution_response(
                 experiment_focal_case_id=focal_case.experiment_focal_case_id,
                 learner_id=focal_case.student_id,
                 focal_case_type=FocalCaseType(focal_case.focal_case_type),
-                learner_state_snapshot=focal_case.learner_state_snapshot_json,
-                selection_metadata=focal_case.selection_metadata_json,
+                learner_state_snapshot=focal_case.learner_state_snapshot,
+                selection_metadata=focal_case.selection_metadata,
             )
             for focal_case in focal_cases
         ],

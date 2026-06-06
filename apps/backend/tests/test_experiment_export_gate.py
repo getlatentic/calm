@@ -85,7 +85,7 @@ async def test_export_excludes_unapproved_c4_and_ships_c0_to_c3() -> None:
         execution=cast("object", execution),
         condition_runs=_all_runs(c4_artefact="art:C4", c4_status="pending"),
     )
-    exported_codes = {packet.export_refs_json["condition_code"] for packet in packets}
+    exported_codes = {packet.export_refs["condition_code"] for packet in packets}
     assert exported_codes == {"C0", "C1", "C2", "C3"}  # C4 is governance, not a packet
     assert repo.saved_packets is not None and len(repo.saved_packets) == 4
 
@@ -100,7 +100,7 @@ async def test_export_excludes_c4_even_when_approved() -> None:
         execution=cast("object", execution),
         condition_runs=_all_runs(c4_artefact="art:C4", c4_status="approved"),
     )
-    exported_codes = {packet.export_refs_json["condition_code"] for packet in packets}
+    exported_codes = {packet.export_refs["condition_code"] for packet in packets}
     assert exported_codes == {"C0", "C1", "C2", "C3"}
 
 

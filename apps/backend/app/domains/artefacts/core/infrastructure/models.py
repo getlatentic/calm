@@ -42,8 +42,8 @@ class ArtefactPlan(Base):
         index=True,
         nullable=True,
     )
-    plan_json: Mapped[dict] = mapped_column(JSONB)
-    learner_state_snapshot_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    payload: Mapped[dict] = mapped_column(JSONB)
+    learner_state_snapshot: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     status: Mapped[ArtefactPlanStatus] = mapped_column(
         status_enum(ArtefactPlanStatus, name="artefact_plan_status"),
         default=ArtefactPlanStatus.DRAFT,
@@ -86,7 +86,7 @@ class Artefact(Base):
         index=True,
         nullable=True,
     )
-    manifest_json: Mapped[dict] = mapped_column(JSONB)
+    manifest: Mapped[dict] = mapped_column(JSONB)
     artefact_refs: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     # Teacher approval gate for auto-generated learner packs: a per-student pack is
     # "pending" until a teacher approves it, and only approved packs are shown to

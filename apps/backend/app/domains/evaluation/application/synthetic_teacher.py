@@ -198,9 +198,9 @@ async def review_experiment(
             with dspy.settings.context(lm=lm):
                 out = reviewer(
                     persona=persona_text,
-                    lesson_context=_lesson_context(artefact.manifest_json),
+                    lesson_context=_lesson_context(artefact.manifest),
                     rubric=REVIEW_RUBRIC,
-                    pack_text=_pack_text(artefact.manifest_json),
+                    pack_text=_pack_text(artefact.manifest),
                 )
             decision = _parse_decision(out.decision)
             if decision == "approve" or rounds >= max_rounds:

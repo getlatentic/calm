@@ -61,10 +61,10 @@ class EvaluationRating(Base):
     )
     hypothesis: Mapped[str] = mapped_column(String(8), index=True)
     overall_score: Mapped[float] = mapped_column(Float)
-    rubric_scores_json: Mapped[dict] = mapped_column(JSONB)
-    section_scores_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    diagnostic_scores_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    notes_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    rubric_scores: Mapped[dict] = mapped_column(JSONB)
+    section_scores: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    diagnostic_scores: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    notes: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
@@ -142,7 +142,7 @@ class EvaluationAuditRating(Base):
     faithfulness: Mapped[int] = mapped_column(SmallInteger)
     scope_correctness: Mapped[int] = mapped_column(SmallInteger)
     source_grounding_score: Mapped[float] = mapped_column(Float)
-    notes_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    notes: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
@@ -190,8 +190,8 @@ class EvaluationPacket(Base):
         index=True,
         nullable=True,
     )
-    export_refs_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    condition_run_ids_json: Mapped[list[str]] = mapped_column(JSONB)
+    export_refs: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    condition_run_ids: Mapped[list[str]] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

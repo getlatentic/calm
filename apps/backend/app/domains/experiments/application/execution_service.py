@@ -102,7 +102,7 @@ class ExecutionApplicationService:
                     hypothesis=hypothesis,
                 ),
                 status=ExecutionStatus.CREATED,
-                runtime_snapshot_json=runtime_snapshot,
+                runtime_snapshot=runtime_snapshot,
                 error_message=None,
                 created_at=utc_now(),
                 updated_at=utc_now(),
@@ -253,7 +253,7 @@ class ExecutionApplicationService:
         workspace's class AND has a diagnostic submission for the plan version
         (raises 409 with a precise reason otherwise).
         """
-        selected_ids = list(experiment.focal_learner_ids_json or [])
+        selected_ids = list(experiment.focal_learner_ids or [])
         if not selected_ids:
             return []
 
@@ -295,7 +295,7 @@ class ExecutionApplicationService:
             student_id=learner.student_id,
             plan_version_id=experiment.plan_version_id,
         )
-        diagnostic_results = as_object(diagnostic.results_json) if diagnostic is not None else None
+        diagnostic_results = as_object(diagnostic.results) if diagnostic is not None else None
         learner_state = self.learner_state_service.build(
             student_id=learner.student_id,
             student_profile=learner,
@@ -310,8 +310,8 @@ class ExecutionApplicationService:
                 execution_db_id=execution.id,
                 student_id=learner.student_id,
                 focal_case_type=focal_case_type.value,
-                learner_state_snapshot_json=learner_state.model_dump(mode="json"),
-                selection_metadata_json={
+                learner_state_snapshot=learner_state.model_dump(mode="json"),
+                selection_metadata={
                     "selection_rank": rank + 1,
                     "source": "selected_focal_learners",
                 },
