@@ -1,3 +1,12 @@
+"""JSON type aliases — a FROZEN public contract.
+
+Fan-in ~83 (≈⅓ of the backend imports from here), so this is the single
+highest change-blast-radius module: any edit to ``JsonValue``/``JsonObject``
+recompiles a third of the tree and can ripple type errors everywhere. Treat the
+aliases below as a stable contract — add new aliases freely, but change the
+meaning of an existing one only with a coordinated sweep.
+"""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypeAlias
