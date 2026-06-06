@@ -4,7 +4,7 @@ inputs (session plan, focal-case snapshot, review pack) into the detail payloads
 
 from __future__ import annotations
 
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
@@ -14,13 +14,13 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import PostClass
 # no ``■`` missing-glyph boxes. The reportlab modules (``audit_pack_pdf``,
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
-from app.domains.experiments.infrastructure.models import (
-    ExperimentFocalCase,
-)
 from app.shared.experiment_enums import FocalCaseType
 from app.shared.json_coerce import as_object, as_objects, as_str_list, as_text, first_text
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
+
+if TYPE_CHECKING:
+    from app.domains.experiments.infrastructure.models import ExperimentFocalCase
 
 # Rater rubrics per the Final Evaluation Protocol (§6). H1 = 4 pack-level dimensions;
 # H2 = 5 section-level dimensions. All scored 1-5. Textbook factual fidelity / source

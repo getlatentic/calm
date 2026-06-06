@@ -14,7 +14,7 @@ not-found policy in one place.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,9 +27,11 @@ from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
 from app.domains.evaluation.application.packet_runtime import PacketRuntimeContext
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
-from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.shared.json_coerce import as_object, as_objects, as_text
 from app.shared.json_types import JsonObject
+
+if TYPE_CHECKING:
+    from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 
 
 def mean_score(values: list[float]) -> float:

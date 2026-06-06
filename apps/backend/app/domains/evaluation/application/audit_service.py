@@ -5,7 +5,7 @@ offline audit pack, and run the rater audit queue / detail / save flow.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,9 +37,6 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.models import (
-    Experiment,
-)
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.expert_content.models.textbook import TextbookRecord
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -47,6 +44,9 @@ from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
+
+if TYPE_CHECKING:
+    pass
 
 
 class AuditApplicationService:
@@ -75,10 +75,7 @@ class AuditApplicationService:
         Idempotent per execution: executions that already have items are skipped, so
         this is safe to call repeatedly (e.g. before a synthetic-audit dry run).
         """
-        result = await db.execute(
-            select(Experiment).where(Experiment.experiment_id == experiment_id)
-        )
-        experiment = result.scalars().first()
+        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
 
@@ -173,10 +170,7 @@ class AuditApplicationService:
         experiment_id: str,
     ) -> tuple[bytes, str]:
         """Render the offline source-grounding audit pack PDF for an experiment."""
-        result = await db.execute(
-            select(Experiment).where(Experiment.experiment_id == experiment_id)
-        )
-        experiment = result.scalars().first()
+        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
         executions = await self.experiment_repository.list_executions_for_experiment(

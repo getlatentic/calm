@@ -26,6 +26,7 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationAuditRating,
 )
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
@@ -82,7 +83,9 @@ async def audit_experiment(
     service = AuditApplicationService()
     await service.build_source_audit_items(db=db, experiment_id=experiment_id)
 
-    executions = await load_experiment_executions(db, experiment_id)
+    executions = await load_experiment_executions(
+        db, experiment_id, repository=ExperimentRepository()
+    )
     if executions is None:
         return {"created": 0, "note": "experiment not found"}
     items = (

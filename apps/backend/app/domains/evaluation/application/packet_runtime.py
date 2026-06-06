@@ -6,6 +6,7 @@ the rating-write path.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,14 +28,16 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.models import (
-    ExperimentConditionRun,
-    ExperimentExecution,
-    ExperimentFocalCase,
-)
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.json_coerce import as_object
 from app.shared.session_plan_view import SessionPlanView
+
+if TYPE_CHECKING:
+    from app.domains.experiments.infrastructure.models import (
+        ExperimentConditionRun,
+        ExperimentExecution,
+        ExperimentFocalCase,
+    )
 
 # Rater rubrics per the Final Evaluation Protocol (§6). H1 = 4 pack-level dimensions;
 # H2 = 5 section-level dimensions. All scored 1-5. Textbook factual fidelity / source

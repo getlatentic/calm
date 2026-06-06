@@ -8,13 +8,18 @@ experiment is absent). Both live here so neither evaluator copies the other.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.infrastructure.models import EvaluationRater
-from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
+
+if TYPE_CHECKING:
+    from app.domains.experiments.infrastructure.models import ExperimentExecution
 
 
 async def get_or_create_rater(db: AsyncSession, display_name: str) -> EvaluationRater:
@@ -38,22 +43,13 @@ async def get_or_create_rater(db: AsyncSession, display_name: str) -> Evaluation
 
 
 async def load_experiment_executions(
-    db: AsyncSession, experiment_id: str
+    db: AsyncSession,
+    experiment_id: str,
+    *,
+    repository: ExperimentRepositoryPort,
 ) -> list[ExperimentExecution] | None:
     """Executions for an experiment, or ``None`` if the experiment does not exist."""
-    experiment = (
-        await db.execute(select(Experiment).where(Experiment.experiment_id == experiment_id))
-    ).scalar_one_or_none()
+    experiment = await repository.get_experiment(db, experiment_id)
     if experiment is None:
         return None
-    return list(
-        (
-            await db.execute(
-                select(ExperimentExecution).where(
-                    ExperimentExecution.experiment_db_id == experiment.id
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
+    return list(await repository.list_executions_for_experiment(db, experiment.id))

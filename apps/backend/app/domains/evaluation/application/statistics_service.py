@@ -9,6 +9,7 @@ from __future__ import annotations
 import math
 import uuid
 from collections import defaultdict
+from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -35,14 +36,16 @@ from app.domains.evaluation.infrastructure.models import (
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.models import (
-    C4GovernanceDecision,
-    ExperimentExecution,
-)
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.study_pack.profiles import condition_codes, h1_main_condition_codes
 from app.shared.experiment_enums import Hypothesis
 from app.shared.json_types import JsonObject
+
+if TYPE_CHECKING:
+    from app.domains.experiments.infrastructure.models import (
+        C4GovernanceDecision,
+        ExperimentExecution,
+    )
 
 
 def _contrast(treatment: list[float], baseline: list[float]) -> JsonObject | None:

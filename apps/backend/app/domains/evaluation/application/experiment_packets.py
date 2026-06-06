@@ -7,12 +7,19 @@ map — so it lives here rather than being copied into both.
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
+
+if TYPE_CHECKING:
+    from app.domains.experiments.infrastructure.models import (
+        Experiment,
+        ExperimentExecution,
+    )
 
 
 async def load_executions_packets_run_codes(

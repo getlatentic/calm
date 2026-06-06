@@ -24,11 +24,7 @@ from app.domains.artefact_revision.application.service import ArtefactRevisionSe
 from app.domains.artefacts.core.application.service import ArtefactApplicationService
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.evaluation.application.synthetic_rater import _pack_text
-from app.domains.experiments.infrastructure.models import (
-    Experiment,
-    ExperimentConditionRun,
-    ExperimentExecution,
-)
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.json_types import JsonObject
 
 REVIEW_PACK_ARTEFACT_TYPE = "post_class_review_pack"
@@ -113,36 +109,19 @@ def _lesson_context(manifest: object) -> str:
 
 async def _experiment_condition_run_ids(db: AsyncSession, experiment_id: str) -> set[str]:
     """Every condition-run id belonging to one experiment (across its executions)."""
-    experiment = (
-        await db.execute(select(Experiment).where(Experiment.experiment_id == experiment_id))
-    ).scalar_one_or_none()
+    repository = ExperimentRepository()
+    experiment = await repository.get_experiment(db, experiment_id)
     if experiment is None:
         return set()
-    execution_ids = (
-        (
-            await db.execute(
-                select(ExperimentExecution.id).where(
-                    ExperimentExecution.experiment_db_id == experiment.id
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    if not execution_ids:
+    executions = await repository.list_executions_for_experiment(db, experiment.id)
+    if not executions:
         return set()
-    run_ids = (
-        (
-            await db.execute(
-                select(ExperimentConditionRun.experiment_condition_run_id).where(
-                    ExperimentConditionRun.execution_db_id.in_(execution_ids)
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    return {run_id for run_id in run_ids if run_id}
+    run_ids: set[str] = set()
+    for execution in executions:
+        for run in await repository.list_condition_runs(db, execution.id):
+            if run.experiment_condition_run_id:
+                run_ids.add(run.experiment_condition_run_id)
+    return run_ids
 
 
 async def _pending_experiment_artefact_ids(db: AsyncSession, experiment_id: str) -> list[str]:

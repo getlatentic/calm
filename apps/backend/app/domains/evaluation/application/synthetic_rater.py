@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from statistics import mean
+from typing import TYPE_CHECKING
 
 import dspy
 from pydantic import BaseModel
@@ -27,12 +28,13 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
     EvaluationRating,
 )
-from app.domains.experiments.infrastructure.models import (
-    ExperimentConditionRun,
-)
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
+
+if TYPE_CHECKING:
+    from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 
 PERSONAS: dict[str, str] = {
     "veteran_examiner": (
@@ -139,23 +141,14 @@ async def rate_experiment(
     lm = dspy.LM(model=CONFIG.dspy_model)
     chosen = [p for p in (personas or list(PERSONAS)) if p in PERSONAS]
 
-    executions = await load_experiment_executions(db, experiment_id)
+    repository = ExperimentRepository()
+    executions = await load_experiment_executions(db, experiment_id, repository=repository)
     if executions is None:
         return {"created": 0, "note": "experiment not found"}
     run_by_id: dict[str, ExperimentConditionRun] = {}
     packets: list[EvaluationPacket] = []
     for execution in executions:
-        for run in (
-            (
-                await db.execute(
-                    select(ExperimentConditionRun).where(
-                        ExperimentConditionRun.execution_db_id == execution.id
-                    )
-                )
-            )
-            .scalars()
-            .all()
-        ):
+        for run in await repository.list_condition_runs(db, execution.id):
             run_by_id[run.experiment_condition_run_id] = run
         packets += (
             (
