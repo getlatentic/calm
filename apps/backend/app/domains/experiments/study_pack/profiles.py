@@ -93,7 +93,12 @@ class TeacherValidationPolicy(BaseModel):
 
 
 class PersonalisationPolicy(BaseModel):
-    """How a candidate pack adapts to a focal learner (H2 only)."""
+    """How a candidate pack adapts to a focal learner (H2 only).
+
+    The two ``mode``-dependent decisions live on this policy so consumers never
+    branch on the mode string — they ask the policy what to do, and adding a new
+    mode means editing this class (the OCP fix for the audit's `mode ==` chains).
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -101,6 +106,16 @@ class PersonalisationPolicy(BaseModel):
     use_objective_indexed_state: bool = False
     preserve_base_objectives: bool = True
     allow_section_dropping: bool = False
+
+    @property
+    def reuses_base_sections(self) -> bool:
+        """True when the candidate pack reuses the base sections unchanged (no LLM call)."""
+        return self.mode == "reuse_base"
+
+    @property
+    def adapts_to_learner_state(self) -> bool:
+        """True when the candidate pack should be adapted to the learner's objective state."""
+        return self.mode == "objective_indexed"
 
 
 class ConditionProfile(BaseModel):

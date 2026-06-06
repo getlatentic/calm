@@ -184,7 +184,7 @@ class ConditionedExperimentRunner:
         runs: list[ExperimentConditionRun] = []
         for code in study_config.h2_conditions:
             profile = profile_for(Hypothesis.H2, code)
-            if code == ConditionCode.P0:
+            if profile.personalisation.reuses_base_sections:
                 result = ConditionedGenerationResult(
                     request=self.service.builder.build_h2_request(
                         experiment_id=experiment_id,

@@ -113,7 +113,7 @@ class StudyPackConditionRequestBuilder:
                 parts.append("Cite the source_ref of each evidence item you use.")
             if profile.retrieval.use_only_provided_sources:
                 parts.append("Use only the provided evidence; do not invent sources.")
-        if profile.personalisation.mode == "objective_indexed":
+        if profile.personalisation.adapts_to_learner_state:
             parts.append(
                 "Adapt the base section to the learner state while preserving the objective."
             )
