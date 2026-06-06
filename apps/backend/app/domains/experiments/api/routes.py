@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
-from typing import NoReturn, TypeVar
+from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,60 +11,39 @@ from app.db.deps import get_db
 from app.domains.experiments.api.schemas import (
     C4GovernanceDecisionRequest,
     EvaluationPacketExportResponse,
-    EvaluationPacketResponse,
     ExperimentApprovedVersionResponse,
-    ExperimentConditionRunResponse,
     ExperimentCreateRequest,
     ExperimentDetailResponse,
     ExperimentEndRequest,
     ExperimentExecutionCreateRequest,
     ExperimentExecutionResponse,
-    ExperimentFocalCaseResponse,
-    ExperimentFocalLearnerOptionResponse,
     ExperimentFocalLearnerSelectionResponse,
     ExperimentFocalLearnerUpdateRequest,
-    ExperimentHypothesisSummaryResponse,
     ExperimentLessonOptionResponse,
-    ExperimentReadinessResponse,
     ExperimentResponse,
     ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
 )
-from app.domains.experiments.application import experiment_naming
 from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
 from app.domains.experiments.application.corpus_progress import corpus_channel
-from app.domains.experiments.application.execution_service import (
-    ExecutionApplicationService,
-)
-from app.domains.experiments.application.experiment_context_service import (
-    ExperimentContext,
-    ExperimentContextApplicationService,
-    ExperimentFocalLearnerCandidate,
-)
+from app.domains.experiments.application.errors import ExperimentApplicationError
+from app.domains.experiments.application.execution_service import ExecutionApplicationService
 from app.domains.experiments.application.experiment_story_service import (
     ExperimentStoryApplicationService,
+)
+from app.domains.experiments.application.experiment_views import (
+    ExperimentViewBuilder,
+    render_evaluation_packet_response,
 )
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
 )
 from app.domains.experiments.application.result_schemas import C4GovernanceSummary
-from app.domains.experiments.application.results_summary_service import (
-    ResultsSummaryApplicationService,
-)
-from app.domains.experiments.application.service import (
-    ExperimentApplicationError,
-    ExperimentApplicationService,
-)
+from app.domains.experiments.application.service import ExperimentApplicationService
 from app.domains.experiments.application.synthetic_progress import synthetic_channel
-from app.domains.experiments.domain.types import (
-    ConditionCode,
-    ExecutionStatus,
-    FocalCaseType,
-    Hypothesis,
-    PacketStatus,
-)
+from app.domains.experiments.domain.types import Hypothesis
 from app.infra.redis_client import get_async_redis_client
 from app.shared.auth import Actor, require_research_manager
 from app.shared.json_types import JsonObject
@@ -77,248 +55,7 @@ def _raise_http_error(error: ExperimentApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
 
 
-_T = TypeVar("_T")
-_R = TypeVar("_R")
-
-
-def _opt(value: _T | None, project: Callable[[_T], _R]) -> _R | None:
-    """Apply ``project`` when ``value`` is present, else ``None`` (safe navigation)."""
-    return None if value is None else project(value)
-
-
-def _focal_candidate_response(
-    candidate: ExperimentFocalLearnerCandidate,
-) -> ExperimentFocalLearnerOptionResponse:
-    return ExperimentFocalLearnerOptionResponse(
-        learner_id=candidate.learner.student_id,
-        learner_name=candidate.learner.full_name,
-        latest_diagnostic_id=(
-            candidate.diagnostic.diagnostic_id if candidate.diagnostic is not None else None
-        ),
-        has_evidence=candidate.diagnostic is not None,
-        latest_submitted_at=(
-            candidate.diagnostic.created_at if candidate.diagnostic is not None else None
-        ),
-    )
-
-
-def _readiness_response(
-    experiment,
-    context: ExperimentContext,
-    selected_focal_learners: list[ExperimentFocalLearnerOptionResponse],
-    c4_pack_approved: bool,
-) -> ExperimentReadinessResponse:
-    focal_learner_count = len(experiment.focal_learner_ids_json or [])
-    selected_focal_count = len(selected_focal_learners)
-    lesson_approved = context.plan_version.status == "approved"
-    base_pack_ready = context.base_pack_ready
-    learner_evidence_ready = context.diagnostic_count > 0
-    # H2 personalises the teacher-validated C4 pack, so it is ready only once the
-    # teacher has approved C4 (June-5 settled design).
-    h2_ready = (
-        c4_pack_approved
-        and learner_evidence_ready
-        and focal_learner_count > 0
-        and focal_learner_count == selected_focal_count
-    )
-    return ExperimentReadinessResponse(
-        lesson_approved=lesson_approved,
-        baseline_selected=True,
-        h1_ready=lesson_approved,
-        base_pack_ready=base_pack_ready,
-        base_pack_approved=c4_pack_approved,
-        learner_evidence_ready=learner_evidence_ready,
-        h2_ready=h2_ready,
-    )
-
-
-def _hypothesis_summary_response(
-    *,
-    readiness: ExperimentReadinessResponse,
-    executions,
-    hypothesis: Hypothesis,
-) -> ExperimentHypothesisSummaryResponse:
-    filtered = [execution for execution in executions if execution.hypothesis == hypothesis.value]
-    latest = filtered[0] if filtered else None
-    return ExperimentHypothesisSummaryResponse(
-        ready=readiness.h1_ready if hypothesis == Hypothesis.H1 else readiness.h2_ready,
-        execution_count=len(filtered),
-        latest_execution_id=None if latest is None else latest.execution_id,
-        latest_execution_status=None if latest is None else latest.status,
-        latest_attempt_number=None if latest is None else latest.attempt_number,
-    )
-
-
-async def _experiment_response(
-    service: ExperimentApplicationService,
-    db: AsyncSession,
-    experiment,
-) -> tuple[ExperimentResponse, list[ExperimentFocalLearnerOptionResponse]]:
-    context = await ExperimentContextApplicationService(service.repository).get_experiment_context(
-        db=db, experiment=experiment
-    )
-    executions = [
-        await ExecutionApplicationService(
-            service.repository, service.learner_state_service
-        ).sync_execution_progress(db=db, execution=execution)
-        for execution in await service.repository.list_executions_for_experiment(db, experiment.id)
-    ]
-    latest_execution = executions[0] if executions else None
-    selected_focal_learners = [
-        _focal_candidate_response(candidate)
-        for candidate in await ExperimentContextApplicationService(
-            service.repository
-        ).list_selected_focal_learner_candidates(
-            db=db,
-            experiment=experiment,
-        )
-    ]
-
-    tcs = context.workspace.term_class_subject
-    classroom = _opt(tcs, lambda t: t.classroom)
-    school = _opt(classroom, lambda c: c.school)
-    teacher = context.workspace.teacher
-    course = _opt(tcs, lambda t: t.course)
-    hypothesis_value = _opt(latest_execution, lambda e: Hypothesis(e.hypothesis))
-
-    c4_pack_approved = await C4GovernanceApplicationService().c4_pack_approved(
-        db=db, experiment=experiment
-    )
-    readiness = _readiness_response(
-        experiment,
-        context,
-        selected_focal_learners,
-        c4_pack_approved,
-    )
-
-    return (
-        ExperimentResponse(
-            experiment_id=experiment.experiment_id,
-            experiment_code=experiment.experiment_code,
-            teacher_workspace_id=experiment.teacher_workspace_id,
-            workspace_name=context.workspace_name,
-            teacher_id=_opt(teacher, lambda t: t.id),
-            teacher_name=_opt(teacher, lambda t: t.full_name),
-            school_id=_opt(school, lambda s: s.id),
-            school_name=_opt(school, lambda s: s.name),
-            school_code=_opt(school, lambda s: s.code),
-            class_id=_opt(classroom, lambda c: c.id),
-            class_name=_opt(classroom, lambda c: c.name),
-            subject_name=_opt(course, lambda c: c.subject.name if c.subject is not None else None),
-            subject_code=_opt(course, lambda c: c.subject.code if c.subject is not None else None),
-            grade_level=_opt(
-                course, lambda c: c.grade_level.name if c.grade_level is not None else None
-            ),
-            term=_opt(tcs, lambda t: t.term),
-            academic_year=_opt(tcs, lambda t: t.year),
-            plan_version_id=experiment.plan_version_id,
-            baseline_version_label=context.baseline_version_label,
-            lesson_period_id=_opt(context.lesson_period, lambda lp: lp.id),
-            lesson_title=context.lesson_title,
-            lesson_subtitle=context.lesson_subtitle,
-            learner_count=context.learner_count,
-            diagnostic_count=context.diagnostic_count,
-            focal_learner_count=len(experiment.focal_learner_ids_json or []),
-            readiness=readiness,
-            h1_summary=_hypothesis_summary_response(
-                readiness=readiness,
-                executions=executions,
-                hypothesis=Hypothesis.H1,
-            ),
-            h2_summary=_hypothesis_summary_response(
-                readiness=readiness,
-                executions=executions,
-                hypothesis=Hypothesis.H2,
-            ),
-            hypothesis=hypothesis_value,
-            status=latest_execution.status if latest_execution is not None else "created",
-            lifecycle_status=getattr(experiment, "lifecycle_status", "active") or "active",
-            ended_at=getattr(experiment, "ended_at", None),
-            ended_by=getattr(experiment, "ended_by", None),
-            execution_count=len(executions),
-            latest_execution_status=_opt(latest_execution, lambda e: e.status),
-            created_at=experiment.created_at,
-        ),
-        selected_focal_learners,
-    )
-
-
-def _execution_response(
-    experiment_id: str,
-    execution,
-    *,
-    condition_runs,
-    focal_cases,
-    packets,
-) -> ExperimentExecutionResponse:
-    return ExperimentExecutionResponse(
-        execution_id=execution.execution_id,
-        experiment_id=experiment_id,
-        hypothesis=Hypothesis(execution.hypothesis),
-        attempt_number=execution.attempt_number,
-        status=ExecutionStatus(execution.status),
-        runtime_snapshot=execution.runtime_snapshot_json,
-        error_message=execution.error_message,
-        created_at=execution.created_at,
-        updated_at=execution.updated_at,
-        condition_runs=[
-            ExperimentConditionRunResponse(
-                experiment_condition_run_id=run.experiment_condition_run_id,
-                hypothesis=Hypothesis(run.hypothesis),
-                condition_code=ConditionCode(run.condition_code),
-                learner_id=run.learner_id,
-                artefact_plan_id=run.artefact_plan_id,
-                artefact_build_job_id=run.artefact_build_job_id,
-                artefact_id=run.artefact_id,
-                status=ExecutionStatus(run.status),
-                error_message=run.error_message,
-            )
-            for run in condition_runs
-        ],
-        focal_cases=[
-            ExperimentFocalCaseResponse(
-                experiment_focal_case_id=focal_case.experiment_focal_case_id,
-                learner_id=focal_case.learner_id,
-                focal_case_type=FocalCaseType(focal_case.focal_case_type),
-                learner_state_snapshot=focal_case.learner_state_snapshot_json,
-                selection_metadata=focal_case.selection_metadata_json,
-            )
-            for focal_case in focal_cases
-        ],
-        packets=[
-            EvaluationPacketResponse(
-                evaluation_packet_id=packet.evaluation_packet_id,
-                packet_code=packet.packet_code,
-                hypothesis=Hypothesis(packet.hypothesis),
-                status=PacketStatus(packet.status),
-                primary_condition_run_id=packet.primary_condition_run_id,
-                experiment_focal_case_id=packet.experiment_focal_case_id,
-                export_refs=packet.export_refs_json,
-                condition_run_ids=list(packet.condition_run_ids_json),
-            )
-            for packet in packets
-        ],
-    )
-
-
-def _matches_query(experiment: ExperimentResponse, query: str) -> bool:
-    normalized = query.strip().lower()
-    haystack = " ".join(
-        value.lower()
-        for value in [
-            experiment.experiment_code,
-            experiment.lesson_title or "",
-            experiment.lesson_subtitle or "",
-            experiment.workspace_name or "",
-            experiment.school_name or "",
-            experiment.class_name or "",
-            experiment.teacher_name or "",
-            experiment.subject_name or "",
-            experiment.baseline_version_label or "",
-        ]
-        if value
-    )
-    return normalized in haystack
+# ===== Workspace + lesson catalogue =====
 
 
 @router.get("/workspaces", response_model=list[ExperimentWorkspaceOptionResponse])
@@ -326,49 +63,8 @@ async def list_experiment_workspaces(
     school_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> list[ExperimentWorkspaceOptionResponse]:
-    service = ExperimentApplicationService()
-    workspaces = await ExperimentContextApplicationService(
-        service.repository
-    ).list_workspace_options(db=db, school_id=school_id)
-    responses: list[ExperimentWorkspaceOptionResponse] = []
-    for workspace in workspaces:
-        if workspace.term_class_subject is None or workspace.term_class_subject.course is None:
-            continue
-        classroom = workspace.term_class_subject.classroom
-        school = classroom.school if classroom is not None else None
-        course = workspace.term_class_subject.course
-        subject = course.subject
-        grade_level = course.grade_level
-        teacher = workspace.teacher
-        if (
-            classroom is None
-            or school is None
-            or subject is None
-            or grade_level is None
-            or teacher is None
-        ):
-            continue
-        responses.append(
-            ExperimentWorkspaceOptionResponse(
-                teacher_workspace_id=workspace.id,
-                term_class_subject_id=workspace.term_class_subject.id,
-                school_id=school.id,
-                school_name=school.name,
-                school_code=school.code,
-                class_id=classroom.id,
-                class_name=classroom.name,
-                subject_name=subject.name,
-                subject_code=subject.code,
-                grade_level=grade_level.name,
-                term=workspace.term_class_subject.term,
-                academic_year=workspace.term_class_subject.year,
-                teacher_id=teacher.id,
-                teacher_name=teacher.full_name,
-                workspace_name=experiment_naming.workspace_name(workspace),
-                is_primary=workspace.is_primary,
-            )
-        )
-    return responses
+    """List teacher workspaces eligible for experiment use (researcher-flagged)."""
+    return await ExperimentViewBuilder().list_workspace_options(db=db, school_id=school_id)
 
 
 @router.get(
@@ -379,47 +75,13 @@ async def list_workspace_lessons(
     workspace_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
 ) -> list[ExperimentLessonOptionResponse]:
-    service = ExperimentApplicationService()
+    """List runnable lessons for a workspace + their under-research flag."""
     try:
-        lessons = await ExperimentContextApplicationService(
-            service.repository
-        ).list_workspace_lessons(db=db, workspace_id=workspace_id)
+        return await ExperimentViewBuilder().list_workspace_lesson_options(
+            db=db, workspace_id=workspace_id
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    under_study = await service.repository.list_under_study_lesson_period_ids(
-        db, teacher_workspace_id=workspace_id
-    )
-    return [
-        ExperimentLessonOptionResponse(
-            lesson_period_id=candidate.lesson_period.id,
-            week_number=candidate.lesson_period.scheme_of_work.week_number,
-            period_number=candidate.lesson_period.period_number,
-            lesson_title=(
-                candidate.lesson_period.title
-                or (
-                    candidate.lesson_period.subtopic.title
-                    if candidate.lesson_period.subtopic
-                    else "Lesson"
-                )
-            ),
-            lesson_subtitle=(
-                candidate.lesson_period.subtopic.title if candidate.lesson_period.subtopic else None
-            ),
-            approved_version_count=len(candidate.approved_versions),
-            latest_approved_version_id=(
-                candidate.approved_versions[0][0].version_id
-                if candidate.approved_versions
-                else None
-            ),
-            latest_approved_version_label=(
-                experiment_naming.baseline_version_label(candidate.approved_versions[0][0])
-                if candidate.approved_versions
-                else None
-            ),
-            under_research_study=candidate.lesson_period.id in under_study,
-        )
-        for candidate in lessons
-    ]
 
 
 @router.get(
@@ -431,31 +93,16 @@ async def list_workspace_lesson_versions(
     lesson_period_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
 ) -> list[ExperimentApprovedVersionResponse]:
-    service = ExperimentApplicationService()
+    """List approved plan versions for a specific workspace + lesson pair."""
     try:
-        versions = await ExperimentContextApplicationService(
-            service.repository
-        ).list_approved_versions_for_workspace_lesson(
-            db=db,
-            workspace_id=workspace_id,
-            lesson_period_id=lesson_period_id,
+        return await ExperimentViewBuilder().list_workspace_lesson_approved_versions(
+            db=db, workspace_id=workspace_id, lesson_period_id=lesson_period_id
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    return [
-        ExperimentApprovedVersionResponse(
-            plan_id=lesson_plan.plan_id,
-            plan_version_id=plan_version.version_id,
-            lesson_period_id=lesson_period.id,
-            lesson_title=lesson_period.title
-            or (lesson_period.subtopic.title if lesson_period.subtopic else lesson_plan.title),
-            lesson_subtitle=lesson_period.subtopic.title if lesson_period.subtopic else None,
-            version_label=experiment_naming.baseline_version_label(plan_version),
-            approved_at=plan_version.approved_at,
-            approved_by=plan_version.approved_by,
-        )
-        for plan_version, lesson_plan, lesson_period in versions
-    ]
+
+
+# ===== Experiment CRUD =====
 
 
 @router.post("", response_model=ExperimentResponse)
@@ -464,6 +111,7 @@ async def create_experiment(
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(require_research_manager),
 ) -> ExperimentResponse:
+    """Idempotently create (or fetch) the experiment for one (workspace, plan-version)."""
     service = ExperimentApplicationService()
     try:
         experiment = await service.create_or_get_experiment(
@@ -473,7 +121,9 @@ async def create_experiment(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    response, _selected_focal_learners = await _experiment_response(service, db, experiment)
+    response, _selected = await ExperimentViewBuilder(service.repository).build_experiment_view(
+        db=db, experiment=experiment
+    )
     return response
 
 
@@ -491,9 +141,9 @@ async def list_experiments(
     limit: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
 ) -> list[ExperimentResponse]:
-    service = ExperimentApplicationService()
+    """List experiments matching the filters + optional free-text query."""
     workspace_filter = teacher_workspace_id or workspace_id
-    experiments = await service.list_experiments(
+    return await ExperimentViewBuilder().list_experiment_views(
         db=db,
         school_id=None if school_id is None else uuid.UUID(school_id),
         teacher_id=None if teacher_id is None else uuid.UUID(teacher_id),
@@ -503,18 +153,8 @@ async def list_experiments(
         hypothesis=hypothesis,
         status=status,
         limit=limit,
+        query=query,
     )
-    modes = await service.repository.evaluation_modes_for_experiments(
-        db, [experiment.id for experiment in experiments]
-    )
-    responses = []
-    for experiment in experiments:
-        response = (await _experiment_response(service, db, experiment))[0]
-        response.evaluation_mode = modes.get(experiment.id)
-        responses.append(response)
-    if query is None or not query.strip():
-        return responses
-    return [response for response in responses if _matches_query(response, query)]
 
 
 @router.put(
@@ -527,6 +167,7 @@ async def update_focal_learners(
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(require_research_manager),
 ) -> ExperimentFocalLearnerSelectionResponse:
+    """Update the teacher's H2 focal-learner selection (validated against class roster)."""
     service = ExperimentApplicationService()
     try:
         experiment = await service.update_focal_learners(
@@ -534,18 +175,15 @@ async def update_focal_learners(
             experiment_id=experiment_id,
             learner_ids=payload.learner_ids,
         )
-        selected = await ExperimentContextApplicationService(
-            service.repository
-        ).list_selected_focal_learner_candidates(
-            db=db,
-            experiment=experiment,
-        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
+    _response, selected_focal_learners = await ExperimentViewBuilder(
+        service.repository
+    ).build_experiment_view(db=db, experiment=experiment)
     return ExperimentFocalLearnerSelectionResponse(
         experiment_id=experiment.experiment_id,
         learner_ids=list(experiment.focal_learner_ids_json or []),
-        candidates=[_focal_candidate_response(candidate) for candidate in selected],
+        candidates=selected_focal_learners,
     )
 
 
@@ -562,10 +200,15 @@ async def end_experiment(
         experiment = await service.end_experiment(
             db=db, experiment_id=experiment_id, ended_by=payload.ended_by
         )
-        response, _selected = await _experiment_response(service, db, experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
+    response, _selected = await ExperimentViewBuilder(service.repository).build_experiment_view(
+        db=db, experiment=experiment
+    )
     return response
+
+
+# ===== C4 governance =====
 
 
 @router.post("/{experiment_id}/c4-governance", response_model=C4GovernanceSummary)
@@ -611,6 +254,9 @@ async def get_c4_governance_summary(
         _raise_http_error(error)
 
 
+# ===== Research defaults + story =====
+
+
 @router.get("/research-defaults")
 async def get_research_defaults() -> JsonObject:
     """The configured default lesson context for the synthetic harness (a 3rd-term subtopic).
@@ -642,76 +288,23 @@ async def get_experiment_story(
     return ExperimentStoryResponse.model_validate(story)
 
 
+# ===== Detail + executions =====
+
+
 @router.get("/{experiment_id}", response_model=ExperimentDetailResponse)
 async def get_experiment(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentDetailResponse:
+    """The full experiment detail view (header + executions + focal candidates + summary)."""
     service = ExperimentApplicationService()
     try:
         experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
+        return await ExperimentViewBuilder(service.repository).build_experiment_detail_view(
+            db=db, experiment=experiment
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    executions = [
-        await ExecutionApplicationService(
-            service.repository, service.learner_state_service
-        ).sync_execution_progress(db=db, execution=execution)
-        for execution in await service.repository.list_executions_for_experiment(db, experiment.id)
-    ]
-    execution_payloads = []
-    for execution in executions:
-        condition_runs = await service.repository.list_condition_runs(db, execution.id)
-        focal_cases = await service.repository.list_focal_cases(db, execution.id)
-        packets = await service.repository.list_packets(db, execution.id)
-        execution_payloads.append(
-            _execution_response(
-                experiment.experiment_id,
-                execution,
-                condition_runs=condition_runs,
-                focal_cases=focal_cases,
-                packets=packets,
-            )
-        )
-    latest_summary = None
-    if executions:
-        latest_summary = await ResultsSummaryApplicationService(
-            service.repository
-        ).build_results_summary(
-            db=db,
-            execution_id=executions[0].execution_id,
-        )
-    experiment_response, selected_focal_learners = await _experiment_response(
-        service,
-        db,
-        experiment,
-    )
-    modes = await service.repository.evaluation_modes_for_experiments(db, [experiment.id])
-    experiment_response.evaluation_mode = modes.get(experiment.id)
-    if experiment_response.lesson_period_id is not None:
-        parent = await service.repository.get_investigation_for_lesson_period(
-            db,
-            lesson_period_id=experiment_response.lesson_period_id,
-            teacher_workspace_id=experiment_response.teacher_workspace_id,
-        )
-        if parent is not None:
-            experiment_response.investigation_id = parent.investigation_id
-            experiment_response.investigation_code = parent.investigation_code
-    focal_learner_candidates = [
-        _focal_candidate_response(candidate)
-        for candidate in await ExperimentContextApplicationService(
-            service.repository
-        ).list_focal_learner_candidates(
-            db=db,
-            experiment=experiment,
-        )
-    ]
-    return ExperimentDetailResponse(
-        experiment=experiment_response,
-        executions=execution_payloads,
-        focal_learner_candidates=focal_learner_candidates,
-        selected_focal_learners=selected_focal_learners,
-        latest_summary=latest_summary,
-    )
 
 
 @router.post("/{experiment_id}/executions", response_model=ExperimentExecutionResponse)
@@ -721,6 +314,7 @@ async def create_experiment_execution(
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(require_research_manager),
 ) -> ExperimentExecutionResponse:
+    """Start a new execution for an experiment + return the resolved execution DTO."""
     service = ExperimentApplicationService()
     try:
         experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
@@ -733,18 +327,16 @@ async def create_experiment_execution(
             runtime_snapshot=payload.runtime_snapshot,
             focal_case_count=payload.focal_case_count,
         )
+        return await ExperimentViewBuilder(
+            service.repository, service.learner_state_service
+        ).build_execution_view_for(
+            db=db, experiment_id=experiment.experiment_id, execution=execution
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    condition_runs = await service.repository.list_condition_runs(db, execution.id)
-    focal_cases = await service.repository.list_focal_cases(db, execution.id)
-    packets = await service.repository.list_packets(db, execution.id)
-    return _execution_response(
-        experiment.experiment_id,
-        execution,
-        condition_runs=condition_runs,
-        focal_cases=focal_cases,
-        packets=packets,
-    )
+
+
+# ===== Synthetic-test triggers (research-manager only) =====
 
 
 @router.post("/{experiment_id}/synthetic-students")
@@ -758,23 +350,16 @@ async def trigger_synthetic_students(
     service = ExperimentApplicationService()
     try:
         experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
-        context = await ExperimentContextApplicationService(
+        plan_version_id, class_id = await ExperimentViewBuilder(
             service.repository
-        ).get_experiment_context(db=db, experiment=experiment)
+        ).resolve_synthetic_students_context(db=db, experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    if not context.base_pack_approved:
-        raise HTTPException(
-            status_code=409,
-            detail="Approve the class-level base pack before running synthetic students.",
-        )
-    tcs = context.workspace.term_class_subject
-    class_id = str(tcs.class_id) if tcs is not None and tcs.class_id is not None else None
 
     from app.domains.assessments.tasks import synthetic_students
 
-    synthetic_students.delay(experiment.plan_version_id, n, class_id, experiment_id)
-    return {"status": "queued", "plan_version_id": experiment.plan_version_id, "n": n}
+    synthetic_students.delay(plan_version_id, n, class_id, experiment_id)
+    return {"status": "queued", "plan_version_id": plan_version_id, "n": n}
 
 
 @router.post("/{experiment_id}/synthetic-rate")
@@ -836,6 +421,9 @@ async def trigger_synthetic_loop(
     return {"status": "queued"}
 
 
+# ===== WebSocket streams =====
+
+
 @router.websocket("/{experiment_id}/synthetic/ws")
 async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> None:
     """Live progress stream for an experiment's synthetic test flows (students + ratings)."""
@@ -843,53 +431,61 @@ async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> Non
     channel = synthetic_channel(experiment_id)
     client = get_async_redis_client()
     pubsub = client.pubsub()
-    await pubsub.subscribe(channel)
     try:
-        async for message in pubsub.listen():
-            if message.get("type") == "message":
-                await websocket.send_text(message.get("data"))
+        await pubsub.subscribe(channel)
+        while True:
+            message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+            if message is None:
+                continue
+            data = message.get("data")
+            if data is None:
+                continue
+            await websocket.send_text(data if isinstance(data, str) else data.decode("utf-8"))
     except WebSocketDisconnect:
         pass
     finally:
         await pubsub.unsubscribe(channel)
         await pubsub.close()
-        await client.close()
 
 
 @router.post("/workspaces/{workspace_id}/generate-plans")
 async def generate_term_plans(
     workspace_id: uuid.UUID,
-    approve: bool = Query(default=True),
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(require_research_manager),
 ) -> JsonObject:
-    """Research testing: generate (and by default approve) a lesson plan for every lesson
-    in the workspace that has no approved plan yet — to seed a whole term's corpus.
-    """
+    """Queue per-lesson plan generation for every lesson in a workspace's scheme of work."""
     from app.domains.experiments.tasks import generate_term_plans as task
 
-    task.delay(str(workspace_id), approve)
-    return {"status": "queued", "workspace_id": str(workspace_id), "approve": approve}
+    task.delay(str(workspace_id))
+    return {"status": "queued", "workspace_id": str(workspace_id)}
 
 
 @router.websocket("/workspaces/{workspace_id}/plans/ws")
 async def term_plans_progress_ws(websocket: WebSocket, workspace_id: str) -> None:
-    """Live progress stream for a term's batch lesson-plan generation."""
+    """Live progress stream for a workspace's term-plan generation."""
     await websocket.accept()
     channel = corpus_channel(workspace_id)
     client = get_async_redis_client()
     pubsub = client.pubsub()
-    await pubsub.subscribe(channel)
     try:
-        async for message in pubsub.listen():
-            if message.get("type") == "message":
-                await websocket.send_text(message.get("data"))
+        await pubsub.subscribe(channel)
+        while True:
+            message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
+            if message is None:
+                continue
+            data = message.get("data")
+            if data is None:
+                continue
+            await websocket.send_text(data if isinstance(data, str) else data.decode("utf-8"))
     except WebSocketDisconnect:
         pass
     finally:
         await pubsub.unsubscribe(channel)
         await pubsub.close()
-        await client.close()
+
+
+# ===== Execution detail + packet export =====
 
 
 @router.get("/executions/{execution_id}", response_model=ExperimentExecutionResponse)
@@ -897,28 +493,13 @@ async def get_execution(
     execution_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentExecutionResponse:
-    service = ExperimentApplicationService()
-    execution_service = ExecutionApplicationService(
-        service.repository, service.learner_state_service
-    )
+    """The detail DTO for one execution (runs + focal cases + packets)."""
     try:
-        execution = await execution_service.get_execution(db=db, execution_id=execution_id)
-        execution = await execution_service.sync_execution_progress(db=db, execution=execution)
+        return await ExperimentViewBuilder().build_execution_detail_view(
+            db=db, execution_id=execution_id
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    experiment = await service.repository.get_experiment_by_db_id(db, execution.experiment_db_id)
-    if experiment is None:
-        raise HTTPException(status_code=404, detail="experiment_not_found")
-    condition_runs = await service.repository.list_condition_runs(db, execution.id)
-    focal_cases = await service.repository.list_focal_cases(db, execution.id)
-    packets = await service.repository.list_packets(db, execution.id)
-    return _execution_response(
-        experiment.experiment_id,
-        execution,
-        condition_runs=condition_runs,
-        focal_cases=focal_cases,
-        packets=packets,
-    )
 
 
 @router.post(
@@ -930,6 +511,7 @@ async def export_execution_packets(
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(require_research_manager),
 ) -> EvaluationPacketExportResponse:
+    """Build (or re-use) the rater packets for one execution."""
     service = ExperimentApplicationService()
     execution_service = ExecutionApplicationService(
         service.repository, service.learner_state_service
@@ -946,17 +528,5 @@ async def export_execution_packets(
         execution_id=execution.execution_id,
         hypothesis=Hypothesis(execution.hypothesis),
         packet_count=len(packets),
-        packets=[
-            EvaluationPacketResponse(
-                evaluation_packet_id=packet.evaluation_packet_id,
-                packet_code=packet.packet_code,
-                hypothesis=Hypothesis(packet.hypothesis),
-                status=PacketStatus(packet.status),
-                primary_condition_run_id=packet.primary_condition_run_id,
-                experiment_focal_case_id=packet.experiment_focal_case_id,
-                export_refs=packet.export_refs_json,
-                condition_run_ids=list(packet.condition_run_ids_json),
-            )
-            for packet in packets
-        ],
+        packets=[render_evaluation_packet_response(packet) for packet in packets],
     )

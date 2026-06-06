@@ -118,9 +118,6 @@ extend-immutable-calls = [
 "app/domains/artefacts/types/lesson_plan/drafting/application/runtime/diagnostics.py" = ["C901", "PLR0912", "PLR0915"]
 "app/domains/artefacts/types/lesson_plan/drafting/schemas/session_plan.py" = ["C901", "PLR0912", "PLR0915"]
 "app/domains/learners/application/service.py" = ["C901", "PLR0912", "PLR0915"]
-# Transport response-builders take ORM rows; annotating them would pull
-# cross-domain ORM types into the api layer. Grandfather ANN here (burn down).
-"app/domains/experiments/api/routes.py" = ["ANN"]
 
 # --- mypy: gradual. dspy/litellm/weasyprint ship no stubs; start lenient on
 # untyped defs and tighten per-module as the burn-down proceeds. (ty is also
