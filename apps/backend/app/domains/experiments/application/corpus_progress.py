@@ -24,4 +24,4 @@ def publish_corpus_progress(workspace_id: str, event: JsonObject) -> None:
         client = get_redis_client()
         client.publish(corpus_channel(workspace_id), json.dumps(event))
     except Exception:  # noqa: BLE001  (best-effort progress publish; never fail the job)
-        return
+        pass

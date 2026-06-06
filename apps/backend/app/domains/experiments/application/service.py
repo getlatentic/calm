@@ -997,10 +997,12 @@ class ExperimentApplicationService:
         # PostClassReviewPack artefact, so raters evaluate genuinely different
         # conditions. The task re-reads the plan version, so the payload is unused.
         del session_plan_payload, experiment
-        from app.domains.experiments.tasks import run_conditioned_execution
+        from app.infra.celery_app import celery_app
 
         await db.commit()  # make the execution row visible to the worker
-        run_conditioned_execution.delay(execution.execution_id)
+        # Enqueue by task name, not by importing the transport module, so the
+        # application service stays decoupled from tasks (no service<->tasks cycle).
+        celery_app.send_task("experiments.run_conditioned_execution", args=[execution.execution_id])
 
     async def _start_h2_execution(
         self,
@@ -1015,10 +1017,12 @@ class ExperimentApplicationService:
         # the task calls run_h2_conditioned (approved C3 base -> P0 reuse + P1
         # personalised per focal learner). Validation/selection happens there.
         del workspace, focal_case_count, experiment
-        from app.domains.experiments.tasks import run_conditioned_execution
+        from app.infra.celery_app import celery_app
 
         await db.commit()  # make the execution row visible to the worker
-        run_conditioned_execution.delay(execution.execution_id)
+        # Enqueue by task name, not by importing the transport module, so the
+        # application service stays decoupled from tasks (no service<->tasks cycle).
+        celery_app.send_task("experiments.run_conditioned_execution", args=[execution.execution_id])
 
     async def _find_approved_c4_artefact(
         self,

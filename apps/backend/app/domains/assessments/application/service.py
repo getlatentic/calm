@@ -185,9 +185,14 @@ class AssessmentApplicationService:
         # as a pending artefact for the teacher to review + approve before the
         # student sees it. Best-effort — never block the submission.
         try:
-            from app.domains.assessments.tasks import generate_student_pack
+            from app.infra.celery_app import celery_app
 
-            generate_student_pack.delay(payload.student_id, payload.plan_version_id)
+            # Enqueue by task name, not by importing the transport module, so the
+            # application service stays decoupled from tasks (no service<->tasks cycle).
+            celery_app.send_task(
+                "assessments.generate_student_pack",
+                args=[payload.student_id, payload.plan_version_id],
+            )
         except Exception:  # noqa: BLE001 - enqueue failure must not fail the submit
             logging.getLogger(__name__).warning(
                 "failed to enqueue student pack generation for %s",
