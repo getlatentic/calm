@@ -31,6 +31,9 @@ from app.domains.experiments.api.schemas import (
     ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
 )
+from app.domains.experiments.application.c4_governance_service import (
+    C4GovernanceApplicationService,
+)
 from app.domains.experiments.application.corpus_progress import corpus_channel
 from app.domains.experiments.application.result_schemas import C4GovernanceSummary
 from app.domains.experiments.application.service import (
@@ -156,7 +159,9 @@ async def _experiment_response(
     course = _opt(tcs, lambda t: t.course)
     hypothesis_value = _opt(latest_execution, lambda e: Hypothesis(e.hypothesis))
 
-    c4_pack_approved = await service.c4_pack_approved(db=db, experiment=experiment)
+    c4_pack_approved = await C4GovernanceApplicationService().c4_pack_approved(
+        db=db, experiment=experiment
+    )
     readiness = _readiness_response(
         experiment,
         context,
@@ -545,7 +550,7 @@ async def record_c4_governance(
     Separate from H1 rating: ``accepted`` approves the C4 pack (unblocking H2),
     ``rejected`` rejects it; the structured record is descriptive evidence.
     """
-    service = ExperimentApplicationService()
+    service = C4GovernanceApplicationService()
     try:
         await service.record_c4_governance_decision(
             db=db,
@@ -569,7 +574,7 @@ async def get_c4_governance_summary(
     db: AsyncSession = Depends(get_db),
 ) -> C4GovernanceSummary:
     """Descriptive C4 governance aggregations (approval / regeneration / issues)."""
-    service = ExperimentApplicationService()
+    service = C4GovernanceApplicationService()
     try:
         return await service.c4_governance_summary(db=db, experiment_id=experiment_id)
     except ExperimentApplicationError as error:
