@@ -19,15 +19,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.evaluation.application.synthetic_support import (
+    get_or_create_rater,
+    load_experiment_executions,
+)
 from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
-    EvaluationRater,
     EvaluationRating,
 )
 from app.domains.experiments.infrastructure.models import (
-    Experiment,
     ExperimentConditionRun,
-    ExperimentExecution,
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
@@ -117,24 +118,6 @@ def _parse_scores(raw: str, rubric: tuple) -> dict[str, float]:
     return scores
 
 
-async def _rater(db: AsyncSession, persona: str) -> EvaluationRater:
-    name = f"Synthetic Judge — {persona}"
-    found = (
-        await db.execute(select(EvaluationRater).where(EvaluationRater.display_name == name))
-    ).scalar_one_or_none()
-    if found is not None:
-        return found
-    rater = EvaluationRater(
-        rater_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
-        display_name=name,
-        created_at=utc_now(),
-        updated_at=utc_now(),
-    )
-    db.add(rater)
-    await db.flush()
-    return rater
-
-
 class SyntheticRatingResult(BaseModel):
     """Completion summary for a synthetic packet-rating run."""
 
@@ -155,22 +138,9 @@ async def rate_experiment(
     lm = dspy.LM(model=CONFIG.dspy_model)
     chosen = [p for p in (personas or list(PERSONAS)) if p in PERSONAS]
 
-    experiment = (
-        await db.execute(select(Experiment).where(Experiment.experiment_id == experiment_id))
-    ).scalar_one_or_none()
-    if experiment is None:
+    executions = await load_experiment_executions(db, experiment_id)
+    if executions is None:
         return {"created": 0, "note": "experiment not found"}
-    executions = (
-        (
-            await db.execute(
-                select(ExperimentExecution).where(
-                    ExperimentExecution.experiment_db_id == experiment.id
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
     run_by_id: dict[str, ExperimentConditionRun] = {}
     packets: list[EvaluationPacket] = []
     for execution in executions:
@@ -196,7 +166,9 @@ async def rate_experiment(
             .all()
         )
 
-    raters = {persona: await _rater(db, persona) for persona in chosen}
+    raters = {
+        persona: await get_or_create_rater(db, f"Synthetic Judge — {persona}") for persona in chosen
+    }
     total = len(packets) * len(chosen)
     _emit(
         on_progress,

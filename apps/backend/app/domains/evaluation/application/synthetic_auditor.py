@@ -18,12 +18,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import CONFIG
 from app.domains.evaluation.application.audit_service import AuditApplicationService
 from app.domains.evaluation.application.constants import _SOURCE_AUDIT_CRITERION_IDS
+from app.domains.evaluation.application.synthetic_support import (
+    get_or_create_rater,
+    load_experiment_executions,
+)
 from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationAuditRating,
-    EvaluationRater,
 )
-from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
@@ -69,24 +71,6 @@ def _parse(raw: str) -> dict[str, int]:
     }
 
 
-async def _auditor(db: AsyncSession) -> EvaluationRater:
-    name = "Synthetic Source Auditor"
-    found = (
-        await db.execute(select(EvaluationRater).where(EvaluationRater.display_name == name))
-    ).scalar_one_or_none()
-    if found is not None:
-        return found
-    rater = EvaluationRater(
-        rater_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
-        display_name=name,
-        created_at=utc_now(),
-        updated_at=utc_now(),
-    )
-    db.add(rater)
-    await db.flush()
-    return rater
-
-
 async def audit_experiment(
     db: AsyncSession,
     *,
@@ -97,22 +81,9 @@ async def audit_experiment(
     service = AuditApplicationService()
     await service.build_source_audit_items(db=db, experiment_id=experiment_id)
 
-    experiment = (
-        await db.execute(select(Experiment).where(Experiment.experiment_id == experiment_id))
-    ).scalar_one_or_none()
-    if experiment is None:
+    executions = await load_experiment_executions(db, experiment_id)
+    if executions is None:
         return {"created": 0, "note": "experiment not found"}
-    executions = (
-        (
-            await db.execute(
-                select(ExperimentExecution).where(
-                    ExperimentExecution.experiment_db_id == experiment.id
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
     items = (
         (
             await db.execute(
@@ -127,7 +98,7 @@ async def audit_experiment(
         else []
     )
 
-    rater = await _auditor(db)
+    rater = await get_or_create_rater(db, "Synthetic Source Auditor")
     judge = dspy.ChainOfThought(SourceAuditJudge)
     lm = dspy.LM(model=CONFIG.dspy_model)
     created = 0
