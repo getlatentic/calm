@@ -37,6 +37,9 @@ from app.domains.evaluation.application.service import (
     EvaluationApplicationService,
     OfflineRatingRow,
 )
+from app.domains.evaluation.application.statistics_service import (
+    StatisticsApplicationService,
+)
 from app.shared.auth import Actor, require_research_manager
 from app.shared.experiment_enums import Hypothesis
 from app.shared.json_types import JsonObject
@@ -273,7 +276,7 @@ async def experiment_ratings_summary(
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentRatingsSummary:
     """Rater-rating progress for a study (research results dashboard)."""
-    service = EvaluationApplicationService()
+    service = StatisticsApplicationService()
     try:
         return await service.experiment_ratings_summary(db=db, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
@@ -288,7 +291,7 @@ async def experiment_statistics(
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentStatistics:
     """H1/H2 hypothesis tests + inter-rater reliability for the results dashboard."""
-    service = EvaluationApplicationService()
+    service = StatisticsApplicationService()
     try:
         return await service.experiment_statistics(db=db, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
@@ -304,7 +307,7 @@ async def investigation_results_rollup(
     db: AsyncSession = Depends(get_db),
 ) -> InvestigationResultsRollup:
     """Roll up rater results across all experiments in an investigation's scope."""
-    service = EvaluationApplicationService()
+    service = StatisticsApplicationService()
     try:
         return await service.investigation_results_rollup(
             db=db, investigation_id=investigation_id

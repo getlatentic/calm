@@ -1,0 +1,455 @@
+"""Statistics + results reads for the evaluation dashboard.
+
+H1/H2 hypothesis tests, inter-rater reliability, rating-progress summaries and the
+investigation roll-up — split out of the evaluation service so each stays focused.
+"""
+
+from __future__ import annotations
+
+import math
+import uuid
+from collections import defaultdict
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.evaluation.application import statistics as st
+from app.domains.evaluation.application.constants import (
+    _SOURCE_AUDIT_CRITERION_IDS,
+    H1_RUBRIC,
+)
+from app.domains.evaluation.application.errors import EvaluationApplicationError
+from app.domains.evaluation.application.rating_metrics import is_synthetic, mean_score
+from app.domains.evaluation.application.result_schemas import (
+    ExperimentRatingsSummary,
+    ExperimentStatistics,
+    InvestigationResultsRollup,
+    SourceAuditDescriptives,
+)
+from app.domains.evaluation.infrastructure.models import (
+    EvaluationPacket,
+    EvaluationRating,
+)
+from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.experiments.application.service import (
+    ExperimentApplicationService,
+)
+from app.domains.experiments.infrastructure.models import (
+    C4GovernanceDecision,
+    ExperimentExecution,
+)
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.domains.experiments.study_pack.profiles import condition_codes, h1_main_condition_codes
+from app.shared.experiment_enums import Hypothesis
+from app.shared.json_types import JsonObject
+
+
+def _contrast(treatment: list[float], baseline: list[float]) -> JsonObject | None:
+    if not treatment or not baseline:
+        return None
+    return {
+        "mean_diff": round(sum(treatment) / len(treatment) - sum(baseline) / len(baseline), 4),
+        "mann_whitney_p": st.mann_whitney_p(treatment, baseline),
+        "cliffs_delta": st.cliffs_delta(treatment, baseline),
+        "cohens_d": st.cohens_d(treatment, baseline),
+    }
+
+
+def _with_ci(scores: list[float]) -> JsonObject:
+    summary = st.summarize(scores)
+    n = summary.get("n") or 0
+    std = summary.get("std")
+    summary["ci"] = (
+        round(1.96 * float(std) / math.sqrt(n), 4)
+        if (std and isinstance(n, int) and n > 1)
+        else 0.0
+    )
+    return summary
+
+
+def _build_h1(
+    ratings: list[EvaluationRating],
+    cond_scores: dict[str, list[float]],
+    packet_code: dict[uuid.UUID, str | None],
+    h1_codes: list[str],
+) -> tuple[dict[str, object], int]:
+    """H1 grounding-ablation block (C0-C3): per-condition CIs, per-dimension means,
+    adjacent pairwise effects, omnibus Kruskal-Wallis, and the C0-vs-strongest effect."""
+    dimension_ids = [str(criterion["criterion_id"]) for criterion in H1_RUBRIC]
+    dim_scores: dict[tuple[str, str], list[float]] = defaultdict(list)
+    for rating in ratings:
+        if rating.hypothesis != Hypothesis.H1:
+            continue
+        code = packet_code.get(rating.evaluation_packet_db_id)
+        rubric = rating.rubric_scores_json or {}
+        if not code or not isinstance(rubric, dict):
+            continue
+        for criterion_id, value in rubric.items():
+            if isinstance(value, (int, float)):
+                dim_scores[(str(criterion_id), code)].append(float(value))
+    dimensions = {
+        criterion_id: {
+            code: mean_score(dim_scores.get((criterion_id, code), [])) for code in h1_codes
+        }
+        for criterion_id in dimension_ids
+    }
+    contrasts: list[JsonObject] = []
+    for previous, current in zip(h1_codes, h1_codes[1:], strict=False):
+        effect = _contrast(cond_scores.get(current, []), cond_scores.get(previous, []))
+        if effect:
+            contrasts.append({"from": previous, "to": current, **effect})
+    n_ratings = sum(len(cond_scores.get(code, [])) for code in h1_codes)
+    h1: dict[str, object] = {
+        "conditions": {code: _with_ci(cond_scores.get(code, [])) for code in h1_codes},
+        "dimensions": dimensions,
+        "contrasts": contrasts,
+        "kruskal_p": st.kruskal_p([cond_scores.get(code, []) for code in h1_codes]),
+        "c0_vs_strongest": _contrast(
+            cond_scores.get(h1_codes[-1], []) if h1_codes else [],
+            cond_scores.get("C0", []),
+        ),
+        "n_ratings": n_ratings,
+    }
+    return h1, n_ratings
+
+
+def _build_h2(
+    ratings: list[EvaluationRating],
+    cond_scores: dict[str, list[float]],
+    packet_code: dict[uuid.UUID, str | None],
+    packet_focal: dict[uuid.UUID, str | None],
+    h2_codes: list[str],
+) -> tuple[dict[str, object], int]:
+    """H2 personalisation block: per-focal-learner P0->P1 pairs + the P1-vs-P0 effect."""
+    focal_cond: dict[tuple[str, str], list[float]] = defaultdict(list)
+    for rating in ratings:
+        if rating.hypothesis != Hypothesis.H2:
+            continue
+        code = packet_code.get(rating.evaluation_packet_db_id)
+        focal = packet_focal.get(rating.evaluation_packet_db_id)
+        if code and focal:
+            focal_cond[(focal, code)].append(float(rating.overall_score))
+    pairs: list[JsonObject] = []
+    for focal in sorted({focal for (focal, _code) in focal_cond}):
+        p0 = focal_cond.get((focal, "P0"))
+        p1 = focal_cond.get((focal, "P1"))
+        if p0 and p1:
+            pairs.append({"label": focal, "p0": mean_score(p0), "p1": mean_score(p1)})
+    n_ratings = sum(len(cond_scores.get(code, [])) for code in h2_codes)
+    h2: dict[str, object] = {
+        "conditions": {code: _with_ci(cond_scores.get(code, [])) for code in h2_codes},
+        "pairs": pairs,
+        "p1_vs_p0": _contrast(cond_scores.get("P1", []), cond_scores.get("P0", [])),
+        "n_ratings": n_ratings,
+    }
+    return h2, n_ratings
+
+
+def _inter_rater(ratings: list[EvaluationRating]) -> JsonObject:
+    """Krippendorff's alpha over the rater x packet overall-score matrix."""
+    rater_ids = sorted({rating.rater_db_id for rating in ratings}, key=str)
+    item_ids = sorted({rating.evaluation_packet_db_id for rating in ratings}, key=str)
+    item_index = {pid: i for i, pid in enumerate(item_ids)}
+    rater_index = {rid: i for i, rid in enumerate(rater_ids)}
+    matrix: list[list[float | None]] = [[None] * len(item_ids) for _ in rater_ids]
+    for rating in ratings:
+        matrix[rater_index[rating.rater_db_id]][item_index[rating.evaluation_packet_db_id]] = float(
+            rating.overall_score
+        )
+    return {
+        "krippendorff_alpha": st.krippendorff_alpha(matrix),
+        "n_raters": len(rater_ids),
+        "n_items": len(item_ids),
+    }
+
+
+def _teacher_validation(gov_decisions: list[C4GovernanceDecision]) -> JsonObject:
+    """C4 teacher-governance decision counts (descriptive; separate from the H1 score)."""
+    gov_counts = {"accepted": 0, "regenerate": 0, "rejected": 0, "accepted_after_regeneration": 0}
+    for decision in gov_decisions:
+        if decision.teacher_decision in gov_counts:
+            gov_counts[decision.teacher_decision] += 1
+    return {
+        "available": len(gov_decisions) > 0,
+        "approved": gov_counts["accepted"],
+        "regenerate": gov_counts["regenerate"],
+        "rejected": gov_counts["rejected"],
+        "approved_after_regeneration": gov_counts["accepted_after_regeneration"],
+        "note": (None if gov_decisions else "No C4 governance decisions recorded yet."),
+    }
+
+
+def _underpowered_notes(
+    synthetic_basis: bool, h1_n_ratings: int, h2_n_ratings: int, inter_rater: JsonObject
+) -> list[str]:
+    notes: list[str] = []
+    if synthetic_basis:
+        notes.append(
+            "Shown from synthetic dry-run ratings (no expert ratings yet) — illustrative only."
+        )
+    if h1_n_ratings < 20:
+        notes.append("H1 underpowered — few ratings per condition (pilot data).")
+    if h2_n_ratings < 20:
+        notes.append("H2 underpowered — few ratings per condition (pilot data).")
+    if inter_rater["krippendorff_alpha"] is None:
+        notes.append("Inter-rater alpha needs overlapping ratings from >= 2 raters.")
+    return notes
+
+
+class StatisticsApplicationService:
+    def __init__(
+        self,
+        repository: EvaluationRepository | None = None,
+        experiment_repository: ExperimentRepository | None = None,
+        experiment_service: ExperimentApplicationService | None = None,
+    ) -> None:
+        self.repository = repository or EvaluationRepository()
+        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_service = experiment_service or ExperimentApplicationService()
+
+    async def _experiment_packets_and_ratings(
+        self, db: AsyncSession, experiment_id: str
+    ) -> tuple[list[EvaluationPacket], list[EvaluationRating], list[ExperimentExecution]]:
+        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise EvaluationApplicationError(404, "experiment_not_found")
+        executions = await self.experiment_repository.list_executions_for_experiment(
+            db, experiment.id
+        )
+        packets: list[EvaluationPacket] = []
+        for execution in executions:
+            packets.extend(await self.experiment_repository.list_packets(db, execution.id))
+        ratings = await self.repository.list_all_ratings_for_packets(
+            db, evaluation_packet_db_ids=[packet.id for packet in packets]
+        )
+        return packets, ratings, executions
+
+    async def _packet_condition_codes(
+        self,
+        db: AsyncSession,
+        packets: list[EvaluationPacket],
+        executions: list[ExperimentExecution],
+    ) -> dict[object, str | None]:
+        """Map each packet id to its primary condition code (C0-C4 / P0-P1)."""
+        run_code: dict[str, str] = {}
+        for execution in executions:
+            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
+                run_code[run.experiment_condition_run_id] = run.condition_code
+        return {packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets}
+
+    async def experiment_ratings_summary(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+    ) -> ExperimentRatingsSummary:
+        """Rater-rating progress for a study (drives the research results dashboard):
+        how many packets have been rated, by how many raters, and the mean scores.
+
+        Top-level fields are **expert-only** (the reported numbers); synthetic dry-run
+        ratings are excluded here and surfaced separately under ``synthetic`` as a
+        clearly-labelled proxy.
+        """
+        packets, all_ratings, executions = await self._experiment_packets_and_ratings(
+            db, experiment_id
+        )
+        expert = [r for r in all_ratings if not is_synthetic(r)]
+        synthetic = [r for r in all_ratings if is_synthetic(r)]
+
+        by_hypothesis: dict[str, JsonObject] = {}
+        for hypothesis in (Hypothesis.H1.value, Hypothesis.H2.value):
+            hyp_scores = [r.overall_score for r in expert if r.hypothesis == hypothesis]
+            hyp_packets = [p for p in packets if p.hypothesis == hypothesis]
+            by_hypothesis[hypothesis] = {
+                "packet_count": len(hyp_packets),
+                "rating_count": len(hyp_scores),
+                "mean_overall": mean_score(hyp_scores),
+            }
+
+        synthetic_block: JsonObject | None = None
+        if synthetic:
+            packet_code = await self._packet_condition_codes(db, packets, executions)
+            by_condition: dict[str, list[float]] = {}
+            for rating in synthetic:
+                code = packet_code.get(rating.evaluation_packet_db_id)
+                if code:
+                    by_condition.setdefault(code, []).append(rating.overall_score)
+            synthetic_block = {
+                "rating_count": len(synthetic),
+                "rated_packet_count": len({r.evaluation_packet_db_id for r in synthetic}),
+                "distinct_raters": len({r.rater_db_id for r in synthetic}),
+                "mean_overall": mean_score([r.overall_score for r in synthetic]),
+                "by_condition": {
+                    code: mean_score(scores) for code, scores in sorted(by_condition.items())
+                },
+            }
+
+        return ExperimentRatingsSummary.model_validate(
+            {
+                "experiment_id": experiment_id,
+                "packet_count": len(packets),
+                "rated_packet_count": len({r.evaluation_packet_db_id for r in expert}),
+                "total_ratings": len(expert),
+                "distinct_raters": len({r.rater_db_id for r in expert}),
+                "mean_overall": mean_score([r.overall_score for r in expert]),
+                "by_hypothesis": by_hypothesis,
+                "synthetic": synthetic_block,
+            }
+        )
+
+    async def experiment_statistics(
+        self, *, db: AsyncSession, experiment_id: str
+    ) -> ExperimentStatistics:
+        """H1/H2 hypothesis tests + inter-rater reliability over an experiment's ratings.
+
+        H1 = grounding ablation across C0-C3 (omnibus Kruskal-Wallis + C0-vs-C3 effect);
+        H2 = personalisation P0 vs P1; reliability = Krippendorff's alpha over the
+        rater x packet overall-score matrix. Underpowered until the full corpus is rated.
+        """
+        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise EvaluationApplicationError(404, "experiment_not_found")
+        executions = await self.experiment_repository.list_executions_for_experiment(
+            db, experiment.id
+        )
+        packets: list[EvaluationPacket] = []
+        run_code: dict[str, str] = {}
+        for execution in executions:
+            packets.extend(await self.experiment_repository.list_packets(db, execution.id))
+            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
+                run_code[run.experiment_condition_run_id] = run.condition_code
+        all_ratings = await self.repository.list_all_ratings_for_packets(
+            db, evaluation_packet_db_ids=[packet.id for packet in packets]
+        )
+        # Reported results are expert ratings only; fall back to synthetic ratings
+        # (clearly flagged) when no expert ratings exist yet so the dashboard/story
+        # charts render during the synthetic rehearsal.
+        expert_ratings = [r for r in all_ratings if not is_synthetic(r)]
+        synthetic_basis = not expert_ratings and any(is_synthetic(r) for r in all_ratings)
+        ratings = expert_ratings if expert_ratings else [r for r in all_ratings if is_synthetic(r)]
+        packet_code = {
+            packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets
+        }
+        packet_focal = {packet.id: packet.experiment_focal_case_id for packet in packets}
+        cond_scores: dict[str, list[float]] = defaultdict(list)
+        for rating in ratings:
+            code = packet_code.get(rating.evaluation_packet_db_id)
+            if code:
+                cond_scores[code].append(float(rating.overall_score))
+
+        h1_codes = [code.value for code in h1_main_condition_codes()]
+        h2_codes = [code.value for code in condition_codes(Hypothesis.H2)]
+        h1, h1_n_ratings = _build_h1(ratings, cond_scores, packet_code, h1_codes)
+        h2, h2_n_ratings = _build_h2(ratings, cond_scores, packet_code, packet_focal, h2_codes)
+        inter_rater = _inter_rater(ratings)
+        source_audit = await self._source_audit_descriptives(db, executions=executions)
+        gov_decisions = await self.experiment_repository.list_c4_governance_decisions(
+            db, experiment_db_ids=[experiment.id]
+        )
+        return ExperimentStatistics.model_validate(
+            {
+                "experiment_id": experiment_id,
+                "synthetic": synthetic_basis,
+                "h1": h1,
+                "h2": h2,
+                "source_audit": source_audit,
+                "teacher_validation": _teacher_validation(gov_decisions),
+                "inter_rater": inter_rater,
+                "notes": _underpowered_notes(
+                    synthetic_basis, h1_n_ratings, h2_n_ratings, inter_rater
+                ),
+            }
+        )
+
+    async def _source_audit_descriptives(
+        self,
+        db: AsyncSession,
+        *,
+        executions: list[ExperimentExecution],
+    ) -> SourceAuditDescriptives:
+        """Pass/partial/fail counts per criterion + mean score over the audit ratings."""
+        items = await self.repository.list_audit_items_for_executions(
+            db, execution_db_ids=[execution.id for execution in executions]
+        )
+        ratings = await self.repository.list_audit_ratings_for_items(
+            db, audit_item_db_ids=[item.id for item in items]
+        )
+        criteria = {
+            criterion_id: {"fail": 0, "partial": 0, "pass": 0}
+            for criterion_id in _SOURCE_AUDIT_CRITERION_IDS
+        }
+        bucket = {0: "fail", 1: "partial", 2: "pass"}
+        scores: list[float] = []
+        for rating in ratings:
+            scores.append(float(rating.source_grounding_score))
+            for criterion_id in _SOURCE_AUDIT_CRITERION_IDS:
+                value = int(getattr(rating, criterion_id))
+                if value in bucket:
+                    criteria[criterion_id][bucket[value]] += 1
+        return SourceAuditDescriptives.model_validate(
+            {
+                "n_items": len(items),
+                "n_ratings": len(ratings),
+                "mean_score": mean_score(scores),
+                "criteria": criteria,
+            }
+        )
+
+    async def investigation_results_rollup(
+        self,
+        *,
+        db: AsyncSession,
+        investigation_id: str,
+    ) -> InvestigationResultsRollup:
+        """Roll up rater results across all experiments in an investigation's scope."""
+        from app.domains.experiments.application.investigation_service import (
+            InvestigationApplicationService,
+        )
+
+        investigations = InvestigationApplicationService(experiments=self.experiment_service)
+        investigation = await investigations.get_investigation(
+            db=db, investigation_id=investigation_id
+        )
+        detail = await investigations.build_detail(db=db, investigation=investigation)
+        raw_lessons = detail.get("lessons", [])
+        experiment_ids = [
+            str(lesson["experiment_id"])
+            for lesson in (raw_lessons if isinstance(raw_lessons, list) else [])
+            if isinstance(lesson, dict) and lesson.get("experiment_id")
+        ]
+
+        per_experiment: list[JsonObject] = []
+        packet_count = 0
+        rated_packet_count = 0
+        all_scores: list[float] = []
+        rater_db_ids: set[object] = set()
+        for experiment_id in experiment_ids:
+            packets, all_ratings, _ = await self._experiment_packets_and_ratings(db, experiment_id)
+            # Investigation rollups are reported results — expert ratings only.
+            ratings = [r for r in all_ratings if not is_synthetic(r)]
+            scores = [rating.overall_score for rating in ratings]
+            packet_count += len(packets)
+            rated_packet_count += len({rating.evaluation_packet_db_id for rating in ratings})
+            all_scores.extend(scores)
+            rater_db_ids.update(rating.rater_db_id for rating in ratings)
+            per_experiment.append(
+                {
+                    "experiment_id": experiment_id,
+                    "packet_count": len(packets),
+                    "rated_packet_count": len({r.evaluation_packet_db_id for r in ratings}),
+                    "total_ratings": len(ratings),
+                    "mean_overall": mean_score(scores),
+                }
+            )
+
+        return InvestigationResultsRollup.model_validate(
+            {
+                "investigation_id": investigation_id,
+                "experiment_count": len(experiment_ids),
+                "packet_count": packet_count,
+                "rated_packet_count": rated_packet_count,
+                "total_ratings": len(all_scores),
+                "distinct_raters": len(rater_db_ids),
+                "mean_overall": mean_score(all_scores),
+                "per_experiment": per_experiment,
+            }
+        )
