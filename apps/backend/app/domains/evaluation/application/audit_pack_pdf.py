@@ -7,6 +7,11 @@ Computer Modern fonts, print-safe monochrome palette, drawn markers, and text
 sanitiser so the audit pack matches the H1/H2 worksheets (no ■ glyph boxes).
 """
 
+# pylint: disable=duplicate-code
+# Intentionally-independent reportlab fallback renderer (the active path is
+# WeasyPrint). It shares small setup snippets with its sibling h1_worksheet_pdf by
+# design and they are kept decoupled — see AGENTS.md "PDF rendering".
+
 from __future__ import annotations
 
 from collections.abc import Mapping

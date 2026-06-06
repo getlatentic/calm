@@ -104,6 +104,10 @@ class ConditionedStudyPackService:
         profile: ConditionProfile,
     ) -> ConditionedGenerationResult:
         """H2/P1: personalise each base section under the learner state, preserving objectives."""
+        # pylint: disable=duplicate-code
+        # The same seven H2 request inputs are threaded into build_h2_request from
+        # the P0 (runner) and P1 (here) call sites; bundling them into the signature
+        # would not improve clarity.
         request = self.builder.build_h2_request(
             experiment_id=experiment_id,
             lesson_id=lesson_id,

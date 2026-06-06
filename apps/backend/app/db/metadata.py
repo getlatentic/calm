@@ -1,5 +1,10 @@
 """Aggregate model metadata for migrations."""
 
+# pylint: disable=duplicate-code
+# Central model registry: __all__ necessarily re-lists model class names that the
+# per-domain model packages also export, and it is load-bearing (it marks the
+# registration imports below as re-exported so they are not flagged unused).
+
 from app.db.base import Base
 from app.domains.artefact_revision.models import RevisionThread, RevisionTurn
 from app.domains.artefacts.core.infrastructure.models import Artefact as BuiltArtefact
