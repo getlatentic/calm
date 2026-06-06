@@ -100,6 +100,80 @@ Do not put SQLAlchemy models in `schemas`.
 Do not put Pydantic request/response contracts in `types.py`.
 Do not create duplicate schema classes in multiple packages.
 
+## Canonical Lesson Chain
+
+(Audit-remediation P5.7 — see `audit-remediation-todo.md`.)
+
+There are two parallel hierarchies in the schema that both look like
+"sessions" / "lessons." This is the canonical mapping between them, and the
+canonical attach-point for `lesson_plan` and downstream artefacts.
+
+```text
+curriculum
+  -> theme
+    -> topic                              (curriculum_topics)
+      -> subtopic                         (curriculum_subtopics)
+        -> learning_objective             (planned; today inside
+                                           plan_versions.session_plan JSONB;
+                                           promotion to a real table is P5.6's
+                                           direction. See that entry.)
+        -> class_session                  (curriculum reference data only —
+                                           NERDC-published "in week N day M of
+                                           subject X, do this subtopic with
+                                           this duration". NOT the execution
+                                           entity. Could be renamed
+                                           `curriculum_session` in a follow-up
+                                           for clarity.)
+
+school + teaching (execution side)
+  -> teacher_workspace                    (teacher × class)
+    -> term_class_subject                 (workspace × term × class × subject)
+      -> scheme_of_work                   (the teacher's per-term plan for that
+                                           term_class_subject — distribution
+                                           layer)
+        -> lesson_period                  (the executable teaching unit produced
+                                           from the scheme of work; references
+                                           subtopic_id; period_number orders
+                                           them within the scheme. THIS is
+                                           where lesson_plan attaches.)
+          -> lesson_plan                  (lesson_plan.session_id ->
+                                           lesson_period.id — see P5.7 below)
+            -> plan_version               (a draft + revisions of the plan)
+              -> artefact (Post-class
+                 review pack, etc.)
+          -> lesson_delivery              (workspace × lesson_period × actual
+                                           date — the event when the lesson
+                                           was actually taught)
+```
+
+Key points:
+
+- `lesson_period` is the **executable teaching unit** produced from
+  `scheme_of_work`, not just a generic timetable slot. It is the canonical
+  attach-point for `lesson_plan` and everything downstream.
+- `class_session` is **curriculum reference data**. The spec pipeline may
+  consult it (e.g., the recommended subtopic for week N day M) but
+  `lesson_plan.session_id` does NOT FK to it.
+- Subject / grade / term are deliberately double-modelled: relationally on
+  the school side (`subjects`, `classes`, `terms`, `term_class_subjects`),
+  and as denormalised strings inside the curriculum tables
+  (`subject`, `track`, `grade`, `term` on `curriculum_topics`,
+  `curriculum_subtopics`, `class_sessions`). The curriculum strings are part
+  of the curriculum's natural identity (NERDC math JSS1 term-1 week-1 is
+  a specific cell in the published curriculum); they are NOT FKs into the
+  school side. Cross-side joins go through subtopic_id (which IS FK'd) plus
+  matching strings.
+
+### P5.7 FK: `lesson_plan.session_id -> lesson_period.id`
+
+Today `lesson_plans.session_id` is `String(64)` and polymorphically holds
+either a `class_sessions.session_id` (5/19 rows in current data) or a
+stringified `lesson_periods.id` (14/19 rows). The canonical column will
+hold the `lesson_period.id` UUID and FK to it. The 5 outlier rows are
+migrated by creating (or finding) the matching `lesson_period` for the
+class_session's subtopic in the teacher's scheme_of_work, then re-pointing
+the `lesson_plan`.
+
 ## Canonical Identity / Key Rules
 
 (Audit-remediation P5.3 + P5.4 — see `audit-remediation-todo.md`.)

@@ -60,7 +60,7 @@ class ExperimentRepositoryPort(Protocol):
     ) -> LessonPeriod | None: ...
 
     async def list_approved_plan_versions_for_session(
-        self, db: AsyncSession, *, session_id: str
+        self, db: AsyncSession, *, lesson_period_id: uuid.UUID
     ) -> list[tuple[PlanVersion, LessonPlan]]: ...
 
     async def get_plan_version(

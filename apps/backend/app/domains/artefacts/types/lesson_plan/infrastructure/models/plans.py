@@ -17,7 +17,11 @@ class LessonPlan(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     plan_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    session_id: Mapped[str] = mapped_column(String(64), index=True)
+    lesson_period_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("lesson_periods.id", name="fk_lesson_plans_lesson_period_id"),
+        index=True,
+    )
     title: Mapped[str] = mapped_column(String(256))
     subject: Mapped[str] = mapped_column(String(128), index=True)
     track: Mapped[str] = mapped_column(String(64), index=True)

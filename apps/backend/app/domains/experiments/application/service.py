@@ -193,7 +193,7 @@ class ExperimentApplicationService:
         plan_version: PlanVersion,
     ) -> None:
         lesson_period = await lookups.resolve_lesson_period(
-            self.repository, db, lesson_plan.session_id
+            self.repository, db, lesson_plan.lesson_period_id
         )
         if lesson_period is not None and lesson_period.scheme_of_work is not None:
             if (

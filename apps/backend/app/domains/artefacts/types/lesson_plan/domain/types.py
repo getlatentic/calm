@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -41,6 +42,11 @@ class SessionContext:
     curated_objectives: list[JsonObject] = field(default_factory=list)
     entry_behaviour: list[str] = field(default_factory=list)
     average_age: int | None = None
+    # The lesson_period this session context will be persisted against. Set by
+    # the day-row builder (path 2). Path 1 (curriculum-side ClassSession) leaves
+    # this None; ``persist_plan_version`` requires it to be non-None — the P5.7
+    # canonical lesson chain attaches every lesson_plan to a real lesson_period.
+    lesson_period_id: uuid.UUID | None = None
 
 
 @dataclass

@@ -16,13 +16,11 @@ logger = logging.getLogger(__name__)
 
 _SUBTOPIC_SQL = text(
     """
-    select coalesce(
-        (select subtopic_id from lesson_periods where id::text = lpn.session_id),
-        (select subtopic_id from class_sessions where session_id = lpn.session_id)
-    ) as subtopic_id,
-    pv.session_plan as session_plan
+    select lp.subtopic_id as subtopic_id,
+           pv.session_plan as session_plan
     from plan_versions pv
     join lesson_plans lpn on lpn.plan_id = pv.plan_id
+    join lesson_periods lp on lp.id = lpn.lesson_period_id
     where pv.version_id = :version_id
     """
 )

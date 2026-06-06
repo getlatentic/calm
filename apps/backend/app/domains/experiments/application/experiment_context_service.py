@@ -105,7 +105,7 @@ class ExperimentContextApplicationService:
         candidates: list[ExperimentLessonCandidate] = []
         for lesson in lessons:
             approved_versions = await self.repository.list_approved_plan_versions_for_session(
-                db, session_id=str(lesson.id)
+                db, lesson_period_id=lesson.id
             )
             candidates.append(
                 ExperimentLessonCandidate(
@@ -134,7 +134,7 @@ class ExperimentContextApplicationService:
             raise ExperimentApplicationError(409, "lesson_not_in_workspace")
 
         approved_versions = await self.repository.list_approved_plan_versions_for_session(
-            db, session_id=str(lesson_period.id)
+            db, lesson_period_id=lesson_period.id
         )
         return [
             (plan_version, lesson_plan, lesson_period)
@@ -152,7 +152,9 @@ class ExperimentContextApplicationService:
         plan_version, lesson_plan = await plan_version_record_or_error(
             self.repository, db, experiment.plan_version_id
         )
-        lesson_period = await resolve_lesson_period(self.repository, db, lesson_plan.session_id)
+        lesson_period = await resolve_lesson_period(
+            self.repository, db, lesson_plan.lesson_period_id
+        )
         learner_count = 0
         diagnostic_count = 0
         if workspace.term_class_subject is not None:

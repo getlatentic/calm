@@ -129,13 +129,13 @@ class ExperimentRepository:
         self,
         db: AsyncSession,
         *,
-        session_id: str,
+        lesson_period_id: uuid.UUID,
     ) -> list[tuple[PlanVersion, LessonPlan]]:
         result = await db.execute(
             select(PlanVersion, LessonPlan)
             .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
             .where(
-                LessonPlan.session_id == session_id,
+                LessonPlan.lesson_period_id == lesson_period_id,
                 PlanVersion.status == PlanVersionStatus.APPROVED,
             )
             .order_by(

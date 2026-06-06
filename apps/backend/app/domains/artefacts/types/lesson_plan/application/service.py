@@ -216,7 +216,7 @@ class LessonPlanApplicationService:
                 PlanVersionSummary(
                     plan_id=plan.plan_id,
                     version_id=plan_version.version_id,
-                    session_id=plan.session_id,
+                    session_id=str(plan.lesson_period_id),
                     subject=session_plan.get("subject") or plan.subject,
                     track=session_plan.get("track") or plan.track,
                     grade=session_plan.get("grade") or plan.grade,
@@ -249,7 +249,7 @@ class LessonPlanApplicationService:
             plan_id=plan_version.plan_id,
             version_id=plan_version.version_id,
             session_plan=SessionPlan.model_validate(normalized),
-            session_id=plan.session_id,
+            session_id=str(plan.lesson_period_id),
             version_status=plan_version.status,
             compiled_artefact_id=compiled_artefact_id,
         )

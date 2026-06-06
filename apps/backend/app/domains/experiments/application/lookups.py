@@ -60,10 +60,7 @@ async def plan_version_record_or_error(
 async def resolve_lesson_period(
     repository: ExperimentRepositoryPort,
     db: AsyncSession,
-    session_id: str,
+    lesson_period_id: uuid.UUID,
 ) -> LessonPeriod | None:
-    """Treat ``session_id`` as a lesson-period UUID and fetch it (``None`` on parse fail)."""
-    lesson_period_id = safe_uuid(session_id)
-    if lesson_period_id is None:
-        return None
+    """Fetch the lesson_period row for the given id (``None`` if absent)."""
     return await repository.get_lesson_period(db, lesson_period_id)

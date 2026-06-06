@@ -4,7 +4,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import cast as typing_cast
 
-from sqlalchemy import String, cast, or_, select
+import sqlalchemy as sa
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -476,6 +477,7 @@ async def _session_context_from_lesson_period(
 
     return SessionContext(
         session_id=str(day_row.id),
+        lesson_period_id=day_row.id,
         subject=subject_row.name,
         track="General",
         grade=grade_row.name,
@@ -521,9 +523,15 @@ async def persist_plan_version(
     existing_plan = result.scalars().first()
 
     if existing_plan is None:
+        if session_context.lesson_period_id is None:
+            raise ValueError(
+                "session_context.lesson_period_id is required to persist a lesson_plan "
+                "(P5.7: every lesson_plan attaches to a real lesson_period). Build the "
+                "SessionContext via the lesson_period path, not the curriculum ClassSession."
+            )
         plan = LessonPlan(
             plan_id=plan_id,
-            session_id=session_context.session_id,
+            lesson_period_id=session_context.lesson_period_id,
             title=(
                 f"{session_context.grade} {session_context.subject} "
                 f"Week {session_context.week} Session {session_context.day_index}: "
@@ -627,7 +635,7 @@ async def list_plan_version_rows(
     stmt = (
         select(PlanVersion, LessonPlan, LessonPeriod, SchemeOfWork, TermClassSubject)
         .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
-        .outerjoin(LessonPeriod, LessonPlan.session_id == cast(LessonPeriod.id, String))
+        .outerjoin(LessonPeriod, LessonPlan.lesson_period_id == LessonPeriod.id)
         .outerjoin(SchemeOfWork, LessonPeriod.scheme_of_work_id == SchemeOfWork.id)
         .outerjoin(TermClassSubject, SchemeOfWork.term_class_subject_id == TermClassSubject.id)
     )
@@ -643,7 +651,14 @@ async def list_plan_version_rows(
     if week:
         stmt = stmt.filter(SchemeOfWork.week_number == week)
     if session_id:
-        stmt = stmt.filter(LessonPlan.session_id == session_id)
+        # The caller filter is still keyed on the public ``session_id`` name; the
+        # ORM column moved to ``lesson_period_id`` (UUID) under P5.7 so we parse
+        # the incoming filter as a UUID.
+        try:
+            stmt = stmt.filter(LessonPlan.lesson_period_id == uuid.UUID(session_id))
+        except ValueError:
+            # Unrecognised id → no results.
+            stmt = stmt.filter(sa.false())
     if teacher_id:
         stmt = stmt.filter(LessonPlan.created_by == teacher_id)
 
