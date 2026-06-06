@@ -21,6 +21,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.result_schemas import (
     C4GovernanceSummary,
     ExperimentResultSummary,
@@ -152,7 +153,7 @@ def _to_spec_objective_state(state: LearnerObjectiveState) -> SpecObjectiveLearn
 class ExperimentApplicationService:
     def __init__(
         self,
-        repository: ExperimentRepository | None = None,
+        repository: ExperimentRepositoryPort | None = None,
         learner_state_service: LearnerStateService | None = None,
     ) -> None:
         self.repository = repository or ExperimentRepository()

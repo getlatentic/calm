@@ -11,12 +11,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 
 
 async def load_executions_packets_run_codes(
-    experiment_repository: ExperimentRepository, db: AsyncSession, experiment_id: str
+    experiment_repository: ExperimentRepositoryPort, db: AsyncSession, experiment_id: str
 ) -> tuple[Experiment, list[ExperimentExecution], list[EvaluationPacket], dict[str, str]]:
     """The experiment, its executions + packets, and the condition-run -> code map.
 

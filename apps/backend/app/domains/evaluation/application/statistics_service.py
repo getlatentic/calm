@@ -21,6 +21,7 @@ from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.experiment_packets import (
     load_executions_packets_run_codes,
 )
+from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.application.rating_metrics import is_synthetic, mean_score
 from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
@@ -33,6 +34,7 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRating,
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.service import (
     ExperimentApplicationService,
 )
@@ -202,8 +204,8 @@ def _underpowered_notes(
 class StatisticsApplicationService:
     def __init__(
         self,
-        repository: EvaluationRepository | None = None,
-        experiment_repository: ExperimentRepository | None = None,
+        repository: EvaluationRepositoryPort | None = None,
+        experiment_repository: ExperimentRepositoryPort | None = None,
         experiment_service: ExperimentApplicationService | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()

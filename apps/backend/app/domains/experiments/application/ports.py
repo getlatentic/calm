@@ -1,0 +1,208 @@
+"""Ports for the experiments application layer (Dependency Inversion).
+
+The application services depend on these Protocols, not on
+``ExperimentRepository`` directly — see ``code-design-rules.md`` Rule 1. The
+concrete SQLAlchemy implementation in ``infrastructure/repository.py``
+structurally satisfies the port; tests substitute a fake.
+
+Surface limited to the methods called externally (44/50 — six methods are
+internal-only or currently unused).
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Sequence
+from typing import Protocol
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+)
+from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.evaluation.infrastructure.models import EvaluationPacket
+from app.domains.experiments.domain.types import Hypothesis
+from app.domains.experiments.infrastructure.models import (
+    C4GovernanceDecision,
+    Experiment,
+    ExperimentConditionRun,
+    ExperimentExecution,
+    ExperimentFocalCase,
+    Investigation,
+    InvestigationLesson,
+)
+from app.domains.learners.models import LearnerProfile
+from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
+
+
+class ExperimentRepositoryPort(Protocol):
+    """The persistence surface the experiments application services depend on."""
+
+    # --- Workspace / lessons / plan-versions (read-side) ---
+    async def get_workspace(
+        self, db: AsyncSession, workspace_id: uuid.UUID
+    ) -> TeacherWorkspace | None: ...
+
+    async def list_researcher_workspaces(
+        self, db: AsyncSession, *, school_id: uuid.UUID | None = None
+    ) -> Sequence[TeacherWorkspace]: ...
+
+    async def list_lessons_for_term_class_subject(
+        self, db: AsyncSession, *, term_class_subject_id: uuid.UUID
+    ) -> list[LessonPeriod]: ...
+
+    async def get_lesson_period(
+        self, db: AsyncSession, lesson_period_id: uuid.UUID
+    ) -> LessonPeriod | None: ...
+
+    async def list_approved_plan_versions_for_session(
+        self, db: AsyncSession, *, session_id: str
+    ) -> list[tuple[PlanVersion, LessonPlan]]: ...
+
+    async def get_plan_version(
+        self, db: AsyncSession, plan_version_id: str
+    ) -> PlanVersion | None: ...
+
+    async def get_plan_version_plan(
+        self, db: AsyncSession, *, plan_version_id: str
+    ) -> tuple[PlanVersion, LessonPlan] | None: ...
+
+    # --- Experiment CRUD ---
+    async def save_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment: ...
+    async def update_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment: ...
+    async def get_experiment(self, db: AsyncSession, experiment_id: str) -> Experiment | None: ...
+    async def get_experiment_by_db_id(
+        self, db: AsyncSession, experiment_db_id: uuid.UUID
+    ) -> Experiment | None: ...
+    async def get_experiment_for_workspace_plan(
+        self,
+        db: AsyncSession,
+        *,
+        teacher_workspace_id: uuid.UUID,
+        plan_version_id: str,
+    ) -> Experiment | None: ...
+    async def list_experiments(
+        self,
+        db: AsyncSession,
+        *,
+        teacher_id: uuid.UUID | None,
+        workspace_id: uuid.UUID | None,
+        plan_version_id: str | None,
+        experiment_code: str | None,
+        hypothesis: str | None,
+        status: str | None,
+        limit: int,
+    ) -> Sequence[Experiment]: ...
+    async def evaluation_modes_for_experiments(
+        self, db: AsyncSession, experiment_db_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, str]: ...
+
+    # --- Execution + condition-run + focal-case + packet writes/reads ---
+    async def save_execution(
+        self, db: AsyncSession, execution: ExperimentExecution
+    ) -> ExperimentExecution: ...
+    async def update_execution(self, db: AsyncSession, execution: ExperimentExecution) -> None: ...
+    async def save_focal_case(
+        self, db: AsyncSession, focal_case: ExperimentFocalCase
+    ) -> ExperimentFocalCase: ...
+    async def save_packets(
+        self, db: AsyncSession, *, packets: list[EvaluationPacket]
+    ) -> list[EvaluationPacket]: ...
+    async def delete_packets(self, db: AsyncSession, *, packet_ids: list[uuid.UUID]) -> None: ...
+    async def get_execution(
+        self, db: AsyncSession, execution_id: str
+    ) -> ExperimentExecution | None: ...
+    async def get_execution_by_db_id(
+        self, db: AsyncSession, execution_db_id: uuid.UUID
+    ) -> ExperimentExecution | None: ...
+    async def list_executions_for_experiment(
+        self, db: AsyncSession, experiment_db_id: uuid.UUID
+    ) -> list[ExperimentExecution]: ...
+    async def list_condition_runs(
+        self, db: AsyncSession, execution_db_id: uuid.UUID
+    ) -> list[ExperimentConditionRun]: ...
+    async def list_focal_cases(
+        self, db: AsyncSession, execution_db_id: uuid.UUID
+    ) -> list[ExperimentFocalCase]: ...
+    async def list_packets(
+        self, db: AsyncSession, execution_db_id: uuid.UUID
+    ) -> list[EvaluationPacket]: ...
+
+    # --- Sequences ---
+    async def next_attempt_number(
+        self, db: AsyncSession, *, experiment_db_id: uuid.UUID, hypothesis: Hypothesis
+    ) -> int: ...
+    async def next_experiment_code_sequence(self, db: AsyncSession, *, code_prefix: str) -> int: ...
+
+    # --- Learner reads / diagnostics ---
+    async def list_all_learners_for_class(
+        self, db: AsyncSession, *, class_id: uuid.UUID
+    ) -> list[LearnerProfile]: ...
+    async def count_learners_for_class(self, db: AsyncSession, *, class_id: uuid.UUID) -> int: ...
+    async def count_diagnostics_for_class_plan(
+        self, db: AsyncSession, *, class_id: uuid.UUID, plan_version_id: str
+    ) -> int: ...
+    async def latest_diagnostic_for_learner(
+        self, db: AsyncSession, *, learner_id: str, plan_version_id: str
+    ) -> ExitTicketSubmission | None: ...
+
+    # --- Artefacts (read + status writes) ---
+    async def get_latest_class_level_artefact(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str,
+        approved_only: bool = False,
+    ) -> Artefact | None: ...
+    async def get_artefact(self, db: AsyncSession, artefact_id: str) -> Artefact | None: ...
+    async def set_artefact_review_status(
+        self,
+        db: AsyncSession,
+        *,
+        artefact_id: str,
+        review_status: str,
+        reviewed_by: str | None,
+    ) -> Artefact | None: ...
+
+    # --- Investigations ---
+    async def save_investigation(
+        self, db: AsyncSession, investigation: Investigation
+    ) -> Investigation: ...
+    async def get_investigation(
+        self, db: AsyncSession, investigation_id: str
+    ) -> Investigation | None: ...
+    async def list_investigations(
+        self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID | None = None
+    ) -> Sequence[Investigation]: ...
+    async def next_investigation_code_sequence(self, db: AsyncSession) -> int: ...
+    async def replace_investigation_lessons(
+        self,
+        db: AsyncSession,
+        *,
+        investigation_db_id: uuid.UUID,
+        lesson_period_ids: list[uuid.UUID],
+    ) -> None: ...
+    async def list_investigation_lessons(
+        self, db: AsyncSession, investigation_db_id: uuid.UUID
+    ) -> Sequence[InvestigationLesson]: ...
+    async def get_investigation_for_lesson_period(
+        self,
+        db: AsyncSession,
+        *,
+        lesson_period_id: uuid.UUID,
+        teacher_workspace_id: uuid.UUID | None = None,
+    ) -> Investigation | None: ...
+    async def list_under_study_lesson_period_ids(
+        self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID
+    ) -> set[uuid.UUID]: ...
+
+    # --- C4 teacher-governance (the most-independent extractable concern) ---
+    async def save_c4_governance_decision(
+        self, db: AsyncSession, decision: C4GovernanceDecision
+    ) -> C4GovernanceDecision: ...
+    async def list_c4_governance_decisions(
+        self, db: AsyncSession, *, experiment_db_ids: list[uuid.UUID]
+    ) -> list[C4GovernanceDecision]: ...

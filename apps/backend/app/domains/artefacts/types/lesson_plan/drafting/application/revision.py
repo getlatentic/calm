@@ -17,6 +17,9 @@ import dspy
 from pydantic import BaseModel
 
 from app.config import CONFIG
+from app.domains.artefacts.types.lesson_plan.application.ports import (
+    SessionPlanValidatorPort,
+)
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     normalize_session_plan_payload,
 )
@@ -66,7 +69,7 @@ def _validation_scope(session_plan: JsonObject) -> JsonObject:
 class LessonPlanReviser:
     """Produce a new, validated SessionPlan from the current plan + one instruction."""
 
-    def __init__(self, validator: SessionPlanValidatorService | None = None) -> None:
+    def __init__(self, validator: SessionPlanValidatorPort | None = None) -> None:
         self.lm = dspy.LM(model=CONFIG.dspy_model)
         self.revise = dspy.ChainOfThought(ReviseLessonPlanSignature)
         self.validator = validator or SessionPlanValidatorService()

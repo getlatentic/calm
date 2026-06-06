@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
+from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
@@ -21,6 +22,7 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRater,
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.service import (
     ExperimentApplicationService,
     ExperimentContext,
@@ -52,8 +54,8 @@ class PacketRuntimeContext:
 class PacketRuntime:
     def __init__(
         self,
-        repository: EvaluationRepository | None = None,
-        experiment_repository: ExperimentRepository | None = None,
+        repository: EvaluationRepositoryPort | None = None,
+        experiment_repository: ExperimentRepositoryPort | None = None,
         experiment_service: ExperimentApplicationService | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()

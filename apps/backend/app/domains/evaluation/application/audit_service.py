@@ -18,6 +18,7 @@ from app.domains.evaluation.application.constants import (
     SOURCE_AUDIT_CRITERIA,
 )
 from app.domains.evaluation.application.errors import EvaluationApplicationError, bounded_int
+from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
@@ -32,6 +33,7 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditRating,
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.service import (
     ExperimentApplicationService,
 )
@@ -50,8 +52,8 @@ from app.shared.time import utc_now
 class AuditApplicationService:
     def __init__(
         self,
-        repository: EvaluationRepository | None = None,
-        experiment_repository: ExperimentRepository | None = None,
+        repository: EvaluationRepositoryPort | None = None,
+        experiment_repository: ExperimentRepositoryPort | None = None,
         experiment_service: ExperimentApplicationService | None = None,
         artefact_repository: ArtefactRepository | None = None,
     ) -> None:

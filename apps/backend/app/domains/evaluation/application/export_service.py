@@ -14,6 +14,7 @@ from app.domains.evaluation.application.export_schemas import (
     RatingRowBase,
     SourceAuditRow,
 )
+from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
@@ -26,6 +27,7 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRating,
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.experiment_enums import Hypothesis
 from app.shared.json_coerce import as_object
@@ -99,8 +101,8 @@ def _h2_rows(
 class ExportApplicationService:
     def __init__(
         self,
-        repository: EvaluationRepository | None = None,
-        experiment_repository: ExperimentRepository | None = None,
+        repository: EvaluationRepositoryPort | None = None,
+        experiment_repository: ExperimentRepositoryPort | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
         self.experiment_repository = experiment_repository or ExperimentRepository()

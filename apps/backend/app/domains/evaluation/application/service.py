@@ -30,6 +30,7 @@ from app.domains.evaluation.application.packet_runtime import (
     PacketRuntime,
     PacketRuntimeContext,
 )
+from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.application.result_schemas import (
     RatingImportResult,
 )
@@ -45,6 +46,7 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRating,
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.service import (
     ExperimentApplicationService,
 )
@@ -102,8 +104,8 @@ def _mean(values: list[float]) -> float:
 class EvaluationApplicationService:
     def __init__(
         self,
-        repository: EvaluationRepository | None = None,
-        experiment_repository: ExperimentRepository | None = None,
+        repository: EvaluationRepositoryPort | None = None,
+        experiment_repository: ExperimentRepositoryPort | None = None,
         experiment_service: ExperimentApplicationService | None = None,
         artefact_repository: ArtefactRepository | None = None,
     ) -> None:
