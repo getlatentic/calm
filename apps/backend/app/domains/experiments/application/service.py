@@ -21,6 +21,10 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
+from app.domains.experiments.application.result_schemas import (
+    C4GovernanceSummary,
+    ExperimentResultSummary,
+)
 from app.domains.experiments.domain import (
     ConditionCode,
     ExecutionStatus,
@@ -722,7 +726,7 @@ class ExperimentApplicationService:
         db: AsyncSession,
         experiment_id: str | None = None,
         execution_id: str | None = None,
-    ) -> JsonObject:
+    ) -> ExperimentResultSummary:
         execution = await self._resolve_summary_execution(
             db=db,
             experiment_id=experiment_id,
@@ -737,7 +741,7 @@ class ExperimentApplicationService:
         for run in condition_runs:
             status_counts[run.status] = status_counts.get(run.status, 0) + 1
 
-        return {
+        summary = {
             "execution_id": execution.execution_id,
             "hypothesis": execution.hypothesis,
             "attempt_number": execution.attempt_number,
@@ -779,6 +783,7 @@ class ExperimentApplicationService:
                 for packet in packets
             ],
         }
+        return ExperimentResultSummary.model_validate(summary)
 
     @staticmethod
     def _h1_condition_is_teacher_gated(condition_code: str) -> bool:
@@ -1111,7 +1116,9 @@ class ExperimentApplicationService:
                 )
         return saved
 
-    async def c4_governance_summary(self, *, db: AsyncSession, experiment_id: str) -> JsonObject:
+    async def c4_governance_summary(
+        self, *, db: AsyncSession, experiment_id: str
+    ) -> C4GovernanceSummary:
         """Descriptive C4 governance aggregations for the dashboard (not H1 scoring)."""
         experiment = await self.repository.get_experiment(db, experiment_id)
         if experiment is None:
@@ -1135,7 +1142,7 @@ class ExperimentApplicationService:
             d.review_time_seconds for d in decisions if d.review_time_seconds is not None
         ]
         changed_count = sum(1 for d in decisions if d.changed)
-        return {
+        summary = {
             "experiment_id": experiment.experiment_id,
             "total": total,
             "by_decision": by_decision,
@@ -1166,6 +1173,7 @@ class ExperimentApplicationService:
                 for d in decisions
             ],
         }
+        return C4GovernanceSummary.model_validate(summary)
 
     async def _approved_c4_base(
         self,
@@ -1185,9 +1193,7 @@ class ExperimentApplicationService:
 
         artefact = await self._find_approved_c4_artefact(db=db, experiment=experiment)
         if artefact is not None:
-            sections = review_pack_manifest_to_sections(
-                as_object(artefact.manifest_json) or {}
-            )
+            sections = review_pack_manifest_to_sections(as_object(artefact.manifest_json) or {})
             if sections:
                 return sections, f"c4-base:{artefact.artefact_id}"
         raise ExperimentApplicationError(409, "h2_requires_approved_c4_base")
@@ -1298,9 +1304,7 @@ class ExperimentApplicationService:
             learner_id=learner.student_id,
             plan_version_id=experiment.plan_version_id,
         )
-        diagnostic_results = (
-            as_object(diagnostic.results_json) if diagnostic is not None else None
-        )
+        diagnostic_results = as_object(diagnostic.results_json) if diagnostic is not None else None
         learner_state = self.learner_state_service.build(
             student_id=learner.student_id,
             student_profile=learner,

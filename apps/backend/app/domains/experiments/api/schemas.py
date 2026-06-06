@@ -5,6 +5,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.domains.experiments.application.result_schemas import ExperimentResultSummary
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ExecutionStatus,
@@ -217,20 +218,6 @@ class ExperimentExecutionResponse(BaseModel):
     condition_runs: list[ExperimentConditionRunResponse] = Field(default_factory=list)
     focal_cases: list[ExperimentFocalCaseResponse] = Field(default_factory=list)
     packets: list[EvaluationPacketResponse] = Field(default_factory=list)
-
-
-class ExperimentResultSummary(BaseModel):
-    execution_id: str
-    hypothesis: Hypothesis
-    attempt_number: int
-    status: ExecutionStatus
-    condition_run_count: int
-    focal_case_count: int
-    packet_count: int
-    status_counts: dict[str, int]
-    condition_runs: list[JsonObject]
-    focal_cases: list[JsonObject]
-    packets: list[JsonObject]
 
 
 class ExperimentDetailResponse(BaseModel):

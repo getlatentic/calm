@@ -27,11 +27,11 @@ from app.domains.experiments.api.schemas import (
     ExperimentLessonOptionResponse,
     ExperimentReadinessResponse,
     ExperimentResponse,
-    ExperimentResultSummary,
     ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
 )
 from app.domains.experiments.application.corpus_progress import corpus_channel
+from app.domains.experiments.application.result_schemas import C4GovernanceSummary
 from app.domains.experiments.application.service import (
     ExperimentApplicationError,
     ExperimentApplicationService,
@@ -109,11 +109,7 @@ def _hypothesis_summary_response(
     executions,
     hypothesis: Hypothesis,
 ) -> ExperimentHypothesisSummaryResponse:
-    filtered = [
-        execution
-        for execution in executions
-        if execution.hypothesis == hypothesis.value
-    ]
+    filtered = [execution for execution in executions if execution.hypothesis == hypothesis.value]
     latest = filtered[0] if filtered else None
     return ExperimentHypothesisSummaryResponse(
         ready=readiness.h1_ready if hypothesis == Hypothesis.H1 else readiness.h2_ready,
@@ -156,9 +152,7 @@ async def _experiment_response(
         else None
     )
     hypothesis_value = (
-        Hypothesis(latest_execution.hypothesis)
-        if latest_execution is not None
-        else None
+        Hypothesis(latest_execution.hypothesis) if latest_execution is not None else None
     )
 
     c4_pack_approved = await service.c4_pack_approved(db=db, experiment=experiment)
@@ -185,9 +179,7 @@ async def _experiment_response(
             subject_name=None if course is None or course.subject is None else course.subject.name,
             subject_code=None if course is None or course.subject is None else course.subject.code,
             grade_level=(
-                None
-                if course is None or course.grade_level is None
-                else course.grade_level.name
+                None if course is None or course.grade_level is None else course.grade_level.name
             ),
             term=(
                 context.workspace.term_class_subject.term
@@ -201,9 +193,7 @@ async def _experiment_response(
             ),
             plan_version_id=experiment.plan_version_id,
             baseline_version_label=context.baseline_version_label,
-            lesson_period_id=(
-                None if context.lesson_period is None else context.lesson_period.id
-            ),
+            lesson_period_id=(None if context.lesson_period is None else context.lesson_period.id),
             lesson_title=context.lesson_title,
             lesson_subtitle=context.lesson_subtitle,
             learner_count=context.learner_count,
@@ -552,13 +542,13 @@ async def end_experiment(
     return response
 
 
-@router.post("/{experiment_id}/c4-governance")
+@router.post("/{experiment_id}/c4-governance", response_model=C4GovernanceSummary)
 async def record_c4_governance(
     experiment_id: str,
     payload: C4GovernanceDecisionRequest,
     db: AsyncSession = Depends(get_db),
     actor: Actor = Depends(require_research_manager),
-) -> JsonObject:
+) -> C4GovernanceSummary:
     """Record a teacher's C4 governance decision; drives the C4 teacher gate.
 
     Separate from H1 rating: ``accepted`` approves the C4 pack (unblocking H2),
@@ -582,11 +572,11 @@ async def record_c4_governance(
         _raise_http_error(error)
 
 
-@router.get("/{experiment_id}/c4-governance/summary")
+@router.get("/{experiment_id}/c4-governance/summary", response_model=C4GovernanceSummary)
 async def get_c4_governance_summary(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-) -> JsonObject:
+) -> C4GovernanceSummary:
     """Descriptive C4 governance aggregations (approval / regeneration / issues)."""
     service = ExperimentApplicationService()
     try:
@@ -654,11 +644,10 @@ async def get_experiment(
         )
     latest_summary = None
     if executions:
-        summary_payload = await service.build_results_summary(
+        latest_summary = await service.build_results_summary(
             db=db,
             execution_id=executions[0].execution_id,
         )
-        latest_summary = ExperimentResultSummary.model_validate(summary_payload)
     experiment_response, selected_focal_learners = await _experiment_response(
         service,
         db,
