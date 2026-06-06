@@ -9,10 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
-from app.domains.artefacts.core.infrastructure.models import (
-    Artefact,
-    ArtefactPlan,
-)
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -307,16 +304,6 @@ class ExperimentRepository:
         await db.refresh(execution)
         return execution
 
-    async def save_condition_run(
-        self,
-        db: AsyncSession,
-        condition_run: ExperimentConditionRun,
-    ) -> ExperimentConditionRun:
-        db.add(condition_run)
-        await db.commit()
-        await db.refresh(condition_run)
-        return condition_run
-
     async def save_focal_case(
         self,
         db: AsyncSession,
@@ -326,16 +313,6 @@ class ExperimentRepository:
         await db.commit()
         await db.refresh(focal_case)
         return focal_case
-
-    async def save_packet(
-        self,
-        db: AsyncSession,
-        packet: EvaluationPacket,
-    ) -> EvaluationPacket:
-        db.add(packet)
-        await db.commit()
-        await db.refresh(packet)
-        return packet
 
     async def save_packets(
         self,
@@ -375,11 +352,6 @@ class ExperimentRepository:
         db.add(execution)
         await db.commit()
         await db.refresh(execution)
-
-    async def update_condition_run(self, db: AsyncSession, run: ExperimentConditionRun) -> None:
-        db.add(run)
-        await db.commit()
-        await db.refresh(run)
 
     async def get_execution(
         self,
@@ -483,21 +455,6 @@ class ExperimentRepository:
                 continue
         return (max(sequences) if sequences else 0) + 1
 
-    async def list_learners_for_class(
-        self,
-        db: AsyncSession,
-        *,
-        class_id: uuid.UUID,
-        limit: int,
-    ) -> list[LearnerProfile]:
-        result = await db.execute(
-            select(LearnerProfile)
-            .where(LearnerProfile.class_id == class_id)
-            .order_by(LearnerProfile.full_name.asc())
-            .limit(limit)
-        )
-        return list(result.scalars().all())
-
     async def list_all_learners_for_class(
         self,
         db: AsyncSession,
@@ -574,34 +531,6 @@ class ExperimentRepository:
         if approved_only:
             query = query.where(Artefact.review_status == "approved")
         result = await db.execute(query.order_by(Artefact.created_at.desc()))
-        return result.scalars().first()
-
-    async def get_latest_class_level_plan(
-        self,
-        db: AsyncSession,
-        *,
-        plan_version_id: str,
-    ) -> ArtefactPlan | None:
-        result = await db.execute(
-            select(ArtefactPlan)
-            .where(
-                ArtefactPlan.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
-                ArtefactPlan.scope == ArtefactScope.CLASS_LEVEL.value,
-                ArtefactPlan.plan_version_id == plan_version_id,
-                ArtefactPlan.student_id.is_(None),
-            )
-            .order_by(ArtefactPlan.created_at.desc())
-        )
-        return result.scalars().first()
-
-    async def get_artefact_plan(
-        self,
-        db: AsyncSession,
-        artefact_plan_id: str,
-    ) -> ArtefactPlan | None:
-        result = await db.execute(
-            select(ArtefactPlan).where(ArtefactPlan.artefact_plan_id == artefact_plan_id)
-        )
         return result.scalars().first()
 
     async def get_artefact(
