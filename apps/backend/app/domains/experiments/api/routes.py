@@ -44,6 +44,9 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
     ExperimentFocalLearnerCandidate,
 )
+from app.domains.experiments.application.experiment_story_service import (
+    ExperimentStoryApplicationService,
+)
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
 )
@@ -631,7 +634,9 @@ async def get_experiment_story(
     """The experiment's pipeline as an ordered, log-traceable story (per-step trace)."""
     service = ExperimentApplicationService()
     try:
-        story = await service.build_experiment_story(db=db, experiment_id=experiment_id)
+        story = await ExperimentStoryApplicationService(service.repository).build_experiment_story(
+            db=db, experiment_id=experiment_id
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return ExperimentStoryResponse.model_validate(story)
