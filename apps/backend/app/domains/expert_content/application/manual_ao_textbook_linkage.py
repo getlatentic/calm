@@ -145,9 +145,7 @@ class StepBlueprint(StrictModel):
         else:
             expected_instructional_type = "explain_only"
         if self.instructional_type != expected_instructional_type:
-            raise ValueError(
-                "instructional_type must match the derived value from block_types"
-            )
+            raise ValueError("instructional_type must match the derived value from block_types")
         return self
 
 
@@ -332,11 +330,9 @@ def build_manual_ao_textbook_linkage_prompt(
 ) -> str:
     atomic_json = json.dumps(atomic_objective_source, ensure_ascii=False, indent=2)
     records_json = json.dumps(textbook_records, ensure_ascii=False, indent=2)
-    return (
-        template_text.replace(ATOMIC_OBJECTIVE_PLACEHOLDER, atomic_json).replace(
-            TEXTBOOK_RECORDS_PLACEHOLDER,
-            records_json,
-        )
+    return template_text.replace(ATOMIC_OBJECTIVE_PLACEHOLDER, atomic_json).replace(
+        TEXTBOOK_RECORDS_PLACEHOLDER,
+        records_json,
     )
 
 
@@ -383,41 +379,27 @@ def _expected_block_types(
     return block_types
 
 
-def validate_manual_linkage_row(
-    *,
-    row_payload: JsonObject,
-    atomic_objective_source: JsonObject,
-    textbook_records: list[JsonObject],
-) -> ManualLinkageValidationReport:
+def _check_identity(
+    row: ManualSubtopicLinkageRow, atomic_objective_source: JsonObject, source_ao_ids: list[str]
+) -> list[str]:
     errors: list[str] = []
-    warnings: list[str] = []
-
-    row = ManualSubtopicLinkageRow.model_validate(row_payload)
-    source_record_ids = [str(record.get("record_id") or "").strip() for record in textbook_records]
-    source_record_ids = [record_id for record_id in source_record_ids if record_id]
-    source_record_id_set = set(source_record_ids)
-    source_record_index = {record_id: index for index, record_id in enumerate(source_record_ids)}
-    source_record_map = {
-        str(record.get("record_id") or "").strip(): record for record in textbook_records
-    }
-    source_atomic_objectives = flatten_atomic_objectives(atomic_objective_source)
-    source_ao_ids = [str(item["ao_id"]) for item in source_atomic_objectives]
-
     if row.subtopic_id != str(atomic_objective_source.get("subtopic_id") or "").strip():
         errors.append("subtopic_id does not match the atomic-objective source row")
     if row.subtopic_title != str(atomic_objective_source.get("subtopic_title") or "").strip():
         errors.append("subtopic_title does not match the atomic-objective source row")
     if [item.ao_id for item in row.atomic_objectives] != source_ao_ids:
         errors.append("atomic_objectives order does not match the source AO order")
+    return errors
 
-    shared_ids = list(row.shared_foundation_record_ids)
-    linked_ids = [link.record_id for ao in row.atomic_objectives for link in ao.record_links]
-    excluded_ids = [item.record_id for item in row.excluded_records]
-    review_ids = [item.record_id for item in row.review_items]
-    candidate_ids = [
-        item.candidate_ao_id for item in row.candidate_atomic_objectives
-    ]
 
+def _check_duplicate_record_ids(
+    shared_ids: list[str],
+    linked_ids: list[str],
+    excluded_ids: list[str],
+    review_ids: list[str],
+    candidate_ids: list[str],
+) -> list[str]:
+    errors: list[str] = []
     duplicate_shared = _unique_duplicates(shared_ids)
     duplicate_linked = _unique_duplicates(linked_ids)
     duplicate_excluded = _unique_duplicates(excluded_ids)
@@ -432,15 +414,18 @@ def validate_manual_linkage_row(
     if duplicate_review:
         errors.append(f"review_items contains duplicates: {duplicate_review}")
     if duplicate_candidates:
-        errors.append(
-            f"candidate_atomic_objectives contains duplicate ids: {duplicate_candidates}"
-        )
+        errors.append(f"candidate_atomic_objectives contains duplicate ids: {duplicate_candidates}")
+    return errors
 
-    shared_set = set(shared_ids)
-    linked_set = set(linked_ids)
-    excluded_set = set(excluded_ids)
-    review_set = set(review_ids)
 
+def _check_membership_and_overlap(
+    shared_set: set[str],
+    linked_set: set[str],
+    excluded_set: set[str],
+    review_set: set[str],
+    source_record_id_set: set[str],
+) -> list[str]:
+    errors: list[str] = []
     for category_name, record_ids in {
         "shared_foundation_record_ids": shared_set,
         "record_links": linked_set,
@@ -476,15 +461,22 @@ def validate_manual_linkage_row(
         errors.append(f"source records not accounted for: {missing_record_ids}")
     if extra_record_ids:
         errors.append(f"accounted record ids missing from source input: {extra_record_ids}")
+    return errors
 
+
+def _check_status(row: ManualSubtopicLinkageRow, source_record_ids: list[str]) -> list[str]:
+    errors: list[str] = []
     if row.review_items and row.status == "mapped":
         errors.append("status='mapped' is invalid when review_items are present")
     if not source_record_ids and row.status != "no_records":
         errors.append("status must be 'no_records' when the source record set is empty")
     if source_record_ids and row.status == "no_records":
         errors.append("status='no_records' is invalid when source records exist")
+    return errors
 
-    row_category_set = set(row.review_categories)
+
+def _check_review_metadata(row: ManualSubtopicLinkageRow, row_category_set: set[str]) -> list[str]:
+    errors: list[str] = []
     if row.candidate_atomic_objectives:
         if "candidate_new_atomic_objective" not in row_category_set:
             errors.append(
@@ -522,10 +514,19 @@ def validate_manual_linkage_row(
     missing_category_reasons = sorted(row_category_set - category_reason_set)
     if missing_category_reasons:
         errors.append(
-            "review_categories missing category_reasons entries: "
-            f"{missing_category_reasons}"
+            f"review_categories missing category_reasons entries: {missing_category_reasons}"
         )
+    return errors
 
+
+def _check_candidate_objectives(
+    row: ManualSubtopicLinkageRow,
+    source_record_id_set: set[str],
+    excluded_set: set[str],
+    source_record_map: dict[str, JsonObject],
+    source_ao_ids: list[str],
+) -> list[str]:
+    errors: list[str] = []
     for candidate in row.candidate_atomic_objectives:
         candidate_source_ids = list(candidate.source_record_ids)
         duplicate_candidate_source_ids = _unique_duplicates(candidate_source_ids)
@@ -536,9 +537,7 @@ def validate_manual_linkage_row(
                 f"{duplicate_candidate_source_ids}"
             )
 
-        unknown_candidate_source_ids = sorted(
-            set(candidate_source_ids) - source_record_id_set
-        )
+        unknown_candidate_source_ids = sorted(set(candidate_source_ids) - source_record_id_set)
         if unknown_candidate_source_ids:
             errors.append(
                 f"candidate {candidate.candidate_ao_id} contains unknown "
@@ -567,30 +566,21 @@ def validate_manual_linkage_row(
             )
             for record in candidate_evidence_sources
         )
-        if (
-            candidate_evidence_sources
-            and candidate.evidence_quote not in candidate_evidence_text
-        ):
+        if candidate_evidence_sources and candidate.evidence_quote not in candidate_evidence_text:
             errors.append(
                 f"candidate {candidate.candidate_ao_id} evidence_quote must appear "
                 "in one of its source records"
             )
 
-        unknown_closest_ao_ids = sorted(
-            set(candidate.closest_existing_ao_ids) - set(source_ao_ids)
-        )
+        unknown_closest_ao_ids = sorted(set(candidate.closest_existing_ao_ids) - set(source_ao_ids))
         if unknown_closest_ao_ids:
             errors.append(
                 f"candidate {candidate.candidate_ao_id} contains unknown "
                 f"closest_existing_ao_ids: {unknown_closest_ao_ids}"
             )
 
-        expected_candidate_bloom_verb = infer_bloom_verb(
-            candidate.proposed_objective_text
-        )
-        expected_candidate_bloom_level = infer_bloom_level(
-            candidate.proposed_objective_text
-        )
+        expected_candidate_bloom_verb = infer_bloom_verb(candidate.proposed_objective_text)
+        expected_candidate_bloom_level = infer_bloom_level(candidate.proposed_objective_text)
         if candidate.bloom_verb != expected_candidate_bloom_verb:
             errors.append(
                 f"candidate {candidate.candidate_ao_id} bloom_verb should be "
@@ -601,115 +591,200 @@ def validate_manual_linkage_row(
                 f"candidate {candidate.candidate_ao_id} bloom_level should be "
                 f"'{expected_candidate_bloom_level}'"
             )
+    return errors
 
+
+def _check_ao_field_match(actual_ao: AtomicObjectiveLinkage, expected_ao: JsonObject) -> list[str]:
+    errors: list[str] = []
+    if actual_ao.ao_order != int(expected_ao["ao_order"]):
+        errors.append(f"AO {actual_ao.ao_id} ao_order does not match the source ordering")
+    if actual_ao.curriculum_objective_id != str(expected_ao["curriculum_objective_id"]):
+        errors.append(f"AO {actual_ao.ao_id} curriculum_objective_id mismatch")
+    if actual_ao.curriculum_objective_text != str(expected_ao["curriculum_objective_text"]):
+        errors.append(f"AO {actual_ao.ao_id} curriculum_objective_text mismatch")
+    if actual_ao.text != str(expected_ao["text"]):
+        errors.append(f"AO {actual_ao.ao_id} text mismatch")
+
+    expected_bloom_verb = str(expected_ao["bloom_verb"])
+    expected_bloom_level = cast(BloomLevel, expected_ao["bloom_level"])
+    if actual_ao.bloom_verb != expected_bloom_verb:
+        errors.append(f"AO {actual_ao.ao_id} bloom_verb should be '{expected_bloom_verb}'")
+    if actual_ao.bloom_level != expected_bloom_level:
+        errors.append(f"AO {actual_ao.ao_id} bloom_level should be '{expected_bloom_level}'")
+    return errors
+
+
+def _check_ao_practice(
+    actual_ao: AtomicObjectiveLinkage, exercise_ids: list[str], source_record_index: dict[str, int]
+) -> list[str]:
+    errors: list[str] = []
+    if len(actual_ao.practice_record_ids) > 2:
+        errors.append(f"AO {actual_ao.ao_id} practice_record_ids exceeds max length of 2")
+    if any(record_id not in exercise_ids for record_id in actual_ao.practice_record_ids):
+        errors.append(
+            f"AO {actual_ao.ao_id} practice_record_ids must be a subset of exercise links"
+        )
+    practice_indices = [
+        source_record_index[record_id] for record_id in actual_ao.practice_record_ids
+    ]
+    if practice_indices != sorted(practice_indices):
+        errors.append(f"AO {actual_ao.ao_id} practice_record_ids are not in source order")
+    expected_practice_ids = _expected_practice_ids(exercise_ids)
+    if actual_ao.practice_record_ids != expected_practice_ids:
+        errors.append(f"AO {actual_ao.ao_id} practice_record_ids should be {expected_practice_ids}")
+    return errors
+
+
+def _check_ao_block_types(
+    actual_ao: AtomicObjectiveLinkage, exercise_ids: list[str], has_worked_example: bool
+) -> list[str]:
+    errors: list[str] = []
+    assessment_pool_ids = _assessment_pool_ids(
+        exercise_ids=exercise_ids,
+        practice_ids=actual_ao.practice_record_ids,
+    )
+    expected_block_types = _expected_block_types(
+        has_worked_example=has_worked_example,
+        has_practice=bool(actual_ao.practice_record_ids or assessment_pool_ids),
+    )
+    if actual_ao.step_blueprint.block_types != expected_block_types:
+        errors.append(f"AO {actual_ao.ao_id} block_types should be {expected_block_types}")
+    return errors
+
+
+def _check_ao_reused_assessment(
+    actual_ao: AtomicObjectiveLinkage, source_record_map: dict[str, JsonObject]
+) -> list[str]:
+    errors: list[str] = []
+    if actual_ao.assessment is not None and actual_ao.assessment.method == "reused":
+        source_exercise_id = str(actual_ao.assessment.source_exercise_id or "").strip()
+        source_record = source_record_map.get(source_exercise_id)
+        if source_record is None:
+            errors.append(
+                f"AO {actual_ao.ao_id} assessment references unknown exercise {source_exercise_id}"
+            )
+        else:
+            source_record_type = str(source_record.get("record_type") or "").strip()
+            if source_record_type != "exercise_item":
+                errors.append(
+                    f"AO {actual_ao.ao_id} reused assessment must reference an exercise_item"
+                )
+            source_prompt = str(source_record.get("prompt_text") or "")
+            source_answer = str(source_record.get("answer_text") or "")
+            if actual_ao.assessment.question != source_prompt:
+                errors.append(
+                    f"AO {actual_ao.ao_id} reused assessment question must match prompt_text"
+                )
+            if actual_ao.assessment.expected_answer != source_answer:
+                errors.append(
+                    f"AO {actual_ao.ao_id} reused assessment expected_answer must match answer_text"
+                )
+    return errors
+
+
+def _check_one_atomic_objective(
+    actual_ao: AtomicObjectiveLinkage,
+    expected_ao: JsonObject,
+    row: ManualSubtopicLinkageRow,
+    shared_set: set[str],
+    source_record_index: dict[str, int],
+    source_record_map: dict[str, JsonObject],
+) -> list[str]:
+    errors: list[str] = []
+    errors += _check_ao_field_match(actual_ao, expected_ao)
+    role_to_indices: dict[str, list[int]] = {}
+    exercise_ids: list[str] = []
+    has_worked_example = False
+    for link in actual_ao.record_links:
+        if link.record_id in shared_set:
+            errors.append(
+                f"AO {actual_ao.ao_id} references shared foundation record {link.record_id}"
+            )
+        record_index = source_record_index.get(link.record_id)
+        if record_index is None:
+            continue
+        role_to_indices.setdefault(link.role, []).append(record_index)
+        if link.role == "exercise":
+            exercise_ids.append(link.record_id)
+        if link.role == "worked_example":
+            has_worked_example = True
+
+    for role, indices in role_to_indices.items():
+        if indices != sorted(indices):
+            errors.append(f"AO {actual_ao.ao_id} role '{role}' is not in source textbook order")
+    errors += _check_ao_practice(actual_ao, exercise_ids, source_record_index)
+    errors += _check_ao_block_types(actual_ao, exercise_ids, has_worked_example)
+    errors += _check_ao_reused_assessment(actual_ao, source_record_map)
+    if row.status == "mapped":
+        if not actual_ao.record_links:
+            errors.append(f"AO {actual_ao.ao_id} has no accepted record links")
+        if actual_ao.assessment is None:
+            errors.append(f"AO {actual_ao.ao_id} is missing an assessment")
+    return errors
+
+
+def _check_atomic_objective_links(
+    row: ManualSubtopicLinkageRow,
+    source_atomic_objectives: list[JsonObject],
+    shared_set: set[str],
+    source_record_index: dict[str, int],
+    source_record_map: dict[str, JsonObject],
+) -> list[str]:
+    errors: list[str] = []
     for expected_ao, actual_ao in zip(
         source_atomic_objectives, row.atomic_objectives, strict=False
     ):
-        if actual_ao.ao_order != int(expected_ao["ao_order"]):
-            errors.append(f"AO {actual_ao.ao_id} ao_order does not match the source ordering")
-        if actual_ao.curriculum_objective_id != str(expected_ao["curriculum_objective_id"]):
-            errors.append(f"AO {actual_ao.ao_id} curriculum_objective_id mismatch")
-        if actual_ao.curriculum_objective_text != str(expected_ao["curriculum_objective_text"]):
-            errors.append(f"AO {actual_ao.ao_id} curriculum_objective_text mismatch")
-        if actual_ao.text != str(expected_ao["text"]):
-            errors.append(f"AO {actual_ao.ao_id} text mismatch")
-
-        expected_bloom_verb = str(expected_ao["bloom_verb"])
-        expected_bloom_level = cast(BloomLevel, expected_ao["bloom_level"])
-        if actual_ao.bloom_verb != expected_bloom_verb:
-            errors.append(f"AO {actual_ao.ao_id} bloom_verb should be '{expected_bloom_verb}'")
-        if actual_ao.bloom_level != expected_bloom_level:
-            errors.append(
-                f"AO {actual_ao.ao_id} bloom_level should be '{expected_bloom_level}'"
-            )
-
-        role_to_indices: dict[str, list[int]] = {}
-        exercise_ids: list[str] = []
-        has_worked_example = False
-        for link in actual_ao.record_links:
-            if link.record_id in shared_set:
-                errors.append(
-                    f"AO {actual_ao.ao_id} references shared foundation record {link.record_id}"
-                )
-            record_index = source_record_index.get(link.record_id)
-            if record_index is None:
-                continue
-            role_to_indices.setdefault(link.role, []).append(record_index)
-            if link.role == "exercise":
-                exercise_ids.append(link.record_id)
-            if link.role == "worked_example":
-                has_worked_example = True
-
-        for role, indices in role_to_indices.items():
-            if indices != sorted(indices):
-                errors.append(
-                    f"AO {actual_ao.ao_id} role '{role}' is not in source textbook order"
-                )
-
-        if len(actual_ao.practice_record_ids) > 2:
-            errors.append(f"AO {actual_ao.ao_id} practice_record_ids exceeds max length of 2")
-        if any(record_id not in exercise_ids for record_id in actual_ao.practice_record_ids):
-            errors.append(
-                f"AO {actual_ao.ao_id} practice_record_ids must be a subset of exercise links"
-            )
-        practice_indices = [
-            source_record_index[record_id] for record_id in actual_ao.practice_record_ids
-        ]
-        if practice_indices != sorted(practice_indices):
-            errors.append(f"AO {actual_ao.ao_id} practice_record_ids are not in source order")
-        expected_practice_ids = _expected_practice_ids(exercise_ids)
-        if actual_ao.practice_record_ids != expected_practice_ids:
-            errors.append(
-                f"AO {actual_ao.ao_id} practice_record_ids should be {expected_practice_ids}"
-            )
-
-        assessment_pool_ids = _assessment_pool_ids(
-            exercise_ids=exercise_ids,
-            practice_ids=actual_ao.practice_record_ids,
+        errors += _check_one_atomic_objective(
+            actual_ao, expected_ao, row, shared_set, source_record_index, source_record_map
         )
-        expected_block_types = _expected_block_types(
-            has_worked_example=has_worked_example,
-            has_practice=bool(actual_ao.practice_record_ids or assessment_pool_ids),
-        )
-        if actual_ao.step_blueprint.block_types != expected_block_types:
-            errors.append(
-                f"AO {actual_ao.ao_id} block_types should be {expected_block_types}"
-            )
+    return errors
 
-        if actual_ao.assessment is not None and actual_ao.assessment.method == "reused":
-            source_exercise_id = str(actual_ao.assessment.source_exercise_id or "").strip()
-            source_record = source_record_map.get(source_exercise_id)
-            if source_record is None:
-                errors.append(
-                    "AO "
-                    f"{actual_ao.ao_id} assessment references unknown exercise "
-                    f"{source_exercise_id}"
-                )
-            else:
-                source_record_type = str(source_record.get("record_type") or "").strip()
-                if source_record_type != "exercise_item":
-                    errors.append(
-                        f"AO {actual_ao.ao_id} reused assessment must reference an exercise_item"
-                    )
-                source_prompt = str(source_record.get("prompt_text") or "")
-                source_answer = str(source_record.get("answer_text") or "")
-                if actual_ao.assessment.question != source_prompt:
-                    errors.append(
-                        f"AO {actual_ao.ao_id} reused assessment question must match prompt_text"
-                    )
-                if actual_ao.assessment.expected_answer != source_answer:
-                    errors.append(
-                        "AO "
-                        f"{actual_ao.ao_id} reused assessment expected_answer must "
-                        "match answer_text"
-                    )
 
-        if row.status == "mapped":
-            if not actual_ao.record_links:
-                errors.append(f"AO {actual_ao.ao_id} has no accepted record links")
-            if actual_ao.assessment is None:
-                errors.append(f"AO {actual_ao.ao_id} is missing an assessment")
+def validate_manual_linkage_row(
+    *,
+    row_payload: JsonObject,
+    atomic_objective_source: JsonObject,
+    textbook_records: list[JsonObject],
+) -> ManualLinkageValidationReport:
+    row = ManualSubtopicLinkageRow.model_validate(row_payload)
+    source_record_ids = [str(record.get("record_id") or "").strip() for record in textbook_records]
+    source_record_ids = [record_id for record_id in source_record_ids if record_id]
+    source_record_id_set = set(source_record_ids)
+    source_record_index = {record_id: index for index, record_id in enumerate(source_record_ids)}
+    source_record_map = {
+        str(record.get("record_id") or "").strip(): record for record in textbook_records
+    }
+    source_atomic_objectives = flatten_atomic_objectives(atomic_objective_source)
+    source_ao_ids = [str(item["ao_id"]) for item in source_atomic_objectives]
+    shared_ids = list(row.shared_foundation_record_ids)
+    linked_ids = [link.record_id for ao in row.atomic_objectives for link in ao.record_links]
+    excluded_ids = [item.record_id for item in row.excluded_records]
+    review_ids = [item.record_id for item in row.review_items]
+    candidate_ids = [item.candidate_ao_id for item in row.candidate_atomic_objectives]
+    shared_set = set(shared_ids)
+    linked_set = set(linked_ids)
+    excluded_set = set(excluded_ids)
+    review_set = set(review_ids)
+    row_category_set = {str(category) for category in row.review_categories}
 
+    errors: list[str] = []
+    errors += _check_identity(row, atomic_objective_source, source_ao_ids)
+    errors += _check_duplicate_record_ids(
+        shared_ids, linked_ids, excluded_ids, review_ids, candidate_ids
+    )
+    errors += _check_membership_and_overlap(
+        shared_set, linked_set, excluded_set, review_set, source_record_id_set
+    )
+    errors += _check_status(row, source_record_ids)
+    errors += _check_review_metadata(row, row_category_set)
+    errors += _check_candidate_objectives(
+        row, source_record_id_set, excluded_set, source_record_map, source_ao_ids
+    )
+    errors += _check_atomic_objective_links(
+        row, source_atomic_objectives, shared_set, source_record_index, source_record_map
+    )
+
+    warnings: list[str] = []
     if row.status == "mapped" and row.status_reasons:
         warnings.append("status_reasons is non-empty for a mapped row")
 
