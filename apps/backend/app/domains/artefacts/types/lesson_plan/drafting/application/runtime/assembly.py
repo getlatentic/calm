@@ -15,8 +15,8 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import 
 from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import (
     derive_textbook_references,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
-    LessonGenerationArtifacts,
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.artifacts import (
+    GenerationArtifacts,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
     select_textbook_records,
@@ -34,7 +34,7 @@ class DraftStepNormalizer:
     def normalize(
         self,
         *,
-        artifacts: LessonGenerationArtifacts,
+        artifacts: GenerationArtifacts,
         textbook_records: list[JsonObject],
     ) -> NormalizedLessonDraft:
         normalized_core_steps: list[JsonObject] = []
@@ -77,7 +77,7 @@ class SessionPlanAssembler:
     def normalize_draft(
         self,
         *,
-        artifacts: LessonGenerationArtifacts,
+        artifacts: GenerationArtifacts,
         inputs: PreparedGenerationInputs,
     ) -> NormalizedLessonDraft:
         return self._draft_normalizer.normalize(
@@ -90,7 +90,7 @@ class SessionPlanAssembler:
         *,
         session: LessonGenerationSession,
         inputs: PreparedGenerationInputs,
-        artifacts: LessonGenerationArtifacts,
+        artifacts: GenerationArtifacts,
         draft: NormalizedLessonDraft,
     ) -> SessionPlanContent:
         content = {

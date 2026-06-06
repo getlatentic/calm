@@ -19,6 +19,7 @@ from ...domain.generation_inputs import (
     build_run_metadata,
     prepare_generation_inputs,
 )
+from ...infrastructure.dspy.modules.artifacts import GenerationArtifacts
 from ...infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,
     LessonGenerationModule,
@@ -32,7 +33,7 @@ from .assembly import SessionPlanAssembler
 from .diagnostics import DiagnosticLogWriter
 from .semantic_validation import SemanticPlanValidator
 from .status import DspyStatusLogger, log_timestamp
-from .types import GeneratedLessonPlan
+from .types import GeneratedLessonPlan, NormalizedLessonDraft
 
 StageResultT = TypeVar("StageResultT")
 
@@ -246,15 +247,15 @@ class LessonGenerationService:
         self,
         *,
         inputs: PreparedGenerationInputs,
-        runner: object,
+        runner: Callable[..., GenerationArtifacts | Awaitable[GenerationArtifacts]],
         stage_name: str,
-    ) -> tuple[object, object, list[str], int]:
+    ) -> tuple[GenerationArtifacts, NormalizedLessonDraft, list[str], int]:
         """Bounded in-loop refine shared by both layers: generate -> collect_issues
         (non-raising) -> feed the FULL violation set back -> keep the best attempt.
         Returns (artifacts, normalized_draft, residual_issues, attempts).
         """
-        best_artifacts = None
-        best_draft = None
+        best_artifacts: GenerationArtifacts | None = None
+        best_draft: NormalizedLessonDraft | None = None
         best_issues: list[str] | None = None
         prior_violations: list[str] | None = None
         attempts = 0
@@ -313,7 +314,7 @@ class LessonGenerationService:
         self,
         *,
         inputs: PreparedGenerationInputs,
-        artifacts: object,
+        artifacts: GenerationArtifacts,
         attempts: int,
         lm_calls_before: int | None,
     ) -> JsonObject:

@@ -17,6 +17,9 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
     PreparedGenerationInputs,
     TextbookRecordPayload,
 )
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.artifacts import (
+    GenerationArtifacts,
+)
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,
 )
@@ -88,7 +91,7 @@ class DiagnosticLogWriter:
         *,
         session: LessonGenerationSession,
         inputs: PreparedGenerationInputs,
-        artifacts: LessonGenerationArtifacts,
+        artifacts: GenerationArtifacts,
         draft: NormalizedLessonDraft,
         consistency_checks: list[str],
         session_plan: JsonObject,
@@ -115,7 +118,7 @@ class DiagnosticLogWriter:
         *,
         session: LessonGenerationSession,
         inputs: PreparedGenerationInputs,
-        artifacts: LessonGenerationArtifacts,
+        artifacts: GenerationArtifacts,
         draft: NormalizedLessonDraft,
         consistency_checks: list[str],
         session_plan: JsonObject,
@@ -171,8 +174,8 @@ class DiagnosticLogWriter:
             _append_labeled_value(lines, "Objective Order", objective.objective_order)
 
         lines.extend(["## Original Subtopic Textbook Content", ""])
-        for record in inputs.textbook_records:
-            self._append_textbook_record(lines, record)
+        for textbook_record in inputs.textbook_records:
+            self._append_textbook_record(lines, textbook_record)
 
         lines.extend(["## Intermediate Data", ""])
         _append_json_block(lines, "Candidate KC Plan JSON", artifacts.kc_plan)
@@ -199,11 +202,14 @@ class DiagnosticLogWriter:
         for candidate_kc in artifacts.resolved_kcs:
             self._append_kc(lines, candidate_kc, record_map)
 
-        _append_json_block(
-            lines,
-            "Core Step Blueprints",
-            [blueprint.model_dump() for blueprint in artifacts.core_step_blueprints],
-        )
+        # Core-step blueprints exist only on the staged pipeline; the single-call
+        # no-linkage layer (WholeLessonArtifacts) drafts steps without them.
+        if isinstance(artifacts, LessonGenerationArtifacts):
+            _append_json_block(
+                lines,
+                "Core Step Blueprints",
+                [blueprint.model_dump() for blueprint in artifacts.core_step_blueprints],
+            )
         if artifacts.assessment_items:
             lines.extend(["## Assessment Items", ""])
             _append_json_block(lines, "Assessment Items JSON", artifacts.assessment_items)
