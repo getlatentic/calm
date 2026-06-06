@@ -24,6 +24,13 @@ from app.domains.artefacts.core.application.build_jobs import (
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501
+    ReviewPackWorkflowService,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
+    StudentPackGenerationError,
+    StudentPackGenerationService,
+)
 
 router = APIRouter(prefix="/artefacts/post-class-review-packs", tags=["post-class-review-packs"])
 
@@ -78,13 +85,6 @@ async def ensure_base_review_pack(
     """Ensure the lesson's class-level base pack exists (generate as pending if
     missing) and return it for teacher review/revision/approval (step 4a).
     """
-    # Lazy import: student_pack_service pulls in experiments.study_pack, whose eager
-    # import at app boot trips the experiments<->artefacts circular import.
-    from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
-        StudentPackGenerationError,
-        StudentPackGenerationService,
-    )
-
     try:
         artefact = await StudentPackGenerationService().ensure_base_artefact(
             db=db, plan_version_id=payload.plan_version_id
@@ -102,11 +102,6 @@ async def list_students_missing_pack(
     """Students who submitted this lesson's exit assessment but have no pack yet
     (generation pending or failed) — the teacher's per-student regenerate queue.
     """
-    # Lazy import: student_pack_service pulls in experiments.study_pack (boot cycle).
-    from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
-        StudentPackGenerationService,
-    )
-
     rows = await StudentPackGenerationService().list_students_missing_pack(
         db=db, plan_version_id=plan_version_id
     )
@@ -125,23 +120,13 @@ async def regenerate_student_pack(
     With a student_id, regenerates that one; without, regenerates every student that
     submitted but has no pack. Each enqueued pack lands as ``pending`` for review.
     """
-    from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
-        StudentPackGenerationService,
+    queued = await ReviewPackWorkflowService().regenerate_packs(
+        db=db,
+        plan_version_id=payload.plan_version_id,
+        student_id=payload.student_id,
     )
-    from app.domains.assessments.tasks import generate_student_pack
-
-    if payload.student_id:
-        targets = [payload.student_id]
-    else:
-        rows = await StudentPackGenerationService().list_students_missing_pack(
-            db=db, plan_version_id=payload.plan_version_id
-        )
-        targets = [row["student_id"] for row in rows]
-
-    for student_id in targets:
-        generate_student_pack.delay(student_id, payload.plan_version_id)
     return RegenerateStudentPackResponse(
-        plan_version_id=payload.plan_version_id, queued_student_ids=targets
+        plan_version_id=payload.plan_version_id, queued_student_ids=queued
     )
 
 
@@ -208,21 +193,16 @@ async def list_review_packs(
     limit: int = 50,
     db: AsyncSession = Depends(get_db),
 ) -> list[ArtefactResponse]:
-    # A learner's pack list is the student-facing surface: only approved packs are
-    # shown. Pass review_status="all" to opt out (teacher/debug). The teacher review
-    # queue uses GET /pending, not this route.
-    resolved_status = review_status
-    if learner_id and review_status is None:
-        resolved_status = "approved"
-    if resolved_status == "all":
-        resolved_status = None
-    manager = ArtefactLifecycleManager()
-    artefacts = await manager.list_learner_artefacts(
+    """List packs through the learner-facing visibility default (approved-only
+    for learner queries; pass ``review_status="all"`` to opt out). The teacher
+    review queue uses ``GET /pending``, not this route.
+    """
+    artefacts = await ReviewPackWorkflowService().list_learner_packs(
         db=db,
         learner_id=learner_id,
         plan_version_id=plan_version_id,
+        review_status=review_status,
         limit=limit,
-        review_status=resolved_status,
     )
     return [_artefact_response(artefact) for artefact in artefacts]
 
