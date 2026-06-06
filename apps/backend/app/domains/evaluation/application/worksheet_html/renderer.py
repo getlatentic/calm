@@ -413,7 +413,8 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     converter.reset()
     html = converter.convert(escaped)
     html = html.replace(_BLANK_SENTINEL, '<span class="fill-blank"></span>')
-    return Markup(html)  # nosec B704 - WeasyPrint PDF render of system-generated, escaped content
+    # WeasyPrint PDF render of system-generated, already-escaped content.
+    return Markup(html)  # nosec B704
 
 
 def _as_mapping(value: object) -> Mapping[str, object]:

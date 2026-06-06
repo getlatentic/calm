@@ -368,7 +368,8 @@ class StatisticsApplicationService:
             db, audit_item_db_ids=[item.id for item in items]
         )
         criteria = {
-            criterion_id: {"fail": 0, "partial": 0, "pass": 0}  # nosec B105 - audit bucket, not a credential
+            # "pass" is an audit-score bucket label, not a credential.
+            criterion_id: {"fail": 0, "partial": 0, "pass": 0}  # nosec B105
             for criterion_id in _SOURCE_AUDIT_CRITERION_IDS
         }
         bucket = {0: "fail", 1: "partial", 2: "pass"}
