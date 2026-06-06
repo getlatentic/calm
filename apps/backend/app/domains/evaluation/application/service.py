@@ -52,7 +52,7 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.experiment_enums import FocalCaseType, Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_json_array, as_object
+from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject, JsonValue
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
@@ -871,7 +871,7 @@ class EvaluationApplicationService:
         *,
         snapshot: JsonObject,
         objective_text_by_id: dict[str, str],
-    ) -> list[JsonObject]:
+    ) -> list[dict[str, object]]:
         """Per-objective learner state for the H2 learner-state card (Protocol §4).
 
         Reads the ``objective_states`` recorded on the focal case's learner-state
@@ -880,7 +880,7 @@ class EvaluationApplicationService:
         difficulty, and any recorded misconception + evidence. The objective text is
         resolved from the session plan so the card reads without an objective lookup.
         """
-        rows: list[JsonObject] = []
+        rows: list[dict[str, object]] = []
         for raw_state in _json_object_list(snapshot.get("objective_states")):
             lesson_objective_id = _text_or_none(raw_state.get("lesson_objective_id"))
             if lesson_objective_id is None:
@@ -897,7 +897,7 @@ class EvaluationApplicationService:
                     "misconception_description": _text_or_none(
                         raw_state.get("misconception_description")
                     ),
-                    "evidence_refs": as_json_array(_string_list(raw_state.get("evidence_refs"))),
+                    "evidence_refs": _string_list(raw_state.get("evidence_refs")),
                 }
             )
         return rows
