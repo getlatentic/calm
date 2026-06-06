@@ -20,8 +20,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
+from app.domains.evaluation.application.constants import H2_RUBRIC
 from app.domains.evaluation.application.service import (
-    H2_RUBRIC,
     EvaluationApplicationService,
     _rubric_for_display,
 )

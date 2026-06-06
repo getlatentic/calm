@@ -54,7 +54,7 @@ async def test_h2_sections_iterate_base_and_flag_candidate_missing() -> None:
     artefact = cast(Any, SimpleNamespace(source_artefact_plan_id=None))
     runtime = cast(Any, SimpleNamespace(session_plan=SimpleNamespace(lesson_plan_objectives=[])))
 
-    sections = await service._h2_section_payloads(  # noqa: SLF001
+    sections = await service.validation.h2_section_payloads(
         db=cast(Any, None),
         runtime=runtime,
         base_artefact=artefact,

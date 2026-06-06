@@ -28,6 +28,10 @@ from app.domains.evaluation.api.schemas import (
 from app.domains.evaluation.application.audit_service import AuditApplicationService
 from app.domains.evaluation.application.export_schemas import ExperimentDataset
 from app.domains.evaluation.application.export_service import ExportApplicationService
+from app.domains.evaluation.application.rating_import_service import (
+    OfflineRatingRow,
+    RatingImportApplicationService,
+)
 from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
     ExperimentStatistics,
@@ -37,7 +41,6 @@ from app.domains.evaluation.application.result_schemas import (
 from app.domains.evaluation.application.service import (
     EvaluationApplicationError,
     EvaluationApplicationService,
-    OfflineRatingRow,
 )
 from app.domains.evaluation.application.statistics_service import (
     StatisticsApplicationService,
@@ -319,7 +322,6 @@ async def import_ratings(
     _actor: Actor = Depends(require_research_manager),
 ) -> RatingImportResult:
     """Bulk-import offline rater ratings (research-manager action)."""
-    service = EvaluationApplicationService()
     rows = [
         OfflineRatingRow(
             packet_code=row.packet_code,
@@ -330,7 +332,7 @@ async def import_ratings(
         )
         for row in payload.ratings
     ]
-    return await service.import_ratings(db=db, rows=rows)
+    return await RatingImportApplicationService().import_ratings(db=db, rows=rows)
 
 
 @router.get("/experiments/{experiment_id}/export")

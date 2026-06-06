@@ -113,7 +113,6 @@ extend-immutable-calls = [
 # --- Existing complexity debt in product code: BURN DOWN per docs/audit.md. ---
 # The gate stays enabled repo-wide so new/other functions are caught; these
 # specific files house the known-complex functions pending refactor.
-"app/domains/evaluation/application/service.py" = ["C901", "PLR0912", "PLR0915"]
 "app/domains/experiments/application/service.py" = ["C901", "PLR0912", "PLR0915"]
 "app/domains/artefacts/types/lesson_plan/infrastructure/repository.py" = ["C901", "PLR0912", "PLR0915"]
 "app/domains/artefacts/types/lesson_plan/drafting/application/runtime/diagnostics.py" = ["C901", "PLR0912", "PLR0915"]

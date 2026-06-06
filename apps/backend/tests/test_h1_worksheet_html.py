@@ -17,7 +17,8 @@ from typing import Any, cast
 
 import pytest
 
-from app.domains.evaluation.application.service import H1_RUBRIC, _rubric_for_display
+from app.domains.evaluation.application.constants import H1_RUBRIC
+from app.domains.evaluation.application.service import _rubric_for_display
 from tests.test_h1_packet_worksheet_pdf import _sample_detail
 
 
