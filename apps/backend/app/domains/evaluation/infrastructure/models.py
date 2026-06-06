@@ -177,7 +177,14 @@ class EvaluationPacket(Base):
         status_enum(PacketStatus, name="packet_status"),
         index=True,
     )
-    primary_condition_run_id: Mapped[str] = mapped_column(String(64), index=True)
+    primary_condition_run_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey(
+            "experiment_condition_runs.experiment_condition_run_id",
+            name="fk_evaluation_packets_primary_condition_run_id",
+        ),
+        index=True,
+    )
     experiment_focal_case_id: Mapped[str | None] = mapped_column(
         String(64),
         index=True,

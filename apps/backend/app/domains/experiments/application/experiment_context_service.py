@@ -220,7 +220,7 @@ class ExperimentContextApplicationService:
         for learner in learners:
             diagnostic = await self.repository.latest_diagnostic_for_learner(
                 db,
-                learner_id=learner.student_id,
+                student_id=learner.student_id,
                 plan_version_id=experiment.plan_version_id,
             )
             candidates.append(

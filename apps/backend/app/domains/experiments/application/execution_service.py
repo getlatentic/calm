@@ -268,7 +268,7 @@ class ExecutionApplicationService:
                 raise ExperimentApplicationError(409, "focal_learner_not_in_workspace_class")
             diagnostic = await self.repository.latest_diagnostic_for_learner(
                 db,
-                learner_id=learner.student_id,
+                student_id=learner.student_id,
                 plan_version_id=experiment.plan_version_id,
             )
             if diagnostic is None:
@@ -292,7 +292,7 @@ class ExecutionApplicationService:
         """
         diagnostic = await self.repository.latest_diagnostic_for_learner(
             db,
-            learner_id=learner.student_id,
+            student_id=learner.student_id,
             plan_version_id=experiment.plan_version_id,
         )
         diagnostic_results = as_object(diagnostic.results_json) if diagnostic is not None else None
@@ -308,7 +308,7 @@ class ExecutionApplicationService:
             ExperimentFocalCase(
                 experiment_focal_case_id=new_public_id(PublicIdPrefix.EXPERIMENT_FOCAL_CASE),
                 execution_db_id=execution.id,
-                learner_id=learner.student_id,
+                student_id=learner.student_id,
                 focal_case_type=focal_case_type.value,
                 learner_state_snapshot_json=learner_state.model_dump(mode="json"),
                 selection_metadata_json={

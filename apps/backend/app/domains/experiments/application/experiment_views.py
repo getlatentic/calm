@@ -654,7 +654,7 @@ def _execution_response(
                 experiment_condition_run_id=run.experiment_condition_run_id,
                 hypothesis=Hypothesis(run.hypothesis),
                 condition_code=ConditionCode(run.condition_code),
-                learner_id=run.learner_id,
+                learner_id=run.student_id,
                 artefact_plan_id=run.artefact_plan_id,
                 artefact_build_job_id=run.artefact_build_job_id,
                 artefact_id=run.artefact_id,
@@ -666,7 +666,7 @@ def _execution_response(
         focal_cases=[
             ExperimentFocalCaseResponse(
                 experiment_focal_case_id=focal_case.experiment_focal_case_id,
-                learner_id=focal_case.learner_id,
+                learner_id=focal_case.student_id,
                 focal_case_type=FocalCaseType(focal_case.focal_case_type),
                 learner_state_snapshot=focal_case.learner_state_snapshot_json,
                 selection_metadata=focal_case.selection_metadata_json,

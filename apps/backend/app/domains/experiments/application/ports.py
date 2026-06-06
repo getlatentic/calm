@@ -147,7 +147,7 @@ class ExperimentRepositoryPort(Protocol):
         self, db: AsyncSession, *, class_id: uuid.UUID, plan_version_id: str
     ) -> int: ...
     async def latest_diagnostic_for_learner(
-        self, db: AsyncSession, *, learner_id: str, plan_version_id: str
+        self, db: AsyncSession, *, student_id: str, plan_version_id: str
     ) -> ExitTicketSubmission | None: ...
 
     # --- Artefacts (read + status writes) ---

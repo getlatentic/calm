@@ -100,6 +100,39 @@ Do not put SQLAlchemy models in `schemas`.
 Do not put Pydantic request/response contracts in `types.py`.
 Do not create duplicate schema classes in multiple packages.
 
+## Canonical Identity / Key Rules
+
+(Audit-remediation P5.3 + P5.4 — see `audit-remediation-todo.md`.)
+
+### Student identity is `student_id`
+
+The `learners` domain owns student identity. The canonical column name across
+every other domain is **`student_id`**, referring to `student_profiles.student_id`.
+`learner_id` is **not** a valid column name for the student identity (it was a
+legacy artefact from the experiments domain and was renamed to `student_id` in
+P5.3). New tables that reference a student MUST use `student_id`; new FKs MUST
+target `student_profiles.student_id`.
+
+External (HTTP / serialised) contracts MAY keep a `learner_id` field name where
+backwards compatibility matters. The mapping happens at the view-builder seam:
+`response.learner_id = orm.student_id`.
+
+### Canonical-key rule for FKs
+
+Every persisted entity carries two identifiers:
+
+- a UUID primary key (`id: Mapped[uuid.UUID]`) — internal surrogate
+- a `String(64)` business key (`artefact_id`, `experiment_condition_run_id`,
+  `student_id`, etc.) — the external/serialised contract
+
+Within-table FKs are unambiguous (they target the PK by default). Cross-table
+FKs SHOULD target the business key on the parent — the existing pattern in this
+codebase — and the parent must keep a UNIQUE index on that column. P5.2's
+phase-1+2 FKs follow this rule (12 FKs across the student / artefact /
+condition-run / evaluation graph). New FKs that introduce a new reference column
+SHOULD follow the same shape (`<entity>_<business_key>`) and name the
+constraint `fk_<source_table>_<source_column>` for grep-ability.
+
 ## Canonical Shared Contracts
 
 `artefacts/types/lesson_plan/drafting/schemas/session_plan.py` is the canonical

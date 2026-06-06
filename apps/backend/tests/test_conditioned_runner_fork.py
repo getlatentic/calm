@@ -61,7 +61,7 @@ async def test_run_h1_generates_c0_c3_once_and_forks_c4_from_c3(
         result: object,
         plan_version_id: str,
         scope: object,
-        learner_id: object,
+        student_id: object,
         focal_case_db_id: object,
     ) -> SimpleNamespace:
         persisted.append((condition_code, result))

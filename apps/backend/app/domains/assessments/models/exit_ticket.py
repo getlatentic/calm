@@ -18,7 +18,11 @@ class ExitTicketSubmission(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     diagnostic_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
-    student_id: Mapped[str] = mapped_column(String(64), index=True)
+    student_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("student_profiles.student_id", name="fk_exit_ticket_submissions_student_id"),
+        index=True,
+    )
     plan_version_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("plan_versions.version_id"), index=True
     )

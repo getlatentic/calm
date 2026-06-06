@@ -508,13 +508,13 @@ class ExperimentRepository:
         self,
         db: AsyncSession,
         *,
-        learner_id: str,
+        student_id: str,
         plan_version_id: str,
     ) -> ExitTicketSubmission | None:
         result = await db.execute(
             select(ExitTicketSubmission)
             .where(
-                ExitTicketSubmission.student_id == learner_id,
+                ExitTicketSubmission.student_id == student_id,
                 ExitTicketSubmission.plan_version_id == plan_version_id,
             )
             .order_by(ExitTicketSubmission.created_at.desc())

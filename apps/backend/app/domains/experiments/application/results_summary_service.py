@@ -62,7 +62,7 @@ class ResultsSummaryApplicationService:
                     "experiment_condition_run_id": run.experiment_condition_run_id,
                     "condition_code": run.condition_code,
                     "status": run.status,
-                    "learner_id": run.learner_id,
+                    "learner_id": run.student_id,
                     "artefact_plan_id": run.artefact_plan_id,
                     "artefact_build_job_id": run.artefact_build_job_id,
                     "artefact_id": run.artefact_id,
@@ -73,7 +73,7 @@ class ResultsSummaryApplicationService:
             "focal_cases": [
                 {
                     "experiment_focal_case_id": focal_case.experiment_focal_case_id,
-                    "learner_id": focal_case.learner_id,
+                    "learner_id": focal_case.student_id,
                     "focal_case_type": focal_case.focal_case_type,
                 }
                 for focal_case in focal_cases

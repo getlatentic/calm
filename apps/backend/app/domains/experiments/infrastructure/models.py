@@ -102,7 +102,11 @@ class ExperimentFocalCase(Base):
         ForeignKey("experiment_executions.id"),
         index=True,
     )
-    learner_id: Mapped[str] = mapped_column(String(64), index=True)
+    student_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("student_profiles.student_id", name="fk_experiment_focal_cases_student_id"),
+        index=True,
+    )
     focal_case_type: Mapped[str] = mapped_column(String(32), index=True)
     learner_state_snapshot_json: Mapped[dict] = mapped_column(JSONB)
     selection_metadata_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
@@ -128,10 +132,26 @@ class ExperimentConditionRun(Base):
     )
     hypothesis: Mapped[str] = mapped_column(String(8), index=True)
     condition_code: Mapped[str] = mapped_column(String(8), index=True)
-    learner_id: Mapped[str | None] = mapped_column(String(64), index=True, nullable=True)
-    artefact_plan_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    student_id: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("student_profiles.student_id", name="fk_experiment_condition_runs_student_id"),
+        index=True,
+        nullable=True,
+    )
+    artefact_plan_id: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey(
+            "artefact_plans.artefact_plan_id",
+            name="fk_experiment_condition_runs_artefact_plan_id",
+        ),
+        nullable=True,
+    )
     artefact_build_job_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    artefact_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    artefact_id: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("artefacts.artefact_id", name="fk_experiment_condition_runs_artefact_id"),
+        nullable=True,
+    )
     status: Mapped[ConditionRunStatus] = mapped_column(
         status_enum(ConditionRunStatus, name="condition_run_status"),
         index=True,
@@ -227,7 +247,13 @@ class C4GovernanceDecision(Base):
         index=True,
     )
     experiment_condition_run_id: Mapped[str | None] = mapped_column(
-        String(64), index=True, nullable=True
+        String(64),
+        ForeignKey(
+            "experiment_condition_runs.experiment_condition_run_id",
+            name="fk_c4_governance_decisions_experiment_condition_run_id",
+        ),
+        index=True,
+        nullable=True,
     )
     lesson_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     c3_pack_id: Mapped[str | None] = mapped_column(String(64), nullable=True)

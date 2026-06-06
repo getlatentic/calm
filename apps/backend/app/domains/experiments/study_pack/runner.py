@@ -182,7 +182,7 @@ class ConditionedExperimentRunner:
                     result=result,
                     plan_version_id=plan_version_id,
                     scope=ArtefactScope.CLASS_LEVEL,
-                    learner_id=None,
+                    student_id=None,
                     focal_case_db_id=None,
                 )
             )
@@ -252,7 +252,7 @@ class ConditionedExperimentRunner:
                     result=result,
                     plan_version_id=execution_ctx.plan_version_id,
                     scope=ArtefactScope.LEARNER_LEVEL,
-                    learner_id=learner_ctx.focal_learner_id,
+                    student_id=learner_ctx.focal_learner_id,
                     focal_case_db_id=learner_ctx.focal_case_db_id,
                 )
             )
@@ -270,7 +270,7 @@ class ConditionedExperimentRunner:
         result: ConditionedGenerationResult,
         plan_version_id: str,
         scope: ArtefactScope,
-        learner_id: str | None,
+        student_id: str | None,
         focal_case_db_id: uuid.UUID | None,
     ) -> ExperimentConditionRun:
         validation = result.validation
@@ -286,7 +286,7 @@ class ConditionedExperimentRunner:
             result=result,
             plan_version_id=plan_version_id,
             scope=scope,
-            learner_id=learner_id,
+            student_id=student_id,
             profile=profile,
         )
         run = ExperimentConditionRun(
@@ -295,7 +295,7 @@ class ConditionedExperimentRunner:
             focal_case_db_id=focal_case_db_id,
             hypothesis=hypothesis.value,
             condition_code=condition_code.value,
-            learner_id=learner_id,
+            student_id=student_id,
             artefact_id=artefact_id,
             status=status,
             error_message=None,
@@ -318,7 +318,7 @@ class ConditionedExperimentRunner:
         result: ConditionedGenerationResult,
         plan_version_id: str,
         scope: ArtefactScope,
-        learner_id: str | None,
+        student_id: str | None,
         profile: ConditionProfile,
     ) -> str:
         """Render the conditioned sections as a PostClassReviewPack artefact.
@@ -352,7 +352,7 @@ class ConditionedExperimentRunner:
                 }
                 for unit in units
             ],
-            student_id=learner_id,
+            student_id=student_id,
             personalisation_bands={
                 unit.lesson_objective_id: unit.objective_learner_state.status
                 for unit in units
@@ -365,7 +365,7 @@ class ConditionedExperimentRunner:
                 artefact_type=ArtefactType.POST_CLASS_REVIEW_PACK.value,
                 scope=scope.value,
                 plan_version_id=plan_version_id,
-                student_id=learner_id,
+                student_id=student_id,
                 experiment_condition_run_id=condition_run_id,
                 manifest_json=manifest,
                 review_status=review_status,
