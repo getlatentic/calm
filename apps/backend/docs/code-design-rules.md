@@ -350,6 +350,44 @@ write-side default) and don't add it to the allowlist.
 
 ---
 
+## Rule 8 — api/ transport never directly imports peer domains or ORM models
+
+The transport layer's job is to convert HTTP <-> domain DTOs. It may shape
+an ORM row into a response DTO inside a private `_summary` / `_response`
+helper, but it must not reach sideways into another domain or reach
+downward into an ORM class at runtime. Cross-domain interaction goes
+through application services; ORM types appear only under
+`if TYPE_CHECKING:`.
+
+**Already enforced.** The audit found 5 pre-existing violations across 16
+api/ directories: one peer-domain (`school/api/routes.py` →
+`curriculum.domain.subject_offerings`, lifted into
+`SchoolApplicationService.subject_offering_catalog`) and four runtime ORM
+imports (`experiments/api/investigation_routes.py:Investigation`,
+`artefact_revision/api/routes.py:RevisionTurn`,
+`learners/api/routes.py:LearnerProfile`,
+`post_class_review_pack/api/routes.py:Artefact`, each hoisted under
+`if TYPE_CHECKING:`).
+
+**The check.** Two layers:
+
+- **`api ↛ peer-domain`** is an import-linter forbidden contract
+  (`api transport does not directly import peer-domain code` in
+  `pyproject.toml`). It accepts `allow_indirect_imports = true` — the
+  application-service indirection that goes through peer-domain ORM types
+  is what we WANT; only the direct route-to-peer-domain hop is the smell.
+
+- **`api ↛ models (runtime)`** is `tests/test_api_does_not_import_models.py`.
+  import-linter parses imports at the AST level and would flag legitimate
+  `if TYPE_CHECKING:`-gated hoists; the test walks each api/ file's AST and
+  counts only top-level imports, ignoring `if TYPE_CHECKING:` blocks.
+
+When you add a new api/ file, both layers run automatically. A new direct
+peer-domain import fails import-linter; a new top-level model import fails
+the AST test with a line-precise message.
+
+---
+
 ## Where your own documents are already in tension
 
 You asked which findings are already the antithesis. The honest list of internal tensions
@@ -386,22 +424,24 @@ across the three documents, each with its resolution:
 
 ---
 
-## The seven checks as a review gate
+## The eight checks as a review gate
 
-Before new code earns a layer, a port, or a constant, it should pass seven yes-or-no checks,
+Before new code earns a layer, a port, or a constant, it should pass eight yes-or-no checks,
 each one answerable without your narration: can you name the variation or the inverted
 dependency behind the seam (Rule 1); does the import graph stay acyclic and inward-pointing
 (Rule 2); can you describe the module's job with a verb that is not "delegate" (Rule 3); can
 you unit-test the service with fake ports and no infrastructure (Rule 4); can you name each
 layer for its responsibility while staying under the complexity and LOC gates unless
 explicitly fenced (Rule 5); have you counted the subdomain's invariants before choosing its
-shape (Rule 6); and if this is a view-style service, does it stay write-free (Rule 7)?
+shape (Rule 6); if this is a view-style service, does it stay write-free (Rule 7); and if
+this lives in api/, does it touch only its own domain and only via DTOs/Pydantic (Rule 8)?
 
 Several are already mechanized in `make quality`: ruff `C901`/`PLR0912`/`PLR0915` and the LOC
-trip-wire enforce the dense side of Rule 5, `pylint` cyclic-import and the proposed
-`import-linter` contracts enforce Rule 2, `mypy`/`ty` confirm the port annotations that
-Rules 1 and 4 depend on, and `tests/test_read_write_seam.py` enforces Rule 7. The two that
-stay human are Rule 3's "name the verb" and Rule 6's "count the invariants," which is why
-they belong in review rather than in the gate. The per-item definition of done in the TODO
-already enforces much of this, so these rules are the reason beneath that gate, not a second
-gate stacked on top of it.
+trip-wire enforce the dense side of Rule 5, `pylint` cyclic-import and the `import-linter`
+forbidden contracts enforce Rule 2 and Rule 8's peer-domain half, `mypy`/`ty` confirm the
+port annotations that Rules 1 and 4 depend on, `tests/test_read_write_seam.py` enforces
+Rule 7, and `tests/test_api_does_not_import_models.py` enforces Rule 8's runtime-models
+half. The two that stay human are Rule 3's "name the verb" and Rule 6's "count the
+invariants," which is why they belong in review rather than in the gate. The per-item
+definition of done in the TODO already enforces much of this, so these rules are the reason
+beneath that gate, not a second gate stacked on top of it.

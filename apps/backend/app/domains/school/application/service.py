@@ -14,6 +14,7 @@ import uuid
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.curriculum.domain.subject_offerings import SubjectCatalog
 from app.domains.school.application.errors import SchoolApplicationError
 from app.domains.school.application.responses import (
     school_response,
@@ -155,6 +156,18 @@ class SchoolApplicationService:
         saved = await self.repository.save_school(db, school)
         class_total, workspace_total = await self.repository.school_counts(db, school_id=saved.id)
         return school_response(saved, class_count=class_total, workspace_count=workspace_total)
+
+    def subject_offering_catalog(self) -> SubjectCatalog:
+        """Return the curriculum-published subject-offering catalog (slots + fields + trades).
+
+        Wraps ``curriculum.domain.subject_offerings.load_subject_catalog`` so
+        the school transport layer doesn't import the curriculum domain
+        directly (``api ↛ peer-domain``). Pure read — no DB; the catalog
+        ships as a JSON file the curriculum domain validates on load.
+        """
+        from app.domains.curriculum.domain.subject_offerings import load_subject_catalog
+
+        return load_subject_catalog()
 
     async def list_setup_catalog(self, *, db: AsyncSession) -> SchoolSetupCatalogResponse:
         """Return the dropdown choices for the school-setup workflow."""

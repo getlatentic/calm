@@ -9,7 +9,6 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.domains.curriculum.domain.subject_offerings import load_subject_catalog
 from app.domains.school.application import SchoolApplicationError, SchoolApplicationService
 from app.domains.school.application.workspace_provisioning_service import (
     WorkspaceProvisioningApplicationService,
@@ -119,7 +118,7 @@ async def create_school_setup_workspace(
 
 @router.get("/subject-offerings", response_model=SubjectOfferingCatalogResponse)
 async def get_subject_offerings() -> SubjectOfferingCatalogResponse:
-    catalog = load_subject_catalog()
+    catalog = SchoolApplicationService().subject_offering_catalog()
     return SubjectOfferingCatalogResponse(
         curriculum=catalog.curriculum,
         subject_slots=SubjectSlotRulesResponse(

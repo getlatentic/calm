@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,7 +20,10 @@ from app.domains.artefact_revision.application import (
     ArtefactRevisionError,
     ArtefactRevisionService,
 )
-from app.domains.artefact_revision.models.revision import RevisionTurn
+
+if TYPE_CHECKING:
+    # Type-annotation-only — see ``api ↛ models`` rule.
+    from app.domains.artefact_revision.models.revision import RevisionTurn
 
 router = APIRouter(prefix="/artefact-revisions", tags=["artefact-revisions"])
 

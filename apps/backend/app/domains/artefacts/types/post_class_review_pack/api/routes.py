@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
@@ -23,7 +23,10 @@ from app.domains.artefacts.core.application.build_jobs import (
 )
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
-from app.domains.artefacts.core.infrastructure.models import Artefact
+
+if TYPE_CHECKING:
+    # Type-annotation-only — see ``api ↛ models`` rule.
+    from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501
     ReviewPackWorkflowService,
 )

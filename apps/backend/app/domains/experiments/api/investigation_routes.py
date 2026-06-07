@@ -7,7 +7,7 @@ investigations` isn't captured by `GET /experiments/{experiment_id}`.
 from __future__ import annotations
 
 import uuid
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,8 +25,14 @@ from app.domains.experiments.application.investigation_service import (
     InvestigationApplicationService,
 )
 from app.domains.experiments.application.service import ExperimentApplicationError
-from app.domains.experiments.infrastructure.models import Investigation
 from app.shared.auth import Actor, require_research_manager
+
+if TYPE_CHECKING:
+    # Used only in type annotations on the route's private DTO converters
+    # (``_summary``, ``_detail``). Hoisted under ``TYPE_CHECKING`` to keep
+    # ``api ↛ models`` clean — transport code may shape ORM rows into
+    # response DTOs but must not depend on the ORM at runtime.
+    from app.domains.experiments.infrastructure.models import Investigation
 from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments/investigations", tags=["investigations"])

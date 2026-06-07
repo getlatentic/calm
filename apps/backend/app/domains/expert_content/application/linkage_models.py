@@ -20,7 +20,7 @@ JsonObject = dict[str, Any]
 
 # ----- Literal aliases (the closed-set strings that flow through the linkage row) -----
 
-BloomLevel = Literal["remember", "understand", "apply", "analyze"]
+# Re-exported from shared so the curriculum-grammar literal is defined once.
 LinkageStatus = Literal["mapped", "needs_review", "no_records"]
 LinkageRole = Literal["foundation", "instruction", "worked_example", "exercise"]
 LinkageMethod = Literal["rule_type", "rule_heading", "judgment"]
@@ -58,53 +58,17 @@ CandidateAtomicObjectiveReviewVerdict = Literal[
 ATOMIC_OBJECTIVE_PLACEHOLDER = "{{ATOMIC_OBJECTIVES}}"
 TEXTBOOK_RECORDS_PLACEHOLDER = "{{TEXTBOOK_RECORDS}}"
 
-BLOOM_VERB_MAP: dict[str, BloomLevel] = {
-    "list": "remember",
-    "name": "remember",
-    "state": "remember",
-    "define": "remember",
-    "identify": "remember",
-    "recall": "remember",
-    "recognise": "remember",
-    "recognize": "remember",
-    "count": "remember",
-    "write": "remember",
-    "read": "remember",
-    "explain": "understand",
-    "describe": "understand",
-    "discuss": "understand",
-    "distinguish": "understand",
-    "classify": "understand",
-    "compare": "understand",
-    "interpret": "understand",
-    "convert": "apply",
-    "solve": "apply",
-    "calculate": "apply",
-    "apply": "apply",
-    "use": "apply",
-    "draw": "apply",
-    "construct": "apply",
-    "find": "apply",
-    "determine": "apply",
-    "compute": "apply",
-    "add": "apply",
-    "subtract": "apply",
-    "multiply": "apply",
-    "divide": "apply",
-    "round": "apply",
-    "estimate": "apply",
-    "approximate": "apply",
-    "express": "apply",
-    "present": "apply",
-    "bisect": "apply",
-    "measure": "apply",
-    "analyze": "analyze",
-    "analyse": "analyze",
-    "differentiate": "analyze",
-    "examine": "analyze",
-    "verify": "analyze",
-}
-
+# BloomLevel + BLOOM_VERB_MAP previously had a parallel copy here that diverged
+# from the lesson_plan domain's copy by ~14 verbs. Now sourced from
+# ``app.shared.bloom_taxonomy`` so both consumers always see the same map.
+# ``as`` re-export pattern keeps the public names visible to
+# ``linkage_inference.py`` without ruff flagging an unused import.
+from app.shared.bloom_taxonomy import (  # noqa: E402 — kept by section heading
+    BLOOM_VERB_MAP as BLOOM_VERB_MAP,
+)
+from app.shared.bloom_taxonomy import (  # noqa: E402
+    BloomLevel as BloomLevel,
+)
 
 # ----- Pydantic models -----
 
