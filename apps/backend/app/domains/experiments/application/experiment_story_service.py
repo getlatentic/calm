@@ -25,6 +25,7 @@ from app.domains.experiments.application.experiment_context_service import (
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.shared.session_plan_view import SessionPlanView
 
 _NOT_RECORDED = "Trace not recorded (generated before logging was enabled)."
 
@@ -59,11 +60,14 @@ class ExperimentStoryApplicationService:
             db=db, experiment=experiment
         )
 
-        raw_session_plan = context.plan_version.session_plan
-        session_plan = raw_session_plan if isinstance(raw_session_plan, dict) else {}
+        session_plan = SessionPlanView.model_validate(context.plan_version.session_plan or {})
         curriculum = {
-            field: session_plan.get(field)
-            for field in ("subject", "grade", "term", "week", "topic", "subtopic")
+            "subject": session_plan.subject,
+            "grade": session_plan.grade,
+            "term": session_plan.term,
+            "week": session_plan.week,
+            "topic": session_plan.topic,
+            "subtopic": session_plan.subtopic,
         }
 
         replay = ReplayApplicationService(db)
@@ -111,7 +115,7 @@ class ExperimentStoryApplicationService:
             "plan_version_id": experiment.plan_version_id,
             "lesson_title": context.lesson_title,
             "curriculum": curriculum,
-            "lesson_plan": session_plan or None,
+            "lesson_plan": context.plan_version.session_plan or None,
             "stages": stages,
         }
 

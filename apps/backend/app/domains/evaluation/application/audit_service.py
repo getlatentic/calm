@@ -85,9 +85,8 @@ class AuditApplicationService:
         experiment_context = await self.experiment_context_service.get_experiment_context(
             db=db, experiment=experiment
         )
-        raw_session_plan = experiment_context.plan_version.session_plan
         session_plan = SessionPlanView.model_validate(
-            raw_session_plan if isinstance(raw_session_plan, dict) else {}
+            experiment_context.plan_version.session_plan or {}
         )
         ref_record = source_audit_builder.reference_record_map(list(session_plan.references))
         objective_text_by_id = {

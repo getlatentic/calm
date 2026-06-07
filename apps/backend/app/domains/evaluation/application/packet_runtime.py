@@ -89,9 +89,8 @@ class PacketRuntime:
             db=db,
             experiment=experiment,
         )
-        raw_session_plan = experiment_context.plan_version.session_plan
         session_plan = SessionPlanView.model_validate(
-            raw_session_plan if isinstance(raw_session_plan, dict) else {}
+            experiment_context.plan_version.session_plan or {}
         )
         condition_runs = await self.experiment_repository.list_condition_runs(db, execution.id)
         focal_cases = await self.experiment_repository.list_focal_cases(db, execution.id)
