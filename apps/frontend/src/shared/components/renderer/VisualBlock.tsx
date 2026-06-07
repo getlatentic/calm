@@ -5,20 +5,8 @@ import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
 import rehypeMathjax from "rehype-mathjax/browser";
 
-import { API_BASE_URL } from "@/shared/api/client";
 import { VisualBlock as VisualBlockType } from "@/shared/types/lesson-schema";
-
-/**
- * Rewrite a remote textbook figure URL to the backend's local cache
- * (`/static/figures/<file>`), so rendering does not depend on the external textbook CDN.
- * Non-textbook URLs pass through unchanged; on a local cache miss the `<img>` falls back
- * to the original remote URL via `onError`.
- */
-function localFigureSrc(url: string): string {
-  if (!/electricbookworks\.github\.io|siyavula/.test(url)) return url;
-  const filename = url.split("/").pop();
-  return filename ? `${API_BASE_URL}/static/figures/${filename}` : url;
-}
+import { localFigureSrc } from "@/shared/utils/figure-url";
 
 export function VisualBlock({ block }: { block: VisualBlockType }) {
   return (

@@ -100,6 +100,14 @@ class EvaluationAuditItem(Base):
     source_ref: Mapped[str | None] = mapped_column(String(64), nullable=True)
     source_record_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     source_excerpt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # When the cited source is a textbook figure (a VisualBlock in the pack
+    # manifest), carry the figure's url + caption so the audit pack can render
+    # the figure beside the source snippet — raters cannot judge whether the
+    # cited figure supports the generated content if they can only read its
+    # caption. NULL for text-only sources; the renderer falls back to the
+    # snippet-only layout in that case.
+    figure_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    figure_caption: Mapped[str | None] = mapped_column(Text, nullable=True)
     scope_boundary: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[AuditItemStatus] = mapped_column(
         status_enum(AuditItemStatus, name="audit_item_status"),

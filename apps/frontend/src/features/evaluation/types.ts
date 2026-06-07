@@ -262,6 +262,14 @@ export type SourceAuditItemDetail = {
   source_ref?: string | null;
   source_record_id?: string | null;
   source_excerpt?: string | null;
+  /**
+   * Cited textbook figure (the cached image URL + its caption) when the cited
+   * source record is a VisualBlock — populated alongside `source_excerpt` so
+   * the rater can see the figure beside its caption text. NULL when the cited
+   * record is text-only; the page falls back to text-only rendering.
+   */
+  figure_url?: string | null;
+  figure_caption?: string | null;
   scope_boundary?: string | null;
   criteria: EvaluationRubricCriterion[];
   existing_rating?: SourceAuditRating | null;

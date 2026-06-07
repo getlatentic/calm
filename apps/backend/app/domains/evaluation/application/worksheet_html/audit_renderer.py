@@ -22,7 +22,9 @@ WeasyPrint — see this package's README. The macOS dyld shim lives in
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
+from pathlib import Path
 from typing import cast
 
 from app.config import CONFIG
@@ -37,6 +39,16 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
 )
 
 _TEMPLATE_NAME = "audit_pack.html.j2"
+
+# Local cache of bundled textbook figures (see ``app.main`` — the same dir is
+# mounted at ``/static/figures/`` for the SPA). Mirrors the frontend
+# ``localFigureSrc`` helper: when the URL host belongs to one of the bundled
+# textbook CDNs and the basename is cached on disk, rewrite to a ``file://`` URL
+# so WeasyPrint loads from disk instead of fetching over HTTPS (slow / fragile
+# in CI + offline). Non-matching URLs pass through; WeasyPrint's default URL
+# fetcher then handles them.
+_TEXTBOOK_CDN_HOSTS = re.compile(r"electricbookworks\.github\.io|siyavula")
+_FIGURE_CACHE_DIR = Path(__file__).resolve().parents[5] / "static" / "figures"
 
 
 def render_source_audit_pack_html_pdf(detail: Mapping[str, object]) -> bytes:
@@ -93,6 +105,7 @@ def _item(index: int, item: Mapping[str, object]) -> dict[str, object]:
         _text_or_none(item.get("source_excerpt"))
         or "Source snippet unavailable — consult the textbook."
     )
+    figure_url = _text_or_none(item.get("figure_url"))
     return {
         "index": index,
         # ``condition_code`` (C2/C3/C4) is intentionally not surfaced — raters
@@ -111,8 +124,35 @@ def _item(index: int, item: Mapping[str, object]) -> dict[str, object]:
         # so list markers / bold / italics / paragraph breaks the source carries
         # are readable side-by-side, not lumped into one paragraph.
         "snippet_html": _render_markdown(snippet, strip_citations=False),
+        # Figure fields are None when the cited record is text-only; the
+        # template guards on ``figure_url`` so no broken ``<img>`` is emitted.
+        "figure_url": _resolve_figure_src(figure_url) if figure_url else None,
+        "figure_caption": _text_or_none(item.get("figure_caption")),
         "scope": _text_or_dash(item.get("scope_boundary")),
     }
+
+
+def _resolve_figure_src(url: str) -> str:
+    """Rewrite a bundled-textbook CDN URL to the local on-disk cache when present.
+
+    Mirrors the frontend ``localFigureSrc`` (``src/shared/components/renderer/
+    VisualBlock.tsx``): if the URL host belongs to one of the bundled textbook
+    CDNs (electricbookworks / siyavula) and the basename exists under
+    ``apps/backend/static/figures/``, return a ``file://`` URL pointing at the
+    cached file so WeasyPrint can load it from disk (fast, offline-safe). All
+    other URLs pass through unchanged and WeasyPrint's default URL fetcher
+    handles them. Falls back to the original URL on any path-shaped surprise so
+    we never substitute a broken local path.
+    """
+    if not _TEXTBOOK_CDN_HOSTS.search(url):
+        return url
+    basename = url.rsplit("/", 1)[-1].split("?", 1)[0]
+    if not basename:
+        return url
+    candidate = _FIGURE_CACHE_DIR / basename
+    if not candidate.is_file():
+        return url
+    return candidate.as_uri()
 
 
 def _criteria() -> list[dict[str, str]]:

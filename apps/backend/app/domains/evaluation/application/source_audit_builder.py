@@ -17,6 +17,7 @@ from collections.abc import Mapping, Sequence
 
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     ExplanationBlock,
+    VisualBlock,
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.shared.json_types import JsonObject
@@ -61,6 +62,37 @@ def _cited_refs(content: str) -> list[str]:
             seen.add(token)
             ordered.append(token)
     return ordered
+
+
+def figures_by_record_id(pack: PostClassReviewPack) -> dict[str, dict[str, str | None]]:
+    """Map each cited textbook ``record_id`` to the ``VisualBlock`` it points at.
+
+    Walks the typed pack and returns ``{record_id: {"url": ..., "caption": ...}}``
+    for every ``VisualBlock`` carrying both a ``source_record_id`` and a ``url``.
+    Used by the audit pipeline to render the cited figure beside the source
+    snippet when the cited record is a figure; text-only records yield no entry
+    and the renderer falls back to text-only.
+
+    The pack's discriminated-union ``ContentBlock`` makes ``isinstance(block,
+    VisualBlock)`` safe — mirrors the same check ``candidate_audit_items`` uses
+    for ``ExplanationBlock``. One ``VisualBlock`` per ``source_record_id`` is the
+    typical case; on the off chance the same record is referenced twice in a
+    single pack, last-write wins (URL/caption are stable per record).
+    """
+    figures: dict[str, dict[str, str | None]] = {}
+    for step in pack.steps:
+        for block in step.blocks:
+            if not isinstance(block, VisualBlock):
+                continue
+            record_id = (block.source_record_id or "").strip()
+            url = (block.url or "").strip()
+            if not record_id or not url:
+                continue
+            figures[record_id] = {
+                "url": url,
+                "caption": (block.caption or None),
+            }
+    return figures
 
 
 def candidate_audit_items(

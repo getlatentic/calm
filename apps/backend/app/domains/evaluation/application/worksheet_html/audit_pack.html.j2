@@ -65,6 +65,17 @@
       <div class="audit-compare-cell">
         <p class="label">Cited source ({{ item.source_id }})</p>
         <div class="source markdown">{{ item.snippet_html | safe }}</div>
+        {#- Render the cited figure beside the snippet when the source record
+            is a VisualBlock. ``figure_url`` is the renderer-resolved src (local
+            cache when available, original URL otherwise); ``figure_caption``
+            may be empty. Both fields are None for text-only sources, in which
+            case nothing renders — no broken <img>. -#}
+        {% if item.figure_url %}
+        <figure class="audit-figure">
+          <img src="{{ item.figure_url }}" alt="{{ item.figure_caption or 'Cited textbook figure' }}">
+          {% if item.figure_caption %}<figcaption>{{ item.figure_caption }}</figcaption>{% endif %}
+        </figure>
+        {% endif %}
       </div>
     </div>
 

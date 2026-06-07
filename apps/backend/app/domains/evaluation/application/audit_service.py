@@ -114,6 +114,11 @@ class AuditApplicationService:
                 skipped_executions += 1
                 continue
             candidates: list[JsonObject] = []
+            # Cited figures live in the pack manifest beside the explanations;
+            # accumulate the {record_id -> {url, caption}} map across every
+            # C2-C4 artefact so the per-item loop below can attach the figure
+            # by resolved record_id (same key the snippet lookup uses).
+            figures: dict[str, dict[str, str | None]] = {}
             for run in await self.experiment_repository.list_condition_runs(db, execution.id):
                 if (
                     run.condition_code not in source_audit_builder.AUDIT_CONDITIONS
@@ -123,22 +128,25 @@ class AuditApplicationService:
                 artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
                 if artefact is None:
                     continue
+                pack = PostClassReviewPack.model_validate(artefact.manifest)
                 candidates.extend(
                     source_audit_builder.candidate_audit_items(
                         condition_code=run.condition_code,
                         condition_run_id=run.experiment_condition_run_id,
                         lesson_id=lesson_id,
-                        pack=PostClassReviewPack.model_validate(artefact.manifest),
+                        pack=pack,
                         objective_text_by_id=objective_text_by_id,
                         scope_boundary=scope_boundary,
                     )
                 )
+                figures.update(source_audit_builder.figures_by_record_id(pack))
             kept, dropped_here = source_audit_builder.sample_items(candidates)
             dropped += dropped_here
             items: list[EvaluationAuditItem] = []
             for candidate in kept:
                 record_id = ref_record.get(str(candidate.get("source_ref") or "")) or None
                 snippet = await self._textbook_snippet(db, record_id) if record_id else None
+                figure = figures.get(record_id) if record_id else None
                 items.append(
                     EvaluationAuditItem(
                         audit_item_id=new_public_id(PublicIdPrefix.EVALUATION_AUDIT_ITEM),
@@ -152,6 +160,8 @@ class AuditApplicationService:
                         source_ref=cast(str | None, candidate.get("source_ref")),
                         source_record_id=record_id,
                         source_excerpt=snippet,
+                        figure_url=figure["url"] if figure else None,
+                        figure_caption=figure["caption"] if figure else None,
                         scope_boundary=cast(str | None, candidate.get("scope_boundary")),
                         status=AuditItemStatus.READY,
                         created_at=utc_now(),
@@ -194,6 +204,8 @@ class AuditApplicationService:
                     "source_ref": item.source_ref,
                     "source_record_id": item.source_record_id,
                     "source_excerpt": item.source_excerpt,
+                    "figure_url": item.figure_url,
+                    "figure_caption": item.figure_caption,
                     "scope_boundary": item.scope_boundary,
                 }
                 for item in items
@@ -267,6 +279,8 @@ class AuditApplicationService:
             "source_ref": item.source_ref,
             "source_record_id": item.source_record_id,
             "source_excerpt": item.source_excerpt,
+            "figure_url": item.figure_url,
+            "figure_caption": item.figure_caption,
             "scope_boundary": item.scope_boundary,
             "criteria": list(SOURCE_AUDIT_CRITERIA),
             "existing_rating": self._audit_rating_payload(existing),

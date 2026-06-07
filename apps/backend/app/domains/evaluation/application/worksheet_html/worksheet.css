@@ -569,6 +569,29 @@ table {
 .audit-compare-cell {
   min-width: 0;
 }
+/* Cited figure rendered inside the source cell when the cited record is a
+   VisualBlock (the rater needs to see the actual image, not just its
+   caption). Constrain by the cell width so the figure never spills into the
+   excerpt column. */
+.audit-figure {
+  margin: 2mm 0 0 0;
+  padding: 0;
+  text-align: center;
+}
+.audit-figure img {
+  max-width: 100%;
+  max-height: 60mm;
+  object-fit: contain;
+  border: 0.4pt solid var(--grid);
+  background: #ffffff;
+}
+.audit-figure figcaption {
+  font-style: italic;
+  font-size: 8pt;
+  color: var(--muted);
+  margin-top: 1mm;
+  line-height: 1.24;
+}
 
 /* --- 4-criteria 0/1/2 grid + comment --- */
 .criteria-table {

@@ -4,6 +4,7 @@ from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.source_audit_builder import (
     candidate_audit_items,
+    figures_by_record_id,
     reference_record_map,
     sample_items,
 )
@@ -107,6 +108,61 @@ def test_sample_items_caps_and_balances_across_conditions() -> None:
         code: sum(1 for k in kept if k["condition_code"] == code) for code in ("C2", "C3", "C4")
     }
     assert counts == {"C2": 2, "C3": 2, "C4": 2}
+
+
+def test_figures_by_record_id_maps_visual_blocks_with_grounded_url() -> None:
+    pack = _pack(
+        steps=[
+            {
+                "step_id": "s1",
+                "lesson_objective_id": "lop01",
+                "blocks": [
+                    {"id": "b1", "type": "explanation", "content": "Multiples (REF-1)."},
+                    {
+                        "id": "b2",
+                        "type": "visual",
+                        "variant": "image",
+                        "caption": "Common multiples on a number line.",
+                        "url": "https://electricbookworks.github.io/figures/ebw-jss1-01-002.png",
+                        "source_record_id": "ch01-b042-i01",
+                    },
+                ],
+            }
+        ]
+    )
+    figures = figures_by_record_id(pack)
+    assert figures == {
+        "ch01-b042-i01": {
+            "url": "https://electricbookworks.github.io/figures/ebw-jss1-01-002.png",
+            "caption": "Common multiples on a number line.",
+        },
+    }
+
+
+def test_figures_by_record_id_skips_non_image_variants_and_text_only_blocks() -> None:
+    # ``variant != "image"`` skips the grounded-url model_validator on
+    # VisualBlock (clock/number-line variants have no url to render), so the
+    # lookup just doesn't index them. Explanation blocks carry no figure.
+    pack = _pack(
+        steps=[
+            {
+                "step_id": "s1",
+                "lesson_objective_id": "lop01",
+                "blocks": [
+                    {"id": "b1", "type": "explanation", "content": "Text only."},
+                    {
+                        "id": "b2",
+                        "type": "visual",
+                        "variant": "diagram_clock",
+                        "caption": "A clock face.",
+                        "data": {"hour": 3, "minute": 30},
+                        # No url + no source_record_id — skipped.
+                    },
+                ],
+            }
+        ]
+    )
+    assert figures_by_record_id(pack) == {}
 
 
 def test_sample_items_under_cap_keeps_all() -> None:
