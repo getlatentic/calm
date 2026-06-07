@@ -72,6 +72,21 @@ const TABS: readonly Tab[] = [
 const END_STUDY_ALLOWED_SLUGS: ReadonlySet<string> = new Set(["", "/results"]);
 
 /**
+ * Friendly breadcrumb labels for the read-only preview sub-routes that aren't
+ * in the tab bar (e.g. `/lesson-plan`, `/assessment`, `/c0`–`/c3`). When the
+ * current path matches one of these, the breadcrumb's trailing crumb shows the
+ * label and the tab bar shows no active tab.
+ */
+const PREVIEW_ROUTE_LABEL: Record<string, string> = {
+  "/lesson-plan": "Lesson plan",
+  "/assessment": "Exit assessment",
+  "/c0": "C0 pack",
+  "/c1": "C1 pack",
+  "/c2": "C2 pack",
+  "/c3": "C3 pack",
+};
+
+/**
  * Coarse lifecycle state of the *real* study. Crucially, "Evaluated" advances only
  * on expert ratings (evaluation_mode live/mixed) — a synthetic-only dry run does NOT
  * advance it; that shows as the orthogonal "Rehearsed" chip instead.
@@ -134,13 +149,27 @@ export function ExperimentShell({
   const lessonSubtitle = experiment?.lesson_title ?? "Lesson plan unset";
 
   // Most-specific tab wins (so Overview doesn't light up on every sub-route).
-  const activeSlug = TABS.reduce((best, tab) => {
+  // For the preview sub-routes (e.g. `/lesson-plan`, `/c0`) we want no tab
+  // active and the breadcrumb to show the preview label, so we start the
+  // reducer with `null` instead of `""` (Overview) and only promote a slug
+  // when the path actually matches it.
+  const activeSlug = TABS.reduce<string | null>((best, tab) => {
     const href = base + tab.slug;
     const match = tab.slug === "" ? pathname === base : pathname.startsWith(href);
-    return match && tab.slug.length >= best.length ? tab.slug : best;
-  }, "");
-  const activeTab = TABS.find((tab) => tab.slug === activeSlug);
-  const showEndStudyControl = END_STUDY_ALLOWED_SLUGS.has(activeSlug);
+    if (!match) return best;
+    if (best === null) return tab.slug;
+    return tab.slug.length >= best.length ? tab.slug : best;
+  }, null);
+  const activeTab = activeSlug !== null ? TABS.find((tab) => tab.slug === activeSlug) : undefined;
+  const showEndStudyControl =
+    activeSlug !== null && END_STUDY_ALLOWED_SLUGS.has(activeSlug);
+  // Preview sub-route (lesson plan, assessment, c0–c3) — no tab matches,
+  // so use the friendly label table for the breadcrumb trailing crumb.
+  // pathname slice gives `"/lesson-plan"` etc., so the first segment is at
+  // index [1] after the empty leading-slash split entry.
+  const previewSegment =
+    activeSlug === null ? pathname.slice(base.length).split("/")[1] : null;
+  const previewLabel = previewSegment ? PREVIEW_ROUTE_LABEL[`/${previewSegment}`] : undefined;
 
   return (
     <div className="space-y-3">
@@ -180,6 +209,13 @@ export function ExperimentShell({
                 <span aria-hidden>›</span>
                 <span className="font-semibold uppercase tracking-[0.12em] text-(--ink-2)">
                   {activeTab.label}
+                </span>
+              </>
+            ) : previewLabel ? (
+              <>
+                <span aria-hidden>›</span>
+                <span className="font-semibold uppercase tracking-[0.12em] text-(--ink-2)">
+                  {previewLabel}
                 </span>
               </>
             ) : null}

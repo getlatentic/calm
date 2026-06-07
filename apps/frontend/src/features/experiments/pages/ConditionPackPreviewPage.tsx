@@ -1,0 +1,151 @@
+"use client";
+
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+
+import { Card } from "@/shared/components/ui/Card";
+
+import { JourneyPack } from "../components/JourneyPack";
+import { useExperiment } from "../hooks/useExperiments";
+import { getReviewPackManifest } from "../lib/api";
+
+const VALID_CODES = new Set(["c0", "c1", "c2", "c3"]);
+
+/**
+ * Researcher-facing READ-ONLY preview of one H1 condition's review pack
+ * (C0–C3). Walks the experiment's executions, finds the latest succeeded
+ * condition run for the requested code, and renders its rendered pack via
+ * `JourneyPack`. The raw `artefact_id` is shown small in the header for
+ * cross-reference with logs / the replay surface.
+ */
+export function ConditionPackPreviewPage({
+  experimentId,
+  conditionCode,
+}: {
+  experimentId: string;
+  conditionCode: string;
+}) {
+  const normalised = conditionCode.toLowerCase();
+  const experimentQuery = useExperiment(experimentId);
+  const experiment = experimentQuery.data;
+  // Latest succeeded run for this condition (last-write-wins across attempts).
+  const artefactId = (() => {
+    if (!experiment) return undefined;
+    const matchingRuns = (experiment.executions ?? [])
+      .filter((execution) => execution.hypothesis === "H1")
+      .flatMap((execution) => execution.condition_runs ?? [])
+      .filter(
+        (run) =>
+          run.condition_code.toLowerCase() === normalised &&
+          /succeed|complete|done/i.test(run.status),
+      );
+    return matchingRuns[matchingRuns.length - 1]?.artefact_id ?? undefined;
+  })();
+
+  const manifestQuery = useQuery({
+    queryKey: ["pack-manifest", artefactId],
+    queryFn: () => getReviewPackManifest(artefactId!),
+    enabled: Boolean(artefactId),
+  });
+
+  if (!VALID_CODES.has(normalised)) {
+    return (
+      <main className="w-full py-4">
+        <Card padding="lg" className="space-y-2">
+          <h1 className="text-xl font-semibold text-(--ink)">Unknown condition</h1>
+          <p className="text-sm text-(--muted)">
+            <code>{conditionCode}</code> is not one of the H1 conditions (C0, C1, C2, C3).
+          </p>
+        </Card>
+      </main>
+    );
+  }
+
+  if (experimentQuery.isLoading) {
+    return (
+      <main className="w-full py-4">
+        <Card padding="lg">
+          <p className="text-sm text-(--muted)">Loading experiment…</p>
+        </Card>
+      </main>
+    );
+  }
+
+  if (!experiment) {
+    return (
+      <main className="w-full py-4">
+        <Card padding="lg">
+          <p className="text-sm text-(--muted)">Experiment not found.</p>
+        </Card>
+      </main>
+    );
+  }
+
+  if (!artefactId) {
+    return (
+      <main className="w-full py-4">
+        <Card padding="lg" className="space-y-2">
+          <h1 className="text-xl font-semibold text-(--ink)">
+            {normalised.toUpperCase()} hasn&apos;t been generated yet
+          </h1>
+          <p className="text-sm text-(--muted)">
+            No succeeded condition run for {normalised.toUpperCase()} in this experiment&apos;s
+            executions.
+          </p>
+          <Link
+            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+            href={`/research/experiments/${experimentId}/run`}
+          >
+            Open Test tab to trigger a run →
+          </Link>
+        </Card>
+      </main>
+    );
+  }
+
+  if (manifestQuery.isLoading) {
+    return (
+      <main className="w-full py-4">
+        <Card padding="lg">
+          <p className="text-sm text-(--muted)">Loading {normalised.toUpperCase()} pack…</p>
+        </Card>
+      </main>
+    );
+  }
+
+  if (manifestQuery.isError || !manifestQuery.data) {
+    return (
+      <main className="w-full py-4">
+        <Card padding="lg" className="space-y-2">
+          <h1 className="text-xl font-semibold text-(--ink)">
+            Couldn&apos;t load {normalised.toUpperCase()} pack
+          </h1>
+          <p className="text-sm text-(--muted)">Artefact: {artefactId}</p>
+        </Card>
+      </main>
+    );
+  }
+
+  return (
+    <main className="flex w-full flex-col gap-3 py-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-(--line) pb-2">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
+            {normalised.toUpperCase()} pack · read only
+          </p>
+          <p className="text-sm text-(--muted)">
+            The generated study pack for condition {normalised.toUpperCase()}. View only — packs
+            are immutable once generated; teacher governance (C4) happens on the Results tab.
+          </p>
+        </div>
+        <p className="font-mono text-xs text-(--muted)" title={artefactId}>
+          {artefactId.slice(0, 10)}…
+        </p>
+      </div>
+
+      <Card padding="lg">
+        <JourneyPack manifest={manifestQuery.data} />
+      </Card>
+    </main>
+  );
+}

@@ -214,11 +214,15 @@ export function buildExperimentWorkflow(
           id: "plan-created",
           label: "Lesson plan created",
           status: experiment.plan_version_id ? "done" : "pending",
+          href: experiment.plan_version_id ? "/lesson-plan" : undefined,
+          actionLabel: "Preview plan",
         },
         {
           id: "plan-approved",
           label: "Lesson plan approved / frozen",
           status: readiness.lesson_approved ? "done" : "pending",
+          href: experiment.plan_version_id ? "/lesson-plan" : undefined,
+          actionLabel: "Preview plan",
         },
       ],
     },
@@ -227,12 +231,25 @@ export function buildExperimentWorkflow(
       title: "Generation — H1 (C0–C3)",
       description: "Tests curriculum alignment by comparing four conditioning regimes on the same lesson.",
       items: [
-        ...H1_CONDITIONS.map((code) => ({
-          ...conditionStatus(executions, "H1", code),
-          href: "/run",
-          actionLabel: "Open test",
-          timestamp: latestH1At,
-        })),
+        ...H1_CONDITIONS.map((code) => {
+          const baseRow = conditionStatus(executions, "H1", code);
+          // Done rows preview the generated pack; not-yet-generated rows go
+          // to the Test tab so the researcher can trigger a run.
+          if (baseRow.status === "done") {
+            return {
+              ...baseRow,
+              href: `/${code.toLowerCase()}`,
+              actionLabel: `Preview ${code} pack`,
+              timestamp: latestH1At,
+            };
+          }
+          return {
+            ...baseRow,
+            href: "/run",
+            actionLabel: "Open test",
+            timestamp: latestH1At,
+          };
+        }),
         { ...c3ValidationStatus(executions), href: "/run", actionLabel: "Open test", timestamp: latestH1At },
       ],
     },
@@ -267,11 +284,15 @@ export function buildExperimentWorkflow(
           label: "Exit assessment created",
           status: readiness.lesson_approved ? "done" : "pending",
           reason: readiness.lesson_approved ? undefined : "lesson plan not yet approved",
+          href: readiness.lesson_approved ? "/assessment" : undefined,
+          actionLabel: "Preview assessment",
         },
         {
           id: "assessment-approved",
           label: "Exit assessment approved",
           status: readiness.lesson_approved ? "done" : "pending",
+          href: readiness.lesson_approved ? "/assessment" : undefined,
+          actionLabel: "Preview assessment",
         },
         {
           id: "submissions",

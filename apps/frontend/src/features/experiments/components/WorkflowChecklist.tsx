@@ -39,10 +39,10 @@ function Row({ item, base }: { item: WorkflowItem; base: string }) {
   const detailBits = [item.count, formatRelativeTime(item.timestamp), item.reason].filter(Boolean);
   const detail = detailBits.length ? detailBits.join(" · ") : null;
   const actionLabel = item.actionLabel ?? "Open";
-  // Show the action button when the row has an href AND there's still
-  // something to do (not "done"). Done rows are just status markers and the
-  // entire row stays clickable as a fallback but no button shouts at the eye.
-  const showAction = Boolean(item.href) && item.status !== "done";
+  // Show the action button whenever the row has an href. Done rows now also
+  // surface their button because the action is usually a *preview* of the
+  // produced artefact (lesson plan, generated pack, assessment), not a CTA.
+  const showAction = Boolean(item.href);
   const rowInner = (
     <>
       <span className="flex min-w-0 flex-1 items-baseline gap-3">
@@ -60,9 +60,18 @@ function Row({ item, base }: { item: WorkflowItem; base: string }) {
         </span>
       ) : null}
       {showAction ? (
-        <span className="shrink-0 rounded-none border border-(--accent-soft) bg-(--accent-soft)/40 px-2.5 py-1 text-xs font-semibold text-(--accent-deep) transition group-hover:bg-(--accent) group-hover:text-white">
-          {actionLabel} →
-        </span>
+        item.status === "done" ? (
+          // Done row → subtle "Preview" affordance (the action is informational,
+          // not a call-to-action), so we render it as a ghost button.
+          <span className="shrink-0 rounded-none border border-(--line) px-2.5 py-1 text-xs font-medium text-(--muted) transition group-hover:border-(--accent-deep) group-hover:text-(--accent-deep)">
+            {actionLabel} →
+          </span>
+        ) : (
+          // Ready / in_progress / pending → primary action affordance.
+          <span className="shrink-0 rounded-none border border-(--accent-soft) bg-(--accent-soft)/40 px-2.5 py-1 text-xs font-semibold text-(--accent-deep) transition group-hover:bg-(--accent) group-hover:text-white">
+            {actionLabel} →
+          </span>
+        )
       ) : null}
     </>
   );
