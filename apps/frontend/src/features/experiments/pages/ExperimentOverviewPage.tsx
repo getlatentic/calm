@@ -4,25 +4,23 @@ import Link from "next/link";
 
 import { Card } from "@/shared/components/ui/Card";
 
+import { WorkflowChecklist } from "../components/WorkflowChecklist";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentStatistics } from "../hooks/useExperimentResults";
-import type {
-  ExperimentReadiness,
-  ExperimentStatistics,
-  SourceAuditDescriptives,
-  TeacherValidationCounts,
-} from "../lib/experiments";
+import type { ExperimentDetail, ExperimentStatistics } from "../lib/experiments";
+import {
+  attentionItems,
+  buildExperimentWorkflow,
+  nextAction,
+} from "../services/workflow";
 
 type ExperimentOverviewPageProps = {
   experimentId: string;
 };
 
 /**
- * `baseline_version_label` arrives as ``LPV-<uuid> · approved <date>`` — the
- * UUID prefix leaks an internal id and the prose tail is too long for a stat
- * tile value. Return just the date; the surrounding label says "Baseline plan"
- * and the sublabel says "Approved version", so we don't need "approved" in the
- * stat value itself.
+ * `baseline_version_label` arrives as `LPV-<uuid> · approved <date>`. Strip the
+ * UUID prefix and the leading "approved" word for display.
  */
 function friendlyBaselineLabel(label: string | null | undefined): string {
   if (!label) return "Not selected";
@@ -33,158 +31,179 @@ function friendlyBaselineLabel(label: string | null | undefined): string {
   return label;
 }
 
-const Stat = ({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: string | number;
-  sub: string;
-}) => (
-  <Card padding="md" className="min-w-0 space-y-1">
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-      {label}
-    </p>
-    <p
-      className="truncate text-2xl font-semibold text-[color:var(--ink)]"
-      title={typeof value === "string" ? value : undefined}
-    >
-      {value}
-    </p>
-    <p className="truncate text-xs text-[color:var(--muted)]" title={sub}>
-      {sub}
-    </p>
-  </Card>
-);
-
-/**
- * Translate the per-flag readiness signal into a human list of what's missing for
- * a hypothesis to run. "blocked" alone tells the researcher nothing actionable.
- */
-function unmetPreconditions(
-  readiness: ExperimentReadiness | undefined,
-  hypothesis: "h1" | "h2",
-): string[] {
-  if (!readiness) return [];
-  const missing: string[] = [];
-  if (!readiness.lesson_approved) missing.push("lesson plan not approved");
-  if (!readiness.baseline_selected) missing.push("baseline version not chosen");
-  if (hypothesis === "h2") {
-    if (!readiness.base_pack_ready) missing.push("base pack not generated");
-    if (readiness.base_pack_approved === false) missing.push("base pack not approved by teacher");
-    if (!readiness.learner_evidence_ready) missing.push("learner evidence not collected");
-  }
-  return missing;
+function lastActivityIso(experiment: ExperimentDetail): string | undefined {
+  const candidates = (experiment.executions ?? [])
+    .flatMap((execution) => [execution.finished_at, execution.started_at])
+    .filter((value): value is string => Boolean(value));
+  if (candidates.length === 0) return undefined;
+  return candidates.sort().slice(-1)[0];
 }
 
-type StreamStatus = "ready" | "blocked" | "in_progress" | "complete";
+function formatRelativeTime(iso: string | undefined): string | undefined {
+  if (!iso) return undefined;
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return undefined;
+  const deltaSec = Math.floor((Date.now() - ts) / 1000);
+  if (deltaSec < 60) return "just now";
+  if (deltaSec < 3600) return `${Math.floor(deltaSec / 60)} min ago`;
+  if (deltaSec < 86400) return `${Math.floor(deltaSec / 3600)} hr ago`;
+  const days = Math.floor(deltaSec / 86400);
+  if (days < 30) return `${days} day${days === 1 ? "" : "s"} ago`;
+  return new Date(ts).toLocaleDateString();
+}
 
-const STATUS_STYLE: Record<StreamStatus, string> = {
-  ready: "border-(--accent-soft) bg-(--accent-soft)/40 text-(--accent-deep)",
-  blocked: "border-(--line) text-(--muted)",
-  in_progress: "border-(--accent) text-(--accent-deep)",
-  complete: "border-emerald-500/40 bg-emerald-50 text-emerald-800",
-};
+function quickStats(experiment: ExperimentDetail, stats: ExperimentStatistics | undefined) {
+  const conditionsDone =
+    stats?.h1 != null
+      ? (["C0", "C1", "C2", "C3"] as const).filter((code) =>
+          (experiment.executions ?? [])
+            .filter((execution) => execution.hypothesis === "H1")
+            .flatMap((execution) => execution.condition_runs ?? [])
+            .some(
+              (run) => run.condition_code === code && /succeed|complete|done/i.test(run.status),
+            ),
+        ).length
+      : 0;
+  return [
+    {
+      label: "Class",
+      value: `${experiment.learner_count} student${experiment.learner_count === 1 ? "" : "s"}`,
+    },
+    {
+      label: "Evidence",
+      value:
+        experiment.learner_count === 0
+          ? `${experiment.diagnostic_count}`
+          : `${experiment.diagnostic_count} / ${experiment.learner_count}`,
+    },
+    {
+      label: "Focal cases",
+      value: `${experiment.focal_learner_count}`,
+    },
+    {
+      label: "H1 conditions",
+      value: `${conditionsDone} / 4`,
+    },
+    {
+      label: "Baseline",
+      value: friendlyBaselineLabel(experiment.baseline_version_label),
+    },
+  ];
+}
 
-/**
- * One of the four evaluation streams the protocol defines. Each card states
- * what the stream *measures* (so the researcher learns the framework), its
- * current status (ready / blocked / in_progress / complete), and a click
- * through to where the actual work happens.
- */
-function StreamCard({
-  letter,
-  title,
-  measures,
-  href,
-  status,
-  statusText,
+function NextActionBanner({
+  base,
+  experiment,
+  stats,
 }: {
-  letter: string;
-  title: string;
-  measures: string;
-  href: string;
-  status: StreamStatus;
-  statusText: string;
+  base: string;
+  experiment: ExperimentDetail;
+  stats: ExperimentStatistics | undefined;
 }) {
+  const phases = buildExperimentWorkflow(experiment, stats);
+  const next = nextAction(phases);
+  const attention = attentionItems(phases);
+  if (!next && attention.length === 0) {
+    return (
+      <Card padding="md" className="flex flex-wrap items-baseline gap-2">
+        <p className="text-sm font-semibold text-emerald-700">
+          ✓ Every workflow step is in progress or complete.
+        </p>
+      </Card>
+    );
+  }
   return (
-    <Link
-      href={href}
-      className={`flex min-w-0 flex-col gap-2 border px-4 py-3 transition hover:bg-(--sunken) ${STATUS_STYLE[status]}`}
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-[0.16em]">{letter}</span>
-        <span className="text-[10px] font-semibold uppercase tracking-[0.14em]">{status === "blocked" ? "Not ready" : status === "ready" ? "Ready" : status === "in_progress" ? "In progress" : "Complete"}</span>
-      </div>
-      <p className="text-sm font-semibold text-(--ink)">{title}</p>
-      <p className="text-xs leading-relaxed text-(--muted)">{measures}</p>
-      <p className="mt-auto text-xs font-semibold text-(--accent-deep)">{statusText} →</p>
-    </Link>
+    <Card padding="md" className="flex flex-wrap items-baseline justify-between gap-3">
+      {next ? (
+        <p className="text-sm text-(--ink)">
+          <span className="font-semibold text-(--accent-deep)">Next:</span> {next.label}
+          {next.href ? (
+            <Link className="ml-2 font-semibold text-(--accent-deep) hover:underline" href={base + next.href}>
+              open →
+            </Link>
+          ) : null}
+        </p>
+      ) : (
+        <p className="text-sm text-(--muted)">No clear next action.</p>
+      )}
+      {attention.length > 0 ? (
+        <p className="text-sm font-semibold text-rose-700">
+          ⚠ {attention.length} item{attention.length === 1 ? "" : "s"} need attention
+        </p>
+      ) : null}
+    </Card>
   );
 }
 
-function evidenceRate(collected: number, total: number): string {
-  if (total === 0) return "0 / 0";
-  const pct = Math.round((collected / total) * 100);
-  return `${collected} / ${total} (${pct}%)`;
-}
-
-function teacherValidationStatus(
-  counts: TeacherValidationCounts | undefined,
-): { status: StreamStatus; text: string } {
-  if (!counts || !counts.available) {
-    return { status: "blocked", text: "Awaiting C3 packs for teacher review" };
-  }
-  const total = counts.approved + counts.regenerate + counts.rejected;
-  if (total === 0) return { status: "ready", text: "Ready · 0 decisions yet" };
-  return {
-    status: "in_progress",
-    text: `${counts.approved} approved · ${counts.regenerate} regen · ${counts.rejected} rejected`,
-  };
-}
-
-function sourceAuditStatus(
-  audit: SourceAuditDescriptives | undefined,
-): { status: StreamStatus; text: string } {
-  if (!audit || audit.n_items === 0) {
-    return { status: "blocked", text: "Awaiting C2/C3 packs to sample from" };
-  }
-  if (audit.n_ratings === 0) {
-    return { status: "ready", text: `${audit.n_items} items queued · 0 ratings` };
-  }
-  return {
-    status: "in_progress",
-    text: `${audit.n_ratings} ratings on ${audit.n_items} items`,
-  };
+function ReproDownloadsFooter({ base }: { base: string }) {
+  return (
+    <details className="rounded-none border border-dashed border-(--line) bg-(--sunken)/30 px-4 py-2 text-sm text-(--muted)">
+      <summary className="cursor-pointer font-semibold text-(--ink)">
+        Outputs &amp; reproducibility
+      </summary>
+      <div className="mt-3 grid gap-3 md:grid-cols-2">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
+            Downloads
+          </p>
+          <ul className="mt-2 space-y-1">
+            <li>
+              <Link className="text-(--accent-deep) hover:underline" href={base + "/results"}>
+                Rater statistics + CSVs (Results tab)
+              </Link>
+            </li>
+            <li>
+              <Link className="text-(--accent-deep) hover:underline" href={base + "/compare"}>
+                Side-by-side rendered packs (Compare tab)
+              </Link>
+            </li>
+            <li>
+              <span className="italic text-(--muted)">
+                Audit pack PDF, lesson-plan PDF, raw ratings CSV — surfaced as direct links here
+                once the exports endpoint lands.
+              </span>
+            </li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
+            Reproducibility
+          </p>
+          <ul className="mt-2 space-y-1">
+            <li>
+              <span className="italic text-(--muted)">
+                DSPy model · seed · git SHA · prompt-config version: TBD (needs backend exposure).
+              </span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  );
 }
 
 function SkeletonShell() {
   return (
-    <main className="flex w-full flex-col gap-6 py-4">
-      <div className="grid gap-3 md:grid-cols-4">
-        {[0, 1, 2, 3].map((index) => (
-          <Card key={index} padding="md" className="space-y-2">
-            <div className="h-3 w-20 animate-pulse bg-(--sunken)" />
-            <div className="h-5 w-24 animate-pulse bg-(--sunken)" />
-          </Card>
-        ))}
-      </div>
+    <main className="flex w-full flex-col gap-3 py-2">
+      {[0, 1].map((index) => (
+        <Card key={index} padding="md">
+          <div className="h-4 w-2/3 animate-pulse bg-(--sunken)" />
+        </Card>
+      ))}
       <Card padding="lg" className="space-y-3">
         <div className="h-3 w-32 animate-pulse bg-(--sunken)" />
-        <div className="h-4 w-2/3 animate-pulse bg-(--sunken)" />
+        {[0, 1, 2, 3].map((index) => (
+          <div key={index} className="h-4 w-full animate-pulse bg-(--sunken)/60" />
+        ))}
       </Card>
     </main>
   );
 }
 
-/** Renders the neutral experiment container overview before H1/H2 branching. */
+/** Renders the experiment Overview as a workflow + next-action command center. */
 export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageProps) {
   const experimentQuery = useExperiment(experimentId);
   const experiment = experimentQuery.data ?? null;
-  // Statistics is independent of detail — it carries the C4 + source-audit
-  // descriptives the Overview surfaces. May 404 / be empty for an unstarted
-  // experiment; the helper guards against `undefined`.
   const statsQuery = useExperimentStatistics(experiment?.experiment_id ?? null);
   const stats: ExperimentStatistics | undefined = statsQuery.data ?? undefined;
 
@@ -212,94 +231,34 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
   }
 
   const base = `/research/experiments/${experiment.experiment_id}`;
-  const h1Missing = unmetPreconditions(experiment.readiness, "h1");
-  const h2Missing = unmetPreconditions(experiment.readiness, "h2");
-  const c4 = teacherValidationStatus(stats?.teacher_validation);
-  const audit = sourceAuditStatus(stats?.source_audit);
+  const phases = buildExperimentWorkflow(experiment, stats);
+  const lastActivity = formatRelativeTime(lastActivityIso(experiment));
+  const kpis = quickStats(experiment, stats);
 
   return (
-    <main className="flex w-full min-w-0 flex-col gap-6 py-2">
-      <div className="grid gap-3 md:grid-cols-4">
-        <Stat
-          label="Class roster"
-          value={experiment.learner_count}
-          sub={`${experiment.learner_count} student${experiment.learner_count === 1 ? "" : "s"} enrolled`}
-        />
-        <Stat
-          label="Diagnostic evidence"
-          value={evidenceRate(experiment.diagnostic_count, experiment.learner_count)}
-          sub="Exit-ticket submissions collected"
-        />
-        <Stat
-          label="Focal cases (H2)"
-          value={experiment.focal_learner_count}
-          sub={`${experiment.focal_learner_count} learner${experiment.focal_learner_count === 1 ? "" : "s"} sampled for personalisation rating`}
-        />
-        <Stat
-          label="Baseline plan"
-          value={friendlyBaselineLabel(experiment.baseline_version_label)}
-          sub="Approved version · anchor for this experiment"
-        />
+    <main className="flex w-full min-w-0 flex-col gap-3 py-2">
+      {/* Quick-glance strip: KPIs + last activity, one line on desktop. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+          {kpis.map((kpi) => (
+            <span key={kpi.label} className="text-(--muted)">
+              <span className="font-semibold uppercase tracking-[0.14em]">{kpi.label}</span>{" "}
+              <span className="text-(--ink)">{kpi.value}</span>
+            </span>
+          ))}
+        </div>
+        {lastActivity ? (
+          <span className="text-(--muted)">Last activity {lastActivity}</span>
+        ) : (
+          <span className="text-(--muted)">No activity yet</span>
+        )}
       </div>
 
-      <section className="space-y-3">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-            Four evaluation streams
-          </p>
-          <p className="max-w-3xl text-sm leading-relaxed text-[color:var(--muted)]">
-            H1 and H2 are the two main hypotheses; C4 (teacher governance) and source-grounding
-            audit are separate evidence streams that sit alongside them. Click any card to open
-            its workspace.
-          </p>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <StreamCard
-            letter="H1"
-            title="Curriculum alignment"
-            measures="Compares C0–C3 conditions on the same lesson. Tests whether the lesson-plan-driven generation aligns with the teacher's plan."
-            href={`${base}/h1`}
-            status={experiment.h1_summary.ready ? "ready" : "blocked"}
-            statusText={
-              experiment.h1_summary.ready
-                ? "Open H1 setup"
-                : h1Missing.length > 0
-                  ? `Missing: ${h1Missing.join(", ")}`
-                  : "Not ready"
-            }
-          />
-          <StreamCard
-            letter="H2"
-            title="Personalisation"
-            measures="Compares the approved base pack (P0) against a personalised pack (P1) for one focal learner. Tests whether personalisation helps without losing the objective."
-            href={`${base}/h2`}
-            status={experiment.h2_summary.ready ? "ready" : "blocked"}
-            statusText={
-              experiment.h2_summary.ready
-                ? "Open H2 setup"
-                : h2Missing.length > 0
-                  ? `Missing: ${h2Missing.join(", ")}`
-                  : "Not ready"
-            }
-          />
-          <StreamCard
-            letter="C4"
-            title="Teacher governance"
-            measures="Captures the classroom teacher's accept / regenerate / reject decision on each generated study pack. Process evidence, not part of the H1 main comparison."
-            href={`${base}/results`}
-            status={c4.status}
-            statusText={c4.text}
-          />
-          <StreamCard
-            letter="Audit"
-            title="Source grounding"
-            measures="Sampled excerpts from C2 / C3 packs scored against their cited textbook source. Separate audit evidence, not part of the H1 main comparison."
-            href={`${base}/results`}
-            status={audit.status}
-            statusText={audit.text}
-          />
-        </div>
-      </section>
+      <NextActionBanner base={base} experiment={experiment} stats={stats} />
+
+      <WorkflowChecklist phases={phases} base={base} />
+
+      <ReproDownloadsFooter base={base} />
     </main>
   );
 }
