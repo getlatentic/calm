@@ -21,6 +21,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
+from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.domain.types import Hypothesis, InvestigationStatus
 from app.domains.experiments.infrastructure.models import (
     C4GovernanceDecision,
@@ -271,46 +272,42 @@ class ExperimentRepository:
         self,
         db: AsyncSession,
         *,
-        teacher_id: uuid.UUID | None,
-        workspace_id: uuid.UUID | None,
-        plan_version_id: str | None,
-        experiment_code: str | None,
-        hypothesis: str | None,
-        status: str | None,
-        limit: int,
+        filters: ExperimentListFilters,
     ) -> Sequence[Experiment]:
         stmt = (
             select(Experiment)
             .join(TeacherWorkspace, Experiment.teacher_workspace_id == TeacherWorkspace.id)
             .order_by(Experiment.created_at.desc())
         )
-        if workspace_id is not None:
-            stmt = stmt.where(Experiment.teacher_workspace_id == workspace_id)
-        if plan_version_id is not None:
-            stmt = stmt.where(Experiment.plan_version_id == plan_version_id)
-        if teacher_id is not None:
-            stmt = stmt.where(TeacherWorkspace.teacher_id == teacher_id)
-        if experiment_code is not None:
-            stmt = stmt.where(Experiment.experiment_code.ilike(f"%{experiment_code.strip()}%"))
-        if hypothesis is not None or status is not None:
+        if filters.workspace_id is not None:
+            stmt = stmt.where(Experiment.teacher_workspace_id == filters.workspace_id)
+        if filters.plan_version_id is not None:
+            stmt = stmt.where(Experiment.plan_version_id == filters.plan_version_id)
+        if filters.teacher_id is not None:
+            stmt = stmt.where(TeacherWorkspace.teacher_id == filters.teacher_id)
+        if filters.experiment_code is not None:
+            stmt = stmt.where(
+                Experiment.experiment_code.ilike(f"%{filters.experiment_code.strip()}%")
+            )
+        if filters.hypothesis is not None or filters.status is not None:
             # LEFT join so experiments with no execution yet (created/eligible) survive.
             stmt = stmt.outerjoin(
                 ExperimentExecution,
                 ExperimentExecution.experiment_db_id == Experiment.id,
             )
             exec_conditions = []
-            if hypothesis is not None:
-                exec_conditions.append(ExperimentExecution.hypothesis == hypothesis)
-            if status is not None:
-                exec_conditions.append(ExperimentExecution.status == status)
+            if filters.hypothesis is not None:
+                exec_conditions.append(ExperimentExecution.hypothesis == filters.hypothesis.value)
+            if filters.status is not None:
+                exec_conditions.append(ExperimentExecution.status == filters.status)
             match = and_(*exec_conditions)
-            if status is None:
+            if filters.status is None:
                 # Lane discovery (hypothesis-only): also keep not-yet-run experiments
                 # visible so a researcher can find one and start that hypothesis. An
                 # explicit status filter stays strict (no un-run experiments).
                 match = or_(match, ExperimentExecution.id.is_(None))
             stmt = stmt.where(match)
-        result = await db.execute(stmt.limit(limit))
+        result = await db.execute(stmt.limit(filters.limit))
         return result.scalars().unique().all()
 
     async def evaluation_modes_for_experiments(

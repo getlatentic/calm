@@ -18,11 +18,11 @@ from app.domains.experiments.application.errors import ExperimentApplicationErro
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
+from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
     ExperimentLifecycleStatus,
     FocalCaseType,
-    Hypothesis,
 )
 from app.domains.experiments.infrastructure.models import (
     Experiment,
@@ -97,26 +97,10 @@ class ExperimentApplicationService:
         self,
         *,
         db: AsyncSession,
-        school_id: UUID | None,
-        teacher_id: UUID | None,
-        workspace_id: UUID | None,
-        plan_version_id: str | None,
-        experiment_code: str | None,
-        hypothesis: Hypothesis | None,
-        status: str | None,
-        limit: int,
+        filters: ExperimentListFilters,
     ) -> list[Experiment]:
-        experiments = await self.repository.list_experiments(
-            db,
-            teacher_id=teacher_id,
-            workspace_id=workspace_id,
-            plan_version_id=plan_version_id,
-            experiment_code=experiment_code,
-            hypothesis=hypothesis.value if hypothesis else None,
-            status=status,
-            limit=limit,
-        )
-        if school_id is None:
+        experiments = await self.repository.list_experiments(db, filters=filters)
+        if filters.school_id is None:
             return list(experiments)
 
         matching: list[Experiment] = []
@@ -129,7 +113,7 @@ class ExperimentApplicationService:
                 and workspace.term_class_subject.classroom
                 else None
             )
-            if school is not None and school.id == school_id:
+            if school is not None and school.id == filters.school_id:
                 matching.append(experiment)
         return matching
 

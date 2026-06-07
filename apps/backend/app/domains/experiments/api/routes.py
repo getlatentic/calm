@@ -38,6 +38,7 @@ from app.domains.experiments.application.experiment_views import (
     ExperimentViewBuilder,
     render_evaluation_packet_response,
 )
+from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
 )
@@ -144,18 +145,18 @@ async def list_experiments(
 ) -> list[ExperimentResponse]:
     """List experiments matching the filters + optional free-text query."""
     workspace_filter = teacher_workspace_id or workspace_id
-    return await ExperimentViewBuilder().list_experiment_views(
-        db=db,
-        school_id=None if school_id is None else uuid.UUID(school_id),
-        teacher_id=None if teacher_id is None else uuid.UUID(teacher_id),
-        workspace_id=None if workspace_filter is None else uuid.UUID(workspace_filter),
+    filters = ExperimentListFilters(
+        school_id=uuid.UUID(school_id) if school_id else None,
+        teacher_id=uuid.UUID(teacher_id) if teacher_id else None,
+        workspace_id=uuid.UUID(workspace_filter) if workspace_filter else None,
         plan_version_id=plan_version_id,
         experiment_code=experiment_code,
         hypothesis=hypothesis,
         status=status,
-        limit=limit,
         query=query,
+        limit=limit,
     )
+    return await ExperimentViewBuilder().list_experiment_views(db=db, filters=filters)
 
 
 @router.put(

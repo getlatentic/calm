@@ -47,6 +47,7 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
     ExperimentFocalLearnerCandidate,
 )
+from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.results_summary_service import (
     ResultsSummaryApplicationService,
@@ -222,29 +223,13 @@ class ExperimentViewBuilder:
         self,
         *,
         db: AsyncSession,
-        school_id: uuid.UUID | None,
-        teacher_id: uuid.UUID | None,
-        workspace_id: uuid.UUID | None,
-        plan_version_id: str | None,
-        experiment_code: str | None,
-        hypothesis: Hypothesis | None,
-        status: str | None,
-        limit: int,
-        query: str | None,
+        filters: ExperimentListFilters,
     ) -> list[ExperimentResponse]:
         """Fetch + render every matching experiment; annotate eval-mode; filter by query."""
         from app.domains.experiments.application.service import ExperimentApplicationService
 
         experiments = await ExperimentApplicationService(self.repository).list_experiments(
-            db=db,
-            school_id=school_id,
-            teacher_id=teacher_id,
-            workspace_id=workspace_id,
-            plan_version_id=plan_version_id,
-            experiment_code=experiment_code,
-            hypothesis=hypothesis,
-            status=status,
-            limit=limit,
+            db=db, filters=filters
         )
         modes = await self.repository.evaluation_modes_for_experiments(
             db, [experiment.id for experiment in experiments]
@@ -254,9 +239,11 @@ class ExperimentViewBuilder:
             response, _selected = await self.build_experiment_view(db=db, experiment=experiment)
             response.evaluation_mode = modes.get(experiment.id)
             responses.append(response)
-        if query is None or not query.strip():
+        if filters.query is None or not filters.query.strip():
             return responses
-        return [response for response in responses if matches_experiment_query(response, query)]
+        return [
+            response for response in responses if matches_experiment_query(response, filters.query)
+        ]
 
     async def list_workspace_options(
         self,

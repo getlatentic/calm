@@ -25,6 +25,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
+from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.models import (
     C4GovernanceDecision,
@@ -117,13 +118,7 @@ class ExperimentRepositoryPort(Protocol):
         self,
         db: AsyncSession,
         *,
-        teacher_id: uuid.UUID | None,
-        workspace_id: uuid.UUID | None,
-        plan_version_id: str | None,
-        experiment_code: str | None,
-        hypothesis: str | None,
-        status: str | None,
-        limit: int,
+        filters: ExperimentListFilters,
     ) -> Sequence[Experiment]: ...
     async def evaluation_modes_for_experiments(
         self, db: AsyncSession, experiment_db_ids: Sequence[uuid.UUID]
