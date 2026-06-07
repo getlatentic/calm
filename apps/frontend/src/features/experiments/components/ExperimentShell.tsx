@@ -11,18 +11,84 @@ import { useExperiment } from "../hooks/useExperiments";
 import { useEndExperiment } from "../hooks/useExperimentResults";
 import { ExperimentDetail } from "../lib/experiments";
 
-const TABS = [
-  { slug: "", label: "Overview" },
-  { slug: "/h1", label: "H1" },
-  { slug: "/h2", label: "H2" },
-  { slug: "/run", label: "Run" },
-  { slug: "/live", label: "Live" },
-  { slug: "/results", label: "Results" },
-  { slug: "/story", label: "Story" },
-  { slug: "/compare", label: "Compare" },
+type LifecycleStage = "setup" | "execute" | "evaluate" | "report";
+
+type Tab = {
+  slug: string;
+  label: string;
+  /** Long-form rater-/teacher-friendly hint shown in the tab's hover tooltip. */
+  hint: string;
+  /** Which lifecycle stage the tab belongs to — small tag rendered under the label. */
+  stage: LifecycleStage;
+};
+
+/**
+ * Tabs are ordered to mirror the experiment lifecycle (setup → execute →
+ * evaluate → report). Each tab carries an explicit lifecycle stage so the user
+ * can see where the tab fits in the workflow, not just what it does.
+ */
+const TABS: readonly Tab[] = [
+  { slug: "", label: "Overview", hint: "Study context and readiness", stage: "setup" },
+  {
+    slug: "/h1",
+    label: "H1 setup",
+    hint: "Hypothesis 1 — curriculum alignment (conditions C0–C4)",
+    stage: "setup",
+  },
+  {
+    slug: "/h2",
+    label: "H2 setup",
+    hint: "Hypothesis 2 — personalisation (P0 base vs P1 personalised)",
+    stage: "setup",
+  },
+  { slug: "/run", label: "Run", hint: "Trigger generation runs", stage: "execute" },
+  { slug: "/live", label: "Live", hint: "Watch a running execution", stage: "execute" },
+  {
+    slug: "/results",
+    label: "Results",
+    hint: "Expert-rater statistics and progress",
+    stage: "evaluate",
+  },
+  {
+    slug: "/story",
+    label: "Story",
+    hint: "Per-learner journey narrative",
+    stage: "report",
+  },
+  {
+    slug: "/compare",
+    label: "Compare",
+    hint: "Side-by-side C0–C3 / base-vs-P1 view",
+    stage: "report",
+  },
 ];
 
-const LIFECYCLE = ["Created", "Generating", "Generated", "Evaluated", "Ended"] as const;
+const LIFECYCLE_STEPS = [
+  {
+    label: "Created",
+    title: "The experiment record exists; no generation has been triggered yet.",
+  },
+  {
+    label: "Generating",
+    title: "A pack-generation run is queued or in progress.",
+  },
+  {
+    label: "Generated",
+    title: "At least one pack-generation run has finished.",
+  },
+  {
+    label: "Evaluated",
+    title:
+      "Advances on EXPERT ratings only (evaluation_mode = live or mixed). Synthetic dry runs show ⟳ Rehearsed instead.",
+  },
+  {
+    label: "Ended",
+    title: "The study has been closed and is read-only.",
+  },
+] as const;
+
+/** End Study is destructive — only surfaced on safe surfaces (away from Live monitor). */
+const END_STUDY_ALLOWED_SLUGS: ReadonlySet<string> = new Set(["", "/results"]);
 
 /**
  * Coarse lifecycle state of the *real* study. Crucially, "Evaluated" advances only
@@ -39,10 +105,18 @@ function lifecycleIndex(experiment: ExperimentDetail | undefined): number {
   return 0;
 }
 
+const STAGE_LABEL: Record<LifecycleStage, string> = {
+  setup: "Setup",
+  execute: "Execute",
+  evaluate: "Evaluate",
+  report: "Report",
+};
+
 /**
- * Persistent shell for one experiment: a header (code · lesson · lifecycle stepper ·
- * contextual primary action · End study) and a tab bar — Overview · Run · Live ·
- * Results · Story · Compare. Wraps every /research/experiments/[id]/* route so each
+ * Persistent shell for one experiment: a header (breadcrumb + experiment code +
+ * lesson subtitle + lifecycle-aware primary action + guarded End-Study), a
+ * lifecycle stepper with an explainer, and a stage-tagged tab bar that mirrors
+ * the lifecycle order. Wraps every /research/experiments/[id]/* route so each
  * view is a focused surface instead of one long page.
  */
 export function ExperimentShell({
@@ -71,6 +145,10 @@ export function ExperimentShell({
   ]
     .filter(Boolean)
     .join(" · ");
+  const experimentCode = experiment?.experiment_code ?? experimentId;
+  // Show the lesson title; only fall back to a friendly placeholder, never the
+  // raw plan_version_id (which is a UUID and reads as a leaked internal id).
+  const lessonSubtitle = experiment?.lesson_title ?? "Lesson plan unset";
 
   // Most-specific tab wins (so Overview doesn't light up on every sub-route).
   const activeSlug = TABS.reduce((best, tab) => {
@@ -78,12 +156,14 @@ export function ExperimentShell({
     const match = tab.slug === "" ? pathname === base : pathname.startsWith(href);
     return match && tab.slug.length >= best.length ? tab.slug : best;
   }, "");
+  const activeTab = TABS.find((tab) => tab.slug === activeSlug);
+  const showEndStudyControl = END_STUDY_ALLOWED_SLUGS.has(activeSlug);
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <nav className="flex flex-wrap items-center gap-1.5 text-xs text-(--muted)">
+        <div className="min-w-0 flex-1 space-y-1">
+          <nav className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-(--muted)">
             <Link href="/research/investigations" className="hover:text-(--accent-deep)">
               Studies
             </Link>
@@ -93,29 +173,45 @@ export function ExperimentShell({
                 {experiment?.investigation_id ? (
                   <Link
                     href={`/research/investigations/${experiment.investigation_id}`}
-                    className="hover:text-(--accent-deep)"
-                    title={experiment.investigation_code ?? undefined}
+                    className="max-w-[28ch] truncate hover:text-(--accent-deep)"
+                    title={experiment.investigation_code ?? workspaceLabel}
                   >
                     {workspaceLabel}
                   </Link>
                 ) : (
-                  <span>{workspaceLabel}</span>
+                  <span className="max-w-[28ch] truncate" title={workspaceLabel}>
+                    {workspaceLabel}
+                  </span>
                 )}
               </>
             ) : null}
             <span aria-hidden>›</span>
-            <span className="font-semibold uppercase tracking-[0.12em] text-(--accent-deep)">
-              Experiment
+            <span
+              className="max-w-[24ch] truncate font-mono text-[11px] font-semibold tracking-tight text-(--accent-deep)"
+              title={experimentCode}
+            >
+              {experimentCode}
             </span>
+            {activeTab && activeTab.slug !== "" ? (
+              <>
+                <span aria-hidden>›</span>
+                <span className="font-semibold uppercase tracking-[0.12em] text-(--ink-2)">
+                  {activeTab.label}
+                </span>
+              </>
+            ) : null}
           </nav>
-          <h1 className="font-mono text-xl font-semibold tracking-tight text-(--ink)">
-            {experiment?.experiment_code ?? experimentId}
+          <h1
+            className="break-all font-mono text-xl font-semibold tracking-tight text-(--ink) sm:break-normal sm:truncate"
+            title={experimentCode}
+          >
+            {experimentCode}
           </h1>
-          <p className="text-sm text-(--muted)">
-            {experiment?.lesson_title ?? experiment?.plan_version_id ?? ""}
+          <p className="truncate text-sm text-(--muted)" title={lessonSubtitle}>
+            {lessonSubtitle}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex shrink-0 flex-col items-end gap-2">
           <div className="flex items-center gap-2">
             {!isEnded ? (
               <Link href={running ? `${base}/live` : `${base}/run`}>
@@ -124,67 +220,90 @@ export function ExperimentShell({
                 </Button>
               </Link>
             ) : null}
-            <EndStudyControl
-              isEnded={isEnded}
-              endedBy={experiment?.ended_by}
-              onEnd={() => endStudy.mutate()}
-              isEnding={endStudy.isPending}
-            />
+            {showEndStudyControl ? (
+              <EndStudyControl
+                isEnded={isEnded}
+                endedBy={experiment?.ended_by}
+                onEnd={() => endStudy.mutate()}
+                isEnding={endStudy.isPending}
+              />
+            ) : null}
           </div>
         </div>
       </div>
 
       {/* Lifecycle stepper */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
-        {LIFECYCLE.map((label, index) => (
-          <span key={label} className="flex items-center gap-1.5">
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+          {LIFECYCLE_STEPS.map((step, index) => (
             <span
-              className={`rounded-none px-2.5 py-1 ${
-                index === stage
-                  ? "bg-(--accent) text-white"
-                  : index < stage
-                    ? "bg-(--accent-soft) text-(--accent-deep)"
-                    : "bg-(--sunken) text-(--muted)"
-              }`}
+              key={step.label}
+              className="inline-flex items-center gap-1.5 whitespace-nowrap"
+              title={step.title}
             >
-              {label}
+              <span
+                className={`rounded-none px-2.5 py-1 ${
+                  index === stage
+                    ? "bg-(--accent) text-white"
+                    : index < stage
+                      ? "bg-(--accent-soft) text-(--accent-deep)"
+                      : "bg-(--sunken) text-(--muted)"
+                }`}
+              >
+                {step.label}
+              </span>
+              {index < LIFECYCLE_STEPS.length - 1 ? (
+                <span className="text-(--muted)">→</span>
+              ) : null}
             </span>
-            {index < LIFECYCLE.length - 1 ? (
-              <span className="text-(--muted)">→</span>
-            ) : null}
-          </span>
-        ))}
-        {rehearsed ? (
-          <span
-            className="ml-2 rounded-none border border-dashed border-(--accent) px-2.5 py-1 text-(--accent-deep)"
-            title="A synthetic dry run produced proxy ratings. These are excluded from reported expert results."
-          >
-            ⟳ Rehearsed
-          </span>
-        ) : null}
+          ))}
+          {rehearsed ? (
+            <span
+              className="ml-2 inline-flex items-center whitespace-nowrap rounded-none border border-dashed border-(--accent) px-2.5 py-1 text-(--accent-deep)"
+              title="A synthetic dry run produced proxy ratings. These are excluded from reported expert results."
+            >
+              ⟳ Rehearsed
+            </span>
+          ) : null}
+        </div>
+        <p className="text-[11px] text-(--muted)">
+          Hover any step for what it means.{" "}
+          <span className="text-(--ink-2)">Evaluated</span> advances on EXPERT ratings only —
+          synthetic dry runs show ⟳ Rehearsed instead.
+        </p>
       </div>
 
-      {/* Tab bar */}
-      <nav className="flex flex-wrap gap-1 border-b border-(--line)">
-        {TABS.map((tab) => {
-          const active = tab.slug === activeSlug;
-          return (
-            <Link
-              key={tab.slug}
-              href={base + tab.slug}
-              className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold transition ${
-                active
-                  ? "border-(--accent) text-(--accent-deep)"
-                  : "border-transparent text-(--muted) hover:text-(--ink)"
-              }`}
-            >
-              {tab.label}
-            </Link>
-          );
-        })}
+      {/* Tab bar — horizontally scrollable on narrow viewports to avoid the
+          double-underline shadow flex-wrap produced before. */}
+      <nav
+        className="-mx-1 overflow-x-auto border-b border-(--line)"
+        aria-label="Experiment workspace"
+      >
+        <div className="flex min-w-max gap-1 px-1">
+          {TABS.map((tab) => {
+            const active = tab.slug === activeSlug;
+            return (
+              <Link
+                key={tab.slug}
+                href={base + tab.slug}
+                title={tab.hint}
+                className={`-mb-px flex flex-col gap-0.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold transition ${
+                  active
+                    ? "border-(--accent) text-(--accent-deep)"
+                    : "border-transparent text-(--muted) hover:text-(--ink)"
+                }`}
+              >
+                <span>{tab.label}</span>
+                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-(--muted)">
+                  {STAGE_LABEL[tab.stage]}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </nav>
 
-      <div>{children}</div>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
