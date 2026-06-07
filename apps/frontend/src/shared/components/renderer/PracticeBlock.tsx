@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
-import rehypeMathjax from "rehype-mathjax/browser";
+import rehypeKatex from "rehype-katex";
 import { PracticeBlock as PracticeBlockType } from "@/shared/types/lesson-schema";
 
 declare global {
@@ -47,7 +47,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
         Your Turn
       </div>
       <div className="prose prose-sm mb-4 text-[color:var(--ink)]">
-        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeMathjax]}>
+        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
           {block.question}
         </Markdown>
       </div>
@@ -56,7 +56,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
         <div className="rounded bg-[color:var(--accent-soft)] p-3 text-sm text-[color:var(--accent-deep)] animate-in fade-in">
           <span className="font-bold">Answer: </span>
           <div className="inline-block align-middle prose prose-sm max-w-none">
-            <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeMathjax]}>
+            <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
               {block.answer}
             </Markdown>
           </div>
@@ -81,7 +81,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
                 <li key={idx}>
                   <Markdown
                     remarkPlugins={[remarkBreaks, remarkMath]}
-                    rehypePlugins={[rehypeMathjax]}
+                    rehypePlugins={[rehypeKatex]}
                   >
                     {hint}
                   </Markdown>

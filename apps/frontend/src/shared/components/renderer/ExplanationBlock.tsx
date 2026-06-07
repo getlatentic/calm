@@ -8,7 +8,7 @@ import { repairArrayRowSeparators } from "@/shared/utils/latex";
 import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
 import remarkMath from "remark-math";
-import rehypeMathjax from "rehype-mathjax/browser";
+import rehypeKatex from "rehype-katex";
 
 /**
  * Render an `ExplanationBlock`'s markdown content as HTML.
@@ -31,7 +31,7 @@ export function ExplanationBlock({
     <div className="prose prose-slate max-w-none text-[color:var(--ink)]">
       <Markdown
         remarkPlugins={[remarkGfm, remarkBreaks, remarkMath]}
-        rehypePlugins={[rehypeMathjax]}
+        rehypePlugins={[rehypeKatex]}
       >
         {content}
       </Markdown>

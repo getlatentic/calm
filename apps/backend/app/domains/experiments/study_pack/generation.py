@@ -23,6 +23,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.shared.llm_text import decode_llm_json_escapes
 
 logger = logging.getLogger(__name__)
 
@@ -115,13 +116,23 @@ def _append_grounded_figures(
 def _normalise_section(
     section: StudyPackSectionOutput, unit: StudyPackGenerationUnit
 ) -> StudyPackSectionOutput:
-    """Force the section's identity to its unit so coverage/scope checks align."""
+    r"""Force the section's identity to its unit so coverage/scope checks align.
+
+    Also decodes any JSON-style escape sequences the LLM leaves as literal
+    backslash-pairs in the block text / caption (e.g. ``\n\n`` instead of a
+    real paragraph break). Math regions are left intact so LaTeX commands
+    like ``\times`` survive — see :func:`decode_llm_json_escapes`.
+    """
     section.section_id = unit.unit_id
     section.lesson_objective_id = unit.lesson_objective_id
     for index, block in enumerate(section.blocks):
         block.lesson_objective_id = unit.lesson_objective_id
         if not block.block_id:
             block.block_id = f"{unit.unit_id}:b{index}"
+        if block.text:
+            block.text = decode_llm_json_escapes(block.text)
+        if block.caption:
+            block.caption = decode_llm_json_escapes(block.caption)
     _append_grounded_figures(section, unit)
     return section
 

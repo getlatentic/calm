@@ -1,6 +1,10 @@
 
 @import url("https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif&display=swap");
 @import "tailwindcss";
+/* KaTeX styles — paired with rehype-katex used inside ExplanationBlock /
+   PracticeBlock / VisualBlock / WorkedExampleBlock so LLM-authored math
+   (`$10^{6}$`, `$5\\times10^{6}$`) renders as real math, not raw LaTeX. */
+@import "katex/dist/katex.min.css";
 
 /* Design standard — see docs/source-of-truth/design-system.html.
    Editorial, squared, warm-neutral with terracotta accent. */

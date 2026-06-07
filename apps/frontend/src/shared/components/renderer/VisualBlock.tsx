@@ -3,7 +3,7 @@
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
-import rehypeMathjax from "rehype-mathjax/browser";
+import rehypeKatex from "rehype-katex";
 
 import { VisualBlock as VisualBlockType } from "@/shared/types/lesson-schema";
 import { localFigureSrc } from "@/shared/utils/figure-url";
@@ -29,7 +29,7 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
       ) : null}
       {/* TODO: Implement Clock/NumberLine diagrams */}
       <div className="mt-2 text-sm text-[color:var(--muted)] italic prose prose-sm max-w-none">
-        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeMathjax]}>
+        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
           {block.caption || ""}
         </Markdown>
       </div>

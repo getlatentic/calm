@@ -353,6 +353,15 @@ _INLINE_CITATION_RE = re.compile(
     """,
     re.IGNORECASE | re.VERBOSE,
 )
+# Editorial parenthesised "(Source: REF-1 for X; REF-2 for Y.)" annotations the
+# LLM occasionally appends to a paragraph. These are not citations the rater
+# needs to verify — they are meta-commentary about which reference covers what.
+# Stripped in every surface (including the audit pack, where the inline REF-N
+# markers we *do* want to keep are not affected by this rule).
+_EDITORIAL_SOURCES_RE = re.compile(
+    r"\s*\(\s*sources?\s*:[^()]*\)",
+    re.IGNORECASE,
+)
 _MULTISPACE_RE = re.compile(r"[ \t]{2,}")
 _SPACE_BEFORE_PUNCT_RE = re.compile(r"[ \t]+([,.;:!?])")
 
@@ -458,7 +467,14 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     fit-to-objective, not source grounding. The source-grounding audit pack passes
     ``strip_citations=False`` because the cited reference *is* what it audits.
     """
-    source = _strip_source_citations(text) if strip_citations else text
+    # Always strip the editorial parenthesised `(Sources: REF-x for …)`
+    # annotations — even with `strip_citations=False`, those are meta-
+    # commentary, not the inline REF-N markers the audit pack relies on.
+    # Strip the full Sources line + inline REF markers only when the surface
+    # is judging fit-to-objective (i.e. not the source-grounding audit).
+    source = _EDITORIAL_SOURCES_RE.sub("", text)
+    if strip_citations:
+        source = _strip_source_citations(source)
     source = _normalize_text_glyphs(source)
     source = _BLANK_RE.sub(_BLANK_SENTINEL, source)
     stripped = source.strip()
