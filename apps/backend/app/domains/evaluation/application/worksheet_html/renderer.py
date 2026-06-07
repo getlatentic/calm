@@ -220,7 +220,8 @@ def _objectives(value: object) -> list[str]:
     texts: list[str] = []
     for entry in _sequence(value):
         if isinstance(entry, Mapping):
-            text = _text_or_none(entry.get("objective_text"))
+            entry_map = cast(Mapping[str, object], entry)
+            text = _text_or_none(entry_map.get("objective_text"))
             texts.append(text or "—")
     return texts
 
@@ -426,7 +427,7 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
 
 
 def _as_mapping(value: object) -> Mapping[str, object]:
-    return value if isinstance(value, Mapping) else {}
+    return cast(Mapping[str, object], value) if isinstance(value, Mapping) else {}
 
 
 def _sequence(value: object) -> Sequence[object]:

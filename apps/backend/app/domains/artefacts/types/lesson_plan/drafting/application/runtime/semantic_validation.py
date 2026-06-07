@@ -181,12 +181,13 @@ class SemanticPlanValidator:
     ) -> tuple[list[str], JsonObject]:
         issues: list[str] = []
         evaluation_step: JsonObject = global_steps.get("evaluation_step") or {}
-        evaluation_blocks = [
-            block_payload
-            for raw_block in _as_list(evaluation_step.get("blocks"))
-            for block_payload in [raw_block if isinstance(raw_block, dict) else None]
-            if block_payload is not None and block_payload.get("type") == "practice"
-        ]
+        evaluation_blocks: list[JsonObject] = []
+        for raw_block in _as_list(evaluation_step.get("blocks")):
+            if not isinstance(raw_block, dict):
+                continue
+            block_payload = cast(JsonObject, raw_block)
+            if block_payload.get("type") == "practice":
+                evaluation_blocks.append(block_payload)
         covered_objectives = {
             str(block.get("lesson_objective_id") or "").strip()
             for block in evaluation_blocks

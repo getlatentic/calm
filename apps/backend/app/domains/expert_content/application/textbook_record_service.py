@@ -10,27 +10,33 @@ not a transport detail, so it lives in the application layer.
 
 from __future__ import annotations
 
+from typing import cast
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.expert_content.api.schemas import TextbookRecordResponse
 from app.domains.expert_content.application.errors import ExpertContentApplicationError
 from app.domains.expert_content.infrastructure.repository import TextbookRecordRepository
 from app.domains.expert_content.models.textbook import TextbookRecord
+from app.shared.json_types import JsonObject
+
+
+def _label_or_title(item: JsonObject) -> str:
+    return str(item.get("label") or item.get("title") or "").strip()
 
 
 def _heading(heading_path: object) -> str | None:
     """Flatten a record's heading_path (list/dict of labels) into a readable trail."""
     if isinstance(heading_path, list):
         parts = [
-            str(item.get("label") or item.get("title") or "").strip()
-            if isinstance(item, dict)
-            else str(item).strip()
+            _label_or_title(cast(JsonObject, item)) if isinstance(item, dict) else str(item).strip()
             for item in heading_path
         ]
         trail = " › ".join(part for part in parts if part)
         return trail or None
     if isinstance(heading_path, dict):
-        label = heading_path.get("label") or heading_path.get("title")
+        heading_obj = cast(JsonObject, heading_path)
+        label = heading_obj.get("label") or heading_obj.get("title")
         return str(label).strip() if label else None
     return None
 

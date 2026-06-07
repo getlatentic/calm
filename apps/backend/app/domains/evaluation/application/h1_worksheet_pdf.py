@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from io import BytesIO
 from typing import Any, cast
 from xml.sax.saxutils import escape
@@ -805,7 +805,7 @@ def _paragraph_text(value: str) -> str:
     return _content_markup(text)
 
 
-def _bullet_text(items: list[object]) -> str:
+def _bullet_text(items: Sequence[object]) -> str:
     texts = [str(item).strip() for item in items if str(item).strip()]
     if not texts:
         return "—"

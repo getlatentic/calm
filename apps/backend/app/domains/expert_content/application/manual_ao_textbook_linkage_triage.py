@@ -233,7 +233,7 @@ def _triage_atomic_objective(
     atomic_objective: AtomicObjectiveLinkage,
 ) -> AtomicObjectiveReviewTriage:
     record_links = list(atomic_objective.record_links)
-    linked_roles = [str(link.role) for link in record_links]
+    linked_roles: list[str] = [str(link.role) for link in record_links]
     has_assessment = atomic_objective.assessment is not None
     return AtomicObjectiveReviewTriage(
         ao_id=atomic_objective.ao_id,
