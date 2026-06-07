@@ -18,7 +18,7 @@ type FormValues = {
   support_sufficiency?: number;
   faithfulness?: number;
   scope_correctness?: number;
-  comment: string;
+  recommendation: string;
 };
 
 const isScore = (value: unknown): value is number =>
@@ -30,7 +30,7 @@ type AuditRatingFormProps = {
   onSubmit: (payload: SourceAuditRatingSaveRequest) => Promise<void>;
 };
 
-/** Renders the four 0/1/2 source-grounding criteria + a comment for one audit item. */
+/** Renders the four 0/1/2 source-grounding criteria + an optional recommendation for one audit item. */
 export function AuditRatingForm({ detail, isSaving, onSubmit }: AuditRatingFormProps) {
   const existing = detail.existing_rating;
   const form = useForm<FormValues>({
@@ -40,7 +40,7 @@ export function AuditRatingForm({ detail, isSaving, onSubmit }: AuditRatingFormP
       support_sufficiency: existing?.support_sufficiency,
       faithfulness: existing?.faithfulness,
       scope_correctness: existing?.scope_correctness,
-      comment: "",
+      recommendation: "",
     },
   });
   const values = useWatch({ control: form.control });
@@ -57,13 +57,13 @@ export function AuditRatingForm({ detail, isSaving, onSubmit }: AuditRatingFormP
         if (!complete) {
           return;
         }
-        const comment = entered.comment.trim();
+        const recommendation = entered.recommendation.trim();
         await onSubmit({
           source_relevance: Number(entered.source_relevance),
           support_sufficiency: Number(entered.support_sufficiency),
           faithfulness: Number(entered.faithfulness),
           scope_correctness: Number(entered.scope_correctness),
-          notes: comment ? { recommendation: comment } : null,
+          notes: recommendation ? { recommendation } : null,
         });
       })}
     >
@@ -86,8 +86,8 @@ export function AuditRatingForm({ detail, isSaving, onSubmit }: AuditRatingFormP
 
       <textarea
         className="min-h-20 w-full rounded-none border border-[color:var(--line)] bg-white px-3 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
-        placeholder="Optional comment (e.g. why partial/fail)"
-        {...form.register("comment")}
+        placeholder="Optional recommendation (e.g. how to improve the excerpt)"
+        {...form.register("recommendation")}
       />
 
       <div className="flex items-center justify-between gap-3">
