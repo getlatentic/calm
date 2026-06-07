@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, text
+from sqlalchemy import DateTime, ForeignKey, Index, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -16,6 +16,19 @@ ARTEFACT_TYPE_DB_COLUMN_NAME = "artefact_kind"
 
 class ArtefactPlan(Base):
     __tablename__ = "artefact_plans"
+    __table_args__ = (
+        # Hot read path: ArtefactRepository.get_latest_plan filters by
+        # (artefact_type, scope, plan_version_id) and ORDER BY created_at DESC.
+        # DB column is artefact_kind (Python attribute is artefact_type).
+        # See migration 20260607_index_audit_round1_fk_and_composites.
+        Index(
+            "ix_artefact_plans_kind_scope_plan_version_created_at",
+            "artefact_kind",
+            "scope",
+            "plan_version_id",
+            text("created_at DESC"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     artefact_plan_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
@@ -57,6 +70,21 @@ class ArtefactPlan(Base):
 
 class Artefact(Base):
     __tablename__ = "artefacts"
+    __table_args__ = (
+        # Hot read path: latest_class_level_artefacts_per_plan_version (the
+        # N+1 collapse in commit a45f6c2), get_latest_class_level_artefact,
+        # list_pending_learner_artefacts. Filters by (artefact_kind, scope,
+        # plan_version_id) and ORDER BY created_at DESC. DB column is
+        # artefact_kind (Python attribute is artefact_type). See migration
+        # 20260607_index_audit_round1_fk_and_composites.
+        Index(
+            "ix_artefacts_kind_scope_plan_version_created_at",
+            "artefact_kind",
+            "scope",
+            "plan_version_id",
+            text("created_at DESC"),
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     artefact_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)

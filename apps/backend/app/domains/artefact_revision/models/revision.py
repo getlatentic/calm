@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -15,6 +15,17 @@ class RevisionThread(Base):
     """A revision conversation anchored to one artefact (spans its versions)."""
 
     __tablename__ = "revision_threads"
+    __table_args__ = (
+        # RevisionService.get_or_create_thread always filters on both columns.
+        # Non-unique for now; the (artefact_type, subject_id) pair is treated
+        # as invariant in code and a UNIQUE upgrade is a tracked follow-up.
+        # See migration 20260607_index_audit_round1_fk_and_composites.
+        Index(
+            "ix_revision_threads_type_subject",
+            "artefact_type",
+            "subject_id",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     revision_thread_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
