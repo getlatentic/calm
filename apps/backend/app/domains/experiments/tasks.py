@@ -112,12 +112,35 @@ async def run_conditioned_execution_async(
                 return
             execution.status = ExecutionStatus.SUCCEEDED
             execution.error_message = None
+            await db.commit()
         except Exception as exc:  # noqa: BLE001 - record failure on the execution
             logger.exception("conditioned execution failed: %s", execution_id)
-            execution.status = ExecutionStatus.FAILED
-            execution.error_message = str(exc)
+            # CRITICAL: roll back the poisoned session before recording the
+            # failure. After an IntegrityError (or any DB-level exception) the
+            # session is in an autobegin-rolled-back state — flushing further
+            # changes either no-ops or fails. Without this rollback the FAILED
+            # status writes silently get dropped and the row stays in whatever
+            # state it had when the exception fired (often `running`), which
+            # masquerades as a "task succeeded" outcome to anyone watching the
+            # row. Re-fetch the execution because rollback expunges identity-
+            # map state for the inner failure.
+            await db.rollback()
+            failed_execution = (
+                (
+                    await db.execute(
+                        select(ExperimentExecution).where(
+                            ExperimentExecution.execution_id == execution_id
+                        )
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if failed_execution is not None:
+                failed_execution.status = ExecutionStatus.FAILED
+                failed_execution.error_message = str(exc)
+                await db.commit()
             on_progress({"type": "error", "phase": "generation", "message": "generation failed"})
-        await db.commit()
 
 
 async def _run_h1(
