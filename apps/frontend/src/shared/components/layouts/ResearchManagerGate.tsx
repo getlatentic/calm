@@ -3,7 +3,6 @@
 import { useForm } from "react-hook-form";
 import type { ReactNode } from "react";
 
-import { API_BASE_URL } from "@/shared/api/client";
 import { Button } from "@/shared/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/Card";
 import { Input } from "@/shared/components/ui/Form";
@@ -62,11 +61,12 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
-  // Hard error state — distinct from the "wrong code" path so the researcher
-  // sees the actual failure (backend down, port misconfigured) instead of a
-  // silent re-render of the sign-in form. `isError && !data` because once a
-  // successful auth-me has been cached, a transient error shouldn't blow up
-  // the whole gate; we only show this panel when we have no prior identity.
+  // Hard error state — distinct from the "wrong code" path so the user sees
+  // an actual failure instead of a silent re-render. Copy is user-facing
+  // (no jargon, no URLs, no dev commands); the underlying error message is
+  // tucked into a collapsed disclosure for developers to expand when they're
+  // actively debugging. `isError && !data` because once a successful auth-me
+  // has been cached, a transient error shouldn't blow up the whole gate.
   if (isError && !data) {
     const describe = describeError(error);
     const isNetwork = describe.kind === "network";
@@ -74,28 +74,16 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
       <div className="flex justify-center py-16">
         <Card className="w-full max-w-md">
           <CardHeader>
-            <CardTitle>{isNetwork ? "Backend unreachable" : "Couldn't sign in"}</CardTitle>
+            <CardTitle>
+              {isNetwork ? "We can't reach the service" : "Something went wrong"}
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <p className="text-sm text-(--muted)">
               {isNetwork
-                ? "The frontend couldn't reach the backend. The backend dev server is probably not running."
-                : "The backend rejected the request. See the message below."}
+                ? "The system is temporarily unavailable. Please try again in a moment."
+                : "We couldn't verify your access just now. Please try again."}
             </p>
-            <pre className="overflow-x-auto rounded-none border border-(--line) bg-(--sunken) p-3 text-xs text-(--ink-2)">
-              {describe.message}
-              {"\n"}
-              {API_BASE_URL}/auth/me
-            </pre>
-            {isNetwork ? (
-              <p className="text-xs text-(--muted)">
-                Start it with{" "}
-                <code className="rounded-none bg-(--sunken) px-1.5 py-0.5 font-mono text-xs">
-                  npm run dev:backend
-                </code>{" "}
-                then retry.
-              </p>
-            ) : null}
             <Button
               type="button"
               onClick={() => {
@@ -104,8 +92,12 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
               isLoading={isFetching}
               className="w-full"
             >
-              Retry
+              Try again
             </Button>
+            <details className="text-xs text-(--muted)">
+              <summary className="cursor-pointer">Technical details</summary>
+              <p className="mt-2 break-words font-mono text-(--ink-2)">{describe.message}</p>
+            </details>
           </CardContent>
         </Card>
       </div>
@@ -145,11 +137,11 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
             ) : null}
             {isError ? (
               // Re-verify failed after submit. Distinct from the top-level
-              // "Backend unreachable" panel because we have a prior identity
-              // cached — keep the form visible, surface the error inline.
+              // service-unavailable panel because we have a prior identity
+              // cached — keep the form visible, surface a user-facing hint
+              // inline. The raw error is in the browser console for devs.
               <p className="text-xs text-(--danger)">
-                Couldn&apos;t verify the code:{" "}
-                <span className="font-mono">{describeError(error).message}</span>
+                We couldn&apos;t verify that code. Please try again.
               </p>
             ) : null}
             <Button
