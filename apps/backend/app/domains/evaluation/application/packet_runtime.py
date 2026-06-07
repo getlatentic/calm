@@ -30,7 +30,6 @@ from app.domains.experiments.application.experiment_context_service import (
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.shared.json_coerce import as_object
 from app.shared.session_plan_view import SessionPlanView
 
 if TYPE_CHECKING:
@@ -90,8 +89,10 @@ class PacketRuntime:
             db=db,
             experiment=experiment,
         )
-        session_plan_payload = as_object(experiment_context.plan_version.session_plan) or {}
-        session_plan = SessionPlanView.model_validate(session_plan_payload)
+        raw_session_plan = experiment_context.plan_version.session_plan
+        session_plan = SessionPlanView.model_validate(
+            raw_session_plan if isinstance(raw_session_plan, dict) else {}
+        )
         condition_runs = await self.experiment_repository.list_condition_runs(db, execution.id)
         focal_cases = await self.experiment_repository.list_focal_cases(db, execution.id)
         return PacketRuntimeContext(

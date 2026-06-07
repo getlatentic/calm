@@ -25,7 +25,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.model_
     to_record_object,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import CandidateKC
-from app.shared.json_coerce import as_object_list
 from app.shared.json_types import JsonObject
 
 CONCEPT_SUPPORT_TYPES = {"definition", "exposition", "summary", "note"}
@@ -150,9 +149,12 @@ def _record_has_grounded_image(record: JsonObject) -> bool:
                 return True
         except (TypeError, ValueError):
             pass
+    asset_refs = record.get("asset_refs")
+    if not isinstance(asset_refs, list):
+        return False
     return any(
         isinstance(raw_asset, dict) and str(raw_asset.get("asset_type") or "").strip() == "image"
-        for raw_asset in as_object_list(record.get("asset_refs"))
+        for raw_asset in asset_refs
     )
 
 

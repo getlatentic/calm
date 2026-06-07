@@ -4,8 +4,8 @@ from dataclasses import dataclass
 
 import dspy
 from dspy import Prediction
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.shared.json_coerce import as_str_list
 from app.shared.json_types import JsonObject
 
 from ....application.precompute.types import ObjectiveContext
@@ -43,36 +43,98 @@ def _coerce_kc_type(raw: str) -> str:
     return _KC_TYPE_ALIASES.get(value, "concept")
 
 
-def _nested_string_lists(value: object) -> list[list[str]]:
-    if not isinstance(value, list):
-        return []
-    nested: list[list[str]] = []
-    for item in value:
-        if not isinstance(item, list):
-            nested.append([])
-            continue
-        nested.append([str(entry).strip() for entry in item if str(entry).strip()])
-    return nested
+class _ExtractKCsView(BaseModel):
+    """Typed Pydantic view of an ExtractKCs DSPy prediction.
 
+    Replaces the previous mix of ``as_str_list`` / ``_nested_*_lists`` /
+    ``getattr(prediction, ...)`` defensive narrowing scattered across the
+    consumer methods. The signature itself already declares the
+    OutputFields as ``list[str]`` / ``list[list[str]]`` / etc. — this view
+    is the boundary-time validation that strips empties and coerces
+    misshapen LLM output once, so downstream consumers read typed fields
+    instead of re-narrowing per call site.
 
-def _nested_int_lists(value: object) -> list[list[int]]:
-    if not isinstance(value, list):
-        return []
-    nested: list[list[int]] = []
-    for item in value:
-        if not isinstance(item, list):
-            nested.append([])
-            continue
-        values: list[int] = []
-        for entry in item:
-            if not isinstance(entry, (int, float, str)):
+    The before-validators reproduce the exact behaviour of the old
+    ``json_coerce`` helpers: filter empties on flat string lists (driver
+    + positional lists), strip + filter on nested lists, integer coercion
+    on the prerequisite indices. No new behaviour is introduced here; this
+    is purely a structural refactor to retire ``json_coerce``.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    kc_names: list[str] = Field(default_factory=list)
+    kc_descriptions: list[str] = Field(default_factory=list)
+    kc_types: list[str] = Field(default_factory=list)
+    kc_bloom_levels: list[str] = Field(default_factory=list)
+    kc_focuses: list[str] = Field(default_factory=list)
+    exercise_record_ids: list[str] = Field(default_factory=list)
+    kc_source_record_ids: list[list[str]] = Field(default_factory=list)
+    kc_prerequisite_indices: list[list[int]] = Field(default_factory=list)
+    kc_is_prior: list[bool] = Field(default_factory=list)
+
+    @field_validator(
+        "kc_names",
+        "kc_descriptions",
+        "kc_types",
+        "kc_bloom_levels",
+        "kc_focuses",
+        "exercise_record_ids",
+        mode="before",
+    )
+    @classmethod
+    def _strip_and_drop_empty(cls, raw: object) -> list[str]:
+        if not isinstance(raw, list):
+            return []
+        return [str(item).strip() for item in raw if str(item).strip()]
+
+    @field_validator("kc_source_record_ids", mode="before")
+    @classmethod
+    def _nested_strip_and_drop_empty(cls, raw: object) -> list[list[str]]:
+        if not isinstance(raw, list):
+            return []
+        nested: list[list[str]] = []
+        for item in raw:
+            if not isinstance(item, list):
+                nested.append([])
                 continue
-            try:
-                values.append(int(entry))
-            except (TypeError, ValueError):
+            nested.append([str(entry).strip() for entry in item if str(entry).strip()])
+        return nested
+
+    @field_validator("kc_prerequisite_indices", mode="before")
+    @classmethod
+    def _coerce_nested_int_lists(cls, raw: object) -> list[list[int]]:
+        if not isinstance(raw, list):
+            return []
+        nested: list[list[int]] = []
+        for item in raw:
+            if not isinstance(item, list):
+                nested.append([])
                 continue
-        nested.append(values)
-    return nested
+            values: list[int] = []
+            for entry in item:
+                if not isinstance(entry, (int, float, str)):
+                    continue
+                try:
+                    values.append(int(entry))
+                except (TypeError, ValueError):
+                    continue
+            nested.append(values)
+        return nested
+
+    @field_validator("kc_is_prior", mode="before")
+    @classmethod
+    def _coerce_bool_list(cls, raw: object) -> list[bool]:
+        if not isinstance(raw, list):
+            return []
+        return [bool(item) for item in raw]
+
+    @classmethod
+    def from_prediction(cls, prediction: Prediction) -> _ExtractKCsView:
+        """Pull the OutputField values off a DSPy Prediction into the typed view."""
+        return cls.model_validate(
+            {field: getattr(prediction, field, None) for field in cls.model_fields}
+        )
 
 
 @dataclass(frozen=True)
@@ -151,13 +213,13 @@ class KCExtractor(dspy.Module):
         prediction: Prediction,
         objective_context: ObjectiveContext,
     ) -> CandidateKCPlan:
+        view = _ExtractKCsView.from_prediction(prediction)
         available_record_ids = self._available_record_ids(objective_context.primary_records)
-        exercise_record_ids = self._exercise_record_ids(
-            prediction=prediction,
-            available_record_ids=available_record_ids,
-        )
+        exercise_record_ids = [
+            record_id for record_id in view.exercise_record_ids if record_id in available_record_ids
+        ]
         kc_drafts = self._read_kc_drafts(
-            prediction=prediction,
+            view=view,
             objective_context=objective_context,
             available_record_ids=available_record_ids,
             exercise_record_ids=exercise_record_ids,
@@ -186,41 +248,25 @@ class KCExtractor(dspy.Module):
             record_id for record in textbook_records if (record_id := textbook_record_id(record))
         }
 
-    def _exercise_record_ids(
-        self,
-        *,
-        prediction: Prediction,
-        available_record_ids: set[str],
-    ) -> list[str]:
-        return [
-            record_id
-            for record_id in as_str_list(getattr(prediction, "exercise_record_ids", None))
-            if record_id in available_record_ids
-        ]
-
     def _read_kc_drafts(
         self,
         *,
-        prediction: Prediction,
+        view: _ExtractKCsView,
         objective_context: ObjectiveContext,
         available_record_ids: set[str],
         exercise_record_ids: list[str],
     ) -> list[KCExtractionDraft]:
-        kc_names = as_str_list(getattr(prediction, "kc_names", None))
-        if not kc_names:
+        if not view.kc_names:
             return []
 
-        kc_descriptions = as_str_list(getattr(prediction, "kc_descriptions", None))
-        kc_types = as_str_list(getattr(prediction, "kc_types", None))
-        kc_bloom_levels = as_str_list(getattr(prediction, "kc_bloom_levels", None))
-        kc_source_record_ids = _nested_string_lists(
-            getattr(prediction, "kc_source_record_ids", None)
-        )
-        kc_prerequisite_indices = _nested_int_lists(
-            getattr(prediction, "kc_prerequisite_indices", None)
-        )
-        kc_focuses = as_str_list(getattr(prediction, "kc_focuses", None))
-        kc_is_prior = list(getattr(prediction, "kc_is_prior", []) or [])
+        kc_names = view.kc_names
+        kc_descriptions = view.kc_descriptions
+        kc_types = view.kc_types
+        kc_bloom_levels = view.kc_bloom_levels
+        kc_source_record_ids = view.kc_source_record_ids
+        kc_prerequisite_indices = view.kc_prerequisite_indices
+        kc_focuses = view.kc_focuses
+        kc_is_prior = view.kc_is_prior
 
         return [
             KCExtractionDraft(

@@ -3,13 +3,42 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import dspy
+from dspy import Prediction
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from app.shared.json_coerce import as_str_list
 from app.shared.json_types import JsonObject
 
 from ....domain.bloom import extract_primary_verb, infer_bloom_level
 from ....schemas.session_plan import AtomicObjective
 from ..signatures.objective_atomization import AtomizeObjectiveSignature
+
+
+class _AtomizeObjectiveView(BaseModel):
+    """Typed Pydantic view of an AtomizeObjective DSPy prediction.
+
+    Same role as ``_ExtractKCsView`` in ``kc_extractor.py``: boundary-time
+    narrowing of the LLM-emitted parallel lists, so downstream consumers
+    read typed fields instead of re-narrowing per call site. Replaces the
+    previous ``as_str_list(getattr(prediction, ...))`` pair.
+    """
+
+    model_config = ConfigDict(extra="ignore")
+
+    atomic_texts: list[str] = Field(default_factory=list)
+    bloom_verbs: list[str] = Field(default_factory=list)
+
+    @field_validator("atomic_texts", "bloom_verbs", mode="before")
+    @classmethod
+    def _strip_and_drop_empty(cls, raw: object) -> list[str]:
+        if not isinstance(raw, list):
+            return []
+        return [str(item).strip() for item in raw if str(item).strip()]
+
+    @classmethod
+    def from_prediction(cls, prediction: Prediction) -> _AtomizeObjectiveView:
+        return cls.model_validate(
+            {field: getattr(prediction, field, None) for field in cls.model_fields}
+        )
 
 
 @dataclass(frozen=True)
@@ -114,9 +143,8 @@ class ObjectiveAtomizer(dspy.Module):
         )
         self.last_llm_calls += 1
 
-        atomic_texts = as_str_list(getattr(prediction, "atomic_texts", None))
-        bloom_verbs = as_str_list(getattr(prediction, "bloom_verbs", None))
-        if not atomic_texts:
+        view = _AtomizeObjectiveView.from_prediction(prediction)
+        if not view.atomic_texts:
             return [self._fallback_draft(objective_text)]
 
         return [
@@ -124,11 +152,11 @@ class ObjectiveAtomizer(dspy.Module):
                 objective_text=atomic_text,
                 bloom_verb=self._resolve_bloom_verb(
                     atomic_text=atomic_text,
-                    predicted_verbs=bloom_verbs,
+                    predicted_verbs=view.bloom_verbs,
                     index=index,
                 ),
             )
-            for index, atomic_text in enumerate(atomic_texts)
+            for index, atomic_text in enumerate(view.atomic_texts)
         ]
 
     def _resolve_bloom_verb(
