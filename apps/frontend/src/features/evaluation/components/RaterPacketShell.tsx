@@ -20,6 +20,13 @@ const laneLabel = {
   H2: "Learner comparison",
 } as const;
 
+// Short rater-facing badge for the compact sidebar. The thesis labels
+// (`H1` / `H2`) are not surfaced to raters; the badge picks up the lane name.
+const laneBadge = {
+  H1: "MATCH",
+  H2: "COMPARE",
+} as const;
+
 /** Wraps packet-detail pages in a compact app shell with a collapsible drawer. */
 export function RaterPacketShell({
   hypothesis,
@@ -70,7 +77,7 @@ export function RaterPacketShell({
 
             <div className="space-y-2 text-center">
               <span className="inline-flex rounded-none border border-[color:var(--line)] bg-white px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-                {hypothesis}
+                {laneBadge[hypothesis]}
               </span>
               {packetPosition !== null ? (
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">

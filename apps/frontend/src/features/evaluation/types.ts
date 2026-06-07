@@ -89,6 +89,8 @@ export type EvaluationReferenceSheet = {
   subtopic?: string | null;
   theme?: string | null;
   curriculum_objectives: string[];
+  /** Step-title sequence derived from the lesson plan. */
+  lesson_sequence: string[];
   instructional_materials: string[];
   // Textbook references are not shown to H1/H2 raters — they live in the
   // separate source-grounding audit.

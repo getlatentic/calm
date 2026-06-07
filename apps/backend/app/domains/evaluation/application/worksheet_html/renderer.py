@@ -49,7 +49,7 @@ _SCALE_HEADERS: tuple[tuple[str, str], ...] = (
     ("1", "Poor"),
     ("2", "Weak"),
     ("3", "Adequate"),
-    ("4", "Strong"),
+    ("4", "Good"),
     ("5", "Excellent"),
 )
 
@@ -199,9 +199,11 @@ def _reference_rows(reference_sheet: Mapping[str, object]) -> list[dict[str, obj
         _scalar_row("Grade", reference_sheet.get("grade")),
         _scalar_row("Term", reference_sheet.get("term")),
         _scalar_row("Week", reference_sheet.get("week")),
+        _scalar_row("Topic", reference_sheet.get("topic")),
         _scalar_row("Subtopic", reference_sheet.get("subtopic")),
         _scalar_row("Theme", reference_sheet.get("theme")),
         _list_row("Curriculum objectives", reference_sheet.get("curriculum_objectives")),
+        _list_row("Lesson sequence", reference_sheet.get("lesson_sequence")),
         _list_row("Instructional materials", reference_sheet.get("instructional_materials")),
     ]
 

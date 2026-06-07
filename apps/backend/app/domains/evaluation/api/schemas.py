@@ -56,6 +56,9 @@ class EvaluationReferenceSheetResponse(BaseModel):
     subtopic: str | None = None
     theme: str | None = None
     curriculum_objectives: list[str] = Field(default_factory=list)
+    # Derived from session_plan.steps[*].title so the rater can judge whether
+    # the reading note matches the taught lesson arc.
+    lesson_sequence: list[str] = Field(default_factory=list)
     instructional_materials: list[str] = Field(default_factory=list)
     # Textbook references are intentionally absent from the rater-facing sheet
     # (Final Evaluation Protocol) — they live in the source-grounding audit.

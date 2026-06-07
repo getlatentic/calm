@@ -228,9 +228,19 @@ class PacketDetailPayloads:
             if pack_manifest
             else []
         )
+        # Derive the slim lesson sequence from the session plan's ordered step
+        # titles. The rubric calls for a "short lesson sequence" so the rater
+        # can judge whether the reading note matches the taught arc — the step
+        # titles are the most authoritative authored order we have.
+        lesson_sequence = [
+            (step.title or step.step_id).strip()
+            for step in session_plan.steps
+            if (step.title or step.step_id) and (step.title or step.step_id).strip()
+        ]
         return {
             **_coalesced_identity(session_plan, pack_manifest),
             "curriculum_objectives": curriculum_objectives or manifest_curriculum_objectives,
+            "lesson_sequence": lesson_sequence,
             "instructional_materials": (
                 list(session_plan.instructional_materials)
                 or (list(pack_manifest.instructional_materials) if pack_manifest else [])

@@ -39,7 +39,7 @@ export function H1PacketIntro({
   return (
     <PacketIntroFrame
       continueLabel="Start review"
-      criteria={detail.rubric.map((criterion) => criterion.label)}
+      criteria={detail.rubric.map((criterion) => criterion.display_label ?? criterion.label)}
       description="Use the lesson context and objectives on the right, then review one take-home student reading note and score how well it stays aligned."
       headline={`This is a take-home student reading note prepared by a teacher for a ${detail.reference_sheet.grade} ${detail.reference_sheet.subject} lesson on ${detail.reference_sheet.subtopic}.`}
       laneLabel="Student reading note"
@@ -58,6 +58,7 @@ export function H1PacketIntro({
           <dl className="space-y-4">
             <ContextRow label="Class" value={detail.reference_sheet.grade} />
             <ContextRow label="Subject" value={detail.reference_sheet.subject} />
+            <ContextRow label="Topic" value={detail.reference_sheet.topic} />
             <ContextRow label="Subtopic" value={detail.reference_sheet.subtopic} />
           </dl>
         </>

@@ -60,14 +60,16 @@ export function ReferenceSheetContent({
   return (
     <div className="space-y-4 text-sm text-[color:var(--muted)]">
       <dl className="grid gap-3 sm:grid-cols-2">
-        <ContextRow label="Subtopic" value={referenceSheet.subtopic} />
-        <ContextRow label="Theme" value={referenceSheet.theme} />
         <ContextRow label="Subject" value={referenceSheet.subject} />
         <ContextRow label="Grade" value={referenceSheet.grade} />
         <ContextRow label="Term" value={referenceSheet.term} />
+        <ContextRow label="Topic" value={referenceSheet.topic} />
+        <ContextRow label="Subtopic" value={referenceSheet.subtopic} />
+        <ContextRow label="Theme" value={referenceSheet.theme} />
       </dl>
 
       <ListBlock label="Curriculum objectives" items={referenceSheet.curriculum_objectives} />
+      <ListBlock label="Lesson sequence" items={referenceSheet.lesson_sequence} />
       <ListBlock label="Instructional materials" items={referenceSheet.instructional_materials} />
     </div>
   );
