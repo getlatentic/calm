@@ -130,6 +130,13 @@ no_implicit_optional = true
 module = ["dspy.*", "litellm.*", "weasyprint.*", "reportlab.*", "krippendorff.*"]
 ignore_missing_imports = true
 
+# --- ty: Astral's pre-release type checker. Scoped to `app/` to match mypy's
+# `files = ["app"]` so the two checkers look at the same world. ty is run
+# advisorily via `npm run type-check`; the load-bearing gate is mypy through
+# `make quality`. Revisit scope when ty hits GA.
+[tool.ty.src]
+include = ["app"]
+
 # --- coverage.py with branch coverage (line coverage alone lies on branchy code) ---
 [tool.coverage.run]
 branch = true
