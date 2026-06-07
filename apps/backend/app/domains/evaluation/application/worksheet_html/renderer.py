@@ -27,7 +27,7 @@ import os
 import re
 from collections.abc import Mapping, Sequence
 from functools import lru_cache
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 from typing import Any, cast
 
@@ -77,18 +77,23 @@ def _ensure_native_lib_path() -> None:
 
 @lru_cache(maxsize=1)
 def _markdown_converter() -> Any:
-    """Build a reusable python-markdown converter for trusted reading-note prose.
+    r"""Build a reusable python-markdown converter for trusted reading-note prose.
 
     ``extra`` gives fenced code, tables, and definition lists; ``sane_lists`` and
     ``nl2br`` make loose LLM markdown render predictably (single newlines become
-    line breaks, mixed list markers do not merge). Input is XML-escaped *before*
-    conversion (see :func:`_render_markdown`), so this only ever processes our own
-    escaped text — no raw HTML injection path.
+    line breaks, mixed list markers do not merge). ``pymdownx.arithmatex`` with
+    ``generic=True`` wraps ``$inline$`` / ``$$display$$`` math in
+    ``<span class="arithmatex">\(…\)</span>`` / ``<div class="arithmatex">\[…\]</div>``
+    sentinels — a later pass (:func:`_convert_arithmatex_to_mathml`) swaps those
+    for inline MathML so WeasyPrint can render the math without a JS engine.
+    Input is XML-escaped *before* conversion (see :func:`_render_markdown`), so
+    this only ever processes our own escaped text — no raw HTML injection path.
     """
     import markdown
 
     return markdown.Markdown(
-        extensions=["extra", "sane_lists", "nl2br"],
+        extensions=["extra", "sane_lists", "nl2br", "pymdownx.arithmatex"],
+        extension_configs={"pymdownx.arithmatex": {"generic": True}},
         output_format="html5",
     )
 
@@ -393,6 +398,48 @@ def _normalize_text_glyphs(text: str) -> str:
 # we swap each run for a private-use sentinel before conversion and turn it into a
 # single underlined blank afterwards — a clean connected fill-in line.
 _BLANK_RE = re.compile(r"(?<!\w)_(?: ?_)+")
+
+
+# LaTeX math markers emitted by ``pymdownx.arithmatex`` (``generic=True``):
+# inline ``$…$`` becomes ``<span class="arithmatex">\(…\)</span>`` and display
+# ``$$…$$`` becomes ``<div class="arithmatex">\[…\]</div>``. We convert each one
+# to a real ``<math>`` element via ``latex2mathml`` so WeasyPrint — which has no
+# JavaScript engine and therefore cannot run MathJax the frontend uses — still
+# renders the math. The inner LaTeX is HTML-entity-escaped because it passed
+# through our ``html.escape`` pre-pass; unescape it before handing to latex2mathml
+# so ``<``/``>``/``&`` reach the converter as the characters they represent.
+_INLINE_MATH_RE = re.compile(
+    r'<span class="arithmatex">\\\((.*?)\\\)</span>',
+    re.DOTALL,
+)
+_BLOCK_MATH_RE = re.compile(
+    r'<div class="arithmatex">\\\[(.*?)\\\]</div>',
+    re.DOTALL,
+)
+
+
+def _convert_arithmatex_to_mathml(html: str) -> str:
+    r"""Replace arithmatex marker spans/divs with inline MathML elements.
+
+    Inline ``\(…\)`` becomes ``<math … display="inline">…</math>`` and block
+    ``\[…\]`` becomes ``<math … display="block">…</math>``. If latex2mathml
+    cannot parse a snippet — bad or unsupported LaTeX from the LLM — leave the
+    original arithmatex marker in place so the PDF still renders something (the
+    raw ``\(…\)`` text) rather than crashing the export.
+    """
+    from latex2mathml.converter import convert as _latex_to_mathml
+
+    def _render(match: re.Match[str], display: str) -> str:
+        latex = unescape(match.group(1))
+        try:
+            return _latex_to_mathml(latex, display=display)
+        except Exception:  # noqa: BLE001 — latex2mathml raises ad-hoc Exception subclasses (one per parse failure mode, no common base); LLM-authored LaTeX must never crash a PDF export, so fall back to the original marker.
+            return match.group(0)
+
+    html = _INLINE_MATH_RE.sub(lambda m: _render(m, "inline"), html)
+    return _BLOCK_MATH_RE.sub(lambda m: _render(m, "block"), html)
+
+
 _BLANK_SENTINEL = ""
 
 
@@ -421,6 +468,9 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     converter = _markdown_converter()
     converter.reset()
     html = converter.convert(escaped)
+    # arithmatex (in the converter above) only marks math with sentinel spans/divs;
+    # convert those sentinels to real MathML now so WeasyPrint can render the math.
+    html = _convert_arithmatex_to_mathml(html)
     html = html.replace(_BLANK_SENTINEL, '<span class="fill-blank"></span>')
     # WeasyPrint PDF render of system-generated, already-escaped content.
     return Markup(html)  # nosec B704

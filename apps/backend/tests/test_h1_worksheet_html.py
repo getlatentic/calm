@@ -122,6 +122,92 @@ def test_h1_html_worksheet_has_no_missing_glyph_boxes() -> None:
     assert "■" not in text  # ■ missing-glyph box
 
 
+def test_render_markdown_inline_math_emits_mathml() -> None:
+    # ``$inline$`` math becomes a real ``<math>`` element via latex2mathml so
+    # WeasyPrint — which has no JS engine and so can't run MathJax the frontend
+    # uses — renders the math natively. Pure helper, no WeasyPrint required.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    html = str(_render_markdown("Scientific notation: $10^{6}$ in text."))
+    assert "<math " in html
+    assert 'display="inline"' in html
+    # The raw dollar-bracketed LaTeX must not leak through to the rendered HTML.
+    assert "$10^{6}$" not in html
+    # The arithmatex sentinel must be replaced; if conversion failed we'd still
+    # see the marker span.
+    assert "arithmatex" not in html
+
+
+def test_render_markdown_display_math_emits_block_mathml() -> None:
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    # ``$$display$$`` on its own paragraph becomes block-level MathML.
+    html = str(_render_markdown("Lead in.\n\n$$10^{6}$$\n\nFollow up."))
+    assert "<math " in html
+    assert 'display="block"' in html
+    assert "$$10^{6}$$" not in html
+    assert "arithmatex" not in html
+
+
+def test_render_markdown_passes_through_currency_dollars() -> None:
+    # Non-math dollars (``$5 USD`` is currency, not LaTeX) must stay as text — no
+    # ``<math>`` element, no arithmatex sentinel. arithmatex's heuristic is
+    # ``$`` immediately followed by non-space content and a closing ``$``; ``$5
+    # USD`` has no closing ``$`` so it is correctly left alone.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    html = str(_render_markdown("He paid $5 USD for the textbook."))
+    assert "<math" not in html
+    assert "arithmatex" not in html
+    assert "$5 USD" in html
+
+
+def test_render_markdown_math_with_inequality_survives_html_pre_escape() -> None:
+    # The renderer ``html.escape``s its input *before* markdown runs, so a math
+    # snippet with ``<`` arrives at latex2mathml as ``&lt;``. The unescape pass
+    # in ``_convert_arithmatex_to_mathml`` must reverse that so MathML emits a
+    # real less-than operator, not a literal entity.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    html = str(_render_markdown("Inequality: $x < 5$"))
+    assert "<math " in html
+    # MathML encodes ``<`` as the ``&#x0003C;`` numeric entity inside ``<mo>``.
+    assert "&#x0003C;" in html or "<mo>&lt;</mo>" in html
+    assert "&lt;" not in html.split("<math", 1)[0]
+
+
+def test_h1_html_worksheet_renders_math_not_raw_dollars() -> None:
+    # End-to-end: the active download path emits a PDF whose text shows the math
+    # content but never the raw ``$…$`` source. pdftotext flattens visual
+    # superscripts, so we assert content survives (10, 6) and the markers don't.
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        "One million is written as 1,000,000. In scientific notation it is "
+        "$10^{6}$. Multiplication: $5 \\times 6 = 30$. He paid $5 USD for the textbook.",
+    )
+    text = _extract_pdf_text(_render(detail))
+    flat = " ".join(text.split())
+    # Currency dollars survive as text.
+    assert "$5 USD" in flat
+    # Math source markers do not.
+    assert "$10^{6}$" not in flat
+    assert "\\times" not in flat
+    # The math content itself is present (pdftotext drops the superscript visual
+    # layout but the digits are extracted).
+    assert "10" in flat
+    # Unicode multiplication sign from latex2mathml's ``\times`` mapping.
+    assert "×" in flat
+
+
 def test_strip_source_citations_removes_lines_and_inline_markers() -> None:
     # No WeasyPrint needed — this exercises the pure-text helper directly.
     from app.domains.evaluation.application.worksheet_html.renderer import (

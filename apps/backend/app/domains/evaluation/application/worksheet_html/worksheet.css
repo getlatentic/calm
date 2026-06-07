@@ -320,6 +320,22 @@ table {
   min-width: 26mm;
   border-bottom: 0.7pt solid var(--ink);
 }
+/* Inline MathML emitted by ``_convert_arithmatex_to_mathml`` (see renderer.py).
+   WeasyPrint renders <math> natively (no JS / MathJax), but defaults to its
+   own math font and breaks the baseline against surrounding text. Force the
+   body typeface and a centred vertical baseline so ``$10^{6}$`` reads as a
+   tucked-in inline expression, and give display math (``$$…$$``) breathing
+   room on its own line. */
+.markdown math {
+  font-family: "CMU Serif", serif;
+  font-size: 1em;
+  vertical-align: middle;
+}
+.markdown math[display="block"] {
+  display: block;
+  margin: 2pt 0;
+  text-align: center;
+}
 /* A markdown thematic break ("---", e.g. between worked examples) reads as a gap,
    not a heavy rule. */
 .markdown hr {

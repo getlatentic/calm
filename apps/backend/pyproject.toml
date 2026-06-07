@@ -23,6 +23,8 @@ dependencies = [
     "jinja2>=3.1.6",
     "markdown>=3.10.2",
     "pydantic-settings>=2.14.1",
+    "pymdown-extensions>=10.0",
+    "latex2mathml>=3.77",
 ]
 
 [dependency-groups]
