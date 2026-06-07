@@ -71,6 +71,15 @@ class ExperimentRepositoryPort(Protocol):
         self, db: AsyncSession, *, plan_version_id: str
     ) -> tuple[PlanVersion, LessonPlan] | None: ...
 
+    # --- Authorization helpers ---
+    async def is_workspace_owned_by_teacher(
+        self,
+        *,
+        db: AsyncSession,
+        workspace_id: uuid.UUID,
+        teacher_id: uuid.UUID,
+    ) -> bool: ...
+
     # --- Experiment CRUD ---
     async def save_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment: ...
     async def update_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment: ...

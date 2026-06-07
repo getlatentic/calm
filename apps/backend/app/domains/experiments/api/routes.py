@@ -24,6 +24,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
 )
+from app.domains.experiments.application.authorization import ExperimentAuthorization
 from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
@@ -45,7 +46,7 @@ from app.domains.experiments.application.service import ExperimentApplicationSer
 from app.domains.experiments.application.synthetic_progress import synthetic_channel
 from app.domains.experiments.domain.types import Hypothesis
 from app.infra.redis_client import get_async_redis_client
-from app.shared.auth import Actor, require_research_manager
+from app.shared.auth import Actor, get_actor, require_research_manager
 from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
@@ -244,11 +245,15 @@ async def record_c4_governance(
 @router.get("/{experiment_id}/c4-governance/summary", response_model=C4GovernanceSummary)
 async def get_c4_governance_summary(
     experiment_id: str,
+    actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> C4GovernanceSummary:
     """Descriptive C4 governance aggregations (approval / regeneration / issues)."""
     service = C4GovernanceApplicationService()
     try:
+        await ExperimentAuthorization(
+            ExperimentApplicationService().repository
+        ).load_and_authorize_experiment(db=db, actor=actor, experiment_id=experiment_id)
         return await service.c4_governance_summary(db=db, experiment_id=experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
@@ -275,11 +280,15 @@ async def get_research_defaults() -> JsonObject:
 @router.get("/{experiment_id}/story", response_model=ExperimentStoryResponse)
 async def get_experiment_story(
     experiment_id: str,
+    actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentStoryResponse:
     """Render the experiment's pipeline as an ordered, log-traceable story (per-step trace)."""
     service = ExperimentApplicationService()
     try:
+        await ExperimentAuthorization(service.repository).load_and_authorize_experiment(
+            db=db, actor=actor, experiment_id=experiment_id
+        )
         story = await ExperimentStoryApplicationService(service.repository).build_experiment_story(
             db=db, experiment_id=experiment_id
         )
@@ -294,12 +303,15 @@ async def get_experiment_story(
 @router.get("/{experiment_id}", response_model=ExperimentDetailResponse)
 async def get_experiment(
     experiment_id: str,
+    actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> ExperimentDetailResponse:
     """Return the full experiment detail view (header + executions + focal candidates + summary)."""
     service = ExperimentApplicationService()
     try:
-        experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
+        experiment = await ExperimentAuthorization(
+            service.repository
+        ).load_and_authorize_experiment(db=db, actor=actor, experiment_id=experiment_id)
         return await ExperimentViewBuilder(service.repository).build_experiment_detail_view(
             db=db, experiment=experiment
         )

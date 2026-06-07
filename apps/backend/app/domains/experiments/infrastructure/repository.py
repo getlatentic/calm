@@ -181,6 +181,26 @@ class ExperimentRepository:
         await db.refresh(experiment)
         return experiment
 
+    async def is_workspace_owned_by_teacher(
+        self,
+        *,
+        db: AsyncSession,
+        workspace_id: uuid.UUID,
+        teacher_id: uuid.UUID,
+    ) -> bool:
+        """Single-row existence check for ``(workspace_id, teacher_id)``.
+
+        Used by ``ExperimentAuthorization`` to gate per-id reads. Returns
+        ``True`` iff ``workspace_id`` exists AND is owned by ``teacher_id``.
+        """
+        result = await db.execute(
+            select(TeacherWorkspace.id).where(
+                TeacherWorkspace.id == workspace_id,
+                TeacherWorkspace.teacher_id == teacher_id,
+            )
+        )
+        return result.scalar_one_or_none() is not None
+
     async def get_experiment(
         self,
         db: AsyncSession,
