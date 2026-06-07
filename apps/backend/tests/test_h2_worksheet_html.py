@@ -350,6 +350,59 @@ def test_h2_html_worksheet_calls_out_per_section_misconception() -> None:
     assert "mark Misconception help as N/A" in text
 
 
+def test_h2_html_worksheet_keeps_visual_label_with_its_figure_across_pages() -> None:
+    """Regression: in the landscape compare-table, a tall row can span two pages.
+    The "Visual" label must never end up on a different page from its image +
+    caption — WeasyPrint silently ignores `break-inside: avoid` on block elements
+    inside a paginated table-cell, so the renderer instead makes ``.block-visual``
+    an atomic inline-block. This test injects enough section content to force a
+    multi-page row and asserts the label travels with the figure.
+    """
+    detail = _h2_detail()
+    # Pad section 1's base + candidate steps with explanation blocks so the
+    # compare-row in the rendered worksheet runs taller than a single landscape
+    # page, then bolt a Visual block onto the end of each cell. The orphan would
+    # appear precisely at the boundary where the row splits across pages.
+    long_prose = " ".join(
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit, "
+        "sed do eiusmod tempor incididunt ut labore et dolore magna aliqua."
+        for _ in range(20)
+    )
+    visual_block = {
+        "type": "visual",
+        "id": "visual-1",
+        "variant": "figure",
+        "caption": "Distinctive caption marker XYZZY for grounding",
+        "url": "https://electricbookworks.github.io/siyavula-open-textbooks-images/items/images/web/ebw-jss1-01-004.png",
+    }
+    sections = cast(list[dict[str, object]], detail["sections"])
+    for section in sections[:2]:
+        for cell_key in ("base_step", "candidate_step"):
+            cell = cast(dict[str, object] | None, section.get(cell_key))
+            if cell is None:
+                continue
+            blocks = cast(list[dict[str, object]], cell["blocks"])
+            blocks.append({"type": "explanation", "id": "pad-1", "content": long_prose})
+            blocks.append({"type": "explanation", "id": "pad-2", "content": long_prose})
+            blocks.append(dict(visual_block))
+
+    page_texts = _extract_pdf_page_texts(_render(detail))
+    # Each "Visual" label must land on the same page as the caption marker, which
+    # appears only on the figure-caption div (not anywhere else in the doc).
+    visual_pages = {i for i, page in enumerate(page_texts) if "Visual" in page}
+    caption_pages = {i for i, page in enumerate(page_texts) if "XYZZY" in page}
+    # There should be visual blocks AND captions rendered — otherwise the test
+    # didn't actually exercise the pagination path it claims to.
+    assert visual_pages, "no Visual labels rendered — test setup is wrong"
+    assert caption_pages, "no figure captions rendered — image/caption missing"
+    orphaned = visual_pages - caption_pages
+    assert not orphaned, (
+        f"'Visual' label appeared on page(s) {sorted(p + 1 for p in orphaned)} "
+        f"without its figure caption; captions are on page(s) "
+        f"{sorted(p + 1 for p in caption_pages)}"
+    )
+
+
 def test_h2_html_worksheet_module_skips_without_weasyprint(monkeypatch: Any) -> None:
     import app.domains.evaluation.application.worksheet_html.h2_renderer as renderer_mod
 

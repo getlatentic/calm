@@ -293,7 +293,18 @@ table {
   color: var(--muted-soft);
 }
 .block-visual {
+  /* WeasyPrint silently ignores `break-inside: avoid` on a block element when
+     its containing table-row is forced to split across pages (the landscape
+     H2 compare-table can produce rows taller than a page). The atomic-box
+     trick — `display: inline-block` with `width: 100%` — makes the visual
+     block an unsplittable line-box: the label + image + caption either fit on
+     the current page or get pushed together to the next. Without this the
+     "Visual" label is left stranded on the previous page when the row breaks
+     between the label and the image. */
+  display: inline-block;
+  width: 100%;
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 /* Markdown rendered inside a block: keep spacing tight + print-safe. */
 .markdown {
