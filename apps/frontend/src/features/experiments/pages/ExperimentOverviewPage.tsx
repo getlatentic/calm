@@ -7,6 +7,7 @@ import { Card } from "@/shared/components/ui/Card";
 import { WorkflowChecklist } from "../components/WorkflowChecklist";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentStatistics } from "../hooks/useExperimentResults";
+import { useExperimentWorkflow } from "../hooks/useExperimentWorkflow";
 import type {
   ExperimentDetail,
   ExperimentReadiness,
@@ -14,11 +15,7 @@ import type {
   SourceAuditDescriptives,
   TeacherValidationCounts,
 } from "../lib/experiments";
-import {
-  attentionItems,
-  buildExperimentWorkflow,
-  nextAction,
-} from "../services/workflow";
+import type { WorkflowSnapshot } from "../lib/workflow";
 
 type ExperimentOverviewPageProps = {
   experimentId: string;
@@ -255,18 +252,21 @@ function FourStreams({
   );
 }
 
+/**
+ * Top banner — the single suggested next action plus an "N items need
+ * attention" pill when the backend flagged any failures. Both fields come
+ * straight from the `/workflow` snapshot — no client-side derivation.
+ */
 function NextActionBanner({
   base,
-  experiment,
-  stats,
+  snapshot,
 }: {
   base: string;
-  experiment: ExperimentDetail;
-  stats: ExperimentStatistics | undefined;
+  snapshot: WorkflowSnapshot | undefined;
 }) {
-  const phases = buildExperimentWorkflow(experiment, stats);
-  const next = nextAction(phases);
-  const attention = attentionItems(phases);
+  if (!snapshot) return null;
+  const next = snapshot.next_action ?? null;
+  const attention = snapshot.attention ?? [];
   if (!next && attention.length === 0) {
     return (
       <Card padding="md" className="flex flex-wrap items-baseline gap-2">
@@ -282,7 +282,10 @@ function NextActionBanner({
         <p className="text-sm text-(--ink)">
           <span className="font-semibold text-(--accent-deep)">Next:</span> {next.label}
           {next.href ? (
-            <Link className="ml-2 font-semibold text-(--accent-deep) hover:underline" href={base + next.href}>
+            <Link
+              className="ml-2 font-semibold text-(--accent-deep) hover:underline"
+              href={base + next.href}
+            >
               open →
             </Link>
           ) : null}
@@ -370,6 +373,11 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
   const experiment = experimentQuery.data ?? null;
   const statsQuery = useExperimentStatistics(experiment?.experiment_id ?? null);
   const stats: ExperimentStatistics | undefined = statsQuery.data ?? undefined;
+  // Backend-derived workflow snapshot — the four-streams cards stay client-side
+  // (small enough, conceptual framing only), but the 18-row checklist + next
+  // action + attention list all come from the `/workflow` endpoint now.
+  const workflowQuery = useExperimentWorkflow(experiment?.experiment_id ?? null);
+  const snapshot = workflowQuery.data;
 
   if (experimentQuery.isLoading) {
     return <SkeletonShell />;
@@ -395,7 +403,6 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
   }
 
   const base = `/research/experiments/${experiment.experiment_id}`;
-  const phases = buildExperimentWorkflow(experiment, stats);
   const lastActivity = formatRelativeTime(lastActivityIso(experiment));
   const kpis = compactKpis(experiment);
 
@@ -418,7 +425,7 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
         )}
       </div>
 
-      <NextActionBanner base={base} experiment={experiment} stats={stats} />
+      <NextActionBanner base={base} snapshot={snapshot} />
 
       {/* Conceptual framing — the four evaluation streams the protocol defines.
           Sits above the workflow so the researcher learns the framework once
@@ -426,7 +433,11 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
           per-step state. */}
       <FourStreams base={base} experiment={experiment} stats={stats} />
 
-      <WorkflowChecklist phases={phases} base={base} />
+      <WorkflowChecklist
+        phases={snapshot?.phases ?? []}
+        summary={snapshot?.summary}
+        base={base}
+      />
 
       <ReproDownloadsFooter base={base} />
     </main>

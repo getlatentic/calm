@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 
-import type { WorkflowItem, WorkflowPhase, WorkflowStatusKind } from "../services/workflow";
+import type {
+  WorkflowItem,
+  WorkflowPhase,
+  WorkflowStatusKind,
+  WorkflowSummary,
+} from "../lib/workflow";
 
 const STATUS_ICON: Record<WorkflowStatusKind, string> = {
   done: "✓",
@@ -38,7 +43,7 @@ function formatRelativeTime(iso: string | undefined): string | undefined {
 function Row({ item, base }: { item: WorkflowItem; base: string }) {
   const detailBits = [item.count, formatRelativeTime(item.timestamp), item.reason].filter(Boolean);
   const detail = detailBits.length ? detailBits.join(" · ") : null;
-  const actionLabel = item.actionLabel ?? "Open";
+  const actionLabel = item.action_label ?? "Open";
   // Show the action button whenever the row has an href. Done rows now also
   // surface their button because the action is usually a *preview* of the
   // produced artefact (lesson plan, generated pack, assessment), not a CTA.
@@ -145,16 +150,20 @@ function PhaseAccordion({ phase, base }: { phase: WorkflowPhase; base: string })
  */
 export function WorkflowChecklist({
   phases,
+  summary,
   base,
 }: {
   phases: WorkflowPhase[];
+  /** Pre-computed by the backend. Local fallback if the snapshot is still loading. */
+  summary?: WorkflowSummary;
   base: string;
 }) {
-  const totalItems = phases.reduce((sum, phase) => sum + phase.items.length, 0);
-  const doneItems = phases
-    .flatMap((phase) => phase.items)
-    .filter((item) => item.status === "done").length;
-  const pct = totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100);
+  const totalItems =
+    summary?.total ?? phases.reduce((sum, phase) => sum + phase.items.length, 0);
+  const doneItems =
+    summary?.done ??
+    phases.flatMap((phase) => phase.items).filter((item) => item.status === "done").length;
+  const pct = summary?.pct ?? (totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100));
   return (
     <section
       className="rounded-none border border-(--line) bg-white"

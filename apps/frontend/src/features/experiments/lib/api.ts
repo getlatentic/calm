@@ -263,6 +263,12 @@ export const getExperimentStatistics = async (experimentId: string) =>
     `/evaluation/experiments/${experimentId}/statistics`
   );
 
+/** Fetches the 7-phase / 18-row workflow snapshot (the Overview read model). */
+export const getExperimentWorkflow = async (experimentId: string) =>
+  apiFetch<import("./workflow").WorkflowSnapshot>(
+    `/experiments/${experimentId}/workflow`
+  );
+
 /** Queues N synthetic LLM students to answer the lesson's diagnostic (seeds H2). */
 export const triggerSyntheticStudents = async (experimentId: string, n: number) =>
   apiFetch<{ status: string; n: number }>(

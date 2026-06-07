@@ -24,6 +24,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
 )
+from app.domains.experiments.api.workflow_schemas import WorkflowSnapshotResponse
 from app.domains.experiments.application.authorization import ExperimentAuthorization
 from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
@@ -45,6 +46,9 @@ from app.domains.experiments.application.packet_export_service import (
 from app.domains.experiments.application.result_schemas import C4GovernanceSummary
 from app.domains.experiments.application.service import ExperimentApplicationService
 from app.domains.experiments.application.synthetic_progress import synthetic_channel
+from app.domains.experiments.application.workflow_service import (
+    WorkflowApplicationService,
+)
 from app.domains.experiments.domain.types import Hypothesis
 from app.infra.redis_client import get_async_redis_client
 from app.shared.auth import Actor, get_actor, require_research_manager
@@ -316,6 +320,26 @@ async def get_experiment(
         return await ExperimentViewBuilder(service.repository).build_experiment_detail_view(
             db=db, experiment=experiment
         )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.get("/{experiment_id}/workflow", response_model=WorkflowSnapshotResponse)
+async def get_experiment_workflow(
+    experiment_id: str,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+) -> WorkflowSnapshotResponse:
+    """Return the 7-phase / 18-row workflow snapshot for the Overview.
+
+    This is the CQRS read-model port — the frontend previously derived these
+    rows client-side from the detail + statistics payloads. The same
+    derivation now lives in ``workflow_service.build_snapshot`` so any other
+    consumer (CLI, automation, thesis appendix export) sees the same shape.
+    """
+    service = WorkflowApplicationService()
+    try:
+        return await service.compute(db=db, actor=actor, experiment_id=experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
