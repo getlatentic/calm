@@ -675,6 +675,7 @@ def _execution_response(
         status=execution.status,
         runtime_snapshot=execution.runtime_snapshot,
         error_message=execution.error_message,
+        error_category=execution.error_category,
         created_at=execution.created_at,
         updated_at=execution.updated_at,
         condition_runs=[

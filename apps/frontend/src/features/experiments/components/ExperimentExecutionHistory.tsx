@@ -5,7 +5,10 @@ import Link from "next/link";
 import { Card } from "@/shared/components/ui/Card";
 
 import { ExperimentExecution, executionStatusTone } from "../lib/experiments";
-import { shortExecutionId, summarizeExecutionError } from "../services/executionError";
+import {
+  executionErrorMessage,
+  shortExecutionId,
+} from "../services/executionError";
 
 const STATUS_BADGE_CLASS: Record<string, string> = {
   danger: "bg-(--danger-tint) text-(--danger-ink)",
@@ -52,6 +55,9 @@ export function ExperimentExecutionHistory({
             const active = execution.execution_id === selectedExecutionId;
             const tone = executionStatusTone(execution.status);
             const badgeClass = STATUS_BADGE_CLASS[tone] ?? "bg-(--sunken) text-(--ink-2)";
+            // Whether to show an error block is driven by status, not by the
+            // presence/content of the raw message.
+            const errorMessage = executionErrorMessage(execution);
             return (
               <div
                 key={execution.execution_id}
@@ -92,19 +98,19 @@ export function ExperimentExecutionHistory({
                     {execution.started_at ? <span>Started {execution.started_at}</span> : null}
                     {execution.finished_at ? <span>Finished {execution.finished_at}</span> : null}
                   </div>
-                  {execution.error_message ? (
+                  {errorMessage ? (
                     <div className="mt-2 space-y-1">
-                      <p className="text-[color:var(--danger-ink)]">
-                        {summarizeExecutionError(execution.error_message)}
-                      </p>
-                      <details>
-                        <summary className="cursor-pointer text-[color:var(--muted)]">
-                          Technical details
-                        </summary>
-                        <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-none border border-[color:var(--line)] bg-(--sunken) p-2 font-mono text-[11px] text-[color:var(--ink-2)]">
-                          {execution.error_message}
-                        </pre>
-                      </details>
+                      <p className="text-[color:var(--danger-ink)]">{errorMessage}</p>
+                      {execution.error_message ? (
+                        <details>
+                          <summary className="cursor-pointer text-[color:var(--muted)]">
+                            Technical details
+                          </summary>
+                          <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-none border border-[color:var(--line)] bg-(--sunken) p-2 font-mono text-[11px] text-[color:var(--ink-2)]">
+                            {execution.error_message}
+                          </pre>
+                        </details>
+                      ) : null}
                     </div>
                   ) : null}
                 </div>

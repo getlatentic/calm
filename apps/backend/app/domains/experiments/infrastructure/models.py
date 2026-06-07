@@ -84,6 +84,10 @@ class ExperimentExecution(Base):
     )
     runtime_snapshot: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Structured failure category set by the worker at the catch site
+    # (inputs_missing / persistence / generation). Null unless status == failed.
+    # The UI reads this instead of pattern-matching ``error_message``.
+    error_category: Mapped[str | None] = mapped_column(String(32), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

@@ -34,6 +34,31 @@ class ExecutionStatus(str, Enum):
     FAILED = "failed"
 
 
+class ExecutionErrorCategory(str, Enum):
+    """Why an execution failed, classified by the worker at the catch site.
+
+    Persisted on the execution row so the UI reads a structured category
+    instead of pattern-matching the raw ``error_message`` string (which is
+    the formatted exception text — brittle to library/locale changes). The
+    raw message is still kept for the "technical details" disclosure.
+    """
+
+    #: A required input was unavailable (lesson plan / approved version).
+    INPUTS_MISSING = "inputs_missing"
+    #: A database error while saving results (e.g. an integrity violation).
+    PERSISTENCE = "persistence"
+    #: Anything during the generation pipeline (LLM call, validation, etc.).
+    GENERATION = "generation"
+
+
+class ConditionedInputsMissingError(RuntimeError):
+    """Raised when a conditioned execution can't resolve its required inputs.
+
+    A typed exception (rather than ``RuntimeError("...")``) so the worker can
+    classify it via ``isinstance`` instead of inspecting the message string.
+    """
+
+
 class ConditionRunStatus(str, Enum):
     """Status of one ``ExperimentConditionRun``.
 

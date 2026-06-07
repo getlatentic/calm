@@ -215,6 +215,10 @@ class ExperimentExecutionResponse(BaseModel):
     status: ExecutionStatus
     runtime_snapshot: JsonObject | None = None
     error_message: str | None = None
+    # Structured failure category (inputs_missing / persistence / generation),
+    # set by the worker. Null unless the execution failed. The UI maps this to
+    # a friendly message instead of parsing ``error_message``.
+    error_category: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
     condition_runs: list[ExperimentConditionRunResponse] = Field(default_factory=list)

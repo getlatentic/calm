@@ -27,7 +27,14 @@ from app.db.session import AsyncSessionLocal  # noqa: E402
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (  # noqa: E402
     PlanVersion,
 )
-from app.domains.experiments.domain.types import ExecutionStatus, Hypothesis  # noqa: E402
+from app.domains.experiments.application.execution_errors import (  # noqa: E402
+    classify_execution_error,
+)
+from app.domains.experiments.domain.types import (  # noqa: E402
+    ConditionedInputsMissingError,
+    ExecutionStatus,
+    Hypothesis,
+)
 from app.domains.experiments.infrastructure.models import (  # noqa: E402
     Experiment,
     ExperimentExecution,
@@ -112,6 +119,7 @@ async def run_conditioned_execution_async(
                 return
             execution.status = ExecutionStatus.SUCCEEDED
             execution.error_message = None
+            execution.error_category = None
             await db.commit()
         except Exception as exc:  # noqa: BLE001 - record failure on the execution
             logger.exception("conditioned execution failed: %s", execution_id)
@@ -139,6 +147,9 @@ async def run_conditioned_execution_async(
             if failed_execution is not None:
                 failed_execution.status = ExecutionStatus.FAILED
                 failed_execution.error_message = str(exc)
+                # Classify by exception type at the catch site, so the UI reads
+                # a structured category rather than matching the raw message.
+                failed_execution.error_category = classify_execution_error(exc).value
                 await db.commit()
             on_progress({"type": "error", "phase": "generation", "message": "generation failed"})
 
@@ -156,7 +167,7 @@ async def _run_h1(
         .first()
     )
     if experiment is None:
-        raise RuntimeError("conditioned_execution_inputs_missing")
+        raise ConditionedInputsMissingError("conditioned_execution_inputs_missing")
     plan_version = (
         (
             await db.execute(
@@ -167,11 +178,11 @@ async def _run_h1(
         .first()
     )
     if plan_version is None or plan_version.session_plan is None:
-        raise RuntimeError("conditioned_execution_inputs_missing")
+        raise ConditionedInputsMissingError("conditioned_execution_inputs_missing")
     try:
         session_plan = SessionPlanView.model_validate(plan_version.session_plan)
     except Exception as exc:
-        raise RuntimeError("conditioned_execution_inputs_missing") from exc
+        raise ConditionedInputsMissingError("conditioned_execution_inputs_missing") from exc
     await ConditionedExperimentRunner().run_h1(
         db=db,
         execution_db_id=execution.id,

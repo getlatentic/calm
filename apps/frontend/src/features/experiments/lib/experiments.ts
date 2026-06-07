@@ -411,6 +411,9 @@ export type EvaluationPacket = {
   artefact_ids?: string[] | null;
 };
 
+/** Structured failure category set by the backend worker (null unless failed). */
+export type ExecutionErrorCategory = "inputs_missing" | "persistence" | "generation";
+
 /** Execution detail shown in the experiment page. */
 export type ExperimentExecution = {
   execution_id: string;
@@ -422,6 +425,8 @@ export type ExperimentExecution = {
   started_at?: string | null;
   finished_at?: string | null;
   error_message?: string | null;
+  /** Why it failed, classified server-side by exception type. */
+  error_category?: ExecutionErrorCategory | string | null;
   runtime_snapshot?: Record<string, unknown> | null;
   condition_runs?: ExperimentConditionRun[];
   focal_cases?: ExperimentFocalCase[];
