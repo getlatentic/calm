@@ -63,6 +63,31 @@ class ExperimentRepository:
         )
         return result.scalars().first()
 
+    async def list_workspaces_by_ids(
+        self,
+        db: AsyncSession,
+        workspace_ids: Sequence[uuid.UUID],
+    ) -> list[TeacherWorkspace]:
+        if not workspace_ids:
+            return []
+        result = await db.execute(
+            select(TeacherWorkspace)
+            .where(TeacherWorkspace.id.in_(workspace_ids))
+            .options(
+                joinedload(TeacherWorkspace.teacher),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.classroom)
+                .joinedload(Class.school),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.course)
+                .joinedload(Course.subject),
+                joinedload(TeacherWorkspace.term_class_subject)
+                .joinedload(TermClassSubject.course)
+                .joinedload(Course.grade_level),
+            )
+        )
+        return list(result.scalars().unique().all())
+
     async def list_researcher_workspaces(
         self,
         db: AsyncSession,
@@ -110,6 +135,23 @@ class ExperimentRepository:
             .order_by(SchemeOfWork.week_number.asc(), LessonPeriod.period_number.asc())
         )
         return list(result.scalars().all())
+
+    async def list_lesson_periods_by_ids(
+        self,
+        db: AsyncSession,
+        lesson_period_ids: Sequence[uuid.UUID],
+    ) -> list[LessonPeriod]:
+        if not lesson_period_ids:
+            return []
+        result = await db.execute(
+            select(LessonPeriod)
+            .where(LessonPeriod.id.in_(lesson_period_ids))
+            .options(
+                joinedload(LessonPeriod.subtopic),
+                joinedload(LessonPeriod.scheme_of_work),
+            )
+        )
+        return list(result.scalars().unique().all())
 
     async def get_lesson_period(
         self,
@@ -197,6 +239,20 @@ class ExperimentRepository:
         )
         row = result.first()
         return cast(tuple[PlanVersion, LessonPlan] | None, row)
+
+    async def list_plan_version_plans_by_ids(
+        self,
+        db: AsyncSession,
+        plan_version_ids: Sequence[str],
+    ) -> list[tuple[PlanVersion, LessonPlan]]:
+        if not plan_version_ids:
+            return []
+        result = await db.execute(
+            select(PlanVersion, LessonPlan)
+            .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
+            .where(PlanVersion.version_id.in_(plan_version_ids))
+        )
+        return cast(list[tuple[PlanVersion, LessonPlan]], list(result.all()))
 
     async def save_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment:
         db.add(experiment)
@@ -587,6 +643,21 @@ class ExperimentRepository:
         )
         return int(result.scalar() or 0)
 
+    async def count_learners_per_class(
+        self,
+        db: AsyncSession,
+        *,
+        class_ids: Sequence[uuid.UUID],
+    ) -> dict[uuid.UUID, int]:
+        if not class_ids:
+            return {}
+        result = await db.execute(
+            select(LearnerProfile.class_id, func.count(LearnerProfile.student_id))
+            .where(LearnerProfile.class_id.in_(class_ids))
+            .group_by(LearnerProfile.class_id)
+        )
+        return {row[0]: int(row[1]) for row in result.all()}
+
     async def count_diagnostics_for_class_plan(
         self,
         db: AsyncSession,
@@ -606,6 +677,45 @@ class ExperimentRepository:
             )
         )
         return int(result.scalar() or 0)
+
+    async def count_diagnostics_per_class_plan(
+        self,
+        db: AsyncSession,
+        *,
+        pairs: Sequence[tuple[uuid.UUID, str]],
+    ) -> dict[tuple[uuid.UUID, str], int]:
+        """Batch variant: counts grouped by ``(class_id, plan_version_id)``.
+
+        Implementation pre-filters by the union of class_ids and
+        plan_version_ids (loose superset that the planner reduces via the
+        single-col indexes), groups, then post-filters to the requested
+        pairs in Python. Avoids ``(col1, col2) IN (...)`` syntax for
+        SQLAlchemy/Postgres compatibility.
+        """
+        if not pairs:
+            return {}
+        class_ids = {pair[0] for pair in pairs}
+        plan_version_ids = {pair[1] for pair in pairs}
+        result = await db.execute(
+            select(
+                LearnerProfile.class_id,
+                ExitTicketSubmission.plan_version_id,
+                func.count(ExitTicketSubmission.id),
+            )
+            .join(
+                LearnerProfile,
+                LearnerProfile.student_id == ExitTicketSubmission.student_id,
+            )
+            .where(
+                LearnerProfile.class_id.in_(class_ids),
+                ExitTicketSubmission.plan_version_id.in_(plan_version_ids),
+            )
+            .group_by(LearnerProfile.class_id, ExitTicketSubmission.plan_version_id)
+        )
+        requested = set(pairs)
+        return {
+            (row[0], row[1]): int(row[2]) for row in result.all() if (row[0], row[1]) in requested
+        }
 
     async def latest_diagnostic_for_learner(
         self,
@@ -672,6 +782,35 @@ class ExperimentRepository:
         result = await db.execute(query.order_by(Artefact.created_at.desc()))
         return result.scalars().first()
 
+    async def latest_class_level_artefacts_per_plan_version(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_ids: Sequence[str],
+        approved_only: bool = False,
+    ) -> dict[str, Artefact]:
+        """One query returning the latest class-level artefact per plan_version_id.
+
+        ``DISTINCT ON (plan_version_id) ... ORDER BY plan_version_id,
+        created_at DESC`` — Postgres-specific but matches the existing
+        runtime target.
+        """
+        if not plan_version_ids:
+            return {}
+        query = select(Artefact).where(
+            Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
+            Artefact.scope == ArtefactScope.CLASS_LEVEL.value,
+            Artefact.plan_version_id.in_(plan_version_ids),
+        )
+        if approved_only:
+            query = query.where(Artefact.review_status == ArtefactReviewStatus.APPROVED)
+        result = await db.execute(
+            query.order_by(Artefact.plan_version_id, Artefact.created_at.desc()).distinct(
+                Artefact.plan_version_id
+            )
+        )
+        return {row.plan_version_id: row for row in result.scalars().all()}
+
     async def get_artefact(
         self,
         db: AsyncSession,
@@ -679,6 +818,16 @@ class ExperimentRepository:
     ) -> Artefact | None:
         result = await db.execute(select(Artefact).where(Artefact.artefact_id == artefact_id))
         return result.scalars().first()
+
+    async def list_artefacts_by_ids(
+        self,
+        db: AsyncSession,
+        artefact_ids: Sequence[str],
+    ) -> list[Artefact]:
+        if not artefact_ids:
+            return []
+        result = await db.execute(select(Artefact).where(Artefact.artefact_id.in_(artefact_ids)))
+        return list(result.scalars().all())
 
     async def set_artefact_review_status(
         self,

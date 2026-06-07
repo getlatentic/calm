@@ -225,7 +225,23 @@ class ExperimentViewBuilder:
         db: AsyncSession,
         filters: ExperimentListFilters,
     ) -> list[ExperimentResponse]:
-        """Fetch + render every matching experiment; annotate eval-mode; filter by query."""
+        """Fetch + render every matching experiment via one batched prefetch.
+
+        Replaces an N+1 fan-out (each experiment used to trigger ~10 queries
+        via ``build_experiment_view``) with a constant number of ``IN(...)``
+        batched lookups in ``experiment_list_prefetch.prefetch_for_list``,
+        followed by pure in-memory assembly per experiment.
+
+        The single-experiment ``build_experiment_view`` path is unchanged —
+        the detail endpoint still uses it.
+        """
+        from app.domains.experiments.application.experiment_list_prefetch import (
+            build_experiment_context_from_prefetch,
+            c4_pack_approved_from_prefetch,
+            executions_for_experiment_from_prefetch,
+            prefetch_for_list,
+            selected_focal_learner_candidates_from_prefetch,
+        )
         from app.domains.experiments.application.service import ExperimentApplicationService
 
         experiments = await ExperimentApplicationService(self.repository).list_experiments(
@@ -234,9 +250,34 @@ class ExperimentViewBuilder:
         modes = await self.repository.evaluation_modes_for_experiments(
             db, [experiment.id for experiment in experiments]
         )
+        prefetch = await prefetch_for_list(
+            repository=self.repository, db=db, experiments=experiments
+        )
         responses: list[ExperimentResponse] = []
         for experiment in experiments:
-            response, _selected = await self.build_experiment_view(db=db, experiment=experiment)
+            context = build_experiment_context_from_prefetch(experiment, prefetch)
+            if context is None:
+                continue
+            executions = executions_for_experiment_from_prefetch(experiment, prefetch)
+            selected_focal_candidates = selected_focal_learner_candidates_from_prefetch(
+                experiment, prefetch
+            )
+            selected_focal_learners = [
+                _focal_candidate_response(candidate) for candidate in selected_focal_candidates
+            ]
+            c4_pack_approved = c4_pack_approved_from_prefetch(experiment, prefetch)
+            readiness = self._readiness_response(
+                experiment=experiment,
+                context=context,
+                selected_focal_learners=selected_focal_learners,
+                c4_pack_approved=c4_pack_approved,
+            )
+            response = self._assemble_experiment_response(
+                experiment=experiment,
+                context=context,
+                executions=executions,
+                readiness=readiness,
+            )
             response.evaluation_mode = modes.get(experiment.id)
             responses.append(response)
         if filters.query is None or not filters.query.strip():

@@ -47,6 +47,15 @@ class ExperimentRepositoryPort(Protocol):
     async def get_workspace(
         self, db: AsyncSession, workspace_id: uuid.UUID
     ) -> TeacherWorkspace | None: ...
+    async def list_workspaces_by_ids(
+        self, db: AsyncSession, workspace_ids: Sequence[uuid.UUID]
+    ) -> list[TeacherWorkspace]:
+        """Batch variant of ``get_workspace`` — same joinedload fan-out across many.
+
+        Used by ``list_experiment_views`` to retire the per-experiment
+        ``get_experiment_context`` loop.
+        """
+        ...
 
     async def list_researcher_workspaces(
         self, db: AsyncSession, *, school_id: uuid.UUID | None = None
@@ -59,6 +68,15 @@ class ExperimentRepositoryPort(Protocol):
     async def get_lesson_period(
         self, db: AsyncSession, lesson_period_id: uuid.UUID
     ) -> LessonPeriod | None: ...
+    async def list_lesson_periods_by_ids(
+        self, db: AsyncSession, lesson_period_ids: Sequence[uuid.UUID]
+    ) -> list[LessonPeriod]:
+        """Batch variant of ``get_lesson_period`` — one ``IN(...)`` query.
+
+        Carries the same subtopic + scheme_of_work joinedloads as the
+        single-row method.
+        """
+        ...
 
     async def list_approved_plan_versions_for_session(
         self, db: AsyncSession, *, lesson_period_id: uuid.UUID
@@ -80,6 +98,15 @@ class ExperimentRepositoryPort(Protocol):
     async def get_plan_version_plan(
         self, db: AsyncSession, *, plan_version_id: str
     ) -> tuple[PlanVersion, LessonPlan] | None: ...
+    async def list_plan_version_plans_by_ids(
+        self, db: AsyncSession, plan_version_ids: Sequence[str]
+    ) -> list[tuple[PlanVersion, LessonPlan]]:
+        """Batch variant of ``get_plan_version_plan`` — one ``IN(...)`` query.
+
+        Used by ``list_experiment_views`` to retire the per-experiment
+        ``plan_version_record_or_error`` lookup.
+        """
+        ...
 
     # --- Authorization helpers ---
     async def is_workspace_owned_by_teacher(
@@ -195,9 +222,33 @@ class ExperimentRepositoryPort(Protocol):
         self, db: AsyncSession, *, class_id: uuid.UUID
     ) -> list[LearnerProfile]: ...
     async def count_learners_for_class(self, db: AsyncSession, *, class_id: uuid.UUID) -> int: ...
+    async def count_learners_per_class(
+        self, db: AsyncSession, *, class_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, int]:
+        """Batch variant: one ``GROUP BY class_id`` query.
+
+        Returns ``{class_id: count}``. Classes with zero learners are
+        absent from the dict; callers should treat ``.get(class_id, 0)``
+        as canonical.
+        """
+        ...
+
     async def count_diagnostics_for_class_plan(
         self, db: AsyncSession, *, class_id: uuid.UUID, plan_version_id: str
     ) -> int: ...
+    async def count_diagnostics_per_class_plan(
+        self,
+        db: AsyncSession,
+        *,
+        pairs: Sequence[tuple[uuid.UUID, str]],
+    ) -> dict[tuple[uuid.UUID, str], int]:
+        """Batch variant: one query keyed by ``(class_id, plan_version_id)`` pairs.
+
+        Returns ``{(class_id, plan_version_id): count}``. Missing pairs map
+        to zero implicitly; callers should ``.get(pair, 0)``.
+        """
+        ...
+
     async def latest_diagnostic_for_learner(
         self, db: AsyncSession, *, student_id: str, plan_version_id: str
     ) -> ExitTicketSubmission | None: ...
@@ -218,7 +269,31 @@ class ExperimentRepositoryPort(Protocol):
         plan_version_id: str,
         approved_only: bool = False,
     ) -> Artefact | None: ...
+    async def latest_class_level_artefacts_per_plan_version(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_ids: Sequence[str],
+        approved_only: bool = False,
+    ) -> dict[str, Artefact]:
+        """Batch variant: latest class-level artefact per plan_version_id in one query.
+
+        ``DISTINCT ON (plan_version_id) ORDER BY ..., created_at DESC``.
+        Missing plan_versions are absent from the dict.
+        """
+        ...
+
     async def get_artefact(self, db: AsyncSession, artefact_id: str) -> Artefact | None: ...
+    async def list_artefacts_by_ids(
+        self, db: AsyncSession, artefact_ids: Sequence[str]
+    ) -> list[Artefact]:
+        """Batch variant: one ``WHERE artefact_id IN (...)`` query.
+
+        Retires the per-execution ``get_artefact`` loop in C4-governance
+        ``_find_approved_c4_artefact`` when called across many experiments.
+        """
+        ...
+
     async def set_artefact_review_status(
         self,
         db: AsyncSession,

@@ -72,6 +72,51 @@ class ExperimentContext:
     base_pack_ready: bool
     base_pack_approved: bool
 
+    @classmethod
+    def from_loaded(
+        cls,
+        *,
+        workspace: TeacherWorkspace,
+        plan_version: PlanVersion,
+        lesson_plan: LessonPlan,
+        lesson_period: LessonPeriod | None,
+        learner_count: int,
+        diagnostic_count: int,
+        base_pack_ready: bool,
+        base_pack_approved: bool,
+    ) -> ExperimentContext:
+        """Construct from raw loaded rows; derives ``workspace_name`` / title / subtitle.
+
+        Single source of truth for the lesson_title vs lesson_subtitle
+        precedence + the workspace-name + baseline-version-label naming.
+        Shared by the single-experiment ``get_experiment_context`` path
+        and the LIST-side prefetch assembler in
+        ``experiment_list_prefetch``.
+        """
+        session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
+        lesson_title = session_plan.title or lesson_plan.title
+        lesson_subtitle = session_plan.subtopic or (
+            lesson_period.subtopic.title
+            if lesson_period is not None and lesson_period.subtopic is not None
+            else None
+        )
+        if lesson_subtitle == lesson_title:
+            lesson_subtitle = None
+        return cls(
+            workspace=workspace,
+            plan_version=plan_version,
+            lesson_plan=lesson_plan,
+            lesson_period=lesson_period,
+            workspace_name=experiment_naming.workspace_name(workspace),
+            lesson_title=lesson_title,
+            lesson_subtitle=lesson_subtitle,
+            baseline_version_label=experiment_naming.baseline_version_label(plan_version),
+            learner_count=learner_count,
+            diagnostic_count=diagnostic_count,
+            base_pack_ready=base_pack_ready,
+            base_pack_approved=base_pack_approved,
+        )
+
 
 class ExperimentContextApplicationService:
     """Own the read-side context lookups for the experiments domain."""
@@ -174,15 +219,6 @@ class ExperimentContextApplicationService:
                 class_id=workspace.term_class_subject.class_id,
                 plan_version_id=experiment.plan_version_id,
             )
-        session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
-        lesson_title = session_plan.title or lesson_plan.title
-        lesson_subtitle = session_plan.subtopic or (
-            lesson_period.subtopic.title
-            if lesson_period is not None and lesson_period.subtopic is not None
-            else None
-        )
-        if lesson_subtitle == lesson_title:
-            lesson_subtitle = None
         base_pack_ready = (
             await self.repository.get_latest_class_level_artefact(
                 db, plan_version_id=experiment.plan_version_id
@@ -197,15 +233,11 @@ class ExperimentContextApplicationService:
             )
             is not None
         )
-        return ExperimentContext(
+        return ExperimentContext.from_loaded(
             workspace=workspace,
             plan_version=plan_version,
             lesson_plan=lesson_plan,
             lesson_period=lesson_period,
-            workspace_name=experiment_naming.workspace_name(workspace),
-            lesson_title=lesson_title,
-            lesson_subtitle=lesson_subtitle,
-            baseline_version_label=experiment_naming.baseline_version_label(plan_version),
             learner_count=learner_count,
             diagnostic_count=diagnostic_count,
             base_pack_ready=base_pack_ready,
