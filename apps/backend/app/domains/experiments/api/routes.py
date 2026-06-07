@@ -3,11 +3,12 @@ from __future__ import annotations
 import uuid
 from typing import NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
 from app.db.deps import get_db
+from app.domains.experiments.api.progress_stream import stream_channel_to_websocket
 from app.domains.experiments.api.schemas import (
     C4GovernanceDecisionRequest,
     EvaluationPacketExportResponse,
@@ -50,7 +51,6 @@ from app.domains.experiments.application.workflow_service import (
     WorkflowApplicationService,
 )
 from app.domains.experiments.domain.types import Hypothesis
-from app.infra.redis_client import get_async_redis_client
 from app.shared.auth import Actor, get_actor, require_research_manager
 from app.shared.json_types import JsonObject
 
@@ -464,25 +464,7 @@ async def trigger_synthetic_loop(
 @router.websocket("/{experiment_id}/synthetic/ws")
 async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> None:
     """Live progress stream for an experiment's synthetic test flows (students + ratings)."""
-    await websocket.accept()
-    channel = synthetic_channel(experiment_id)
-    client = get_async_redis_client()
-    pubsub = client.pubsub()
-    try:
-        await pubsub.subscribe(channel)
-        while True:
-            message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
-            if message is None:
-                continue
-            data = message.get("data")
-            if data is None:
-                continue
-            await websocket.send_text(data if isinstance(data, str) else data.decode("utf-8"))
-    except WebSocketDisconnect:
-        pass
-    finally:
-        await pubsub.unsubscribe(channel)
-        await pubsub.close()
+    await stream_channel_to_websocket(websocket, synthetic_channel(experiment_id))
 
 
 @router.post("/workspaces/{workspace_id}/generate-plans")
@@ -501,25 +483,7 @@ async def generate_term_plans(
 @router.websocket("/workspaces/{workspace_id}/plans/ws")
 async def term_plans_progress_ws(websocket: WebSocket, workspace_id: str) -> None:
     """Live progress stream for a workspace's term-plan generation."""
-    await websocket.accept()
-    channel = corpus_channel(workspace_id)
-    client = get_async_redis_client()
-    pubsub = client.pubsub()
-    try:
-        await pubsub.subscribe(channel)
-        while True:
-            message = await pubsub.get_message(ignore_subscribe_messages=True, timeout=1.0)
-            if message is None:
-                continue
-            data = message.get("data")
-            if data is None:
-                continue
-            await websocket.send_text(data if isinstance(data, str) else data.decode("utf-8"))
-    except WebSocketDisconnect:
-        pass
-    finally:
-        await pubsub.unsubscribe(channel)
-        await pubsub.close()
+    await stream_channel_to_websocket(websocket, corpus_channel(workspace_id))
 
 
 # ===== Execution detail + packet export =====
