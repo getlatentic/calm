@@ -159,8 +159,14 @@ export function ExperimentShell({
   const activeTab = TABS.find((tab) => tab.slug === activeSlug);
   const showEndStudyControl = END_STUDY_ALLOWED_SLUGS.has(activeSlug);
 
+  // Single tooltip text combining the per-step explainer + the Rehearsed
+  // distinction; reachable from the small ⓘ button beside the stepper.
+  const lifecycleTooltip = LIFECYCLE_STEPS.map((step) => `${step.label} — ${step.title}`)
+    .concat(["", "⟳ Rehearsed — synthetic dry runs only; excluded from expert results."])
+    .join("\n");
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <nav className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-(--muted)">
@@ -201,76 +207,78 @@ export function ExperimentShell({
               </>
             ) : null}
           </nav>
+          {/* Page title is the lesson — the experiment code is the breadcrumb's
+              last crumb, so repeating it as an <h1> here would just stack the
+              same string twice. The lesson tells the rater "what is this study
+              about" in plain English. */}
           <h1
-            className="break-all font-mono text-xl font-semibold tracking-tight text-(--ink) sm:break-normal sm:truncate"
-            title={experimentCode}
+            className="truncate text-2xl font-semibold tracking-tight text-(--ink)"
+            title={lessonSubtitle}
           >
-            {experimentCode}
-          </h1>
-          <p className="truncate text-sm text-(--muted)" title={lessonSubtitle}>
             {lessonSubtitle}
-          </p>
+          </h1>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <div className="flex items-center gap-2">
-            {!isEnded ? (
-              <Link href={running ? `${base}/live` : `${base}/run`}>
-                <Button size="sm" variant="primary">
-                  {running ? "Watch live →" : "Run test →"}
-                </Button>
-              </Link>
-            ) : null}
-            {showEndStudyControl ? (
-              <EndStudyControl
-                isEnded={isEnded}
-                endedBy={experiment?.ended_by}
-                onEnd={() => endStudy.mutate()}
-                isEnding={endStudy.isPending}
-              />
-            ) : null}
-          </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {!isEnded ? (
+            <Link href={running ? `${base}/live` : `${base}/run`}>
+              <Button size="sm" variant="primary">
+                {running ? "Watch live →" : "Run test →"}
+              </Button>
+            </Link>
+          ) : null}
+          {showEndStudyControl ? (
+            <EndStudyControl
+              isEnded={isEnded}
+              endedBy={experiment?.ended_by}
+              onEnd={() => endStudy.mutate()}
+              isEnding={endStudy.isPending}
+            />
+          ) : null}
         </div>
       </div>
 
-      {/* Lifecycle stepper */}
-      <div className="space-y-1">
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
-          {LIFECYCLE_STEPS.map((step, index) => (
+      {/* Lifecycle stepper — per-step tooltips explain each transition; the ⓘ
+          button next to the row carries the longer "Evaluated vs Rehearsed"
+          explainer so we don't need a full paragraph of body copy here. */}
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+        {LIFECYCLE_STEPS.map((step, index) => (
+          <span
+            key={step.label}
+            className="inline-flex items-center gap-1.5 whitespace-nowrap"
+            title={step.title}
+          >
             <span
-              key={step.label}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap"
-              title={step.title}
+              className={`rounded-none px-2.5 py-1 ${
+                index === stage
+                  ? "bg-(--accent) text-white"
+                  : index < stage
+                    ? "bg-(--accent-soft) text-(--accent-deep)"
+                    : "bg-(--sunken) text-(--muted)"
+              }`}
             >
-              <span
-                className={`rounded-none px-2.5 py-1 ${
-                  index === stage
-                    ? "bg-(--accent) text-white"
-                    : index < stage
-                      ? "bg-(--accent-soft) text-(--accent-deep)"
-                      : "bg-(--sunken) text-(--muted)"
-                }`}
-              >
-                {step.label}
-              </span>
-              {index < LIFECYCLE_STEPS.length - 1 ? (
-                <span className="text-(--muted)">→</span>
-              ) : null}
+              {step.label}
             </span>
-          ))}
-          {rehearsed ? (
-            <span
-              className="ml-2 inline-flex items-center whitespace-nowrap rounded-none border border-dashed border-(--accent) px-2.5 py-1 text-(--accent-deep)"
-              title="A synthetic dry run produced proxy ratings. These are excluded from reported expert results."
-            >
-              ⟳ Rehearsed
-            </span>
-          ) : null}
-        </div>
-        <p className="text-[11px] text-(--muted)">
-          Hover any step for what it means.{" "}
-          <span className="text-(--ink-2)">Evaluated</span> advances on EXPERT ratings only —
-          synthetic dry runs show ⟳ Rehearsed instead.
-        </p>
+            {index < LIFECYCLE_STEPS.length - 1 ? (
+              <span className="text-(--muted)">→</span>
+            ) : null}
+          </span>
+        ))}
+        {rehearsed ? (
+          <span
+            className="ml-2 inline-flex items-center whitespace-nowrap rounded-none border border-dashed border-(--accent) px-2.5 py-1 text-(--accent-deep)"
+            title="A synthetic dry run produced proxy ratings. These are excluded from reported expert results."
+          >
+            ⟳ Rehearsed
+          </span>
+        ) : null}
+        <button
+          type="button"
+          className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border border-(--line) text-[10px] font-semibold text-(--muted) hover:text-(--ink)"
+          title={lifecycleTooltip}
+          aria-label="About the lifecycle states"
+        >
+          ⓘ
+        </button>
       </div>
 
       {/* Tab bar — horizontally scrollable on narrow viewports to avoid the
