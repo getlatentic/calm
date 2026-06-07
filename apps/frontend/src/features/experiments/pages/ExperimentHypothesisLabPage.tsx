@@ -84,23 +84,41 @@ export function ExperimentHypothesisLabPage({
     );
   }
 
+  // Counts for the compact header strip — match the Overview's language so a
+  // researcher reading both pages doesn't context-switch.
+  const conditionCount = selectedExecution?.condition_runs?.length ?? 0;
+  const packetCount = selectedExecution?.packets?.length ?? 0;
+  const focalCount =
+    hypothesis === "H2" ? (selectedExecution?.focal_cases?.length ?? 0) : null;
+
   return (
-    <div className="flex w-full flex-col gap-6 py-4">
-      <Card variant="glass" padding="lg" className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-          {hypothesis} lab
-        </p>
-        <h2 className="text-lg font-semibold text-[color:var(--ink)]">
+    <div className="flex w-full flex-col gap-3 py-2">
+      {/* Compact KPI strip mirroring the Overview's pattern — one line,
+          three-to-four signals, no big glass card. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs text-(--muted)">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1 text-(--ink)">
+          <span className="font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+            {hypothesis} lab
+          </span>
+          <span>{executions.length} execution{executions.length === 1 ? "" : "s"}</span>
+          <span>
+            {conditionCount} condition{conditionCount === 1 ? "" : "s"} this run
+          </span>
+          <span>
+            {packetCount} packet{packetCount === 1 ? "" : "s"}
+          </span>
+          {focalCount !== null ? (
+            <span>
+              {focalCount} focal case{focalCount === 1 ? "" : "s"}
+            </span>
+          ) : null}
+        </div>
+        <span className="max-w-[42ch] truncate">
           {hypothesis === "H1"
-            ? "Measure curriculum alignment from the approved baseline."
-            : "Measure personalization quality from learner evidence and focal cases."}
-        </h2>
-        <p className="text-sm text-[color:var(--muted)]">
-          {hypothesis === "H1"
-            ? "This page only shows H1 executions, the C0–C4 condition set, and H1 packet exports."
-            : "This page only shows H2 preparation, P0/P1 executions, focal learners, and H2 packet exports."}
-        </p>
-      </Card>
+            ? "Curriculum alignment — C0–C3 vs the approved baseline."
+            : "Personalisation — P0 base vs P1 per focal learner."}
+        </span>
+      </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
         <ExperimentHypothesisLaunchCard
@@ -139,7 +157,10 @@ export function ExperimentHypothesisLabPage({
       />
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <ExperimentConditionGrid runs={selectedExecution?.condition_runs ?? []} />
+        <ExperimentConditionGrid
+          runs={selectedExecution?.condition_runs ?? []}
+          experimentBaseHref={`/research/experiments/${experiment.experiment_id}`}
+        />
         {hypothesis === "H2" ? (
           <ExperimentFocalCaseTable focalCases={selectedExecution?.focal_cases ?? []} />
         ) : (

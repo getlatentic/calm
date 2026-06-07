@@ -29,9 +29,25 @@ export function ExperimentCurrentExecutionCard({
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
           Current execution
         </p>
-        <h3 className="mt-1 text-lg font-semibold text-[color:var(--ink)]">
-          {execution?.execution_id ?? "No execution selected"}
+        <h3
+          className="mt-1 text-lg font-semibold text-[color:var(--ink)]"
+          title={execution?.execution_id ?? undefined}
+        >
+          {execution
+            ? `${execution.hypothesis} attempt ${execution.attempt_number}`
+            : "No execution selected"}
         </h3>
+        {execution ? (
+          <p
+            className="mt-0.5 font-mono text-xs text-[color:var(--muted)]"
+            title={execution.execution_id}
+          >
+            {/* Short id, full id available on hover */}
+            {execution.execution_id.length > 18
+              ? `${execution.execution_id.slice(0, 10)}…${execution.execution_id.slice(-6)}`
+              : execution.execution_id}
+          </p>
+        ) : null}
       </div>
       {execution ? (
         <div className="space-y-3 text-sm text-[color:var(--muted)]">
