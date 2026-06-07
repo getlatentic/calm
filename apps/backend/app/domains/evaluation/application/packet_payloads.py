@@ -60,7 +60,7 @@ def _dict_list(value: object) -> list[JsonObject]:
     """
     if not isinstance(value, list):
         return []
-    return [item for item in value if isinstance(item, dict)]
+    return [cast(JsonObject, item) for item in value if isinstance(item, dict)]
 
 
 if TYPE_CHECKING:

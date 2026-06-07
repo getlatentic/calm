@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from statistics import mean
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import dspy
 from pydantic import BaseModel
@@ -98,14 +98,26 @@ class PackJudge(dspy.Signature):
 def _pack_text(manifest: object) -> str:
     if not isinstance(manifest, dict):
         return ""
+    manifest_obj = cast(JsonObject, manifest)
     parts: list[str] = []
-    for step in manifest.get("steps") or []:
-        if isinstance(step, dict):
-            if step.get("title"):
-                parts.append(str(step["title"]))
-            for block in step.get("blocks") or []:
-                if isinstance(block, dict) and block.get("content"):
-                    parts.append(str(block["content"]))
+    steps = manifest_obj.get("steps")
+    if not isinstance(steps, list):
+        return ""
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        title = step.get("title")
+        if title:
+            parts.append(str(title))
+        blocks = step.get("blocks")
+        if not isinstance(blocks, list):
+            continue
+        for block in blocks:
+            if not isinstance(block, dict):
+                continue
+            content = block.get("content")
+            if content:
+                parts.append(str(content))
     return "\n\n".join(parts)[:6000]
 
 
@@ -120,8 +132,11 @@ def _parse_scores(raw: str, rubric: tuple) -> dict[str, float]:
         parsed = {}
     scores: dict[str, float] = {}
     for cid, _label, lo, hi in rubric:
+        raw_score = parsed.get(cid)
         try:
-            num = float(parsed.get(cid))
+            if raw_score is None:
+                raise TypeError("missing score")
+            num = float(raw_score)
         except (TypeError, ValueError):
             num = (lo + hi) / 2
         scores[cid] = float(max(lo, min(hi, round(num))))

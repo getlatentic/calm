@@ -107,9 +107,11 @@ class LearnerStateService:
 
     @staticmethod
     def _mastery(score: object, max_score: object) -> float | None:
+        if not isinstance(score, (int, float, str)) or not isinstance(max_score, (int, float, str)):
+            return None
         try:
-            score_value = float(score)  # type: ignore[arg-type]
-            max_value = float(max_score)  # type: ignore[arg-type]
+            score_value = float(score)
+            max_value = float(max_score)
         except (TypeError, ValueError):
             return None
         if max_value <= 0:

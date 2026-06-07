@@ -553,7 +553,7 @@ def validate_manual_linkage_row(
     linked_set = set(linked_ids)
     excluded_set = set(excluded_ids)
     review_set = set(review_ids)
-    row_category_set = {str(category) for category in row.review_categories}
+    row_category_set: set[str] = {str(category) for category in row.review_categories}
 
     errors: list[str] = []
     errors += _check_identity(row, atomic_objective_source, source_ao_ids)

@@ -382,10 +382,9 @@ class PlanStep(StrictModel):
             if not self.blocks:
                 raise ValueError("evaluation steps require at least one practice block")
             for block in self.blocks:
-                if block.type != "practice":
+                if not isinstance(block, PracticeBlock):
                     raise ValueError("evaluation steps may only contain practice blocks")
-                practice_block = block
-                if not practice_block.lesson_objective_id:
+                if not block.lesson_objective_id:
                     raise ValueError("evaluation practice blocks require lesson_objective_id")
             return self
 
@@ -455,10 +454,9 @@ class PlannerPlanStep(StrictModel):
             if not self.blocks:
                 raise ValueError("evaluation steps require at least one practice block")
             for block in self.blocks:
-                if block.type != "practice":
+                if not isinstance(block, PracticeBlock):
                     raise ValueError("evaluation steps may only contain practice blocks")
-                practice_block = block
-                if not practice_block.lesson_objective_id:
+                if not block.lesson_objective_id:
                     raise ValueError("evaluation practice blocks require lesson_objective_id")
             return self
 

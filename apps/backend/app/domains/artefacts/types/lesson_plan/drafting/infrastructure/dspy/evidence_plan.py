@@ -34,10 +34,10 @@ def build_supported_evidence_plan(
     *,
     lesson_objective: LessonPlanObjective,
     candidate_kc: CandidateKC,
-    textbook_records: Sequence[object],
+    textbook_records: Sequence[JsonObject],
 ) -> StepEvidencePlan | None:
     """Pick the evidence records for one step (concept-only or concept+modeling+practice)."""
-    inventory = kc_support_inventory(candidate_kc, textbook_records)  # type: ignore[arg-type]
+    inventory = kc_support_inventory(candidate_kc, textbook_records)
     concept_record_ids = inventory["concept_ids"][:1]
     visual_record_ids = inventory["visual_ids"][:1]
 
