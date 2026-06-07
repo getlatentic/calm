@@ -9,6 +9,7 @@ The artefact-materialisation internals are faked (this is about the fork wiring)
 from __future__ import annotations
 
 import uuid
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any, cast
 
@@ -16,7 +17,10 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.runner import ConditionedExperimentRunner
+from app.domains.experiments.study_pack.runner import (
+    ConditionedExperimentRunner,
+    _RunPersistencePayload,
+)
 from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
 
 
@@ -41,6 +45,21 @@ class _FakeDB:
     async def commit(self) -> None:
         return None
 
+    def begin_nested(self) -> Any:  # noqa: ANN401  # async context manager stand-in
+        """No-op SAVEPOINT for the atomic-persistence wrap.
+
+        Real ``AsyncSession.begin_nested`` returns an async context manager
+        that opens a SAVEPOINT. Here ``_persist_run`` is monkeypatched out
+        and ``db.add`` is asserted-against, so the wrap has no DB work to
+        do — but it still must compose as ``async with``.
+        """
+
+        @asynccontextmanager
+        async def _noop() -> Any:  # noqa: ANN401
+            yield None
+
+        return _noop()
+
 
 @pytest.mark.asyncio
 async def test_run_h1_generates_c0_c3_once_and_forks_c4_from_c3(
@@ -54,20 +73,12 @@ async def test_run_h1_generates_c0_c3_once_and_forks_c4_from_c3(
     def _fake_persist(
         *,
         db: object,
-        execution_db_id: object,
-        hypothesis: object,
-        condition_code: ConditionCode,
-        profile: object,
-        result: object,
-        plan_version_id: str,
-        scope: object,
-        student_id: object,
-        focal_case_db_id: object,
+        payload: _RunPersistencePayload,
     ) -> SimpleNamespace:
-        persisted.append((condition_code, result))
+        persisted.append((payload.condition_code, payload.result))
         return SimpleNamespace(
-            experiment_condition_run_id=f"run:{condition_code.value}",
-            condition_code=condition_code.value,
+            experiment_condition_run_id=f"run:{payload.condition_code.value}",
+            condition_code=payload.condition_code.value,
         )
 
     monkeypatch.setattr(runner, "_persist_run", _fake_persist)

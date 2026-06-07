@@ -10,7 +10,7 @@ batch, not a user request — and every LM call is tagged for the replay log.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -73,6 +73,29 @@ class H2LearnerContext:
     focal_learner_id: str
     focal_case_db_id: uuid.UUID
     learner_states: dict[str, ObjectiveLearnerState]
+
+
+@dataclass(frozen=True)
+class _RunPersistencePayload:
+    """Write-aggregate for a single ``ExperimentConditionRun`` insert.
+
+    Bundles the 9 per-run values that ``_persist_run`` needs so the
+    method signature is ``(db, payload)`` instead of an 11-arg tape. The
+    aggregate is built once per condition in the H1/H2 driver and passed
+    as a single value into the persistence layer — the principle here is
+    the same as ``H2ExecutionContext`` (P4.6 / Rule 4: ports + per-call
+    data, not flat argument tapes).
+    """
+
+    execution_db_id: uuid.UUID
+    hypothesis: Hypothesis
+    condition_code: ConditionCode
+    profile: ConditionProfile
+    result: ConditionedGenerationResult
+    plan_version_id: str
+    scope: ArtefactScope
+    student_id: str | None
+    focal_case_db_id: uuid.UUID | None
 
 
 def _pack_payload(result: ConditionedGenerationResult) -> JsonObject:
@@ -161,8 +184,11 @@ class ConditionedExperimentRunner:
                 }
             )
 
-        # Pass 2 — persist a run per condition, forked conditions reusing their source.
-        runs: list[ExperimentConditionRun] = []
+        # Pass 2 — build one payload per condition (forked conditions reuse their source),
+        # then persist atomically. Per-condition payloads are built upfront so the
+        # SAVEPOINT in ``_persist_runs_atomically`` brackets exactly the DB writes;
+        # a failure mid-loop rolls back every prior run in this batch.
+        payloads: list[_RunPersistencePayload] = []
         for code in study_config.h1_conditions:
             profile = profile_for(Hypothesis.H1, code)
             source_code = profile.reuses_generation_from or code
@@ -172,9 +198,8 @@ class ConditionedExperimentRunner:
                     f"condition {code.value} reuses {source_code.value}, "
                     "which produced no generation result"
                 )
-            runs.append(
-                self._persist_run(
-                    db=db,
+            payloads.append(
+                _RunPersistencePayload(
                     execution_db_id=execution_db_id,
                     hypothesis=Hypothesis.H1,
                     condition_code=code,
@@ -186,6 +211,7 @@ class ConditionedExperimentRunner:
                     focal_case_db_id=None,
                 )
             )
+        runs = await self._persist_runs_atomically(db=db, payloads=payloads)
         await db.commit()
         emit(
             {
@@ -205,12 +231,18 @@ class ConditionedExperimentRunner:
         execution_ctx: H2ExecutionContext,
         learner_ctx: H2LearnerContext,
     ) -> list[ExperimentConditionRun]:
-        """Persist P0 (base reused, no LLM) + P1 (personalised) for one focal learner."""
-        runs: list[ExperimentConditionRun] = []
+        """Persist P0 (base reused, no LLM) + P1 (personalised) for one focal learner.
+
+        Two-phase like ``run_h1``: generation first (LLM, no DB writes), then
+        a single atomic SAVEPOINT around the per-condition persistence. P0
+        and P1 for one focal learner land together or not at all.
+        """
+        # Pass 1 — produce a generation result per H2 condition. No DB writes here.
+        results_by_code: dict[ConditionCode, ConditionedGenerationResult] = {}
         for code in execution_ctx.study_config.h2_conditions:
             profile = profile_for(Hypothesis.H2, code)
             if profile.personalisation.reuses_base_sections:
-                result = ConditionedGenerationResult(
+                results_by_code[code] = ConditionedGenerationResult(
                     request=self.service.builder.build_h2_request(
                         experiment_id=execution_ctx.experiment_id,
                         lesson_id=execution_ctx.lesson_id,
@@ -222,57 +254,83 @@ class ConditionedExperimentRunner:
                     ),
                     sections=execution_ctx.base_sections,
                 )
-            else:
-                with replay_context(
-                    kind="experiment_condition",
-                    correlation_id=execution_ctx.execution_id,
+                continue
+            with replay_context(
+                kind="experiment_condition",
+                correlation_id=execution_ctx.execution_id,
+                experiment_id=execution_ctx.experiment_id,
+                plan_version_id=execution_ctx.plan_version_id,
+                hypothesis=Hypothesis.H2.value,
+                condition_code=code.value,
+                learner_id=learner_ctx.focal_learner_id,
+            ):
+                results_by_code[code] = await self.service.personalise(
                     experiment_id=execution_ctx.experiment_id,
-                    plan_version_id=execution_ctx.plan_version_id,
-                    hypothesis=Hypothesis.H2.value,
-                    condition_code=code.value,
-                    learner_id=learner_ctx.focal_learner_id,
-                ):
-                    result = await self.service.personalise(
-                        experiment_id=execution_ctx.experiment_id,
-                        lesson_id=execution_ctx.lesson_id,
-                        session_plan=execution_ctx.session_plan,
-                        base_sections=execution_ctx.base_sections,
-                        learner_states=learner_ctx.learner_states,
-                        base_pack_id=execution_ctx.base_pack_id,
-                        focal_learner_id=learner_ctx.focal_learner_id,
-                        profile=profile,
-                    )
-            runs.append(
-                self._persist_run(
-                    db=db,
-                    execution_db_id=execution_ctx.execution_db_id,
-                    hypothesis=Hypothesis.H2,
-                    condition_code=code,
+                    lesson_id=execution_ctx.lesson_id,
+                    session_plan=execution_ctx.session_plan,
+                    base_sections=execution_ctx.base_sections,
+                    learner_states=learner_ctx.learner_states,
+                    base_pack_id=execution_ctx.base_pack_id,
+                    focal_learner_id=learner_ctx.focal_learner_id,
                     profile=profile,
-                    result=result,
-                    plan_version_id=execution_ctx.plan_version_id,
-                    scope=ArtefactScope.LEARNER_LEVEL,
-                    student_id=learner_ctx.focal_learner_id,
-                    focal_case_db_id=learner_ctx.focal_case_db_id,
                 )
+
+        # Pass 2 — build payloads then persist atomically.
+        payloads: list[_RunPersistencePayload] = [
+            _RunPersistencePayload(
+                execution_db_id=execution_ctx.execution_db_id,
+                hypothesis=Hypothesis.H2,
+                condition_code=code,
+                profile=profile_for(Hypothesis.H2, code),
+                result=results_by_code[code],
+                plan_version_id=execution_ctx.plan_version_id,
+                scope=ArtefactScope.LEARNER_LEVEL,
+                student_id=learner_ctx.focal_learner_id,
+                focal_case_db_id=learner_ctx.focal_case_db_id,
             )
+            for code in execution_ctx.study_config.h2_conditions
+        ]
+        runs = await self._persist_runs_atomically(db=db, payloads=payloads)
         await db.commit()
+        return runs
+
+    async def _persist_runs_atomically(
+        self,
+        *,
+        db: AsyncSession,
+        payloads: Sequence[_RunPersistencePayload],
+    ) -> list[ExperimentConditionRun]:
+        """Persist every condition run in this batch inside one SAVEPOINT.
+
+        Makes the use-case-level transaction boundary explicit (per the
+        baseline rule that the application layer coordinates transactions
+        and ``code-design-rules.md`` Rule 3 on owning a transaction).
+        Today's behaviour was safe by accident — no mid-loop flush + a single
+        terminal ``db.commit()`` — but any future refactor that slips in an
+        intermediate ``db.commit()`` or ``await db.flush()`` would silently
+        break atomicity. The ``async with db.begin_nested()`` wrap makes the
+        invariant impossible to break by drift: a failure anywhere in the
+        loop rolls back every prior run in the batch.
+
+        Partial state would corrupt the results dashboard, which expects
+        every H1/H2 condition for one execution to land together.
+
+        The SAVEPOINT releases on success; the caller's terminal
+        ``await db.commit()`` flushes the outer transaction.
+        """
+        runs: list[ExperimentConditionRun] = []
+        async with db.begin_nested():
+            for payload in payloads:
+                runs.append(self._persist_run(db=db, payload=payload))
         return runs
 
     def _persist_run(
         self,
         *,
         db: AsyncSession,
-        execution_db_id: uuid.UUID,
-        hypothesis: Hypothesis,
-        condition_code: ConditionCode,
-        profile: ConditionProfile,
-        result: ConditionedGenerationResult,
-        plan_version_id: str,
-        scope: ArtefactScope,
-        student_id: str | None,
-        focal_case_db_id: uuid.UUID | None,
+        payload: _RunPersistencePayload,
     ) -> ExperimentConditionRun:
+        result = payload.result
         validation = result.validation
         # Generation succeeded; a failed validation is surfaced via the JSON, not a
         # hard failure (keep expert eval unblocked — best-effort, needs_review).
@@ -284,22 +342,22 @@ class ConditionedExperimentRunner:
             db=db,
             condition_run_id=condition_run_id,
             result=result,
-            plan_version_id=plan_version_id,
-            scope=scope,
-            student_id=student_id,
-            profile=profile,
+            plan_version_id=payload.plan_version_id,
+            scope=payload.scope,
+            student_id=payload.student_id,
+            profile=payload.profile,
         )
         run = ExperimentConditionRun(
             experiment_condition_run_id=condition_run_id,
-            execution_db_id=execution_db_id,
-            focal_case_db_id=focal_case_db_id,
-            hypothesis=hypothesis.value,
-            condition_code=condition_code.value,
-            student_id=student_id,
+            execution_db_id=payload.execution_db_id,
+            focal_case_db_id=payload.focal_case_db_id,
+            hypothesis=payload.hypothesis.value,
+            condition_code=payload.condition_code.value,
+            student_id=payload.student_id,
             artefact_id=artefact_id,
             status=status,
             error_message=None,
-            condition_profile=profile.model_dump(mode="json"),
+            condition_profile=payload.profile.model_dump(mode="json"),
             validation_result=(validation.model_dump(mode="json") if validation else None),
             generated_pack=_pack_payload(result),
             model_name=CONFIG.dspy_model,
