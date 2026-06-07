@@ -1,8 +1,25 @@
+from datetime import datetime, timezone
+
+from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.source_audit_builder import (
     candidate_audit_items,
     reference_record_map,
     sample_items,
 )
+
+
+def _pack(*, steps: list[dict]) -> PostClassReviewPack:
+    """Build a minimum-valid PostClassReviewPack carrying ``steps``."""
+    return PostClassReviewPack.model_validate(
+        {
+            "artefact_id": "AT-test",
+            "plan_version_id": "LPV-test",
+            "scope": ArtefactScope.CLASS_LEVEL,
+            "created_at": datetime(2026, 1, 1, tzinfo=timezone.utc),
+            "steps": steps,
+        }
+    )
 
 
 def test_reference_record_map_parses_record_ids() -> None:
@@ -18,13 +35,14 @@ def test_reference_record_map_parses_record_ids() -> None:
 
 
 def test_candidate_audit_items_one_per_cited_ref() -> None:
-    manifest = {
-        "steps": [
+    pack = _pack(
+        steps=[
             {
                 "step_id": "s1",
                 "lesson_objective_id": "lop01",
                 "blocks": [
                     {
+                        "id": "b1",
                         "type": "explanation",
                         "content": (
                             "A billion equals 10^9 (REF-1). The chart counts in steps "
@@ -34,12 +52,12 @@ def test_candidate_audit_items_one_per_cited_ref() -> None:
                 ],
             }
         ]
-    }
+    )
     items = candidate_audit_items(
         condition_code="C2",
         condition_run_id="ECR-1",
         lesson_id="LPV-1",
-        manifest=manifest,
+        pack=pack,
         objective_text_by_id={"lop01": "Count in billions"},
         scope_boundary="Millions and billions",
     )
@@ -53,20 +71,21 @@ def test_candidate_audit_items_one_per_cited_ref() -> None:
 
 
 def test_candidate_audit_items_ignores_blocks_without_citations() -> None:
-    manifest = {
-        "steps": [
+    pack = _pack(
+        steps=[
             {
+                "step_id": "s1",
                 "lesson_objective_id": "lop01",
-                "blocks": [{"type": "explanation", "content": "No citations here."}],
+                "blocks": [{"id": "b1", "type": "explanation", "content": "No citations here."}],
             }
         ]
-    }
+    )
     assert (
         candidate_audit_items(
             condition_code="C3",
             condition_run_id="ECR-2",
             lesson_id=None,
-            manifest=manifest,
+            pack=pack,
             objective_text_by_id={},
             scope_boundary=None,
         )

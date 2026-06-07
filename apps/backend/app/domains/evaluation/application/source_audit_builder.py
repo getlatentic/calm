@@ -14,8 +14,11 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from typing import cast
 
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+    ExplanationBlock,
+)
+from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.shared.json_types import JsonObject
 
 AUDIT_CONDITIONS = ("C2", "C3", "C4")
@@ -65,29 +68,27 @@ def candidate_audit_items(
     condition_code: str,
     condition_run_id: str,
     lesson_id: str | None,
-    manifest: Mapping[str, object],
+    pack: PostClassReviewPack,
     objective_text_by_id: Mapping[str, str],
     scope_boundary: str | None,
 ) -> list[JsonObject]:
-    """One candidate audit item per (explanation block, distinct cited ``REF-N``)."""
+    """One candidate audit item per (explanation block, distinct cited ``REF-N``).
+
+    Walks the typed ``PostClassReviewPack`` directly — the caller validates the
+    JSONB manifest once at the boundary, this function never does ``dict.get()``
+    or isinstance-narrowing. Only ``ExplanationBlock`` instances carry textual
+    content that cites sources; the other block variants
+    (visual / worked_example / practice) are skipped by ``isinstance``-on-type,
+    which the discriminated-union ``ContentBlock`` makes safe.
+    """
     items: list[JsonObject] = []
-    steps = manifest.get("steps")
-    if not isinstance(steps, list):
-        return items
-    for raw_step in steps:
-        if not isinstance(raw_step, Mapping):
-            continue
-        step = cast(Mapping[str, object], raw_step)
-        objective_id = str(step.get("lesson_objective_id") or "") or None
-        blocks = step.get("blocks")
-        if not isinstance(blocks, list):
-            continue
-        for raw_block in blocks:
-            if not isinstance(raw_block, Mapping):
+    for step in pack.steps:
+        objective_id = step.lesson_objective_id or None
+        for block in step.blocks:
+            if not isinstance(block, ExplanationBlock):
                 continue
-            block = cast(Mapping[str, object], raw_block)
-            content = block.get("content")
-            if not isinstance(content, str) or not content.strip():
+            content = block.content
+            if not content.strip():
                 continue
             excerpt = _excerpt(content)
             for ref in _cited_refs(content):

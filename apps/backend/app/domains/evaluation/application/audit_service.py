@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.api.schemas import SourceAuditRatingSaveRequest
 from app.domains.evaluation.application import source_audit_builder
 from app.domains.evaluation.application.constants import (
@@ -122,13 +123,12 @@ class AuditApplicationService:
                 artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
                 if artefact is None:
                     continue
-                manifest: JsonObject = artefact.manifest or {}
                 candidates.extend(
                     source_audit_builder.candidate_audit_items(
                         condition_code=run.condition_code,
                         condition_run_id=run.experiment_condition_run_id,
                         lesson_id=lesson_id,
-                        manifest=manifest,
+                        pack=PostClassReviewPack.model_validate(artefact.manifest),
                         objective_text_by_id=objective_text_by_id,
                         scope_boundary=scope_boundary,
                     )

@@ -279,9 +279,6 @@ def normalize_step_content(
 
 
 def normalize_session_plan_payload(session_plan: JsonObject) -> JsonObject:
-    if not isinstance(session_plan, dict):
-        return session_plan
-
     normalized = deepcopy(session_plan)
 
     steps = normalized.get("steps")
