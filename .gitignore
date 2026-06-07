@@ -30,6 +30,15 @@ dist/
 .env.local
 .env.*.local
 
+# Local dev databases (never commit — they bloat the repo + leak data)
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db
+
+# Scratch/screenshot dir used during local debugging — never commit
+tmp/
+
 # IDE
 .vscode/*
 !.vscode/settings.json

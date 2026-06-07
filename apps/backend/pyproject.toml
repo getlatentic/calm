@@ -103,10 +103,6 @@ extend-immutable-calls = [
 "experiments/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
 "data_migrations/**" = ["C901", "D", "PLR0912", "PLR0915"]
 "alembic/**" = ["C901", "D", "PLR0912", "PLR0915"]
-# Root-level operational/debug scripts (same category as scripts/).
-"debug_*.py" = ["ANN", "D"]
-"seed_math_schemes.py" = ["ANN", "C901", "D", "PLR0912", "PLR0915"]
-"verify_syllabus_api.py" = ["ANN", "BLE", "D"]
 # --- Existing complexity debt in product code: BURN DOWN per docs/audit.md. ---
 # The gate stays enabled repo-wide so new/other functions are caught; these
 # specific files house the known-complex functions pending refactor.
