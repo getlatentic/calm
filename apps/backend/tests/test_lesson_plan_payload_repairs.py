@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import asyncio
-import importlib.util
 import json
+import uuid
 from pathlib import Path
 from typing import Any, cast
 
@@ -20,6 +20,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure import repository
 from app.shared.json_types import JsonObject
 from data_migrations.lesson_plan_payload_repairs import (
     PlanVersionPayloadSnapshot,
+    apply_payload_repairs,
     build_audit_report,
     load_payload_repairs_jsonl,
 )
@@ -27,7 +28,6 @@ from data_migrations.lesson_plan_payload_repairs import (
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REPAIR_JSONL_PATH = BACKEND_DIR / "docs/data-migrations/lesson_plan_payload_repairs.jsonl"
 AUDIT_JSON_PATH = BACKEND_DIR / "docs/data-migrations/lesson_plan_payload_audit.json"
-MIGRATION_PATH = BACKEND_DIR / "alembic/versions/20260401_lesson_plan_payload_repairs.py"
 LEGACY_TOP_LEVEL_KEYS = {"objectives", "anticipated_misconceptions", "assignment"}
 LEGACY_STEP_KEYS = {"type", "items"}
 
@@ -40,18 +40,6 @@ def _json_rows(value: object) -> list[JsonObject]:
     if not isinstance(value, list):
         return []
     return cast(list[JsonObject], [row for row in value if isinstance(row, dict)])
-
-
-def _load_migration_module():
-    spec = importlib.util.spec_from_file_location(
-        "lesson_plan_payload_repairs_migration",
-        MIGRATION_PATH,
-    )
-    assert spec is not None
-    assert spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def _load_live_snapshots() -> list[PlanVersionPayloadSnapshot]:
@@ -76,14 +64,6 @@ def _load_live_snapshots() -> list[PlanVersionPayloadSnapshot]:
                 )
             )
     return snapshots
-
-
-def _load_live_alembic_version() -> str | None:
-    engine = create_engine(get_database_url())
-    with engine.begin() as connection:
-        return connection.execute(
-            text("SELECT version_num FROM alembic_version")
-        ).scalar_one_or_none()
 
 
 def _valid_session_plan() -> JsonObject:
@@ -217,108 +197,138 @@ def test_repair_jsonl_matches_committed_audit_snapshot() -> None:
     assert repair_invalid_ids == audit_invalid_ids
 
 
-_PAYLOAD_REPAIRS_REVISION = "20260401_plan_payload_repairs"
+def test_live_db_audit_has_no_invalid_payloads() -> None:
+    """The live DB carries no invalid lesson-plan payloads.
 
-
-def _payload_repairs_applied(alembic_version: str) -> bool:
-    """True if the payload-repairs migration is at or before the current DB revision.
-
-    The repairs migration cleans stored lesson-plan payloads. Any descendant
-    migration (e.g. later schema additions) leaves that cleaned state intact, so
-    we check ancestry rather than an exact version match.
+    Cleanliness holds two ways: the historical repair ran (``apply_payload_repairs``),
+    and the persistence path now writes only strict payloads
+    (``test_persist_plan_version_stores_strict_session_plan``). The committed audit
+    snapshot remains as provenance of which rows were originally repaired.
     """
-    if not alembic_version:
-        return False
-    if alembic_version == _PAYLOAD_REPAIRS_REVISION:
-        return True
-
-    from alembic.config import Config
-    from alembic.script import ScriptDirectory
-
-    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
-    script = ScriptDirectory.from_config(config)
-    try:
-        ancestry = script.iterate_revisions(alembic_version, "base")
-    except Exception:
-        return False
-    return any(revision.revision == _PAYLOAD_REPAIRS_REVISION for revision in ancestry)
-
-
-def test_live_db_audit_matches_committed_audit_snapshot() -> None:
     try:
         audit_report = build_audit_report(_load_live_snapshots())
-        alembic_version = _load_live_alembic_version()
     except SQLAlchemyError as exc:
         pytest.skip(f"Live lesson-plan audit DB is unavailable: {exc}")
 
     live_invalid_ids = {
         str(row["version_id"]) for row in _json_rows(audit_report.get("invalid_rows"))
     }
-    committed_invalid_ids = {
-        str(row["version_id"]) for row in _json_rows(_load_audit_payload().get("invalid_rows"))
+    assert live_invalid_ids == set()
+
+
+def _legacy_session_plan() -> JsonObject:
+    """A pre-strict payload (legacy ``objectives`` / step ``type``+``items`` /
+    ``assignment``) that the repair engine rewrites into a valid SessionPlan."""
+    return {
+        "session_id": "SS1-GMATH-T1-W01-S01",
+        "subject": "Mathematics (General)",
+        "track": "General",
+        "grade": "SS1",
+        "term": "First Term",
+        "week": 1,
+        "topic": "Revision and number bases",
+        "subtopic": "Place value and number systems",
+        "objectives": ["Convert numbers between common bases"],
+        "anticipated_misconceptions": ["Place value does not matter"],
+        "steps": [
+            {
+                "type": "intro",
+                "title": "Introduction",
+                "content": "Review prior knowledge.",
+                "items": [],
+            },
+            {
+                "type": "core",
+                "title": "Place value",
+                "content": "Explain place value.",
+                "items": [
+                    {"type": "explanation", "content": "Explain place value in number bases."},
+                    {
+                        "type": "worked_example",
+                        "question": "Convert 1010 base 2 to base 10.",
+                        "answer": "10",
+                    },
+                    {
+                        "type": "practice",
+                        "question": "Convert 11 base 2 to base 10.",
+                        "answer": "3",
+                    },
+                ],
+            },
+            {
+                "type": "evaluation",
+                "title": "Evaluation",
+                "content": "Check understanding.",
+                "items": [
+                    {
+                        "type": "practice",
+                        "question": "Convert 1010 base 2 to base 10.",
+                        "answer": "10",
+                    },
+                ],
+            },
+        ],
+        "assignment": "Practice converting 5 numbers between bases.",
     }
-    if _payload_repairs_applied(alembic_version):
-        assert live_invalid_ids == set()
-    else:
-        assert live_invalid_ids == committed_invalid_ids
 
 
-def test_embedded_migration_payload_matches_repair_jsonl() -> None:
-    module = _load_migration_module()
-    embedded_payload_map = module._load_repaired_session_plans()
-    repair_payload_map = {
-        record.version_id: record.repaired_session_plan
-        for record in load_payload_repairs_jsonl(REPAIR_JSONL_PATH)
-    }
-    assert embedded_payload_map == repair_payload_map
-
-
-def test_migration_helper_updates_expected_rows() -> None:
-    module = _load_migration_module()
-    repair_record = load_payload_repairs_jsonl(REPAIR_JSONL_PATH)[0]
-    payload_map = {repair_record.version_id: repair_record.repaired_session_plan}
-
+def _in_memory_plan_versions() -> tuple[sa.Engine, sa.Table]:
     engine = create_engine("sqlite+pysqlite:///:memory:")
     metadata = sa.MetaData()
     plan_versions = sa.Table(
         "plan_versions",
         metadata,
         sa.Column("version_id", sa.String(), primary_key=True),
+        sa.Column("plan_id", sa.String(), nullable=True),
         sa.Column("session_plan", sa.JSON(), nullable=True),
     )
     metadata.create_all(engine)
+    return engine, plan_versions
+
+
+def test_apply_payload_repairs_repairs_invalid_and_is_idempotent() -> None:
+    valid_plan = SessionPlan.model_validate(_valid_session_plan()).model_dump(
+        mode="json",
+        exclude_none=True,
+    )
+    engine, plan_versions = _in_memory_plan_versions()
 
     with engine.begin() as connection:
         connection.execute(
             plan_versions.insert(),
             [
                 {
-                    "version_id": repair_record.version_id,
-                    "session_plan": {"broken": True},
+                    "version_id": "LPV-legacy",
+                    "plan_id": "LP-legacy",
+                    "session_plan": _legacy_session_plan(),
                 },
                 {
-                    "version_id": "LPV-untouched",
-                    "session_plan": {"untouched": True},
+                    "version_id": "LPV-valid",
+                    "plan_id": "LP-valid",
+                    "session_plan": valid_plan,
                 },
             ],
         )
 
-        updated_rows = module._apply_repaired_session_plans(connection, payload_map)
-        assert updated_rows == 1
+        applied = apply_payload_repairs(connection)
+        assert {record.version_id for record in applied} == {"LPV-legacy"}
 
         repaired_row = connection.execute(
             sa.select(plan_versions.c.session_plan).where(
-                plan_versions.c.version_id == repair_record.version_id
+                plan_versions.c.version_id == "LPV-legacy"
             )
         ).scalar_one()
-        untouched_row = connection.execute(
-            sa.select(plan_versions.c.session_plan).where(
-                plan_versions.c.version_id == "LPV-untouched"
-            )
+        valid_row = connection.execute(
+            sa.select(plan_versions.c.session_plan).where(plan_versions.c.version_id == "LPV-valid")
         ).scalar_one()
 
-    assert repaired_row == repair_record.repaired_session_plan
-    assert untouched_row == {"untouched": True}
+        # The legacy row is now a strict SessionPlan; the already-valid row is untouched.
+        SessionPlan.model_validate(repaired_row)
+        _assert_no_legacy_payload_keys(repaired_row)
+        assert valid_row == valid_plan
+
+        # Idempotent: a second pass audits clean and rewrites nothing.
+        assert apply_payload_repairs(connection) == []
 
 
 class _FakeScalars:
@@ -342,7 +352,7 @@ class _FakeAsyncSession:
         self.added: list[object] = []
         self.committed = False
 
-    async def execute(self, _stmt) -> _FakeResult:
+    async def execute(self, _stmt, _params: object = None) -> _FakeResult:
         return _FakeResult(None)
 
     def add(self, instance: object) -> None:
@@ -365,6 +375,7 @@ def test_persist_plan_version_stores_strict_session_plan(monkeypatch: pytest.Mon
 
     session_context = SessionContext(
         session_id="SS1-GMATH-T1-W01-S01",
+        lesson_period_id=uuid.uuid4(),
         subject="Mathematics (General)",
         track="General",
         grade="SS1",

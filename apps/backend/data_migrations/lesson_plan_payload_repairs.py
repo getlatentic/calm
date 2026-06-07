@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
+import sqlalchemy as sa
 from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
@@ -267,6 +268,57 @@ def build_audit_report(snapshots: Iterable[PlanVersionPayloadSnapshot]) -> JsonO
         },
         "invalid_rows": [record.to_json() for record in invalid_records],
     }
+
+
+_PLAN_VERSIONS = sa.table(
+    "plan_versions",
+    sa.column("version_id", sa.String()),
+    sa.column("plan_id", sa.String()),
+    sa.column("session_plan", sa.JSON()),
+)
+
+
+def load_plan_version_snapshots(connection: sa.Connection) -> list[PlanVersionPayloadSnapshot]:
+    """Read every stored lesson-plan payload through an existing connection."""
+    result = connection.execute(
+        sa.select(
+            _PLAN_VERSIONS.c.version_id,
+            _PLAN_VERSIONS.c.plan_id,
+            _PLAN_VERSIONS.c.session_plan,
+        )
+    )
+    return [
+        PlanVersionPayloadSnapshot(
+            version_id=str(row.version_id),
+            plan_id=str(row.plan_id),
+            session_plan=cast(JsonObject, row.session_plan or {}),
+        )
+        for row in result
+    ]
+
+
+def apply_payload_repairs(connection: sa.Connection) -> list[PayloadRepairRecord]:
+    """Repair every invalid ``plan_versions`` payload in place; report what changed.
+
+    Each fix is derived from the row's *current* content via
+    ``repair_session_plan_snapshot`` — there is no frozen version_id list — so the
+    pass is idempotent: once payloads are strict, a re-run audits clean and writes
+    nothing. Already-valid rows are left untouched. ``repair_session_plan_snapshot``
+    validates its output, so a payload that cannot be repaired raises rather than
+    persisting a still-invalid row.
+    """
+    applied: list[PayloadRepairRecord] = []
+    for snapshot in load_plan_version_snapshots(connection):
+        if audit_session_plan_snapshot(snapshot).valid:
+            continue
+        repair = repair_session_plan_snapshot(snapshot)
+        connection.execute(
+            sa.update(_PLAN_VERSIONS)
+            .where(_PLAN_VERSIONS.c.version_id == snapshot.version_id)
+            .values(session_plan=repair.repaired_session_plan)
+        )
+        applied.append(repair)
+    return applied
 
 
 def load_payload_repairs_jsonl(path: str | Path) -> list[PayloadRepairRecord]:
