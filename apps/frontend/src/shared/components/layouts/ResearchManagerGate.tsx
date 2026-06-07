@@ -61,55 +61,14 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
     return <>{children}</>;
   }
 
-  // Hard error state — distinct from the "wrong code" path so the user sees
-  // an actual failure instead of a silent re-render. Copy is user-facing
-  // (no jargon, no URLs, no dev commands); the underlying error message is
-  // tucked into a collapsed disclosure for developers to expand when they're
-  // actively debugging. `isError && !data` because once a successful auth-me
-  // has been cached, a transient error shouldn't blow up the whole gate.
-  if (isError && !data) {
-    const describe = describeError(error);
-    const isNetwork = describe.kind === "network";
-    return (
-      <div className="flex justify-center py-16">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>
-              {isNetwork ? "We can't reach the service" : "Something went wrong"}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-(--muted)">
-              {isNetwork
-                ? "The system is temporarily unavailable. Please try again in a moment."
-                : "We couldn't verify your access just now. Please try again."}
-            </p>
-            <Button
-              type="button"
-              onClick={() => {
-                void refetch();
-              }}
-              isLoading={isFetching}
-              className="w-full"
-            >
-              Try again
-            </Button>
-            <details className="text-xs text-(--muted)">
-              <summary className="cursor-pointer">Technical details</summary>
-              <p className="mt-2 break-words font-mono text-(--ink-2)">{describe.message}</p>
-            </details>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
   const hasNonManagerCode = Boolean(data && data.role !== "anonymous");
   const onSubmit = ({ code }: CodeForm) => {
     if (!code.trim()) return;
     setAuthCode(code.trim());
     refreshAuthMe();
   };
+  const describe = isError ? describeError(error) : null;
+  const isNetworkError = describe?.kind === "network";
 
   return (
     <div className="flex justify-center py-16">
@@ -118,6 +77,38 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
           <CardTitle>Research-manager access</CardTitle>
         </CardHeader>
         <CardContent>
+          {/* Error banner sits ABOVE the form rather than replacing it.
+              When the service is down, the user can still: (a) hit Try
+              again to re-verify the current code, (b) clear / type a
+              different code and submit. Replacing the form with a panel
+              (the previous shape) locked them out — they couldn't even
+              change the code while the backend was unreachable. */}
+          {isError ? (
+            <div className="mb-4 space-y-2 border border-(--line) bg-(--sunken) p-3 text-sm">
+              <p className="font-semibold text-(--ink)">
+                {isNetworkError ? "We can't reach the service" : "Something went wrong"}
+              </p>
+              <p className="text-xs text-(--muted)">
+                {isNetworkError
+                  ? "The system is temporarily unavailable. Try again in a moment, or check that your code is correct."
+                  : "We couldn't verify your access just now. Try again, or check that your code is correct."}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  void refetch();
+                }}
+                disabled={isFetching}
+                className="text-xs font-semibold text-(--accent-deep) underline hover:no-underline disabled:opacity-60"
+              >
+                {isFetching ? "Trying…" : "Try again"}
+              </button>
+              <details className="text-[11px] text-(--muted)">
+                <summary className="cursor-pointer">Technical details</summary>
+                <p className="mt-1 break-words font-mono text-(--ink-2)">{describe?.message}</p>
+              </details>
+            </div>
+          ) : null}
           <p className="mb-4 text-sm text-(--muted)">
             The research workspace is restricted to research managers. Enter your
             research-manager code to continue.
@@ -133,15 +124,6 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
               <p className="text-xs text-(--danger)">
                 The current code is signed in as <span className="font-mono">{data?.role}</span>,
                 which isn&apos;t a research manager. Enter a research-manager code.
-              </p>
-            ) : null}
-            {isError ? (
-              // Re-verify failed after submit. Distinct from the top-level
-              // service-unavailable panel because we have a prior identity
-              // cached — keep the form visible, surface a user-facing hint
-              // inline. The raw error is in the browser console for devs.
-              <p className="text-xs text-(--danger)">
-                We couldn&apos;t verify that code. Please try again.
               </p>
             ) : null}
             <Button
