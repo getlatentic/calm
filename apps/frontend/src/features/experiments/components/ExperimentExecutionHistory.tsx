@@ -5,6 +5,13 @@ import Link from "next/link";
 import { Card } from "@/shared/components/ui/Card";
 
 import { ExperimentExecution, executionStatusTone } from "../lib/experiments";
+import { shortExecutionId, summarizeExecutionError } from "../services/executionError";
+
+const STATUS_BADGE_CLASS: Record<string, string> = {
+  danger: "bg-(--danger-tint) text-(--danger-ink)",
+  warning: "bg-(--warning-tint) text-(--warning-ink)",
+  success: "bg-(--success-tint) text-(--success-ink)",
+};
 
 type ExperimentExecutionHistoryProps = {
   executions: ExperimentExecution[];
@@ -43,49 +50,65 @@ export function ExperimentExecutionHistory({
         <div className="space-y-3">
           {executions.map((execution) => {
             const active = execution.execution_id === selectedExecutionId;
+            const tone = executionStatusTone(execution.status);
+            const badgeClass = STATUS_BADGE_CLASS[tone] ?? "bg-(--sunken) text-(--ink-2)";
             return (
-              <button
+              <div
                 key={execution.execution_id}
-                type="button"
-                onClick={() => onSelect(execution.execution_id)}
-                className={`w-full rounded-2xl border px-4 py-3 text-left transition ${
+                className={`w-full rounded-2xl border transition ${
                   active
                     ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)]"
-                    : "border-[color:var(--line)] bg-(--surface) hover:border-[color:var(--accent-soft)]"
+                    : "border-[color:var(--line)] bg-(--surface)"
                 }`}
               >
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
+                {/* Clickable header selects this execution. Kept as its own
+                    button so the error disclosure below (interactive) isn't
+                    nested inside another interactive element. */}
+                <button
+                  type="button"
+                  onClick={() => onSelect(execution.execution_id)}
+                  className="flex w-full flex-wrap items-center justify-between gap-3 px-4 py-3 text-left"
+                >
+                  <div className="min-w-0">
                     <p className="text-sm font-semibold text-[color:var(--ink)]">
                       {execution.hypothesis} · Attempt {execution.attempt_number}
                     </p>
-                    <p className="text-xs text-[color:var(--muted)]">
-                      {execution.execution_id}
+                    <p
+                      className="font-mono text-xs text-[color:var(--muted)]"
+                      title={execution.execution_id}
+                    >
+                      {shortExecutionId(execution.execution_id)}
                     </p>
                   </div>
                   <span
-                    className={`rounded-none px-3 py-1 text-xs font-semibold capitalize ${executionStatusTone(
-                      execution.status
-                    ) === "danger"
-                      ? "bg-(--danger-tint) text-(--danger-ink)"
-                      : executionStatusTone(execution.status) === "warning"
-                      ? "bg-(--warning-tint) text-(--warning-ink)"
-                      : executionStatusTone(execution.status) === "success"
-                      ? "bg-(--success-tint) text-(--success-ink)"
-                      : "bg-(--sunken) text-(--ink-2)"}`}
+                    className={`rounded-none px-3 py-1 text-xs font-semibold capitalize ${badgeClass}`}
                   >
                     {execution.status}
                   </span>
+                </button>
+                <div className="px-4 pb-3 text-xs text-[color:var(--muted)]">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span>Focal cases: {execution.focal_case_count ?? 0}</span>
+                    {execution.started_at ? <span>Started {execution.started_at}</span> : null}
+                    {execution.finished_at ? <span>Finished {execution.finished_at}</span> : null}
+                  </div>
+                  {execution.error_message ? (
+                    <div className="mt-2 space-y-1">
+                      <p className="text-[color:var(--danger-ink)]">
+                        {summarizeExecutionError(execution.error_message)}
+                      </p>
+                      <details>
+                        <summary className="cursor-pointer text-[color:var(--muted)]">
+                          Technical details
+                        </summary>
+                        <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-none border border-[color:var(--line)] bg-(--sunken) p-2 font-mono text-[11px] text-[color:var(--ink-2)]">
+                          {execution.error_message}
+                        </pre>
+                      </details>
+                    </div>
+                  ) : null}
                 </div>
-                <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-[color:var(--muted)]">
-                  <span>Focal cases: {execution.focal_case_count ?? 0}</span>
-                  {execution.started_at && <span>Started {execution.started_at}</span>}
-                  {execution.finished_at && <span>Finished {execution.finished_at}</span>}
-                  {execution.error_message && (
-                    <span className="text-(--danger-ink)">{execution.error_message}</span>
-                  )}
-                </div>
-              </button>
+              </div>
             );
           })}
           {backHref && (
