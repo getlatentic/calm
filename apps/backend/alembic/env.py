@@ -5,7 +5,7 @@ from logging.config import fileConfig
 from pathlib import Path
 
 from dotenv import load_dotenv
-from sqlalchemy import engine_from_config, pool
+from sqlalchemy import engine_from_config, pool, text
 
 from alembic import context
 
@@ -13,7 +13,11 @@ BASE_DIR = Path(__file__).resolve().parents[1]
 if str(BASE_DIR) not in sys.path:
     sys.path.append(str(BASE_DIR))
 
-load_dotenv(override=True)
+# override=False so an external DATABASE_URL (e.g. the test DB during pytest)
+# wins over the dev value in .env. Standard env-var precedence: ambient
+# environment beats project defaults. Production deploys set DATABASE_URL
+# explicitly anyway; .env remains the local-dev fallback.
+load_dotenv(override=False)
 
 from app.db.config import get_database_url  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: E402
@@ -47,6 +51,21 @@ def run_migrations_online() -> None:
     )
 
     with connectable.connect() as connection:
+        # Our revision IDs (e.g. ``20260606_p57_lesson_plans_session_id_to_lesson_period_id``)
+        # can exceed 59 characters; Alembic's auto-created ``alembic_version`` column is only
+        # ``VARCHAR(32)`` and silently rejects writes beyond that with
+        # ``StringDataRightTruncation``. Dev DB happened to have the column manually widened
+        # to ``VARCHAR(255)`` long ago, hiding the bug. Pre-create the table with the wider
+        # column so any fresh deploy (including the test DB) survives the upgrade.
+        connection.execute(
+            text(
+                "CREATE TABLE IF NOT EXISTS alembic_version ("
+                "version_num VARCHAR(255) NOT NULL, "
+                "CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num))"
+            )
+        )
+        connection.commit()
+
         context.configure(connection=connection, target_metadata=target_metadata)
 
         with context.begin_transaction():
