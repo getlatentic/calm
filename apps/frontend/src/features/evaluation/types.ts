@@ -233,6 +233,7 @@ export type SourceAuditQueueItem = {
   audit_item_id: string;
   condition_code: string;
   lesson_objective_id?: string | null;
+  objective_text?: string | null;
   source_ref?: string | null;
   status: string;
   rated: boolean;

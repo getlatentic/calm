@@ -190,6 +190,7 @@ class SourceAuditQueueItemResponse(BaseModel):
     audit_item_id: str
     condition_code: str
     lesson_objective_id: str | None = None
+    objective_text: str | None = None
     source_ref: str | None = None
     status: str
     rated: bool = False

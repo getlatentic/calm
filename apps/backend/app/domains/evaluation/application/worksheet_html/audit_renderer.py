@@ -95,7 +95,9 @@ def _item(index: int, item: Mapping[str, object]) -> dict[str, object]:
     )
     return {
         "index": index,
-        "condition": _text_or_dash(item.get("condition_code")),
+        # ``condition_code`` (C2/C3/C4) is intentionally not surfaced — raters
+        # judge source grounding against the excerpt itself, not which
+        # experimental condition produced it.
         "source_ref": _text_or_dash(item.get("source_ref")),
         "source_id": _text_or_dash(item.get("source_record_id")),
         "audit_id": audit_id,

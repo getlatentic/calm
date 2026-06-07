@@ -237,6 +237,9 @@ class AuditApplicationService:
                 "audit_item_id": item.audit_item_id,
                 "condition_code": item.condition_code,
                 "lesson_objective_id": item.lesson_objective_id,
+                # Surface the friendly objective text so the rater-facing queue
+                # can show "Common multiples · cited REF-1" instead of "lop01".
+                "objective_text": item.objective_text,
                 "source_ref": item.source_ref,
                 "status": item.status,
                 "rated": item.id in my_rating_item_ids,

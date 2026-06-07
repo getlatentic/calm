@@ -37,7 +37,8 @@
     For each item below, judge whether the cited source from
     <strong>{{ textbook_name }}</strong> supports the generated excerpt. Score every
     criterion <strong>0</strong> (fail), <strong>1</strong> (partial/unclear), or
-    <strong>2</strong> (pass). This is a separate check from the H1/H2 quality rating.
+    <strong>2</strong> (pass). This is a separate check from the reading-note
+    quality rating.
   </p>
   <p class="legend">
     0 = criterion not met &#183; 1 = some support, incomplete/ambiguous &#183; 2 = clearly met
@@ -49,18 +50,23 @@
 
   {% for item in items %}
   <section class="audit-item">
-    <p class="item-head">Audit item {{ item.index }} &#183; {{ item.condition }} &#183; cited {{ item.source_ref }}</p>
+    <p class="item-head">Audit item {{ item.index }} &#183; cited {{ item.source_ref }}</p>
     <p class="meta">{{ item.audit_id }}</p>
     <hr class="item-rule">
 
     <p class="label">Lesson objective</p>
     <p class="body">{{ item.objective }}</p>
 
-    <p class="label">Generated excerpt</p>
-    <div class="markdown">{{ item.excerpt_html | safe }}</div>
-
-    <p class="label">Cited source ({{ item.source_id }})</p>
-    <p class="source">{{ item.snippet }}</p>
+    <div class="audit-compare">
+      <div class="audit-compare-cell">
+        <p class="label">Generated excerpt</p>
+        <div class="markdown">{{ item.excerpt_html | safe }}</div>
+      </div>
+      <div class="audit-compare-cell">
+        <p class="label">Cited source ({{ item.source_id }})</p>
+        <p class="source">{{ item.snippet }}</p>
+      </div>
+    </div>
 
     <p class="meta scope">Topic/scope boundary: {{ item.scope }}</p>
 

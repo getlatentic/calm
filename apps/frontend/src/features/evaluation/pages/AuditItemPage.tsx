@@ -26,7 +26,7 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
         </Link>
         {detail ? (
           <span className="rounded-none bg-[color:var(--panel)] px-3 py-1 text-xs font-semibold text-[color:var(--muted)]">
-            {detail.condition_code} · cited {detail.source_ref ?? "—"}
+            cited {detail.source_ref ?? "—"}
           </span>
         ) : null}
       </div>
@@ -40,16 +40,20 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
       ) : itemQuery.isLoading || !detail ? (
         <p className="text-sm text-[color:var(--muted)]">Loading audit item…</p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-4">
-            <Card padding="lg" className="space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-                Lesson objective
-              </p>
-              <p className="text-sm text-[color:var(--ink)]">
-                {detail.objective_text ?? detail.lesson_objective_id ?? "—"}
-              </p>
-            </Card>
+        <div className="space-y-4">
+          <Card padding="lg" className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+              Lesson objective
+            </p>
+            <p className="text-sm text-[color:var(--ink)]">
+              {detail.objective_text ?? detail.lesson_objective_id ?? "—"}
+            </p>
+            {detail.scope_boundary ? (
+              <p className="text-xs text-[color:var(--faint)]">Scope: {detail.scope_boundary}</p>
+            ) : null}
+          </Card>
+
+          <div className="grid gap-4 lg:grid-cols-2">
             <Card padding="lg" className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
                 Generated excerpt
@@ -65,11 +69,6 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
               <p className="whitespace-pre-line text-sm leading-6 text-[color:var(--muted)]">
                 {detail.source_excerpt ?? "Source snippet unavailable — consult the textbook."}
               </p>
-              {detail.scope_boundary ? (
-                <p className="text-xs text-[color:var(--faint)]">
-                  Scope: {detail.scope_boundary}
-                </p>
-              ) : null}
             </Card>
           </div>
 

@@ -8,7 +8,7 @@ import { RaterIdentityForm } from "../components/RaterIdentityForm";
 import { useAuditQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 
-/** Source-grounding audit queue: lists C2-C4 audit items awaiting a 0/1/2 score. */
+/** Source-grounding audit queue: lists audit items awaiting a 0/1/2 score. */
 export function AuditQueuePage() {
   const { session, isHydrated, createSession } = useRaterSession();
   const queueQuery = useAuditQueue(session?.rater_id);
@@ -26,7 +26,7 @@ export function AuditQueuePage() {
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
           Check whether each cited textbook source actually supports the generated excerpt. This is
-          a separate evidence layer from the H1/H2 quality ratings.
+          a separate evidence layer from the reading-note quality ratings.
         </p>
       </header>
 
@@ -44,7 +44,8 @@ export function AuditQueuePage() {
           </p>
           {items.length === 0 ? (
             <p className="text-sm text-[color:var(--muted)]">
-              No audit items yet. A researcher builds them from the C2–C4 runs of an experiment.
+              No audit items yet. They appear once an experiment has been run and the audit pack
+              has been built.
             </p>
           ) : (
             <ul className="divide-y divide-[color:var(--line)]">
@@ -55,9 +56,9 @@ export function AuditQueuePage() {
                     href={`/rater/audit/${item.audit_item_id}`}
                   >
                     <span className="min-w-0 text-sm text-[color:var(--ink)]">
-                      <span className="font-semibold">{item.condition_code}</span>
-                      {" · "}
-                      {item.lesson_objective_id ?? "objective —"}
+                      <span className="font-semibold">
+                        {item.objective_text ?? "Objective —"}
+                      </span>
                       {" · cited "}
                       {item.source_ref ?? "—"}
                     </span>

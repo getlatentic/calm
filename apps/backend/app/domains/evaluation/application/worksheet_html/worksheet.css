@@ -529,6 +529,18 @@ table {
 .audit-item .scope {
   margin-top: 1.5mm;
 }
+/* Side-by-side excerpt vs. cited source. The rater rubric requires the two
+   to be readable in parallel, so the rater can compare claim against support
+   without scrolling vertically. */
+.audit-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4mm;
+  margin-top: 1mm;
+}
+.audit-compare-cell {
+  min-width: 0;
+}
 
 /* --- 4-criteria 0/1/2 grid + comment --- */
 .criteria-table {
