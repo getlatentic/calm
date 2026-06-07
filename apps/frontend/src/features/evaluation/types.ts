@@ -128,12 +128,32 @@ export type EvaluationReviewPack = {
   manifest: EvaluationReviewPackManifest;
 };
 
+/**
+ * Per-objective learner-state row carried by the H2 packet payload.
+ *
+ * Mirrors the backend's `objective_states_payload` in
+ * `apps/backend/app/domains/evaluation/application/packet_payloads.py` —
+ * one row per lesson objective, with the assigned band, confidence,
+ * perceived difficulty, and any recorded misconception.
+ */
+export type EvaluationObjectiveState = {
+  lesson_objective_id: string;
+  objective_text?: string | null;
+  band?: string | null;
+  mastery_score?: number | null;
+  confidence?: string | null;
+  perceived_difficulty?: string | null;
+  misconception_code?: string | null;
+  misconception_description?: string | null;
+  evidence_refs?: string[];
+};
+
 export type EvaluationLearnerStateCard = {
   focal_case_type: string;
   curriculum_profile?: Record<string, unknown> | null;
   preferences?: Record<string, unknown> | null;
   mastered_sections: Array<Record<string, unknown>>;
-  objective_states?: Array<Record<string, unknown>>;
+  objective_states?: EvaluationObjectiveState[];
   selection_metadata?: Record<string, unknown> | null;
 };
 

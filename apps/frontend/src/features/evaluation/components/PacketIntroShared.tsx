@@ -20,6 +20,7 @@ export function PacketIntroFrame({
   continueLabel,
   criteria,
   description,
+  extraSection,
   headline,
   laneLabel,
   middleColumn,
@@ -32,6 +33,8 @@ export function PacketIntroFrame({
   continueLabel: string;
   criteria: string[];
   description: string;
+  /** Optional full-width section below the 3-column grid (e.g. the H2 per-objective state card). */
+  extraSection?: ReactNode;
   headline: string;
   laneLabel: string;
   middleColumn: ReactNode;
@@ -94,6 +97,8 @@ export function PacketIntroFrame({
             {objectivesColumn}
           </div>
         </div>
+
+        {extraSection ? <div className="mt-6">{extraSection}</div> : null}
       </section>
 
       <div className="flex flex-wrap justify-end gap-2">

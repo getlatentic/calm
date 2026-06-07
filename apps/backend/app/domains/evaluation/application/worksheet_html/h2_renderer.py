@@ -79,12 +79,14 @@ _DIMENSION_COLUMN_HEADERS: dict[str, str] = {
 # misconception), so its score row offers an extra N/A marker before 1-5.
 _MISCONCEPTION_DIMENSION_ID = "misconception_support"
 
-# Human-friendly labels for the learner-state signal enums (band/confidence/
-# difficulty are stored lower-case literals).
+# Rater-friendly labels for the learner-state signal enums (band/confidence/
+# difficulty are stored lower-case literals). The thesis taxonomy
+# (remediate / reinforce / extend) is hidden from raters; they see the
+# suggested study direction in plain English.
 _BAND_LABELS: dict[str, str] = {
-    "remediate": "Remediate",
-    "reinforce": "Reinforce",
-    "extend": "Extend",
+    "remediate": "Needs more practice",
+    "reinforce": "On track",
+    "extend": "Ready for extension",
 }
 _SIGNAL_LABELS: dict[str, str] = {
     "low": "Low",
@@ -301,7 +303,7 @@ def _focal_case_label(value: object) -> str | None:
     text = _text_or_none(value)
     if text is None:
         return None
-    return text.replace("_", " ")
+    return _BAND_LABELS.get(text.lower(), text.replace("_", " "))
 
 
 def _misconception_evidence(state: Mapping[str, object]) -> str | None:

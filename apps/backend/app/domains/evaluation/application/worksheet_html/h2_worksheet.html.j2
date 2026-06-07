@@ -107,10 +107,6 @@
           </td>
         </tr>
         {% endfor %}
-        <tr>
-          <td class="kv-key">Scope</td>
-          <td class="kv-value">{{ base_scope }}</td>
-        </tr>
       </tbody>
     </table>
 
@@ -130,15 +126,15 @@
       </tbody>
     </table>
 
-    <h3 class="section">Learner-state card</h3>
+    <h3 class="section">Per-objective learner state</h3>
     {% if learner_state.focal_case_type %}
-    <p class="body learner-case">Focal learner profile: {{ learner_state.focal_case_type }}.</p>
+    <p class="body learner-case">Student profile: {{ learner_state.focal_case_type }}.</p>
     {% endif %}
     <table class="learner-state-table">
       <thead>
         <tr>
           <th class="ls-obj">Objective</th>
-          <th class="ls-band">Band</th>
+          <th class="ls-band">Profile</th>
           <th class="ls-signal">Confidence</th>
           <th class="ls-signal">Difficulty</th>
           <th class="ls-misc">Misconception / evidence</th>
@@ -241,8 +237,8 @@
       <table class="compare-table">
         <thead>
           <tr>
-            <th class="cmp-head"><span class="cmp-tag">BASE</span> Class version</th>
-            <th class="cmp-head cmp-head-personalised"><span class="cmp-tag">PERSONALISED</span> For this learner</th>
+            <th class="cmp-head">General class version</th>
+            <th class="cmp-head cmp-head-personalised">Learner version</th>
           </tr>
         </thead>
         <tbody>

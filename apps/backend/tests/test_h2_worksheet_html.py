@@ -227,14 +227,17 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
     # Task framing — compare against the approved base, keep the same objectives/scope.
     assert "Compare it against the approved base version" in text
     assert "teaching the same objectives and staying within the same scope" in text
-    # Learner-state card: header + band/signal values rendered.
-    assert "Learner-state card" in text
-    assert "Reinforce" in text
-    assert "Remediate" in text
-    assert "Extend" in text
-    # Both reading notes appear, section-aligned.
-    assert "Class version" in text
-    assert "For this learner" in text
+    # Per-objective learner state card: header + rater-friendly band labels.
+    # The thesis taxonomy (remediate / reinforce / extend) is hidden from
+    # raters; they see the suggested study direction in plain English.
+    assert "Per-objective learner state" in text
+    assert "On track" in text
+    assert "Needs more practice" in text
+    assert "Ready for extension" in text
+    # Both reading notes appear, section-aligned, with rater-friendly labels
+    # (the thesis BASE / PERSONALISED tags are not surfaced to raters).
+    assert "General class version" in text
+    assert "Learner version" in text
     # The dropped section is shown as missing so it can be penalised.
     assert "missing from the personalised version" in text
     # Each section is rated inline, right after its comparison — there is no
@@ -323,8 +326,8 @@ def test_h2_html_worksheet_renders_to_multiple_pages() -> None:
     page_texts = _extract_pdf_page_texts(_render(_h2_detail()))
     assert len(page_texts) >= 2
     assert all(page.strip() for page in page_texts)
-    # The learner-state card lives on the cover (page 1).
-    assert "Learner-state card" in page_texts[0]
+    # The per-objective learner state card lives on the cover (page 1).
+    assert "Per-objective learner state" in page_texts[0]
     full = " ".join("\n".join(page_texts).split())
     # The how-to-score reference is shown once, near the top (before the sections),
     # not on the cover.

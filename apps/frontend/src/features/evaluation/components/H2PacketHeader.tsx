@@ -9,6 +9,13 @@ import { CompactLearnerTrait } from "../services/raterPresentation";
 type H2PacketHeaderProps = {
   activeIndex: number;
   activeObjectiveText: string;
+  /**
+   * The recorded misconception for the active objective (from
+   * `focal_learner.objective_states[*].misconception_description`).
+   * Surfaced so the rater knows when to mark Misconception help N/A — if
+   * `null` / undefined, no misconception is recorded for this objective.
+   */
+  activeObjectiveMisconception?: string | null;
   activeSectionTitle?: string | null;
   learnerSummary: string;
   learnerTraits: CompactLearnerTrait[];
@@ -48,6 +55,7 @@ const ContextCard = ({
 export function H2PacketHeader({
   activeIndex,
   activeObjectiveText,
+  activeObjectiveMisconception,
   activeSectionTitle,
   learnerSummary,
   learnerTraits,
@@ -109,6 +117,11 @@ export function H2PacketHeader({
             <div className="border-b border-[color:var(--line)] min-[1200px]:border-b-0 min-[1200px]:border-r">
               <ContextCard label="Active objective">
                 <p>{activeObjectiveText}</p>
+                <p className="mt-2 text-xs leading-5 text-[color:var(--muted)]">
+                  {activeObjectiveMisconception?.trim()
+                    ? `Recorded misconception: ${activeObjectiveMisconception.trim()}`
+                    : "No misconception recorded — mark Misconception help N/A."}
+                </p>
               </ContextCard>
             </div>
 

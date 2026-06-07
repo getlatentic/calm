@@ -3,6 +3,7 @@
 import { Button } from "@/shared/components/ui/Button";
 
 import { ContextRow, ObjectivesPanel } from "./PacketMetaPanels";
+import { LearnerObjectiveStateTable } from "./LearnerObjectiveStateTable";
 import { PacketIntroFrame } from "./PacketIntroShared";
 import { getCompactLearnerTraits, getLearnerSummary } from "../services/raterPresentation";
 import { H2PacketDetail } from "../types";
@@ -64,6 +65,9 @@ export function H2PacketIntro({
           </p>
           <ObjectivesPanel objectives={detail.objectives} />
         </div>
+      }
+      extraSection={
+        <LearnerObjectiveStateTable states={detail.focal_learner.objective_states} />
       }
       onContinue={onContinue}
       progress={{ completedCount, packetPosition, queueLength, remainingCount }}

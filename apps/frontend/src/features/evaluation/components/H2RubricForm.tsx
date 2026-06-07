@@ -393,6 +393,10 @@ export function H2RubricForm({
     detail.objectives.find(
       (objective) => objective.lesson_objective_id === activeObjectiveId
     )?.objective_text ?? activeSection?.objective_text ?? "Objective unavailable";
+  const activeObjectiveMisconception =
+    detail.focal_learner.objective_states?.find(
+      (state) => state.lesson_objective_id === activeObjectiveId
+    )?.misconception_description ?? null;
   const activeSectionTitle = activeSection?.title ?? "Current section";
   const masteredSection = detail.focal_learner.mastered_sections[0]
     ? formatMasteredSection(detail.focal_learner.mastered_sections[0])
@@ -621,6 +625,7 @@ export function H2RubricForm({
           <H2PacketHeader
             activeIndex={activeIndex}
             activeObjectiveText={activeObjectiveText}
+            activeObjectiveMisconception={activeObjectiveMisconception}
             activeSectionTitle={activeSectionTitle}
             learnerSummary={getLearnerSummary(detail.focal_learner)}
             learnerTraits={learnerTraits}
