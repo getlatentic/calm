@@ -329,8 +329,14 @@ class AuditApplicationService:
         audit_item_id: str,
         rater_id: str,
         payload: SourceAuditRatingSaveRequest,
-    ) -> EvaluationAuditRating:
-        """Persist an audit rating from the typed request — owns the criterion shape."""
+    ) -> JsonObject:
+        """Persist an audit rating from the typed request — owns the criterion shape.
+
+        Returns a JSON-serialisable dict (not the ORM row) so the route handler
+        can ``SourceAuditRatingResponse.model_validate`` it directly, matching
+        the H1/H2 save-rating contract (which also return dicts via
+        ``save_rating`` -> ``_evaluation_rating_payload``).
+        """
         item = await self.repository.get_audit_item(db, audit_item_id=audit_item_id)
         if item is None:
             raise EvaluationApplicationError(404, "audit_item_not_found")
@@ -375,7 +381,13 @@ class AuditApplicationService:
             existing.notes = payload.notes
             existing.updated_at = utc_now()
             existing.submitted_at = utc_now()
-        return await self.repository.save_audit_rating(db, existing)
+        saved = await self.repository.save_audit_rating(db, existing)
+        # ``_audit_rating_payload`` never returns None for a fresh save; assert
+        # at the type seam so the route's response stays narrow.
+        payload_dict = self._audit_rating_payload(saved)
+        if payload_dict is None:  # pragma: no cover — repository always returns a row
+            raise EvaluationApplicationError(500, "audit_rating_save_returned_no_payload")
+        return payload_dict
 
     async def _existing_audit_rating(
         self,
