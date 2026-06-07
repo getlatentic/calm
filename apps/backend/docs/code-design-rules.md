@@ -313,6 +313,43 @@ is the default for the backbone domains.
 
 ---
 
+## Rule 7 — Read/write seam: view-services never write
+
+The application layer has two distinct shapes that the audit pass made
+visible. Mixing them quietly turns dashboard rendering into lifecycle
+orchestration and back, with neither pattern recognisable. Pick one per
+file.
+
+**Write services** orchestrate one use-case-level mutation:
+`ExperimentApplicationService.create_or_get_experiment`,
+`end_experiment`, `update_focal_learners`. Each loads the row, mutates
+it, persists. They DO read — to load — but their reason-to-change is "the
+lifecycle of one aggregate".
+
+**View services** assemble a DTO from many tables for one consumer
+(`experiment_views.py`, `experiment_context_service.py`,
+`statistics_service.py`, `export_service.py`, `results_summary_service.py`,
+`experiment_story_service.py`, `packet_payloads.py`). Their
+reason-to-change is "what the dashboard wants to show". They MUST NOT
+write — no `repository.save_*` / `update_*` / `delete_*` / `set_*` calls,
+no `db.add()` / `db.flush()` / `db.delete()` calls. The inverse — write
+services not reading — isn't enforced; load-then-mutate is unavoidable
+with an ORM.
+
+**Already right.** Every view-service in `tests/test_read_write_seam.py`
+already holds the rule with zero violations. The seam is implicit in the
+current codebase; this rule is what we promise NOT to drift from.
+
+**The check.** `tests/test_read_write_seam.py` is the executable form of
+this rule. It parametrises over a `VIEW_SERVICE_FILES` allowlist and
+asserts each file is write-call free. Adding a new view-style service
+means appending its path; adding a write call to a listed file fails CI
+loudly with the violating line. If your new service legitimately needs
+to mutate state, it isn't a view-service — name it `*_service.py` (the
+write-side default) and don't add it to the allowlist.
+
+---
+
 ## Where your own documents are already in tension
 
 You asked which findings are already the antithesis. The honest list of internal tensions
@@ -349,21 +386,22 @@ across the three documents, each with its resolution:
 
 ---
 
-## The six checks as a review gate
+## The seven checks as a review gate
 
-Before new code earns a layer, a port, or a constant, it should pass six yes-or-no checks,
+Before new code earns a layer, a port, or a constant, it should pass seven yes-or-no checks,
 each one answerable without your narration: can you name the variation or the inverted
 dependency behind the seam (Rule 1); does the import graph stay acyclic and inward-pointing
 (Rule 2); can you describe the module's job with a verb that is not "delegate" (Rule 3); can
 you unit-test the service with fake ports and no infrastructure (Rule 4); can you name each
 layer for its responsibility while staying under the complexity and LOC gates unless
-explicitly fenced (Rule 5); and have you counted the subdomain's invariants before choosing
-its shape (Rule 6).
+explicitly fenced (Rule 5); have you counted the subdomain's invariants before choosing its
+shape (Rule 6); and if this is a view-style service, does it stay write-free (Rule 7)?
 
 Several are already mechanized in `make quality`: ruff `C901`/`PLR0912`/`PLR0915` and the LOC
 trip-wire enforce the dense side of Rule 5, `pylint` cyclic-import and the proposed
-`import-linter` contracts enforce Rule 2, and `mypy`/`ty` confirm the port annotations that
-Rules 1 and 4 depend on. The two that stay human are Rule 3's "name the verb" and Rule 6's
-"count the invariants," which is why they belong in review rather than in the gate. The
-per-item definition of done in the TODO already enforces much of this, so these rules are the
-reason beneath that gate, not a second gate stacked on top of it.
+`import-linter` contracts enforce Rule 2, `mypy`/`ty` confirm the port annotations that
+Rules 1 and 4 depend on, and `tests/test_read_write_seam.py` enforces Rule 7. The two that
+stay human are Rule 3's "name the verb" and Rule 6's "count the invariants," which is why
+they belong in review rather than in the gate. The per-item definition of done in the TODO
+already enforces much of this, so these rules are the reason beneath that gate, not a second
+gate stacked on top of it.
