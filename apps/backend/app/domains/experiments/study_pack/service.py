@@ -26,7 +26,7 @@ from app.domains.experiments.study_pack.validator import (
     StudyPackValidator,
     ValidationResult,
 )
-from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
 
 
 class ConditionedGenerationResult(BaseModel):
@@ -78,7 +78,7 @@ class ConditionedStudyPackService:
         *,
         experiment_id: str,
         lesson_id: str,
-        session_plan: JsonObject,
+        session_plan: SessionPlanView,
         profile: ConditionProfile,
     ) -> ConditionedGenerationResult:
         """H1 (C0-C3): build the request, generate every section, validate + repair."""
@@ -96,7 +96,7 @@ class ConditionedStudyPackService:
         *,
         experiment_id: str,
         lesson_id: str,
-        session_plan: JsonObject,
+        session_plan: SessionPlanView,
         base_sections: list[StudyPackSectionOutput],
         learner_states: dict[str, ObjectiveLearnerState],
         base_pack_id: str,

@@ -39,6 +39,7 @@ from app.domains.experiments.study_pack.study_design import (  # noqa: E402
 )
 from app.infra.celery_app import celery_app  # noqa: E402
 from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
+from app.shared.session_plan_view import SessionPlanView  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -142,8 +143,12 @@ async def _run_h1(
         .scalars()
         .first()
     )
-    if plan_version is None or not isinstance(plan_version.session_plan, dict):
+    if plan_version is None or plan_version.session_plan is None:
         raise RuntimeError("conditioned_execution_inputs_missing")
+    try:
+        session_plan = SessionPlanView.model_validate(plan_version.session_plan)
+    except Exception as exc:
+        raise RuntimeError("conditioned_execution_inputs_missing") from exc
     await ConditionedExperimentRunner().run_h1(
         db=db,
         execution_db_id=execution.id,
@@ -151,7 +156,7 @@ async def _run_h1(
         experiment_id=experiment.experiment_id,
         lesson_id=experiment.plan_version_id,
         plan_version_id=experiment.plan_version_id,
-        session_plan=plan_version.session_plan,
+        session_plan=session_plan,
         study_config=config,
         on_progress=on_progress,
     )

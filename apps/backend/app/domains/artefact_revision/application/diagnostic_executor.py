@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
 
 if TYPE_CHECKING:
     from app.domains.assessments.application.diagnostic_revision import DiagnosticReviser
@@ -72,17 +73,14 @@ async def build_diagnostic_payload(db: AsyncSession, plan_version_id: str) -> Js
 
 
 def _objective_texts(plan_version: object | None) -> dict[str, str]:
-    session_plan = getattr(plan_version, "session_plan", None)
-    if not isinstance(session_plan, dict):
+    raw_session_plan = getattr(plan_version, "session_plan", None)
+    if raw_session_plan is None:
         return {}
-    texts: dict[str, str] = {}
-    for objective in session_plan.get("lesson_plan_objectives", []):
-        if not isinstance(objective, dict):
-            continue
-        objective_id = objective.get("lesson_objective_id")
-        if objective_id:
-            texts[str(objective_id)] = str(objective.get("objective_text") or "")
-    return texts
+    session_plan = SessionPlanView.model_validate(raw_session_plan or {})
+    return {
+        objective.lesson_objective_id: objective.objective_text or ""
+        for objective in session_plan.lesson_plan_objectives
+    }
 
 
 class DiagnosticRevisionExecutor:

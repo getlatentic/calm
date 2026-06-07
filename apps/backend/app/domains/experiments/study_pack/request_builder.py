@@ -18,7 +18,6 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationRequest,
     StudyPackGenerationUnit,
 )
-from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import (
     LessonPlanObjectiveView,
     SessionPlanStepView,
@@ -36,18 +35,17 @@ class StudyPackConditionRequestBuilder:
         *,
         experiment_id: str,
         lesson_id: str,
-        session_plan: JsonObject,
+        session_plan: SessionPlanView,
         profile: ConditionProfile,
     ) -> StudyPackGenerationRequest:
         """Build a base-pack generation request (no learner state)."""
-        plan = SessionPlanView.model_validate(session_plan)
         return StudyPackGenerationRequest(
             experiment_id=experiment_id,
             lesson_id=lesson_id,
             profile=profile,
             policy=self._build_policy(profile),
-            lesson_context=self._build_lesson_context(plan),
-            units=self._build_units(plan=plan, profile=profile, learner_states={}),
+            lesson_context=self._build_lesson_context(session_plan),
+            units=self._build_units(plan=session_plan, profile=profile, learner_states={}),
         )
 
     def build_h2_request(
@@ -55,21 +53,22 @@ class StudyPackConditionRequestBuilder:
         *,
         experiment_id: str,
         lesson_id: str,
-        session_plan: JsonObject,
+        session_plan: SessionPlanView,
         base_pack_id: str,
         focal_learner_id: str,
         learner_states: dict[str, ObjectiveLearnerState],
         profile: ConditionProfile,
     ) -> StudyPackGenerationRequest:
         """Build a personalisation request carrying the focal learner's state."""
-        plan = SessionPlanView.model_validate(session_plan)
         return StudyPackGenerationRequest(
             experiment_id=experiment_id,
             lesson_id=lesson_id,
             profile=profile,
             policy=self._build_policy(profile),
-            lesson_context=self._build_lesson_context(plan),
-            units=self._build_units(plan=plan, profile=profile, learner_states=learner_states),
+            lesson_context=self._build_lesson_context(session_plan),
+            units=self._build_units(
+                plan=session_plan, profile=profile, learner_states=learner_states
+            ),
             base_pack_id=base_pack_id,
             focal_learner_id=focal_learner_id,
         )

@@ -40,6 +40,7 @@ from app.domains.experiments.study_pack.study_design import StudyDesignConfig
 from app.domains.replay.application.recorder import replay_context
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
 PROMPT_VERSION = "study_pack_v1"
@@ -60,7 +61,7 @@ class H2ExecutionContext:
     experiment_id: str
     lesson_id: str
     plan_version_id: str
-    session_plan: JsonObject
+    session_plan: SessionPlanView
     base_sections: list[StudyPackSectionOutput]
     base_pack_id: str
     study_config: StudyDesignConfig
@@ -121,7 +122,7 @@ class ConditionedExperimentRunner:
         experiment_id: str,
         lesson_id: str,
         plan_version_id: str,
-        session_plan: JsonObject,
+        session_plan: SessionPlanView,
         study_config: StudyDesignConfig,
         on_progress: Callable[[JsonObject], None] | None = None,
     ) -> list[ExperimentConditionRun]:

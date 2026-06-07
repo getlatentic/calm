@@ -128,13 +128,16 @@ class StudyPackRevisionExecutor:
             review_pack_manifest_to_sections,
             sections_to_review_pack_manifest,
         )
+        from app.domains.artefacts.types.post_class_review_pack.schemas import (
+            PostClassReviewPack,
+        )
 
         artefact = await self.repository.get_artefact(db, subject_id)
         if artefact is None:
             raise LookupError("artefact_not_found")
 
         manifest: JsonObject = artefact.manifest or {}
-        sections = review_pack_manifest_to_sections(manifest)
+        sections = review_pack_manifest_to_sections(PostClassReviewPack.model_validate(manifest))
         lesson_context = _lesson_context_from_manifest(manifest, sections)
         raw_objectives = manifest.get("lesson_plan_objectives")
         lesson_plan_objectives = (

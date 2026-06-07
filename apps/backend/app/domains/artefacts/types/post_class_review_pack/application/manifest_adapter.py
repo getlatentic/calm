@@ -31,15 +31,15 @@ from app.domains.experiments.study_pack.requests import (
 from app.shared.json_types import JsonObject
 
 
-def review_pack_manifest_to_sections(manifest: JsonObject) -> list[StudyPackSectionOutput]:
+def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPackSectionOutput]:
     """Recover spec sections from a stored PostClassReviewPack manifest.
 
     Inverse of ``sections_to_review_pack_manifest`` — e.g. to reuse a cached
-    C3 base for P1.
+    C3 base for P1. Takes a typed ``PostClassReviewPack`` so the caller owns
+    validation at the boundary (one ``model_validate`` per read, not per
+    consumer); the body just walks the typed models — no per-field
+    ``dict.get()``/cast guessing.
     """
-    # Validate the stored dict back into the typed PostClassReviewPack once, then
-    # walk the typed models — no per-field dict.get()/cast guessing.
-    pack = PostClassReviewPack.model_validate(manifest)
     sections: list[StudyPackSectionOutput] = []
     for step in pack.steps:
         objective_id = step.lesson_objective_id or step.step_id or ""

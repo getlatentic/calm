@@ -22,6 +22,7 @@ from app.domains.experiments.study_pack.runner import (
     _RunPersistencePayload,
 )
 from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
+from app.shared.session_plan_view import SessionPlanView
 
 
 class _FakeService:
@@ -90,7 +91,7 @@ async def test_run_h1_generates_c0_c3_once_and_forks_c4_from_c3(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
         plan_version_id="LPV-1",
-        session_plan={"subject": "Mathematics"},
+        session_plan=SessionPlanView.model_validate({"subject": "Mathematics"}),
         study_config=PILOT_ONE_LESSON_CONFIG,
     )
 

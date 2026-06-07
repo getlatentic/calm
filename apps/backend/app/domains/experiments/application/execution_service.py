@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
@@ -42,6 +43,7 @@ from app.domains.learner_state.domain.models import LearnerState
 from app.domains.learners.models import LearnerProfile
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
 FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
@@ -86,8 +88,10 @@ class ExecutionApplicationService:
             raise ExperimentApplicationError(404, "plan_version_not_found")
         if plan_version.status != PlanVersionStatus.APPROVED:
             raise ExperimentApplicationError(409, "plan_version_not_approved")
-        if not isinstance(plan_version.session_plan, dict):
-            raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
+        try:
+            SessionPlanView.model_validate(plan_version.session_plan)
+        except ValidationError as exc:
+            raise ExperimentApplicationError(409, "plan_version_session_plan_missing") from exc
 
         execution = await self.repository.save_execution(
             db,
@@ -167,9 +171,10 @@ class ExecutionApplicationService:
         plan_version = await self.repository.get_plan_version(db, experiment.plan_version_id)
         if plan_version is None:
             raise ExperimentApplicationError(404, "plan_version_not_found")
-        if not isinstance(plan_version.session_plan, dict):
-            raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
-        session_plan: JsonObject = plan_version.session_plan
+        try:
+            session_plan = SessionPlanView.model_validate(plan_version.session_plan)
+        except ValidationError as exc:
+            raise ExperimentApplicationError(409, "plan_version_session_plan_missing") from exc
         workspace = await self.repository.get_workspace(db, experiment.teacher_workspace_id)
         class_id = (
             workspace.term_class_subject.class_id

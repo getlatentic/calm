@@ -23,8 +23,9 @@ from app.domains.experiments.study_pack.study_design import (
     PUBLICATION_CONFIG,
 )
 from app.domains.experiments.study_pack.validator import StudyPackValidator
+from app.shared.session_plan_view import SessionPlanView
 
-SESSION_PLAN = {
+SESSION_PLAN_DICT = {
     "subject": "Mathematics",
     "grade": "JSS1",
     "topic": "Area of plane shapes",
@@ -62,6 +63,8 @@ SESSION_PLAN = {
         {"step_id": "s3", "step_kind": "evaluation", "title": "Exit", "content": "quiz"},
     ],
 }
+
+SESSION_PLAN = SessionPlanView.model_validate(SESSION_PLAN_DICT)
 
 BUILDER = StudyPackConditionRequestBuilder()
 

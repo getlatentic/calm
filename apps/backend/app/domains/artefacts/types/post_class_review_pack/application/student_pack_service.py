@@ -26,6 +26,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
     review_pack_manifest_to_sections,
     sections_to_review_pack_manifest,
 )
+from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.experiments.application.learner_state_mapper import to_spec_objective_state
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
@@ -40,6 +41,7 @@ from app.domains.learners.models import LearnerProfile
 from app.domains.replay.application.recorder import replay_context
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
 _SPEC_C3_BASE_MARKER = {"kind": "spec_c3_base"}
@@ -72,7 +74,7 @@ class StudentPackGenerationService:
         if row is None:
             raise StudentPackGenerationError("plan_version_not_found")
         plan_version, plan = row
-        session_plan = plan_version.session_plan or {}
+        session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
 
         profile = (
             (
@@ -171,7 +173,7 @@ class StudentPackGenerationService:
         return bases[0]  # newest; still pending teacher review
 
     async def _generate_base_artefact(
-        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: JsonObject
+        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: SessionPlanView
     ) -> tuple[Artefact, list[StudyPackSectionOutput]]:
         base = await self.conditioned.generate_base(
             experiment_id=plan_id,
@@ -195,11 +197,13 @@ class StudentPackGenerationService:
         return artefact, base.sections
 
     async def _ensure_base(
-        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: JsonObject
+        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: SessionPlanView
     ) -> list[StudyPackSectionOutput]:
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
         if existing is not None:
-            return review_pack_manifest_to_sections(existing.manifest)
+            return review_pack_manifest_to_sections(
+                PostClassReviewPack.model_validate(existing.manifest)
+            )
         _artefact, sections = await self._generate_base_artefact(
             db=db, plan_id=plan_id, plan_version_id=plan_version_id, session_plan=session_plan
         )
@@ -226,7 +230,7 @@ class StudentPackGenerationService:
                 db=db,
                 plan_id=plan.plan_id,
                 plan_version_id=plan_version_id,
-                session_plan=plan_version.session_plan or {},
+                session_plan=SessionPlanView.model_validate(plan_version.session_plan or {}),
             )
         await db.commit()
         await db.refresh(artefact)

@@ -122,7 +122,7 @@ class AuditApplicationService:
                 artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
                 if artefact is None:
                     continue
-                manifest = artefact.manifest if isinstance(artefact.manifest, dict) else {}
+                manifest: JsonObject = artefact.manifest or {}
                 candidates.extend(
                     source_audit_builder.candidate_audit_items(
                         condition_code=run.condition_code,

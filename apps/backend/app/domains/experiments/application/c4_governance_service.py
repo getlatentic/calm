@@ -180,11 +180,14 @@ class C4GovernanceApplicationService:
         from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (  # noqa: E501
             review_pack_manifest_to_sections,
         )
+        from app.domains.artefacts.types.post_class_review_pack.schemas import (
+            PostClassReviewPack,
+        )
 
         artefact = await self._find_approved_c4_artefact(db=db, experiment=experiment)
         if artefact is not None:
             sections = review_pack_manifest_to_sections(
-                artefact.manifest if isinstance(artefact.manifest, dict) else {}
+                PostClassReviewPack.model_validate(artefact.manifest)
             )
             if sections:
                 return sections, f"c4-base:{artefact.artefact_id}"

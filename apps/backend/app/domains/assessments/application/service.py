@@ -24,6 +24,7 @@ from app.domains.assessments.schemas import (
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
 
 
 @dataclass(frozen=True)
@@ -91,13 +92,10 @@ class AssessmentApplicationService:
         plan_version = await self.repository.get_plan_version(db, plan_version_id)
         if plan_version is None:
             raise AssessmentApplicationError(404, "plan_version_not_found")
-        session_plan = (
-            plan_version.session_plan if isinstance(plan_version.session_plan, dict) else {}
-        )
+        session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
         objective_text = {
-            str(obj.get("lesson_objective_id")): obj.get("objective_text")
-            for obj in session_plan.get("lesson_plan_objectives", [])
-            if isinstance(obj, dict) and obj.get("lesson_objective_id")
+            obj.lesson_objective_id: obj.objective_text
+            for obj in session_plan.lesson_plan_objectives
         }
 
         items = await self.repository.get_exit_ticket_items(db, plan_version_id)
@@ -123,9 +121,9 @@ class AssessmentApplicationService:
         ]
         return ExitAssessmentQuestionsResponse(
             plan_version_id=plan_version_id,
-            subject=session_plan.get("subject"),
-            topic=session_plan.get("topic"),
-            subtopic=session_plan.get("subtopic"),
+            subject=session_plan.subject,
+            topic=session_plan.topic,
+            subtopic=session_plan.subtopic,
             objectives=objectives,
         )
 
