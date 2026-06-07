@@ -293,8 +293,14 @@ def _block(block: Mapping[str, object]) -> dict[str, object] | None:
         }
     if block_type == "visual":
         caption = _text_or_none(block.get("caption"))
-        if caption:
-            return {"type": "visual", "caption_html": _render_markdown(caption)}
+        url = _text_or_none(block.get("url"))
+        if caption or url:
+            return {
+                "type": "visual",
+                "url": url,
+                "caption": caption,
+                "caption_html": _render_markdown(caption) if caption else None,
+            }
     return None
 
 

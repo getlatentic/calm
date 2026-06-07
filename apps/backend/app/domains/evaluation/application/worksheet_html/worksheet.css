@@ -275,6 +275,26 @@ table {
   color: var(--accent);
   margin: 0 0 1pt 0;
 }
+/* Grounded figure inside a Visual block — clamp to the column width so it
+   never pushes past the print page or the side-by-side cell. The
+   max-height keeps the figure compact enough that the label + image +
+   caption fit on a single page even inside the landscape compare-table
+   cells, where the row already runs the full page height. */
+.block-figure {
+  display: block;
+  max-width: 100%;
+  max-height: 60mm;
+  height: auto;
+  width: auto;
+  margin: 1mm 0 1mm 0;
+}
+.block-figure-caption {
+  font-size: 9.5pt;
+  color: var(--muted-soft);
+}
+.block-visual {
+  break-inside: avoid;
+}
 /* Markdown rendered inside a block: keep spacing tight + print-safe. */
 .markdown {
   font-size: 10.5pt;
@@ -512,19 +532,27 @@ table {
   border-top: 0.6pt solid var(--grid);
   margin: 1.5mm 0;
 }
+/* Per-section labels for an audit item card (Lesson objective / Generated
+   excerpt / Cited source). Slightly larger than body type so the reader sees
+   the role of the next block before reading it. */
 .audit-item .label {
   font-weight: bold;
-  font-size: 8.5pt;
+  font-size: 10pt;
   color: var(--accent);
-  margin: 1.5mm 0 1pt 0;
+  margin: 2mm 0 1pt 0;
 }
-/* Cited-source snippet sits in a light fill panel (matches the reportlab source style). */
+/* Cited-source snippet sits in a light fill panel and renders the same
+   markdown the generated excerpt does, so prose breaks, lists, and emphasis
+   read the way the LLM authored them. */
 .audit-item .source {
-  font-size: 9pt;
-  color: var(--muted-soft);
+  font-size: 10pt;
+  color: var(--ink);
   background: var(--fill);
   padding: 4pt;
   margin: 0;
+}
+.audit-item .source.markdown p {
+  margin: 0 0 1mm 0;
 }
 .audit-item .scope {
   margin-top: 1.5mm;

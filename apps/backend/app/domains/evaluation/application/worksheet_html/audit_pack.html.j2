@@ -64,7 +64,7 @@
       </div>
       <div class="audit-compare-cell">
         <p class="label">Cited source ({{ item.source_id }})</p>
-        <p class="source">{{ item.snippet }}</p>
+        <div class="source markdown">{{ item.snippet_html | safe }}</div>
       </div>
     </div>
 

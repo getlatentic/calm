@@ -107,7 +107,10 @@ def _item(index: int, item: Mapping[str, object]) -> dict[str, object]:
         "excerpt_html": _render_markdown(
             _text_or_none(item.get("generated_excerpt")) or "", strip_citations=False
         ),
-        "snippet": snippet,
+        # Render the snippet through the same markdown converter as the excerpt
+        # so list markers / bold / italics / paragraph breaks the source carries
+        # are readable side-by-side, not lumped into one paragraph.
+        "snippet_html": _render_markdown(snippet, strip_citations=False),
         "scope": _text_or_dash(item.get("scope_boundary")),
     }
 

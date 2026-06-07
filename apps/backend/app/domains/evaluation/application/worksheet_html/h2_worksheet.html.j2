@@ -58,9 +58,14 @@
       {% endif %}
     </div>
     {% elif block.type == "visual" %}
-    <div class="block">
+    <div class="block block-visual">
       <p class="block-label">Visual</p>
-      <div class="markdown">{{ block.caption_html | safe }}</div>
+      {% if block.url %}
+      <img class="block-figure" src="{{ block.url }}" alt="{{ block.caption or 'Figure' }}">
+      {% endif %}
+      {% if block.caption_html %}
+      <div class="markdown block-figure-caption">{{ block.caption_html | safe }}</div>
+      {% endif %}
     </div>
     {% endif %}
   {% else %}
