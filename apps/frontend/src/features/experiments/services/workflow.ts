@@ -51,6 +51,8 @@ export type WorkflowItem = {
 export type WorkflowPhase = {
   id: string;
   title: string;
+  /** Short conceptual hint shown next to the phase title in the accordion. */
+  description?: string;
   items: WorkflowItem[];
 };
 
@@ -202,6 +204,7 @@ export function buildExperimentWorkflow(
     {
       id: "phase-plan",
       title: "Lesson plan",
+      description: "The teacher-confirmed lesson plan everything else is derived from.",
       items: [
         {
           id: "plan-created",
@@ -218,6 +221,7 @@ export function buildExperimentWorkflow(
     {
       id: "phase-h1-gen",
       title: "Generation — H1 (C0–C3)",
+      description: "Tests curriculum alignment by comparing four conditioning regimes on the same lesson.",
       items: [
         ...H1_CONDITIONS.map((code) => ({
           ...conditionStatus(executions, "H1", code),
@@ -230,6 +234,7 @@ export function buildExperimentWorkflow(
     {
       id: "phase-teacher",
       title: "Teacher governance",
+      description: "C4 — classroom teacher accepts / regenerates / rejects each C3 pack. Process evidence, not H1 main.",
       items: [
         {
           id: "c4",
@@ -249,6 +254,7 @@ export function buildExperimentWorkflow(
     {
       id: "phase-assessment",
       title: "Assessment & learner state",
+      description: "Exit-ticket diagnostic collects learner evidence, derives per-objective state, picks focal cases for H2.",
       items: [
         {
           id: "assessment-created",
@@ -290,6 +296,7 @@ export function buildExperimentWorkflow(
     {
       id: "phase-h2-gen",
       title: "Personalisation — H2",
+      description: "Tests P0 (base pack reused) vs P1 (personalised) on each focal learner.",
       items: [
         { ...p0p1Status(executions), href: "/run", timestamp: latestH2At },
       ],
@@ -297,6 +304,7 @@ export function buildExperimentWorkflow(
     {
       id: "phase-rating",
       title: "Rating",
+      description: "Expert raters score H1, H2, and the separate source-grounding audit.",
       items: [
         {
           id: "h1-rating",
@@ -341,6 +349,7 @@ export function buildExperimentWorkflow(
     {
       id: "phase-outputs",
       title: "Outputs",
+      description: "Downloadable artefacts for the thesis writeup — rendered packs, ratings CSV, audit pack PDF.",
       items: [
         {
           id: "exports",

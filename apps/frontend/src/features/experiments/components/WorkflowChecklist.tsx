@@ -6,7 +6,7 @@ import type { WorkflowItem, WorkflowPhase, WorkflowStatusKind } from "../service
 
 const STATUS_ICON: Record<WorkflowStatusKind, string> = {
   done: "✓",
-  in_progress: "⋯",
+  in_progress: "◐",
   ready: "○",
   pending: "☐",
   failed: "✗",
@@ -40,9 +40,9 @@ function Row({ item, base }: { item: WorkflowItem; base: string }) {
   const detail = detailBits.length ? detailBits.join(" · ") : null;
   const content = (
     <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-      <span className="flex min-w-0 items-baseline gap-2">
+      <span className="flex min-w-0 items-baseline gap-3">
         <span
-          className={`shrink-0 font-mono text-sm ${STATUS_TONE[item.status]}`}
+          className={`shrink-0 font-mono text-base leading-none ${STATUS_TONE[item.status]}`}
           aria-hidden
         >
           {STATUS_ICON[item.status]}
@@ -60,21 +60,69 @@ function Row({ item, base }: { item: WorkflowItem; base: string }) {
     return (
       <Link
         href={base + item.href}
-        className="flex items-baseline gap-3 border-b border-(--line) py-2 px-2 transition hover:bg-(--sunken)"
+        className="flex items-baseline gap-3 border-b border-(--line) py-2.5 px-4 transition hover:bg-(--sunken) last:border-b-0"
       >
         {content}
       </Link>
     );
   }
   return (
-    <div className="flex items-baseline gap-3 border-b border-(--line) py-2 px-2">{content}</div>
+    <div className="flex items-baseline gap-3 border-b border-(--line) py-2.5 px-4 last:border-b-0">
+      {content}
+    </div>
+  );
+}
+
+/** Count how many items in a phase have reached `done`. */
+function phaseProgress(phase: WorkflowPhase): { done: number; total: number } {
+  return {
+    done: phase.items.filter((item) => item.status === "done").length,
+    total: phase.items.length,
+  };
+}
+
+function PhaseAccordion({ phase, base }: { phase: WorkflowPhase; base: string }) {
+  const { done, total } = phaseProgress(phase);
+  const allDone = done === total;
+  return (
+    <details className="group border-b border-(--line) last:border-b-0" open={!allDone}>
+      <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 bg-(--sunken)/50 px-4 py-3 hover:bg-(--sunken)">
+        <div className="flex min-w-0 items-baseline gap-3">
+          <span
+            className="font-mono text-xs text-(--muted) transition-transform group-open:rotate-90"
+            aria-hidden
+          >
+            ▸
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
+              {phase.title}
+            </p>
+            {phase.description ? (
+              <p className="mt-0.5 text-xs leading-relaxed text-(--muted)">{phase.description}</p>
+            ) : null}
+          </div>
+        </div>
+        <p className="shrink-0 text-sm font-semibold tabular-nums">
+          <span className={allDone ? "text-emerald-700" : "text-(--accent-deep)"}>{done}</span>
+          <span className="text-(--muted)"> / {total}</span>
+        </p>
+      </summary>
+      <div className="bg-white">
+        {phase.items.map((item) => (
+          <Row key={item.id} item={item} base={base} />
+        ))}
+      </div>
+    </details>
   );
 }
 
 /**
- * Render the 18-row experiment workflow checklist, grouped by phase. Pure
- * presentational — all status derivation lives in
- * `services/workflow.buildExperimentWorkflow`.
+ * Render the 18-row experiment workflow as a default-open-on-incomplete
+ * accordion (collapsed phases that are fully done). A progress bar at the
+ * top gives the visual rollup of the rollup; each phase header carries its
+ * conceptual description so the researcher doesn't need a separate "what
+ * does H1 mean" band on the page.
  */
 export function WorkflowChecklist({
   phases,
@@ -87,37 +135,44 @@ export function WorkflowChecklist({
   const doneItems = phases
     .flatMap((phase) => phase.items)
     .filter((item) => item.status === "done").length;
+  const pct = totalItems === 0 ? 0 : Math.round((doneItems / totalItems) * 100);
   return (
     <section
       className="rounded-none border border-(--line) bg-white"
       aria-label="Experiment workflow"
     >
-      <header className="flex items-baseline justify-between gap-3 border-b border-(--line) px-4 py-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-            Workflow
-          </p>
-          <p className="text-sm text-(--muted)">
-            Eighteen steps grouped by phase — clickable rows drill into the relevant tab.
+      <header className="space-y-3 px-4 py-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
+              Workflow
+            </p>
+            <p className="text-xs text-(--muted)">
+              Eighteen steps grouped by phase — rows drill into the relevant tab.
+            </p>
+          </div>
+          <p className="shrink-0 text-sm font-semibold tabular-nums">
+            <span className="text-emerald-700">{doneItems}</span>
+            <span className="text-(--muted)"> / {totalItems} done</span>
           </p>
         </div>
-        <p className="shrink-0 text-sm font-semibold text-(--ink)">
-          <span className="text-emerald-700">{doneItems}</span>
-          <span className="text-(--muted)"> / {totalItems} done</span>
-        </p>
+        <div
+          className="h-1.5 w-full bg-(--sunken)"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label={`${doneItems} of ${totalItems} steps done`}
+        >
+          <div
+            className="h-full bg-(--accent) transition-all"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
       </header>
-      <div className="divide-y divide-(--line)">
+      <div>
         {phases.map((phase) => (
-          <div key={phase.id}>
-            <p className="px-4 pt-3 pb-1 text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
-              {phase.title}
-            </p>
-            <div className="px-2 pb-2">
-              {phase.items.map((item) => (
-                <Row key={item.id} item={item} base={base} />
-              ))}
-            </div>
-          </div>
+          <PhaseAccordion key={phase.id} phase={phase} base={base} />
         ))}
       </div>
     </section>

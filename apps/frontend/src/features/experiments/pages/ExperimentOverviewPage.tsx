@@ -7,7 +7,13 @@ import { Card } from "@/shared/components/ui/Card";
 import { WorkflowChecklist } from "../components/WorkflowChecklist";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentStatistics } from "../hooks/useExperimentResults";
-import type { ExperimentDetail, ExperimentStatistics } from "../lib/experiments";
+import type {
+  ExperimentDetail,
+  ExperimentReadiness,
+  ExperimentStatistics,
+  SourceAuditDescriptives,
+  TeacherValidationCounts,
+} from "../lib/experiments";
 import {
   attentionItems,
   buildExperimentWorkflow,
@@ -19,16 +25,22 @@ type ExperimentOverviewPageProps = {
 };
 
 /**
- * `baseline_version_label` arrives as `LPV-<uuid> · approved <date>`. Strip the
- * UUID prefix and the leading "approved" word for display.
+ * `baseline_version_label` arrives as `LPV-<uuid> · approved <date>`. Pull the
+ * two halves apart so the KPI strip can show them as separate signals: the
+ * version id (truncated) for identification, and the approval date for recency.
  */
-function friendlyBaselineLabel(label: string | null | undefined): string {
-  if (!label) return "Not selected";
+function splitBaselineLabel(
+  label: string | null | undefined,
+): { versionId: string; approved: string } | null {
+  if (!label) return null;
   const idx = label.indexOf(" · ");
   if (idx > 0 && /^lpv-/i.test(label)) {
-    return label.slice(idx + 3).replace(/^approved\s+/i, "");
+    const id = label.slice(0, idx);
+    const tail = label.slice(idx + 3).replace(/^approved\s+/i, "");
+    const truncated = id.length > 18 ? `${id.slice(0, 10)}…${id.slice(-6)}` : id;
+    return { versionId: truncated, approved: `baseline approved ${tail}` };
   }
-  return label;
+  return { versionId: label, approved: "baseline" };
 }
 
 function lastActivityIso(experiment: ExperimentDetail): string | undefined {
@@ -52,43 +64,195 @@ function formatRelativeTime(iso: string | undefined): string | undefined {
   return new Date(ts).toLocaleDateString();
 }
 
-function quickStats(experiment: ExperimentDetail, stats: ExperimentStatistics | undefined) {
-  const conditionsDone =
-    stats?.h1 != null
-      ? (["C0", "C1", "C2", "C3"] as const).filter((code) =>
-          (experiment.executions ?? [])
-            .filter((execution) => execution.hypothesis === "H1")
-            .flatMap((execution) => execution.condition_runs ?? [])
-            .some(
-              (run) => run.condition_code === code && /succeed|complete|done/i.test(run.status),
-            ),
-        ).length
-      : 0;
+/**
+ * Three-item KPI strip — class size, baseline plan version id, baseline
+ * approval recency. All the *count* signals (evidence, focal, conditions,
+ * ratings) now live as phase rollups inside the workflow accordion, so they
+ * are not duplicated here.
+ */
+function compactKpis(experiment: ExperimentDetail) {
+  const baseline = splitBaselineLabel(experiment.baseline_version_label);
   return [
     {
-      label: "Class",
-      value: `${experiment.learner_count} student${experiment.learner_count === 1 ? "" : "s"}`,
+      key: "learners",
+      value: `${experiment.learner_count} learner${experiment.learner_count === 1 ? "" : "s"}`,
     },
     {
-      label: "Evidence",
-      value:
-        experiment.learner_count === 0
-          ? `${experiment.diagnostic_count}`
-          : `${experiment.diagnostic_count} / ${experiment.learner_count}`,
+      key: "version",
+      value: baseline?.versionId ?? "no baseline",
+      title: experiment.baseline_version_label ?? undefined,
     },
     {
-      label: "Focal cases",
-      value: `${experiment.focal_learner_count}`,
-    },
-    {
-      label: "H1 conditions",
-      value: `${conditionsDone} / 4`,
-    },
-    {
-      label: "Baseline",
-      value: friendlyBaselineLabel(experiment.baseline_version_label),
+      key: "approved",
+      value: baseline?.approved ?? "baseline not selected",
     },
   ];
+}
+
+/** Translate readiness signal into the unmet preconditions for a hypothesis. */
+function unmetPreconditions(
+  readiness: ExperimentReadiness | undefined,
+  hypothesis: "h1" | "h2",
+): string[] {
+  if (!readiness) return [];
+  const missing: string[] = [];
+  if (!readiness.lesson_approved) missing.push("lesson plan not approved");
+  if (!readiness.baseline_selected) missing.push("baseline version not chosen");
+  if (hypothesis === "h2") {
+    if (!readiness.base_pack_ready) missing.push("base pack not generated");
+    if (readiness.base_pack_approved === false) missing.push("base pack not approved");
+    if (!readiness.learner_evidence_ready) missing.push("learner evidence not collected");
+  }
+  return missing;
+}
+
+type StreamStatus = "ready" | "blocked" | "in_progress" | "complete";
+
+const STREAM_STYLE: Record<StreamStatus, string> = {
+  ready: "border-(--accent-soft) bg-(--accent-soft)/40",
+  blocked: "border-(--line)",
+  in_progress: "border-(--accent) bg-(--accent-soft)/30",
+  complete: "border-emerald-500/40 bg-emerald-50",
+};
+
+const STREAM_STATUS_LABEL: Record<StreamStatus, string> = {
+  ready: "Ready",
+  blocked: "Not ready",
+  in_progress: "In progress",
+  complete: "Complete",
+};
+
+function teacherStreamStatus(
+  counts: TeacherValidationCounts | undefined,
+): { status: StreamStatus; detail: string } {
+  if (!counts?.available) {
+    return { status: "blocked", detail: "Awaiting C3 packs for teacher review" };
+  }
+  const total = counts.approved + counts.regenerate + counts.rejected;
+  if (total === 0) return { status: "ready", detail: "0 decisions yet" };
+  return {
+    status: "in_progress",
+    detail: `${counts.approved} approved · ${counts.regenerate} regen · ${counts.rejected} rejected`,
+  };
+}
+
+function auditStreamStatus(
+  audit: SourceAuditDescriptives | undefined,
+): { status: StreamStatus; detail: string } {
+  if (!audit || audit.n_items === 0) {
+    return { status: "blocked", detail: "Awaiting C2/C3 packs to sample from" };
+  }
+  if (audit.n_ratings === 0) {
+    return { status: "ready", detail: `${audit.n_items} items queued · 0 ratings` };
+  }
+  return {
+    status: "in_progress",
+    detail: `${audit.n_ratings} ratings on ${audit.n_items} items`,
+  };
+}
+
+/**
+ * One of the four evaluation streams the protocol defines. Sits ABOVE the
+ * workflow accordion so the researcher sees the conceptual framing ("what is
+ * each stream measuring?") before they walk the workflow rows for that
+ * stream's per-step state.
+ */
+function StreamCard({
+  letter,
+  title,
+  measures,
+  href,
+  status,
+  detail,
+}: {
+  letter: string;
+  title: string;
+  measures: string;
+  href: string;
+  status: StreamStatus;
+  detail: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className={`flex min-w-0 flex-col gap-2 border px-3 py-2 transition hover:bg-(--sunken) ${STREAM_STYLE[status]}`}
+    >
+      <div className="flex items-baseline justify-between gap-2 text-xs">
+        <span className="font-semibold uppercase tracking-[0.16em] text-(--accent-deep)">
+          {letter}
+        </span>
+        <span className="font-semibold uppercase tracking-[0.14em] text-(--muted)">
+          {STREAM_STATUS_LABEL[status]}
+        </span>
+      </div>
+      <p className="text-sm font-semibold text-(--ink)">{title}</p>
+      <p className="text-[11px] leading-relaxed text-(--muted)">{measures}</p>
+      <p className="mt-auto text-xs font-medium text-(--accent-deep)">{detail} →</p>
+    </Link>
+  );
+}
+
+function FourStreams({
+  base,
+  experiment,
+  stats,
+}: {
+  base: string;
+  experiment: ExperimentDetail;
+  stats: ExperimentStatistics | undefined;
+}) {
+  const h1Missing = unmetPreconditions(experiment.readiness, "h1");
+  const h2Missing = unmetPreconditions(experiment.readiness, "h2");
+  const teacher = teacherStreamStatus(stats?.teacher_validation);
+  const audit = auditStreamStatus(stats?.source_audit);
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <StreamCard
+        letter="H1"
+        title="Curriculum alignment"
+        measures="C0–C3 packs on the same lesson, rated for lesson-plan alignment."
+        href={`${base}/h1`}
+        status={experiment.h1_summary.ready ? "ready" : "blocked"}
+        detail={
+          experiment.h1_summary.ready
+            ? "Open H1 setup"
+            : h1Missing.length > 0
+              ? `Missing: ${h1Missing.join(", ")}`
+              : "Not ready"
+        }
+      />
+      <StreamCard
+        letter="H2"
+        title="Personalisation"
+        measures="P0 base pack vs P1 personalised pack, per focal learner."
+        href={`${base}/h2`}
+        status={experiment.h2_summary.ready ? "ready" : "blocked"}
+        detail={
+          experiment.h2_summary.ready
+            ? "Open H2 setup"
+            : h2Missing.length > 0
+              ? `Missing: ${h2Missing.join(", ")}`
+              : "Not ready"
+        }
+      />
+      <StreamCard
+        letter="C4"
+        title="Teacher governance"
+        measures="Teacher approves / regenerates / rejects each generated pack. Process evidence."
+        href={`${base}/results`}
+        status={teacher.status}
+        detail={teacher.detail}
+      />
+      <StreamCard
+        letter="Audit"
+        title="Source grounding"
+        measures="Excerpts from C2/C3 packs scored against their cited textbook source."
+        href={`${base}/results`}
+        status={audit.status}
+        detail={audit.detail}
+      />
+    </div>
+  );
 }
 
 function NextActionBanner({
@@ -233,28 +397,34 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
   const base = `/research/experiments/${experiment.experiment_id}`;
   const phases = buildExperimentWorkflow(experiment, stats);
   const lastActivity = formatRelativeTime(lastActivityIso(experiment));
-  const kpis = quickStats(experiment, stats);
+  const kpis = compactKpis(experiment);
 
   return (
     <main className="flex w-full min-w-0 flex-col gap-3 py-2">
-      {/* Quick-glance strip: KPIs + last activity, one line on desktop. */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs">
+      {/* Compact KPI strip — three signals: who, which baseline, when approved. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs text-(--muted)">
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-          {kpis.map((kpi) => (
-            <span key={kpi.label} className="text-(--muted)">
-              <span className="font-semibold uppercase tracking-[0.14em]">{kpi.label}</span>{" "}
-              <span className="text-(--ink)">{kpi.value}</span>
+          {kpis.map((kpi, index) => (
+            <span key={kpi.key} title={kpi.title} className="text-(--ink)">
+              {kpi.value}
+              {index < kpis.length - 1 ? <span className="ml-4 text-(--muted)">·</span> : null}
             </span>
           ))}
         </div>
         {lastActivity ? (
-          <span className="text-(--muted)">Last activity {lastActivity}</span>
+          <span>Last activity {lastActivity}</span>
         ) : (
-          <span className="text-(--muted)">No activity yet</span>
+          <span>No activity yet</span>
         )}
       </div>
 
       <NextActionBanner base={base} experiment={experiment} stats={stats} />
+
+      {/* Conceptual framing — the four evaluation streams the protocol defines.
+          Sits above the workflow so the researcher learns the framework once
+          per session; the workflow accordion below carries the operational
+          per-step state. */}
+      <FourStreams base={base} experiment={experiment} stats={stats} />
 
       <WorkflowChecklist phases={phases} base={base} />
 
