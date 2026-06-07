@@ -422,6 +422,21 @@ class ExperimentRepository:
         )
         return list(result.scalars().all())
 
+    async def list_condition_runs_for_executions(
+        self,
+        db: AsyncSession,
+        execution_db_ids: Sequence[uuid.UUID],
+    ) -> list[ExperimentConditionRun]:
+        """Batch variant: one ``WHERE execution_db_id IN (...)`` query."""
+        if not execution_db_ids:
+            return []
+        result = await db.execute(
+            select(ExperimentConditionRun)
+            .where(ExperimentConditionRun.execution_db_id.in_(execution_db_ids))
+            .order_by(ExperimentConditionRun.created_at.asc())
+        )
+        return list(result.scalars().all())
+
     async def list_focal_cases(
         self,
         db: AsyncSession,
@@ -442,6 +457,21 @@ class ExperimentRepository:
         result = await db.execute(
             select(EvaluationPacket)
             .where(EvaluationPacket.execution_db_id == execution_db_id)
+            .order_by(EvaluationPacket.created_at.desc())
+        )
+        return list(result.scalars().all())
+
+    async def list_packets_for_executions(
+        self,
+        db: AsyncSession,
+        execution_db_ids: Sequence[uuid.UUID],
+    ) -> list[EvaluationPacket]:
+        """Batch variant: one ``WHERE execution_db_id IN (...)`` query."""
+        if not execution_db_ids:
+            return []
+        result = await db.execute(
+            select(EvaluationPacket)
+            .where(EvaluationPacket.execution_db_id.in_(execution_db_ids))
             .order_by(EvaluationPacket.created_at.desc())
         )
         return list(result.scalars().all())

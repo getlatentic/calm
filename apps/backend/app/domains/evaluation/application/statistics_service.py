@@ -220,9 +220,10 @@ class StatisticsApplicationService:
         executions = await self.experiment_repository.list_executions_for_experiment(
             db, experiment.id
         )
-        packets: list[EvaluationPacket] = []
-        for execution in executions:
-            packets.extend(await self.experiment_repository.list_packets(db, execution.id))
+        # Batched: one query for ALL packets across the executions (was N+1).
+        packets = await self.experiment_repository.list_packets_for_executions(
+            db, execution_db_ids=[execution.id for execution in executions]
+        )
         ratings = await self.repository.list_all_ratings_for_packets(
             db, evaluation_packet_db_ids=[packet.id for packet in packets]
         )
@@ -234,11 +235,14 @@ class StatisticsApplicationService:
         packets: list[EvaluationPacket],
         executions: list[ExperimentExecution],
     ) -> dict[object, str | None]:
-        """Map each packet id to its primary condition code (C0-C4 / P0-P1)."""
-        run_code: dict[str, str] = {}
-        for execution in executions:
-            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
-                run_code[run.experiment_condition_run_id] = run.condition_code
+        """Map each packet id to its primary condition code (C0-C4 / P0-P1).
+
+        Batched: one query for ALL condition runs across the executions (was N+1).
+        """
+        condition_runs = await self.experiment_repository.list_condition_runs_for_executions(
+            db, execution_db_ids=[execution.id for execution in executions]
+        )
+        run_code = {run.experiment_condition_run_id: run.condition_code for run in condition_runs}
         return {packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets}
 
     async def experiment_ratings_summary(

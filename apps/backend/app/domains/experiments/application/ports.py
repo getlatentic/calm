@@ -134,12 +134,32 @@ class ExperimentRepositoryPort(Protocol):
     async def list_condition_runs(
         self, db: AsyncSession, execution_db_id: uuid.UUID
     ) -> list[ExperimentConditionRun]: ...
+    async def list_condition_runs_for_executions(
+        self, db: AsyncSession, execution_db_ids: Sequence[uuid.UUID]
+    ) -> list[ExperimentConditionRun]:
+        """Batch variant: ALL condition runs for the given executions in one query.
+
+        Use this from view-services that iterate over a known list of
+        ``ExperimentExecution`` rows — calling ``list_condition_runs`` in a
+        loop is the N+1 pattern this method exists to retire.
+        """
+        ...
+
     async def list_focal_cases(
         self, db: AsyncSession, execution_db_id: uuid.UUID
     ) -> list[ExperimentFocalCase]: ...
     async def list_packets(
         self, db: AsyncSession, execution_db_id: uuid.UUID
     ) -> list[EvaluationPacket]: ...
+    async def list_packets_for_executions(
+        self, db: AsyncSession, execution_db_ids: Sequence[uuid.UUID]
+    ) -> list[EvaluationPacket]:
+        """Batch variant: ALL packets for the given executions in one query.
+
+        Same role as ``list_condition_runs_for_executions`` — retires the
+        per-execution loop that view-services were doing.
+        """
+        ...
 
     # --- Sequences ---
     async def next_attempt_number(
