@@ -297,6 +297,26 @@ def test_invalidate_unknown_subtopic_returns_false(tmp_path: Path) -> None:
     assert cache.invalidate("no-such-subtopic") is False
 
 
+def test_model_name_propagates_through_module_chain() -> None:
+    """``model_name`` reaches the cache via the runtime module chain.
+
+    Closes the gap flagged at #5 landing time: ``InfrastructurePlanningModule``
+    and its outer ``LessonGenerationModule`` previously had no model_name kwarg,
+    so the cache was always constructed with ``self._model_name = None`` and
+    the (now-enforced) model_name invalidation never fired in practice.
+    """
+    from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (  # noqa: E501
+        InfrastructurePlanningModule,
+        LessonGenerationModule,
+    )
+
+    inner = InfrastructurePlanningModule(model_name="gpt-4o-mini")
+    assert inner.infrastructure_builder._cache._model_name == "gpt-4o-mini"
+
+    outer = LessonGenerationModule(model_name="gpt-4o")
+    assert outer.infrastructure_planner.infrastructure_builder._cache._model_name == "gpt-4o"
+
+
 def test_invalidate_all_clears_every_subtopic(tmp_path: Path) -> None:
     cache = InfrastructureArtifactCache(tmp_path)
     _put(cache)

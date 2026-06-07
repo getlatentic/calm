@@ -64,6 +64,7 @@ class LessonGenerationService:
         )
         self.generation_program = LessonGenerationModule(
             final_writer_mode=self.final_writer_mode,
+            model_name=self.model_name,
         )
         # No-linkage (curriculum_only) layer: single-call monolithic drafter
         # (the bake-off winner for ungrounded/cold-start). Both layers share the

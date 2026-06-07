@@ -97,9 +97,13 @@ def _build_final_writer(signature: type[dspy.Signature], *, mode: str) -> dspy.M
 class InfrastructurePlanningModule(dspy.Module):
     """Build lesson infrastructure from one validated lesson-generation request."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, model_name: str | None = None) -> None:
         super().__init__()
-        self.infrastructure_builder = InfrastructurePlanningPipeline()
+        # Propagate the LLM model name to the planning pipeline so the
+        # InfrastructureArtifactCache's model_name invalidation dimension
+        # has something to compare against — switching models must miss
+        # cache entries computed under the previous one.
+        self.infrastructure_builder = InfrastructurePlanningPipeline(model_name=model_name)
 
     def forward(self, *, request: PreparedGenerationInputs) -> KCPlanningResult:
         return self.infrastructure_builder.build_infrastructure(
@@ -377,12 +381,17 @@ class CachedLessonDraftingModule(LessonDraftWriter):
 class LessonGenerationModule(dspy.Module):
     """Plan the infrastructure first, then draft the lesson from saved evidence."""
 
-    def __init__(self, *, final_writer_mode: str = "chain_of_thought") -> None:
+    def __init__(
+        self,
+        *,
+        final_writer_mode: str = "chain_of_thought",
+        model_name: str | None = None,
+    ) -> None:
         super().__init__()
         self.final_writer_mode = str(final_writer_mode or "").strip().lower()
         if self.final_writer_mode not in FINAL_WRITER_MODES:
             raise ValueError(f"unsupported lesson plan final writer mode: {final_writer_mode}")
-        self.infrastructure_planner = InfrastructurePlanningModule()
+        self.infrastructure_planner = InfrastructurePlanningModule(model_name=model_name)
         self.draft_builder = CachedLessonDraftingModule(final_writer_mode=self.final_writer_mode)
 
     def _llm_plan(self, request: PreparedGenerationInputs) -> KCPlanningResult:
