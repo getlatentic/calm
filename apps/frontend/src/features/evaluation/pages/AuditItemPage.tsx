@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Card } from "@/shared/components/ui/Card";
 import { localFigureSrc } from "@/shared/utils/figure-url";
 
+import { AuditMarkdown } from "../components/AuditMarkdown";
 import { AuditRatingForm } from "../components/AuditRatingForm";
 import { useAuditItem, useSaveAuditRating } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
@@ -25,11 +26,6 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
         >
           ← Audit queue
         </Link>
-        {detail ? (
-          <span className="rounded-none bg-[color:var(--panel)] px-3 py-1 text-xs font-semibold text-[color:var(--muted)]">
-            cited {detail.source_ref ?? "—"}
-          </span>
-        ) : null}
       </div>
 
       {!isHydrated ? (
@@ -59,17 +55,18 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
                 Generated excerpt
               </p>
-              <p className="whitespace-pre-line text-sm leading-6 text-[color:var(--ink)]">
-                {detail.generated_excerpt}
-              </p>
+              <AuditMarkdown text={detail.generated_excerpt ?? ""} tone="ink" />
             </Card>
             <Card padding="lg" className="space-y-2">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
                 Cited source {detail.source_record_id ? `(${detail.source_record_id})` : ""}
               </p>
-              <p className="whitespace-pre-line text-sm leading-6 text-[color:var(--muted)]">
-                {detail.source_excerpt ?? "Source snippet unavailable — consult the textbook."}
-              </p>
+              <AuditMarkdown
+                text={
+                  detail.source_excerpt ?? "Source snippet unavailable — consult the textbook."
+                }
+                tone="muted"
+              />
               {detail.figure_url ? (
                 <figure className="mt-2 flex flex-col items-center rounded-md border border-[color:var(--line)] bg-[color:var(--surface-sunken)] p-3">
                   <img

@@ -6,6 +6,7 @@ audit queue / detail / save flow.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, cast
 
@@ -23,6 +24,7 @@ from app.domains.evaluation.application.constants import (
 )
 from app.domains.evaluation.application.errors import EvaluationApplicationError, bounded_int
 from app.domains.evaluation.application.ports import EvaluationRepositoryPort
+from app.domains.evaluation.application.source_record_format import friendly_source_record_id
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
@@ -51,6 +53,36 @@ from app.shared.time import utc_now
 
 if TYPE_CHECKING:
     pass
+
+
+# Rater-facing audit excerpt cleanup. Inline ``REF-N`` markers and the LLM's
+# editorial parenthesised ``(Sources: REF-1 for X; REF-2 for Y.)`` annotation
+# are stripped from the excerpt the API returns — the rater anchors against
+# the right-column cited source label, so the markers add noise without help.
+# Mirrors the worksheet renderer's strip on the PDF side so both surfaces
+# present the same text.
+_AUDIT_INLINE_REF_RE = re.compile(
+    r"\s*(?:\(\s*REF-\d+\s*\)|\[\s*REF-\d+\s*\]|\bREF-\d+\b)",
+    re.IGNORECASE,
+)
+_AUDIT_EDITORIAL_SOURCES_RE = re.compile(
+    r"\s*\(\s*sources?\s*:[^()]*\)",
+    re.IGNORECASE,
+)
+_AUDIT_SOURCES_LINE_RE = re.compile(
+    r"^[ \t]*_?\s*sources?\s*:.*?_?[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _strip_audit_excerpt(text: str | None) -> str | None:
+    """Strip REF-N markers + editorial sources from an audit excerpt for display."""
+    if text is None:
+        return None
+    cleaned = _AUDIT_EDITORIAL_SOURCES_RE.sub("", text)
+    cleaned = _AUDIT_SOURCES_LINE_RE.sub("", cleaned)
+    cleaned = _AUDIT_INLINE_REF_RE.sub("", cleaned)
+    return cleaned.strip() or None
 
 
 class AuditApplicationService:
@@ -270,14 +302,18 @@ class AuditApplicationService:
         if item is None:
             raise EvaluationApplicationError(404, "audit_item_not_found")
         existing = await self._existing_audit_rating(db, item=item, rater_id=rater_id)
+        # Rater-facing display: friendly source label and the excerpt with
+        # inline REF-N markers stripped (the rater anchors against the
+        # right-column cited source). The raw `item.source_record_id` stays
+        # in the DB / analysis paths.
         return {
             "audit_item_id": item.audit_item_id,
             "condition_code": item.condition_code,
             "lesson_objective_id": item.lesson_objective_id,
             "objective_text": item.objective_text,
-            "generated_excerpt": item.generated_excerpt,
+            "generated_excerpt": _strip_audit_excerpt(item.generated_excerpt),
             "source_ref": item.source_ref,
-            "source_record_id": item.source_record_id,
+            "source_record_id": friendly_source_record_id(item.source_record_id),
             "source_excerpt": item.source_excerpt,
             "figure_url": item.figure_url,
             "figure_caption": item.figure_caption,

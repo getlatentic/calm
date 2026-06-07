@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import cast
 
 from app.config import CONFIG
+from app.domains.evaluation.application.source_record_format import friendly_source_record_id
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _ensure_native_lib_path,
     _jinja_environment,
@@ -112,13 +113,17 @@ def _item(index: int, item: Mapping[str, object]) -> dict[str, object]:
         # judge source grounding against the excerpt itself, not which
         # experimental condition produced it.
         "source_ref": _text_or_dash(item.get("source_ref")),
-        "source_id": _text_or_dash(item.get("source_record_id")),
+        # Render the textbook block id as a rater-friendly "Chapter X — Block Y"
+        # label; the raw ``chXX-bYY`` stays on the wire for analysis paths.
+        "source_id": friendly_source_record_id(_text_or_none(item.get("source_record_id"))) or "—",
         "audit_id": audit_id,
         "objective": objective,
-        # Keep citations: the audit's whole job is to check the cited source, so its
-        # generated excerpt must show any ``(REF-N)`` markers it carries.
+        # Strip inline ``REF-N`` markers from the excerpt — the rater anchors
+        # against the cited-source label in the right cell, so the inline
+        # markers add noise without help. Editorial ``(Source: REF-N for X)``
+        # annotations are stripped unconditionally in ``_render_markdown``.
         "excerpt_html": _render_markdown(
-            _text_or_none(item.get("generated_excerpt")) or "", strip_citations=False
+            _text_or_none(item.get("generated_excerpt")) or "", strip_citations=True
         ),
         # Render the snippet through the same markdown converter as the excerpt
         # so list markers / bold / italics / paragraph breaks the source carries
