@@ -211,6 +211,58 @@ class StatisticsApplicationService:
         self.repository = repository or EvaluationRepository()
         self.experiment_repository = experiment_repository or ExperimentRepository()
 
+    async def _batched_packets_and_expert_ratings_by_experiment(
+        self,
+        db: AsyncSession,
+        *,
+        experiment_ids: list[str],
+    ) -> dict[str, tuple[list[EvaluationPacket], list[EvaluationRating]]]:
+        """One round-trip per logical lookup, grouped by experiment public id.
+
+        Replaces a per-experiment_id loop over ``_experiment_packets_and_ratings``
+        (4 queries × N) with 4 queries total. Returned dict is keyed by
+        ``experiment.experiment_id`` (public string id). Investigation rollups
+        report expert ratings only — synthetic dry-run ratings are filtered
+        out here.
+        """
+        experiments = await self.experiment_repository.list_experiments_by_public_ids(
+            db, experiment_ids
+        )
+        experiment_by_db_id = {experiment.id: experiment for experiment in experiments}
+        executions = await self.experiment_repository.list_executions_for_experiments(
+            db, experiment_db_ids=list(experiment_by_db_id.keys())
+        )
+        execution_to_experiment_public_id = {
+            execution.id: experiment_by_db_id[execution.experiment_db_id].experiment_id
+            for execution in executions
+            if execution.experiment_db_id in experiment_by_db_id
+        }
+        packets = await self.experiment_repository.list_packets_for_executions(
+            db, execution_db_ids=[execution.id for execution in executions]
+        )
+        packet_to_experiment_public_id = {
+            packet.id: execution_to_experiment_public_id[packet.execution_db_id]
+            for packet in packets
+            if packet.execution_db_id in execution_to_experiment_public_id
+        }
+        all_ratings = await self.repository.list_all_ratings_for_packets(
+            db, evaluation_packet_db_ids=[packet.id for packet in packets]
+        )
+        expert_ratings = [r for r in all_ratings if not is_synthetic(r)]
+
+        grouped: dict[str, tuple[list[EvaluationPacket], list[EvaluationRating]]] = {
+            experiment_id: ([], []) for experiment_id in experiment_ids
+        }
+        for packet in packets:
+            public_id = packet_to_experiment_public_id.get(packet.id)
+            if public_id is not None and public_id in grouped:
+                grouped[public_id][0].append(packet)
+        for rating in expert_ratings:
+            public_id = packet_to_experiment_public_id.get(rating.evaluation_packet_db_id)
+            if public_id is not None and public_id in grouped:
+                grouped[public_id][1].append(rating)
+        return grouped
+
     async def _experiment_packets_and_ratings(
         self, db: AsyncSession, experiment_id: str
     ) -> tuple[list[EvaluationPacket], list[EvaluationRating], list[ExperimentExecution]]:
@@ -419,26 +471,37 @@ class StatisticsApplicationService:
             if isinstance(lesson, dict) and lesson.get("experiment_id")
         ]
 
+        # Batched: 4 queries total across N experiments (was 4×N).
+        packets_and_ratings_by_experiment = (
+            await self._batched_packets_and_expert_ratings_by_experiment(
+                db, experiment_ids=experiment_ids
+            )
+        )
+
         per_experiment: list[JsonObject] = []
         packet_count = 0
         rated_packet_count = 0
         all_scores: list[float] = []
         rater_db_ids: set[object] = set()
         for experiment_id in experiment_ids:
-            packets, all_ratings, _ = await self._experiment_packets_and_ratings(db, experiment_id)
-            # Investigation rollups are reported results — expert ratings only.
-            ratings = [r for r in all_ratings if not is_synthetic(r)]
-            scores = [rating.overall_score for rating in ratings]
-            packet_count += len(packets)
-            rated_packet_count += len({rating.evaluation_packet_db_id for rating in ratings})
+            experiment_packets, experiment_ratings = packets_and_ratings_by_experiment.get(
+                experiment_id, ([], [])
+            )
+            scores = [rating.overall_score for rating in experiment_ratings]
+            packet_count += len(experiment_packets)
+            rated_packet_count += len(
+                {rating.evaluation_packet_db_id for rating in experiment_ratings}
+            )
             all_scores.extend(scores)
-            rater_db_ids.update(rating.rater_db_id for rating in ratings)
+            rater_db_ids.update(rating.rater_db_id for rating in experiment_ratings)
             per_experiment.append(
                 {
                     "experiment_id": experiment_id,
-                    "packet_count": len(packets),
-                    "rated_packet_count": len({r.evaluation_packet_db_id for r in ratings}),
-                    "total_ratings": len(ratings),
+                    "packet_count": len(experiment_packets),
+                    "rated_packet_count": len(
+                        {r.evaluation_packet_db_id for r in experiment_ratings}
+                    ),
+                    "total_ratings": len(experiment_ratings),
                     "mean_overall": mean_score(scores),
                 }
             )

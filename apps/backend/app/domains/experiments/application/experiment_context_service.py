@@ -102,18 +102,26 @@ class ExperimentContextApplicationService:
         lessons = await self.repository.list_lessons_for_term_class_subject(
             db, term_class_subject_id=workspace.term_class_subject.id
         )
-        candidates: list[ExperimentLessonCandidate] = []
-        for lesson in lessons:
-            approved_versions = await self.repository.list_approved_plan_versions_for_session(
-                db, lesson_period_id=lesson.id
+        # Batched: one query for ALL approved plan-versions across the lessons (was N+1).
+        all_approved_versions = (
+            await self.repository.list_approved_plan_versions_for_lesson_periods(
+                db, lesson_period_ids=[lesson.id for lesson in lessons]
             )
-            candidates.append(
-                ExperimentLessonCandidate(
-                    lesson_period=lesson,
-                    approved_versions=approved_versions,
-                )
+        )
+        # Re-group in memory by lesson_period_id while preserving the original
+        # per-lesson ordering (approved_at desc, then created_at desc).
+        versions_by_lesson: dict[UUID, list[tuple[PlanVersion, LessonPlan]]] = {}
+        for plan_version, lesson_plan in all_approved_versions:
+            versions_by_lesson.setdefault(lesson_plan.lesson_period_id, []).append(
+                (plan_version, lesson_plan)
             )
-        return candidates
+        return [
+            ExperimentLessonCandidate(
+                lesson_period=lesson,
+                approved_versions=versions_by_lesson.get(lesson.id, []),
+            )
+            for lesson in lessons
+        ]
 
     async def list_approved_versions_for_workspace_lesson(
         self,
@@ -218,17 +226,19 @@ class ExperimentContextApplicationService:
         learners = await self.repository.list_all_learners_for_class(
             db, class_id=context.workspace.term_class_subject.class_id
         )
-        candidates: list[ExperimentFocalLearnerCandidate] = []
-        for learner in learners:
-            diagnostic = await self.repository.latest_diagnostic_for_learner(
-                db,
-                student_id=learner.student_id,
-                plan_version_id=experiment.plan_version_id,
+        # Batched: one query for the latest diagnostic per student (was N+1).
+        diagnostic_by_student = await self.repository.latest_diagnostic_per_student(
+            db,
+            student_ids=[learner.student_id for learner in learners],
+            plan_version_id=experiment.plan_version_id,
+        )
+        return [
+            ExperimentFocalLearnerCandidate(
+                learner=learner,
+                diagnostic=diagnostic_by_student.get(learner.student_id),
             )
-            candidates.append(
-                ExperimentFocalLearnerCandidate(learner=learner, diagnostic=diagnostic)
-            )
-        return candidates
+            for learner in learners
+        ]
 
     async def list_selected_focal_learner_candidates(
         self,

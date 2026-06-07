@@ -145,6 +145,34 @@ class ExperimentRepository:
         )
         return cast(list[tuple[PlanVersion, LessonPlan]], list(result.all()))
 
+    async def list_approved_plan_versions_for_lesson_periods(
+        self,
+        db: AsyncSession,
+        *,
+        lesson_period_ids: Sequence[uuid.UUID],
+    ) -> list[tuple[PlanVersion, LessonPlan]]:
+        """Batch variant: one ``WHERE lesson_period_id IN (...)`` query.
+
+        Retires the per-lesson loop in ``list_workspace_lessons``. Ordering
+        is the same as the single-lesson variant — callers that need
+        per-lesson grouping group by ``lesson_plan.lesson_period_id``.
+        """
+        if not lesson_period_ids:
+            return []
+        result = await db.execute(
+            select(PlanVersion, LessonPlan)
+            .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
+            .where(
+                LessonPlan.lesson_period_id.in_(lesson_period_ids),
+                PlanVersion.status == PlanVersionStatus.APPROVED,
+            )
+            .order_by(
+                PlanVersion.approved_at.desc().nullslast(),
+                PlanVersion.created_at.desc(),
+            )
+        )
+        return cast(list[tuple[PlanVersion, LessonPlan]], list(result.all()))
+
     async def get_plan_version(
         self,
         db: AsyncSession,
@@ -210,6 +238,19 @@ class ExperimentRepository:
             select(Experiment).where(Experiment.experiment_id == experiment_id)
         )
         return result.scalars().first()
+
+    async def list_experiments_by_public_ids(
+        self,
+        db: AsyncSession,
+        experiment_ids: Sequence[str],
+    ) -> list[Experiment]:
+        """Batch variant: one ``WHERE experiment_id IN (...)`` query."""
+        if not experiment_ids:
+            return []
+        result = await db.execute(
+            select(Experiment).where(Experiment.experiment_id.in_(experiment_ids))
+        )
+        return list(result.scalars().all())
 
     async def get_experiment_for_workspace_plan(
         self,
@@ -410,6 +451,21 @@ class ExperimentRepository:
         )
         return list(result.scalars().all())
 
+    async def list_executions_for_experiments(
+        self,
+        db: AsyncSession,
+        experiment_db_ids: Sequence[uuid.UUID],
+    ) -> list[ExperimentExecution]:
+        """Batch variant: one ``WHERE experiment_db_id IN (...)`` query."""
+        if not experiment_db_ids:
+            return []
+        result = await db.execute(
+            select(ExperimentExecution)
+            .where(ExperimentExecution.experiment_db_id.in_(experiment_db_ids))
+            .order_by(ExperimentExecution.created_at.desc())
+        )
+        return list(result.scalars().all())
+
     async def list_condition_runs(
         self,
         db: AsyncSession,
@@ -570,6 +626,37 @@ class ExperimentRepository:
             .order_by(ExitTicketSubmission.created_at.desc())
         )
         return result.scalars().first()
+
+    async def latest_diagnostic_per_student(
+        self,
+        db: AsyncSession,
+        *,
+        student_ids: Sequence[str],
+        plan_version_id: str,
+    ) -> dict[str, ExitTicketSubmission]:
+        """Batch variant: one query returns the LATEST diagnostic per student.
+
+        Uses ``DISTINCT ON (student_id) ... ORDER BY student_id, created_at DESC``
+        — Postgres-specific but the existing migration target. Retires the
+        per-learner loop in ``list_focal_learner_candidates``. Returns a
+        ``{student_id: ExitTicketSubmission}`` map so callers can do a single
+        dict lookup per learner.
+        """
+        if not student_ids:
+            return {}
+        result = await db.execute(
+            select(ExitTicketSubmission)
+            .where(
+                ExitTicketSubmission.student_id.in_(student_ids),
+                ExitTicketSubmission.plan_version_id == plan_version_id,
+            )
+            .order_by(
+                ExitTicketSubmission.student_id,
+                ExitTicketSubmission.created_at.desc(),
+            )
+            .distinct(ExitTicketSubmission.student_id)
+        )
+        return {row.student_id: row for row in result.scalars().all()}
 
     async def get_latest_class_level_artefact(
         self,

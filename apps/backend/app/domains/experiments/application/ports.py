@@ -62,6 +62,15 @@ class ExperimentRepositoryPort(Protocol):
     async def list_approved_plan_versions_for_session(
         self, db: AsyncSession, *, lesson_period_id: uuid.UUID
     ) -> list[tuple[PlanVersion, LessonPlan]]: ...
+    async def list_approved_plan_versions_for_lesson_periods(
+        self, db: AsyncSession, *, lesson_period_ids: Sequence[uuid.UUID]
+    ) -> list[tuple[PlanVersion, LessonPlan]]:
+        """Batch variant: ALL approved plan-versions across the given lesson periods.
+
+        Retires the per-lesson N+1 in
+        ``ExperimentContextApplicationService.list_workspace_lessons``.
+        """
+        ...
 
     async def get_plan_version(
         self, db: AsyncSession, plan_version_id: str
@@ -84,6 +93,16 @@ class ExperimentRepositoryPort(Protocol):
     async def save_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment: ...
     async def update_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment: ...
     async def get_experiment(self, db: AsyncSession, experiment_id: str) -> Experiment | None: ...
+    async def list_experiments_by_public_ids(
+        self, db: AsyncSession, experiment_ids: Sequence[str]
+    ) -> list[Experiment]:
+        """Batch variant: one ``WHERE experiment_id IN (...)`` query.
+
+        Retires the per-experiment_id ``get_experiment`` call in
+        ``StatisticsApplicationService.investigation_results_rollup``.
+        """
+        ...
+
     async def get_experiment_by_db_id(
         self, db: AsyncSession, experiment_db_id: uuid.UUID
     ) -> Experiment | None: ...
@@ -131,6 +150,15 @@ class ExperimentRepositoryPort(Protocol):
     async def list_executions_for_experiment(
         self, db: AsyncSession, experiment_db_id: uuid.UUID
     ) -> list[ExperimentExecution]: ...
+    async def list_executions_for_experiments(
+        self, db: AsyncSession, experiment_db_ids: Sequence[uuid.UUID]
+    ) -> list[ExperimentExecution]:
+        """Batch variant: one ``WHERE experiment_db_id IN (...)`` query.
+
+        Retires per-experiment ``list_executions_for_experiment`` loops.
+        """
+        ...
+
     async def list_condition_runs(
         self, db: AsyncSession, execution_db_id: uuid.UUID
     ) -> list[ExperimentConditionRun]: ...
@@ -178,6 +206,14 @@ class ExperimentRepositoryPort(Protocol):
     async def latest_diagnostic_for_learner(
         self, db: AsyncSession, *, student_id: str, plan_version_id: str
     ) -> ExitTicketSubmission | None: ...
+    async def latest_diagnostic_per_student(
+        self, db: AsyncSession, *, student_ids: Sequence[str], plan_version_id: str
+    ) -> dict[str, ExitTicketSubmission]:
+        """Batch variant: latest diagnostic per student in one query.
+
+        Retires the per-learner N+1 in ``list_focal_learner_candidates``.
+        """
+        ...
 
     # --- Artefacts (read + status writes) ---
     async def get_latest_class_level_artefact(
