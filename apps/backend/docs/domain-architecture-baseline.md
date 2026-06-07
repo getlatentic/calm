@@ -4,6 +4,27 @@ This document is the baseline for backend organization after the
 artefacts-first refactor. New code should follow these rules unless there is an
 explicit architectural reason not to.
 
+## Vocabulary canon — where each kind of term lives
+
+Two glossaries cover this codebase, and they answer different questions. Use
+the right one:
+
+| Question | Where to look |
+| --- | --- |
+| **"What does this research / domain term mean?"** — H1/H2, C0–C4, P0–P1, condition codes, focal learner, condition run, evaluation packet, exit ticket, plan version, post-class review pack, identifier conventions (`subtopic_id`, `kc_code`, `session_id`), the dual-key pattern, naming divergences vs the current code | [`@../../../docs/source-of-truth/glossary.md`](../../../docs/source-of-truth/glossary.md) — the **canonical** thesis-level glossary (~14 sections, last realigned to the June-5 settled design). |
+| **"What does this code-shape / architecture term mean?"** — `api/` / `application/` / `domain/` / `infrastructure/` / `models/` / `schemas/` / `types.py`, view-service vs write-service, the read/write seam, the seven layer rules, batched `IN(...)` queries, port vs adapter, `ExperimentListFilters`, structural patterns | THIS document. Layer Taxonomy + Naming Taxonomy + [`code-design-rules.md`](./code-design-rules.md) are authoritative. |
+
+If you can't decide which a term belongs to, the heuristic: **does the term
+appear in the thesis or the dashboard the researcher sees?** That's the
+canonical glossary. **Does the term appear only in a file path, a class
+name suffix, or a code review rule?** That's this doc.
+
+[`docs/project/DOMAIN-GLOSSARY.md`](../../../docs/project/DOMAIN-GLOSSARY.md)
+is an older domain glossary, **superseded** by `docs/source-of-truth/glossary.md`
+(the canonical glossary's "Naming divergences" section explicitly notes the
+older one carries stale terms like `TutoringPack`). Do not cite it for new
+work.
+
 ## Design Goals
 
 - Keep HTTP transport separate from business orchestration.
