@@ -44,6 +44,10 @@ export type WorkflowItem = {
   timestamp?: string;
   /** Drill-through target (relative to the experiment base path). */
   href?: string;
+  /** Verb-specific action label for the button on the right
+   *  (e.g. "Trigger run", "Review packs"). Defaults to "Open" when href is
+   *  set but no action label is provided. */
+  actionLabel?: string;
   /** When `status === "failed"` or `"pending"`, a one-line reason. */
   reason?: string;
 };
@@ -226,9 +230,10 @@ export function buildExperimentWorkflow(
         ...H1_CONDITIONS.map((code) => ({
           ...conditionStatus(executions, "H1", code),
           href: "/run",
+          actionLabel: "Open test",
           timestamp: latestH1At,
         })),
-        { ...c3ValidationStatus(executions), href: "/run", timestamp: latestH1At },
+        { ...c3ValidationStatus(executions), href: "/run", actionLabel: "Open test", timestamp: latestH1At },
       ],
     },
     {
@@ -248,6 +253,7 @@ export function buildExperimentWorkflow(
             ? `${teacher.approved} approved · ${teacher.regenerate} regen · ${teacher.rejected} rejected`
             : undefined,
           href: "/results",
+          actionLabel: "Review decisions",
         },
       ],
     },
@@ -290,6 +296,7 @@ export function buildExperimentWorkflow(
           status: focalCount > 0 ? "done" : readiness.learner_evidence_ready ? "ready" : "pending",
           count: focalCount > 0 ? `${focalCount} learner${focalCount === 1 ? "" : "s"}` : undefined,
           href: "/h2",
+          actionLabel: "Open H2 setup",
         },
       ],
     },
@@ -298,7 +305,12 @@ export function buildExperimentWorkflow(
       title: "Personalisation — H2",
       description: "Tests P0 (base pack reused) vs P1 (personalised) on each focal learner.",
       items: [
-        { ...p0p1Status(executions), href: "/run", timestamp: latestH2At },
+        {
+          ...p0p1Status(executions),
+          href: "/run",
+          actionLabel: "Open test",
+          timestamp: latestH2At,
+        },
       ],
     },
     {
@@ -317,6 +329,7 @@ export function buildExperimentWorkflow(
                 : "in_progress",
           count: `${h1Stats?.n_ratings ?? 0} ratings · ${h1Packets.length} packets`,
           href: "/results",
+          actionLabel: "View progress",
         },
         {
           id: "h2-rating",
@@ -329,6 +342,7 @@ export function buildExperimentWorkflow(
                 : "in_progress",
           count: `${h2Stats?.n_ratings ?? 0} ratings · ${h2Packets.length} packets`,
           href: "/results",
+          actionLabel: "View progress",
         },
         {
           id: "source-audit",
@@ -343,6 +357,7 @@ export function buildExperimentWorkflow(
             ? `${audit.n_ratings} ratings on ${audit.n_items} items`
             : undefined,
           href: "/results",
+          actionLabel: "View progress",
         },
       ],
     },
@@ -357,6 +372,7 @@ export function buildExperimentWorkflow(
           status:
             (h1Stats?.n_ratings ?? 0) + (h2Stats?.n_ratings ?? 0) > 0 ? "ready" : "pending",
           href: "/results",
+          actionLabel: "Open Results",
         },
       ],
     },

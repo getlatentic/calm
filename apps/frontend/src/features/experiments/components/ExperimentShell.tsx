@@ -41,7 +41,12 @@ const TABS: readonly Tab[] = [
     hint: "Hypothesis 2 — personalisation (P0 base vs P1 personalised)",
     stage: "setup",
   },
-  { slug: "/run", label: "Run", hint: "Trigger generation runs", stage: "execute" },
+  {
+    slug: "/run",
+    label: "Test",
+    hint: "Run a test (an end-to-end execution of the experiment pipeline)",
+    stage: "execute",
+  },
   { slug: "/live", label: "Live", hint: "Watch a running execution", stage: "execute" },
   {
     slug: "/results",
@@ -62,30 +67,6 @@ const TABS: readonly Tab[] = [
     stage: "report",
   },
 ];
-
-const LIFECYCLE_STEPS = [
-  {
-    label: "Created",
-    title: "The experiment record exists; no generation has been triggered yet.",
-  },
-  {
-    label: "Generating",
-    title: "A pack-generation run is queued or in progress.",
-  },
-  {
-    label: "Generated",
-    title: "At least one pack-generation run has finished.",
-  },
-  {
-    label: "Evaluated",
-    title:
-      "Advances on EXPERT ratings only (evaluation_mode = live or mixed). Synthetic dry runs show ⟳ Rehearsed instead.",
-  },
-  {
-    label: "Ended",
-    title: "The study has been closed and is read-only.",
-  },
-] as const;
 
 /** End Study is destructive — only surfaced on safe surfaces (away from Live monitor). */
 const END_STUDY_ALLOWED_SLUGS: ReadonlySet<string> = new Set(["", "/results"]);
@@ -113,11 +94,13 @@ const STAGE_LABEL: Record<LifecycleStage, string> = {
 };
 
 /**
- * Persistent shell for one experiment: a header (breadcrumb + experiment code +
- * lesson subtitle + lifecycle-aware primary action + guarded End-Study), a
- * lifecycle stepper with an explainer, and a stage-tagged tab bar that mirrors
- * the lifecycle order. Wraps every /research/experiments/[id]/* route so each
- * view is a focused surface instead of one long page.
+ * Persistent shell for one experiment: a header (breadcrumb + lesson title +
+ * Rehearsed chip + lifecycle-aware primary action + guarded End-Study), and a
+ * stage-tagged tab bar ordered by lifecycle (Setup → Execute → Evaluate →
+ * Report). The 5-step lifecycle stepper that used to sit between the header
+ * and the tabs was retired once the Overview body started rendering the real
+ * 18-step workflow checklist — the workflow is finer-grained and avoids the
+ * "two parallel orientation systems" trap.
  */
 export function ExperimentShell({
   experimentId,
@@ -158,12 +141,6 @@ export function ExperimentShell({
   }, "");
   const activeTab = TABS.find((tab) => tab.slug === activeSlug);
   const showEndStudyControl = END_STUDY_ALLOWED_SLUGS.has(activeSlug);
-
-  // Single tooltip text combining the per-step explainer + the Rehearsed
-  // distinction; reachable from the small ⓘ button beside the stepper.
-  const lifecycleTooltip = LIFECYCLE_STEPS.map((step) => `${step.label} — ${step.title}`)
-    .concat(["", "⟳ Rehearsed — synthetic dry runs only; excluded from expert results."])
-    .join("\n");
 
   return (
     <div className="space-y-3">
@@ -219,6 +196,14 @@ export function ExperimentShell({
           </h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {rehearsed ? (
+            <span
+              className="inline-flex items-center whitespace-nowrap rounded-none border border-dashed border-(--accent) px-2.5 py-1 text-[11px] font-semibold text-(--accent-deep)"
+              title="A synthetic dry run produced proxy ratings. These are excluded from reported expert results."
+            >
+              ⟳ Rehearsed
+            </span>
+          ) : null}
           {!isEnded ? (
             <Link href={running ? `${base}/live` : `${base}/run`}>
               <Button size="sm" variant="primary">
@@ -235,50 +220,6 @@ export function ExperimentShell({
             />
           ) : null}
         </div>
-      </div>
-
-      {/* Lifecycle stepper — per-step tooltips explain each transition; the ⓘ
-          button next to the row carries the longer "Evaluated vs Rehearsed"
-          explainer so we don't need a full paragraph of body copy here. */}
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
-        {LIFECYCLE_STEPS.map((step, index) => (
-          <span
-            key={step.label}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap"
-            title={step.title}
-          >
-            <span
-              className={`rounded-none px-2.5 py-1 ${
-                index === stage
-                  ? "bg-(--accent) text-white"
-                  : index < stage
-                    ? "bg-(--accent-soft) text-(--accent-deep)"
-                    : "bg-(--sunken) text-(--muted)"
-              }`}
-            >
-              {step.label}
-            </span>
-            {index < LIFECYCLE_STEPS.length - 1 ? (
-              <span className="text-(--muted)">→</span>
-            ) : null}
-          </span>
-        ))}
-        {rehearsed ? (
-          <span
-            className="ml-2 inline-flex items-center whitespace-nowrap rounded-none border border-dashed border-(--accent) px-2.5 py-1 text-(--accent-deep)"
-            title="A synthetic dry run produced proxy ratings. These are excluded from reported expert results."
-          >
-            ⟳ Rehearsed
-          </span>
-        ) : null}
-        <button
-          type="button"
-          className="ml-1 inline-flex h-5 w-5 items-center justify-center rounded-full border border-(--line) text-[10px] font-semibold text-(--muted) hover:text-(--ink)"
-          title={lifecycleTooltip}
-          aria-label="About the lifecycle states"
-        >
-          ⓘ
-        </button>
       </div>
 
       {/* Tab bar — horizontally scrollable on narrow viewports to avoid the

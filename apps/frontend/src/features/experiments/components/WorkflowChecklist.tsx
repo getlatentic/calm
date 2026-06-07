@@ -38,9 +38,14 @@ function formatRelativeTime(iso: string | undefined): string | undefined {
 function Row({ item, base }: { item: WorkflowItem; base: string }) {
   const detailBits = [item.count, formatRelativeTime(item.timestamp), item.reason].filter(Boolean);
   const detail = detailBits.length ? detailBits.join(" · ") : null;
-  const content = (
-    <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-      <span className="flex min-w-0 items-baseline gap-3">
+  const actionLabel = item.actionLabel ?? "Open";
+  // Show the action button when the row has an href AND there's still
+  // something to do (not "done"). Done rows are just status markers and the
+  // entire row stays clickable as a fallback but no button shouts at the eye.
+  const showAction = Boolean(item.href) && item.status !== "done";
+  const rowInner = (
+    <>
+      <span className="flex min-w-0 flex-1 items-baseline gap-3">
         <span
           className={`shrink-0 font-mono text-base leading-none ${STATUS_TONE[item.status]}`}
           aria-hidden
@@ -54,21 +59,26 @@ function Row({ item, base }: { item: WorkflowItem; base: string }) {
           {detail}
         </span>
       ) : null}
-    </span>
+      {showAction ? (
+        <span className="shrink-0 rounded-none border border-(--accent-soft) bg-(--accent-soft)/40 px-2.5 py-1 text-xs font-semibold text-(--accent-deep) transition group-hover:bg-(--accent) group-hover:text-white">
+          {actionLabel} →
+        </span>
+      ) : null}
+    </>
   );
   if (item.href) {
     return (
       <Link
         href={base + item.href}
-        className="flex items-baseline gap-3 border-b border-(--line) py-2.5 px-4 transition hover:bg-(--sunken) last:border-b-0"
+        className="group flex items-baseline gap-3 border-b border-(--line) py-2.5 px-4 transition hover:bg-(--sunken) last:border-b-0"
       >
-        {content}
+        {rowInner}
       </Link>
     );
   }
   return (
     <div className="flex items-baseline gap-3 border-b border-(--line) py-2.5 px-4 last:border-b-0">
-      {content}
+      {rowInner}
     </div>
   );
 }
