@@ -10,7 +10,6 @@ from app.domains.learner_state.domain.models import (
     ObjectiveLearnerState,
     SignalLevel,
 )
-from app.shared.json_coerce import as_object_list
 from app.shared.json_types import JsonObject
 
 MASTERED_STEP_IDS_KEY = "mastered_step_ids"
@@ -101,11 +100,7 @@ class LearnerStateService:
                     perceived_difficulty=self._signal(
                         item.get("perceived_difficulty") or item.get("difficulty")
                     ),
-                    evidence_refs=[
-                        str(ref)
-                        for ref in as_object_list(item.get("evidence_refs"))
-                        if isinstance(ref, str)
-                    ],
+                    evidence_refs=self._evidence_refs(item),
                 )
             )
         return states
@@ -130,3 +125,11 @@ class LearnerStateService:
         if isinstance(value, str) and value in _SIGNAL_LEVELS:
             return cast(SignalLevel, value)
         return None
+
+    @staticmethod
+    def _evidence_refs(item: JsonObject) -> list[str]:
+        """Narrow ``item['evidence_refs']`` to a list of strings; ``[]`` if not a list."""
+        raw = item.get("evidence_refs")
+        if not isinstance(raw, list):
+            return []
+        return [str(ref) for ref in raw if isinstance(ref, str)]

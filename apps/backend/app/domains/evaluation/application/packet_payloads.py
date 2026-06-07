@@ -16,9 +16,52 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import PostClass
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
 from app.shared.experiment_enums import FocalCaseType
-from app.shared.json_coerce import as_object, as_objects, as_str_list, as_text, first_text
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
+
+
+def _stripped_text_or_none(value: object) -> str | None:
+    """Return ``value`` stripped + non-empty, or ``None`` otherwise.
+
+    Local replacement for the retired ``json_coerce.as_text``.
+    """
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip()
+    return stripped or None
+
+
+def _first_stripped_text(raw: JsonObject, keys: tuple[str, ...]) -> str | None:
+    """First key in ``keys`` whose value is a non-empty text, else ``None``.
+
+    Local replacement for the retired ``json_coerce.first_text``.
+    """
+    for key in keys:
+        text = _stripped_text_or_none(raw.get(key))
+        if text is not None:
+            return text
+    return None
+
+
+def _stripped_str_list(value: object) -> list[str]:
+    """Strip-and-filter narrow on a list of strings; ``[]`` if not a list.
+
+    Local replacement for the retired ``json_coerce.as_str_list``.
+    """
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item).strip()]
+
+
+def _dict_list(value: object) -> list[JsonObject]:
+    """Filter a list down to its dict items; ``[]`` if not a list.
+
+    Local replacement for the retired ``json_coerce.as_objects``.
+    """
+    if not isinstance(value, list):
+        return []
+    return [item for item in value if isinstance(item, dict)]
+
 
 if TYPE_CHECKING:
     from app.domains.experiments.infrastructure.models import ExperimentFocalCase
@@ -54,10 +97,15 @@ class PacketDetailPayloads:
         focal_case: ExperimentFocalCase,
         session_plan: SessionPlanView,
     ) -> dict[str, object]:
-        snapshot = as_object(focal_case.learner_state_snapshot) or {}
-        preferences = as_object(snapshot.get("preferences"))
-        curriculum_profile = as_object(snapshot.get("curriculum_profile"))
-        mastered_step_ids = as_str_list(snapshot.get("mastered_step_ids"))
+        raw_snapshot = focal_case.learner_state_snapshot
+        snapshot: JsonObject = raw_snapshot if isinstance(raw_snapshot, dict) else {}
+        raw_prefs = snapshot.get("preferences")
+        preferences: JsonObject | None = raw_prefs if isinstance(raw_prefs, dict) else None
+        raw_profile = snapshot.get("curriculum_profile")
+        curriculum_profile: JsonObject | None = (
+            raw_profile if isinstance(raw_profile, dict) else None
+        )
+        mastered_step_ids = _stripped_str_list(snapshot.get("mastered_step_ids"))
         step_index = {step.step_id: step for step in session_plan.steps if step.step_id}
         objective_text_by_id = self.objective_text_by_id(session_plan)
         mastered_sections: list[JsonObject] = []
@@ -105,23 +153,27 @@ class PacketDetailPayloads:
         resolved from the session plan so the card reads without an objective lookup.
         """
         rows: list[dict[str, object]] = []
-        for raw_state in as_objects(snapshot.get("objective_states")):
-            lesson_objective_id = as_text(raw_state.get("lesson_objective_id"))
+        for raw_state in _dict_list(snapshot.get("objective_states")):
+            lesson_objective_id = _stripped_text_or_none(raw_state.get("lesson_objective_id"))
             if lesson_objective_id is None:
                 continue
             rows.append(
                 {
                     "lesson_objective_id": lesson_objective_id,
                     "objective_text": objective_text_by_id.get(lesson_objective_id),
-                    "band": as_text(raw_state.get("band")),
+                    "band": _stripped_text_or_none(raw_state.get("band")),
                     "mastery_score": raw_state.get("mastery_score"),
-                    "confidence": as_text(raw_state.get("confidence")),
-                    "perceived_difficulty": as_text(raw_state.get("perceived_difficulty")),
-                    "misconception_code": as_text(raw_state.get("misconception_code")),
-                    "misconception_description": as_text(
+                    "confidence": _stripped_text_or_none(raw_state.get("confidence")),
+                    "perceived_difficulty": _stripped_text_or_none(
+                        raw_state.get("perceived_difficulty")
+                    ),
+                    "misconception_code": _stripped_text_or_none(
+                        raw_state.get("misconception_code")
+                    ),
+                    "misconception_description": _stripped_text_or_none(
                         raw_state.get("misconception_description")
                     ),
-                    "evidence_refs": as_str_list(raw_state.get("evidence_refs")),
+                    "evidence_refs": _stripped_str_list(raw_state.get("evidence_refs")),
                 }
             )
         return rows
@@ -155,14 +207,22 @@ class PacketDetailPayloads:
         curriculum_objectives = [
             text
             for raw in session_plan.curriculum_objectives
-            if (text := first_text(raw, ("objective_text", "text", "description", "title")))
+            if (
+                text := _first_stripped_text(
+                    raw, ("objective_text", "text", "description", "title")
+                )
+            )
             is not None
         ]
         manifest_curriculum_objectives = (
             [
                 text
                 for raw in pack_manifest.curriculum_objectives
-                if (text := first_text(raw, ("objective_text", "text", "description", "title")))
+                if (
+                    text := _first_stripped_text(
+                        raw, ("objective_text", "text", "description", "title")
+                    )
+                )
                 is not None
             ]
             if pack_manifest

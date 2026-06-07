@@ -36,7 +36,6 @@ from app.domains.experiments.infrastructure.models import (
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_object
 
 if TYPE_CHECKING:
     from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
@@ -184,7 +183,9 @@ class C4GovernanceApplicationService:
 
         artefact = await self._find_approved_c4_artefact(db=db, experiment=experiment)
         if artefact is not None:
-            sections = review_pack_manifest_to_sections(as_object(artefact.manifest) or {})
+            sections = review_pack_manifest_to_sections(
+                artefact.manifest if isinstance(artefact.manifest, dict) else {}
+            )
             if sections:
                 return sections, f"c4-base:{artefact.artefact_id}"
         raise ExperimentApplicationError(409, "h2_requires_approved_c4_base")

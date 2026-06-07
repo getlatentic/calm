@@ -30,7 +30,6 @@ from app.domains.evaluation.infrastructure.repository import EvaluationRepositor
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.experiment_enums import Hypothesis
-from app.shared.json_coerce import as_object
 
 
 def _int_or_none(value: object) -> int | None:
@@ -78,7 +77,7 @@ def _h2_rows(
     sections = rating.section_scores or {}
     rows: list[H2RatingRow] = []
     for section_id, scores in sections.items():
-        section = as_object(scores) or {}
+        section = scores if isinstance(scores, dict) else {}
         rows.append(
             H2RatingRow(
                 **base.model_dump(),

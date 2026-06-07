@@ -18,7 +18,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 from app.domains.artefacts.types.lesson_plan.drafting.validation.session_plan_rules import (
     MAX_LESSON_OBJECTIVES,
 )
-from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject
 
 
@@ -185,7 +184,7 @@ class SemanticPlanValidator:
         evaluation_blocks = [
             block_payload
             for raw_block in _as_list(evaluation_step.get("blocks"))
-            for block_payload in [as_object(raw_block)]
+            for block_payload in [raw_block if isinstance(raw_block, dict) else None]
             if block_payload is not None and block_payload.get("type") == "practice"
         ]
         covered_objectives = {

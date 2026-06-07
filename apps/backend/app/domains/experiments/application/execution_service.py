@@ -41,7 +41,6 @@ from app.domains.learner_state import LearnerStateService
 from app.domains.learner_state.domain.models import LearnerState
 from app.domains.learners.models import LearnerProfile
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
@@ -87,7 +86,7 @@ class ExecutionApplicationService:
             raise ExperimentApplicationError(404, "plan_version_not_found")
         if plan_version.status != PlanVersionStatus.APPROVED:
             raise ExperimentApplicationError(409, "plan_version_not_approved")
-        if as_object(plan_version.session_plan) is None:
+        if not isinstance(plan_version.session_plan, dict):
             raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
 
         execution = await self.repository.save_execution(
@@ -168,9 +167,9 @@ class ExecutionApplicationService:
         plan_version = await self.repository.get_plan_version(db, experiment.plan_version_id)
         if plan_version is None:
             raise ExperimentApplicationError(404, "plan_version_not_found")
-        session_plan = as_object(plan_version.session_plan)
-        if session_plan is None:
+        if not isinstance(plan_version.session_plan, dict):
             raise ExperimentApplicationError(409, "plan_version_session_plan_missing")
+        session_plan: JsonObject = plan_version.session_plan
         workspace = await self.repository.get_workspace(db, experiment.teacher_workspace_id)
         class_id = (
             workspace.term_class_subject.class_id
@@ -295,7 +294,11 @@ class ExecutionApplicationService:
             student_id=learner.student_id,
             plan_version_id=experiment.plan_version_id,
         )
-        diagnostic_results = as_object(diagnostic.results) if diagnostic is not None else None
+        diagnostic_results: JsonObject | None = (
+            diagnostic.results
+            if diagnostic is not None and isinstance(diagnostic.results, dict)
+            else None
+        )
         learner_state = self.learner_state_service.build(
             student_id=learner.student_id,
             student_profile=learner,

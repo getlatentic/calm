@@ -44,7 +44,6 @@ from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.expert_content.models.textbook import TextbookRecord
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_object
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
@@ -86,8 +85,9 @@ class AuditApplicationService:
         experiment_context = await self.experiment_context_service.get_experiment_context(
             db=db, experiment=experiment
         )
+        raw_session_plan = experiment_context.plan_version.session_plan
         session_plan = SessionPlanView.model_validate(
-            as_object(experiment_context.plan_version.session_plan) or {}
+            raw_session_plan if isinstance(raw_session_plan, dict) else {}
         )
         ref_record = source_audit_builder.reference_record_map(list(session_plan.references))
         objective_text_by_id = {
@@ -123,7 +123,7 @@ class AuditApplicationService:
                 artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
                 if artefact is None:
                     continue
-                manifest = as_object(artefact.manifest) or {}
+                manifest = artefact.manifest if isinstance(artefact.manifest, dict) else {}
                 candidates.extend(
                     source_audit_builder.candidate_audit_items(
                         condition_code=run.condition_code,

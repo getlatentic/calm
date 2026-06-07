@@ -4,7 +4,6 @@ import re
 from pathlib import Path
 from time import perf_counter
 
-from app.shared.json_coerce import as_str_list
 from app.shared.json_types import JsonObject
 
 from ...infrastructure.dspy.evidence_plan import build_supported_evidence_plan
@@ -39,6 +38,16 @@ from .types import (
     stable_payload_hash,
 )
 from .verification import DecompositionVerifier
+
+
+def _stripped_str_list(value: object) -> list[str]:
+    """Strip-and-filter narrow on a list of strings; ``[]`` if not a list.
+
+    Local replacement for the retired ``json_coerce.as_str_list``.
+    """
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item).strip()]
 
 
 def _token_set(value: str) -> set[str]:
@@ -174,7 +183,7 @@ class InfrastructurePlanningPipeline:
         atomic_objectives = self._atomizer(
             curriculum_objectives=curriculum_objectives,
             subtopic_title=str(scope_context.get("subtopic") or ""),
-            evaluation_guide=as_str_list(curriculum_context.get("evaluation_guide")),
+            evaluation_guide=_stripped_str_list(curriculum_context.get("evaluation_guide")),
         )
         (
             kc_plans,
@@ -199,8 +208,8 @@ class InfrastructurePlanningPipeline:
                     candidate_kc.model_dump() for candidate_kc in normalized_candidate_kcs
                 ],
                 "theme": scope_context.get("theme"),
-                "entry_behaviour": as_str_list(curriculum_context.get("entry_behaviour")),
-                "instructional_materials": as_str_list(
+                "entry_behaviour": _stripped_str_list(curriculum_context.get("entry_behaviour")),
+                "instructional_materials": _stripped_str_list(
                     curriculum_context.get("instructional_materials")
                 ),
             }

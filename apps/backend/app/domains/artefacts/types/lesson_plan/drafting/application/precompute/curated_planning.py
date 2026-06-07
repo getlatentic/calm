@@ -34,8 +34,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import cast
 
-from app.shared.json_coerce import as_object_list, as_str_list
 from app.shared.json_types import JsonObject
 
 from ...schemas.session_plan import (
@@ -46,6 +46,25 @@ from ...schemas.session_plan import (
     StepEvidencePlan,
 )
 from ...validation.session_plan_rules import MAX_LESSON_OBJECTIVES
+
+
+def _dict_list(value: object) -> list[JsonObject]:
+    """List narrowing; ``[]`` if not a list.
+
+    Local replacement for the retired ``json_coerce.as_object_list``.
+    """
+    return cast(list[JsonObject], value) if isinstance(value, list) else []
+
+
+def _stripped_str_list(value: object) -> list[str]:
+    """Strip+filter on a list of strings; ``[]`` if not a list.
+
+    Local replacement for the retired ``json_coerce.as_str_list``.
+    """
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item).strip()]
+
 
 # Role -> evidence bucket. Foundation + instruction are explanatory (concept);
 # worked_example is modeling; exercise/practice are practice.
@@ -113,7 +132,7 @@ class CuratedObjective:
 
 def normalize_curated_objective(payload: JsonObject) -> CuratedObjective:
     """Turn one raw curated AO dict into a normalised CuratedObjective."""
-    links = as_object_list(payload.get("record_links"))
+    links = _dict_list(payload.get("record_links"))
     by_role: dict[str, list[tuple[int, str]]] = {}
     for link in links:
         if not isinstance(link, dict):
@@ -142,7 +161,7 @@ def normalize_curated_objective(payload: JsonObject) -> CuratedObjective:
 
     # Practice prefers the explicitly-curated practice_record_ids; fall back to
     # exercise-role links so a procedure always has practice evidence available.
-    curated_practice = as_str_list(payload.get("practice_record_ids"))
+    curated_practice = _stripped_str_list(payload.get("practice_record_ids"))
     practice = curated_practice or ordered_for(_PRACTICE_ROLES)
 
     assessment = payload.get("assessment")

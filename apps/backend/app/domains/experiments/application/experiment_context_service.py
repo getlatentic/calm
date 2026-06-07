@@ -36,7 +36,17 @@ from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
-from app.shared.json_coerce import as_object, as_text
+
+
+def _stripped_text_or_none(value: object) -> str | None:
+    """Return ``value`` stripped + non-empty, or ``None`` otherwise.
+
+    Local replacement for the retired ``json_coerce.as_text``.
+    """
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip()
+    return stripped or None
 
 
 @dataclass(frozen=True)
@@ -166,9 +176,10 @@ class ExperimentContextApplicationService:
                 class_id=workspace.term_class_subject.class_id,
                 plan_version_id=experiment.plan_version_id,
             )
-        session_plan = as_object(plan_version.session_plan) or {}
-        lesson_title = as_text(session_plan.get("title")) or lesson_plan.title
-        lesson_subtitle = as_text(session_plan.get("subtopic")) or (
+        raw_session_plan = plan_version.session_plan
+        session_plan = raw_session_plan if isinstance(raw_session_plan, dict) else {}
+        lesson_title = _stripped_text_or_none(session_plan.get("title")) or lesson_plan.title
+        lesson_subtitle = _stripped_text_or_none(session_plan.get("subtopic")) or (
             lesson_period.subtopic.title
             if lesson_period is not None and lesson_period.subtopic is not None
             else None

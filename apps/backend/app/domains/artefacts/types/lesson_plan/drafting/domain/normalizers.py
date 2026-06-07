@@ -4,7 +4,6 @@ import re
 from copy import deepcopy
 from typing import cast
 
-from app.shared.json_coerce import as_object_list
 from app.shared.json_types import JsonObject, JsonValue
 
 GroundedImage = dict[str, str]
@@ -60,10 +59,12 @@ def collect_grounded_image_assets(evidence_bundle: list[JsonObject]) -> list[Gro
         record_id = str(record.get("section_ref") or "").strip()
         source_html_path = str(record.get("source_html_path") or "").strip()
         source_anchor_id = str(record.get("source_anchor_id") or "").strip()
-        for raw_asset in as_object_list(record.get("asset_refs")):
+        raw_assets = record.get("asset_refs")
+        asset_refs = raw_assets if isinstance(raw_assets, list) else []
+        for raw_asset in asset_refs:
             if not isinstance(raw_asset, dict):
                 continue
-            asset = cast(JsonObject, raw_asset)
+            asset = raw_asset
             if str(asset.get("asset_type") or "").strip() != "image":
                 continue
             src = str(asset.get("src") or "").strip()

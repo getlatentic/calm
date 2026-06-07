@@ -27,8 +27,21 @@ from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
 from app.domains.evaluation.application.packet_runtime import PacketRuntimeContext
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
-from app.shared.json_coerce import as_object, as_objects, as_text
 from app.shared.json_types import JsonObject
+
+
+def _stripped_text_or_none(value: object) -> str | None:
+    """Return ``value`` stripped + non-empty, or ``None`` otherwise.
+
+    Local replacement for the retired ``json_coerce.as_text``. Private to
+    this module — the json_coerce shared helper was load-bearing across
+    domains; the equivalent narrowing is moved to where each boundary lives.
+    """
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip()
+    return stripped or None
+
 
 if TYPE_CHECKING:
     from app.domains.experiments.infrastructure.models import ExperimentConditionRun
@@ -145,7 +158,7 @@ class RatingValidationService:
         }
         section_means: list[float] = []
         for raw in section_scores:
-            section_id = as_text(raw.get("section_id"))
+            section_id = _stripped_text_or_none(raw.get("section_id"))
             if section_id is None:
                 raise EvaluationApplicationError(422, "h2_section_id_required")
             if section_id in submitted_scores:
@@ -188,7 +201,7 @@ class RatingValidationService:
                 base_step.step_id
             )
             lesson_objective_id = base_step.lesson_objective_id or (
-                as_text(plan_step.get("lesson_objective_id")) if plan_step else None
+                _stripped_text_or_none(plan_step.get("lesson_objective_id")) if plan_step else None
             )
             if lesson_objective_id is None:
                 continue
@@ -230,11 +243,16 @@ class RatingValidationService:
         plan = await self.artefact_repository.get_plan(db, artefact.source_artefact_plan_id)
         if plan is None:
             return {}
-        payload = as_object(plan.payload) or {}
-        steps = as_objects(payload.get("steps"))
+        payload = plan.payload if isinstance(plan.payload, dict) else {}
+        raw_steps = payload.get("steps")
+        steps: list[JsonObject] = (
+            [item for item in raw_steps if isinstance(item, dict)]
+            if isinstance(raw_steps, list)
+            else []
+        )
         indexed_steps: dict[str, JsonObject] = {}
         for raw_step in steps:
-            step_id = as_text(raw_step.get("step_id"))
+            step_id = _stripped_text_or_none(raw_step.get("step_id"))
             if step_id is None:
                 continue
             indexed_steps[step_id] = raw_step

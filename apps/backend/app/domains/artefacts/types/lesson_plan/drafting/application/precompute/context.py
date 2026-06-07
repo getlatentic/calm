@@ -16,8 +16,33 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
     TextbookRecordPayload,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import AtomicObjective
-from app.shared.json_coerce import as_object, as_object_list, as_str_list
 from app.shared.json_types import JsonObject
+
+
+def _dict_or_none(value: object) -> JsonObject | None:
+    """Return ``value`` cast to a ``JsonObject`` if it is a dict, else ``None``.
+
+    Local replacement for the retired ``json_coerce.as_object``.
+    """
+    return cast(JsonObject, value) if isinstance(value, dict) else None
+
+
+def _dict_list(value: object) -> list[JsonObject]:
+    """Pass-through list narrowing (keeps non-dict items so the caller can decide).
+
+    Local replacement for the retired ``json_coerce.as_object_list``.
+    """
+    return cast(list[JsonObject], value) if isinstance(value, list) else []
+
+
+def _stripped_str_list(value: object) -> list[str]:
+    """Strip-and-filter narrow on a list of strings; ``[]`` if not a list.
+
+    Local replacement for the retired ``json_coerce.as_str_list``.
+    """
+    if not isinstance(value, list):
+        return []
+    return [str(item).strip() for item in value if str(item).strip()]
 
 
 def _json_object_from_mapping(value: Mapping[str, object]) -> JsonObject:
@@ -31,7 +56,7 @@ def _coerce_textbook_record(record: TextbookRecordPayload | Mapping[str, object]
 
 
 def _coerce_objective_list(value: object) -> list[str]:
-    return [str(item).strip() for item in as_object_list(value) if str(item).strip()]
+    return [str(item).strip() for item in _dict_list(value) if str(item).strip()]
 
 
 def _optional_int(value: object) -> int | None:
@@ -113,9 +138,9 @@ class ObjectiveContextBuilder:
                 str(topic.get("topic") or "topic")
             )
             subtopics: list[_IndexedSubtopic] = []
-            subtopic_rows = as_object_list(topic.get("subtopics"))
+            subtopic_rows = _dict_list(topic.get("subtopics"))
             for position, raw_subtopic in enumerate(subtopic_rows, start=1):
-                subtopic = as_object(raw_subtopic)
+                subtopic = _dict_or_none(raw_subtopic)
                 if subtopic is None:
                     continue
                 subtopic_id = str(subtopic.get("subtopic_id") or "").strip()
@@ -145,14 +170,14 @@ class ObjectiveContextBuilder:
             if not isinstance(weeks, list):
                 continue
             for week in weeks:
-                week_payload = as_object(week)
+                week_payload = _dict_or_none(week)
                 if week_payload is None:
                     continue
                 week_number = _optional_int(week_payload.get("week"))
-                breakdown_rows = as_object_list(week_payload.get("breakdown"))
+                breakdown_rows = _dict_list(week_payload.get("breakdown"))
                 breakdown: list[JsonObject] = []
                 for item in breakdown_rows:
-                    item_payload = as_object(item)
+                    item_payload = _dict_or_none(item)
                     if item_payload is None:
                         continue
                     if not str(item_payload.get("subtopic_id") or "").strip():
@@ -181,8 +206,8 @@ class ObjectiveContextBuilder:
             return _coerce_objective_list(self._curriculum_context.get("entry_behaviour"))
 
         prior_objectives: list[str] = []
-        for raw_subtopic in as_object_list(topic.get("subtopics")):
-            subtopic = as_object(raw_subtopic)
+        for raw_subtopic in _dict_list(topic.get("subtopics")):
+            subtopic = _dict_or_none(raw_subtopic)
             if subtopic is None:
                 continue
             subtopic_id = str(subtopic.get("subtopic_id") or "").strip()
@@ -205,7 +230,9 @@ class ObjectiveContextBuilder:
         schedule_info = self._scheme_index.get(self._subtopic_id, {})
         scheduled_term = _optional_str(schedule_info.get("term"))
         scheduled_week = _optional_int(schedule_info.get("week"))
-        co_scheduled_subtopic_ids = as_str_list(schedule_info.get("co_scheduled_subtopic_ids"))
+        co_scheduled_subtopic_ids = _stripped_str_list(
+            schedule_info.get("co_scheduled_subtopic_ids")
+        )
         primary_records = self._records_by_subtopic.get(self._subtopic_id)
         return ObjectiveContext(
             atomic_objective=atomic_objective,
@@ -215,7 +242,7 @@ class ObjectiveContextBuilder:
             primary_records=list(primary_records or self._textbook_records),
             evaluation_guide=[
                 str(item).strip()
-                for item in as_object_list(self._curriculum_context.get("evaluation_guide"))
+                for item in _dict_list(self._curriculum_context.get("evaluation_guide"))
                 if str(item).strip()
             ],
             scheduled_term=scheduled_term,

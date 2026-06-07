@@ -31,8 +31,19 @@ from app.domains.experiments.infrastructure.repository import ExperimentReposito
 from app.domains.learner_state import LearnerStateService
 from app.domains.teaching.models import TeacherWorkspace
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_coerce import as_object, as_text
 from app.shared.time import utc_now
+
+
+def _stripped_text_or_none(value: object) -> str | None:
+    """Return ``value`` stripped + non-empty, or ``None`` otherwise.
+
+    Local replacement for the retired ``json_coerce.as_text``.
+    """
+    if not isinstance(value, str):
+        return None
+    stripped = value.strip()
+    return stripped or None
+
 
 FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
     FocalCaseType.REMEDIATE,
@@ -204,7 +215,8 @@ class ExperimentApplicationService:
                 raise ExperimentApplicationError(409, "plan_version_workspace_mismatch")
             return
 
-        session_plan = as_object(plan_version.session_plan) or {}
+        raw_session_plan = plan_version.session_plan
+        session_plan = raw_session_plan if isinstance(raw_session_plan, dict) else {}
         subject_name = (
             workspace.term_class_subject.course.subject.name
             if workspace.term_class_subject and workspace.term_class_subject.course
@@ -219,8 +231,8 @@ class ExperimentApplicationService:
             workspace.term_class_subject.term if workspace.term_class_subject is not None else None
         )
         if (
-            as_text(session_plan.get("subject")) not in {None, subject_name}
-            or as_text(session_plan.get("grade")) not in {None, grade_level}
-            or as_text(session_plan.get("term")) not in {None, term}
+            _stripped_text_or_none(session_plan.get("subject")) not in {None, subject_name}
+            or _stripped_text_or_none(session_plan.get("grade")) not in {None, grade_level}
+            or _stripped_text_or_none(session_plan.get("term")) not in {None, term}
         ):
             raise ExperimentApplicationError(409, "plan_version_workspace_mismatch")
