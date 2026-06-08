@@ -325,6 +325,38 @@ class ExperimentRepository:
         )
         return result.scalars().first()
 
+    async def get_experiment_for_workspace_lesson(
+        self,
+        db: AsyncSession,
+        *,
+        teacher_workspace_id: uuid.UUID,
+        lesson_period_id: uuid.UUID,
+    ) -> Experiment | None:
+        """The experiment for a (workspace, lesson) — the new idempotency key.
+
+        The plan is authored inside the experiment afterwards, so the lesson (not
+        the plan) identifies the experiment.
+        """
+        result = await db.execute(
+            select(Experiment).where(
+                Experiment.teacher_workspace_id == teacher_workspace_id,
+                Experiment.lesson_period_id == lesson_period_id,
+            )
+        )
+        return result.scalars().first()
+
+    async def set_experiment_plan_version(
+        self,
+        db: AsyncSession,
+        experiment: Experiment,
+        plan_version_id: str,
+    ) -> Experiment:
+        """Bind the experiment's own (freshly authored) plan version."""
+        experiment.plan_version_id = plan_version_id
+        db.add(experiment)
+        await db.flush()
+        return experiment
+
     async def list_experiments(
         self,
         db: AsyncSession,

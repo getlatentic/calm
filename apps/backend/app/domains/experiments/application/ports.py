@@ -141,6 +141,19 @@ class ExperimentRepositoryPort(Protocol):
         teacher_workspace_id: uuid.UUID,
         plan_version_id: str,
     ) -> Experiment | None: ...
+    async def get_experiment_for_workspace_lesson(
+        self,
+        db: AsyncSession,
+        *,
+        teacher_workspace_id: uuid.UUID,
+        lesson_period_id: uuid.UUID,
+    ) -> Experiment | None: ...
+    async def set_experiment_plan_version(
+        self,
+        db: AsyncSession,
+        experiment: Experiment,
+        plan_version_id: str,
+    ) -> Experiment: ...
     async def list_experiments(
         self,
         db: AsyncSession,

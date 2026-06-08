@@ -31,10 +31,16 @@ class Experiment(Base):
     __tablename__ = "experiments"
     # One experiment per (workspace, lesson). The plan is authored INSIDE the
     # experiment afterwards, so the idempotency key is the lesson, not the plan.
-    # The new uq (uq_experiments_workspace_lesson_period) is added in a follow-up
-    # migration after the lesson_period_id backfill, since Postgres treats NULLs
-    # as distinct during the backfill window.
-    __table_args__ = ()
+    # In the live DB this uq is added by a follow-up migration AFTER the
+    # lesson_period_id backfill (Postgres treats NULLs as distinct); declaring it
+    # here keeps the ORM metadata (test create_all + autogenerate) in sync.
+    __table_args__ = (
+        UniqueConstraint(
+            "teacher_workspace_id",
+            "lesson_period_id",
+            name="uq_experiments_workspace_lesson_period",
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     experiment_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
