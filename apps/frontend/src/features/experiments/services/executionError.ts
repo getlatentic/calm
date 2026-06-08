@@ -32,6 +32,28 @@ export function executionErrorMessage(execution: ExperimentExecution): string | 
   return CATEGORY_MESSAGE[category] ?? "This run didn't complete. See technical details below.";
 }
 
+/**
+ * Friendly one-line summary for a FAILED condition run's raw error.
+ *
+ * Condition runs store the raw exception text (e.g. a litellm/openrouter dump),
+ * not a structured category — so we pattern-match the common causes into plain
+ * language. The raw text stays available behind a "details" disclosure.
+ */
+export function conditionErrorSummary(raw: string | null | undefined): string {
+  if (!raw) return "This condition's generation failed.";
+  const lower = raw.toLowerCase();
+  if (/cannot connect|connection|timed out|timeout|ssl|unreachable|getaddrinfo|nodename/.test(lower)) {
+    return "Couldn't reach the generation service (network/LLM connection). Retry this condition.";
+  }
+  if (/rate.?limit|\b429\b|quota|overloaded/.test(lower)) {
+    return "The generation service was rate-limited or overloaded. Retry in a moment.";
+  }
+  if (/timeout|deadline/.test(lower)) {
+    return "The generation timed out. Retry this condition.";
+  }
+  return "This condition's generation failed — retry it.";
+}
+
 /** Short id form (`EXE-xxxxxxxx…xxxx`) with the full id available via a tooltip. */
 export function shortExecutionId(id: string): string {
   if (id.length <= 18) return id;

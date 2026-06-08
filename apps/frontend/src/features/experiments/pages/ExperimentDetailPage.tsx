@@ -145,7 +145,10 @@ export function ExperimentDetailPage({ experimentId }: ExperimentDetailPageProps
           </div>
           <span className="text-sm text-[color:var(--muted)]">{packets.length} packets</span>
         </div>
-        <ExperimentPacketTable packets={packets} />
+        <ExperimentPacketTable
+          packets={packets}
+          experimentBaseHref={`/research/experiments/${experiment.experiment_id}`}
+        />
       </Card>
     </main>
   );

@@ -28,6 +28,8 @@ type ExperimentGenerationPanelProps = {
   isExporting: boolean;
   /** Live generation progress over the websocket (latest per-condition event). */
   liveProgress?: SyntheticProgressEvent | null;
+  /** Condition codes that failed with no succeeded run — drives partial messaging. */
+  failedConditions?: string[];
   onGenerate: () => void;
   onExport: () => void;
 };
@@ -61,6 +63,7 @@ export function ExperimentGenerationPanel({
   isGenerating,
   isExporting,
   liveProgress,
+  failedConditions = [],
   onGenerate,
   onExport,
 }: ExperimentGenerationPanelProps) {
@@ -72,8 +75,19 @@ export function ExperimentGenerationPanel({
 
   const status = latest?.status ?? null;
   const inFlight = status != null && /queue|run|pending|created/i.test(status);
-  const succeeded = status === "succeeded";
   const failed = latest != null && executionFailed(latest);
+  // Partial: the run failed but specific conditions are the cause — recover
+  // those per condition (in the table below), not by re-running the whole set.
+  const isPartial = failed && failedConditions.length > 0;
+  // Trust the conditions, not just the execution status: treat as generated when
+  // the execution succeeded OR every present condition succeeded (a stale failed
+  // status — e.g. after a re-dispatch — must not override real, usable packs).
+  const anyConditionSucceeded = (latest?.condition_runs ?? []).some((run) =>
+    /succeed|complete|done/i.test(run.status),
+  );
+  const succeeded =
+    status === "succeeded" ||
+    (!inFlight && anyConditionSucceeded && failedConditions.length === 0);
 
   // --- Not generated yet ---
   if (latest == null) {
@@ -120,9 +134,11 @@ export function ExperimentGenerationPanel({
             ? `${conditionLabel} generated`
             : inFlight
               ? `Generating ${conditionLabel}…`
-              : failed
-                ? "Generation failed"
-                : (status ?? "—")
+              : isPartial
+                ? `${failedConditions.join(", ")} failed`
+                : failed
+                  ? "Generation failed"
+                  : (status ?? "—")
         }
         tone={succeeded ? "ok" : failed ? "bad" : "neutral"}
       />
@@ -149,7 +165,15 @@ export function ExperimentGenerationPanel({
         </div>
       ) : null}
 
-      {failed ? (
+      {isPartial ? (
+        <p className="border border-(--danger-ink)/30 bg-(--danger-tint)/40 px-3 py-2 text-sm text-(--ink)">
+          <span className="font-semibold text-(--danger-ink)">
+            {failedConditions.join(", ")} failed to generate
+          </span>{" "}
+          — retry {failedConditions.length === 1 ? "it" : "them"} in the conditions table below. The
+          other conditions succeeded and are frozen, so the whole set is not re-run.
+        </p>
+      ) : failed && !succeeded ? (
         <div className="space-y-2">
           <p className="text-sm text-(--danger-ink)">{executionErrorMessage(latest)}</p>
           <Button onClick={onGenerate} isLoading={isGenerating} variant="secondary" size="sm">

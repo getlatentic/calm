@@ -51,6 +51,20 @@ export function ExperimentHypothesisLabPage({
   );
   const latest = executions[0] ?? null;
 
+  // Conditions that failed with NO succeeded run for the same code — drives the
+  // partial-vs-full failure messaging on the panel (a partial run is recovered
+  // per condition, not by re-running the whole set). Computed before any early
+  // return so the hook order stays stable.
+  const failedConditions = useMemo(() => {
+    const succeeded = new Set<string>();
+    const failed = new Set<string>();
+    for (const run of latest?.condition_runs ?? []) {
+      if (/succeed|complete|done/i.test(run.status)) succeeded.add(run.condition_code);
+      else if (run.status.toLowerCase().includes("fail")) failed.add(run.condition_code);
+    }
+    return [...failed].filter((code) => !succeeded.has(code)).sort();
+  }, [latest?.condition_runs]);
+
   const launchMutation = useLaunchExperimentExecution(experimentId);
   const exportMutation = useExportExperimentPackets(latest?.execution_id ?? null);
   const retryMutation = useRetryExperimentCondition(experimentId);
@@ -121,6 +135,7 @@ export function ExperimentHypothesisLabPage({
         isGenerating={launchMutation.isPending}
         isExporting={exportMutation.isPending}
         liveProgress={liveProgress}
+        failedConditions={failedConditions}
         onGenerate={generate}
         onExport={() => exportMutation.mutate()}
       />
@@ -167,7 +182,7 @@ export function ExperimentHypothesisLabPage({
             </p>
             <span className="text-sm text-[color:var(--muted)]">{packets.length} packets</span>
           </div>
-          <ExperimentPacketTable packets={packets} />
+          <ExperimentPacketTable packets={packets} experimentBaseHref={baseHref} />
         </Card>
       ) : null}
 

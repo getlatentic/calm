@@ -1,16 +1,21 @@
 "use client";
 
+import Link from "next/link";
+
 import { EvaluationPacket } from "../lib/experiments";
 
 type ExperimentPacketTableProps = {
   packets: EvaluationPacket[];
+  /** Base href for per-condition pack preview links (e.g. `/research/experiments/{id}`). */
+  experimentBaseHref?: string;
 };
+
+/** Conditions whose pack has a dedicated researcher preview route. */
+const PREVIEWABLE = new Set(["C0", "C1", "C2", "C3"]);
 
 /**
  * Pull the bits of `export_refs` a researcher actually wants at a glance —
- * which condition this packet rates and (for H2) which focal case it
- * belongs to. The raw blob can carry other keys; we tolerate that by only
- * reading what we need.
+ * which condition this packet rates and (for H2) which focal case it belongs to.
  */
 function readExportRefs(refs: Record<string, unknown> | null | undefined): {
   conditionCode: string | null;
@@ -19,10 +24,8 @@ function readExportRefs(refs: Record<string, unknown> | null | undefined): {
   if (!refs || typeof refs !== "object") {
     return { conditionCode: null, focalCaseType: null };
   }
-  const conditionCode =
-    typeof refs.condition_code === "string" ? refs.condition_code : null;
-  const focalCaseType =
-    typeof refs.focal_case_type === "string" ? refs.focal_case_type : null;
+  const conditionCode = typeof refs.condition_code === "string" ? refs.condition_code : null;
+  const focalCaseType = typeof refs.focal_case_type === "string" ? refs.focal_case_type : null;
   return { conditionCode, focalCaseType };
 }
 
@@ -33,13 +36,11 @@ function shortId(id: string): string {
 }
 
 /**
- * Renders evaluation packets exported for the selected execution.
- *
- * Replaces the previous "Research refs" column (which dumped a raw JSON
- * blob into the cell) with structured chips for the two fields researchers
- * actually scan: condition code and focal-case type.
+ * Evaluation packets exported for the selected execution, in a table
+ * (design-system `.tbl` style). Each row drills into its condition's pack
+ * preview so the researcher can actually go somewhere from it.
  */
-export function ExperimentPacketTable({ packets }: ExperimentPacketTableProps) {
+export function ExperimentPacketTable({ packets, experimentBaseHref }: ExperimentPacketTableProps) {
   if (packets.length === 0) {
     return (
       <p className="text-sm text-[color:var(--muted)]">
@@ -50,59 +51,68 @@ export function ExperimentPacketTable({ packets }: ExperimentPacketTableProps) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-separate border-spacing-y-2 text-left text-sm">
-        <thead className="text-[color:var(--muted)]">
-          <tr>
-            <th className="px-3 py-2">Packet</th>
-            <th className="px-3 py-2">Status</th>
-            <th className="px-3 py-2">Condition</th>
-            <th className="px-3 py-2">Focal case</th>
-            <th className="px-3 py-2">Primary run</th>
+      <table className="w-full border-collapse text-sm">
+        <thead>
+          <tr className="text-left text-[11px] font-medium uppercase tracking-[0.08em] text-(--muted)">
+            <th className="border-b border-(--line) px-2 pb-3.5">Packet</th>
+            <th className="border-b border-(--line) px-2 pb-3.5">Status</th>
+            <th className="border-b border-(--line) px-2 pb-3.5">Condition</th>
+            <th className="border-b border-(--line) px-2 pb-3.5">Focal case</th>
+            <th className="border-b border-(--line) px-2 pb-3.5 text-right">Action</th>
           </tr>
         </thead>
         <tbody>
           {packets.map((packet) => {
             const refs = readExportRefs(packet.export_refs);
+            const code = refs.conditionCode;
+            const previewHref =
+              experimentBaseHref && code && PREVIEWABLE.has(code.toUpperCase())
+                ? `${experimentBaseHref}/${code.toLowerCase()}`
+                : null;
             return (
-              <tr key={packet.packet_id} className="bg-(--surface)">
-                <td className="px-3 py-3">
-                  <div
-                    className="font-semibold text-[color:var(--ink)]"
-                    title={packet.packet_id}
-                  >
+              <tr key={packet.packet_id} className="border-b border-(--line) last:border-0">
+                <td className="px-2 py-4">
+                  <div className="font-medium text-(--ink)" title={packet.packet_id}>
                     {packet.packet_code}
                   </div>
-                  <div
-                    className="font-mono text-xs text-[color:var(--muted)]"
-                    title={packet.packet_id}
-                  >
+                  <div className="font-mono text-xs text-(--muted)">
                     {shortId(packet.packet_id)}
                   </div>
                 </td>
-                <td className="px-3 py-3 text-[color:var(--muted)]">{packet.status}</td>
-                <td className="px-3 py-3">
-                  {refs.conditionCode ? (
-                    <span className="rounded-none bg-(--accent-soft) px-2.5 py-1 text-xs font-semibold text-(--accent-deep)">
-                      {refs.conditionCode}
+                <td className="px-2 py-4">
+                  <span className="inline-flex rounded-none bg-(--success-tint) px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-(--success-ink)">
+                    {packet.status}
+                  </span>
+                </td>
+                <td className="px-2 py-4">
+                  {code ? (
+                    <span className="inline-flex rounded-none bg-(--accent-soft) px-2.5 py-0.5 text-[11px] font-semibold text-(--accent-deep)">
+                      {code}
                     </span>
                   ) : (
-                    <span className="text-[color:var(--muted)]">—</span>
+                    <span className="text-(--muted)">—</span>
                   )}
                 </td>
-                <td className="px-3 py-3">
+                <td className="px-2 py-4">
                   {refs.focalCaseType ? (
-                    <span className="rounded-none border border-(--line) px-2.5 py-1 text-xs font-medium text-[color:var(--ink-2)]">
+                    <span className="inline-flex rounded-none border border-(--line) px-2.5 py-0.5 text-[11px] font-medium text-(--ink-2)">
                       {refs.focalCaseType}
                     </span>
                   ) : (
-                    <span className="text-[color:var(--muted)]">—</span>
+                    <span className="text-(--muted)">—</span>
                   )}
                 </td>
-                <td
-                  className="px-3 py-3 font-mono text-xs text-[color:var(--muted)]"
-                  title={packet.primary_condition_run_id}
-                >
-                  {shortId(packet.primary_condition_run_id)}
+                <td className="px-2 py-4 text-right">
+                  {previewHref ? (
+                    <Link
+                      href={previewHref}
+                      className="text-xs font-semibold text-(--accent-deep) hover:underline"
+                    >
+                      Open pack →
+                    </Link>
+                  ) : (
+                    <span className="text-xs text-(--muted)">—</span>
+                  )}
                 </td>
               </tr>
             );
