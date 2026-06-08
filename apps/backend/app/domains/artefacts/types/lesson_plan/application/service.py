@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import uuid
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,6 +50,10 @@ class PlanVersionNotFoundError(Exception):
     pass
 
 
+class PlanNotOwnedByTeacherError(Exception):
+    """The approving teacher does not teach this plan's class + subject + term."""
+
+
 class PlanLookupNotFoundError(Exception):
     pass
 
@@ -75,7 +80,23 @@ class LessonPlanApplicationService:
         *,
         version_id: str,
         approved_by: str | None,
+        owner_teacher_id: uuid.UUID | None = None,
     ) -> PlanApproveResponse:
+        """Freeze a plan version.
+
+        If ``owner_teacher_id`` is given (the caller is a teacher) they must own
+        the plan's class + subject + term; a research-manager passes None.
+        """
+        if owner_teacher_id is not None:
+            from app.domains.artefacts.types.lesson_plan.application.ownership import (
+                teacher_owns_plan_version,
+            )
+
+            owns = await teacher_owns_plan_version(
+                self._db, teacher_id=owner_teacher_id, plan_version_id=version_id
+            )
+            if not owns:
+                raise PlanNotOwnedByTeacherError(version_id)
         plan_version = await approve_plan_version(
             self._db,
             version_id=version_id,

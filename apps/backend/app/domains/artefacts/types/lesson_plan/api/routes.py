@@ -17,6 +17,7 @@ from app.domains.artefacts.types.lesson_plan.application.service import (
     GenerationFailedError,
     LessonPlanApplicationService,
     PlanLookupNotFoundError,
+    PlanNotOwnedByTeacherError,
     PlanValidationError,
     PlanVersionNotFoundError,
     SessionNotFoundError,
@@ -63,8 +64,20 @@ async def approve_plan_version(
     """
     role_label = "teacher" if actor.role == "teacher" else "research manager"
     approved_by = f"{actor.display_name} ({role_label})"
+    # A teacher may only freeze their own lesson (their class+subject+term); a
+    # research-manager bypasses the ownership check (admin override).
+    owner_teacher_id = actor.teacher_id if actor.role == "teacher" else None
     try:
-        return await service.approve(version_id=version_id, approved_by=approved_by)
+        return await service.approve(
+            version_id=version_id,
+            approved_by=approved_by,
+            owner_teacher_id=owner_teacher_id,
+        )
+    except PlanNotOwnedByTeacherError:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only approve a lesson plan for a class + subject you teach.",
+        ) from None
     except PlanVersionNotFoundError:
         raise HTTPException(status_code=404, detail="plan_version_not_found") from None
 
