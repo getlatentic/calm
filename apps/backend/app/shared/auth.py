@@ -30,10 +30,16 @@ class Actor:
     auth_id: str
     teacher_id: uuid.UUID | None = None
     email: str | None = None
+    full_name: str | None = None
 
     @property
     def is_research_manager(self) -> bool:
         return self.role == ROLE_RESEARCH_MANAGER
+
+    @property
+    def display_name(self) -> str:
+        """A human label for this actor (for ``approved_by`` etc.)."""
+        return self.full_name or self.email or self.auth_id.removeprefix("code|")
 
 
 async def get_actor(
@@ -58,6 +64,7 @@ async def get_actor(
         auth_id=teacher.auth_id,
         teacher_id=teacher.id,
         email=teacher.email,
+        full_name=getattr(teacher, "full_name", None),
     )
 
 
@@ -67,5 +74,20 @@ async def require_research_manager(actor: Actor = Depends(get_actor)) -> Actor:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This action requires the research-manager role.",
+        )
+    return actor
+
+
+async def require_teacher_or_manager(actor: Actor = Depends(get_actor)) -> Actor:
+    """Gate to a signed-in teacher or research-manager; raise 403 for anonymous.
+
+    Used for actions that must be attributable to a real person — e.g. freezing
+    (approving) a lesson plan, where ``approved_by`` has to be the actual teacher
+    (or a research-manager acting on their behalf), not a free-text string.
+    """
+    if actor.role not in (ROLE_TEACHER, ROLE_RESEARCH_MANAGER):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sign in as the teacher (or a research-manager) to approve a lesson plan.",
         )
     return actor

@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
-    PlanApproveRequest,
     PlanApproveResponse,
     PlanGenerateRequest,
     PlanGenerateResponse,
@@ -26,6 +25,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
     get_lesson_generation_service,
     get_session_plan_validator,
 )
+from app.shared.auth import Actor, require_teacher_or_manager
 
 if TYPE_CHECKING:
     from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
@@ -53,11 +53,18 @@ def get_lesson_plan_application_service(
 @router.post("/versions/{version_id}/approve", response_model=PlanApproveResponse)
 async def approve_plan_version(
     version_id: str,
-    payload: PlanApproveRequest,
+    actor: Actor = Depends(require_teacher_or_manager),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> PlanApproveResponse:
+    """Freeze (approve) a lesson plan.
+
+    Gated to a signed-in teacher or research-manager; ``approved_by`` is the
+    actor's real identity, not free text.
+    """
+    role_label = "teacher" if actor.role == "teacher" else "research manager"
+    approved_by = f"{actor.display_name} ({role_label})"
     try:
-        return await service.approve(version_id=version_id, approved_by=payload.approved_by)
+        return await service.approve(version_id=version_id, approved_by=approved_by)
     except PlanVersionNotFoundError:
         raise HTTPException(status_code=404, detail="plan_version_not_found") from None
 
