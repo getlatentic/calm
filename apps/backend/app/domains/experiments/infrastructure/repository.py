@@ -354,7 +354,8 @@ class ExperimentRepository:
         """Bind the experiment's own (freshly authored) plan version."""
         experiment.plan_version_id = plan_version_id
         db.add(experiment)
-        await db.flush()
+        await db.commit()
+        await db.refresh(experiment)
         return experiment
 
     async def list_experiments(
