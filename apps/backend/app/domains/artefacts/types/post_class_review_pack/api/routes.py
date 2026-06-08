@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -229,6 +229,32 @@ async def export_review_pack(
     return ArtefactExportResponse(
         artefact_id=artefact.artefact_id,
         artefact_refs=artefact.artefact_refs or {},
+    )
+
+
+@router.get("/{artefact_id}/pack.pdf")
+async def download_review_pack_pdf(
+    artefact_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """Render the pack to PDF (WeasyPrint), matching the lesson-plan/audit exports."""
+    import re as _re
+
+    from app.domains.evaluation.application.worksheet_html.pack_renderer import render_pack_pdf
+
+    manager = ArtefactLifecycleManager()
+    try:
+        artefact = await manager.get_artefact(db=db, artefact_id=artefact_id)
+    except ArtefactLifecycleError as error:
+        _raise_http_error(error)
+    manifest = artefact.manifest if isinstance(artefact.manifest, dict) else {}
+    label = manifest.get("subtopic") or manifest.get("title") or artefact_id
+    pdf_bytes = render_pack_pdf(manifest, pack_label=artefact_id)
+    slug = _re.sub(r"[^a-z0-9]+", "-", str(label).lower()).strip("-") or "review-pack"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{slug}-pack.pdf"'},
     )
 
 

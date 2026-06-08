@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
+import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 
 import { JourneyPack } from "../components/JourneyPack";
+import { useDownloadPackPdf } from "../hooks/useDownloadLessonPlanPdf";
 import { useExperiment } from "../hooks/useExperiments";
 import { getReviewPackManifest } from "../lib/api";
 
@@ -28,6 +30,7 @@ export function ConditionPackPreviewPage({
   const normalised = conditionCode.toLowerCase();
   const experimentQuery = useExperiment(experimentId);
   const experiment = experimentQuery.data;
+  const downloadPdf = useDownloadPackPdf();
   // Latest succeeded run for this condition (last-write-wins across attempts).
   const artefactId = (() => {
     if (!experiment) return undefined;
@@ -138,9 +141,19 @@ export function ConditionPackPreviewPage({
             are immutable once generated; teacher governance (C4) happens on the Results tab.
           </p>
         </div>
-        <p className="font-mono text-xs text-(--muted)" title={artefactId}>
-          {artefactId.slice(0, 10)}…
-        </p>
+        <div className="flex shrink-0 items-center gap-3">
+          <p className="font-mono text-xs text-(--muted)" title={artefactId}>
+            {artefactId.slice(0, 10)}…
+          </p>
+          <Button
+            size="sm"
+            variant="secondary"
+            isLoading={downloadPdf.isPending}
+            onClick={() => downloadPdf.mutate(artefactId)}
+          >
+            Export PDF
+          </Button>
+        </div>
       </div>
 
       <Card padding="lg">

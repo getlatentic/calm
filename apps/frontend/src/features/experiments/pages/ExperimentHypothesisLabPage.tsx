@@ -18,6 +18,7 @@ import {
   useRetryExperimentCondition,
   useUpdateExperimentFocalLearners,
 } from "../hooks/useExperiments";
+import { useDownloadPackPdf } from "../hooks/useDownloadLessonPlanPdf";
 import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
 import { Hypothesis } from "../lib/experiments";
 
@@ -53,6 +54,7 @@ export function ExperimentHypothesisLabPage({
   const launchMutation = useLaunchExperimentExecution(experimentId);
   const exportMutation = useExportExperimentPackets(latest?.execution_id ?? null);
   const retryMutation = useRetryExperimentCondition(experimentId);
+  const packDownload = useDownloadPackPdf();
   // Live per-condition generation progress over the websocket (the same stream
   // the Live tab uses); also auto-refreshes the experiment when generation ends.
   const liveProgress = useSyntheticProgress(experimentId).generation;
@@ -147,6 +149,8 @@ export function ExperimentHypothesisLabPage({
               hypothesis === "H1" ? (code) => retryMutation.mutate(code) : undefined
             }
             retryingCode={retryMutation.isPending ? retryMutation.variables : null}
+            onExportPack={(artefactId) => packDownload.mutate(artefactId)}
+            exportingArtefactId={packDownload.isPending ? packDownload.variables : null}
           />
         </section>
       ) : null}

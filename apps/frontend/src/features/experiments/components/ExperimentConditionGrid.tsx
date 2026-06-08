@@ -14,6 +14,10 @@ type ExperimentConditionGridProps = {
   onRetry?: (conditionCode: string) => void;
   /** The condition currently retrying (its button shows a spinner/disabled). */
   retryingCode?: string | null;
+  /** Export one pack's PDF. Omit to hide per-pack export. */
+  onExportPack?: (artefactId: string) => void;
+  /** The artefact currently exporting (its button shows a spinner/disabled). */
+  exportingArtefactId?: string | null;
 };
 
 const toneClass = (status: string) => {
@@ -47,6 +51,8 @@ export function ExperimentConditionGrid({
   experimentBaseHref,
   onRetry,
   retryingCode,
+  onExportPack,
+  exportingArtefactId,
 }: ExperimentConditionGridProps) {
   if (runs.length === 0) {
     return (
@@ -58,9 +64,15 @@ export function ExperimentConditionGrid({
     );
   }
 
+  // One card per condition code — keep the most recent run for each (a re-run or
+  // retry can leave more than one run per code; the latest is the current state).
+  const byCode = new Map<string, ExperimentConditionRun>();
+  for (const run of runs) byCode.set(run.condition_code, run);
+  const uniqueRuns = [...byCode.values()];
+
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-      {runs.map((run) => {
+      {uniqueRuns.map((run) => {
         const code = run.condition_code;
         const isFailed = run.status.toLowerCase().includes("fail");
         // C4 is not a generated pack — it's C3 put to the teacher to review/approve.
@@ -113,6 +125,16 @@ export function ExperimentConditionGrid({
                 Teacher-gated · review on Results
               </span>
             )}
+            {onExportPack && run.artefact_id && !isFailed ? (
+              <button
+                type="button"
+                onClick={() => onExportPack(run.artefact_id as string)}
+                disabled={exportingArtefactId === run.artefact_id}
+                className="text-[11px] text-(--muted) underline hover:text-(--ink) disabled:opacity-60"
+              >
+                {exportingArtefactId === run.artefact_id ? "Exporting…" : "Export PDF"}
+              </button>
+            ) : null}
             {run.error_message ? (
               <p className="text-[11px] text-(--danger-ink)">{run.error_message}</p>
             ) : null}

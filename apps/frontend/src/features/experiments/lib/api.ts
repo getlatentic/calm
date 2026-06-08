@@ -406,6 +406,18 @@ export const downloadLessonPlanPdf = async (
   return { blob, filename: match?.[1] ?? `${planVersionId}-lesson-plan.pdf` };
 };
 
+/** Downloads one review pack (C0–C4 / P0–P1) as a WeasyPrint-rendered PDF. */
+export const downloadPackPdf = async (
+  artefactId: string
+): Promise<{ blob: Blob; filename: string }> => {
+  const { blob, response } = await apiFetchBlob(
+    `/artefacts/post-class-review-packs/${encodeURIComponent(artefactId)}/pack.pdf`
+  );
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^"]+)"?/.exec(disposition);
+  return { blob, filename: match?.[1] ?? `${artefactId}-pack.pdf` };
+};
+
 /** Fetches an experiment's pipeline as an ordered, log-traceable story. */
 export const getExperimentStory = async (
   experimentId: string

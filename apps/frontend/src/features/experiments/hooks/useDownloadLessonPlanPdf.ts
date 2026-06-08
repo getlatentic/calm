@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 
-import { downloadLessonPlanPdf } from "../lib/api";
+import { downloadLessonPlanPdf, downloadPackPdf } from "../lib/api";
 
 /** Triggers a local browser save for a downloaded blob. */
 const saveBlob = ({ blob, filename }: { blob: Blob; filename: string }) => {
@@ -21,5 +21,12 @@ const saveBlob = ({ blob, filename }: { blob: Blob; filename: string }) => {
 export const useDownloadLessonPlanPdf = (planVersionId: string | null | undefined) =>
   useMutation({
     mutationFn: async () => downloadLessonPlanPdf(planVersionId ?? ""),
+    onSuccess: saveBlob,
+  });
+
+/** Downloads one review pack (C0–C4 / P0–P1) as a PDF and saves it locally. */
+export const useDownloadPackPdf = () =>
+  useMutation({
+    mutationFn: (artefactId: string) => downloadPackPdf(artefactId),
     onSuccess: saveBlob,
   });
