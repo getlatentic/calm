@@ -9,7 +9,7 @@ const cards = [
     href: "/research/h1",
     eyebrow: "H1",
     title: "Curriculum-alignment experiments",
-    body: "Inspect baseline experiments and launch or review the C0–C4 condition set.",
+    body: "Inspect experiments and review the C0–C4 condition set once the teacher freezes the plan.",
   },
   {
     href: "/research/h2",
@@ -43,8 +43,9 @@ export function ResearchLandingPage() {
           Run the study by role, not by internal IDs.
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Create the experiment baseline first, then move into H1 or H2 depending on what you are
-          measuring. School onboarding and learner evidence stay available as separate tools.
+          Create an experiment for a lesson; the assigned teacher authors + freezes its plan, then
+          you move into H1 or H2 depending on what you are measuring. School onboarding and learner
+          evidence stay available as separate tools.
         </p>
       </header>
 
@@ -71,17 +72,18 @@ export function ResearchLandingPage() {
           Start here
         </p>
         <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-          Create a research baseline before choosing a hypothesis lane.
+          Create an experiment for a lesson before choosing a hypothesis lane.
         </h2>
         <p className="text-sm text-[color:var(--muted)]">
-          Baseline creation is hypothesis-neutral: select school, workspace, lesson, and approved
-          version once, then branch into H1 or H2 from the overview page.
+          Pick a school, workspace, and lesson — no plan needed up front. The assigned teacher then
+          authors + freezes the experiment&apos;s own plan (separate from production), and from the
+          overview you branch into H1 or H2.
         </p>
         <Link
           href="/research/experiments/new"
           className="inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
         >
-          Create experiment baseline
+          Create experiment
         </Link>
       </Card>
     </main>

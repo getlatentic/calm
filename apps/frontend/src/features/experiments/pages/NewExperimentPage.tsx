@@ -108,8 +108,8 @@ export function NewExperimentPage() {
           Create a lesson-scoped experiment container.
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Create the baseline first. Hypothesis choice happens later inside the H1 or H2 lab, not
-          during experiment creation.
+          Pick the lesson to study — no plan needed up front. The assigned teacher authors + freezes
+          the experiment&apos;s own plan next; hypothesis choice (H1 / H2) happens later in the lab.
         </p>
       </header>
 
