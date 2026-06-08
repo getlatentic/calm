@@ -10,10 +10,6 @@ if TYPE_CHECKING:
     pass
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
-from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
-    LessonPlan,
-    PlanVersion,
-)
 from app.domains.experiments.application import experiment_naming, lookups
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.experiment_context_service import (
@@ -31,8 +27,9 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learner_state import LearnerStateService
 from app.domains.teaching.models import TeacherWorkspace
+from app.domains.teaching.models.syllabus import LessonPeriod
+from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
 FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
@@ -57,25 +54,25 @@ class ExperimentApplicationService:
         *,
         db: AsyncSession,
         teacher_workspace_id: UUID,
-        plan_version_id: str,
+        lesson_period_id: UUID,
     ) -> Experiment:
-        workspace = await lookups.workspace_or_error(self.repository, db, teacher_workspace_id)
-        plan_version, lesson_plan = await lookups.plan_version_record_or_error(
-            self.repository, db, plan_version_id
-        )
-        if plan_version.status != PlanVersionStatus.APPROVED:
-            raise ExperimentApplicationError(409, "plan_version_not_approved")
-        await self._ensure_plan_matches_workspace(
-            db=db,
-            workspace=workspace,
-            lesson_plan=lesson_plan,
-            plan_version=plan_version,
-        )
+        """Create (or fetch) the experiment for a (workspace, lesson).
 
-        existing = await self.repository.get_experiment_for_workspace_plan(
+        The experiment is created FIRST, against the lesson it studies; no plan is
+        required and none is generated here. Its own plan is authored + frozen by
+        the assigned teacher afterwards (``author_experiment_plan`` /
+        ``freeze_experiment_plan``), and freezing is what triggers C0–C3.
+        """
+        workspace = await lookups.workspace_or_error(self.repository, db, teacher_workspace_id)
+        lesson_period = await lookups.resolve_lesson_period(self.repository, db, lesson_period_id)
+        if lesson_period is None:
+            raise ExperimentApplicationError(404, "lesson_period_not_found")
+        self._ensure_lesson_matches_workspace(workspace=workspace, lesson_period=lesson_period)
+
+        existing = await self.repository.get_experiment_for_workspace_lesson(
             db,
             teacher_workspace_id=teacher_workspace_id,
-            plan_version_id=plan_version_id,
+            lesson_period_id=lesson_period_id,
         )
         if existing is not None:
             return existing
@@ -89,16 +86,132 @@ class ExperimentApplicationService:
             experiment_id=new_public_id(PublicIdPrefix.EXPERIMENT),
             experiment_code=f"{code_prefix}-{sequence:03d}",
             teacher_workspace_id=teacher_workspace_id,
-            plan_version_id=plan_version_id,
+            lesson_period_id=lesson_period_id,
+            plan_version_id=None,
             focal_learner_ids=[],
         )
-        saved = await self.repository.save_experiment(db, experiment)
-        # The plan is already frozen (approval is required above), so H1's
-        # curriculum-alignment conditions (C0–C4) generate automatically — the
-        # researcher never presses a button in the happy path; a manual retry
-        # only surfaces on technical failure.
-        await self._auto_start_h1_generation(db, saved)
-        return saved
+        return await self.repository.save_experiment(db, experiment)
+
+    async def author_experiment_plan(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        actor: Actor,
+    ) -> Experiment:
+        """Author the experiment's OWN plan — the assigned teacher's action.
+
+        Mints a FRESH ``LessonPlan`` + ``PlanVersion`` (marked
+        ``source_type="experiment_generated"``) on the experiment's lesson, via the
+        same drafting pipeline the teacher uses in production, then binds it. The
+        teacher may only do this for a class + subject they teach (manager bypasses).
+        """
+        experiment = await self.repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        if experiment.lesson_period_id is None:
+            raise ExperimentApplicationError(409, "experiment_lesson_missing")
+        await self._assert_actor_owns_lesson(
+            db, actor=actor, lesson_period_id=experiment.lesson_period_id
+        )
+
+        from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateRequest
+        from app.domains.artefacts.types.lesson_plan.application.service import (
+            LessonPlanApplicationService,
+        )
+        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+            get_lesson_generation_service,
+            get_session_plan_validator,
+        )
+
+        plan_service = LessonPlanApplicationService(
+            db=db,
+            generator=get_lesson_generation_service(),
+            validator=get_session_plan_validator(),
+        )
+        result = await plan_service.generate(
+            PlanGenerateRequest(session_id=str(experiment.lesson_period_id)),
+            source_type="experiment_generated",
+        )
+        return await self.repository.set_experiment_plan_version(db, experiment, result.version_id)
+
+    async def freeze_experiment_plan(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        actor: Actor,
+    ) -> Experiment:
+        """Freeze the experiment's plan — the teacher's approval.
+
+        Identical to production (teacher-gated, ownership enforced). Freezing fires
+        the diagnostic + C0–C3 generation. Idempotent: re-freezing only re-attempts
+        H1 (the execution guard rejects a duplicate run).
+        """
+        experiment = await self.repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        if experiment.plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
+
+        from app.domains.artefacts.types.lesson_plan.application.service import (
+            LessonPlanApplicationService,
+        )
+        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+            get_lesson_generation_service,
+            get_session_plan_validator,
+        )
+
+        plan_version = await self.repository.get_plan_version(db, experiment.plan_version_id)
+        if plan_version is None:
+            raise ExperimentApplicationError(404, "plan_version_not_found")
+        if plan_version.status != PlanVersionStatus.APPROVED:
+            plan_service = LessonPlanApplicationService(
+                db=db,
+                generator=get_lesson_generation_service(),
+                validator=get_session_plan_validator(),
+            )
+            role_label = "teacher" if actor.role == ROLE_TEACHER else "research manager"
+            owner_teacher_id = actor.teacher_id if actor.role == ROLE_TEACHER else None
+            await plan_service.approve(
+                version_id=experiment.plan_version_id,
+                approved_by=f"{actor.display_name} ({role_label})",
+                owner_teacher_id=owner_teacher_id,
+            )
+        # Order-independent: fire H1 whenever the experiment + its frozen plan both
+        # exist. The execution guard rejects a duplicate in-flight/frozen run.
+        await self._auto_start_h1_generation(db, experiment)
+        return experiment
+
+    async def _assert_actor_owns_lesson(
+        self, db: AsyncSession, *, actor: Actor, lesson_period_id: UUID
+    ) -> None:
+        """A teacher may only author for a class they teach; a manager bypasses."""
+        if actor.role != ROLE_TEACHER or actor.teacher_id is None:
+            return
+        from app.domains.artefacts.types.lesson_plan.application.ownership import (
+            teacher_owns_lesson_period,
+        )
+
+        owns = await teacher_owns_lesson_period(
+            db, teacher_id=actor.teacher_id, lesson_period_id=lesson_period_id
+        )
+        if not owns:
+            raise ExperimentApplicationError(
+                403, "You can only author a plan for a class + subject you teach."
+            )
+
+    def _ensure_lesson_matches_workspace(
+        self, *, workspace: TeacherWorkspace, lesson_period: LessonPeriod
+    ) -> None:
+        """The lesson must sit in the workspace's class + subject + term."""
+        scheme = lesson_period.scheme_of_work
+        if (
+            scheme is None
+            or workspace.term_class_subject is None
+            or scheme.term_class_subject_id != workspace.term_class_subject.id
+        ):
+            raise ExperimentApplicationError(409, "lesson_period_workspace_mismatch")
 
     async def _auto_start_h1_generation(self, db: AsyncSession, experiment: Experiment) -> None:
         """Best-effort: kick off H1 (C0–C4) generation for a freshly-created experiment.
@@ -215,44 +328,3 @@ class ExperimentApplicationService:
 
         experiment.focal_learner_ids = normalized_ids
         return await self.repository.update_experiment(db, experiment)
-
-    async def _ensure_plan_matches_workspace(
-        self,
-        *,
-        db: AsyncSession,
-        workspace: TeacherWorkspace,
-        lesson_plan: LessonPlan,
-        plan_version: PlanVersion,
-    ) -> None:
-        lesson_period = await lookups.resolve_lesson_period(
-            self.repository, db, lesson_plan.lesson_period_id
-        )
-        if lesson_period is not None and lesson_period.scheme_of_work is not None:
-            if (
-                workspace.term_class_subject is None
-                or lesson_period.scheme_of_work.term_class_subject_id
-                != workspace.term_class_subject.id
-            ):
-                raise ExperimentApplicationError(409, "plan_version_workspace_mismatch")
-            return
-
-        session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
-        subject_name = (
-            workspace.term_class_subject.course.subject.name
-            if workspace.term_class_subject and workspace.term_class_subject.course
-            else None
-        )
-        grade_level = (
-            workspace.term_class_subject.course.grade_level.name
-            if workspace.term_class_subject and workspace.term_class_subject.course
-            else None
-        )
-        term = (
-            workspace.term_class_subject.term if workspace.term_class_subject is not None else None
-        )
-        if (
-            session_plan.subject not in {None, subject_name}
-            or session_plan.grade not in {None, grade_level}
-            or session_plan.term not in {None, term}
-        ):
-            raise ExperimentApplicationError(409, "plan_version_workspace_mismatch")

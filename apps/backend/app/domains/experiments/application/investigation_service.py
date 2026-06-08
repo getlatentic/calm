@@ -140,23 +140,21 @@ class InvestigationApplicationService:
             lesson_period = candidate.lesson_period
             approved = candidate.approved_versions
             latest_version_id = approved[0][0].version_id if approved else None
-            experiment = None
-            if latest_version_id:
-                experiment = await self.repository.get_experiment_for_workspace_plan(
-                    db,
-                    teacher_workspace_id=investigation.teacher_workspace_id,
-                    plan_version_id=latest_version_id,
-                )
+            # Experiment existence keys on the LESSON now (the experiment owns its
+            # own plan), not the production approved version.
+            experiment = await self.repository.get_experiment_for_workspace_lesson(
+                db,
+                teacher_workspace_id=investigation.teacher_workspace_id,
+                lesson_period_id=lesson_period.id,
+            )
             is_sandbox = bool(getattr(experiment, "is_sandbox", False))
             # Sandbox experiments are throwaway — they never count toward the
             # investigation's real experiment tally (but still surface, badged).
             if experiment is not None and not is_sandbox:
                 experiment_count += 1
-            status = (
-                "experiment_ready"
-                if experiment is not None
-                else ("plan_ready" if latest_version_id else "needs_plan")
-            )
+            # The production plan is no longer a precondition — an experiment can be
+            # created against the lesson at any time.
+            status = "experiment_ready" if experiment is not None else "no_experiment"
             lessons.append(
                 {
                     "lesson_period_id": str(lesson_period.id),

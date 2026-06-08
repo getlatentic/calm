@@ -132,7 +132,9 @@ class LessonPlanApplicationService:
                 "diagnostic auto-generation failed for %s", plan_version_id, exc_info=True
             )
 
-    async def generate(self, payload: PlanGenerateRequest) -> PlanGenerateResponse:
+    async def generate(
+        self, payload: PlanGenerateRequest, *, source_type: str = "generated"
+    ) -> PlanGenerateResponse:
         session_context = await build_session_context(self._db, payload.session_id)
         if session_context is None:
             raise SessionNotFoundError(payload.session_id)
@@ -183,6 +185,7 @@ class LessonPlanApplicationService:
             session_context,
             generation,
             created_by=payload.teacher_id,
+            source_type=source_type,
         )
         return PlanGenerateResponse(
             plan_id=plan_version.plan_id,

@@ -52,7 +52,12 @@ from app.domains.experiments.application.workflow_service import (
     WorkflowApplicationService,
 )
 from app.domains.experiments.domain.types import Hypothesis
-from app.shared.auth import Actor, get_actor, require_research_manager
+from app.shared.auth import (
+    Actor,
+    get_actor,
+    require_research_manager,
+    require_teacher_or_manager,
+)
 from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
@@ -118,13 +123,64 @@ async def create_experiment(
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(require_research_manager),
 ) -> ExperimentResponse:
-    """Idempotently create (or fetch) the experiment for one (workspace, plan-version)."""
+    """Idempotently create (or fetch) the experiment for one (workspace, lesson).
+
+    Researcher-only: this stands up the experiment container. The assigned teacher
+    authors + freezes its own plan afterwards (see the plan routes below).
+    """
     service = ExperimentApplicationService()
     try:
         experiment = await service.create_or_get_experiment(
             db=db,
             teacher_workspace_id=payload.teacher_workspace_id,
-            plan_version_id=payload.plan_version_id,
+            lesson_period_id=payload.lesson_period_id,
+        )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    response, _selected = await ExperimentViewBuilder(service.repository).build_experiment_view(
+        db=db, experiment=experiment
+    )
+    return response
+
+
+@router.post("/{experiment_id}/plan", response_model=ExperimentResponse)
+async def author_experiment_plan(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(require_teacher_or_manager),
+) -> ExperimentResponse:
+    """Author the experiment's OWN plan — the assigned teacher's action.
+
+    Mints a fresh plan on the experiment's lesson (separate from production), gated
+    to a teacher who teaches the class (a research-manager bypasses).
+    """
+    service = ExperimentApplicationService()
+    try:
+        experiment = await service.author_experiment_plan(
+            db=db, experiment_id=experiment_id, actor=actor
+        )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    response, _selected = await ExperimentViewBuilder(service.repository).build_experiment_view(
+        db=db, experiment=experiment
+    )
+    return response
+
+
+@router.post("/{experiment_id}/plan/freeze", response_model=ExperimentResponse)
+async def freeze_experiment_plan(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(require_teacher_or_manager),
+) -> ExperimentResponse:
+    """Freeze the experiment's plan — the teacher's approval, which triggers C0–C3.
+
+    Same gate + ownership as the production lesson-plan approval.
+    """
+    service = ExperimentApplicationService()
+    try:
+        experiment = await service.freeze_experiment_plan(
+            db=db, experiment_id=experiment_id, actor=actor
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)

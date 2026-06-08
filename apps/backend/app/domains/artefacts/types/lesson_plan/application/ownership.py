@@ -54,6 +54,33 @@ async def teacher_owns_plan_version(
     return (await db.execute(stmt)).scalars().first() is not None
 
 
+async def teacher_owns_lesson_period(
+    db: AsyncSession,
+    *,
+    teacher_id: uuid.UUID,
+    lesson_period_id: uuid.UUID,
+) -> bool:
+    """True if the teacher has a workspace on the lesson's class + subject + term.
+
+    The plan-less counterpart of :func:`teacher_owns_plan_version` — used to gate
+    authoring an experiment's plan before any plan_version exists yet.
+    """
+    stmt = (
+        select(TeacherWorkspace.id)
+        .join(
+            SchemeOfWork,
+            SchemeOfWork.term_class_subject_id == TeacherWorkspace.term_class_subject_id,
+        )
+        .join(LessonPeriod, LessonPeriod.scheme_of_work_id == SchemeOfWork.id)
+        .where(
+            LessonPeriod.id == lesson_period_id,
+            TeacherWorkspace.teacher_id == teacher_id,
+        )
+        .limit(1)
+    )
+    return (await db.execute(stmt)).scalars().first() is not None
+
+
 async def teacher_owned_plan_version_ids(
     db: AsyncSession,
     *,

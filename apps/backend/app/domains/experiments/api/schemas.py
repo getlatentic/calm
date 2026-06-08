@@ -21,7 +21,8 @@ from app.shared.schema_base import StrictRequest
 
 class ExperimentCreateRequest(StrictRequest):
     teacher_workspace_id: uuid.UUID
-    plan_version_id: str = Field(..., min_length=1)
+    # The experiment is created against a lesson; its own plan is authored after.
+    lesson_period_id: uuid.UUID
 
 
 class ExperimentReadinessResponse(BaseModel):

@@ -582,6 +582,7 @@ async def persist_plan_version(
     session_context: SessionContext,
     generation: GeneratedLessonPlan,
     created_by: str | None = None,
+    source_type: str = "generated",
 ) -> PlanVersionInfo:
     plan_id = new_public_id(PublicIdPrefix.LESSON_PLAN)
     strict_session_plan = typing_cast(
@@ -624,7 +625,7 @@ async def persist_plan_version(
     plan_version = PlanVersion(
         version_id=version_id,
         plan_id=plan.plan_id,
-        source_type="generated",
+        source_type=source_type,
         parent_version_id=None,
         session_plan=strict_session_plan,
         run_metadata=generation.run_metadata,
