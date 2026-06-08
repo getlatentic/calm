@@ -3,6 +3,7 @@
 import { Card } from "@/shared/components/ui/Card";
 
 import { SchoolSetupCatalog, SchoolSetupWorkspace } from "../types";
+import { AddTeacherForm } from "./AddTeacherForm";
 import { SchoolWorkspaceForm } from "./SchoolWorkspaceForm";
 
 type SchoolWorkspacesTabProps = {
@@ -37,6 +38,16 @@ export function SchoolWorkspacesTab({
         <h2 className="mt-1 text-lg font-semibold text-[color:var(--ink)]">
           Attach class, subject, term, and teacher
         </h2>
+      </div>
+      <div className="space-y-2 border-b border-(--line) pb-5">
+        <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
+          Onboard a teacher
+        </h3>
+        <p className="text-xs text-(--muted)">
+          Add the teacher first if they&apos;re not in the list below — their login code is how
+          they sign in to author and freeze their lesson plans.
+        </p>
+        <AddTeacherForm />
       </div>
       <SchoolWorkspaceForm catalog={catalog} isLoading={isLoading} onSubmit={onCreate} />
       <div className="space-y-3">

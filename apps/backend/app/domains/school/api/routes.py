@@ -23,7 +23,10 @@ from app.domains.school.schemas import (
     SchoolWorkspaceResponse,
     SubjectOfferingCatalogResponse,
     SubjectSlotRulesResponse,
+    TeacherCreateRequest,
+    TeacherOptionResponse,
 )
+from app.shared.auth import Actor, require_research_manager
 
 router = APIRouter(prefix="/school", tags=["school"])
 
@@ -60,6 +63,35 @@ async def create_school(
         return await service.create_school(db=db, payload=payload)
     except SchoolApplicationError as error:
         _raise_http_error(error)
+
+
+@router.post("/teachers", response_model=TeacherOptionResponse)
+async def create_teacher(
+    payload: TeacherCreateRequest,
+    db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
+) -> TeacherOptionResponse:
+    """Onboard a teacher (research-manager only) so they can be assigned a workspace."""
+    from app.domains.users.application.service import (
+        TeacherAlreadyExistsError,
+        UserApplicationService,
+    )
+
+    try:
+        teacher = await UserApplicationService().create_teacher(
+            db=db,
+            code=payload.code,
+            email=payload.email,
+            full_name=payload.full_name,
+        )
+    except TeacherAlreadyExistsError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
+    return TeacherOptionResponse(
+        id=teacher.id,
+        full_name=teacher.full_name,
+        auth_id=teacher.auth_id,
+        email=teacher.email,
+    )
 
 
 @router.get("/schools/{school_id}", response_model=SchoolResponse)

@@ -60,6 +60,12 @@ class TeacherOptionResponse(BaseModel):
     email: str
 
 
+class TeacherCreateRequest(BaseModel):
+    full_name: str = Field(..., min_length=1)
+    email: str = Field(..., min_length=3)
+    code: str = Field(..., min_length=2, description="The teacher's short login code.")
+
+
 class SchoolSetupCatalogResponse(BaseModel):
     grade_levels: list[GradeLevelOptionResponse]
     subjects: list[SubjectOptionResponse]
