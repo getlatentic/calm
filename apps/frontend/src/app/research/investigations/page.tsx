@@ -1,7 +1,6 @@
-"use client";
+import { ResearchLandingPage } from "@/features/experiments/pages/ResearchLandingPage";
 
-import InvestigationsPage from "@/features/experiments/pages/InvestigationsPage";
-
+/** Alias of the research home (the studies portfolio) — kept for existing links/bookmarks. */
 export default function ResearchInvestigationsPage() {
-  return <InvestigationsPage />;
+  return <ResearchLandingPage />;
 }

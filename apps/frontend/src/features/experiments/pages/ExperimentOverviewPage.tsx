@@ -432,7 +432,7 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
           </p>
           <Link
             className="mt-4 inline-flex text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-            href="/research/investigations"
+            href="/research"
           >
             Back to studies
           </Link>

@@ -176,7 +176,7 @@ export function ExperimentShell({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <nav className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-(--muted)">
-            <Link href="/research/investigations" className="hover:text-(--accent-deep)">
+            <Link href="/research" className="hover:text-(--accent-deep)">
               Studies
             </Link>
             {workspaceLabel ? (

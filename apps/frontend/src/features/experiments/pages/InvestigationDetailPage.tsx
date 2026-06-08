@@ -37,7 +37,7 @@ export default function InvestigationDetailPage({
     return (
       <main className="mx-auto max-w-3xl p-8 text-center">
         <h1 className="text-xl font-semibold text-(--ink)">Study not found</h1>
-        <Link href="/research/investigations" className="mt-4 inline-block">
+        <Link href="/research" className="mt-4 inline-block">
           <Button variant="ghost">Back to studies</Button>
         </Link>
       </main>
@@ -60,7 +60,7 @@ export default function InvestigationDetailPage({
           </p>
         </div>
         <div className="flex flex-col items-end gap-3">
-          <Link href="/research/investigations">
+          <Link href="/research">
             <Button variant="ghost">Back to list</Button>
           </Link>
           <EndStudyControl

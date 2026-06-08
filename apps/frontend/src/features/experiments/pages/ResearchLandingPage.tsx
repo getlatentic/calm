@@ -3,157 +3,131 @@
 import Link from "next/link";
 
 import { Badge } from "@/shared/components/ui/Badge";
-import { Card } from "@/shared/components/ui/Card";
 
-import { useExperiments } from "../hooks/useExperiments";
 import { useInvestigations } from "../hooks/useInvestigations";
+import { InvestigationSummary } from "../lib/experiments";
 
-const cards = [
-  {
-    href: "/research/h1",
-    eyebrow: "H1",
-    title: "Curriculum-alignment experiments",
-    body: "Inspect experiments and review the C0–C4 condition set once the teacher freezes the plan.",
-  },
-  {
-    href: "/research/h2",
-    eyebrow: "H2",
-    title: "Personalization experiments",
-    body: "Track learner evidence, focal selections, and P0/P1 personalization runs.",
-  },
-  {
-    href: "/research/setup",
-    eyebrow: "Setup",
-    title: "School onboarding",
-    body: "Create schools, configure workspaces, and assign learners before running studies.",
-  },
-  {
-    href: "/research/learners",
-    eyebrow: "Learners",
-    title: "Study roster",
-    body: "Review learner cohorts and evidence context without entering the teacher roster flow.",
-  },
+/** Secondary entry points that aren't a study (global research utilities). */
+const utilities = [
+  { href: "/research/experiments", label: "All experiments", body: "Every experiment across studies." },
+  { href: "/research/setup", label: "School setup", body: "Schools, workspaces, and learners." },
+  { href: "/research/learners", label: "Study roster", body: "Learner cohorts and evidence context." },
 ];
 
-/** One summary stat tile on the research dashboard. */
-function Stat({ label, value }: { label: string; value: number | string }) {
+/** One study row: title, status, description, and its experiment count. */
+function StudyRow({ study }: { study: InvestigationSummary }) {
   return (
-    <div className="border border-(--line) bg-(--surface) p-4">
-      <p className="text-2xl font-semibold text-(--ink)">{value}</p>
-      <p className="text-xs font-medium uppercase tracking-[0.14em] text-(--muted)">{label}</p>
-    </div>
+    <Link
+      href={`/research/investigations/${study.investigation_id}`}
+      className="flex items-start justify-between gap-4 border border-(--line) bg-(--surface) p-4 transition hover:border-[color:var(--accent)]"
+    >
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-(--ink)">{study.title}</span>
+          <Badge variant={study.status === "ended" ? "outline" : "accent"}>{study.status}</Badge>
+        </div>
+        {study.description ? (
+          <p className="line-clamp-2 max-w-2xl text-sm text-(--muted)">{study.description}</p>
+        ) : null}
+        <p className="text-xs text-(--muted)">
+          <span className="font-mono">{study.investigation_code}</span> ·{" "}
+          {study.experiment_count} experiment{study.experiment_count === 1 ? "" : "s"}
+        </p>
+      </div>
+      <span className="shrink-0 text-sm text-(--accent-deep)">Open →</span>
+    </Link>
   );
 }
 
-/** Top-level research dashboard: summary stats + active studies + actions. */
+/** Research home: the portfolio of studies. A study is the unit you open and work in. */
 export function ResearchLandingPage() {
   const investigationsQuery = useInvestigations();
-  const experimentsQuery = useExperiments({});
-
-  const investigations = investigationsQuery.data ?? [];
-  const experiments = experimentsQuery.data ?? [];
-  const active = investigations.filter((investigation) => investigation.status !== "ended");
-  const endedStudies = investigations.length - active.length;
+  const studies = investigationsQuery.data ?? [];
+  const active = studies.filter((study) => study.status !== "ended");
+  const ended = studies.filter((study) => study.status === "ended");
 
   return (
-    <main className="flex w-full flex-col gap-6 py-8">
+    <main className="flex w-full flex-col gap-8 py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl space-y-2">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
             Research
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">Research workspace</h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">Studies</h1>
           <p className="text-sm leading-relaxed text-(--muted)">
-            Create a study (a shared hypothesis), then add experiments to it — each experiment is one
-            lesson in one class, and a study can span schools. The teacher authors + freezes each
-            plan, then you branch into H1 or H2.
+            Every study you&apos;re running. A study groups experiments under a shared hypothesis and
+            can span schools — open one to work in it, or start a new study.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          <Link
-            href="/research/investigations/new"
-            className="inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
-          >
-            New study
-          </Link>
-          <Link
-            href="/research/experiments/new"
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
-          >
-            Single experiment
-          </Link>
-        </div>
+        <Link
+          href="/research/investigations/new"
+          className="inline-flex shrink-0 rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+        >
+          New study
+        </Link>
       </header>
 
-      {/* Summary stats. */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Active studies" value={active.length} />
-        <Stat label="Studies total" value={investigations.length} />
-        <Stat label="Experiments" value={experiments.length} />
-        <Stat label="Ended studies" value={endedStudies} />
-      </div>
-
-      {/* Active studies. */}
-      <Card padding="lg" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-(--ink)">Active studies</h2>
-          <Link
-            href="/research/investigations"
-            className="text-sm font-semibold text-(--accent-deep) hover:underline"
-          >
-            All studies →
-          </Link>
-        </div>
+      <section className="space-y-3">
         {investigationsQuery.isLoading ? (
           <p className="text-sm text-(--muted)">Loading studies…</p>
-        ) : active.length === 0 ? (
-          <p className="text-sm text-(--muted)">
-            No active studies yet.{" "}
-            <Link href="/research/investigations/new" className="font-semibold text-(--accent-deep) hover:underline">
-              Start one →
+        ) : investigationsQuery.isError ? (
+          <p className="text-sm text-(--danger)">Couldn&apos;t load studies.</p>
+        ) : studies.length === 0 ? (
+          <div className="border border-dashed border-(--line) bg-(--surface) p-10 text-center">
+            <h2 className="font-semibold text-(--ink)">No studies yet</h2>
+            <p className="mt-1 text-sm text-(--muted)">
+              Create a study to group experiments under a shared hypothesis.
+            </p>
+            <Link
+              href="/research/investigations/new"
+              className="mt-4 inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+            >
+              New study
             </Link>
-          </p>
+          </div>
         ) : (
-          <ul className="divide-y divide-(--line)">
-            {active.slice(0, 6).map((investigation) => (
-              <li key={investigation.investigation_id}>
-                <Link
-                  href={`/research/investigations/${investigation.investigation_id}`}
-                  className="flex items-center justify-between gap-4 py-2.5 transition hover:text-(--accent-deep)"
-                >
-                  <span className="flex items-center gap-2">
-                    <span className="font-medium text-(--ink)">{investigation.title}</span>
-                    <Badge variant="accent">{investigation.status}</Badge>
-                  </span>
-                  <span className="shrink-0 text-xs text-(--muted)">
-                    {investigation.experiment_count} experiment
-                    {investigation.experiment_count === 1 ? "" : "s"}
-                  </span>
-                </Link>
+          <ul className="space-y-3">
+            {active.map((study) => (
+              <li key={study.investigation_id}>
+                <StudyRow study={study} />
               </li>
             ))}
           </ul>
         )}
-      </Card>
 
-      {/* Navigation cards. */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {cards.map((card) => (
-          <Link key={card.href} href={card.href}>
-            <Card
-              variant="glass"
-              padding="lg"
-              className="h-full space-y-3 border transition hover:border-[color:var(--accent)]"
+        {ended.length > 0 ? (
+          <details className="pt-2">
+            <summary className="cursor-pointer text-sm font-semibold text-(--muted) hover:text-(--ink)">
+              Ended studies ({ended.length})
+            </summary>
+            <ul className="mt-3 space-y-3">
+              {ended.map((study) => (
+                <li key={study.investigation_id}>
+                  <StudyRow study={study} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </section>
+
+      <section className="space-y-3 border-t border-(--line) pt-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
+          Elsewhere
+        </p>
+        <div className="grid gap-3 md:grid-cols-3">
+          {utilities.map((utility) => (
+            <Link
+              key={utility.href}
+              href={utility.href}
+              className="border border-(--line) bg-(--surface) p-4 transition hover:border-[color:var(--accent)]"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-                {card.eyebrow}
-              </p>
-              <h2 className="text-xl font-semibold text-(--ink)">{card.title}</h2>
-              <p className="text-sm leading-relaxed text-(--muted)">{card.body}</p>
-            </Card>
-          </Link>
-        ))}
-      </div>
+              <p className="text-sm font-semibold text-(--ink)">{utility.label}</p>
+              <p className="mt-1 text-xs text-(--muted)">{utility.body}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

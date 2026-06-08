@@ -17,11 +17,12 @@ type ResearchShellProps = {
 // Setup). Story / H1 / H2 / New-baseline are no longer top-level — they live inside a
 // study, an experiment, or Setup.
 const navItems: { href: string; label: string; owns: string[] }[] = [
-  { href: "/research", label: "Dashboard", owns: [] },
+  // The home IS the studies portfolio; study detail lives under it.
+  { href: "/research", label: "Studies", owns: ["/research/investigations"] },
   {
-    href: "/research/investigations",
-    label: "Studies",
-    owns: ["/research/investigations", "/research/experiments", "/research/h1", "/research/h2", "/research/story"],
+    href: "/research/experiments",
+    label: "Experiments",
+    owns: ["/research/experiments", "/research/h1", "/research/h2", "/research/story"],
   },
   { href: "/research/setup", label: "Setup", owns: ["/research/setup", "/research/learners"] },
 ];
@@ -33,13 +34,17 @@ export function ResearchShell({ children }: ResearchShellProps) {
   const refreshAuthMe = useRefreshAuthMe();
   const isManager = Boolean(actor?.is_research_manager);
 
-  // Light the destination whose prefixes best match the path. Dashboard ("/research")
-  // matches only exactly, so it doesn't win on every sub-route.
+  // Light the destination whose prefixes best match the path. "Studies" ("/research")
+  // matches the home exactly OR any of its owned sub-routes (the study detail), so it
+  // doesn't win on every sub-route via a bare prefix.
   const matchLength = (item: (typeof navItems)[number]): number => {
-    if (item.href === "/research") return pathname === "/research" ? item.href.length : -1;
     const prefixes = item.owns.length > 0 ? item.owns : [item.href];
     const hit = prefixes.filter((p) => pathname === p || pathname.startsWith(`${p}/`));
-    return hit.length > 0 ? Math.max(...hit.map((p) => p.length)) : -1;
+    const ownMatch = hit.length > 0 ? Math.max(...hit.map((p) => p.length)) : -1;
+    if (item.href === "/research") {
+      return pathname === "/research" ? item.href.length : ownMatch;
+    }
+    return ownMatch;
   };
   const activeHref = navItems.reduce(
     (best, item) => (matchLength(item) > matchLength(best.item) ? { href: item.href, item } : best),
