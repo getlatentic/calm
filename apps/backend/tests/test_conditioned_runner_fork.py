@@ -71,7 +71,7 @@ async def test_run_h1_generates_c0_c3_once_and_forks_c4_from_c3(
 
     persisted: list[tuple[ConditionCode, object]] = []
 
-    async def _fake_persist(
+    def _fake_persist(
         *,
         db: object,
         payload: _RunPersistencePayload,

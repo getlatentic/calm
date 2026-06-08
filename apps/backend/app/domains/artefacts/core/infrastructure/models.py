@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import DateTime, ForeignKey, Index, String, Text, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.db.enums import status_enum
@@ -104,6 +104,22 @@ class Artefact(Base):
         ),
         index=True,
         nullable=True,
+    )
+    # The run that produced this artefact (the single run<->artefact link).
+    # Purpose: teach SQLAlchemy's unit of work the insert dependency so the run
+    # row is inserted before this artefact's FK references it — no manual flush
+    # needed. The target class is referenced by name (resolved via the mapper
+    # registry) so this module takes no hard import on the experiments domain.
+    # `lazy="raise"` makes it write-/ordering-only: any accidental lazy load
+    # (e.g. across a closed async session) errors loudly instead of N+1-ing.
+    condition_run = relationship(
+        "ExperimentConditionRun",
+        primaryjoin=(
+            "Artefact.experiment_condition_run_id "
+            "== ExperimentConditionRun.experiment_condition_run_id"
+        ),
+        foreign_keys="Artefact.experiment_condition_run_id",
+        lazy="raise",
     )
     plan_version_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("plan_versions.version_id"), index=True

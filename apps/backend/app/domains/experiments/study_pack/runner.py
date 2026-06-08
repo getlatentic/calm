@@ -322,10 +322,10 @@ class ConditionedExperimentRunner:
         runs: list[ExperimentConditionRun] = []
         async with db.begin_nested():
             for payload in payloads:
-                runs.append(await self._persist_run(db=db, payload=payload))
+                runs.append(self._persist_run(db=db, payload=payload))
         return runs
 
-    async def _persist_run(
+    def _persist_run(
         self,
         *,
         db: AsyncSession,
@@ -335,15 +335,14 @@ class ConditionedExperimentRunner:
 
         The run↔artefact link is stored once, on the artefact side
         (``Artefact.experiment_condition_run_id`` — an output points back at the
-        run that produced it). That single FK requires the run to exist first.
+        run that produced it). That single FK requires the run row to exist
+        before the artefact's INSERT.
 
-        SQLAlchemy orders INSERTs within a flush by ORM *relationships*, not bare
-        ``ForeignKey`` columns — and there's no relationship between these two
-        mappers, so the unit of work batches by table and can emit the artefact
-        INSERT before the run's. One explicit ``flush`` after adding the run
-        pins the order: the run row exists before the artefact references it.
-        The enclosing SAVEPOINT still rolls the flush back if a later step in
-        the batch fails, so atomicity holds.
+        Ordering is handled by the ``Artefact.condition_run`` ORM relationship:
+        assigning ``condition_run=run`` teaches SQLAlchemy's unit of work the
+        dependency, so it inserts the run before the artefact and copies the
+        run's id into the artefact's FK — no manual flush. The enclosing
+        SAVEPOINT still rolls everything back if a later step in the batch fails.
         """
         result = payload.result
         validation = result.validation
@@ -371,13 +370,11 @@ class ConditionedExperimentRunner:
             updated_at=utc_now(),
         )
         db.add(run)
-        # Pin the order: the run row must exist before the artefact's
-        # back-pointer FK references it (see method docstring).
-        await db.flush()
-        # The artefact points back at the run (the single stored link).
+        # The artefact points back at the run (the single stored link); the
+        # relationship assignment also pins the insert order.
         self._materialise_artefact(
             db=db,
-            condition_run_id=condition_run_id,
+            condition_run=run,
             result=result,
             plan_version_id=payload.plan_version_id,
             scope=payload.scope,
@@ -390,7 +387,7 @@ class ConditionedExperimentRunner:
         self,
         *,
         db: AsyncSession,
-        condition_run_id: str,
+        condition_run: ExperimentConditionRun,
         result: ConditionedGenerationResult,
         plan_version_id: str,
         scope: ArtefactScope,
@@ -442,7 +439,9 @@ class ConditionedExperimentRunner:
                 scope=scope.value,
                 plan_version_id=plan_version_id,
                 student_id=student_id,
-                experiment_condition_run_id=condition_run_id,
+                # Assign the relationship (not the raw FK column): this both
+                # records the link and orders the run's INSERT before this one.
+                condition_run=condition_run,
                 manifest=manifest,
                 review_status=review_status,
             )
