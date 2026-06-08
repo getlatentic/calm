@@ -155,6 +155,11 @@ class ArtefactRepository:
             .filter(Artefact.artefact_type == artefact_type.value)
             .filter(Artefact.scope == ArtefactScope.LEARNER_LEVEL.value)
             .filter(Artefact.review_status == ArtefactReviewStatus.PENDING)
+            # Production queue only: an experiment's own plan_version shares the
+            # lesson_period (so it resolves as teacher-owned), but artefacts born
+            # from an experiment condition run are NOT the teacher's production
+            # packs and must never surface in their review queue.
+            .filter(Artefact.experiment_condition_run_id.is_(None))
         )
         if plan_version_id:
             stmt = stmt.filter(Artefact.plan_version_id == plan_version_id)
