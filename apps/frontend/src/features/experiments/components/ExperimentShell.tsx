@@ -232,6 +232,14 @@ export function ExperimentShell({
           </h1>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          {experiment?.is_sandbox ? (
+            <span
+              className="inline-flex items-center whitespace-nowrap rounded-none border border-(--warning-ink) bg-(--warning-tint) px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-(--warning-ink)"
+              title="Sandbox experiment — throwaway/test. Excluded from the investigation rollup and real reporting."
+            >
+              Sandbox
+            </span>
+          ) : null}
           {rehearsed ? (
             <span
               className="inline-flex items-center whitespace-nowrap rounded-none border border-dashed border-(--accent) px-2.5 py-1 text-[11px] font-semibold text-(--accent-deep)"

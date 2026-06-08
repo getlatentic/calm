@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Card } from "@/shared/components/ui/Card";
 
 import { WorkflowChecklist } from "../components/WorkflowChecklist";
-import { useExperiment } from "../hooks/useExperiments";
+import { useExperiment, useSetExperimentSandbox } from "../hooks/useExperiments";
 import { useExperimentStatistics } from "../hooks/useExperimentResults";
 import { useExperimentWorkflow } from "../hooks/useExperimentWorkflow";
 import type {
@@ -302,12 +302,46 @@ function NextActionBanner({
   );
 }
 
-function ReproDownloadsFooter({ base }: { base: string }) {
+/** Researcher toggle: mark the experiment as a throwaway sandbox. */
+function SandboxToggle({ experimentId, isSandbox }: { experimentId: string; isSandbox: boolean }) {
+  const mutation = useSetExperimentSandbox(experimentId);
+  return (
+    <label className="flex cursor-pointer items-start gap-2 text-sm">
+      <input
+        type="checkbox"
+        className="mt-0.5"
+        checked={isSandbox}
+        disabled={mutation.isPending}
+        onChange={(event) => mutation.mutate(event.target.checked)}
+      />
+      <span>
+        <span className="font-semibold text-(--ink)">Sandbox (test) experiment</span>
+        <span className="block text-xs text-(--muted)">
+          A throwaway run — excluded from the investigation tally and real reporting, and badged
+          “Sandbox”. Use for dev/demo experiments that must never count.
+        </span>
+      </span>
+    </label>
+  );
+}
+
+function ReproDownloadsFooter({
+  base,
+  experimentId,
+  isSandbox,
+}: {
+  base: string;
+  experimentId: string;
+  isSandbox: boolean;
+}) {
   return (
     <details className="rounded-none border border-dashed border-(--line) bg-(--sunken)/30 px-4 py-2 text-sm text-(--muted)">
       <summary className="cursor-pointer font-semibold text-(--ink)">
-        Outputs &amp; reproducibility
+        Outputs, reproducibility &amp; settings
       </summary>
+      <div className="mt-3 border-b border-(--line) pb-3">
+        <SandboxToggle experimentId={experimentId} isSandbox={isSandbox} />
+      </div>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
@@ -439,7 +473,11 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
         base={base}
       />
 
-      <ReproDownloadsFooter base={base} />
+      <ReproDownloadsFooter
+        base={base}
+        experimentId={experiment.experiment_id}
+        isSandbox={Boolean(experiment.is_sandbox)}
+      />
     </main>
   );
 }

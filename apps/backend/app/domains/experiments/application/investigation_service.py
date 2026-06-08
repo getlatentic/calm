@@ -147,7 +147,10 @@ class InvestigationApplicationService:
                     teacher_workspace_id=investigation.teacher_workspace_id,
                     plan_version_id=latest_version_id,
                 )
-            if experiment is not None:
+            is_sandbox = bool(getattr(experiment, "is_sandbox", False))
+            # Sandbox experiments are throwaway — they never count toward the
+            # investigation's real experiment tally (but still surface, badged).
+            if experiment is not None and not is_sandbox:
                 experiment_count += 1
             status = (
                 "experiment_ready"
@@ -171,6 +174,7 @@ class InvestigationApplicationService:
                     "approved_version_count": len(approved),
                     "latest_approved_version_id": latest_version_id,
                     "experiment_id": experiment.experiment_id if experiment is not None else None,
+                    "experiment_is_sandbox": is_sandbox,
                     "status": status,
                 }
             )

@@ -624,6 +624,7 @@ class ExperimentViewBuilder:
             ),
             ended_at=getattr(experiment, "ended_at", None),
             ended_by=getattr(experiment, "ended_by", None),
+            is_sandbox=bool(getattr(experiment, "is_sandbox", False)),
             execution_count=len(executions),
             latest_execution_status=_opt(latest_execution, lambda e: e.status),
             created_at=experiment.created_at,

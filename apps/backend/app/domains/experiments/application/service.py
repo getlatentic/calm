@@ -142,6 +142,18 @@ class ExperimentApplicationService:
         experiment.ended_by = ended_by
         return await self.repository.save_experiment(db, experiment)
 
+    async def set_sandbox(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        is_sandbox: bool,
+    ) -> Experiment:
+        """Mark/unmark an experiment as a throwaway sandbox (never counts as real)."""
+        experiment = await self.get_experiment(db=db, experiment_id=experiment_id)
+        experiment.is_sandbox = is_sandbox
+        return await self.repository.save_experiment(db, experiment)
+
     async def update_focal_learners(
         self,
         *,

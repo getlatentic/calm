@@ -22,6 +22,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentFocalLearnerUpdateRequest,
     ExperimentLessonOptionResponse,
     ExperimentResponse,
+    ExperimentSandboxRequest,
     ExperimentStoryResponse,
     ExperimentWorkspaceOptionResponse,
 )
@@ -205,6 +206,27 @@ async def end_experiment(
     try:
         experiment = await service.end_experiment(
             db=db, experiment_id=experiment_id, ended_by=payload.ended_by
+        )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    response, _selected = await ExperimentViewBuilder(service.repository).build_experiment_view(
+        db=db, experiment=experiment
+    )
+    return response
+
+
+@router.post("/{experiment_id}/sandbox", response_model=ExperimentResponse)
+async def set_experiment_sandbox(
+    experiment_id: str,
+    payload: ExperimentSandboxRequest,
+    db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
+) -> ExperimentResponse:
+    """Mark/unmark an experiment as a throwaway sandbox (never counts as real)."""
+    service = ExperimentApplicationService()
+    try:
+        experiment = await service.set_sandbox(
+            db=db, experiment_id=experiment_id, is_sandbox=payload.is_sandbox
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)

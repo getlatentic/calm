@@ -180,6 +180,7 @@ export type ExperimentSummary = {
   lifecycle_status?: string;
   ended_at?: string | null;
   ended_by?: string | null;
+  is_sandbox?: boolean;
   execution_count?: number | null;
   latest_execution_status?: string | null;
   created_at?: string | null;

@@ -251,6 +251,13 @@ export const endExperiment = async (experimentId: string, endedBy = "researcher"
     body: JSON.stringify({ ended_by: endedBy }),
   });
 
+/** Marks/unmarks an experiment as a throwaway sandbox (never counts as real). */
+export const setExperimentSandbox = async (experimentId: string, isSandbox: boolean) =>
+  apiFetch<ExperimentSummary>(`/experiments/${experimentId}/sandbox`, {
+    method: "POST",
+    body: JSON.stringify({ is_sandbox: isSandbox }),
+  });
+
 /** Fetches rater-rating progress for a study (results dashboard). */
 export const getExperimentRatings = async (experimentId: string) =>
   apiFetch<ExperimentRatingsSummary>(

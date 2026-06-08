@@ -10,6 +10,7 @@ import {
   listExperimentWorkspaceLessons,
   listExperimentWorkspaces,
   listExperiments,
+  setExperimentSandbox,
   updateExperimentFocalLearners,
 } from "../lib/api";
 import {
@@ -112,6 +113,25 @@ export const useLaunchExperimentExecution = (experimentId: string | null) => {
         void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
       }
       void queryClient.setQueryData(executionKey(data.execution_id), data);
+    },
+  });
+};
+
+/** Marks/unmarks an experiment as a throwaway sandbox + refreshes caches. */
+export const useSetExperimentSandbox = (experimentId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (isSandbox: boolean) => {
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
+      return setExperimentSandbox(experimentId, isSandbox);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      if (experimentId) {
+        void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      }
     },
   });
 };

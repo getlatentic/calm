@@ -61,6 +61,12 @@ class Experiment(Base):
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     ended_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Throwaway dev/demo/test experiment: rehearsable like any other, but
+    # excluded from the investigation rollup + real reporting, and badged
+    # "SANDBOX" in the UI. Distinct from the per-rating ``synthetic`` flag.
+    is_sandbox: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false"), index=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

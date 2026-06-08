@@ -75,6 +75,7 @@ class ExperimentResponse(BaseModel):
     lifecycle_status: ExperimentLifecycleStatus = ExperimentLifecycleStatus.ACTIVE
     ended_at: datetime | None = None
     ended_by: str | None = None
+    is_sandbox: bool = False
     execution_count: int | None = None
     latest_execution_status: str | None = None
     created_at: datetime | None = None
@@ -89,6 +90,10 @@ class ExperimentResponse(BaseModel):
 
 class ExperimentEndRequest(StrictRequest):
     ended_by: str | None = Field(default="researcher", min_length=1)
+
+
+class ExperimentSandboxRequest(StrictRequest):
+    is_sandbox: bool
 
 
 class C4GovernanceDecisionRequest(StrictRequest):
