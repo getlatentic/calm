@@ -1,0 +1,25 @@
+"use client";
+
+import { useMutation } from "@tanstack/react-query";
+
+import { downloadLessonPlanPdf } from "../lib/api";
+
+/** Triggers a local browser save for a downloaded blob. */
+const saveBlob = ({ blob, filename }: { blob: Blob; filename: string }) => {
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(objectUrl);
+};
+
+/**
+ * Downloads the lesson plan as a WeasyPrint PDF and saves it locally.
+ * Same render pipeline as the H1/H2/audit pack exports.
+ */
+export const useDownloadLessonPlanPdf = (planVersionId: string | null | undefined) =>
+  useMutation({
+    mutationFn: async () => downloadLessonPlanPdf(planVersionId ?? ""),
+    onSuccess: saveBlob,
+  });

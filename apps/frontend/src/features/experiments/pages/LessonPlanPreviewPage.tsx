@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
+import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 import { apiFetch } from "@/shared/api/client";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
 import type { PlanGenerationResponse } from "@/features/lesson-plan/hooks/usePlanGenerator";
 
+import { useDownloadLessonPlanPdf } from "../hooks/useDownloadLessonPlanPdf";
 import { useExperiment } from "../hooks/useExperiments";
 
 /**
@@ -27,6 +29,7 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
     queryFn: () => apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${planVersionId}`),
     enabled: Boolean(planVersionId),
   });
+  const downloadPdf = useDownloadLessonPlanPdf(planVersionId);
 
   if (experimentQuery.isLoading || planQuery.isLoading) {
     return (
@@ -91,9 +94,19 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
             researcher cannot edit; lesson-plan changes happen in the teacher workspace.
           </p>
         </div>
-        <p className="font-mono text-xs text-(--muted)" title={planVersionId}>
-          v{plan.version_id?.slice(0, 8) ?? planVersionId.slice(0, 8)}…
-        </p>
+        <div className="flex shrink-0 items-center gap-3">
+          <p className="font-mono text-xs text-(--muted)" title={planVersionId}>
+            v{plan.version_id?.slice(0, 8) ?? planVersionId.slice(0, 8)}…
+          </p>
+          <Button
+            size="sm"
+            variant="secondary"
+            isLoading={downloadPdf.isPending}
+            onClick={() => downloadPdf.mutate()}
+          >
+            Export PDF
+          </Button>
+        </div>
       </div>
 
       <SessionPlanView sessionPlan={plan.session_plan} />

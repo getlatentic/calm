@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiFetch } from "@/shared/api/client";
+import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
 
 import {
   ExperimentApprovedVersion,
@@ -372,6 +372,18 @@ export const getDiagnosticQuestions = async (
   apiFetch<DiagnosticQuestions>(
     `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/questions`
   );
+
+/** Downloads the lesson plan as a WeasyPrint-rendered PDF (researcher export). */
+export const downloadLessonPlanPdf = async (
+  planVersionId: string
+): Promise<{ blob: Blob; filename: string }> => {
+  const { blob, response } = await apiFetchBlob(
+    `/artefacts/lesson-plans/${encodeURIComponent(planVersionId)}/lesson-plan.pdf`
+  );
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^"]+)"?/.exec(disposition);
+  return { blob, filename: match?.[1] ?? `${planVersionId}-lesson-plan.pdf` };
+};
 
 /** Fetches an experiment's pipeline as an ordered, log-traceable story. */
 export const getExperimentStory = async (

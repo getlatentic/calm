@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import re
 from typing import TYPE_CHECKING
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -111,3 +112,32 @@ async def get_lesson_plan(
         return await service.get_plan(plan_id=plan_id)
     except PlanLookupNotFoundError:
         raise HTTPException(status_code=404, detail="plan not found") from None
+
+
+@router.get("/{plan_id}/lesson-plan.pdf")
+async def download_lesson_plan_pdf(
+    plan_id: str,
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> Response:
+    """Render the lesson plan to PDF (WeasyPrint), matching the pack/audit exports."""
+    from app.domains.evaluation.application.worksheet_html.lesson_plan_renderer import (
+        render_lesson_plan_pdf,
+    )
+
+    try:
+        plan = await service.get_plan(plan_id=plan_id)
+    except PlanLookupNotFoundError:
+        raise HTTPException(status_code=404, detail="plan not found") from None
+    session_plan = plan.session_plan.model_dump(mode="json")
+    label = (
+        session_plan.get("subtopic")
+        or session_plan.get("topic")
+        or "lesson-plan"
+    )
+    pdf_bytes = render_lesson_plan_pdf(session_plan, plan_label=f"v{plan_id}")
+    slug = re.sub(r"[^a-z0-9]+", "-", str(label).lower()).strip("-") or "lesson-plan"
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{slug}-lesson-plan.pdf"'},
+    )
