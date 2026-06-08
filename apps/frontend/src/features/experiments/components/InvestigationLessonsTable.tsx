@@ -18,7 +18,9 @@ type InvestigationLessonsTableProps = {
   lessons: InvestigationLesson[];
   disabled: boolean;
   creatingLessonId: string | null;
+  generatingLessonId: string | null;
   onCreateExperiment: (lesson: InvestigationLesson) => void;
+  onGeneratePlan: (lesson: InvestigationLesson) => void;
 };
 
 /** The investigation's scope lessons + their plan/experiment state and next action. */
@@ -26,7 +28,9 @@ export function InvestigationLessonsTable({
   lessons,
   disabled,
   creatingLessonId,
+  generatingLessonId,
   onCreateExperiment,
+  onGeneratePlan,
 }: InvestigationLessonsTableProps) {
   if (lessons.length === 0) {
     return (
@@ -86,7 +90,15 @@ export function InvestigationLessonsTable({
                       Create experiment
                     </Button>
                   ) : (
-                    <span className="text-xs text-(--muted)">Author a plan first</span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={disabled}
+                      isLoading={generatingLessonId === lesson.lesson_period_id}
+                      onClick={() => onGeneratePlan(lesson)}
+                    >
+                      Generate plan
+                    </Button>
                   )}
                 </td>
               </tr>

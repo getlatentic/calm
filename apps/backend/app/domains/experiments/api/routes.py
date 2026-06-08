@@ -525,14 +525,23 @@ async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> Non
 @router.post("/workspaces/{workspace_id}/generate-plans")
 async def generate_term_plans(
     workspace_id: uuid.UUID,
+    lesson_period_id: str | None = Query(default=None),
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(require_research_manager),
 ) -> JsonObject:
-    """Queue per-lesson plan generation for every lesson in a workspace's scheme of work."""
+    """Queue plan generation for a workspace.
+
+    Generates every lesson with no approved plan, or just ``lesson_period_id``
+    when given (the per-lesson "generate this plan" action).
+    """
     from app.domains.experiments.tasks import generate_term_plans as task
 
-    task.delay(str(workspace_id))
-    return {"status": "queued", "workspace_id": str(workspace_id)}
+    task.delay(str(workspace_id), True, lesson_period_id)
+    return {
+        "status": "queued",
+        "workspace_id": str(workspace_id),
+        "lesson_period_id": lesson_period_id,
+    }
 
 
 @router.websocket("/workspaces/{workspace_id}/plans/ws")

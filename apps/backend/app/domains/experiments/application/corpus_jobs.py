@@ -38,11 +38,14 @@ async def generate_term_plans(
     *,
     workspace_id: str,
     approve: bool = True,
+    lesson_period_id: str | None = None,
     on_progress: ProgressFn | None = None,
 ) -> JsonObject:
-    """Generate (and optionally approve) a lesson plan for every lesson in the workspace.
+    """Generate (and optionally approve) lesson plans for a workspace.
 
-    that has no approved plan yet.
+    Targets every lesson with no approved plan yet, or — when
+    ``lesson_period_id`` is given — only that single lesson (the "generate this
+    lesson's plan" path on the investigation page).
     """
     from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateRequest
     from app.domains.artefacts.types.lesson_plan.application.service import (
@@ -60,6 +63,8 @@ async def generate_term_plans(
         db=db, workspace_id=UUID(str(workspace_id))
     )
     pending = [candidate for candidate in lessons if not candidate.approved_versions]
+    if lesson_period_id is not None:
+        pending = [c for c in pending if str(c.lesson_period.id) == lesson_period_id]
     total = len(pending)
     _emit(
         on_progress,

@@ -326,6 +326,13 @@ export const triggerGenerateTermPlans = (workspaceId: string, approve = true) =>
     { method: "POST" }
   );
 
+/** Generate (+ approve) a plan for ONE lesson (the per-lesson action). */
+export const generatePlanForLesson = (workspaceId: string, lessonPeriodId: string) =>
+  apiFetch<{ status: string }>(
+    `/experiments/workspaces/${workspaceId}/generate-plans?lesson_period_id=${encodeURIComponent(lessonPeriodId)}`,
+    { method: "POST" }
+  );
+
 /** WebSocket URL for a workspace's live term-plan generation progress. */
 export const termPlansWsUrl = (workspaceId: string) => {
   const base = API_BASE_URL.replace(/^http/, "ws");

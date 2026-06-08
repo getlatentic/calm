@@ -276,7 +276,9 @@ def run_conditioned_execution(execution_id: str) -> None:
     asyncio.run(run_conditioned_execution_async(execution_id))
 
 
-async def generate_term_plans_async(workspace_id: str, approve: bool) -> None:
+async def generate_term_plans_async(
+    workspace_id: str, approve: bool, lesson_period_id: str | None = None
+) -> None:
     from app.domains.experiments.application.corpus_jobs import (
         generate_term_plans as run_generate_term_plans,
     )
@@ -288,18 +290,25 @@ async def generate_term_plans_async(workspace_id: str, approve: bool) -> None:
     async with AsyncSessionLocal() as db:
         try:
             await run_generate_term_plans(
-                db, workspace_id=workspace_id, approve=approve, on_progress=on_progress
+                db,
+                workspace_id=workspace_id,
+                approve=approve,
+                lesson_period_id=lesson_period_id,
+                on_progress=on_progress,
             )
         except Exception:  # noqa: BLE001 - best-effort; never crash the worker
-            logger.exception("term plan generation failed: workspace=%s", workspace_id)
-            on_progress({"type": "error", "phase": "plans", "message": "term generation failed"})
+            logger.exception("plan generation failed: workspace=%s", workspace_id)
+            on_progress({"type": "error", "phase": "plans", "message": "plan generation failed"})
 
 
 @celery_app.task(name="experiments.generate_term_plans")
-def generate_term_plans(workspace_id: str, approve: bool = True) -> None:
-    """Browser-triggered: generate (+ optionally approve) a plan for every unapproved lesson.
+def generate_term_plans(
+    workspace_id: str, approve: bool = True, lesson_period_id: str | None = None
+) -> None:
+    """Browser-triggered: generate (+ optionally approve) plans for a workspace.
 
-    Iterates the workspace and acts on lessons that lack an approved plan.
+    Acts on every lesson with no approved plan, or just ``lesson_period_id`` when
+    given (the per-lesson "generate this plan" path).
     """
     reset_litellm_logging_worker()
-    asyncio.run(generate_term_plans_async(workspace_id, approve))
+    asyncio.run(generate_term_plans_async(workspace_id, approve, lesson_period_id))
