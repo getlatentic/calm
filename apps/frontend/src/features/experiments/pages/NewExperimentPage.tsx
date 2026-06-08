@@ -12,7 +12,6 @@ import { Card } from "@/shared/components/ui/Card";
 
 import {
   useCreateExperiment,
-  useExperimentApprovedVersions,
   useExperimentWorkspaceLessons,
   useExperimentWorkspaces,
 } from "../hooks/useExperiments";
@@ -21,7 +20,6 @@ const formSchema = z.object({
   school_id: z.string().min(1, "Select a school."),
   teacher_workspace_id: z.string().min(1, "Select a workspace."),
   lesson_period_id: z.string().min(1, "Select a lesson."),
-  plan_version_id: z.string().min(1, "Select an approved version."),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -29,13 +27,7 @@ type FormValues = z.infer<typeof formSchema>;
 const fieldClass =
   "rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
 
-const steps = [
-  "Choose school",
-  "Choose workspace",
-  "Choose lesson",
-  "Choose approved version",
-  "Create baseline",
-];
+const steps = ["Choose school", "Choose workspace", "Choose lesson", "Create experiment"];
 
 /** Renders the selector-driven experiment creation flow. */
 export function NewExperimentPage() {
@@ -51,7 +43,6 @@ export function NewExperimentPage() {
       school_id: "",
       teacher_workspace_id: "",
       lesson_period_id: "",
-      plan_version_id: "",
     },
   });
 
@@ -60,16 +51,8 @@ export function NewExperimentPage() {
     control: form.control,
     name: "teacher_workspace_id",
   });
-  const lessonPeriodId = useWatch({
-    control: form.control,
-    name: "lesson_period_id",
-  });
 
   const lessonsQuery = useExperimentWorkspaceLessons(workspaceId || null);
-  const versionsQuery = useExperimentApprovedVersions(
-    workspaceId || null,
-    lessonPeriodId || null
-  );
 
   const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
   const schools = useMemo(
@@ -110,7 +93,7 @@ export function NewExperimentPage() {
   const submit = form.handleSubmit(async (values) => {
     const experiment = await createMutation.mutateAsync({
       teacher_workspace_id: values.teacher_workspace_id,
-      plan_version_id: values.plan_version_id,
+      lesson_period_id: values.lesson_period_id,
     });
     router.push(`/research/experiments/${experiment.experiment_id}`);
   });
@@ -131,7 +114,7 @@ export function NewExperimentPage() {
       </header>
 
       <Card variant="glass" padding="lg" className="space-y-5">
-        <div className="grid gap-3 md:grid-cols-5">
+        <div className="grid gap-3 md:grid-cols-4">
           {steps.map((step, index) => (
             <div
               key={step}
@@ -156,7 +139,6 @@ export function NewExperimentPage() {
                 onChange: () => {
                   form.setValue("teacher_workspace_id", "");
                   form.setValue("lesson_period_id", "");
-                  form.setValue("plan_version_id", "");
                 },
               })}
             >
@@ -177,7 +159,6 @@ export function NewExperimentPage() {
               {...form.register("teacher_workspace_id", {
                 onChange: () => {
                   form.setValue("lesson_period_id", "");
-                  form.setValue("plan_version_id", "");
                 },
               })}
             >
@@ -193,12 +174,7 @@ export function NewExperimentPage() {
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
               Step 3 · Lesson
             </span>
-            <select
-              className={fieldClass}
-              {...form.register("lesson_period_id", {
-                onChange: () => form.setValue("plan_version_id", ""),
-              })}
-            >
+            <select className={fieldClass} {...form.register("lesson_period_id")}>
               <option value="">Select lesson</option>
               {(lessonsQuery.data ?? []).map((lesson) => (
                 <option key={lesson.lesson_period_id} value={lesson.lesson_period_id}>
@@ -207,19 +183,10 @@ export function NewExperimentPage() {
               ))}
             </select>
           </label>
-          <label className="space-y-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Step 4 · Approved version
-            </span>
-            <select className={fieldClass} {...form.register("plan_version_id")}>
-              <option value="">Select approved version</option>
-              {(versionsQuery.data ?? []).map((version) => (
-                <option key={version.plan_version_id} value={version.plan_version_id}>
-                  {version.version_label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <p className="text-xs text-(--muted) md:col-span-2">
+            The experiment is created against this lesson. The assigned teacher then authors and
+            freezes the experiment&apos;s own plan — that freeze triggers C0–C3.
+          </p>
 
           {createMutation.isError && (
             <p className="text-sm text-(--danger-ink) md:col-span-2">

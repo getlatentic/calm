@@ -42,6 +42,12 @@ const ACTIONS: Action[] = [
     title: "Lessons To Create",
     body: "Upcoming syllabus units still waiting on a plan.",
   },
+  {
+    href: "/teacher/experiment-plans",
+    eyebrow: "Research",
+    title: "Experiment Plans",
+    body: "Author + freeze plans for experiments set up on your lessons.",
+  },
 ];
 
 /** One action tile in the teacher hub bento grid. */

@@ -72,6 +72,7 @@ export type ExperimentHypothesisSummary = {
 /** Filter values used by the experiment list page. */
 export type ExperimentFilters = {
   schoolId?: string;
+  teacherId?: string;
   teacherWorkspaceId?: string;
   experimentCode?: string;
   query?: string;
@@ -82,7 +83,8 @@ export type ExperimentFilters = {
 /** Payload used when creating an experiment container. */
 export type ExperimentCreateRequest = {
   teacher_workspace_id: string;
-  plan_version_id: string;
+  /** The experiment is created against a lesson; its own plan is authored after. */
+  lesson_period_id: string;
 };
 
 /** Selector option for researcher-facing workspace picking. */
@@ -164,7 +166,8 @@ export type ExperimentSummary = {
   grade_level?: string | null;
   term?: string | null;
   academic_year?: string | null;
-  plan_version_id: string;
+  // Null while the experiment awaits its own teacher-authored plan.
+  plan_version_id: string | null;
   baseline_version_label?: string | null;
   baseline_approved_by?: string | null;
   lesson_period_id?: string | null;
@@ -234,7 +237,9 @@ export type InvestigationLesson = {
   approved_version_count: number;
   latest_approved_version_id?: string | null;
   experiment_id?: string | null;
-  status: "needs_plan" | "plan_ready" | "experiment_ready" | "missing" | string;
+  // Experiment existence now keys on the lesson (the experiment owns its own plan),
+  // not the production plan: "no_experiment" (can create) | "experiment_ready".
+  status: "no_experiment" | "experiment_ready" | "missing" | string;
 };
 
 /** An investigation (study) row in the list. */
@@ -454,6 +459,7 @@ export type ExperimentPacketExportResponse = {
 export const buildExperimentQuery = (filters: ExperimentFilters) => {
   const params = new URLSearchParams();
   if (filters.schoolId) params.set("school_id", filters.schoolId);
+  if (filters.teacherId) params.set("teacher_id", filters.teacherId);
   if (filters.teacherWorkspaceId) {
     params.set("teacher_workspace_id", filters.teacherWorkspaceId);
   }

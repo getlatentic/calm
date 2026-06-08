@@ -156,11 +156,23 @@ export const listExperiments = async (filters: ExperimentFilters) => {
   return apiFetch<ExperimentSummary[]>(`/experiments${query ? `?${query}` : ""}`);
 };
 
-/** Creates a new lesson-scoped experiment container. */
+/** Creates a new lesson-scoped experiment container (researcher; no plan yet). */
 export const createExperiment = async (payload: ExperimentCreateRequest) =>
   apiFetch<ExperimentSummary>("/experiments", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+
+/** Author the experiment's OWN plan (the assigned teacher; mints a fresh plan). */
+export const authorExperimentPlan = async (experimentId: string) =>
+  apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/plan`, {
+    method: "POST",
+  });
+
+/** Freeze the experiment's plan (the teacher's approval) — triggers C0–C3. */
+export const freezeExperimentPlan = async (experimentId: string) =>
+  apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/plan/freeze`, {
+    method: "POST",
   });
 
 /** Fetches a single experiment detail payload. */

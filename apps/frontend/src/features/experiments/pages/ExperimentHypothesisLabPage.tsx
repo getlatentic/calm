@@ -10,6 +10,7 @@ import { ExperimentExecutionHistory } from "../components/ExperimentExecutionHis
 import { ExperimentFocalCaseTable } from "../components/ExperimentFocalCaseTable";
 import { ExperimentFocalLearnerPicker } from "../components/ExperimentFocalLearnerPicker";
 import { ExperimentGenerationPanel } from "../components/ExperimentGenerationPanel";
+import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
 import { ExperimentPacketTable } from "../components/ExperimentPacketTable";
 import {
   useExperiment,
@@ -108,6 +109,9 @@ export function ExperimentHypothesisLabPage({
   const baseHref = `/research/experiments/${experiment.experiment_id}`;
   const conditionRuns = latest?.condition_runs ?? [];
   const packets = latest?.packets ?? [];
+  // The experiment's own plan must be authored + frozen by the teacher before H1
+  // can generate. H2 always follows a frozen plan, so its gate is implicitly met.
+  const planFrozen = Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
 
   const generate = () => {
     void launchMutation.mutateAsync({ hypothesis });
@@ -127,18 +131,26 @@ export function ExperimentHypothesisLabPage({
         </span>
       </div>
 
-      <ExperimentGenerationPanel
-        hypothesis={hypothesis}
-        readiness={experiment.readiness}
-        latest={latest}
-        baseHref={baseHref}
-        isGenerating={launchMutation.isPending}
-        isExporting={exportMutation.isPending}
-        liveProgress={liveProgress}
-        failedConditions={failedConditions}
-        onGenerate={generate}
-        onExport={() => exportMutation.mutate()}
-      />
+      {hypothesis === "H1" && !planFrozen ? (
+        <ExperimentPlanGate
+          experimentId={experiment.experiment_id}
+          planVersionId={experiment.plan_version_id}
+          baselineApprovedBy={experiment.baseline_approved_by}
+        />
+      ) : (
+        <ExperimentGenerationPanel
+          hypothesis={hypothesis}
+          readiness={experiment.readiness}
+          latest={latest}
+          baseHref={baseHref}
+          isGenerating={launchMutation.isPending}
+          isExporting={exportMutation.isPending}
+          liveProgress={liveProgress}
+          failedConditions={failedConditions}
+          onGenerate={generate}
+          onExport={() => exportMutation.mutate()}
+        />
+      )}
 
       {hypothesis === "H2" ? (
         <ExperimentFocalLearnerPicker

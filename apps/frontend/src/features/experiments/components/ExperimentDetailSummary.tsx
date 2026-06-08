@@ -85,7 +85,7 @@ export function ExperimentDetailSummary({
         <div className="mt-3 grid gap-2 text-sm text-[color:var(--muted)] md:grid-cols-2">
           <p>Experiment ID: {experiment.experiment_id}</p>
           <p>Workspace ID: {experiment.teacher_workspace_id}</p>
-          <p>Plan version ID: {experiment.plan_version_id}</p>
+          <p>Plan version ID: {experiment.plan_version_id ?? "Not yet authored"}</p>
           <p>Lesson period ID: {experiment.lesson_period_id ?? "—"}</p>
         </div>
       </div>

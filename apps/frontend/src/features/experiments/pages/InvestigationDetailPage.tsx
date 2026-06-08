@@ -17,7 +17,6 @@ import {
   useInvestigation,
   useInvestigationResults,
 } from "../hooks/useInvestigations";
-import { generatePlanForLesson } from "../lib/api";
 import { InvestigationLesson } from "../lib/experiments";
 
 /**
@@ -36,39 +35,19 @@ export default function InvestigationDetailPage({
   const endStudy = useEndInvestigation(investigationId);
   const createExperiment = useCreateExperiment();
   const [creatingLessonId, setCreatingLessonId] = useState<string | null>(null);
-  const [generatingLessonId, setGeneratingLessonId] = useState<string | null>(null);
 
   const investigation = investigationQuery.data;
   const isEnded = investigation?.status === "ended";
 
-  const handleGeneratePlan = async (lesson: InvestigationLesson) => {
-    if (!investigation) return;
-    setGeneratingLessonId(lesson.lesson_period_id);
-    try {
-      await generatePlanForLesson(investigation.teacher_workspace_id, lesson.lesson_period_id);
-      // The plan generates in the background; poll the investigation until this
-      // lesson leaves "needs_plan" (then it offers "Create experiment"), capped.
-      const deadline = Date.now() + 180_000;
-      while (Date.now() < deadline) {
-        await new Promise((resolve) => setTimeout(resolve, 5000));
-        const { data } = await investigationQuery.refetch();
-        const updated = data?.lessons.find(
-          (item) => item.lesson_period_id === lesson.lesson_period_id
-        );
-        if (updated && updated.status !== "needs_plan") break;
-      }
-    } finally {
-      setGeneratingLessonId(null);
-    }
-  };
-
   const handleCreateExperiment = async (lesson: InvestigationLesson) => {
-    if (!investigation || !lesson.latest_approved_version_id) return;
+    if (!investigation) return;
+    // The experiment is created against the LESSON — no production plan required;
+    // the assigned teacher authors + freezes the experiment's own plan afterwards.
     setCreatingLessonId(lesson.lesson_period_id);
     try {
       await createExperiment.mutateAsync({
         teacher_workspace_id: investigation.teacher_workspace_id,
-        plan_version_id: lesson.latest_approved_version_id,
+        lesson_period_id: lesson.lesson_period_id,
       });
       await queryClient.invalidateQueries({ queryKey: ["investigation", investigationId] });
     } finally {
@@ -125,9 +104,7 @@ export default function InvestigationDetailPage({
           lessons={investigation.lessons}
           disabled={isEnded || createExperiment.isPending}
           creatingLessonId={creatingLessonId}
-          generatingLessonId={generatingLessonId}
           onCreateExperiment={handleCreateExperiment}
-          onGeneratePlan={handleGeneratePlan}
         />
         {!isEnded ? (
           <GenerateTermPlansPanel

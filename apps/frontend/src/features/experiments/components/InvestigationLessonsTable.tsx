@@ -8,8 +8,7 @@ import { Button } from "@/shared/components/ui/Button";
 import { InvestigationLesson } from "../lib/experiments";
 
 const STATUS: Record<string, { label: string; variant: "warning" | "accent" | "success" | "outline" }> = {
-  needs_plan: { label: "Needs plan", variant: "warning" },
-  plan_ready: { label: "Plan ready", variant: "accent" },
+  no_experiment: { label: "No experiment", variant: "outline" },
   experiment_ready: { label: "Experiment", variant: "success" },
   missing: { label: "Unavailable", variant: "outline" },
 };
@@ -18,19 +17,15 @@ type InvestigationLessonsTableProps = {
   lessons: InvestigationLesson[];
   disabled: boolean;
   creatingLessonId: string | null;
-  generatingLessonId: string | null;
   onCreateExperiment: (lesson: InvestigationLesson) => void;
-  onGeneratePlan: (lesson: InvestigationLesson) => void;
 };
 
-/** The investigation's scope lessons + their plan/experiment state and next action. */
+/** The investigation's scope lessons + their experiment state and next action. */
 export function InvestigationLessonsTable({
   lessons,
   disabled,
   creatingLessonId,
-  generatingLessonId,
   onCreateExperiment,
-  onGeneratePlan,
 }: InvestigationLessonsTableProps) {
   if (lessons.length === 0) {
     return (
@@ -79,7 +74,9 @@ export function InvestigationLessonsTable({
                     >
                       Open experiment
                     </Link>
-                  ) : lesson.status === "plan_ready" ? (
+                  ) : lesson.status === "missing" ? (
+                    <span className="text-xs text-(--muted)">—</span>
+                  ) : (
                     <Button
                       size="sm"
                       variant="secondary"
@@ -88,16 +85,6 @@ export function InvestigationLessonsTable({
                       onClick={() => onCreateExperiment(lesson)}
                     >
                       Create experiment
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={disabled}
-                      isLoading={generatingLessonId === lesson.lesson_period_id}
-                      onClick={() => onGeneratePlan(lesson)}
-                    >
-                      Generate plan
                     </Button>
                   )}
                 </td>

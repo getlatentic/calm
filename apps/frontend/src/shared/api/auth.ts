@@ -7,6 +7,8 @@ export type AuthMe = {
   role: string;
   auth_id: string;
   email: string | null;
+  full_name?: string | null;
+  teacher_id?: string | null;
   is_research_manager: boolean;
 };
 

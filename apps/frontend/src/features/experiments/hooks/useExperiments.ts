@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  authorExperimentPlan,
   createExperiment,
   exportExperimentPackets,
+  freezeExperimentPlan,
   getExperiment,
   getExperimentExecution,
   launchExperimentExecution,
@@ -94,6 +96,28 @@ export const useCreateExperiment = () => {
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: ["experiments"] });
       void queryClient.setQueryData(experimentKey(data.experiment_id), data);
+    },
+  });
+};
+
+/** The assigned teacher authors the experiment's own plan (mints a fresh plan). */
+export const useAuthorExperimentPlan = (experimentId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => authorExperimentPlan(experimentId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+    },
+  });
+};
+
+/** The teacher freezes the experiment's plan — triggers C0–C3. */
+export const useFreezeExperimentPlan = (experimentId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => freezeExperimentPlan(experimentId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
     },
   });
 };
