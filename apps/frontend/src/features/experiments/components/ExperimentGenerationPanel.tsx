@@ -10,6 +10,7 @@ import {
   ExperimentExecution,
   ExperimentReadiness,
   Hypothesis,
+  SyntheticProgressEvent,
 } from "../lib/experiments";
 import {
   executionErrorMessage,
@@ -25,6 +26,8 @@ type ExperimentGenerationPanelProps = {
   baseHref: string;
   isGenerating: boolean;
   isExporting: boolean;
+  /** Live generation progress over the websocket (latest per-condition event). */
+  liveProgress?: SyntheticProgressEvent | null;
   onGenerate: () => void;
   onExport: () => void;
 };
@@ -57,6 +60,7 @@ export function ExperimentGenerationPanel({
   baseHref,
   isGenerating,
   isExporting,
+  liveProgress,
   onGenerate,
   onExport,
 }: ExperimentGenerationPanelProps) {
@@ -125,6 +129,25 @@ export function ExperimentGenerationPanel({
       <p className="font-mono text-xs text-(--muted)" title={latest.execution_id}>
         Attempt {latest.attempt_number} · {shortExecutionId(latest.execution_id)}
       </p>
+
+      {inFlight ? (
+        <div className="space-y-1">
+          {liveProgress?.total ? (
+            <div className="h-1.5 w-full overflow-hidden rounded-none bg-(--sunken)">
+              <div
+                className="h-full bg-(--accent) transition-[width]"
+                style={{
+                  width: `${Math.round(((liveProgress.done ?? 0) / liveProgress.total) * 100)}%`,
+                }}
+              />
+            </div>
+          ) : null}
+          <p className="text-xs text-(--muted)">
+            {liveProgress?.total ? `${liveProgress.done ?? 0} / ${liveProgress.total} · ` : ""}
+            {liveProgress?.message ?? "Working… live per-condition updates appear here."}
+          </p>
+        </div>
+      ) : null}
 
       {failed ? (
         <div className="space-y-2">

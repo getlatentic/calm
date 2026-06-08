@@ -18,6 +18,7 @@ import {
   useRetryExperimentCondition,
   useUpdateExperimentFocalLearners,
 } from "../hooks/useExperiments";
+import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
 import { Hypothesis } from "../lib/experiments";
 
 type ExperimentHypothesisLabPageProps = {
@@ -52,6 +53,9 @@ export function ExperimentHypothesisLabPage({
   const launchMutation = useLaunchExperimentExecution(experimentId);
   const exportMutation = useExportExperimentPackets(latest?.execution_id ?? null);
   const retryMutation = useRetryExperimentCondition(experimentId);
+  // Live per-condition generation progress over the websocket (the same stream
+  // the Live tab uses); also auto-refreshes the experiment when generation ends.
+  const liveProgress = useSyntheticProgress(experimentId).generation;
   const focalMutation = useUpdateExperimentFocalLearners(experimentId);
   const selectedFocalLearnerIds = useMemo(
     () => (experiment?.selected_focal_learners ?? []).map((item) => item.learner_id),
@@ -114,6 +118,7 @@ export function ExperimentHypothesisLabPage({
         baseHref={baseHref}
         isGenerating={launchMutation.isPending}
         isExporting={exportMutation.isPending}
+        liveProgress={liveProgress}
         onGenerate={generate}
         onExport={() => exportMutation.mutate()}
       />
