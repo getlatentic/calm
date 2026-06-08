@@ -67,16 +67,24 @@ export function ResearchLandingPage() {
           </div>
           <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">Research workspace</h1>
           <p className="text-sm leading-relaxed text-(--muted)">
-            Create an experiment for a lesson; the assigned teacher authors + freezes its plan, then
-            branch into H1 or H2.
+            Start a study (one workspace, its lessons), then create an experiment per lesson inside
+            it — the teacher authors + freezes each plan, then you branch into H1 or H2.
           </p>
         </div>
-        <Link
-          href="/research/experiments/new"
-          className="inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
-        >
-          Create experiment
-        </Link>
+        <div className="flex shrink-0 items-center gap-3">
+          <Link
+            href="/research/investigations/new"
+            className="inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+          >
+            New study
+          </Link>
+          <Link
+            href="/research/experiments/new"
+            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+          >
+            Single experiment
+          </Link>
+        </div>
       </header>
 
       {/* Summary stats. */}

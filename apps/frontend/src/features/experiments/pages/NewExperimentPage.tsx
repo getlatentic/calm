@@ -25,7 +25,22 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 const fieldClass =
-  "rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
+  "w-full min-w-0 rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
+
+/** Workspace label WITHOUT the school (already chosen in step 1): class · subject · term · teacher. */
+const workspaceLabel = (workspace: {
+  class_name: string;
+  subject_name: string;
+  term: string;
+  teacher_name?: string | null;
+}) =>
+  [workspace.class_name, workspace.subject_name, workspace.term, workspace.teacher_name]
+    .filter(Boolean)
+    .join(" · ");
+
+/** Lesson label: the subtopic (the unit being taught), not a generic "Lesson". */
+const lessonLabel = (lesson: { week_number: number; lesson_title: string; lesson_subtitle?: string | null }) =>
+  `Week ${lesson.week_number} · ${lesson.lesson_subtitle || lesson.lesson_title}`;
 
 const steps = ["Choose school", "Choose workspace", "Choose lesson", "Create experiment"];
 
@@ -135,7 +150,7 @@ export function NewExperimentPage() {
         </div>
 
         <form className="grid gap-4 md:grid-cols-2" onSubmit={submit}>
-          <label className="space-y-2">
+          <label className="min-w-0 space-y-2">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
               Step 1 · School
             </span>
@@ -156,7 +171,7 @@ export function NewExperimentPage() {
               ))}
             </select>
           </label>
-          <label className="space-y-2">
+          <label className="min-w-0 space-y-2">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
               Step 2 · Workspace
             </span>
@@ -171,12 +186,12 @@ export function NewExperimentPage() {
               <option value="">Select workspace</option>
               {filteredWorkspaces.map((workspace) => (
                 <option key={workspace.teacher_workspace_id} value={workspace.teacher_workspace_id}>
-                  {workspace.workspace_name}
+                  {workspaceLabel(workspace)}
                 </option>
               ))}
             </select>
           </label>
-          <label className="space-y-2">
+          <label className="min-w-0 space-y-2">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
               Step 3 · Lesson
             </span>
@@ -190,7 +205,7 @@ export function NewExperimentPage() {
               </option>
               {lessons.map((lesson) => (
                 <option key={lesson.lesson_period_id} value={lesson.lesson_period_id}>
-                  {`Week ${lesson.week_number} · ${lesson.lesson_title}`}
+                  {lessonLabel(lesson)}
                 </option>
               ))}
             </select>
