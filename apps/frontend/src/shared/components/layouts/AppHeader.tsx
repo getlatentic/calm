@@ -62,13 +62,17 @@ export function AppHeader() {
   // The rater packet view is a focused, chrome-less surface.
   if (/^\/rater\/h[12]\/[^/]+$/.test(pathname)) return null;
   const isStudentRoute = pathname.startsWith("/student");
+  const isRaterRoute = pathname.startsWith("/rater");
   const role = pathname.startsWith("/teacher")
     ? "teacher"
     : isStudentRoute
       ? "student"
       : "root";
   const navItems = role === "teacher" ? TEACHER_NAV : role === "student" ? STUDENT_NAV : [];
-  const showResearchLink = !isStudentRoute;
+  // The Research entry belongs to the landing/hub only. The teacher, rater, and
+  // student persona workspaces stay focused and never cross-link to research —
+  // the brand link is always the way back to the hub (where Research lives).
+  const showResearchLink = role === "root" && !isRaterRoute;
   const researchActive =
     pathname.startsWith("/research") || pathname.startsWith("/experiments");
 
