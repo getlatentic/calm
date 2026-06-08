@@ -136,40 +136,47 @@ export function ExperimentGenerationPanel({
       ) : null}
 
       {succeeded ? (
-        <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button onClick={onExport} isLoading={isExporting} variant="secondary" size="sm">
-            Export packets
-          </Button>
-          {confirmRerun ? (
-            <span className="inline-flex items-center gap-2 text-xs text-(--muted)">
-              Replace the current generation?
-              <button
-                type="button"
-                className="font-semibold text-(--danger-ink) hover:underline"
-                onClick={() => {
-                  setConfirmRerun(false);
-                  onGenerate();
-                }}
-              >
-                Re-generate
-              </button>
-              <button
-                type="button"
-                className="hover:underline"
-                onClick={() => setConfirmRerun(false)}
-              >
-                Cancel
-              </button>
-            </span>
-          ) : (
-            <button
-              type="button"
-              className="text-xs text-(--muted) underline hover:text-(--ink)"
-              onClick={() => setConfirmRerun(true)}
-            >
-              Re-generate (replaces current)
-            </button>
-          )}
+        <div className="space-y-2 pt-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={onExport} isLoading={isExporting} variant="secondary" size="sm">
+              Export packets
+            </Button>
+            {/* H2 isn't frozen — re-personalising is legitimate. H1's C0–C3 are
+                frozen for reproducibility, so no re-generate is offered there. */}
+            {hypothesis === "H2" ? (
+              confirmRerun ? (
+                <span className="inline-flex items-center gap-2 text-xs text-(--muted)">
+                  Replace the current generation?
+                  <button
+                    type="button"
+                    className="font-semibold text-(--danger-ink) hover:underline"
+                    onClick={() => {
+                      setConfirmRerun(false);
+                      onGenerate();
+                    }}
+                  >
+                    Re-generate
+                  </button>
+                  <button type="button" className="hover:underline" onClick={() => setConfirmRerun(false)}>
+                    Cancel
+                  </button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="text-xs text-(--muted) underline hover:text-(--ink)"
+                  onClick={() => setConfirmRerun(true)}
+                >
+                  Re-generate (replaces current)
+                </button>
+              )
+            ) : null}
+          </div>
+          {hypothesis === "H1" ? (
+            <p className="text-[11px] text-(--muted)">
+              C0–C3 are frozen for reproducibility — only C4 re-iterates, via the teacher gate.
+            </p>
+          ) : null}
         </div>
       ) : null}
     </Card>

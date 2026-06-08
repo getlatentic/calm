@@ -53,6 +53,12 @@ FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
     FocalCaseType.MIXED_OR_MISCONCEPTION,
 )
 
+# Statuses that mean a generation is still running — a second launch is rejected
+# while any execution for the same experiment+hypothesis is in one of these.
+_IN_FLIGHT_STATUSES: frozenset[ExecutionStatus] = frozenset(
+    {ExecutionStatus.CREATED, ExecutionStatus.QUEUED, ExecutionStatus.RUNNING}
+)
+
 
 class ExecutionApplicationService:
     """Own the execution lifecycle + H1/H2 dispatch + the H2 in-worker run."""
@@ -92,6 +98,22 @@ class ExecutionApplicationService:
             SessionPlanView.model_validate(plan_version.session_plan)
         except ValidationError as exc:
             raise ExperimentApplicationError(409, "plan_version_session_plan_missing") from exc
+
+        # One generation task per experiment+hypothesis at a time, and H1's
+        # C0–C3 conditions are FROZEN once they succeed: the experimental
+        # ablation is fixed for reproducibility, and only C4 re-iterates (via
+        # the teacher gate). A retry after a *failed* run is still allowed.
+        prior = [
+            execution
+            for execution in await self.repository.list_executions_for_experiment(db, experiment.id)
+            if execution.hypothesis == hypothesis.value
+        ]
+        if any(execution.status in _IN_FLIGHT_STATUSES for execution in prior):
+            raise ExperimentApplicationError(409, "generation_already_in_progress")
+        if hypothesis is Hypothesis.H1 and any(
+            execution.status == ExecutionStatus.SUCCEEDED for execution in prior
+        ):
+            raise ExperimentApplicationError(409, "h1_conditions_frozen")
 
         execution = await self.repository.save_execution(
             db,
