@@ -330,27 +330,6 @@ export const syntheticProgressWsUrl = (experimentId: string) => {
   return `${base}/experiments/${experimentId}/synthetic/ws`;
 };
 
-/** Research testing: generate (+ approve) a lesson plan for every lesson in the
- * workspace that has no approved plan yet — seeds a whole term's corpus. */
-export const triggerGenerateTermPlans = (workspaceId: string, approve = true) =>
-  apiFetch<{ status: string; workspace_id: string; approve: boolean }>(
-    `/experiments/workspaces/${workspaceId}/generate-plans?approve=${approve}`,
-    { method: "POST" }
-  );
-
-/** Generate (+ approve) a plan for ONE lesson (the per-lesson action). */
-export const generatePlanForLesson = (workspaceId: string, lessonPeriodId: string) =>
-  apiFetch<{ status: string }>(
-    `/experiments/workspaces/${workspaceId}/generate-plans?lesson_period_id=${encodeURIComponent(lessonPeriodId)}`,
-    { method: "POST" }
-  );
-
-/** WebSocket URL for a workspace's live term-plan generation progress. */
-export const termPlansWsUrl = (workspaceId: string) => {
-  const base = API_BASE_URL.replace(/^http/, "ws");
-  return `${base}/experiments/workspaces/${workspaceId}/plans/ws`;
-};
-
 /** Creates an investigation (an empty study; experiments are added afterwards). */
 export const createInvestigation = async (payload: InvestigationCreateRequest) =>
   apiFetch<InvestigationDetail>("/experiments/investigations", {

@@ -31,7 +31,6 @@ from app.domains.experiments.application.authorization import ExperimentAuthoriz
 from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
-from app.domains.experiments.application.corpus_progress import corpus_channel
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.execution_service import ExecutionApplicationService
 from app.domains.experiments.application.experiment_story_service import (
@@ -578,34 +577,6 @@ async def trigger_synthetic_loop(
 async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> None:
     """Live progress stream for an experiment's synthetic test flows (students + ratings)."""
     await stream_channel_to_websocket(websocket, synthetic_channel(experiment_id))
-
-
-@router.post("/workspaces/{workspace_id}/generate-plans")
-async def generate_term_plans(
-    workspace_id: uuid.UUID,
-    lesson_period_id: str | None = Query(default=None),
-    db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
-) -> JsonObject:
-    """Queue plan generation for a workspace.
-
-    Generates every lesson with no approved plan, or just ``lesson_period_id``
-    when given (the per-lesson "generate this plan" action).
-    """
-    from app.domains.experiments.tasks import generate_term_plans as task
-
-    task.delay(str(workspace_id), True, lesson_period_id)
-    return {
-        "status": "queued",
-        "workspace_id": str(workspace_id),
-        "lesson_period_id": lesson_period_id,
-    }
-
-
-@router.websocket("/workspaces/{workspace_id}/plans/ws")
-async def term_plans_progress_ws(websocket: WebSocket, workspace_id: str) -> None:
-    """Live progress stream for a workspace's term-plan generation."""
-    await stream_channel_to_websocket(websocket, corpus_channel(workspace_id))
 
 
 # ===== Execution detail + packet export =====

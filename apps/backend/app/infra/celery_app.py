@@ -45,7 +45,6 @@ celery_app = Celery(
 celery_app.conf.task_track_started = True
 celery_app.conf.task_routes = {
     "experiments.run_conditioned_execution": {"queue": "artefacts"},
-    "experiments.generate_term_plans": {"queue": "artefacts"},
     "assessments.generate_student_pack": {"queue": "artefacts"},
     "assessments.synthetic_students": {"queue": "artefacts"},
     "evaluation.synthetic_rate": {"queue": "artefacts"},
