@@ -94,9 +94,9 @@ def test_render_h1_packet_worksheet_pdf_contains_expected_text() -> None:
 
     assert pdf_bytes.startswith(b"%PDF")
     extracted_text = _extract_pdf_text(pdf_bytes)
-    assert "Reading-Note Review Worksheet for Expert Rater" in extracted_text.replace("\n", " ")
+    assert "Revision-Note Review Worksheet for Expert Rater" in extracted_text.replace("\n", " ")
     assert "prepared by a teacher" in extracted_text.replace("\n", " ")
-    assert "Student reading note" in extracted_text
+    assert "Student revision note" in extracted_text
     assert "Objective" in extracted_text
     assert "coverage" in extracted_text
     assert "LCM of whole numbers" in extracted_text
@@ -157,7 +157,7 @@ def test_evaluation_meta_endpoint_returns_study_identity() -> None:
     body = response.json()
     assert body["institution_name"] == "University of Lagos"
     # Blinded: the rater-facing study title must be neutral (no framework/AI hint).
-    assert "research study on student reading notes" in body["study_title"]
+    assert "research study of revision-note quality" in body["study_title"]
     assert "Lesson-Plan-Driven" not in body["study_title"]
     assert body["textbook_name"]
 
@@ -240,7 +240,7 @@ def test_worksheet_renders_institution_band() -> None:
     # print-safe monochrome) so they match the thesis report.
     extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(_sample_detail()))
     assert "UNIVERSITY OF LAGOS" in extracted_text
-    assert "research study on student reading notes" in extracted_text
+    assert "research study of revision-note quality" in extracted_text
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:

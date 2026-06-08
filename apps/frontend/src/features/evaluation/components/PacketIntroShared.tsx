@@ -53,7 +53,7 @@ export function PacketIntroFrame({
           <StatusPill>{laneLabel}</StatusPill>
           {progress.packetPosition !== null && progress.queueLength > 0 ? (
             <StatusPill>
-              Reading note {progress.packetPosition} of {progress.queueLength}
+              Revision note {progress.packetPosition} of {progress.queueLength}
             </StatusPill>
           ) : null}
           <StatusPill>

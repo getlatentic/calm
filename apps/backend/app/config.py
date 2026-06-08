@@ -111,7 +111,7 @@ class AppConfig(_NoEnvSettings):
     # Plan-Driven Framework for Curriculum-Constrained Personalised Learning") lives
     # in the thesis/docs, never on rater-facing materials.
     institution_name: str = "University of Lagos"
-    study_title: str = "A research study on student reading notes"
+    study_title: str = "A research study of revision-note quality"
     # Teacher-friendly aliases for the technical thesis rubric dimensions, shown
     # to raters on the worksheets/forms (math teachers, not researchers). Keyed by
     # rubric ``criterion_id``. The technical labels in H1_RUBRIC/H2_RUBRIC stay

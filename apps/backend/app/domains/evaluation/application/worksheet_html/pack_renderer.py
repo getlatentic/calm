@@ -1,7 +1,7 @@
 """WeasyPrint renderer for a post-class review pack (C0–C4 / P0–P1) → PDF.
 
 The researcher-facing pack export reuses the SAME sheet as the rater worksheet
-(``worksheet.html.j2``) in ``mode="pack"`` — the student reading note + the
+(``worksheet.html.j2``) in ``mode="pack"`` — the student revision note + the
 research band/footer, minus the rater pages (instruction cover + rating sheet).
 One template means the two never drift.
 
@@ -45,7 +45,7 @@ def render_pack_html(manifest: Mapping[str, object], *, pack_label: str) -> str:
         "study_title": CONFIG.study_title,
         "pack_label": pack_label,
         # Footer-left for the researcher copy (the pack id lives in the band, not here).
-        "footer_note": "Research Copy — Student Reading Note",
+        "footer_note": "Research Copy — Student Revision Note",
         "subtopic": _text_or_dash(manifest.get("subtopic")),
         "grade": _text_or_dash(manifest.get("grade")),
         "subject": _text_or_dash(manifest.get("subject")),

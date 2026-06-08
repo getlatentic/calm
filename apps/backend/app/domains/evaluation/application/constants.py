@@ -16,7 +16,7 @@ H1_RUBRIC = (
         "criterion_id": "objective_curriculum_alignment",
         "label": "Objective and curriculum alignment",
         "description": (
-            "Does the reading note cover the intended lesson objectives and curriculum target?"
+            "Does the revision note cover the intended lesson objectives and curriculum target?"
         ),
         "scale_min": 1,
         "scale_max": 5,

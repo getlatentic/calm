@@ -114,7 +114,7 @@ def _step(step: Mapping[str, object]) -> dict[str, Any]:
         "title": title,
         "kind": _text_or_none(step.get("step_kind")),
         "minutes": f"{minutes} min" if isinstance(minutes, int) else None,
-        # Lesson-plan prose is teacher-authored, not a reading note, so keep any
+        # Lesson-plan prose is teacher-authored, not a revision note, so keep any
         # citations rather than stripping them.
         "content_html": _render_markdown(content, strip_citations=False) if content else None,
         "teacher_activities": _string_list(step.get("teacher_activities")),

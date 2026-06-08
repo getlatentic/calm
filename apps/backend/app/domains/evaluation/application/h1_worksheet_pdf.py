@@ -134,7 +134,7 @@ def render_h1_packet_worksheet_pdf(detail: Mapping[str, object]) -> bytes:
         rightMargin=16 * mm,
         topMargin=16 * mm,
         bottomMargin=15 * mm,
-        title="Reading-Note Review Worksheet",
+        title="Revision-Note Review Worksheet",
         author="Plan-to-Tutor",
         pageCompression=0,
     )
@@ -154,15 +154,15 @@ def _worksheet_story(detail: Mapping[str, object], styles: dict[str, ParagraphSt
     manifest = cast(Mapping[str, object], candidate_pack["manifest"])
 
     # Page 1 is the instruction cover: welcome + lesson context + objectives +
-    # what to do. The reading note itself starts on the next page, and the rating
+    # what to do. The revision note itself starts on the next page, and the rating
     # sheet follows it.
     story: list = [
         *_institution_band(styles),
-        Paragraph("Reading-Note Review Worksheet for Expert Rater", styles["title"]),
+        Paragraph("Revision-Note Review Worksheet for Expert Rater", styles["title"]),
         Spacer(1, 3 * mm),
         Paragraph(_welcome_note(detail), styles["body"]),
         Spacer(1, 4 * mm),
-        _section_heading("Lesson and reading-note context", styles),
+        _section_heading("Lesson and revision-note context", styles),
         _reference_sheet_table(reference_sheet, styles),
         Spacer(1, 4 * mm),
         _section_heading("Lesson objectives", styles),
@@ -170,13 +170,13 @@ def _worksheet_story(detail: Mapping[str, object], styles: dict[str, ParagraphSt
         Spacer(1, 4 * mm),
         Paragraph(
             (
-                "Read the student reading note on the following pages, then complete "
+                "Read the student revision note on the following pages, then complete "
                 "the rating sheet at the end of this booklet."
             ),
             styles["body"],
         ),
         PageBreak(),
-        _section_heading("Student reading note", styles),
+        _section_heading("Student revision note", styles),
         Spacer(1, 2 * mm),
     ]
 
@@ -225,8 +225,8 @@ def _welcome_note(detail: Mapping[str, object]) -> str:
     subject = _value_or_dash(reference_sheet.get("subject"))
     subtopic = _value_or_dash(reference_sheet.get("subtopic"))
     return (
-        "This booklet contains one student reading note to review. It is a "
-        f"take-home reading note prepared by a teacher for a {grade} {subject} "
+        "This booklet contains one student revision note to review. It is a "
+        f"take-home revision note prepared by a teacher for a {grade} {subject} "
         f"class on {subtopic}. Judge how well it covers the intended objectives "
         "and curriculum, follows the teacher's lesson plan, stays on topic and is "
         "conceptually correct, and is clear and useful for the students."
@@ -408,7 +408,7 @@ def _worked_step_text(step: Mapping[str, object]) -> str:
 def _rating_header(detail: Mapping[str, object], styles: dict[str, ParagraphStyle]) -> Table:
     rows = [
         [
-            _table_label("Reading note ID", styles),
+            _table_label("Revision note ID", styles),
             _table_value(detail.get("packet_code"), styles, allow_breaks=False),
             _table_label("Date", styles),
             Paragraph("", styles["table_value"]),

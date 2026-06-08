@@ -4,13 +4,13 @@
   Net-new offline worksheet for the H2 rater track (the H1 twin). Structure
   (Final Evaluation Protocol §4):
     Page 1  — cover: institution band, the single-line title "Personalised
-              Reading-Note Review Worksheet for Expert Rater", the welcome
+              Revision-Note Review Worksheet for Expert Rater", the welcome
               paragraph framing the compare-against-base task, the lesson
               reference (topic + objectives + scope), and the learner-state card
               (one row per objective: band / confidence / difficulty /
               misconception + evidence), then a lead-in line.
-    Page 2+ — the two reading notes, section-aligned and rated inline: first a once
-              rating header (Reading note ID / Date / Rater) and a dimension key /
+    Page 2+ — the two revision notes, section-aligned and rated inline: first a once
+              rating header (Revision note ID / Date / Rater) and a dimension key /
               how-to-score reference, then iterate the BASE-pack sections (Protocol
               §4 construction rule). For each section show the base section content
               beside the matching personalised (candidate) section content (a
@@ -21,7 +21,7 @@
               There is no consolidated rating form at the end.
 
   No H1 "major-issue flag" panel (H1 only). No "packet"/"pack" wording — the rater
-  sees "reading note" throughout. Reading-note prose is escaped then rendered as
+  sees "revision note" throughout. Reading-note prose is escaped then rendered as
   markdown by the `markdown` filter (see renderer.py / h2_renderer.py) and emitted
   with `safe`; all other dynamic text passes through Jinja autoescaping.
 -#}
@@ -76,7 +76,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Personalised Reading-Note Review Worksheet</title>
+  <title>Personalised Revision-Note Review Worksheet</title>
   <style>{{ stylesheet | safe }}</style>
 </head>
 <body>
@@ -89,7 +89,7 @@
     <p class="study-title">{{ study_title }}</p>
     <hr class="band-rule">
 
-    <h1 class="doc-title">Personalised Reading-Note Review Worksheet for Expert Rater</h1>
+    <h1 class="doc-title">Personalised Revision-Note Review Worksheet for Expert Rater</h1>
 
     <p class="body">{{ welcome_note }}</p>
 
@@ -166,7 +166,7 @@
     </table>
 
     <p class="body lead-in">
-      Read the base and personalised reading notes on the following pages section by
+      Read the base and personalised revision notes on the following pages section by
       section, and rate each section in the block right after its comparison.
     </p>
   </section>
@@ -176,7 +176,7 @@
   {# ===================== THE TWO READING NOTES (SECTION-ALIGNED) ===================== #}
   <section class="reading-notes">
     <div class="note-header">
-      <h2 class="note-doc-title">Student Reading Note</h2>
+      <h2 class="note-doc-title">Student Revision Note</h2>
       <p class="note-topic"><strong>Topic:</strong> {{ subtopic }}</p>
       <p class="note-meta">
         <span><strong>Class:</strong> {{ grade }}</span>
@@ -186,7 +186,7 @@
     </div>
     <hr class="note-header-rule">
     <p class="body notes-intro">
-      Each section below shows the base reading note (left) beside the personalised
+      Each section below shows the base revision note (left) beside the personalised
       version for this learner (right), and is followed by its own rating block.
       Where the personalised version has dropped or replaced a section, that is shown
       so you can judge whether the lesson objective is still preserved.
@@ -198,7 +198,7 @@
       <table class="rating-header">
         <tbody>
           <tr>
-            <td class="rh-label l-narrow">Reading note ID</td>
+            <td class="rh-label l-narrow">Revision note ID</td>
             <td>{{ packet_code }}</td>
             <td class="rh-label l-mid">Date</td>
             <td class="rh-writein"></td>

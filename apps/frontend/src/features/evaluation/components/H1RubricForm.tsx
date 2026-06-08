@@ -120,11 +120,11 @@ export function H1RubricForm({
   const hasUnsavedChanges = form.formState.isDirty;
   const showSaveAction = !hasSavedRating || hasUnsavedChanges;
   const showNextAction = Boolean(nextPacketHref && hasSavedRating);
-  const nextActionLabel = hasUnsavedChanges ? "Save and open next reading note" : "Open next reading note";
+  const nextActionLabel = hasUnsavedChanges ? "Save and open next revision note" : "Open next revision note";
   const statusMessage = !canSave
     ? "Select a score for each criterion before saving"
     : showNextAction && !showSaveAction
-    ? "This rating is saved. Open the next reading note when you are ready."
+    ? "This rating is saved. Open the next revision note when you are ready."
     : hasUnsavedChanges
     ? "Unsaved changes"
     : formatSavedLabel(lastSavedAt);

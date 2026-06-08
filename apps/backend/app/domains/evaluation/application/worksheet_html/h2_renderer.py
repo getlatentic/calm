@@ -7,14 +7,14 @@ to PDF with WeasyPrint.
 
 What the H2 worksheet contains (Final Evaluation Protocol §4):
 
-- **Cover** — institution band; the title "Personalised Reading-Note Review
+- **Cover** — institution band; the title "Personalised Revision-Note Review
   Worksheet for Expert Rater"; a welcome paragraph framing the task (compare a
-  personalised version of a student reading note against the approved base version
+  personalised version of a student revision note against the approved base version
   for one focal learner, and judge fit-to-learner *without* losing the lesson
   goal); the lesson reference (topic + objectives + scope); and the learner-state
   card (one row per objective: band / confidence / difficulty / misconception +
   evidence).
-- **The two reading notes, section-aligned, rated inline** — built from the
+- **The two revision notes, section-aligned, rated inline** — built from the
   BASE-pack sections (Protocol §4 construction rule), each base section shown beside
   the matching personalised (candidate) section. If the candidate dropped a section
   it is shown as missing so the rater can penalise objective preservation.
@@ -23,7 +23,7 @@ What the H2 worksheet contains (Final Evaluation Protocol §4):
   suitability, Scaffolding, Challenge, Misconception support [N/A + 1-5], Objective
   preservation) as single-select circle rows, a per-section misconception call-out
   (so the rater knows whether to score Misconception help or mark N/A), and a
-  Comment line. The rating header (Reading note ID / Date / Rater) and the
+  Comment line. The rating header (Revision note ID / Date / Rater) and the
   dimension key / how-to-score reference are shown once, near the top, before the
   first section — there is no consolidated rating form at the end.
 
@@ -37,7 +37,7 @@ This module reuses H1's renderer helpers wholesale — the macOS dyld shim
 (``_ensure_native_lib_path``), the Jinja2 environment, the shared stylesheet, the
 markdown converter, and the text/sequence helpers — so the look matches the H1
 worksheet exactly. There is no H1 "major-issue flag" panel here (H1 only). No
-"packet"/"pack" wording is shown to the rater — everything is a "reading note".
+"packet"/"pack" wording is shown to the rater — everything is a "revision note".
 
 Public entry point: :func:`render_h2_worksheet_html_pdf`.
 """
@@ -172,7 +172,7 @@ def _welcome_note() -> str:
     within the same scope.
     """
     return (
-        "This is a personalised version of a student reading note, made for one "
+        "This is a personalised version of a student revision note, made for one "
         "learner. Compare it against the approved base version that the whole class "
         "would get. The learner-state card below shows what this learner needs, "
         "objective by objective. Decide whether the personalised version fits this "

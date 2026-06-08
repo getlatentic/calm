@@ -97,7 +97,7 @@ export function H1PacketWorkspace({
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]">
             <div className="border-b border-[color:var(--line)] px-4 py-3">
               <p className="text-sm font-semibold text-[color:var(--ink)]">
-                Take-home student reading note
+                Take-home student revision note
               </p>
               <p className="mt-1 text-sm text-[color:var(--muted)]">
                 Read the teacher&apos;s note and keep the lesson brief available
@@ -107,7 +107,7 @@ export function H1PacketWorkspace({
             <div className="min-h-0 p-4 min-[1200px]:overflow-y-auto">
               <ReviewPackPreview
                 anchorPrefix={`candidate-${detail.evaluation_packet_id}`}
-                label="Take-home student reading note"
+                label="Take-home student revision note"
                 pack={detail.candidate_pack}
                 showStepNavigator
                 showLabel={false}

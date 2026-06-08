@@ -1,7 +1,7 @@
 """WeasyPrint renderer for the H1 reading-note review worksheet.
 
 A parallel, additive alternative to ``h1_worksheet_pdf.py``. It builds the same
-document — instruction cover, student reading note, rating sheet — from a Jinja2
+document — instruction cover, student revision note, rating sheet — from a Jinja2
 HTML template + print CSS, and renders it to PDF with WeasyPrint.
 
 Why this exists: the reportlab path hand-rolls markdown with regex (``_apply_
@@ -188,8 +188,8 @@ def _welcome_note(reference_sheet: Mapping[str, object]) -> str:
     subject = _text_or_dash(reference_sheet.get("subject"))
     subtopic = _text_or_dash(reference_sheet.get("subtopic"))
     return (
-        "This booklet contains one student reading note to review. It is a "
-        f"take-home reading note prepared by a teacher for a {grade} {subject} "
+        "This booklet contains one student revision note to review. It is a "
+        f"take-home revision note prepared by a teacher for a {grade} {subject} "
         f"class on {subtopic}. Judge how well it covers the intended objectives "
         "and curriculum, follows the teacher's lesson plan, stays on topic and is "
         "conceptually correct, and is clear and useful for the students."
@@ -335,7 +335,7 @@ def _major_issue_flags() -> list[dict[str, object]]:
 # Source citations are stripped from reading-note prose before markdown
 # conversion: the H1/H2 raters judge fit-to-objective, not source grounding (that
 # is the separate audit pack, which keeps its citations). We remove two shapes:
-#   1. Whole "Sources: …" lines — the trailing citation list a reading note often
+#   1. Whole "Sources: …" lines — the trailing citation list a revision note often
 #      ends with — including an optional leading/trailing markdown emphasis ``_``.
 #   2. Inline citation markers — ``(REF-1)``, ``[REF-1]``, ``⟦REF-1⟧``, ``【REF-1】``,
 #      and a bare ``REF-1`` — wherever they appear mid-prose.
@@ -407,7 +407,7 @@ def _normalize_text_glyphs(text: str) -> str:
     return _EMOJI_SELECTOR_RE.sub("", text)
 
 
-# Reading notes use underscore runs ("____" / "_ _ _") as fill-in answer blanks.
+# Revision notes use underscore runs ("____" / "_ _ _") as fill-in answer blanks.
 # Markdown mis-reads those underscores as emphasis (``<strong><em>_</em>…``), so
 # we swap each run for a private-use sentinel before conversion and turn it into a
 # single underlined blank afterwards — a clean connected fill-in line.
@@ -467,7 +467,7 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     (``<strong>``, ``<em>``, ``<ul>``, …) — no passthrough of attacker HTML. The
     result is wrapped in ``Markup`` so Jinja emits it without re-escaping.
 
-    ``strip_citations`` (default on for the H1/H2 reading notes) removes source
+    ``strip_citations`` (default on for the H1/H2 revision notes) removes source
     citations (``Sources: …`` lines + inline ``REF-N`` markers): those raters judge
     fit-to-objective, not source grounding. The source-grounding audit pack passes
     ``strip_citations=False`` because the cited reference *is* what it audits.

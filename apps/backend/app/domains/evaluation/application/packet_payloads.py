@@ -230,7 +230,7 @@ class PacketDetailPayloads:
         )
         # Derive the slim lesson sequence from the session plan's ordered step
         # titles. The rubric calls for a "short lesson sequence" so the rater
-        # can judge whether the reading note matches the taught arc — the step
+        # can judge whether the revision note matches the taught arc — the step
         # titles are the most authoritative authored order we have.
         lesson_sequence = [
             (step.title or step.step_id).strip()

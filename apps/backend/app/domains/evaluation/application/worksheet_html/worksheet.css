@@ -220,7 +220,7 @@ table {
   font-size: 9.5pt;
 }
 
-/* --- Student reading note --- */
+/* --- Student revision note --- */
 .reading-note {
   margin-top: 2mm;
 }
@@ -851,7 +851,7 @@ table {
 }
 
 /* --- Rating intro (shown once, before the first section) ---
-   The rating header (Reading note ID / Date / Rater) + the how-to-score key with
+   The rating header (Revision note ID / Date / Rater) + the how-to-score key with
    the five teacher-friendly dimensions, so the rater understands the dimensions
    before rating any section. Kept together so it never splits across a page. */
 .rating-intro {

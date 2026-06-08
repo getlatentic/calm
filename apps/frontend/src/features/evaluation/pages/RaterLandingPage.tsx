@@ -24,8 +24,8 @@ export function RaterLandingPage() {
       key: "h1",
       short: "reading-note review",
       eyebrow: "Reading-note queue",
-      title: "Rate reading notes",
-      blurb: "Lesson-aligned review of a take-home reading note.",
+      title: "Rate revision notes",
+      blurb: "Lesson-aligned review of a take-home revision note.",
       href: "/rater/h1",
       progress: summarizeLane(packetEntries(h1Queue.data ?? []), "/rater/h1"),
     },
@@ -33,8 +33,8 @@ export function RaterLandingPage() {
       key: "h2",
       short: "personalised review",
       eyebrow: "Personalised queue",
-      title: "Rate personalised reading notes",
-      blurb: "Compare a personalised reading note with the class version for one learner.",
+      title: "Rate personalised revision notes",
+      blurb: "Compare a personalised revision note with the class version for one learner.",
       href: "/rater/h2",
       progress: summarizeLane(packetEntries(h2Queue.data ?? []), "/rater/h2"),
     },
@@ -60,10 +60,10 @@ export function RaterLandingPage() {
           Rater workspace
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          Review blinded reading notes
+          Review blinded revision notes
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Pick a lane below. Reading notes are blinded and shuffled, each takes about 5–10 minutes,
+          Pick a lane below. Revision notes are blinded and shuffled, each takes about 5–10 minutes,
           and your scores stay anonymous.
         </p>
       </header>

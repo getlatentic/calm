@@ -69,14 +69,14 @@ def test_h1_html_worksheet_contains_expected_text() -> None:
     assert pdf_bytes.startswith(b"%PDF")
     text = _extract_pdf_text(pdf_bytes).replace("\n", " ")
     # Single-line title; no "Expert rater" eyebrow / "Welcome" heading.
-    assert "Reading-Note Review Worksheet for Expert Rater" in text
+    assert "Revision-Note Review Worksheet for Expert Rater" in text
     assert "Welcome, expert rater" not in text
     # Verbatim welcome wording.
     assert "prepared by a teacher" in text
     assert "is clear and useful for the students" in text
-    # Section structure. The "Student reading note" tag is uppercased by CSS, so
-    # the extracted text reads "STUDENT READING NOTE"; match case-insensitively.
-    assert "student reading note" in text.lower()
+    # Section structure. The "Student revision note" tag is uppercased by CSS, so
+    # the extracted text reads "STUDENT REVISION NOTE"; match case-insensitively.
+    assert "student revision note" in text.lower()
     assert "Rating sheet" in text
     assert "Flag any problems" in text
     # The major-issue flag plain labels.
@@ -84,7 +84,7 @@ def test_h1_html_worksheet_contains_expected_text() -> None:
     assert "Goes beyond this lesson" in text
     # Institution band — blinded study title (no framework/AI hint for raters).
     assert "UNIVERSITY OF LAGOS" in text
-    assert "research study on student reading notes" in text
+    assert "research study of revision-note quality" in text
     assert "Lesson-Plan-Driven" not in text
 
 
@@ -258,7 +258,7 @@ def test_h1_html_worksheet_strips_source_citations() -> None:
         "Sources: REF-1, REF-2",
     )
     text = " ".join(_extract_pdf_text(_render(detail)).split())
-    # The reading note shows the prose but not the citations (those are the audit's job).
+    # The revision note shows the prose but not the citations (those are the audit's job).
     assert "Common multiples are shared by two numbers" in text
     assert "REF-1" not in text
     assert "REF-2" not in text

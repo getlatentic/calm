@@ -223,7 +223,7 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
     assert pdf_bytes.startswith(b"%PDF")
     text = " ".join(_extract_pdf_text(pdf_bytes).split())
     # The H2 title (not the H1 one).
-    assert "Personalised Reading-Note Review Worksheet for Expert Rater" in text
+    assert "Personalised Revision-Note Review Worksheet for Expert Rater" in text
     # Task framing — compare against the approved base, keep the same objectives/scope.
     assert "Compare it against the approved base version" in text
     assert "teaching the same objectives and staying within the same scope" in text
@@ -234,7 +234,7 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
     assert "On track" in text
     assert "Needs more practice" in text
     assert "Ready for extension" in text
-    # Both reading notes appear, section-aligned, with rater-friendly labels
+    # Both revision notes appear, section-aligned, with rater-friendly labels
     # (the thesis BASE / PERSONALISED tags are not surfaced to raters).
     assert "General class version" in text
     assert "Learner version" in text
@@ -283,7 +283,7 @@ def test_h2_html_worksheet_drops_explanation_label_and_citations() -> None:
     # The content heading survives; the redundant "Explanation" block label is gone.
     assert "Common multiples" in text
     assert "Explanation" not in text
-    # Source citations are stripped from the reading note (the audit checks those).
+    # Source citations are stripped from the revision note (the audit checks those).
     assert "REF-1" not in text
     assert "Sources" not in text
 

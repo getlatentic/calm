@@ -81,7 +81,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   if (!detail) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">
-        <p className="text-sm text-[color:var(--muted)]">Loading reading note…</p>
+        <p className="text-sm text-[color:var(--muted)]">Loading revision note…</p>
       </main>
     );
   }

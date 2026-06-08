@@ -99,7 +99,7 @@ export function RaterPacketShell({
                 </p>
                 {packetPosition !== null ? (
                   <p className="text-sm font-semibold text-[color:var(--ink)]">
-                    Reading note {packetPosition} of {queueLength}
+                    Revision note {packetPosition} of {queueLength}
                   </p>
                 ) : null}
                 <p className="text-sm text-[color:var(--muted)]">{packetCode}</p>
@@ -164,7 +164,7 @@ export function RaterPacketShell({
                   </p>
                   {packetPosition !== null ? (
                     <p className="text-sm font-semibold text-[color:var(--ink)]">
-                      Reading note {packetPosition} of {queueLength}
+                      Revision note {packetPosition} of {queueLength}
                     </p>
                   ) : null}
                   <p className="text-sm text-[color:var(--muted)]">{packetCode}</p>

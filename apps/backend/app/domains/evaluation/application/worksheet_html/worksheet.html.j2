@@ -3,10 +3,10 @@
 
   Structure mirrors h1_worksheet_pdf.py exactly:
     Page 1  — instruction cover: institution band, the single-line title
-              "Reading-Note Review Worksheet for Expert Rater" (no eyebrow, no
+              "Revision-Note Review Worksheet for Expert Rater" (no eyebrow, no
               "Welcome" heading), the welcome paragraph, the lesson context table,
               the lesson objectives table, and the lead-in line.
-    Page 2+ — student reading note: one section per step, each step's blocks
+    Page 2+ — student revision note: one section per step, each step's blocks
               rendered by type (explanation / worked_example / practice / visual).
               Block prose is markdown -> HTML (the `markdown` filter), so all
               markdown renders natively.
@@ -24,7 +24,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Reading-Note Review Worksheet</title>
+  <title>Revision-Note Review Worksheet</title>
   <style>{{ stylesheet | safe }}</style>
 </head>
 <body>
@@ -38,11 +38,11 @@
     <p class="study-title">{{ study_title }}</p>
     <hr class="band-rule">
 
-    <h1 class="doc-title">Reading-Note Review Worksheet for Expert Rater</h1>
+    <h1 class="doc-title">Revision-Note Review Worksheet for Expert Rater</h1>
 
     <p class="body">{{ welcome_note }}</p>
 
-    <h3 class="section">Lesson and reading-note context</h3>
+    <h3 class="section">Lesson and revision-note context</h3>
     <table class="kv-table">
       <tbody>
         {% for row in reference_rows %}
@@ -81,14 +81,14 @@
     </table>
 
     <p class="body lead-in">
-      Read the student reading note on the following pages, then complete the
+      Read the student revision note on the following pages, then complete the
       rating sheet at the end of this booklet.
     </p>
   </section>
 
   <div class="page-break"></div>
   {% else %}
-  {# Researcher export: a research band, then the reading note (no rater pages). #}
+  {# Researcher export: a research band, then the revision note (no rater pages). #}
   <section class="cover">
     <p class="institution">{{ institution_name }}</p>
     <p class="study-title">{{ study_title }}</p>
@@ -97,10 +97,10 @@
   </section>
   {% endif %}
 
-  {# ===================== STUDENT READING NOTE ===================== #}
+  {# ===================== STUDENT REVISION NOTE ===================== #}
   <section class="reading-note">
     <div class="note-header">
-      <h2 class="note-doc-title">Student Reading Note</h2>
+      <h2 class="note-doc-title">Student Revision Note</h2>
       <p class="note-topic"><strong>Topic:</strong> {{ subtopic }}</p>
       <p class="note-meta">
         <span><strong>Class:</strong> {{ grade }}</span>
@@ -176,7 +176,7 @@
     <table class="rating-header">
       <tbody>
         <tr>
-          <td class="rh-label l-narrow">Reading note ID</td>
+          <td class="rh-label l-narrow">Revision note ID</td>
           <td>{{ packet_code }}</td>
           <td class="rh-label l-mid">Date</td>
           <td class="rh-writein"></td>

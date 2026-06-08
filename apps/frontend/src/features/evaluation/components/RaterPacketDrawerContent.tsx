@@ -58,7 +58,7 @@ export function H2DrawerContent({
           {getLearnerSummary(detail.focal_learner)}
         </p>
         <p className="text-sm leading-6 text-[color:var(--muted)]">
-          This learner profile is the context used for the comparison in this reading note.
+          This learner profile is the context used for the comparison in this revision note.
         </p>
         {learnerTraits.length ? (
           <dl className="space-y-3">
