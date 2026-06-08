@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -91,7 +92,42 @@ class ExperimentApplicationService:
             plan_version_id=plan_version_id,
             focal_learner_ids=[],
         )
-        return await self.repository.save_experiment(db, experiment)
+        saved = await self.repository.save_experiment(db, experiment)
+        # The plan is already frozen (approval is required above), so H1's
+        # curriculum-alignment conditions (C0–C4) generate automatically — the
+        # researcher never presses a button in the happy path; a manual retry
+        # only surfaces on technical failure.
+        await self._auto_start_h1_generation(db, saved)
+        return saved
+
+    async def _auto_start_h1_generation(self, db: AsyncSession, experiment: Experiment) -> None:
+        """Best-effort: kick off H1 (C0–C4) generation for a freshly-created experiment.
+
+        Idempotent — the execution guard rejects a second in-flight or
+        post-success run, so this never double-fires. Never blocks creation: a
+        failure here is logged and the experiment is still returned (the lab page
+        then offers a manual retry).
+        """
+        # Local import avoids an application-layer import cycle at module load.
+        from app.domains.experiments.application.execution_service import (
+            ExecutionApplicationService,
+        )
+        from app.domains.experiments.domain import Hypothesis
+
+        try:
+            await ExecutionApplicationService(
+                self.repository, self.learner_state_service
+            ).start_execution(
+                db=db,
+                experiment_id=experiment.experiment_id,
+                hypothesis=Hypothesis.H1,
+                runtime_snapshot={"trigger": "plan_frozen"},
+                focal_case_count=1,
+            )
+        except Exception:  # noqa: BLE001 - auto-generation is best-effort, never blocks creation
+            logging.getLogger(__name__).warning(
+                "H1 auto-generation failed for %s", experiment.experiment_id, exc_info=True
+            )
 
     async def list_experiments(
         self,

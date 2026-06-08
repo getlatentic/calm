@@ -43,11 +43,12 @@ function blockedReason(
 }
 
 /**
- * State-aware generation control. A hypothesis run isn't a button you press
- * repeatedly — it's a one-time generation that the teacher then gates (C4).
- * So this panel shows the *state* of that generation and only offers the big
- * "Generate" action when nothing has run; once generated, re-running is a
- * demoted, deliberate secondary.
+ * State-aware generation control. H1's C0–C4 generate *automatically* once the
+ * lesson plan is frozen — the researcher never presses a button in the happy
+ * path; a manual trigger only appears as a fallback if auto-generation didn't
+ * fire, or as "Try again" after a technical failure. H2 (personalisation) is
+ * researcher-triggered. Once generated, C0–C3 are frozen (only C4 re-iterates,
+ * via the teacher gate); H2 keeps a guarded re-generate.
  */
 export function ExperimentGenerationPanel({
   hypothesis,
@@ -70,16 +71,31 @@ export function ExperimentGenerationPanel({
 
   // --- Not generated yet ---
   if (latest == null) {
+    const autoH1 = hypothesis === "H1";
     return (
       <Card padding="lg" className="space-y-3">
-        <Header hypothesis={hypothesis} state="Not generated yet" />
+        <Header
+          hypothesis={hypothesis}
+          state={autoH1 ? "Starting automatically…" : "Not generated yet"}
+        />
         <p className="text-sm text-(--muted)">
-          {hypothesis === "H1"
-            ? `Generate the ${conditionLabel} condition set from the approved baseline. The teacher then reviews the class-level pack (C4).`
+          {autoH1
+            ? "C0–C4 generate automatically once the lesson plan is frozen — no action needed. The teacher then reviews the class-level pack (C4)."
             : `Generate ${conditionLabel} for each focal learner.`}
         </p>
         {blocked ? (
           <p className="text-sm text-(--danger-ink)">{blocked}</p>
+        ) : autoH1 ? (
+          // Fallback only: auto-generation should have started this at experiment
+          // creation. Demoted to a link in case it didn't fire (a technical hiccup).
+          <button
+            type="button"
+            className="text-xs text-(--muted) underline hover:text-(--ink)"
+            onClick={onGenerate}
+            disabled={isGenerating}
+          >
+            {isGenerating ? "Starting…" : "Generation hasn’t started — start it manually"}
+          </button>
         ) : (
           <Button onClick={onGenerate} isLoading={isGenerating}>
             Generate {conditionLabel}
