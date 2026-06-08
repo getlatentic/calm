@@ -25,7 +25,13 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     sections_to_review_pack_manifest,
 )
-from app.domains.experiments.domain.types import ConditionCode, ExecutionStatus, Hypothesis
+from app.domains.experiments.domain.types import (
+    ConditionCode,
+    ConditionRunStatus,
+    ExecutionStatus,
+    Hypothesis,
+    PartialConditionFailureError,
+)
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
 from app.domains.experiments.study_pack.requests import (
@@ -158,48 +164,69 @@ class ConditionedExperimentRunner:
                 "message": f"Generating {total} study pack(s)…",
             }
         )
+        # Resilient: each condition generates independently. One condition's
+        # failure is recorded (for a FAILED run + individual retry) rather than
+        # aborting the batch, so the conditions that succeed still persist+freeze.
         results: dict[ConditionCode, ConditionedGenerationResult] = {}
+        failures: dict[ConditionCode, str] = {}
         for index, code in enumerate(generating, start=1):
             profile = profile_for(Hypothesis.H1, code)
-            with replay_context(
-                kind="experiment_condition",
-                correlation_id=execution_id,
-                experiment_id=experiment_id,
-                plan_version_id=plan_version_id,
-                hypothesis=Hypothesis.H1.value,
-                condition_code=code.value,
-            ):
-                results[code] = await self.service.generate_base(
+            try:
+                with replay_context(
+                    kind="experiment_condition",
+                    correlation_id=execution_id,
                     experiment_id=experiment_id,
-                    lesson_id=lesson_id,
-                    session_plan=session_plan,
-                    profile=profile,
+                    plan_version_id=plan_version_id,
+                    hypothesis=Hypothesis.H1.value,
+                    condition_code=code.value,
+                ):
+                    results[code] = await self.service.generate_base(
+                        experiment_id=experiment_id,
+                        lesson_id=lesson_id,
+                        session_plan=session_plan,
+                        profile=profile,
+                    )
+                emit(
+                    {
+                        "type": "progress",
+                        "phase": "generation",
+                        "done": index,
+                        "total": total,
+                        "message": f"Generated study pack {code.value}",
+                    }
                 )
-            emit(
-                {
-                    "type": "progress",
-                    "phase": "generation",
-                    "done": index,
-                    "total": total,
-                    "message": f"Generated study pack {code.value}",
-                }
-            )
+            except Exception as exc:  # noqa: BLE001 - isolate one condition's failure from the batch
+                failures[code] = str(exc)
+                emit(
+                    {
+                        "type": "progress",
+                        "phase": "generation",
+                        "done": index,
+                        "total": total,
+                        "message": f"{code.value} generation failed",
+                    }
+                )
 
-        # Pass 2 — build one payload per condition (forked conditions reuse their source),
-        # then persist atomically. Per-condition payloads are built upfront so the
-        # SAVEPOINT in ``_persist_runs_atomically`` brackets exactly the DB writes;
-        # a failure mid-loop rolls back every prior run in this batch.
-        payloads: list[_RunPersistencePayload] = []
+        # Pass 2 — split conditions into succeeded vs failed (a forked condition
+        # inherits its source's outcome), then persist. The happy path (no
+        # failures) keeps the exact existing atomic-all persistence; on partial
+        # failure we persist the successes + a FAILED run per failed condition,
+        # commit, then raise so the execution is marked failed-but-partial.
+        success_payloads: list[_RunPersistencePayload] = []
+        failed_codes: list[ConditionCode] = []
         for code in study_config.h1_conditions:
             profile = profile_for(Hypothesis.H1, code)
             source_code = profile.reuses_generation_from or code
+            if source_code in failures:
+                failed_codes.append(code)
+                continue
             result = results.get(source_code)
             if result is None:
                 raise ValueError(
                     f"condition {code.value} reuses {source_code.value}, "
                     "which produced no generation result"
                 )
-            payloads.append(
+            success_payloads.append(
                 _RunPersistencePayload(
                     execution_db_id=execution_db_id,
                     hypothesis=Hypothesis.H1,
@@ -212,8 +239,33 @@ class ConditionedExperimentRunner:
                     focal_case_db_id=None,
                 )
             )
-        runs = await self._persist_runs_atomically(db=db, payloads=payloads)
+
+        runs = await self._persist_runs_atomically(db=db, payloads=success_payloads)
+        for code in failed_codes:
+            profile = profile_for(Hypothesis.H1, code)
+            source_code = profile.reuses_generation_from or code
+            runs.append(
+                self._persist_failed_run(
+                    db=db,
+                    execution_db_id=execution_db_id,
+                    hypothesis=Hypothesis.H1,
+                    condition_code=code,
+                    profile=profile,
+                    error=failures.get(source_code, "generation failed"),
+                )
+            )
         await db.commit()
+        if failed_codes:
+            emit(
+                {
+                    "type": "done",
+                    "phase": "generation",
+                    "done": len(success_payloads),
+                    "total": total,
+                    "message": f"{len(failed_codes)} condition(s) failed — retry available",
+                }
+            )
+            raise PartialConditionFailureError([code.value for code in failed_codes])
         emit(
             {
                 "type": "done",
@@ -381,6 +433,43 @@ class ConditionedExperimentRunner:
             student_id=payload.student_id,
             profile=payload.profile,
         )
+        return run
+
+    def _persist_failed_run(
+        self,
+        *,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+        hypothesis: Hypothesis,
+        condition_code: ConditionCode,
+        profile: ConditionProfile,
+        error: str,
+        student_id: str | None = None,
+        focal_case_db_id: uuid.UUID | None = None,
+    ) -> ExperimentConditionRun:
+        """Record a condition whose generation failed: a ``FAILED`` run, no artefact.
+
+        Kept alongside its succeeded siblings so the results/condition grid shows
+        the partial state, and so a research-admin retry can target this one run.
+        """
+        run = ExperimentConditionRun(
+            experiment_condition_run_id=new_public_id(PublicIdPrefix.EXPERIMENT_CONDITION_RUN),
+            execution_db_id=execution_db_id,
+            focal_case_db_id=focal_case_db_id,
+            hypothesis=hypothesis.value,
+            condition_code=condition_code.value,
+            student_id=student_id,
+            status=ConditionRunStatus.FAILED,
+            error_message=(error or "generation failed")[:2000],
+            condition_profile=profile.model_dump(mode="json"),
+            validation_result=None,
+            generated_pack=None,
+            model_name=CONFIG.dspy_model,
+            prompt_version=PROMPT_VERSION,
+            created_at=utc_now(),
+            updated_at=utc_now(),
+        )
+        db.add(run)
         return run
 
     def _materialise_artefact(

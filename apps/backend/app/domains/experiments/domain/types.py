@@ -59,16 +59,33 @@ class ConditionedInputsMissingError(RuntimeError):
     """
 
 
+class PartialConditionFailureError(RuntimeError):
+    """Some (not all) conditions in a batch failed to generate.
+
+    The conditions that succeeded are already persisted + committed (and frozen);
+    the failed ones have ``FAILED`` ``ExperimentConditionRun`` rows. Raised AFTER
+    that commit so the worker marks the execution failed-but-partial without
+    rolling the good rows back. ``failed_codes`` lists the conditions to retry.
+    """
+
+    def __init__(self, failed_codes: list[str]) -> None:
+        self.failed_codes = failed_codes
+        super().__init__(f"conditions failed to generate: {', '.join(failed_codes)}")
+
+
 class ConditionRunStatus(str, Enum):
     """Status of one ``ExperimentConditionRun``.
 
     ``SUCCEEDED`` = generation completed; ``NEEDS_REVIEW`` = generated but the
     deterministic validator flagged issues (expert evaluation continues, not
-    a hard failure — see ``ConditionedExperimentRunner._persist_run``).
+    a hard failure — see ``ConditionedExperimentRunner._persist_run``);
+    ``FAILED`` = this one condition's generation failed (the others in the batch
+    that succeeded are persisted + frozen, and this one is retryable on its own).
     """
 
     SUCCEEDED = "succeeded"
     NEEDS_REVIEW = "needs_review"
+    FAILED = "failed"
 
 
 class ExperimentLifecycleStatus(str, Enum):

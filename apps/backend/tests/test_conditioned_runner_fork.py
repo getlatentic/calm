@@ -16,7 +16,7 @@ from typing import Any, cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.domain.types import ConditionCode, PartialConditionFailureError
 from app.domains.experiments.study_pack.runner import (
     ConditionedExperimentRunner,
     _RunPersistencePayload,
@@ -114,3 +114,75 @@ async def test_run_h1_generates_c0_c3_once_and_forks_c4_from_c3(
     by_code = dict(persisted)
     assert by_code[ConditionCode.C4] is by_code[ConditionCode.C3]
     assert len(runs) == 5
+
+
+@pytest.mark.asyncio
+async def test_run_h1_persists_partial_and_raises_when_one_condition_fails(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One condition failing must NOT abort the batch: the others persist + a
+    FAILED run is recorded for the failed one, then ``PartialConditionFailureError``
+    is raised so the execution is marked failed-but-partial."""
+
+    class _FailC2Service:
+        def __init__(self) -> None:
+            self.generated: list[ConditionCode] = []
+
+        async def generate_base(
+            self, *, experiment_id: str, lesson_id: str, session_plan: object, profile: object
+        ) -> SimpleNamespace:
+            code = cast(Any, profile).condition_code
+            self.generated.append(code)
+            if code == ConditionCode.C2:
+                raise RuntimeError("LLM timeout")
+            return SimpleNamespace(condition=code.value)
+
+    service = _FailC2Service()
+    runner = ConditionedExperimentRunner(service=cast(Any, service))
+
+    persisted_ok: list[ConditionCode] = []
+    persisted_failed: list[tuple[ConditionCode, str]] = []
+
+    def _fake_persist(*, db: object, payload: _RunPersistencePayload) -> SimpleNamespace:
+        persisted_ok.append(payload.condition_code)
+        return SimpleNamespace(condition_code=payload.condition_code.value)
+
+    def _fake_failed(
+        *,
+        db: object,
+        execution_db_id: object,
+        hypothesis: object,
+        condition_code: ConditionCode,
+        profile: object,
+        error: str,
+        student_id: object = None,
+        focal_case_db_id: object = None,
+    ) -> SimpleNamespace:
+        persisted_failed.append((condition_code, error))
+        return SimpleNamespace(condition_code=condition_code.value)
+
+    monkeypatch.setattr(runner, "_persist_run", _fake_persist)
+    monkeypatch.setattr(runner, "_persist_failed_run", _fake_failed)
+
+    with pytest.raises(PartialConditionFailureError) as exc:
+        await runner.run_h1(
+            db=cast(AsyncSession, _FakeDB()),
+            execution_db_id=uuid.uuid4(),
+            execution_id="EXE-1",
+            experiment_id="EXP-1",
+            lesson_id="LPV-1",
+            plan_version_id="LPV-1",
+            session_plan=SessionPlanView.model_validate({"subject": "Mathematics"}),
+            study_config=PILOT_ONE_LESSON_CONFIG,
+        )
+
+    # Only C2 failed; the others persist as success (incl. C4, which forks C3).
+    assert exc.value.failed_codes == [ConditionCode.C2.value]
+    assert ConditionCode.C2 not in persisted_ok
+    assert set(persisted_ok) == {
+        ConditionCode.C0,
+        ConditionCode.C1,
+        ConditionCode.C3,
+        ConditionCode.C4,
+    }
+    assert [code for code, _ in persisted_failed] == [ConditionCode.C2]
