@@ -60,8 +60,10 @@ class ExperimentContext:
     """Composite read-DTO bundling everything the dashboard needs about one experiment."""
 
     workspace: TeacherWorkspace
-    plan_version: PlanVersion
-    lesson_plan: LessonPlan
+    # None while the experiment awaits its own teacher-authored plan (the plan is
+    # authored + frozen INSIDE the experiment, after it's created).
+    plan_version: PlanVersion | None
+    lesson_plan: LessonPlan | None
     lesson_period: LessonPeriod | None
     workspace_name: str
     lesson_title: str | None
@@ -115,6 +117,40 @@ class ExperimentContext:
             diagnostic_count=diagnostic_count,
             base_pack_ready=base_pack_ready,
             base_pack_approved=base_pack_approved,
+        )
+
+    @classmethod
+    def awaiting_plan(
+        cls,
+        *,
+        workspace: TeacherWorkspace,
+        lesson_period: LessonPeriod | None,
+        learner_count: int,
+    ) -> ExperimentContext:
+        """Context for an experiment whose teacher hasn't authored its plan yet.
+
+        Plan-derived fields are empty/zero; the lesson title comes from the
+        lesson_period (the topic anchor) so the dashboard still names the lesson.
+        """
+        title = lesson_period.title if lesson_period is not None else None
+        subtitle = (
+            lesson_period.subtopic.title
+            if lesson_period is not None and lesson_period.subtopic is not None
+            else None
+        )
+        return cls(
+            workspace=workspace,
+            plan_version=None,
+            lesson_plan=None,
+            lesson_period=lesson_period,
+            workspace_name=experiment_naming.workspace_name(workspace),
+            lesson_title=title,
+            lesson_subtitle=subtitle if subtitle != title else None,
+            baseline_version_label="Not yet authored",
+            learner_count=learner_count,
+            diagnostic_count=0,
+            base_pack_ready=False,
+            base_pack_approved=False,
         )
 
 
@@ -202,18 +238,35 @@ class ExperimentContextApplicationService:
     ) -> ExperimentContext:
         """Assemble the composite ``ExperimentContext`` DTO for the dashboard."""
         workspace = await workspace_or_error(self.repository, db, experiment.teacher_workspace_id)
+        learner_count = 0
+        if workspace.term_class_subject is not None:
+            learner_count = await self.repository.count_learners_for_class(
+                db, class_id=workspace.term_class_subject.class_id
+            )
+
+        # The experiment hasn't been given its own plan yet (the teacher authors +
+        # freezes it after the experiment is created) — surface the lesson via its
+        # lesson_period, with all plan-derived fields empty.
+        if experiment.plan_version_id is None:
+            lesson_period = (
+                await resolve_lesson_period(self.repository, db, experiment.lesson_period_id)
+                if experiment.lesson_period_id is not None
+                else None
+            )
+            return ExperimentContext.awaiting_plan(
+                workspace=workspace,
+                lesson_period=lesson_period,
+                learner_count=learner_count,
+            )
+
         plan_version, lesson_plan = await plan_version_record_or_error(
             self.repository, db, experiment.plan_version_id
         )
         lesson_period = await resolve_lesson_period(
             self.repository, db, lesson_plan.lesson_period_id
         )
-        learner_count = 0
         diagnostic_count = 0
         if workspace.term_class_subject is not None:
-            learner_count = await self.repository.count_learners_for_class(
-                db, class_id=workspace.term_class_subject.class_id
-            )
             diagnostic_count = await self.repository.count_diagnostics_for_class_plan(
                 db,
                 class_id=workspace.term_class_subject.class_id,
@@ -258,6 +311,13 @@ class ExperimentContextApplicationService:
         learners = await self.repository.list_all_learners_for_class(
             db, class_id=context.workspace.term_class_subject.class_id
         )
+        # No experiment plan yet → no diagnostics possible; every learner has none
+        # (focal selection stays blocked until the plan is frozen + assessed).
+        if experiment.plan_version_id is None:
+            return [
+                ExperimentFocalLearnerCandidate(learner=learner, diagnostic=None)
+                for learner in learners
+            ]
         # Batched: one query for the latest diagnostic per student (was N+1).
         diagnostic_by_student = await self.repository.latest_diagnostic_per_student(
             db,

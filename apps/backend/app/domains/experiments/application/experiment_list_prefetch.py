@@ -126,7 +126,7 @@ async def _prefetch_focal_learner_state(
     focal_class_ids: set[uuid.UUID] = set()
     plan_to_focal_student_ids: dict[str, set[str]] = {}
     for experiment in experiments:
-        if not experiment.focal_learner_ids:
+        if not experiment.focal_learner_ids or experiment.plan_version_id is None:
             continue
         workspace = workspaces_by_id.get(experiment.teacher_workspace_id)
         if workspace is None or workspace.term_class_subject is None:
@@ -163,7 +163,13 @@ async def prefetch_for_list(
     condition runs before artefacts).
     """
     workspace_ids = {experiment.teacher_workspace_id for experiment in experiments}
-    plan_version_ids = {experiment.plan_version_id for experiment in experiments}
+    # Experiments awaiting their plan have no plan_version_id — exclude them from
+    # every plan-keyed batch lookup (they contribute no plan/diagnostic/artefact).
+    plan_version_ids = {
+        experiment.plan_version_id
+        for experiment in experiments
+        if experiment.plan_version_id is not None
+    }
 
     workspaces = await repository.list_workspaces_by_ids(db, list(workspace_ids))
     workspaces_by_id = {workspace.id: workspace for workspace in workspaces}
@@ -174,6 +180,13 @@ async def prefetch_for_list(
     lesson_period_ids = {
         lp.lesson_period_id for pv, lp in plan_version_plans if lp.lesson_period_id is not None
     }
+    # Include the lesson_period of experiments still awaiting their plan, so the
+    # list view can still name the lesson before any plan exists.
+    lesson_period_ids.update(
+        experiment.lesson_period_id
+        for experiment in experiments
+        if experiment.lesson_period_id is not None
+    )
     lesson_periods = await repository.list_lesson_periods_by_ids(db, list(lesson_period_ids))
     lesson_periods_by_id = {lp.id: lp for lp in lesson_periods}
 
@@ -185,7 +198,8 @@ async def prefetch_for_list(
             continue
         class_id = workspace.term_class_subject.class_id
         class_ids.add(class_id)
-        class_plan_pairs.add((class_id, experiment.plan_version_id))
+        if experiment.plan_version_id is not None:
+            class_plan_pairs.add((class_id, experiment.plan_version_id))
 
     learner_count_by_class = await repository.count_learners_per_class(
         db, class_ids=list(class_ids)
@@ -265,27 +279,43 @@ def build_experiment_context_from_prefetch(
     failing the whole call.
     """
     workspace = prefetch.workspaces_by_id.get(experiment.teacher_workspace_id)
-    plan_pair = prefetch.plan_version_plans_by_id.get(experiment.plan_version_id)
-    if workspace is None or plan_pair is None:
+    if workspace is None:
+        return None
+
+    learner_count = (
+        prefetch.learner_count_by_class.get(workspace.term_class_subject.class_id, 0)
+        if workspace.term_class_subject is not None
+        else 0
+    )
+
+    # Awaiting its plan — keep it in the list in the "no plan yet" shape.
+    if experiment.plan_version_id is None:
+        lesson_period = (
+            prefetch.lesson_periods_by_id.get(experiment.lesson_period_id)
+            if experiment.lesson_period_id is not None
+            else None
+        )
+        return ExperimentContext.awaiting_plan(
+            workspace=workspace, lesson_period=lesson_period, learner_count=learner_count
+        )
+
+    plan_version_id = experiment.plan_version_id
+    plan_pair = prefetch.plan_version_plans_by_id.get(plan_version_id)
+    if plan_pair is None:
         return None
     plan_version, lesson_plan = plan_pair
     lesson_period = prefetch.lesson_periods_by_id.get(lesson_plan.lesson_period_id)
 
-    learner_count = 0
     diagnostic_count = 0
     if workspace.term_class_subject is not None:
         class_id = workspace.term_class_subject.class_id
-        learner_count = prefetch.learner_count_by_class.get(class_id, 0)
         diagnostic_count = prefetch.diagnostic_count_by_class_plan.get(
-            (class_id, experiment.plan_version_id), 0
+            (class_id, plan_version_id), 0
         )
 
-    base_pack_ready = (
-        prefetch.latest_artefact_by_plan_version.get(experiment.plan_version_id) is not None
-    )
+    base_pack_ready = prefetch.latest_artefact_by_plan_version.get(plan_version_id) is not None
     base_pack_approved = (
-        prefetch.latest_approved_artefact_by_plan_version.get(experiment.plan_version_id)
-        is not None
+        prefetch.latest_approved_artefact_by_plan_version.get(plan_version_id) is not None
     )
 
     return ExperimentContext.from_loaded(
@@ -353,8 +383,10 @@ def selected_focal_learner_candidates_from_prefetch(
         learner = learner_by_id.get(student_id)
         if learner is None:
             continue
-        diagnostic = prefetch.diagnostic_by_student_plan.get(
-            (student_id, experiment.plan_version_id)
+        diagnostic = (
+            prefetch.diagnostic_by_student_plan.get((student_id, experiment.plan_version_id))
+            if experiment.plan_version_id is not None
+            else None
         )
         candidates.append(ExperimentFocalLearnerCandidate(learner=learner, diagnostic=diagnostic))
     return candidates

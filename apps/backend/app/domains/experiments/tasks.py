@@ -156,19 +156,20 @@ async def run_conditioned_execution_async(
 
 async def _load_h1_context(
     db: AsyncSession, execution: ExperimentExecution
-) -> tuple[Experiment, SessionPlanView]:
-    """Resolve the experiment + validated session plan an H1 run/retry needs."""
+) -> tuple[Experiment, str, SessionPlanView]:
+    """Resolve the experiment, its (frozen) plan_version_id, and validated session plan."""
     experiment = (
         (await db.execute(select(Experiment).where(Experiment.id == execution.experiment_db_id)))
         .scalars()
         .first()
     )
-    if experiment is None:
+    if experiment is None or experiment.plan_version_id is None:
         raise ConditionedInputsMissingError("conditioned_execution_inputs_missing")
+    plan_version_id = experiment.plan_version_id
     plan_version = (
         (
             await db.execute(
-                select(PlanVersion).where(PlanVersion.version_id == experiment.plan_version_id)
+                select(PlanVersion).where(PlanVersion.version_id == plan_version_id)
             )
         )
         .scalars()
@@ -180,7 +181,7 @@ async def _load_h1_context(
         session_plan = SessionPlanView.model_validate(plan_version.session_plan)
     except Exception as exc:
         raise ConditionedInputsMissingError("conditioned_execution_inputs_missing") from exc
-    return experiment, session_plan
+    return experiment, plan_version_id, session_plan
 
 
 async def _run_h1(
@@ -190,14 +191,14 @@ async def _run_h1(
     config: StudyDesignConfig,
     on_progress: Callable[[dict], None] | None = None,
 ) -> None:
-    experiment, session_plan = await _load_h1_context(db, execution)
+    experiment, plan_version_id, session_plan = await _load_h1_context(db, execution)
     await ConditionedExperimentRunner().run_h1(
         db=db,
         execution_db_id=execution.id,
         execution_id=execution.execution_id,
         experiment_id=experiment.experiment_id,
-        lesson_id=experiment.plan_version_id,
-        plan_version_id=experiment.plan_version_id,
+        lesson_id=plan_version_id,
+        plan_version_id=plan_version_id,
         session_plan=session_plan,
         study_config=config,
         on_progress=on_progress,
@@ -226,15 +227,15 @@ async def retry_condition_async(execution_id: str, condition_code: str) -> None:
         if execution is None:
             logger.warning("retry: execution not found: %s", execution_id)
             return
-        experiment, session_plan = await _load_h1_context(db, execution)
+        experiment, plan_version_id, session_plan = await _load_h1_context(db, execution)
         try:
             all_ok = await ConditionedExperimentRunner().regenerate_condition(
                 db=db,
                 execution_db_id=execution.id,
                 execution_id=execution.execution_id,
                 experiment_id=experiment.experiment_id,
-                lesson_id=experiment.plan_version_id,
-                plan_version_id=experiment.plan_version_id,
+                lesson_id=plan_version_id,
+                plan_version_id=plan_version_id,
                 session_plan=session_plan,
                 study_config=PILOT_ONE_LESSON_CONFIG,
                 condition_code=ConditionCode(condition_code),

@@ -29,13 +29,12 @@ from app.shared.time import utc_now
 
 class Experiment(Base):
     __tablename__ = "experiments"
-    __table_args__ = (
-        UniqueConstraint(
-            "teacher_workspace_id",
-            "plan_version_id",
-            name="uq_experiments_workspace_plan_version",
-        ),
-    )
+    # One experiment per (workspace, lesson). The plan is authored INSIDE the
+    # experiment afterwards, so the idempotency key is the lesson, not the plan.
+    # The new uq (uq_experiments_workspace_lesson_period) is added in a follow-up
+    # migration after the lesson_period_id backfill, since Postgres treats NULLs
+    # as distinct during the backfill window.
+    __table_args__ = ()
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     experiment_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
@@ -45,10 +44,22 @@ class Experiment(Base):
         ForeignKey("teacher_workspaces.id"),
         index=True,
     )
-    plan_version_id: Mapped[str] = mapped_column(
+    # The lesson/topic this experiment studies — the experiment is created
+    # against this FIRST; its own plan is authored + frozen afterwards. Nullable
+    # only for legacy rows pending backfill (Phase 2).
+    lesson_period_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("lesson_periods.id"),
+        index=True,
+        nullable=True,
+    )
+    # The experiment's OWN frozen plan (a separate PlanVersion from production),
+    # bound once the teacher authors it. NULL while the experiment awaits its plan.
+    plan_version_id: Mapped[str | None] = mapped_column(
         String(64),
         ForeignKey("plan_versions.version_id"),
         index=True,
+        nullable=True,
     )
     focal_learner_ids: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     # Study lifecycle (distinct from per-execution status): "active" until a

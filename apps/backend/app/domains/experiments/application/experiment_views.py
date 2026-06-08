@@ -421,6 +421,8 @@ class ExperimentViewBuilder:
         approved yet (synthetic students must answer a teacher-approved diagnostic).
         """
         context = await self._context.get_experiment_context(db=db, experiment=experiment)
+        if experiment.plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
         if not context.base_pack_approved:
             raise ExperimentApplicationError(
                 409, "Approve the class-level base pack before running synthetic students."
@@ -526,7 +528,11 @@ class ExperimentViewBuilder:
         """Compute the readiness flags for one experiment (h1/h2 ready + supporting flags)."""
         focal_learner_count = len(experiment.focal_learner_ids or [])
         selected_focal_count = len(selected_focal_learners)
-        lesson_approved = context.plan_version.status == PlanVersionStatus.APPROVED
+        # No experiment plan yet → not approved → every downstream phase pending.
+        lesson_approved = (
+            context.plan_version is not None
+            and context.plan_version.status == PlanVersionStatus.APPROVED
+        )
         base_pack_ready = context.base_pack_ready
         learner_evidence_ready = context.diagnostic_count > 0
         # H2 personalises the teacher-validated C4 pack, so it is ready only once the

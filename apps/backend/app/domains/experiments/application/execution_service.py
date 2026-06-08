@@ -90,6 +90,8 @@ class ExecutionApplicationService:
         experiment = await self.repository.get_experiment(db, experiment_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
+        if experiment.plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
         plan_version = await self.repository.get_plan_version(db, experiment.plan_version_id)
         if plan_version is None:
             raise ExperimentApplicationError(404, "plan_version_not_found")
@@ -242,6 +244,8 @@ class ExecutionApplicationService:
         experiment = await self.repository.get_experiment_by_db_id(db, execution.experiment_db_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
+        if experiment.plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
         plan_version = await self.repository.get_plan_version(db, experiment.plan_version_id)
         if plan_version is None:
             raise ExperimentApplicationError(404, "plan_version_not_found")
@@ -335,6 +339,9 @@ class ExecutionApplicationService:
         if not selected_ids:
             return []
 
+        if experiment.plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
+        plan_version_id = experiment.plan_version_id
         learner_map = {
             learner.student_id: learner
             for learner in await self.repository.list_all_learners_for_class(db, class_id=class_id)
@@ -347,7 +354,7 @@ class ExecutionApplicationService:
             diagnostic = await self.repository.latest_diagnostic_for_learner(
                 db,
                 student_id=learner.student_id,
-                plan_version_id=experiment.plan_version_id,
+                plan_version_id=plan_version_id,
             )
             if diagnostic is None:
                 raise ExperimentApplicationError(409, "focal_learner_evidence_missing")
@@ -368,6 +375,8 @@ class ExecutionApplicationService:
         Returns both the built learner state and the persisted
         ``ExperimentFocalCase`` row for the H2 personalisation loop.
         """
+        if experiment.plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
         diagnostic = await self.repository.latest_diagnostic_for_learner(
             db,
             student_id=learner.student_id,

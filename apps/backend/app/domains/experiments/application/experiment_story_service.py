@@ -59,6 +59,8 @@ class ExperimentStoryApplicationService:
         context = await ExperimentContextApplicationService(self.repository).get_experiment_context(
             db=db, experiment=experiment
         )
+        if context.plan_version is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
 
         session_plan = SessionPlanView.model_validate(context.plan_version.session_plan or {})
         curriculum = {

@@ -89,6 +89,8 @@ class PacketRuntime:
             db=db,
             experiment=experiment,
         )
+        if experiment_context.plan_version is None:
+            raise EvaluationApplicationError(409, "experiment_plan_not_authored")
         session_plan = SessionPlanView.model_validate(
             experiment_context.plan_version.session_plan or {}
         )

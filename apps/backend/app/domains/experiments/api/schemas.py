@@ -59,7 +59,8 @@ class ExperimentResponse(BaseModel):
     grade_level: str | None = None
     term: str | None = None
     academic_year: str | None = None
-    plan_version_id: str
+    # None while the experiment awaits its own teacher-authored plan.
+    plan_version_id: str | None = None
     baseline_version_label: str | None = None
     baseline_approved_by: str | None = None
     lesson_period_id: uuid.UUID | None = None
