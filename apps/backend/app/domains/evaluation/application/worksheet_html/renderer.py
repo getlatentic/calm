@@ -155,6 +155,8 @@ def _render_html(detail: Mapping[str, object]) -> str:
     ]
 
     context = {
+        "mode": "rater",
+        "pack_label": None,
         "institution_name": CONFIG.institution_name.upper(),
         "study_title": CONFIG.study_title,
         "packet_code": _text_or_dash(detail.get("packet_code")) or "H1",

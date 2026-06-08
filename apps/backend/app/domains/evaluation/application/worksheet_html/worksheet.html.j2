@@ -31,7 +31,8 @@
   {#- Hoist the packet code into a named string for the per-page footer. -#}
   <div class="packet-code-anchor">{{ packet_code }}</div>
 
-  {# ===================== PAGE 1 — INSTRUCTION COVER ===================== #}
+  {% if mode == 'rater' %}
+  {# ============== PAGE 1 — INSTRUCTION COVER (rater only) ============== #}
   <section class="cover">
     <p class="institution">{{ institution_name }}</p>
     <p class="study-title">{{ study_title }}</p>
@@ -86,6 +87,15 @@
   </section>
 
   <div class="page-break"></div>
+  {% else %}
+  {# Researcher export: a research band, then the reading note (no rater pages). #}
+  <section class="cover">
+    <p class="institution">{{ institution_name }}</p>
+    <p class="study-title">{{ study_title }}</p>
+    <hr class="band-rule">
+    {% if pack_label %}<p class="note-meta"><strong>Pack:</strong> {{ pack_label }}</p>{% endif %}
+  </section>
+  {% endif %}
 
   {# ===================== STUDENT READING NOTE ===================== #}
   <section class="reading-note">
@@ -151,9 +161,10 @@
     {% endfor %}
   </section>
 
+  {% if mode == 'rater' %}
   <div class="page-break"></div>
 
-  {# ===================== RATING SHEET ===================== #}
+  {# ===================== RATING SHEET (rater only) ===================== #}
   <section class="rating-sheet">
     <h3 class="section tight">Rating sheet</h3>
     <p class="body">
@@ -248,5 +259,6 @@
       </table>
     </div>
   </section>
+  {% endif %}
 </body>
 </html>

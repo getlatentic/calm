@@ -67,12 +67,13 @@
     width: 100%;
   }
   @bottom-center {
-    content: "MSc research evaluation — confidential, not for classroom distribution";
+    content: "Research copy · confidential";
     font-family: "CMU Serif", serif;
     font-size: 7pt;
     color: var(--muted);
     vertical-align: top;
     padding-top: 2mm;
+    white-space: nowrap;
   }
   @bottom-right {
     content: "Page " counter(page);
@@ -844,12 +845,13 @@ table {
     width: 100%;
   }
   @bottom-center {
-    content: "MSc research evaluation — confidential, not for classroom distribution";
+    content: "Research copy · confidential";
     font-family: "CMU Serif", serif;
     font-size: 7pt;
     color: var(--muted);
     vertical-align: top;
     padding-top: 2mm;
+    white-space: nowrap;
   }
   @bottom-right {
     content: "Page " counter(page);
