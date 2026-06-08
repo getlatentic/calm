@@ -141,7 +141,7 @@ export const GeneratorForm = ({
               </div>
 
               <input type="hidden" {...form.register("term")} />
-              <input type="hidden" {...form.register("week")} />
+              <input type="hidden" {...form.register("week", { valueAsNumber: true })} />
               <input type="hidden" {...form.register("session_id")} />
             </div>
           ) : (
