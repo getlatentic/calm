@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 
+import { Badge } from "@/shared/components/ui/Badge";
 import { Card } from "@/shared/components/ui/Card";
+
+import { useExperiments } from "../hooks/useExperiments";
+import { useInvestigations } from "../hooks/useInvestigations";
 
 const cards = [
   {
@@ -31,24 +35,101 @@ const cards = [
   },
 ];
 
-/** Renders the top-level landing page for research operations. */
+/** One summary stat tile on the research dashboard. */
+function Stat({ label, value }: { label: string; value: number | string }) {
+  return (
+    <div className="border border-(--line) bg-(--surface) p-4">
+      <p className="text-2xl font-semibold text-(--ink)">{value}</p>
+      <p className="text-xs font-medium uppercase tracking-[0.14em] text-(--muted)">{label}</p>
+    </div>
+  );
+}
+
+/** Top-level research dashboard: summary stats + active studies + actions. */
 export function ResearchLandingPage() {
+  const investigationsQuery = useInvestigations();
+  const experimentsQuery = useExperiments({});
+
+  const investigations = investigationsQuery.data ?? [];
+  const experiments = experimentsQuery.data ?? [];
+  const active = investigations.filter((investigation) => investigation.status !== "ended");
+  const lessonsInScope = investigations.reduce(
+    (sum, investigation) => sum + (investigation.lesson_count ?? 0),
+    0
+  );
+
   return (
     <main className="flex w-full flex-col gap-6 py-8">
-      <header className="max-w-3xl space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
-          Research
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
+            Research
+          </div>
+          <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">Research workspace</h1>
+          <p className="text-sm leading-relaxed text-(--muted)">
+            Create an experiment for a lesson; the assigned teacher authors + freezes its plan, then
+            branch into H1 or H2.
+          </p>
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          Run the study by role, not by internal IDs.
-        </h1>
-        <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Create an experiment for a lesson; the assigned teacher authors + freezes its plan, then
-          you move into H1 or H2 depending on what you are measuring. School onboarding and learner
-          evidence stay available as separate tools.
-        </p>
+        <Link
+          href="/research/experiments/new"
+          className="inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+        >
+          Create experiment
+        </Link>
       </header>
 
+      {/* Summary stats. */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Active studies" value={active.length} />
+        <Stat label="Studies total" value={investigations.length} />
+        <Stat label="Experiments" value={experiments.length} />
+        <Stat label="Lessons in scope" value={lessonsInScope} />
+      </div>
+
+      {/* Active studies. */}
+      <Card padding="lg" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-(--ink)">Active studies</h2>
+          <Link
+            href="/research/investigations"
+            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+          >
+            All studies →
+          </Link>
+        </div>
+        {investigationsQuery.isLoading ? (
+          <p className="text-sm text-(--muted)">Loading studies…</p>
+        ) : active.length === 0 ? (
+          <p className="text-sm text-(--muted)">
+            No active studies yet.{" "}
+            <Link href="/research/investigations/new" className="font-semibold text-(--accent-deep) hover:underline">
+              Start one →
+            </Link>
+          </p>
+        ) : (
+          <ul className="divide-y divide-(--line)">
+            {active.slice(0, 6).map((investigation) => (
+              <li key={investigation.investigation_id}>
+                <Link
+                  href={`/research/investigations/${investigation.investigation_id}`}
+                  className="flex items-center justify-between gap-4 py-2.5 transition hover:text-(--accent-deep)"
+                >
+                  <span className="flex items-center gap-2">
+                    <span className="font-medium text-(--ink)">{investigation.title}</span>
+                    <Badge variant="accent">{investigation.status}</Badge>
+                  </span>
+                  <span className="shrink-0 text-xs text-(--muted)">
+                    {investigation.lesson_count} lesson{investigation.lesson_count === 1 ? "" : "s"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {/* Navigation cards. */}
       <div className="grid gap-4 md:grid-cols-2">
         {cards.map((card) => (
           <Link key={card.href} href={card.href}>
@@ -60,32 +141,12 @@ export function ResearchLandingPage() {
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
                 {card.eyebrow}
               </p>
-              <h2 className="text-xl font-semibold text-[color:var(--ink)]">{card.title}</h2>
-              <p className="text-sm leading-relaxed text-[color:var(--muted)]">{card.body}</p>
+              <h2 className="text-xl font-semibold text-(--ink)">{card.title}</h2>
+              <p className="text-sm leading-relaxed text-(--muted)">{card.body}</p>
             </Card>
           </Link>
         ))}
       </div>
-
-      <Card variant="glass" padding="lg" className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-          Start here
-        </p>
-        <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-          Create an experiment for a lesson before choosing a hypothesis lane.
-        </h2>
-        <p className="text-sm text-[color:var(--muted)]">
-          Pick a school, workspace, and lesson — no plan needed up front. The assigned teacher then
-          authors + freezes the experiment&apos;s own plan (separate from production), and from the
-          overview you branch into H1 or H2.
-        </p>
-        <Link
-          href="/research/experiments/new"
-          className="inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
-        >
-          Create experiment
-        </Link>
-      </Card>
     </main>
   );
 }
