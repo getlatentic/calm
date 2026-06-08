@@ -107,6 +107,7 @@ export const useAuthorExperimentPlan = (experimentId: string) => {
     mutationFn: () => authorExperimentPlan(experimentId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
     },
   });
 };
@@ -118,6 +119,7 @@ export const useFreezeExperimentPlan = (experimentId: string) => {
     mutationFn: () => freezeExperimentPlan(experimentId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
     },
   });
 };
