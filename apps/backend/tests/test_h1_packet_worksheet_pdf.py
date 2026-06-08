@@ -156,7 +156,9 @@ def test_evaluation_meta_endpoint_returns_study_identity() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["institution_name"] == "University of Lagos"
-    assert "Lesson-Plan-Driven Framework" in body["study_title"]
+    # Blinded: the rater-facing study title must be neutral (no framework/AI hint).
+    assert "research study on student reading notes" in body["study_title"]
+    assert "Lesson-Plan-Driven" not in body["study_title"]
     assert body["textbook_name"]
 
 
@@ -238,7 +240,7 @@ def test_worksheet_renders_institution_band() -> None:
     # print-safe monochrome) so they match the thesis report.
     extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(_sample_detail()))
     assert "UNIVERSITY OF LAGOS" in extracted_text
-    assert "Lesson-Plan-Driven Framework" in extracted_text
+    assert "research study on student reading notes" in extracted_text
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:

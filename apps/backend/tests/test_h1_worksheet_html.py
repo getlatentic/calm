@@ -82,9 +82,10 @@ def test_h1_html_worksheet_contains_expected_text() -> None:
     # The major-issue flag plain labels.
     assert "Misses a required objective" in text
     assert "Goes beyond this lesson" in text
-    # Institution band.
+    # Institution band — blinded study title (no framework/AI hint for raters).
     assert "UNIVERSITY OF LAGOS" in text
-    assert "Lesson-Plan-Driven Framework" in text
+    assert "research study on student reading notes" in text
+    assert "Lesson-Plan-Driven" not in text
 
 
 def test_h1_html_worksheet_uses_teacher_friendly_rubric_labels() -> None:

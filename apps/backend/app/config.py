@@ -102,12 +102,16 @@ class AppConfig(_NoEnvSettings):
     # Set this to the real published title.
     textbook_name: str = "JSS1 Mathematics Textbook"
     # Institution + study identity printed on the expert rater packs (H1/H2
-    # worksheets + source-grounding audit packs). Single source of truth.
+    # worksheets + source-grounding audit packs) AND the rater web banner. Single
+    # source of truth.
+    #
+    # BLINDING: the title is deliberately neutral — it must NOT reveal that the
+    # content is system/AI-generated or framework-driven, or raters could be biased
+    # for/against it. The real thesis title ("Design and Evaluation of a Lesson-
+    # Plan-Driven Framework for Curriculum-Constrained Personalised Learning") lives
+    # in the thesis/docs, never on rater-facing materials.
     institution_name: str = "University of Lagos"
-    study_title: str = (
-        "Design and Evaluation of a Lesson-Plan-Driven Framework for "
-        "Curriculum-Constrained Personalised Learning"
-    )
+    study_title: str = "A research study on student reading notes"
     # Teacher-friendly aliases for the technical thesis rubric dimensions, shown
     # to raters on the worksheets/forms (math teachers, not researchers). Keyed by
     # rubric ``criterion_id``. The technical labels in H1_RUBRIC/H2_RUBRIC stay
