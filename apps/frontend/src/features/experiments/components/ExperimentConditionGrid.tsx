@@ -63,6 +63,9 @@ export function ExperimentConditionGrid({
       {runs.map((run) => {
         const code = run.condition_code;
         const isFailed = run.status.toLowerCase().includes("fail");
+        // C4 is not a generated pack — it's C3 put to the teacher to review/approve.
+        // Badge it as the gate (neutral), not a green "succeeded" generation.
+        const isC4 = code.toUpperCase() === "C4";
         const previewHref = PREVIEWABLE.has(code.toUpperCase())
           ? `${experimentBaseHref}/${code.toLowerCase()}`
           : null;
@@ -73,9 +76,9 @@ export function ExperimentConditionGrid({
                 {code}
               </span>
               <span
-                className={`shrink-0 rounded-none px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${toneClass(run.status)}`}
+                className={`shrink-0 rounded-none px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${isC4 && !isFailed ? "bg-(--warning-tint) text-(--warning-ink)" : toneClass(run.status)}`}
               >
-                {run.status}
+                {isC4 && !isFailed ? "Teacher gate" : run.status}
               </span>
             </div>
             <div className="min-w-0">

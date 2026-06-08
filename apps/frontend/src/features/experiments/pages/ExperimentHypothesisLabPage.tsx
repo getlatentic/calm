@@ -131,7 +131,9 @@ export function ExperimentHypothesisLabPage({
       {conditionRuns.length > 0 ? (
         <section className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
-            {hypothesis === "H1" ? "Condition packs (C0–C4)" : "Personalisation packs"}
+            {hypothesis === "H1"
+              ? "Conditions — C0–C3 packs + C4 teacher gate"
+              : "Personalisation packs"}
           </p>
           <ExperimentConditionGrid
             runs={conditionRuns}

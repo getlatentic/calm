@@ -62,7 +62,9 @@ export function ExperimentGenerationPanel({
 }: ExperimentGenerationPanelProps) {
   const [confirmRerun, setConfirmRerun] = useState(false);
   const blocked = blockedReason(hypothesis, readiness);
-  const conditionLabel = hypothesis === "H1" ? "C0–C4" : "P0 / P1";
+  // H1 auto-generates C0–C3 only; C4 is NOT a 5th generation — it's C3's pack
+  // put in front of the teacher to review/approve (the C4 gate), shown below.
+  const conditionLabel = hypothesis === "H1" ? "C0–C3" : "P0 / P1";
 
   const status = latest?.status ?? null;
   const inFlight = status != null && /queue|run|pending|created/i.test(status);
@@ -80,7 +82,7 @@ export function ExperimentGenerationPanel({
         />
         <p className="text-sm text-(--muted)">
           {autoH1
-            ? "C0–C4 generate automatically once the lesson plan is frozen — no action needed. The teacher then reviews the class-level pack (C4)."
+            ? "C0–C3 generate automatically once the lesson plan is frozen — no action needed. C3 then goes to the teacher to review/approve; that approval is the C4 gate."
             : `Generate ${conditionLabel} for each focal learner.`}
         </p>
         {blocked ? (
