@@ -15,6 +15,7 @@ import {
   useExperiment,
   useExportExperimentPackets,
   useLaunchExperimentExecution,
+  useRetryExperimentCondition,
   useUpdateExperimentFocalLearners,
 } from "../hooks/useExperiments";
 import { Hypothesis } from "../lib/experiments";
@@ -50,6 +51,7 @@ export function ExperimentHypothesisLabPage({
 
   const launchMutation = useLaunchExperimentExecution(experimentId);
   const exportMutation = useExportExperimentPackets(latest?.execution_id ?? null);
+  const retryMutation = useRetryExperimentCondition(experimentId);
   const focalMutation = useUpdateExperimentFocalLearners(experimentId);
   const selectedFocalLearnerIds = useMemo(
     () => (experiment?.selected_focal_learners ?? []).map((item) => item.learner_id),
@@ -131,7 +133,14 @@ export function ExperimentHypothesisLabPage({
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
             {hypothesis === "H1" ? "Condition packs (C0–C4)" : "Personalisation packs"}
           </p>
-          <ExperimentConditionGrid runs={conditionRuns} experimentBaseHref={baseHref} />
+          <ExperimentConditionGrid
+            runs={conditionRuns}
+            experimentBaseHref={baseHref}
+            onRetry={
+              hypothesis === "H1" ? (code) => retryMutation.mutate(code) : undefined
+            }
+            retryingCode={retryMutation.isPending ? retryMutation.variables : null}
+          />
         </section>
       ) : null}
 

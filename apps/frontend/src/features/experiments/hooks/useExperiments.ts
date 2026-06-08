@@ -10,6 +10,7 @@ import {
   listExperimentWorkspaceLessons,
   listExperimentWorkspaces,
   listExperiments,
+  retryExperimentCondition,
   setExperimentSandbox,
   updateExperimentFocalLearners,
 } from "../lib/api";
@@ -129,6 +130,24 @@ export const useSetExperimentSandbox = (experimentId: string | null) => {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      if (experimentId) {
+        void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      }
+    },
+  });
+};
+
+/** Retries one FAILED H1 condition + refreshes the experiment detail cache. */
+export const useRetryExperimentCondition = (experimentId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (conditionCode: string) => {
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
+      return retryExperimentCondition(experimentId, conditionCode);
+    },
+    onSuccess: () => {
       if (experimentId) {
         void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
       }

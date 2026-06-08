@@ -126,7 +126,10 @@ export function ExperimentDetailPage({ experimentId }: ExperimentDetailPageProps
       />
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <ExperimentConditionGrid runs={selectedExecution?.condition_runs ?? []} />
+        <ExperimentConditionGrid
+          runs={selectedExecution?.condition_runs ?? []}
+          experimentBaseHref={`/research/experiments/${experiment.experiment_id}`}
+        />
         <ExperimentFocalCaseTable focalCases={selectedExecution?.focal_cases ?? []} />
       </div>
 

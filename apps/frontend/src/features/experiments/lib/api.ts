@@ -258,6 +258,13 @@ export const setExperimentSandbox = async (experimentId: string, isSandbox: bool
     body: JSON.stringify({ is_sandbox: isSandbox }),
   });
 
+/** Retries one FAILED H1 condition (research-admin) — regenerates just that pack. */
+export const retryExperimentCondition = async (experimentId: string, conditionCode: string) =>
+  apiFetch<ExperimentExecution>(
+    `/experiments/${experimentId}/conditions/${encodeURIComponent(conditionCode)}/retry`,
+    { method: "POST" }
+  );
+
 /** Fetches rater-rating progress for a study (results dashboard). */
 export const getExperimentRatings = async (experimentId: string) =>
   apiFetch<ExperimentRatingsSummary>(

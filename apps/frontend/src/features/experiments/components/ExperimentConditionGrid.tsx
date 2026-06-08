@@ -10,6 +10,10 @@ type ExperimentConditionGridProps = {
   runs: ExperimentConditionRun[];
   /** Used to build per-pack preview drill-in links (e.g. `/research/experiments/{id}/c0`). */
   experimentBaseHref: string;
+  /** Research-admin retry of one FAILED condition. Omit to hide retry (e.g. teacher view). */
+  onRetry?: (conditionCode: string) => void;
+  /** The condition currently retrying (its button shows a spinner/disabled). */
+  retryingCode?: string | null;
 };
 
 const toneClass = (status: string) => {
@@ -41,6 +45,8 @@ function shortId(id: string | null | undefined): string {
 export function ExperimentConditionGrid({
   runs,
   experimentBaseHref,
+  onRetry,
+  retryingCode,
 }: ExperimentConditionGridProps) {
   if (runs.length === 0) {
     return (
@@ -56,6 +62,7 @@ export function ExperimentConditionGrid({
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {runs.map((run) => {
         const code = run.condition_code;
+        const isFailed = run.status.toLowerCase().includes("fail");
         const previewHref = PREVIEWABLE.has(code.toUpperCase())
           ? `${experimentBaseHref}/${code.toLowerCase()}`
           : null;
@@ -82,7 +89,16 @@ export function ExperimentConditionGrid({
                 {shortId(run.artefact_id)}
               </p>
             </div>
-            {previewHref ? (
+            {isFailed && onRetry ? (
+              <button
+                type="button"
+                onClick={() => onRetry(code)}
+                disabled={retryingCode === code}
+                className="mt-auto inline-flex items-center justify-center rounded-none border border-(--danger-ink)/40 bg-(--danger-tint) px-2.5 py-1.5 text-xs font-semibold text-(--danger-ink) transition hover:bg-(--danger-ink) hover:text-white disabled:opacity-60"
+              >
+                {retryingCode === code ? "Retrying…" : `Retry ${code}`}
+              </button>
+            ) : previewHref ? (
               <Link
                 href={previewHref}
                 className="mt-auto inline-flex items-center justify-center rounded-none border border-(--accent-soft) bg-(--accent-soft)/40 px-2.5 py-1.5 text-xs font-semibold text-(--accent-deep) transition hover:bg-(--accent) hover:text-white"

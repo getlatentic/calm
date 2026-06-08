@@ -41,7 +41,9 @@ function formatRelativeTime(iso: string | undefined): string | undefined {
 }
 
 function Row({ item, base }: { item: WorkflowItem; base: string }) {
-  const detailBits = [item.count, formatRelativeTime(item.timestamp), item.reason].filter(Boolean);
+  const detailBits = [item.count, formatRelativeTime(item.timestamp ?? undefined), item.reason].filter(
+    Boolean,
+  );
   const detail = detailBits.length ? detailBits.join(" · ") : null;
   const actionLabel = item.action_label ?? "Open";
   // Show the action button whenever the row has an href. Done rows now also
