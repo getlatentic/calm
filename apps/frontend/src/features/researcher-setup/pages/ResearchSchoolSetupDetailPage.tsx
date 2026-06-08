@@ -6,6 +6,7 @@ import { Card } from "@/shared/components/ui/Card";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
 import { SchoolLearnersTab } from "../components/SchoolLearnersTab";
+import { SchoolSetupProgress } from "../components/SchoolSetupProgress";
 import { SchoolSetupTabs } from "../components/SchoolSetupTabs";
 import { SchoolWorkspacesTab } from "../components/SchoolWorkspacesTab";
 import {
@@ -94,6 +95,8 @@ export function ResearchSchoolSetupDetailPage({
           </Link>
         </div>
       </header>
+
+      <SchoolSetupProgress schoolId={school.id} workspaceCount={school.workspace_count} />
 
       <SchoolSetupTabs activeTab={activeTab} schoolId={school.id} />
 

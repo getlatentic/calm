@@ -1,110 +1,65 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
-import { Card } from "@/shared/components/ui/Card";
+import { SchoolDirectoryTable } from "../components/SchoolDirectoryTable";
+import { useResearchSchools } from "../hooks/useSchoolSetup";
 
-import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
-import {
-  useCreateResearchSchool,
-  useResearchSchools,
-  useSchoolSetupCatalog,
-} from "../hooks/useSchoolSetup";
-
-/** Renders the researcher school directory and school creation entrypoint. */
+/** Researcher school directory — a table of schools, with the create form moved to its
+ *  own `/research/setup/school/new` page. A just-created school (`?created=`) is
+ *  highlighted at the top. */
 export function ResearchSchoolSetupPage() {
-  const router = useRouter();
+  const searchParams = useSearchParams();
+  const createdId = searchParams.get("created");
   const schoolsQuery = useResearchSchools();
-  const catalogQuery = useSchoolSetupCatalog();
-  const createSchool = useCreateResearchSchool();
   const schools = schoolsQuery.data ?? [];
 
   return (
     <main className="flex w-full flex-col gap-6 py-8">
-      <header className="max-w-3xl space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
-          School setup
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-3xl space-y-3">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
+            School setup
+          </div>
+          <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
+            Manage research schools before running experiments.
+          </h1>
+          <p className="text-base leading-relaxed text-[color:var(--muted)]">
+            Create a school, then open it to set up its classes, teachers, and learners.
+          </p>
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          Manage research schools before running experiments.
-        </h1>
-        <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Create a school, then open it to manage its details, classes, and learners.
-        </p>
+        <Link
+          href="/research/setup/school/new"
+          className="inline-flex shrink-0 rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+        >
+          New school
+        </Link>
       </header>
 
-      <Card variant="glass" padding="lg" className="grid gap-6 xl:grid-cols-[0.9fr_1.1fr]">
-        <div className="space-y-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-              Add school
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-(--ink)">Current schools</h2>
+          <span className="text-sm text-(--muted)">{schools.length} schools</span>
+        </div>
+        {schoolsQuery.isLoading ? (
+          <p className="text-sm text-(--muted)">Loading schools…</p>
+        ) : schools.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
+            <h3 className="text-lg font-semibold text-(--ink)">No schools yet.</h3>
+            <p className="mt-2 text-sm text-(--muted)">
+              <Link
+                href="/research/setup/school/new"
+                className="font-semibold text-(--accent-deep) hover:underline"
+              >
+                Create the first school →
+              </Link>
             </p>
-            <h2 className="mt-1 text-lg font-semibold text-[color:var(--ink)]">
-              Create the next school in the study
-            </h2>
           </div>
-          <SchoolDetailsForm
-            catalog={catalogQuery.data}
-            initialValues={{
-              name: "",
-              school_code: "",
-              default_academic_year: "",
-              current_term: "",
-            }}
-            isLoading={createSchool.isPending}
-            submitLabel="Create school"
-            onSubmit={async (values) => {
-              const school = await createSchool.mutateAsync(values);
-              router.push(`/research/setup/${school.id}/details`);
-            }}
-          />
-        </div>
-
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-                Directory
-              </p>
-              <h2 className="mt-1 text-lg font-semibold text-[color:var(--ink)]">
-                Current schools
-              </h2>
-            </div>
-            <span className="text-sm text-[color:var(--muted)]">{schools.length} schools</span>
-          </div>
-
-          {schools.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-[color:var(--line)] bg-(--surface) p-8 text-center">
-              <h3 className="text-lg font-semibold text-[color:var(--ink)]">No schools yet.</h3>
-              <p className="mt-2 text-sm text-[color:var(--muted)]">
-                Create the first school, then continue into its setup page.
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-3 md:grid-cols-2">
-              {schools.map((school) => (
-                <Link
-                  key={school.id}
-                  href={`/research/setup/${school.id}/details`}
-                  className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4 transition hover:border-[color:var(--accent)]"
-                >
-                  <p className="font-semibold text-[color:var(--ink)]">
-                    {school.name} ({school.school_code})
-                  </p>
-                  <p className="mt-1 text-sm text-[color:var(--muted)]">
-                    {school.current_term ?? "No current term"} ·{" "}
-                    {school.default_academic_year ?? "No academic year"}
-                  </p>
-                  <p className="mt-3 text-xs text-[color:var(--muted)]">
-                    {school.class_count} classes · {school.workspace_count} workspaces
-                  </p>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </Card>
+        ) : (
+          <SchoolDirectoryTable schools={schools} highlightId={createdId} />
+        )}
+      </section>
     </main>
   );
 }
