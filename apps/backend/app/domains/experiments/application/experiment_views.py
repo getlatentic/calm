@@ -604,6 +604,7 @@ class ExperimentViewBuilder:
             academic_year=_opt(tcs, lambda t: t.year),
             plan_version_id=experiment.plan_version_id,
             baseline_version_label=context.baseline_version_label,
+            baseline_approved_by=getattr(context.plan_version, "approved_by", None),
             lesson_period_id=_opt(context.lesson_period, lambda lp: lp.id),
             lesson_title=context.lesson_title,
             lesson_subtitle=context.lesson_subtitle,

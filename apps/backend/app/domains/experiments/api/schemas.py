@@ -61,6 +61,7 @@ class ExperimentResponse(BaseModel):
     academic_year: str | None = None
     plan_version_id: str
     baseline_version_label: str | None = None
+    baseline_approved_by: str | None = None
     lesson_period_id: uuid.UUID | None = None
     lesson_title: str | None = None
     lesson_subtitle: str | None = None

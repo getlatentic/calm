@@ -166,6 +166,7 @@ export type ExperimentSummary = {
   academic_year?: string | null;
   plan_version_id: string;
   baseline_version_label?: string | null;
+  baseline_approved_by?: string | null;
   lesson_period_id?: string | null;
   lesson_title?: string | null;
   lesson_subtitle?: string | null;

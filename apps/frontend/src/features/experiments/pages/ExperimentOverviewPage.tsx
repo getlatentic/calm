@@ -81,7 +81,12 @@ function compactKpis(experiment: ExperimentDetail) {
     },
     {
       key: "approved",
-      value: baseline?.approved ?? "baseline not selected",
+      value: baseline?.approved
+        ? experiment.baseline_approved_by
+          ? `${baseline.approved} · by ${experiment.baseline_approved_by}`
+          : baseline.approved
+        : "baseline not selected",
+      title: experiment.baseline_approved_by ?? undefined,
     },
   ];
 }
