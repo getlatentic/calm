@@ -274,10 +274,14 @@ class RatingValidationService:
         db: AsyncSession,
         run: ExperimentConditionRun,
     ) -> Artefact:
-        """Fetch the artefact for a condition run; 409/404 if missing or absent."""
-        if not run.artefact_id:
-            raise EvaluationApplicationError(409, "packet_artefact_not_ready")
-        artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
+        """Fetch the current artefact for a condition run; 409/404 if absent.
+
+        Resolved via the back-pointer (a run's output points back at the run),
+        not a stored forward id on the run.
+        """
+        artefact = await self.artefact_repository.current_artefact_for_condition_run(
+            db, run.experiment_condition_run_id
+        )
         if artefact is None:
             raise EvaluationApplicationError(404, "packet_artefact_not_found")
         return artefact

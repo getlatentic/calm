@@ -98,7 +98,9 @@ class ExperimentListPrefetch:
     condition_runs_by_execution: dict[uuid.UUID, list[ExperimentConditionRun]] = field(
         default_factory=dict
     )
-    artefacts_by_id: dict[str, Artefact] = field(default_factory=dict)
+    # Keyed by condition-run business id (the run's current pack), resolved via
+    # the back-pointer — used by the C4-approval check below.
+    artefacts_by_condition_run: dict[str, Artefact] = field(default_factory=dict)
     learners_by_class: dict[uuid.UUID, list[LearnerProfile]] = field(default_factory=dict)
     diagnostic_by_student_plan: dict[tuple[str, str], ExitTicketSubmission] = field(
         default_factory=dict
@@ -217,13 +219,16 @@ async def prefetch_for_list(
     for run in condition_runs:
         condition_runs_by_execution.setdefault(run.execution_db_id, []).append(run)
 
-    artefact_ids = [
-        run.artefact_id
+    # The C4-approval check needs each C4 run's current pack, resolved via the
+    # back-pointer (artefacts.experiment_condition_run_id), keyed by run id.
+    c4_run_ids = [
+        run.experiment_condition_run_id
         for run in condition_runs
-        if run.condition_code == ConditionCode.C4.value and run.artefact_id
+        if run.condition_code == ConditionCode.C4.value
     ]
-    artefacts = await repository.list_artefacts_by_ids(db, artefact_ids) if artefact_ids else []
-    artefacts_by_id = {artefact.artefact_id: artefact for artefact in artefacts}
+    artefacts_by_condition_run = await repository.current_artefacts_by_condition_run(
+        db, c4_run_ids
+    )
 
     learners_by_class, diagnostic_by_student_plan = await _prefetch_focal_learner_state(
         repository=repository,
@@ -242,7 +247,7 @@ async def prefetch_for_list(
         latest_approved_artefact_by_plan_version=latest_approved_artefact_by_plan_version,
         executions_by_experiment=executions_by_experiment,
         condition_runs_by_execution=condition_runs_by_execution,
-        artefacts_by_id=artefacts_by_id,
+        artefacts_by_condition_run=artefacts_by_condition_run,
         learners_by_class=learners_by_class,
         diagnostic_by_student_plan=diagnostic_by_student_plan,
     )
@@ -318,9 +323,9 @@ def c4_pack_approved_from_prefetch(
         if execution.hypothesis != Hypothesis.H1.value:
             continue
         for run in prefetch.condition_runs_by_execution.get(execution.id, []):
-            if run.condition_code != ConditionCode.C4.value or not run.artefact_id:
+            if run.condition_code != ConditionCode.C4.value:
                 continue
-            artefact = prefetch.artefacts_by_id.get(run.artefact_id)
+            artefact = prefetch.artefacts_by_condition_run.get(run.experiment_condition_run_id)
             if artefact is not None and artefact.review_status == ArtefactReviewStatus.APPROVED:
                 return True
     return False

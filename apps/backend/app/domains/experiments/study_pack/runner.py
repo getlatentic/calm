@@ -331,23 +331,19 @@ class ConditionedExperimentRunner:
         db: AsyncSession,
         payload: _RunPersistencePayload,
     ) -> ExperimentConditionRun:
-        """Persist one condition run + its artefact in a cycle-safe order.
+        """Persist one condition run and the artefact it produced.
 
-        ``ExperimentConditionRun.artefact_id`` and ``Artefact.experiment_condition_run_id``
-        form a circular foreign key — each side points at the other. SQLAlchemy
-        can't topo-sort a cycle without a ``post_update`` relationship, and
-        empirically (verified by the live retry that re-tripped the FK after a
-        reorder-only attempt) it picks an order that lands the artefact first
-        and the ECR second, tripping ``fk_artefacts_experiment_condition_run_id``.
+        The run↔artefact link is stored once, on the artefact side
+        (``Artefact.experiment_condition_run_id`` — an output points back at the
+        run that produced it). That single FK requires the run to exist first.
 
-        Both FK columns are ``nullable=True``, so we break the cycle with three
-        explicit flushes inside the SAVEPOINT. The SAVEPOINT around
-        ``_persist_runs_atomically`` still rolls back every flush if any step
-        fails — intermediate flushes are safe inside a SAVEPOINT.
-
-        1. INSERT the ECR with ``artefact_id=None`` → flush → ECR exists in DB
-        2. INSERT the Artefact referencing the ECR  → flush → Artefact exists
-        3. UPDATE the ECR with the artefact id      → flushed on outer commit
+        SQLAlchemy orders INSERTs within a flush by ORM *relationships*, not bare
+        ``ForeignKey`` columns — and there's no relationship between these two
+        mappers, so the unit of work batches by table and can emit the artefact
+        INSERT before the run's. One explicit ``flush`` after adding the run
+        pins the order: the run row exists before the artefact references it.
+        The enclosing SAVEPOINT still rolls the flush back if a later step in
+        the batch fails, so atomicity holds.
         """
         result = payload.result
         validation = result.validation
@@ -357,8 +353,6 @@ class ConditionedExperimentRunner:
             ExecutionStatus.SUCCEEDED if validation is None or validation.passed else "needs_review"
         )
         condition_run_id = new_public_id(PublicIdPrefix.EXPERIMENT_CONDITION_RUN)
-        # Phase 1 — ECR row first with no artefact reference. This makes the
-        # session's pending-INSERT list start with the ECR, breaking the cycle.
         run = ExperimentConditionRun(
             experiment_condition_run_id=condition_run_id,
             execution_db_id=payload.execution_db_id,
@@ -366,7 +360,6 @@ class ConditionedExperimentRunner:
             hypothesis=payload.hypothesis.value,
             condition_code=payload.condition_code.value,
             student_id=payload.student_id,
-            artefact_id=None,
             status=status,
             error_message=None,
             condition_profile=payload.profile.model_dump(mode="json"),
@@ -378,11 +371,11 @@ class ConditionedExperimentRunner:
             updated_at=utc_now(),
         )
         db.add(run)
-        # Flush 1 — emit the ECR INSERT now, so the row exists before the
-        # artefact's FK references it.
+        # Pin the order: the run row must exist before the artefact's
+        # back-pointer FK references it (see method docstring).
         await db.flush()
-        # Phase 2 — artefact references the ECR (now in the DB).
-        artefact_id = self._materialise_artefact(
+        # The artefact points back at the run (the single stored link).
+        self._materialise_artefact(
             db=db,
             condition_run_id=condition_run_id,
             result=result,
@@ -391,12 +384,6 @@ class ConditionedExperimentRunner:
             student_id=payload.student_id,
             profile=payload.profile,
         )
-        # Flush 2 — emit the Artefact INSERT now, so the row exists before
-        # the ECR's artefact_id FK references it.
-        await db.flush()
-        # Phase 3 — backfill the ECR's artefact_id. SQLAlchemy emits an
-        # UPDATE that the outer ``db.commit()`` flushes alongside the rest.
-        run.artefact_id = artefact_id
         return run
 
     def _materialise_artefact(

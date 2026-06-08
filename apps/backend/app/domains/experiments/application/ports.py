@@ -294,6 +294,23 @@ class ExperimentRepositoryPort(Protocol):
         """
         ...
 
+    async def current_artefacts_by_condition_run(
+        self, db: AsyncSession, run_ids: Sequence[str]
+    ) -> dict[str, Artefact]:
+        """Map each condition-run id to its current pack via the back-pointer.
+
+        The run↔artefact link is stored once, on the artefact side
+        (``Artefact.experiment_condition_run_id``). 1-or-many-safe: approved
+        version wins, else latest. One query for the whole set.
+        """
+        ...
+
+    async def current_artefact_for_condition_run(
+        self, db: AsyncSession, run_id: str
+    ) -> Artefact | None:
+        """Single-run variant of ``current_artefacts_by_condition_run``."""
+        ...
+
     async def set_artefact_review_status(
         self,
         db: AsyncSession,

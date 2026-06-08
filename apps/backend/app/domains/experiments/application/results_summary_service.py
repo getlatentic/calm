@@ -43,6 +43,11 @@ class ResultsSummaryApplicationService:
         condition_runs = await self.repository.list_condition_runs(db, execution.id)
         focal_cases = await self.repository.list_focal_cases(db, execution.id)
         packets = await self.repository.list_packets(db, execution.id)
+        # Each run's current pack id via the back-pointer (one query).
+        packs = await self.repository.current_artefacts_by_condition_run(
+            db, [run.experiment_condition_run_id for run in condition_runs]
+        )
+        pack_ids = {run_id: artefact.artefact_id for run_id, artefact in packs.items()}
 
         status_counts: dict[str, int] = {}
         for run in condition_runs:
@@ -65,7 +70,7 @@ class ResultsSummaryApplicationService:
                     "learner_id": run.student_id,
                     "artefact_plan_id": run.artefact_plan_id,
                     "artefact_build_job_id": run.artefact_build_job_id,
-                    "artefact_id": run.artefact_id,
+                    "artefact_id": pack_ids.get(run.experiment_condition_run_id),
                     "error_message": run.error_message,
                 }
                 for run in condition_runs

@@ -6,6 +6,10 @@ teacher-governance evidence, not an H1 rater packet**. These prove — without a
 and never C4, regardless of C4's approval state, and that `_packets_match_execution`
 treats the C0-C3 set as the complete current set (so C4 approval never triggers a
 re-export). `C4` remains generated/gated; it just does not enter the rater queue.
+
+A run's pack is no longer a stored id on the run — it's resolved via the
+back-pointer and passed into these methods as a ``pack_ids`` map (run id ->
+current artefact id). "Generated" therefore means "present in ``pack_ids``".
 """
 
 from __future__ import annotations
@@ -30,42 +34,30 @@ H1_CODES = [code.value for code in condition_codes(Hypothesis.H1)]
 
 
 class FakeRepo:
-    """Minimal repository: artefact review statuses + a packet sink."""
+    """Minimal repository: just a packet sink (resolution is passed in)."""
 
-    def __init__(self, review_status_by_artefact: dict[str, str]) -> None:
-        self.review_status_by_artefact = review_status_by_artefact
+    def __init__(self) -> None:
         self.saved_packets: list[object] | None = None
-
-    async def get_artefact(self, db: AsyncSession, artefact_id: str) -> object | None:
-        status = self.review_status_by_artefact.get(artefact_id)
-        if status is None:
-            return None
-        return SimpleNamespace(artefact_id=artefact_id, review_status=status)
 
     async def save_packets(self, db: AsyncSession, *, packets: list[object]) -> list[object]:
         self.saved_packets = packets
         return packets
 
 
-def _run(code: str, *, artefact_id: str | None) -> SimpleNamespace:
-    return SimpleNamespace(
-        experiment_condition_run_id=f"run:{code}",
-        condition_code=code,
-        artefact_id=artefact_id,
-    )
+def _run(code: str) -> SimpleNamespace:
+    return SimpleNamespace(experiment_condition_run_id=f"run:{code}", condition_code=code)
 
 
-def _all_runs(*, c4_artefact: str | None, c4_status: str | None) -> list[SimpleNamespace]:
-    """C0-C3 fully generated/approved; C4 parameterised."""
-    runs = [_run(code, artefact_id=f"art:{code}") for code in H1_CODES if code != "C4"]
-    runs.append(_run("C4", artefact_id=c4_artefact))
-    return runs
+ALL_RUNS = [_run(code) for code in H1_CODES]
 
 
-def _service(
-    review_status_by_artefact: dict[str, str],
-) -> tuple[PacketExportApplicationService, FakeRepo]:
-    repo = FakeRepo(review_status_by_artefact)
+def _pack_ids(generated: set[str]) -> dict[str, str]:
+    """Map each generated condition's run id to its current pack artefact id."""
+    return {f"run:{code}": f"art:{code}" for code in generated}
+
+
+def _service() -> tuple[PacketExportApplicationService, FakeRepo]:
+    repo = FakeRepo()
     service = PacketExportApplicationService(repository=cast(ExperimentRepository, repo))
     return service, repo
 
@@ -78,12 +70,13 @@ def test_c4_is_the_only_teacher_gated_h1_condition() -> None:
 
 @pytest.mark.asyncio
 async def test_export_excludes_unapproved_c4_and_ships_c0_to_c3() -> None:
-    service, repo = _service({"art:C4": "pending"})
+    service, repo = _service()
     execution = SimpleNamespace(id=uuid.uuid4(), hypothesis="H1")
     packets = await service._export_h1_packets(
         db=DB,
         execution=cast("object", execution),
-        condition_runs=_all_runs(c4_artefact="art:C4", c4_status="pending"),
+        condition_runs=ALL_RUNS,
+        pack_ids=_pack_ids({"C0", "C1", "C2", "C3", "C4"}),
     )
     exported_codes = {packet.export_refs["condition_code"] for packet in packets}
     assert exported_codes == {"C0", "C1", "C2", "C3"}  # C4 is governance, not a packet
@@ -93,65 +86,69 @@ async def test_export_excludes_unapproved_c4_and_ships_c0_to_c3() -> None:
 @pytest.mark.asyncio
 async def test_export_excludes_c4_even_when_approved() -> None:
     # C4 is teacher-governance evidence, never an H1 rater packet — even approved.
-    service, repo = _service({"art:C4": "approved"})
+    service, _ = _service()
     execution = SimpleNamespace(id=uuid.uuid4(), hypothesis="H1")
     packets = await service._export_h1_packets(
         db=DB,
         execution=cast("object", execution),
-        condition_runs=_all_runs(c4_artefact="art:C4", c4_status="approved"),
+        condition_runs=ALL_RUNS,
+        pack_ids=_pack_ids({"C0", "C1", "C2", "C3", "C4"}),
     )
     exported_codes = {packet.export_refs["condition_code"] for packet in packets}
     assert exported_codes == {"C0", "C1", "C2", "C3"}
 
 
-@pytest.mark.asyncio
-async def test_packets_match_treats_deferred_c4_as_complete() -> None:
+def test_packets_match_treats_deferred_c4_as_complete() -> None:
     # With C4 deferred, a 4-packet (C0-C3) export is the *current* complete set:
     # the idempotency check must return True so export is not re-run forever.
-    service, _ = _service({"art:C4": "pending"})
+    service, _ = _service()
     execution = SimpleNamespace(hypothesis="H1")
-    runs = _all_runs(c4_artefact="art:C4", c4_status="pending")
     packets = [
         SimpleNamespace(primary_condition_run_id=f"run:{code}") for code in ("C0", "C1", "C2", "C3")
     ]
     assert (
-        await service._packets_match_execution(
-            execution=cast("object", execution), condition_runs=runs, packets=packets
+        service._packets_match_execution(
+            execution=cast("object", execution),
+            condition_runs=ALL_RUNS,
+            packets=packets,
+            pack_ids=_pack_ids({"C0", "C1", "C2", "C3", "C4"}),
         )
         is True
     )
 
 
-@pytest.mark.asyncio
-async def test_packets_match_true_regardless_of_c4_approval() -> None:
+def test_packets_match_true_regardless_of_c4_approval() -> None:
     # C4 is never an H1 packet, so its approval does not make the C0-C3 set stale:
     # the idempotency check stays True (no spurious re-export when C4 is approved).
-    service, _ = _service({"art:C4": "approved"})
+    service, _ = _service()
     execution = SimpleNamespace(hypothesis="H1")
-    runs = _all_runs(c4_artefact="art:C4", c4_status="approved")
     packets = [
         SimpleNamespace(primary_condition_run_id=f"run:{code}") for code in ("C0", "C1", "C2", "C3")
     ]
     assert (
-        await service._packets_match_execution(
-            execution=cast("object", execution), condition_runs=runs, packets=packets
+        service._packets_match_execution(
+            execution=cast("object", execution),
+            condition_runs=ALL_RUNS,
+            packets=packets,
+            pack_ids=_pack_ids({"C0", "C1", "C2", "C3", "C4"}),
         )
         is True
     )
 
 
-@pytest.mark.asyncio
-async def test_packets_match_false_when_ungated_condition_missing() -> None:
-    # An ungated condition (C2) not yet generated -> the export is incomplete.
-    service, _ = _service({"art:C4": "approved"})
+def test_packets_match_false_when_ungated_condition_missing() -> None:
+    # An ungated condition (C2) not yet generated -> absent from pack_ids -> incomplete.
+    service, _ = _service()
     execution = SimpleNamespace(hypothesis="H1")
-    runs = [_run(code, artefact_id=(None if code == "C2" else f"art:{code}")) for code in H1_CODES]
     packets = [
         SimpleNamespace(primary_condition_run_id=f"run:{code}") for code in ("C0", "C1", "C3", "C4")
     ]
     assert (
-        await service._packets_match_execution(
-            execution=cast("object", execution), condition_runs=runs, packets=packets
+        service._packets_match_execution(
+            execution=cast("object", execution),
+            condition_runs=ALL_RUNS,
+            packets=packets,
+            pack_ids=_pack_ids({"C0", "C1", "C3", "C4"}),  # no C2
         )
         is False
     )

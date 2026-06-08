@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Sequence
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -78,6 +81,46 @@ class ArtefactRepository:
     async def get_artefact(self, db: AsyncSession, artefact_id: str) -> Artefact | None:
         result = await db.execute(select(Artefact).filter(Artefact.artefact_id == artefact_id))
         return result.scalars().first()
+
+    async def current_artefacts_by_condition_run(
+        self, db: AsyncSession, run_ids: Sequence[str]
+    ) -> dict[str, Artefact]:
+        """Map each condition-run business id to its CURRENT pack artefact.
+
+        Resolves via the single stored link — ``Artefact.experiment_condition_run_id``
+        (the back-pointer from an output to the run that produced it). A run may
+        own more than one artefact version (e.g. a regenerated C4 pack), so this
+        is deliberately 1-or-many-safe: the **approved** version wins; absent an
+        approved one, the **latest by created_at**. One query for the whole set,
+        so callers avoid an N+1 over their condition runs.
+        """
+        ids = [run_id for run_id in run_ids if run_id]
+        if not ids:
+            return {}
+        result = await db.execute(
+            select(Artefact)
+            .where(Artefact.experiment_condition_run_id.in_(ids))
+            .order_by(Artefact.created_at.asc())
+        )
+        by_run: dict[str, list[Artefact]] = defaultdict(list)
+        for artefact in result.scalars().all():
+            run_id = artefact.experiment_condition_run_id
+            if run_id is not None:
+                by_run[run_id].append(artefact)
+        chosen: dict[str, Artefact] = {}
+        for run_id, artefacts in by_run.items():
+            approved = [
+                a for a in artefacts if a.review_status == ArtefactReviewStatus.APPROVED.value
+            ]
+            # `artefacts` is created_at-ascending, so [-1] is the latest of the pool.
+            chosen[run_id] = (approved or artefacts)[-1]
+        return chosen
+
+    async def current_artefact_for_condition_run(
+        self, db: AsyncSession, run_id: str
+    ) -> Artefact | None:
+        """The single current pack artefact for one condition run (see bulk variant)."""
+        return (await self.current_artefacts_by_condition_run(db, [run_id])).get(run_id)
 
     async def list_artefacts_for_student(
         self,

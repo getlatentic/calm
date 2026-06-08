@@ -19,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.evaluation.application.synthetic_support import (
     get_or_create_rater,
     load_experiment_executions,
@@ -198,15 +198,16 @@ async def rate_experiment(
     )
     created = 0
     done = 0
+    artefact_repository = ArtefactRepository()
     for packet in packets:
         condition_run = run_by_id.get(packet.primary_condition_run_id)
-        if condition_run is None or not condition_run.artefact_id:
+        if condition_run is None:
             continue
-        artefact = (
-            await db.execute(
-                select(Artefact).where(Artefact.artefact_id == condition_run.artefact_id)
-            )
-        ).scalar_one_or_none()
+        # Resolve the run's current pack via the back-pointer (a run's output
+        # points back at the run), not a stored forward id on the run.
+        artefact = await artefact_repository.current_artefact_for_condition_run(
+            db, condition_run.experiment_condition_run_id
+        )
         if artefact is None:
             continue
         text = _pack_text(artefact.manifest)

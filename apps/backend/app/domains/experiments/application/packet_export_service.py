@@ -70,10 +70,18 @@ class PacketExportApplicationService:
             raise ExperimentApplicationError(404, "execution_not_found")
         existing_packets = await self.repository.list_packets(db, execution.id)
         condition_runs = await self.repository.list_condition_runs(db, execution.id)
-        if existing_packets and await self._packets_match_execution(
+        # Resolve each run's current pack once via the back-pointer; the rest of
+        # the export keys off this map instead of a stored id on the run. A run
+        # absent from the map has no generated pack yet (export not ready).
+        packs = await self.repository.current_artefacts_by_condition_run(
+            db, [run.experiment_condition_run_id for run in condition_runs]
+        )
+        pack_ids = {run_id: artefact.artefact_id for run_id, artefact in packs.items()}
+        if existing_packets and self._packets_match_execution(
             execution=execution,
             condition_runs=condition_runs,
             packets=existing_packets,
+            pack_ids=pack_ids,
         ):
             return sorted(existing_packets, key=lambda packet: packet.created_at)
         if existing_packets:
@@ -82,7 +90,7 @@ class PacketExportApplicationService:
             )
         if execution.hypothesis == Hypothesis.H1.value:
             return await self._export_h1_packets(
-                db=db, execution=execution, condition_runs=condition_runs
+                db=db, execution=execution, condition_runs=condition_runs, pack_ids=pack_ids
             )
         focal_cases = await self.repository.list_focal_cases(db, execution.id)
         return await self._export_h2_packets(
@@ -90,6 +98,7 @@ class PacketExportApplicationService:
             execution=execution,
             condition_runs=condition_runs,
             focal_cases=focal_cases,
+            pack_ids=pack_ids,
         )
 
     async def _export_h1_packets(
@@ -98,6 +107,7 @@ class PacketExportApplicationService:
         db: AsyncSession,
         execution: ExperimentExecution,
         condition_runs: list[ExperimentConditionRun],
+        pack_ids: dict[str, str],
     ) -> list[EvaluationPacket]:
         """Emit one packet per main H1 condition (C0-C3). C4 is teacher-gated, not exported."""
         main_codes = h1_main_condition_codes()
@@ -113,9 +123,9 @@ class PacketExportApplicationService:
             raise ExperimentApplicationError(409, "h1_packet_export_condition_count_mismatch")
 
         # Main conditions (C0-C3) are ungated, so each must be fully generated
-        # before export — a missing artefact means the run is still pending.
+        # before export — a run absent from the pack map has no pack yet.
         for run in sorted_runs:
-            if not run.artefact_id:
+            if run.experiment_condition_run_id not in pack_ids:
                 raise ExperimentApplicationError(409, "execution_packets_not_ready")
 
         packets: list[EvaluationPacket] = []
@@ -131,7 +141,7 @@ class PacketExportApplicationService:
                     experiment_focal_case_id=None,
                     export_refs={
                         "condition_code": run.condition_code,
-                        "artefact_ids": [run.artefact_id],
+                        "artefact_ids": [pack_ids[run.experiment_condition_run_id]],
                     },
                     condition_run_ids=[run.experiment_condition_run_id],
                     created_at=utc_now(),
@@ -147,6 +157,7 @@ class PacketExportApplicationService:
         execution: ExperimentExecution,
         condition_runs: list[ExperimentConditionRun],
         focal_cases: list[ExperimentFocalCase],
+        pack_ids: dict[str, str],
     ) -> list[EvaluationPacket]:
         """Emit two packets per focal case — P0 (reuse) + P1 (personalised)."""
         focal_case_by_id = {focal_case.id: focal_case for focal_case in focal_cases}
@@ -163,12 +174,9 @@ class PacketExportApplicationService:
             p1_run = run_pair.get(ConditionCode.P1.value)
             if p0_run is None or p1_run is None:
                 raise ExperimentApplicationError(409, "h2_packet_export_condition_pair_missing")
-            if (
-                not p0_run.experiment_condition_run_id
-                or not p1_run.experiment_condition_run_id
-                or not p0_run.artefact_id
-                or not p1_run.artefact_id
-            ):
+            p0_pack_id = pack_ids.get(p0_run.experiment_condition_run_id)
+            p1_pack_id = pack_ids.get(p1_run.experiment_condition_run_id)
+            if p0_pack_id is None or p1_pack_id is None:
                 raise ExperimentApplicationError(409, "execution_packets_not_ready")
 
             packets.extend(
@@ -184,7 +192,7 @@ class PacketExportApplicationService:
                         export_refs={
                             "condition_code": p0_run.condition_code,
                             "focal_case_type": focal_case.focal_case_type,
-                            "artefact_ids": [p0_run.artefact_id],
+                            "artefact_ids": [p0_pack_id],
                         },
                         condition_run_ids=[p0_run.experiment_condition_run_id],
                         created_at=utc_now(),
@@ -201,7 +209,7 @@ class PacketExportApplicationService:
                         export_refs={
                             "condition_code": p1_run.condition_code,
                             "focal_case_type": focal_case.focal_case_type,
-                            "artefact_ids": [p0_run.artefact_id, p1_run.artefact_id],
+                            "artefact_ids": [p0_pack_id, p1_pack_id],
                         },
                         condition_run_ids=[
                             p0_run.experiment_condition_run_id,
@@ -218,28 +226,35 @@ class PacketExportApplicationService:
             raise ExperimentApplicationError(409, "h2_packet_export_count_mismatch")
         return await self.repository.save_packets(db, packets=packets)
 
-    async def _packets_match_execution(
+    def _packets_match_execution(
         self,
         *,
         execution: ExperimentExecution,
         condition_runs: list[ExperimentConditionRun],
         packets: list[EvaluationPacket],
+        pack_ids: dict[str, str],
     ) -> bool:
         """Return True when the persisted packets are still in sync with the runs (cache-validity policy)."""  # noqa: E501
         matcher = self._MATCHER_BY_HYPOTHESIS[Hypothesis(execution.hypothesis)]
-        return matcher(condition_runs=condition_runs, packets=packets)
+        return matcher(condition_runs=condition_runs, packets=packets, pack_ids=pack_ids)
 
     @staticmethod
     def _h1_packets_match(
         *,
         condition_runs: list[ExperimentConditionRun],
         packets: list[EvaluationPacket],
+        pack_ids: dict[str, str],
     ) -> bool:
-        """H1 cache validity: one packet per main comparison run (C0-C3, C4 excluded)."""
+        """H1 cache validity: one packet per main comparison run (C0-C3, C4 excluded).
+
+        ``pack_ids`` is the run→current-pack map; a run is "generated" iff it has
+        an entry (resolved via the back-pointer, replacing the old stored id).
+        """
         expected_run_ids = {
             run.experiment_condition_run_id
             for run in condition_runs
-            if run.artefact_id and not _h1_condition_is_teacher_gated(run.condition_code)
+            if run.experiment_condition_run_id in pack_ids
+            and not _h1_condition_is_teacher_gated(run.condition_code)
         }
         if len(expected_run_ids) != len(h1_main_condition_codes()):
             return False
@@ -251,14 +266,14 @@ class PacketExportApplicationService:
         *,
         condition_runs: list[ExperimentConditionRun],
         packets: list[EvaluationPacket],
+        pack_ids: dict[str, str],
     ) -> bool:
         """H2 cache validity: two packets per focal case, each tied to a generated run."""
         focal_case_run_pairs: dict[uuid.UUID, set[str]] = {}
         for run in condition_runs:
             if (
                 run.focal_case_db_id is None
-                or not run.experiment_condition_run_id
-                or not run.artefact_id
+                or run.experiment_condition_run_id not in pack_ids
             ):
                 continue
             focal_case_run_pairs.setdefault(run.focal_case_db_id, set()).add(run.condition_code)
@@ -267,7 +282,7 @@ class PacketExportApplicationService:
         valid_run_ids = {
             run.experiment_condition_run_id
             for run in condition_runs
-            if run.experiment_condition_run_id and run.artefact_id
+            if run.experiment_condition_run_id in pack_ids
         }
         packet_run_ids = {
             packet.primary_condition_run_id for packet in packets if packet.experiment_focal_case_id

@@ -499,12 +499,18 @@ class ExperimentViewBuilder:
         condition_runs = await self.repository.list_condition_runs(db, execution.id)
         focal_cases = await self.repository.list_focal_cases(db, execution.id)
         packets = await self.repository.list_packets(db, execution.id)
+        # Each run's current pack id, resolved via the back-pointer (one query).
+        packs = await self.repository.current_artefacts_by_condition_run(
+            db, [run.experiment_condition_run_id for run in condition_runs]
+        )
+        pack_ids = {run_id: artefact.artefact_id for run_id, artefact in packs.items()}
         return _execution_response(
             experiment_id=experiment_id,
             execution=execution,
             condition_runs=condition_runs,
             focal_cases=focal_cases,
             packets=packets,
+            pack_ids=pack_ids,
         )
 
     # ===== Readiness + hypothesis-summary policy (moved out of the route) =====
@@ -665,8 +671,14 @@ def _execution_response(
     condition_runs: list,
     focal_cases: list,
     packets: list,
+    pack_ids: dict[str, str],
 ) -> ExperimentExecutionResponse:
-    """Render an execution + its condition runs / focal cases / packets to the response DTO."""
+    """Render an execution + its condition runs / focal cases / packets to the response DTO.
+
+    ``pack_ids`` maps each run's business id to its current pack artefact id
+    (resolved via the back-pointer); the response's ``artefact_id`` field reads
+    from it rather than a stored column on the run.
+    """
     return ExperimentExecutionResponse(
         execution_id=execution.execution_id,
         experiment_id=experiment_id,
@@ -686,7 +698,7 @@ def _execution_response(
                 learner_id=run.student_id,
                 artefact_plan_id=run.artefact_plan_id,
                 artefact_build_job_id=run.artefact_build_job_id,
-                artefact_id=run.artefact_id,
+                artefact_id=pack_ids.get(run.experiment_condition_run_id),
                 status=run.status,
                 error_message=run.error_message,
             )

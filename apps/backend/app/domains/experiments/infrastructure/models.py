@@ -151,11 +151,10 @@ class ExperimentConditionRun(Base):
         nullable=True,
     )
     artefact_build_job_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    artefact_id: Mapped[str | None] = mapped_column(
-        String(64),
-        ForeignKey("artefacts.artefact_id", name="fk_experiment_condition_runs_artefact_id"),
-        nullable=True,
-    )
+    # NB: there is no forward `artefact_id` link from a run to its pack. The
+    # single run↔artefact link lives on the artefact side
+    # (``Artefact.experiment_condition_run_id``); resolve a run's current pack
+    # via ``ArtefactRepository.current_artefact(s)_for_condition_run``.
     status: Mapped[ConditionRunStatus] = mapped_column(
         status_enum(ConditionRunStatus, name="condition_run_status"),
         index=True,

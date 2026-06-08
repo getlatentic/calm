@@ -152,12 +152,11 @@ class AuditApplicationService:
             # by resolved record_id (same key the snippet lookup uses).
             figures: dict[str, dict[str, str | None]] = {}
             for run in await self.experiment_repository.list_condition_runs(db, execution.id):
-                if (
-                    run.condition_code not in source_audit_builder.AUDIT_CONDITIONS
-                    or not run.artefact_id
-                ):
+                if run.condition_code not in source_audit_builder.AUDIT_CONDITIONS:
                     continue
-                artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
+                artefact = await self.artefact_repository.current_artefact_for_condition_run(
+                    db, run.experiment_condition_run_id
+                )
                 if artefact is None:
                     continue
                 pack = PostClassReviewPack.model_validate(artefact.manifest)

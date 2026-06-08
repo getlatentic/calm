@@ -121,6 +121,13 @@ class _FakeRepo:
         self._tick("list_artefacts_by_ids")
         return []
 
+    async def current_artefacts_by_condition_run(
+        self, db: Any, run_ids: Sequence[str]
+    ) -> dict[str, Any]:
+        # Bulk resolver (one query for the whole set) — constant, not per-run.
+        self._tick("current_artefacts_by_condition_run")
+        return {}
+
     # ----- Old per-experiment methods — ANY call here is a regression -----
     async def get_workspace(self, db: Any, workspace_id: uuid.UUID) -> Any:
         self._tick("get_workspace__NPLUSONE_REGRESSION")

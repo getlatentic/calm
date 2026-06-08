@@ -70,6 +70,14 @@ class C4GovernanceApplicationService:
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
         c3_run, c4_run = await self._h1_c3_c4_runs(db=db, experiment=experiment)
+        # Resolve each run's pack via the back-pointer (one query for both runs).
+        run_ids = [
+            r.experiment_condition_run_id for r in (c3_run, c4_run) if r is not None
+        ]
+        packs = await self.repository.current_artefacts_by_condition_run(db, run_ids)
+        c3_pack = packs.get(c3_run.experiment_condition_run_id) if c3_run is not None else None
+        c4_pack = packs.get(c4_run.experiment_condition_run_id) if c4_run is not None else None
+        c4_pack_id = c4_pack.artefact_id if c4_pack is not None else None
         decision = C4GovernanceDecision(
             decision_id=new_public_id(PublicIdPrefix.C4_GOVERNANCE_DECISION),
             experiment_db_id=experiment.id,
@@ -77,8 +85,8 @@ class C4GovernanceApplicationService:
                 c4_run.experiment_condition_run_id if c4_run is not None else None
             ),
             lesson_id=experiment.plan_version_id,
-            c3_pack_id=c3_run.artefact_id if c3_run is not None else None,
-            final_pack_id=c4_run.artefact_id if c4_run is not None else None,
+            c3_pack_id=c3_pack.artefact_id if c3_pack is not None else None,
+            final_pack_id=c4_pack_id,
             teacher_decision=teacher_decision,
             regeneration_count=regeneration_count,
             issue_category=issue_category,
@@ -88,18 +96,18 @@ class C4GovernanceApplicationService:
             decided_by=decided_by,
         )
         saved = await self.repository.save_c4_governance_decision(db, decision)
-        if c4_run is not None and c4_run.artefact_id:
+        if c4_pack_id is not None:
             if teacher_decision in ("accepted", "accepted_after_regeneration"):
                 await self.repository.set_artefact_review_status(
                     db,
-                    artefact_id=c4_run.artefact_id,
+                    artefact_id=c4_pack_id,
                     review_status=ArtefactReviewStatus.APPROVED,
                     reviewed_by=decided_by,
                 )
             elif teacher_decision == "rejected":
                 await self.repository.set_artefact_review_status(
                     db,
-                    artefact_id=c4_run.artefact_id,
+                    artefact_id=c4_pack_id,
                     review_status=ArtefactReviewStatus.REJECTED,
                     reviewed_by=decided_by,
                 )
@@ -204,9 +212,13 @@ class C4GovernanceApplicationService:
             if execution.hypothesis != Hypothesis.H1.value:
                 continue
             for run in await self.repository.list_condition_runs(db, execution.id):
-                if run.condition_code != ConditionCode.C4.value or not run.artefact_id:
+                if run.condition_code != ConditionCode.C4.value:
                     continue
-                artefact = await self.repository.get_artefact(db, run.artefact_id)
+                # Resolve the C4 run's current pack via the back-pointer; the
+                # resolver already prefers the approved version when several exist.
+                artefact = await self.repository.current_artefact_for_condition_run(
+                    db, run.experiment_condition_run_id
+                )
                 if artefact is not None and artefact.review_status == ArtefactReviewStatus.APPROVED:
                     return artefact
         return None

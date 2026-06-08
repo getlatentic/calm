@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 from collections.abc import Sequence
 from typing import cast
 
@@ -828,6 +829,47 @@ class ExperimentRepository:
             return []
         result = await db.execute(select(Artefact).where(Artefact.artefact_id.in_(artefact_ids)))
         return list(result.scalars().all())
+
+    async def current_artefacts_by_condition_run(
+        self,
+        db: AsyncSession,
+        run_ids: Sequence[str],
+    ) -> dict[str, Artefact]:
+        """Map each condition-run business id to its CURRENT pack artefact.
+
+        Resolves via the single stored link — ``Artefact.experiment_condition_run_id``
+        (an output points back at the run that produced it). 1-or-many-safe: when a
+        run owns several artefact versions (e.g. a regenerated C4 pack), the approved
+        one wins, else the latest. One query for the whole set (no N+1 over runs).
+        """
+        ids = [run_id for run_id in run_ids if run_id]
+        if not ids:
+            return {}
+        result = await db.execute(
+            select(Artefact)
+            .where(Artefact.experiment_condition_run_id.in_(ids))
+            .order_by(Artefact.created_at.asc())
+        )
+        by_run: dict[str, list[Artefact]] = defaultdict(list)
+        for artefact in result.scalars().all():
+            run_id = artefact.experiment_condition_run_id
+            if run_id is not None:
+                by_run[run_id].append(artefact)
+        chosen: dict[str, Artefact] = {}
+        for run_id, artefacts in by_run.items():
+            approved = [
+                a for a in artefacts if a.review_status == ArtefactReviewStatus.APPROVED.value
+            ]
+            chosen[run_id] = (approved or artefacts)[-1]
+        return chosen
+
+    async def current_artefact_for_condition_run(
+        self,
+        db: AsyncSession,
+        run_id: str,
+    ) -> Artefact | None:
+        """The single current pack artefact for one condition run (see bulk variant)."""
+        return (await self.current_artefacts_by_condition_run(db, [run_id])).get(run_id)
 
     async def set_artefact_review_status(
         self,
