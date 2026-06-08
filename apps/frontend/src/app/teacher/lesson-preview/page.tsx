@@ -80,7 +80,7 @@ export default function TeacherLessonPreviewPage() {
           </div>
           <div className="grid gap-3 lg:grid-cols-4">
             <div className="field">
-              <label>Grade</label>
+              <label>Class</label>
               <select
                 value={grade}
                 onChange={(event) => {

@@ -61,7 +61,7 @@ export function ReferenceSheetContent({
     <div className="space-y-4 text-sm text-[color:var(--muted)]">
       <dl className="grid gap-3 sm:grid-cols-2">
         <ContextRow label="Subject" value={referenceSheet.subject} />
-        <ContextRow label="Grade" value={referenceSheet.grade} />
+        <ContextRow label="Class" value={referenceSheet.grade} />
         <ContextRow label="Term" value={referenceSheet.term} />
         <ContextRow label="Topic" value={referenceSheet.topic} />
         <ContextRow label="Subtopic" value={referenceSheet.subtopic} />

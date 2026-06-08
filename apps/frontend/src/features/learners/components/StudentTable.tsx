@@ -44,7 +44,7 @@ export function StudentTable({
             <tr>
               <th className="px-6 py-4 font-medium">ID</th>
               <th className="px-6 py-4 font-medium">Name</th>
-              <th className="px-6 py-4 font-medium">Grade</th>
+              <th className="px-6 py-4 font-medium">Class</th>
               <th className="px-6 py-4 font-medium">Track</th>
               <th className="px-6 py-4 font-medium">Class</th>
               <th className="px-6 py-4 font-medium">Field</th>

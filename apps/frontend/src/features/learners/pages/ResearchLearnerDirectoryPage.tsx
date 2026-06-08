@@ -102,7 +102,7 @@ export function ResearchLearnerDirectoryPage() {
           </select>
           <input
             className={fieldClass}
-            placeholder="Grade"
+            placeholder="Class"
             value={grade}
             onChange={(e) => setGrade(e.target.value)}
           />

@@ -36,7 +36,7 @@ export function LearnerListPage() {
       <div className="panel animate-fade-up delay-1 mb-8">
         <div className="field-grid">
           <div className="field">
-            <label>Grade</label>
+            <label>Class</label>
             <input
               value={filterGrade}
               onChange={(e) => setFilterGrade(e.target.value)}

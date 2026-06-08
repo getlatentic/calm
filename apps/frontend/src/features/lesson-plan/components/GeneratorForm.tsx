@@ -107,7 +107,7 @@ export const GeneratorForm = ({
                 </option>
               </Select>
               <Select
-                label="Grade"
+                label="Class"
                 {...form.register("grade")}
                 error={form.formState.errors.grade?.message}
               >

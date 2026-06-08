@@ -67,7 +67,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
   const curriculum = story.data?.curriculum;
   const curriculumChips = [
     { label: "Subject", value: curriculum?.subject },
-    { label: "Grade", value: curriculum?.grade },
+    { label: "Class", value: curriculum?.grade },
     { label: "Term", value: curriculum?.term },
     { label: "Week", value: curriculum?.week != null ? String(curriculum.week) : null },
   ].filter((chip) => Boolean(chip.value));

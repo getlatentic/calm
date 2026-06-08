@@ -34,7 +34,7 @@ export function StudentDetailView({ student, onEdit }: StudentDetailViewProps) {
             Academic Classification
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <DetailItem label="Grade" value={student.grade} />
+            <DetailItem label="Class" value={student.grade} />
             <DetailItem label="Track" value={student.track} />
             <DetailItem
               label="Class"

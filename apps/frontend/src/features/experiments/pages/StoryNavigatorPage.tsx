@@ -39,9 +39,7 @@ function groupBySchemeOfWork(experiments: ExperimentSummary[]): SchemeGroup[] {
     const label =
       [experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ") ||
       "Experiments";
-    const subtitle = [experiment.class_name, experiment.term, experiment.school_name]
-      .filter(Boolean)
-      .join(" · ");
+    const subtitle = [experiment.term, experiment.school_name].filter(Boolean).join(" · ");
     const group = groups.get(key) ?? { key, label, subtitle, experiments: [] };
     group.experiments.push(experiment);
     groups.set(key, group);

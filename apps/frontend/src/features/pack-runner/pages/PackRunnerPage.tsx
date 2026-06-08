@@ -279,7 +279,7 @@ export default function PackRunnerPage({
             </div>
             <div className="field-grid">
               <div className="field">
-                <label>Grade</label>
+                <label>Class</label>
                 <select
                   value={grade}
                   onChange={(event) => setGrade(event.target.value)}
@@ -419,7 +419,7 @@ export default function PackRunnerPage({
                   <strong>{pack.topic}</strong>
                 </div>
                 <div className="meta-card">
-                  <span>Grade</span>
+                  <span>Class</span>
                   <strong>{pack.grade}</strong>
                 </div>
               </div>

@@ -69,9 +69,8 @@ export function TeacherExperimentPlansPage() {
                 </span>
               </div>
               <p className="text-xs text-(--muted)">
-                {[experiment.subject_name, experiment.grade_level, experiment.class_name]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {/* Use the grade value as the class (one class per grade for now). */}
+                {[experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ")}
               </p>
               <ExperimentPlanGate
                 experimentId={experiment.experiment_id}

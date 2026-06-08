@@ -72,7 +72,7 @@ export function ExperimentTable({
               <td className="px-4 py-4 align-top text-[color:var(--muted)]">
                 <div className="text-[color:var(--ink)]">{experiment.school_name ?? "—"}</div>
                 <div className="text-xs">
-                  {join([experiment.class_name, experiment.subject_name, experiment.term])}
+                  {join([experiment.grade_level, experiment.subject_name, experiment.term])}
                 </div>
               </td>
               <td className="px-4 py-4 align-top">
