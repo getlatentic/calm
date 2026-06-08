@@ -50,14 +50,14 @@ export const ensureBasePack = (planVersionId: string): Promise<PackArtefact> =>
     body: JSON.stringify({ plan_version_id: planVersionId }),
   });
 
-/** Approve a pending pack so the student can see it. */
-export const approvePack = (
-  artefactId: string,
-  reviewedBy = "teacher"
-): Promise<PackArtefact> =>
+/**
+ * Approve a pending pack so the student can see it (the teacher HITL gate).
+ * The approver is taken from the signed-in actor server-side (x-teacher-code),
+ * never sent from the client, so no body is needed.
+ */
+export const approvePack = (artefactId: string): Promise<PackArtefact> =>
   apiFetch<PackArtefact>(`${REVIEW_PACK}/${encodeURIComponent(artefactId)}/approve`, {
     method: "POST",
-    body: JSON.stringify({ reviewed_by: reviewedBy }),
   });
 
 /** Get or create the revision thread for a pack, with its turns + manifest seed. */

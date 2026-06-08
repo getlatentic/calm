@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -96,12 +97,14 @@ class ArtefactApplicationService:
         plan_version_id: str | None,
         limit: int,
         artefact_type: ArtefactType = DEFAULT_ARTEFACT_TYPE,
+        owned_plan_version_ids: Sequence[str] | None = None,
     ) -> list[Artefact]:
         return await self.repository.list_pending_learner_artefacts(
             db,
             artefact_type=artefact_type,
             plan_version_id=plan_version_id,
             limit=limit,
+            owned_plan_version_ids=owned_plan_version_ids,
         )
 
     async def approve_artefact(

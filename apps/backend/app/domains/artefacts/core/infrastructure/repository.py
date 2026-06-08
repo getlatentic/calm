@@ -148,6 +148,7 @@ class ArtefactRepository:
         artefact_type: ArtefactType,
         plan_version_id: str | None,
         limit: int,
+        owned_plan_version_ids: Sequence[str] | None = None,
     ) -> list[Artefact]:
         stmt = (
             select(Artefact)
@@ -157,6 +158,10 @@ class ArtefactRepository:
         )
         if plan_version_id:
             stmt = stmt.filter(Artefact.plan_version_id == plan_version_id)
+        # Scope to a teacher's own classes (None = research-manager, sees all).
+        # An empty list means "owns nothing" → no rows, which is correct.
+        if owned_plan_version_ids is not None:
+            stmt = stmt.filter(Artefact.plan_version_id.in_(owned_plan_version_ids))
         result = await db.execute(stmt.order_by(Artefact.created_at.desc()).limit(limit))
         return list(result.scalars().all())
 

@@ -14,8 +14,17 @@ from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_servi
     SessionPlanValidationResult,
 )
 from app.main import app
+from app.shared.auth import Actor, require_teacher_or_manager
 
 client = TestClient(app)
+
+
+def _override_actor_as_manager() -> None:
+    """Approval is gated to a signed-in teacher/manager; tests act as a manager
+    (who bypasses the per-class ownership check)."""
+    app.dependency_overrides[require_teacher_or_manager] = lambda: Actor(
+        role="research_manager", auth_id="code|uncle-tosin", full_name="Uncle Tosin"
+    )
 
 
 class DummyGenerator:
@@ -283,17 +292,19 @@ def test_approve_plan_version_success():
         yield FakeSession(plan_version)
 
     app.dependency_overrides[get_db] = _fake_db_session
+    _override_actor_as_manager()
 
     response = client.post(
         "/artefacts/lesson-plans/versions/LPV-123/approve",
-        json={"approved_by": "teacher"},
+        json={},
     )
 
     assert response.status_code == 200
     body = response.json()
     assert body["version_id"] == "LPV-123"
     assert body["status"] == "approved"
-    assert body["approved_by"] == "teacher"
+    # approved_by is the authenticated actor's identity, not client free text.
+    assert body["approved_by"] == "Uncle Tosin (research manager)"
 
     app.dependency_overrides.clear()
 
@@ -303,6 +314,7 @@ def test_approve_plan_version_missing():
         yield FakeSession(None)
 
     app.dependency_overrides[get_db] = _fake_db_session
+    _override_actor_as_manager()
 
     response = client.post(
         "/artefacts/lesson-plans/versions/missing/approve",

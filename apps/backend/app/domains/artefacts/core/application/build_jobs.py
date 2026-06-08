@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -69,11 +70,13 @@ class ArtefactLifecycleManager:
         db: AsyncSession,
         plan_version_id: str | None,
         limit: int,
+        owned_plan_version_ids: Sequence[str] | None = None,
     ) -> list[Artefact]:
         return await self.artefact_service.list_pending_learner_artefacts(
             db=db,
             plan_version_id=plan_version_id,
             limit=limit,
+            owned_plan_version_ids=owned_plan_version_ids,
         )
 
     async def approve_artefact(

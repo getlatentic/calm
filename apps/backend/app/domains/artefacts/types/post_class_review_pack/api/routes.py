@@ -8,7 +8,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.artefacts.core.api.schemas import (
-    ArtefactApproveRequest,
     ArtefactExportResponse,
     ArtefactResponse,
     BasePackEnsureRequest,
@@ -27,6 +26,13 @@ from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
     from app.domains.artefacts.core.infrastructure.models import Artefact
+# Read-only ownership query — lives with the lesson-plan models (PlanVersion /
+# LessonPlan) it joins; a sibling artefact type reusing it beats duplicating the
+# join. Gates the teacher pack-review gate to the class the teacher actually owns.
+from app.domains.artefacts.types.lesson_plan.application.ownership import (
+    teacher_owned_plan_version_ids,
+    teacher_owns_plan_version,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501
     ReviewPackWorkflowService,
 )
@@ -34,6 +40,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.student_pack
     StudentPackGenerationError,
     StudentPackGenerationService,
 )
+from app.shared.auth import ROLE_TEACHER, Actor, require_teacher_or_manager
 
 router = APIRouter(prefix="/artefacts/post-class-review-packs", tags=["post-class-review-packs"])
 
@@ -46,6 +53,25 @@ def _raise_http_error(error: Exception) -> NoReturn:
             detail=getattr(error, "detail", None),
         ) from error
     raise error
+
+
+async def _assert_owns_plan(actor: Actor, db: AsyncSession, plan_version_id: str) -> None:
+    """A teacher may only review/approve packs for a class + subject they teach.
+
+    Mirrors the lesson-plan approval gate: a research-manager bypasses the check;
+    a teacher is held to their own workspace (the plan's class + subject + term).
+    """
+    if (
+        actor.role == ROLE_TEACHER
+        and actor.teacher_id is not None
+        and not await teacher_owns_plan_version(
+            db, teacher_id=actor.teacher_id, plan_version_id=plan_version_id
+        )
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="You can only review packs for a class + subject you teach.",
+        )
 
 
 def _artefact_response(artefact: Artefact) -> ArtefactResponse:
@@ -68,14 +94,25 @@ def _artefact_response(artefact: Artefact) -> ArtefactResponse:
 async def list_pending_review_packs(
     plan_version_id: str | None = None,
     limit: int = 100,
+    actor: Actor = Depends(require_teacher_or_manager),
     db: AsyncSession = Depends(get_db),
 ) -> list[ArtefactResponse]:
-    """Teacher review queue: per-student packs awaiting approval (optionally by lesson)."""
+    """Teacher review queue: per-student packs awaiting approval (optionally by lesson).
+
+    Scoped to the teacher's own classes — a teacher only sees packs for a class +
+    subject they teach; a research-manager sees every pending pack.
+    """
+    owned_plan_version_ids = None
+    if actor.role == ROLE_TEACHER and actor.teacher_id is not None:
+        owned_plan_version_ids = await teacher_owned_plan_version_ids(
+            db, teacher_id=actor.teacher_id
+        )
     manager = ArtefactLifecycleManager()
     artefacts = await manager.list_pending_learner_packs(
         db=db,
         plan_version_id=plan_version_id,
         limit=limit,
+        owned_plan_version_ids=owned_plan_version_ids,
     )
     return [_artefact_response(artefact) for artefact in artefacts]
 
@@ -83,12 +120,14 @@ async def list_pending_review_packs(
 @router.post("/base", response_model=ArtefactResponse)
 async def ensure_base_review_pack(
     payload: BasePackEnsureRequest,
+    actor: Actor = Depends(require_teacher_or_manager),
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
     """Ensure the lesson's class-level base pack exists (generate as pending if.
 
     missing) and return it for teacher review/revision/approval (step 4a).
     """
+    await _assert_owns_plan(actor, db, payload.plan_version_id)
     try:
         artefact = await StudentPackGenerationService().ensure_base_artefact(
             db=db, plan_version_id=payload.plan_version_id
@@ -119,6 +158,7 @@ async def list_students_missing_pack(
 @router.post("/regenerate", response_model=RegenerateStudentPackResponse)
 async def regenerate_student_pack(
     payload: RegenerateStudentPackRequest,
+    actor: Actor = Depends(require_teacher_or_manager),
     db: AsyncSession = Depends(get_db),
 ) -> RegenerateStudentPackResponse:
     """(Re)generate a student's pack via the SAME spec worker that runs on submit.
@@ -126,6 +166,7 @@ async def regenerate_student_pack(
     With a student_id, regenerates that one; without, regenerates every student that
     submitted but has no pack. Each enqueued pack lands as ``pending`` for review.
     """
+    await _assert_owns_plan(actor, db, payload.plan_version_id)
     queued = await ReviewPackWorkflowService().regenerate_packs(
         db=db,
         plan_version_id=payload.plan_version_id,
@@ -179,14 +220,24 @@ async def get_review_pack(
 @router.post("/{artefact_id}/approve", response_model=ArtefactResponse)
 async def approve_review_pack(
     artefact_id: str,
-    payload: ArtefactApproveRequest,
+    actor: Actor = Depends(require_teacher_or_manager),
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
-    """Approve a pending per-student pack so the student can see it."""
+    """Approve a pending pack — the teacher gate (HITL) that lets the student see it.
+
+    Gated to a signed-in teacher or research-manager; a teacher may only approve a
+    pack for a class they teach. The approver is recorded from the authenticated
+    actor, never a client-supplied string.
+    """
     manager = ArtefactLifecycleManager()
     try:
+        artefact = await manager.get_artefact(db=db, artefact_id=artefact_id)
+    except ArtefactLifecycleError as error:
+        _raise_http_error(error)
+    await _assert_owns_plan(actor, db, artefact.plan_version_id)
+    try:
         artefact = await manager.approve_artefact(
-            db=db, artefact_id=artefact_id, reviewed_by=payload.reviewed_by
+            db=db, artefact_id=artefact_id, reviewed_by=actor.display_name
         )
     except ArtefactLifecycleError as error:
         _raise_http_error(error)

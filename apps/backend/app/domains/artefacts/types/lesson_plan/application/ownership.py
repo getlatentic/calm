@@ -52,3 +52,28 @@ async def teacher_owns_plan_version(
         .limit(1)
     )
     return (await db.execute(stmt)).scalars().first() is not None
+
+
+async def teacher_owned_plan_version_ids(
+    db: AsyncSession,
+    *,
+    teacher_id: uuid.UUID,
+) -> list[str]:
+    """Every plan-version id whose class + subject + term the teacher owns.
+
+    The listing counterpart of :func:`teacher_owns_plan_version` — used to scope a
+    teacher's pack-review queue to their own classes (so the filter applies inside
+    the query, before any limit, rather than after fetching).
+    """
+    stmt = (
+        select(PlanVersion.version_id)
+        .join(LessonPlan, LessonPlan.plan_id == PlanVersion.plan_id)
+        .join(LessonPeriod, LessonPeriod.id == LessonPlan.lesson_period_id)
+        .join(SchemeOfWork, SchemeOfWork.id == LessonPeriod.scheme_of_work_id)
+        .join(
+            TeacherWorkspace,
+            TeacherWorkspace.term_class_subject_id == SchemeOfWork.term_class_subject_id,
+        )
+        .where(TeacherWorkspace.teacher_id == teacher_id)
+    )
+    return list((await db.execute(stmt)).scalars().all())
