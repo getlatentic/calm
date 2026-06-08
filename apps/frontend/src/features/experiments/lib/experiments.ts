@@ -82,6 +82,8 @@ export type ExperimentFilters = {
 
 /** Payload used when creating an experiment container. */
 export type ExperimentCreateRequest = {
+  /** The parent study — every experiment belongs to one. */
+  investigation_id: string;
   teacher_workspace_id: string;
   /** The experiment is created against a lesson; its own plan is authored after. */
   lesson_period_id: string;
@@ -227,45 +229,48 @@ export type ExperimentRatingsSummary = {
   synthetic: SyntheticRatingsSummary | null;
 };
 
-/** One lesson in an investigation's scope + its plan/experiment resolution state. */
-export type InvestigationLesson = {
-  lesson_period_id: string;
-  lesson_title: string;
+/** One member experiment of a study, projected for the study dashboard. */
+export type InvestigationExperimentRow = {
+  experiment_id: string;
+  experiment_code: string;
+  lesson_period_id?: string | null;
+  lesson_title?: string | null;
   lesson_subtitle?: string | null;
   week_number?: number | null;
   period_number?: number | null;
-  approved_version_count: number;
-  latest_approved_version_id?: string | null;
-  experiment_id?: string | null;
-  // Experiment existence now keys on the lesson (the experiment owns its own plan),
-  // not the production plan: "no_experiment" (can create) | "experiment_ready".
-  status: "no_experiment" | "experiment_ready" | "missing" | string;
+  school_name?: string | null;
+  class_name?: string | null;
+  subject_name?: string | null;
+  grade_level?: string | null;
+  term?: string | null;
+  plan_version_id?: string | null;
+  status: string;
+  lifecycle_status?: string;
+  is_sandbox?: boolean;
 };
 
-/** An investigation (study) row in the list. */
+/** An investigation (study) row in the list — the explicit parent of its experiments. */
 export type InvestigationSummary = {
   investigation_id: string;
   investigation_code: string;
   title: string;
-  teacher_workspace_id: string;
+  description?: string | null;
   status: string;
-  lesson_count: number;
+  experiment_count: number;
   ended_at?: string | null;
   ended_by?: string | null;
   created_at?: string | null;
 };
 
-/** Full investigation detail: scope lessons resolved to their state. */
+/** Full investigation detail: its member experiments. */
 export type InvestigationDetail = InvestigationSummary & {
-  experiment_count: number;
-  lessons: InvestigationLesson[];
+  experiments: InvestigationExperimentRow[];
 };
 
-/** Create-investigation payload. */
+/** Create-investigation payload (the study is created empty; experiments are added after). */
 export type InvestigationCreateRequest = {
-  teacher_workspace_id: string;
   title: string;
-  lesson_period_ids: string[];
+  description?: string | null;
 };
 
 /** One experiment's rating result within an investigation rollup. */

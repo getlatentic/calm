@@ -15,8 +15,10 @@ import {
   useExperimentWorkspaceLessons,
   useExperimentWorkspaces,
 } from "../hooks/useExperiments";
+import { useInvestigations } from "../hooks/useInvestigations";
 
 const formSchema = z.object({
+  investigation_id: z.string().min(1, "Select a study."),
   school_id: z.string().min(1, "Select a school."),
   teacher_workspace_id: z.string().min(1, "Select a workspace."),
   lesson_period_id: z.string().min(1, "Select a lesson."),
@@ -53,19 +55,28 @@ const lessonLabel = (lesson: {
   lesson_subtitle?: string | null;
 }) => `Week ${lesson.week_number} · ${lessonTopic(lesson)}`;
 
-const steps = ["Choose school", "Choose workspace", "Choose lesson", "Create experiment"];
+const steps = [
+  "Choose study",
+  "Choose school",
+  "Choose workspace",
+  "Choose lesson",
+  "Create experiment",
+];
 
-/** Renders the selector-driven experiment creation flow. */
+/** Renders the selector-driven experiment creation flow (filed into a study). */
 export function NewExperimentPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const createMutation = useCreateExperiment();
   const workspacesQuery = useExperimentWorkspaces();
+  const studiesQuery = useInvestigations();
   const prefilledSchoolId = searchParams.get("schoolId");
+  const prefilledInvestigationId = searchParams.get("investigationId");
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      investigation_id: "",
       school_id: "",
       teacher_workspace_id: "",
       lesson_period_id: "",
@@ -88,6 +99,10 @@ export function NewExperimentPage() {
   const workspaceHasNoLessons =
     Boolean(workspaceId) && !lessonsQuery.isLoading && lessons.length === 0;
 
+  const studies = useMemo(
+    () => (studiesQuery.data ?? []).filter((study) => study.status !== "ended"),
+    [studiesQuery.data]
+  );
   const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
   const schools = useMemo(
     () =>
@@ -124,8 +139,16 @@ export function NewExperimentPage() {
     }
   }, [form, prefilledSchoolId, schoolId, workspaces]);
 
+  // Prefill (and lock) the study when launched from a study's "Add experiment".
+  useEffect(() => {
+    if (prefilledInvestigationId) {
+      form.setValue("investigation_id", prefilledInvestigationId);
+    }
+  }, [form, prefilledInvestigationId]);
+
   const submit = form.handleSubmit(async (values) => {
     const experiment = await createMutation.mutateAsync({
+      investigation_id: values.investigation_id,
       teacher_workspace_id: values.teacher_workspace_id,
       lesson_period_id: values.lesson_period_id,
     });
@@ -148,7 +171,7 @@ export function NewExperimentPage() {
       </header>
 
       <Card variant="glass" padding="lg" className="space-y-5">
-        <div className="grid gap-3 md:grid-cols-4">
+        <div className="grid gap-3 md:grid-cols-5">
           {steps.map((step, index) => (
             <div
               key={step}
@@ -163,9 +186,32 @@ export function NewExperimentPage() {
         </div>
 
         <form className="grid gap-4 md:grid-cols-2" onSubmit={submit}>
+          <label className="min-w-0 space-y-2 md:col-span-2">
+            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+              Step 1 · Study
+            </span>
+            <select
+              className={fieldClass}
+              disabled={Boolean(prefilledInvestigationId)}
+              {...form.register("investigation_id")}
+            >
+              <option value="">Select study</option>
+              {studies.map((study) => (
+                <option key={study.investigation_id} value={study.investigation_id}>
+                  {study.title} ({study.investigation_code})
+                </option>
+              ))}
+            </select>
+            <span className="text-xs text-(--muted)">
+              Every experiment belongs to a study.{" "}
+              <Link href="/research/investigations/new" className="font-semibold underline">
+                New study
+              </Link>
+            </span>
+          </label>
           <label className="min-w-0 space-y-2">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Step 1 · School
+              Step 2 · School
             </span>
             <select
               className={fieldClass}
@@ -186,7 +232,7 @@ export function NewExperimentPage() {
           </label>
           <label className="min-w-0 space-y-2">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Step 2 · Workspace
+              Step 3 · Workspace
             </span>
             <select
               className={fieldClass}
@@ -206,7 +252,7 @@ export function NewExperimentPage() {
           </label>
           <label className="min-w-0 space-y-2">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Step 3 · Lesson
+              Step 4 · Lesson
             </span>
             <select
               className={fieldClass}

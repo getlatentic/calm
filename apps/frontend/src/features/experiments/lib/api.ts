@@ -351,18 +351,16 @@ export const termPlansWsUrl = (workspaceId: string) => {
   return `${base}/experiments/workspaces/${workspaceId}/plans/ws`;
 };
 
-/** Creates an investigation (study scoping a workspace + multiple lessons). */
+/** Creates an investigation (an empty study; experiments are added afterwards). */
 export const createInvestigation = async (payload: InvestigationCreateRequest) =>
   apiFetch<InvestigationDetail>("/experiments/investigations", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 
-/** Lists investigations, optionally scoped to a workspace. */
-export const listInvestigations = async (workspaceId?: string) =>
-  apiFetch<InvestigationSummary[]>(
-    `/experiments/investigations${workspaceId ? `?teacher_workspace_id=${workspaceId}` : ""}`
-  );
+/** Lists all investigations (studies). */
+export const listInvestigations = async () =>
+  apiFetch<InvestigationSummary[]>("/experiments/investigations");
 
 /** Fetches one investigation with its scope lessons resolved. */
 export const getInvestigation = async (investigationId: string) =>

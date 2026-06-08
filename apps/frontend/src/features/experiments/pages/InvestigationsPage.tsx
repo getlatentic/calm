@@ -67,8 +67,8 @@ export default function InvestigationsPage() {
                 </div>
                 <p className="text-xs text-(--muted)">
                   <span className="font-mono">{investigation.investigation_code}</span> ·{" "}
-                  {investigation.lesson_count} lesson
-                  {investigation.lesson_count === 1 ? "" : "s"}
+                  {investigation.experiment_count} experiment
+                  {investigation.experiment_count === 1 ? "" : "s"}
                 </p>
               </div>
               <span className="text-sm text-(--accent-deep)">Open →</span>

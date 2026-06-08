@@ -53,10 +53,7 @@ export function ResearchLandingPage() {
   const investigations = investigationsQuery.data ?? [];
   const experiments = experimentsQuery.data ?? [];
   const active = investigations.filter((investigation) => investigation.status !== "ended");
-  const lessonsInScope = investigations.reduce(
-    (sum, investigation) => sum + (investigation.lesson_count ?? 0),
-    0
-  );
+  const endedStudies = investigations.length - active.length;
 
   return (
     <main className="flex w-full flex-col gap-6 py-8">
@@ -67,8 +64,9 @@ export function ResearchLandingPage() {
           </div>
           <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">Research workspace</h1>
           <p className="text-sm leading-relaxed text-(--muted)">
-            Start a study (one workspace, its lessons), then create an experiment per lesson inside
-            it — the teacher authors + freezes each plan, then you branch into H1 or H2.
+            Create a study (a shared hypothesis), then add experiments to it — each experiment is one
+            lesson in one class, and a study can span schools. The teacher authors + freezes each
+            plan, then you branch into H1 or H2.
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-3">
@@ -92,7 +90,7 @@ export function ResearchLandingPage() {
         <Stat label="Active studies" value={active.length} />
         <Stat label="Studies total" value={investigations.length} />
         <Stat label="Experiments" value={experiments.length} />
-        <Stat label="Lessons in scope" value={lessonsInScope} />
+        <Stat label="Ended studies" value={endedStudies} />
       </div>
 
       {/* Active studies. */}
@@ -128,7 +126,8 @@ export function ResearchLandingPage() {
                     <Badge variant="accent">{investigation.status}</Badge>
                   </span>
                   <span className="shrink-0 text-xs text-(--muted)">
-                    {investigation.lesson_count} lesson{investigation.lesson_count === 1 ? "" : "s"}
+                    {investigation.experiment_count} experiment
+                    {investigation.experiment_count === 1 ? "" : "s"}
                   </span>
                 </Link>
               </li>

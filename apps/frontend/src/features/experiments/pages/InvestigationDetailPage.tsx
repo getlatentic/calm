@@ -1,69 +1,44 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
 
-import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
 import { EndStudyControl } from "../components/EndStudyControl";
-import { GenerateTermPlansPanel } from "../components/GenerateTermPlansPanel";
-import { InvestigationLessonsTable } from "../components/InvestigationLessonsTable";
+import { InvestigationExperimentsTable } from "../components/InvestigationExperimentsTable";
 import { InvestigationResultsRollup } from "../components/InvestigationResultsRollup";
-import { useCreateExperiment } from "../hooks/useExperiments";
 import {
   useEndInvestigation,
   useInvestigation,
   useInvestigationResults,
 } from "../hooks/useInvestigations";
-import { InvestigationLesson } from "../lib/experiments";
 
 /**
- * Investigation detail: the lessons in scope, each resolved to its plan/experiment
- * state, with per-lesson "create experiment" + the research-manager end-study action.
- * The corpus-management surface for a multi-lesson research run.
+ * Study detail: the experiments that belong to this study (which may span schools and
+ * subjects), each with its run status + open link, plus the rater results rollup and the
+ * research-manager end-study action. Experiments are added via "Add experiment".
  */
 export default function InvestigationDetailPage({
   investigationId,
 }: {
   investigationId: string;
 }) {
-  const queryClient = useQueryClient();
   const investigationQuery = useInvestigation(investigationId);
   const resultsQuery = useInvestigationResults(investigationId);
   const endStudy = useEndInvestigation(investigationId);
-  const createExperiment = useCreateExperiment();
-  const [creatingLessonId, setCreatingLessonId] = useState<string | null>(null);
 
   const investigation = investigationQuery.data;
   const isEnded = investigation?.status === "ended";
 
-  const handleCreateExperiment = async (lesson: InvestigationLesson) => {
-    if (!investigation) return;
-    // The experiment is created against the LESSON — no production plan required;
-    // the assigned teacher authors + freezes the experiment's own plan afterwards.
-    setCreatingLessonId(lesson.lesson_period_id);
-    try {
-      await createExperiment.mutateAsync({
-        teacher_workspace_id: investigation.teacher_workspace_id,
-        lesson_period_id: lesson.lesson_period_id,
-      });
-      await queryClient.invalidateQueries({ queryKey: ["investigation", investigationId] });
-    } finally {
-      setCreatingLessonId(null);
-    }
-  };
-
   if (investigationQuery.isLoading) {
-    return <p className="p-8 text-sm text-(--muted)">Loading investigation…</p>;
+    return <p className="p-8 text-sm text-(--muted)">Loading study…</p>;
   }
   if (investigationQuery.isError || !investigation) {
     return (
       <main className="mx-auto max-w-3xl p-8 text-center">
-        <h1 className="text-xl font-semibold text-(--ink)">Investigation not found</h1>
+        <h1 className="text-xl font-semibold text-(--ink)">Study not found</h1>
         <Link href="/research/investigations" className="mt-4 inline-block">
-          <Button variant="ghost">Back to investigations</Button>
+          <Button variant="ghost">Back to studies</Button>
         </Link>
       </main>
     );
@@ -73,13 +48,15 @@ export default function InvestigationDetailPage({
     <main className="mx-auto w-full max-w-5xl px-6 py-10">
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-            Investigation
-          </p>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">Study</p>
           <h1 className="text-2xl font-semibold text-(--ink)">{investigation.title}</h1>
+          {investigation.description ? (
+            <p className="max-w-2xl text-sm text-(--muted)">{investigation.description}</p>
+          ) : null}
           <p className="text-sm text-(--muted)">
-            {investigation.investigation_code} · {investigation.lesson_count} lessons ·{" "}
-            {investigation.experiment_count} experiment(s)
+            <span className="font-mono">{investigation.investigation_code}</span> ·{" "}
+            {investigation.experiment_count} experiment
+            {investigation.experiment_count === 1 ? "" : "s"}
           </p>
         </div>
         <div className="flex flex-col items-end gap-3">
@@ -97,29 +74,21 @@ export default function InvestigationDetailPage({
 
       <section className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-(--ink)">Lessons in scope</h2>
-          <Badge variant="outline">{investigation.lesson_count} lessons</Badge>
+          <h2 className="text-lg font-semibold text-(--ink)">Experiments in this study</h2>
+          {!isEnded ? (
+            <Link
+              href={`/research/experiments/new?investigationId=${investigation.investigation_id}`}
+            >
+              <Button size="sm">Add experiment</Button>
+            </Link>
+          ) : null}
         </div>
-        <InvestigationLessonsTable
-          lessons={investigation.lessons}
-          disabled={isEnded || createExperiment.isPending}
-          creatingLessonId={creatingLessonId}
-          onCreateExperiment={handleCreateExperiment}
-        />
-        {!isEnded ? (
-          <GenerateTermPlansPanel
-            workspaceId={investigation.teacher_workspace_id}
-            investigationId={investigation.investigation_id}
-          />
-        ) : null}
+        <InvestigationExperimentsTable experiments={investigation.experiments} />
       </section>
 
       <section className="mt-8 space-y-3">
         <h2 className="text-lg font-semibold text-(--ink)">Results rollup</h2>
-        <InvestigationResultsRollup
-          rollup={resultsQuery.data}
-          isLoading={resultsQuery.isLoading}
-        />
+        <InvestigationResultsRollup rollup={resultsQuery.data} isLoading={resultsQuery.isLoading} />
       </section>
     </main>
   );

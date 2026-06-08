@@ -19,14 +19,14 @@ export const useInvestigationResults = (investigationId: string | null) =>
     enabled: Boolean(investigationId),
   });
 
-/** Lists investigations (studies), optionally scoped to a workspace. */
-export const useInvestigations = (workspaceId?: string) =>
+/** Lists all investigations (studies). */
+export const useInvestigations = () =>
   useQuery({
-    queryKey: ["investigations", workspaceId ?? "all"],
-    queryFn: () => listInvestigations(workspaceId),
+    queryKey: ["investigations"],
+    queryFn: () => listInvestigations(),
   });
 
-/** Fetches one investigation with its scope lessons resolved. */
+/** Fetches one investigation with its member experiments. */
 export const useInvestigation = (investigationId: string | null) =>
   useQuery({
     queryKey: investigationId ? investigationKey(investigationId) : ["investigation", "empty"],
