@@ -172,7 +172,9 @@ class ExperimentViewBuilder:
         await self._annotate_evaluation_mode(
             db=db, experiment=experiment, experiment_response=experiment_response
         )
-        await self._annotate_investigation_parent(db=db, experiment_response=experiment_response)
+        await self._annotate_investigation_parent(
+            db=db, experiment=experiment, experiment_response=experiment_response
+        )
         focal_learner_candidates = [
             _focal_candidate_response(candidate)
             for candidate in await self._context.list_focal_learner_candidates(
@@ -342,7 +344,7 @@ class ExperimentViewBuilder:
     ) -> list[ExperimentLessonOptionResponse]:
         """Lessons for a workspace + the under-research flag, rendered as option DTOs."""
         lessons = await self._context.list_workspace_lessons(db=db, workspace_id=workspace_id)
-        under_study = await self.repository.list_under_study_lesson_period_ids(
+        under_study = await self.repository.list_lesson_period_ids_with_experiments(
             db, teacher_workspace_id=workspace_id
         )
         return [
@@ -448,15 +450,12 @@ class ExperimentViewBuilder:
         self,
         *,
         db: AsyncSession,
+        experiment: Experiment,
         experiment_response: ExperimentResponse,
     ) -> None:
-        """If this experiment's lesson has a parent investigation, attach its id + code."""
-        if experiment_response.lesson_period_id is None:
-            return
-        parent = await self.repository.get_investigation_for_lesson_period(
-            db,
-            lesson_period_id=experiment_response.lesson_period_id,
-            teacher_workspace_id=experiment_response.teacher_workspace_id,
+        """Attach the parent study's id + code (every experiment has one)."""
+        parent = await self.repository.get_investigation_by_db_id(
+            db, experiment.investigation_db_id
         )
         if parent is not None:
             experiment_response.investigation_id = parent.investigation_id

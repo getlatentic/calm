@@ -1,4 +1,4 @@
-"""Investigation routes: a study scoping a workspace + multiple lessons.
+"""Investigation routes: the study — explicit parent of its experiments.
 
 Registered BEFORE the experiments router in main.py so `GET /experiments/
 investigations` isn't captured by `GET /experiments/{experiment_id}`.
@@ -6,7 +6,6 @@ investigations` isn't captured by `GET /experiments/{experiment_id}`.
 
 from __future__ import annotations
 
-import uuid
 from typing import TYPE_CHECKING, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -17,8 +16,7 @@ from app.domains.experiments.api.schemas import (
     InvestigationCreateRequest,
     InvestigationDetailResponse,
     InvestigationEndRequest,
-    InvestigationLessonResponse,
-    InvestigationLessonsUpdateRequest,
+    InvestigationExperimentRow,
     InvestigationSummaryResponse,
 )
 from app.domains.experiments.application.investigation_service import (
@@ -42,14 +40,14 @@ def _raise_http_error(error: ExperimentApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
 
 
-def _summary(investigation: Investigation, lesson_count: int) -> InvestigationSummaryResponse:
+def _summary(investigation: Investigation, experiment_count: int) -> InvestigationSummaryResponse:
     return InvestigationSummaryResponse(
         investigation_id=investigation.investigation_id,
         investigation_code=investigation.investigation_code,
         title=investigation.title,
-        teacher_workspace_id=investigation.teacher_workspace_id,
+        description=investigation.description,
         status=investigation.status,
-        lesson_count=lesson_count,
+        experiment_count=experiment_count,
         ended_at=investigation.ended_at,
         ended_by=investigation.ended_by,
         created_at=investigation.created_at,
@@ -61,23 +59,22 @@ def _int(value: object) -> int:
 
 
 def _detail(investigation: Investigation, detail: JsonObject) -> InvestigationDetailResponse:
-    raw_lessons = detail.get("lessons", [])
-    lessons = [
-        InvestigationLessonResponse.model_validate(lesson)
-        for lesson in (raw_lessons if isinstance(raw_lessons, list) else [])
+    raw_experiments = detail.get("experiments", [])
+    experiments = [
+        InvestigationExperimentRow.model_validate(row)
+        for row in (raw_experiments if isinstance(raw_experiments, list) else [])
     ]
     return InvestigationDetailResponse(
         investigation_id=investigation.investigation_id,
         investigation_code=investigation.investigation_code,
         title=investigation.title,
-        teacher_workspace_id=investigation.teacher_workspace_id,
+        description=investigation.description,
         status=investigation.status,
-        lesson_count=_int(detail.get("lesson_count", 0)),
         experiment_count=_int(detail.get("experiment_count", 0)),
         ended_at=investigation.ended_at,
         ended_by=investigation.ended_by,
         created_at=investigation.created_at,
-        lessons=lessons,
+        experiments=experiments,
     )
 
 
@@ -91,9 +88,8 @@ async def create_investigation(
     try:
         investigation = await service.create_investigation(
             db=db,
-            teacher_workspace_id=payload.teacher_workspace_id,
             title=payload.title,
-            lesson_period_ids=payload.lesson_period_ids,
+            description=payload.description,
         )
         detail = await service.build_detail(db=db, investigation=investigation)
     except ExperimentApplicationError as error:
@@ -103,11 +99,10 @@ async def create_investigation(
 
 @router.get("", response_model=list[InvestigationSummaryResponse])
 async def list_investigations(
-    teacher_workspace_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
 ) -> list[InvestigationSummaryResponse]:
     service = InvestigationApplicationService()
-    rows = await service.list_investigations(db=db, teacher_workspace_id=teacher_workspace_id)
+    rows = await service.list_investigations(db=db)
     return [_summary(investigation, count) for investigation, count in rows]
 
 
@@ -119,26 +114,6 @@ async def get_investigation(
     service = InvestigationApplicationService()
     try:
         investigation = await service.get_investigation(db=db, investigation_id=investigation_id)
-        detail = await service.build_detail(db=db, investigation=investigation)
-    except ExperimentApplicationError as error:
-        _raise_http_error(error)
-    return _detail(investigation, detail)
-
-
-@router.put("/{investigation_id}/lessons", response_model=InvestigationDetailResponse)
-async def update_investigation_lessons(
-    investigation_id: str,
-    payload: InvestigationLessonsUpdateRequest,
-    db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
-) -> InvestigationDetailResponse:
-    service = InvestigationApplicationService()
-    try:
-        investigation = await service.update_investigation_lessons(
-            db=db,
-            investigation_id=investigation_id,
-            lesson_period_ids=payload.lesson_period_ids,
-        )
         detail = await service.build_detail(db=db, investigation=investigation)
     except ExperimentApplicationError as error:
         _raise_http_error(error)

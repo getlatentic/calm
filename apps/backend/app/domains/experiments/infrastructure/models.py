@@ -10,7 +10,6 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
-    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
@@ -29,22 +28,20 @@ from app.shared.time import utc_now
 
 class Experiment(Base):
     __tablename__ = "experiments"
-    # One experiment per (workspace, lesson). The plan is authored INSIDE the
-    # experiment afterwards, so the idempotency key is the lesson, not the plan.
-    # In the live DB this uq is added by a follow-up migration AFTER the
-    # lesson_period_id backfill (Postgres treats NULLs as distinct); declaring it
-    # here keeps the ORM metadata (test create_all + autogenerate) in sync.
-    __table_args__ = (
-        UniqueConstraint(
-            "teacher_workspace_id",
-            "lesson_period_id",
-            name="uq_experiments_workspace_lesson_period",
-        ),
-    )
+    # Multiple experiments are allowed per (workspace, lesson_period) — reruns and
+    # variants of the same lesson are first-class. The experiment's parent is its
+    # study (``investigation_db_id``), not the lesson.
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     experiment_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     experiment_code: Mapped[str] = mapped_column(String(128), unique=True, index=True)
+    # The study this experiment belongs to — its explicit parent. Every experiment
+    # lives in exactly one investigation (one-offs go to the global "Unfiled" study).
+    investigation_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("investigations.id"),
+        index=True,
+    )
     teacher_workspace_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("teacher_workspaces.id"),
@@ -200,7 +197,13 @@ class ExperimentConditionRun(Base):
 
 
 class Investigation(Base):
-    """A research study scoping a workspace + multiple lessons (groups experiments)."""
+    """A research study — the explicit parent of its experiments.
+
+    A study groups experiments under a shared hypothesis. It is NOT scoped to one
+    workspace: its experiments may span several schools/subjects (each experiment
+    carries its own workspace + lesson). Membership is the ``Experiment.
+    investigation_db_id`` FK — there is no lesson pre-scoping.
+    """
 
     __tablename__ = "investigations"
 
@@ -208,11 +211,7 @@ class Investigation(Base):
     investigation_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     investigation_code: Mapped[str] = mapped_column(String(128), unique=True, index=True)
     title: Mapped[str] = mapped_column(String(255))
-    teacher_workspace_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("teacher_workspaces.id"),
-        index=True,
-    )
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[InvestigationStatus] = mapped_column(
         status_enum(InvestigationStatus, name="investigation_status"),
         default=InvestigationStatus.ACTIVE,
@@ -221,35 +220,6 @@ class Investigation(Base):
     )
     ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     ended_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
-    )
-
-
-class InvestigationLesson(Base):
-    """One lesson (by lesson_period) in an investigation's scope."""
-
-    __tablename__ = "investigation_lessons"
-    __table_args__ = (
-        UniqueConstraint(
-            "investigation_db_id",
-            "lesson_period_id",
-            name="uq_investigation_lessons_lesson",
-        ),
-    )
-
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    investigation_db_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("investigations.id"),
-        index=True,
-    )
-    lesson_period_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("lesson_periods.id"),
-        index=True,
-    )
-    position: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

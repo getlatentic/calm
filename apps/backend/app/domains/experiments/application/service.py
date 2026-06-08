@@ -49,33 +49,31 @@ class ExperimentApplicationService:
         self.repository = repository or ExperimentRepository()
         self.learner_state_service = learner_state_service or LearnerStateService()
 
-    async def create_or_get_experiment(
+    async def create_experiment(
         self,
         *,
         db: AsyncSession,
+        investigation_id: str,
         teacher_workspace_id: UUID,
         lesson_period_id: UUID,
     ) -> Experiment:
-        """Create (or fetch) the experiment for a (workspace, lesson).
+        """Create an experiment for a (workspace, lesson) inside a study.
 
-        The experiment is created FIRST, against the lesson it studies; no plan is
-        required and none is generated here. Its own plan is authored + frozen by
-        the assigned teacher afterwards (``author_experiment_plan`` /
-        ``freeze_experiment_plan``), and freezing is what triggers C0–C3.
+        Always creates a new experiment — multiple experiments per lesson (reruns
+        and variants) are first-class, so this is not idempotent. The parent study
+        is required; the experiment is created against the lesson it studies, and
+        its own plan is authored + frozen by the assigned teacher afterwards
+        (``author_experiment_plan`` / ``freeze_experiment_plan``), which is what
+        triggers C0–C3.
         """
+        investigation = await self.repository.get_investigation(db, investigation_id)
+        if investigation is None:
+            raise ExperimentApplicationError(404, "investigation_not_found")
         workspace = await lookups.workspace_or_error(self.repository, db, teacher_workspace_id)
         lesson_period = await lookups.resolve_lesson_period(self.repository, db, lesson_period_id)
         if lesson_period is None:
             raise ExperimentApplicationError(404, "lesson_period_not_found")
         self._ensure_lesson_matches_workspace(workspace=workspace, lesson_period=lesson_period)
-
-        existing = await self.repository.get_experiment_for_workspace_lesson(
-            db,
-            teacher_workspace_id=teacher_workspace_id,
-            lesson_period_id=lesson_period_id,
-        )
-        if existing is not None:
-            return existing
 
         code_prefix = experiment_naming.experiment_code_prefix(workspace)
         sequence = await self.repository.next_experiment_code_sequence(
@@ -85,6 +83,7 @@ class ExperimentApplicationService:
         experiment = Experiment(
             experiment_id=new_public_id(PublicIdPrefix.EXPERIMENT),
             experiment_code=f"{code_prefix}-{sequence:03d}",
+            investigation_db_id=investigation.id,
             teacher_workspace_id=teacher_workspace_id,
             lesson_period_id=lesson_period_id,
             plan_version_id=None,

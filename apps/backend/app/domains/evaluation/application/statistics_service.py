@@ -464,11 +464,11 @@ class StatisticsApplicationService:
             db=db, investigation_id=investigation_id
         )
         detail = await investigations.build_detail(db=db, investigation=investigation)
-        raw_lessons = detail.get("lessons", [])
+        raw_experiments = detail.get("experiments", [])
         experiment_ids = [
-            str(lesson["experiment_id"])
-            for lesson in (raw_lessons if isinstance(raw_lessons, list) else [])
-            if isinstance(lesson, dict) and lesson.get("experiment_id")
+            str(row["experiment_id"])
+            for row in (raw_experiments if isinstance(raw_experiments, list) else [])
+            if isinstance(row, dict) and row.get("experiment_id")
         ]
 
         # Batched: 4 queries total across N experiments (was 4×N).

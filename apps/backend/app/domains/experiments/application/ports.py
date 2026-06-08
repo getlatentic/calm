@@ -34,7 +34,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
     Investigation,
-    InvestigationLesson,
 )
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
@@ -140,13 +139,6 @@ class ExperimentRepositoryPort(Protocol):
         *,
         teacher_workspace_id: uuid.UUID,
         plan_version_id: str,
-    ) -> Experiment | None: ...
-    async def get_experiment_for_workspace_lesson(
-        self,
-        db: AsyncSession,
-        *,
-        teacher_workspace_id: uuid.UUID,
-        lesson_period_id: uuid.UUID,
     ) -> Experiment | None: ...
     async def set_experiment_plan_version(
         self,
@@ -333,35 +325,25 @@ class ExperimentRepositoryPort(Protocol):
         reviewed_by: str | None,
     ) -> Artefact | None: ...
 
-    # --- Investigations ---
+    # --- Investigations (the study: explicit parent of its experiments) ---
     async def save_investigation(
         self, db: AsyncSession, investigation: Investigation
     ) -> Investigation: ...
     async def get_investigation(
         self, db: AsyncSession, investigation_id: str
     ) -> Investigation | None: ...
-    async def list_investigations(
-        self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID | None = None
-    ) -> Sequence[Investigation]: ...
-    async def next_investigation_code_sequence(self, db: AsyncSession) -> int: ...
-    async def replace_investigation_lessons(
-        self,
-        db: AsyncSession,
-        *,
-        investigation_db_id: uuid.UUID,
-        lesson_period_ids: list[uuid.UUID],
-    ) -> None: ...
-    async def list_investigation_lessons(
+    async def get_investigation_by_db_id(
         self, db: AsyncSession, investigation_db_id: uuid.UUID
-    ) -> Sequence[InvestigationLesson]: ...
-    async def get_investigation_for_lesson_period(
-        self,
-        db: AsyncSession,
-        *,
-        lesson_period_id: uuid.UUID,
-        teacher_workspace_id: uuid.UUID | None = None,
     ) -> Investigation | None: ...
-    async def list_under_study_lesson_period_ids(
+    async def list_investigations(self, db: AsyncSession) -> Sequence[Investigation]: ...
+    async def next_investigation_code_sequence(self, db: AsyncSession) -> int: ...
+    async def list_experiments_for_investigation(
+        self, db: AsyncSession, investigation_db_id: uuid.UUID
+    ) -> Sequence[Experiment]: ...
+    async def count_experiments_for_investigation(
+        self, db: AsyncSession, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
+    ) -> int: ...
+    async def list_lesson_period_ids_with_experiments(
         self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID
     ) -> set[uuid.UUID]: ...
 

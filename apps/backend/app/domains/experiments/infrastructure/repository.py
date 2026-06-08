@@ -23,7 +23,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
 from app.domains.experiments.application.filters import ExperimentListFilters
-from app.domains.experiments.domain.types import Hypothesis, InvestigationStatus
+from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.models import (
     C4GovernanceDecision,
     Experiment,
@@ -31,7 +31,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
     Investigation,
-    InvestigationLesson,
 )
 from app.domains.learners.models import LearnerProfile
 from app.domains.school.models.structure import Class, Course
@@ -321,26 +320,6 @@ class ExperimentRepository:
             select(Experiment).where(
                 Experiment.teacher_workspace_id == teacher_workspace_id,
                 Experiment.plan_version_id == plan_version_id,
-            )
-        )
-        return result.scalars().first()
-
-    async def get_experiment_for_workspace_lesson(
-        self,
-        db: AsyncSession,
-        *,
-        teacher_workspace_id: uuid.UUID,
-        lesson_period_id: uuid.UUID,
-    ) -> Experiment | None:
-        """The experiment for a (workspace, lesson) — the new idempotency key.
-
-        The plan is authored inside the experiment afterwards, so the lesson (not
-        the plan) identifies the experiment.
-        """
-        result = await db.execute(
-            select(Experiment).where(
-                Experiment.teacher_workspace_id == teacher_workspace_id,
-                Experiment.lesson_period_id == lesson_period_id,
             )
         )
         return result.scalars().first()
@@ -923,7 +902,7 @@ class ExperimentRepository:
         await db.refresh(artefact)
         return artefact
 
-    # --- Investigations (multi-lesson study object) ---
+    # --- Investigations (the study: explicit parent of its experiments) ---
 
     async def save_investigation(
         self, db: AsyncSession, investigation: Investigation
@@ -941,16 +920,18 @@ class ExperimentRepository:
         )
         return result.scalars().first()
 
-    async def list_investigations(
-        self,
-        db: AsyncSession,
-        *,
-        teacher_workspace_id: uuid.UUID | None = None,
-    ) -> Sequence[Investigation]:
-        stmt = select(Investigation).order_by(Investigation.created_at.desc())
-        if teacher_workspace_id is not None:
-            stmt = stmt.where(Investigation.teacher_workspace_id == teacher_workspace_id)
-        result = await db.execute(stmt)
+    async def get_investigation_by_db_id(
+        self, db: AsyncSession, investigation_db_id: uuid.UUID
+    ) -> Investigation | None:
+        result = await db.execute(
+            select(Investigation).where(Investigation.id == investigation_db_id)
+        )
+        return result.scalars().first()
+
+    async def list_investigations(self, db: AsyncSession) -> Sequence[Investigation]:
+        result = await db.execute(
+            select(Investigation).order_by(Investigation.created_at.desc())
+        )
         return result.scalars().all()
 
     async def next_investigation_code_sequence(self, db: AsyncSession) -> int:
@@ -963,75 +944,39 @@ class ExperimentRepository:
                 continue
         return (max(sequences) if sequences else 0) + 1
 
-    async def replace_investigation_lessons(
-        self,
-        db: AsyncSession,
-        *,
-        investigation_db_id: uuid.UUID,
-        lesson_period_ids: list[uuid.UUID],
-    ) -> None:
-        await db.execute(
-            delete(InvestigationLesson).where(
-                InvestigationLesson.investigation_db_id == investigation_db_id
-            )
-        )
-        for position, lesson_period_id in enumerate(lesson_period_ids):
-            db.add(
-                InvestigationLesson(
-                    investigation_db_id=investigation_db_id,
-                    lesson_period_id=lesson_period_id,
-                    position=position,
-                )
-            )
-        await db.commit()
-
-    async def list_investigation_lessons(
+    async def list_experiments_for_investigation(
         self, db: AsyncSession, investigation_db_id: uuid.UUID
-    ) -> Sequence[InvestigationLesson]:
+    ) -> Sequence[Experiment]:
+        """Member experiments of a study, oldest first."""
         result = await db.execute(
-            select(InvestigationLesson)
-            .where(InvestigationLesson.investigation_db_id == investigation_db_id)
-            .order_by(InvestigationLesson.position.asc())
+            select(Experiment)
+            .where(Experiment.investigation_db_id == investigation_db_id)
+            .order_by(Experiment.created_at.asc())
         )
         return result.scalars().all()
 
-    async def get_investigation_for_lesson_period(
-        self,
-        db: AsyncSession,
-        *,
-        lesson_period_id: uuid.UUID,
-        teacher_workspace_id: uuid.UUID | None = None,
-    ) -> Investigation | None:
-        """Return the investigation whose scope includes this lesson — an experiment's parent.
-
-        Returns the most recent matching investigation (a lesson can in principle sit in
-        more than one study); ``None`` if the lesson belongs to no investigation.
-        """
-        stmt = (
-            select(Investigation)
-            .join(
-                InvestigationLesson,
-                InvestigationLesson.investigation_db_id == Investigation.id,
-            )
-            .where(InvestigationLesson.lesson_period_id == lesson_period_id)
-            .order_by(Investigation.created_at.desc())
+    async def count_experiments_for_investigation(
+        self, db: AsyncSession, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
+    ) -> int:
+        """Count a study's member experiments (real ones only, unless asked)."""
+        stmt = select(func.count(Experiment.id)).where(
+            Experiment.investigation_db_id == investigation_db_id
         )
-        if teacher_workspace_id is not None:
-            stmt = stmt.where(Investigation.teacher_workspace_id == teacher_workspace_id)
+        if not include_sandbox:
+            stmt = stmt.where(Experiment.is_sandbox.is_(False))
         result = await db.execute(stmt)
-        return result.scalars().first()
+        return int(result.scalar_one())
 
-    async def list_under_study_lesson_period_ids(
+    async def list_lesson_period_ids_with_experiments(
         self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID
     ) -> set[uuid.UUID]:
-        """Lesson_period ids belonging to an active investigation in this workspace."""
+        """Lesson_period ids in this workspace that already have ≥1 experiment."""
         result = await db.execute(
-            select(InvestigationLesson.lesson_period_id)
-            .join(Investigation, Investigation.id == InvestigationLesson.investigation_db_id)
-            .where(Investigation.teacher_workspace_id == teacher_workspace_id)
-            .where(Investigation.status == InvestigationStatus.ACTIVE)
+            select(Experiment.lesson_period_id)
+            .where(Experiment.teacher_workspace_id == teacher_workspace_id)
+            .where(Experiment.lesson_period_id.is_not(None))
         )
-        return set(result.scalars().all())
+        return {lesson_period_id for lesson_period_id in result.scalars().all() if lesson_period_id}
 
     # --- C4 teacher-governance decisions ---
 

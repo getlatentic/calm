@@ -20,6 +20,8 @@ from app.shared.schema_base import StrictRequest
 
 
 class ExperimentCreateRequest(StrictRequest):
+    # The parent study — every experiment belongs to one (one-offs use a default).
+    investigation_id: str = Field(..., min_length=1)
     teacher_workspace_id: uuid.UUID
     # The experiment is created against a lesson; its own plan is authored after.
     lesson_period_id: uuid.UUID
@@ -282,17 +284,12 @@ class ExperimentStoryResponse(BaseModel):
     stages: list[ExperimentStoryStage]
 
 
-# --- Investigations (multi-lesson study object) ---
+# --- Investigations (the study: explicit parent of its experiments) ---
 
 
 class InvestigationCreateRequest(StrictRequest):
-    teacher_workspace_id: uuid.UUID
     title: str = Field(..., min_length=1)
-    lesson_period_ids: list[uuid.UUID] = Field(default_factory=list)
-
-
-class InvestigationLessonsUpdateRequest(StrictRequest):
-    lesson_period_ids: list[uuid.UUID] = Field(default_factory=list)
+    description: str | None = None
 
 
 class InvestigationEndRequest(StrictRequest):
@@ -303,26 +300,34 @@ class InvestigationSummaryResponse(BaseModel):
     investigation_id: str
     investigation_code: str
     title: str
-    teacher_workspace_id: uuid.UUID
+    description: str | None = None
     status: str
-    lesson_count: int = 0
+    experiment_count: int = 0
     ended_at: datetime | None = None
     ended_by: str | None = None
     created_at: datetime | None = None
 
 
-class InvestigationLessonResponse(BaseModel):
-    lesson_period_id: str
-    lesson_title: str
+class InvestigationExperimentRow(BaseModel):
+    """One member experiment of a study, projected for the study dashboard."""
+
+    experiment_id: str
+    experiment_code: str
+    lesson_period_id: uuid.UUID | None = None
+    lesson_title: str | None = None
     lesson_subtitle: str | None = None
     week_number: int | None = None
     period_number: int | None = None
-    approved_version_count: int = 0
-    latest_approved_version_id: str | None = None
-    experiment_id: str | None = None
-    status: str
+    school_name: str | None = None
+    class_name: str | None = None
+    subject_name: str | None = None
+    grade_level: str | None = None
+    term: str | None = None
+    plan_version_id: str | None = None
+    status: str = "created"
+    lifecycle_status: str = "active"
+    is_sandbox: bool = False
 
 
 class InvestigationDetailResponse(InvestigationSummaryResponse):
-    experiment_count: int = 0
-    lessons: list[InvestigationLessonResponse] = Field(default_factory=list)
+    experiments: list[InvestigationExperimentRow] = Field(default_factory=list)

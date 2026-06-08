@@ -123,15 +123,17 @@ async def create_experiment(
     db: AsyncSession = Depends(get_db),
     _actor: Actor = Depends(require_research_manager),
 ) -> ExperimentResponse:
-    """Idempotently create (or fetch) the experiment for one (workspace, lesson).
+    """Create an experiment for one (workspace, lesson) inside a study.
 
-    Researcher-only: this stands up the experiment container. The assigned teacher
-    authors + freezes its own plan afterwards (see the plan routes below).
+    Researcher-only: this stands up the experiment container under its parent study.
+    Multiple experiments per lesson are allowed. The assigned teacher authors +
+    freezes its own plan afterwards (see the plan routes below).
     """
     service = ExperimentApplicationService()
     try:
-        experiment = await service.create_or_get_experiment(
+        experiment = await service.create_experiment(
             db=db,
+            investigation_id=payload.investigation_id,
             teacher_workspace_id=payload.teacher_workspace_id,
             lesson_period_id=payload.lesson_period_id,
         )
