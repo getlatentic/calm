@@ -13,6 +13,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
@@ -434,6 +435,126 @@ class ConditionedExperimentRunner:
             profile=payload.profile,
         )
         return run
+
+    async def regenerate_condition(
+        self,
+        *,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+        execution_id: str,
+        experiment_id: str,
+        lesson_id: str,
+        plan_version_id: str,
+        session_plan: SessionPlanView,
+        study_config: StudyDesignConfig,
+        condition_code: ConditionCode,
+    ) -> bool:
+        """Regenerate ONE failed H1 condition (and any forks of it) in place.
+
+        Regenerates the owning condition (a fork reuses its source's result),
+        drops the stale ``FAILED`` rows for the affected codes, and persists fresh
+        runs via the same path as a normal generation. The already-succeeded
+        (frozen) conditions are never touched. Returns True when EVERY condition
+        for the execution is now succeeded.
+        """
+        # Safety: only a FAILED condition may be regenerated. A succeeded
+        # condition is frozen — never re-roll it (that would break the H1
+        # reproducibility guarantee). Treat a non-failed target as a no-op.
+        target_run = (
+            (
+                await db.execute(
+                    select(ExperimentConditionRun).where(
+                        ExperimentConditionRun.execution_db_id == execution_db_id,
+                        ExperimentConditionRun.condition_code == condition_code.value,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if target_run is not None and target_run.status != ConditionRunStatus.FAILED:
+            still_failed_now = (
+                (
+                    await db.execute(
+                        select(ExperimentConditionRun.id).where(
+                            ExperimentConditionRun.execution_db_id == execution_db_id,
+                            ExperimentConditionRun.status == ConditionRunStatus.FAILED,
+                        )
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            return still_failed_now is None
+
+        target_profile = profile_for(Hypothesis.H1, condition_code)
+        source_code = target_profile.reuses_generation_from or condition_code
+        source_profile = profile_for(Hypothesis.H1, source_code)
+        with replay_context(
+            kind="experiment_condition",
+            correlation_id=execution_id,
+            experiment_id=experiment_id,
+            plan_version_id=plan_version_id,
+            hypothesis=Hypothesis.H1.value,
+            condition_code=source_code.value,
+        ):
+            result = await self.service.generate_base(
+                experiment_id=experiment_id,
+                lesson_id=lesson_id,
+                session_plan=session_plan,
+                profile=source_profile,
+            )
+        # The owning condition + everything that forks it share this regeneration.
+        affected = [
+            code
+            for code in study_config.h1_conditions
+            if (profile_for(Hypothesis.H1, code).reuses_generation_from or code) == source_code
+        ]
+        affected_values = [code.value for code in affected]
+        stale = (
+            (
+                await db.execute(
+                    select(ExperimentConditionRun).where(
+                        ExperimentConditionRun.execution_db_id == execution_db_id,
+                        ExperimentConditionRun.condition_code.in_(affected_values),
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        for run in stale:
+            await db.delete(run)
+        await db.flush()
+        for code in affected:
+            self._persist_run(
+                db=db,
+                payload=_RunPersistencePayload(
+                    execution_db_id=execution_db_id,
+                    hypothesis=Hypothesis.H1,
+                    condition_code=code,
+                    profile=profile_for(Hypothesis.H1, code),
+                    result=result,
+                    plan_version_id=plan_version_id,
+                    scope=ArtefactScope.CLASS_LEVEL,
+                    student_id=None,
+                    focal_case_db_id=None,
+                ),
+            )
+        await db.commit()
+        still_failed = (
+            (
+                await db.execute(
+                    select(ExperimentConditionRun.id).where(
+                        ExperimentConditionRun.execution_db_id == execution_db_id,
+                        ExperimentConditionRun.status == ConditionRunStatus.FAILED,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        return still_failed is None
 
     def _persist_failed_run(
         self,

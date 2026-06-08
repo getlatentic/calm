@@ -42,6 +42,12 @@ class _FakeRepo:
     ) -> list[Any]:
         return self._executions
 
+    async def list_condition_runs_for_executions(
+        self, db: Any, execution_db_ids: Any
+    ) -> list[Any]:
+        # No partial/succeeded condition runs in these guard fixtures.
+        return []
+
 
 def _execution(status: ExecutionStatus, hypothesis: Hypothesis = Hypothesis.H1) -> Any:
     return SimpleNamespace(status=status, hypothesis=hypothesis.value)

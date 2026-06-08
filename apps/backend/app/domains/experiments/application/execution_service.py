@@ -28,6 +28,7 @@ from app.domains.experiments.application.errors import ExperimentApplicationErro
 from app.domains.experiments.application.learner_state_mapper import to_spec_objective_state
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
+    ConditionRunStatus,
     ExecutionStatus,
     FocalCaseType,
     Hypothesis,
@@ -110,9 +111,10 @@ class ExecutionApplicationService:
         ]
         if any(execution.status in _IN_FLIGHT_STATUSES for execution in prior):
             raise ExperimentApplicationError(409, "generation_already_in_progress")
-        if hypothesis is Hypothesis.H1 and any(
-            execution.status == ExecutionStatus.SUCCEEDED for execution in prior
-        ):
+        if hypothesis is Hypothesis.H1 and await self._h1_conditions_frozen(db, prior):
+            # Frozen whether the run fully succeeded OR partially succeeded: any
+            # succeeded condition must not be re-rolled. A failed condition is
+            # recovered via the per-condition retry, not a fresh full execution.
             raise ExperimentApplicationError(409, "h1_conditions_frozen")
 
         execution = await self.repository.save_execution(
@@ -142,6 +144,56 @@ class ExecutionApplicationService:
         execution.updated_at = utc_now()
         await self.repository.update_execution(db, execution)
         return execution
+
+    async def retry_condition(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        condition_code: str,
+    ) -> ExperimentExecution:
+        """Dispatch a single-condition retry on the experiment's latest H1 run.
+
+        Only the failed condition regenerates (the runner refuses to touch a
+        frozen, succeeded one); a generation already in flight is rejected.
+        """
+        experiment = await self.repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        h1_executions = [
+            execution
+            for execution in await self.repository.list_executions_for_experiment(db, experiment.id)
+            if execution.hypothesis == Hypothesis.H1.value
+        ]
+        if not h1_executions:
+            raise ExperimentApplicationError(404, "no_h1_execution")
+        execution = h1_executions[0]  # latest (list is created_at DESC)
+        if execution.status in _IN_FLIGHT_STATUSES:
+            raise ExperimentApplicationError(409, "generation_already_in_progress")
+
+        from app.domains.experiments.tasks import retry_condition_run
+
+        retry_condition_run.delay(execution.execution_id, condition_code)
+        return execution
+
+    async def _h1_conditions_frozen(
+        self, db: AsyncSession, prior: list[ExperimentExecution]
+    ) -> bool:
+        """True if any H1 condition already succeeded (fully or partially).
+
+        A fully-succeeded execution freezes its conditions; a partial one (the
+        execution failed but some conditions persisted) freezes the succeeded
+        ones too — those must be recovered via per-condition retry, never a fresh
+        full generation that would re-roll them.
+        """
+        if any(execution.status == ExecutionStatus.SUCCEEDED for execution in prior):
+            return True
+        if not prior:
+            return False
+        runs = await self.repository.list_condition_runs_for_executions(
+            db, [execution.id for execution in prior]
+        )
+        return any(run.status == ConditionRunStatus.SUCCEEDED for run in runs)
 
     async def get_execution(
         self,

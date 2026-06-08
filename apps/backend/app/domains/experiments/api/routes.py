@@ -395,6 +395,39 @@ async def create_experiment_execution(
         _raise_http_error(error)
 
 
+@router.post(
+    "/{experiment_id}/conditions/{condition_code}/retry",
+    response_model=ExperimentExecutionResponse,
+)
+async def retry_experiment_condition(
+    experiment_id: str,
+    condition_code: str,
+    db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(require_research_manager),
+) -> ExperimentExecutionResponse:
+    """Retry one FAILED H1 condition (research-admin only).
+
+    Regenerates just that pack; the succeeded (frozen) conditions are untouched.
+    """
+    service = ExperimentApplicationService()
+    try:
+        experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
+        execution = await ExecutionApplicationService(
+            service.repository, service.learner_state_service
+        ).retry_condition(
+            db=db,
+            experiment_id=experiment_id,
+            condition_code=condition_code,
+        )
+        return await ExperimentViewBuilder(
+            service.repository, service.learner_state_service
+        ).build_execution_view_for(
+            db=db, experiment_id=experiment.experiment_id, execution=execution
+        )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+
+
 # ===== Synthetic-test triggers (research-manager only) =====
 
 

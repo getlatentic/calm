@@ -154,13 +154,10 @@ async def run_conditioned_execution_async(
             on_progress({"type": "error", "phase": "generation", "message": "generation failed"})
 
 
-async def _run_h1(
-    *,
-    db: AsyncSession,
-    execution: ExperimentExecution,
-    config: StudyDesignConfig,
-    on_progress: Callable[[dict], None] | None = None,
-) -> None:
+async def _load_h1_context(
+    db: AsyncSession, execution: ExperimentExecution
+) -> tuple[Experiment, SessionPlanView]:
+    """Resolve the experiment + validated session plan an H1 run/retry needs."""
     experiment = (
         (await db.execute(select(Experiment).where(Experiment.id == execution.experiment_db_id)))
         .scalars()
@@ -183,6 +180,17 @@ async def _run_h1(
         session_plan = SessionPlanView.model_validate(plan_version.session_plan)
     except Exception as exc:
         raise ConditionedInputsMissingError("conditioned_execution_inputs_missing") from exc
+    return experiment, session_plan
+
+
+async def _run_h1(
+    *,
+    db: AsyncSession,
+    execution: ExperimentExecution,
+    config: StudyDesignConfig,
+    on_progress: Callable[[dict], None] | None = None,
+) -> None:
+    experiment, session_plan = await _load_h1_context(db, execution)
     await ConditionedExperimentRunner().run_h1(
         db=db,
         execution_db_id=execution.id,
@@ -194,6 +202,71 @@ async def _run_h1(
         study_config=config,
         on_progress=on_progress,
     )
+
+
+async def retry_condition_async(execution_id: str, condition_code: str) -> None:
+    """Regenerate one failed H1 condition; flip the execution to succeeded once complete.
+
+    A re-failure leaves the condition FAILED (still retryable).
+    """
+    from app.domains.experiments.domain.types import ConditionCode
+
+    async with AsyncSessionLocal() as db:
+        execution = (
+            (
+                await db.execute(
+                    select(ExperimentExecution).where(
+                        ExperimentExecution.execution_id == execution_id
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if execution is None:
+            logger.warning("retry: execution not found: %s", execution_id)
+            return
+        experiment, session_plan = await _load_h1_context(db, execution)
+        try:
+            all_ok = await ConditionedExperimentRunner().regenerate_condition(
+                db=db,
+                execution_db_id=execution.id,
+                execution_id=execution.execution_id,
+                experiment_id=experiment.experiment_id,
+                lesson_id=experiment.plan_version_id,
+                plan_version_id=experiment.plan_version_id,
+                session_plan=session_plan,
+                study_config=PILOT_ONE_LESSON_CONFIG,
+                condition_code=ConditionCode(condition_code),
+            )
+        except Exception:  # noqa: BLE001 - re-failure must leave the run retryable
+            await db.rollback()
+            logger.exception("condition retry failed: %s %s", execution_id, condition_code)
+            return
+        if all_ok:
+            refreshed = (
+                (
+                    await db.execute(
+                        select(ExperimentExecution).where(
+                            ExperimentExecution.execution_id == execution_id
+                        )
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if refreshed is not None:
+                refreshed.status = ExecutionStatus.SUCCEEDED
+                refreshed.error_message = None
+                refreshed.error_category = None
+                await db.commit()
+
+
+@celery_app.task(name="experiments.retry_condition_run")
+def retry_condition_run(execution_id: str, condition_code: str) -> None:
+    """Celery entrypoint for a single-condition retry."""
+    reset_litellm_logging_worker()
+    asyncio.run(retry_condition_async(execution_id, condition_code))
 
 
 @celery_app.task(name="experiments.run_conditioned_execution")
