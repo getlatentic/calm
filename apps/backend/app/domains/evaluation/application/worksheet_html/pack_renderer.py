@@ -44,8 +44,8 @@ def render_pack_html(manifest: Mapping[str, object], *, pack_label: str) -> str:
         "institution_name": CONFIG.institution_name.upper(),
         "study_title": CONFIG.study_title,
         "pack_label": pack_label,
-        # Footer (string(packet-code)) carries the pack id for the researcher copy.
-        "packet_code": pack_label,
+        # Footer-left for the researcher copy (the pack id lives in the band, not here).
+        "footer_note": "Research Copy — Student Reading Note",
         "subtopic": _text_or_dash(manifest.get("subtopic")),
         "grade": _text_or_dash(manifest.get("grade")),
         "subject": _text_or_dash(manifest.get("subject")),

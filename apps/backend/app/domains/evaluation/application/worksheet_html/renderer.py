@@ -154,12 +154,15 @@ def _render_html(detail: Mapping[str, object]) -> str:
         if isinstance(step, Mapping)
     ]
 
+    packet_code = _text_or_dash(detail.get("packet_code")) or "H1"
     context = {
         "mode": "rater",
         "pack_label": None,
+        # The rater's footer-left keeps the packet code (their reference).
+        "footer_note": packet_code,
         "institution_name": CONFIG.institution_name.upper(),
         "study_title": CONFIG.study_title,
-        "packet_code": _text_or_dash(detail.get("packet_code")) or "H1",
+        "packet_code": packet_code,
         "subtopic": _text_or_dash(reference_sheet.get("subtopic")),
         "grade": _text_or_dash(reference_sheet.get("grade")),
         "subject": _text_or_dash(reference_sheet.get("subject")),

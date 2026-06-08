@@ -66,15 +66,6 @@
     border-top: 0.5pt solid var(--rule);
     width: 100%;
   }
-  @bottom-center {
-    content: "Research copy · confidential";
-    font-family: "CMU Serif", serif;
-    font-size: 7pt;
-    color: var(--muted);
-    vertical-align: top;
-    padding-top: 2mm;
-    white-space: nowrap;
-  }
   @bottom-right {
     content: "Page " counter(page);
     font-family: "CMU Serif", serif;
@@ -843,15 +834,6 @@ table {
     padding-top: 2mm;
     border-top: 0.5pt solid var(--rule);
     width: 100%;
-  }
-  @bottom-center {
-    content: "Research copy · confidential";
-    font-family: "CMU Serif", serif;
-    font-size: 7pt;
-    color: var(--muted);
-    vertical-align: top;
-    padding-top: 2mm;
-    white-space: nowrap;
   }
   @bottom-right {
     content: "Page " counter(page);
