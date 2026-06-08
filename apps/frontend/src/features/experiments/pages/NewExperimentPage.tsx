@@ -51,8 +51,14 @@ export function NewExperimentPage() {
     control: form.control,
     name: "teacher_workspace_id",
   });
+  const lessonPeriodId = useWatch({ control: form.control, name: "lesson_period_id" });
 
   const lessonsQuery = useExperimentWorkspaceLessons(workspaceId || null);
+  const lessons = lessonsQuery.data ?? [];
+  // A workspace with no scheme of work has no lessons to study — surface that
+  // instead of an empty dropdown + a cryptic validation error on submit.
+  const workspaceHasNoLessons =
+    Boolean(workspaceId) && !lessonsQuery.isLoading && lessons.length === 0;
 
   const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
   const schools = useMemo(
@@ -174,19 +180,35 @@ export function NewExperimentPage() {
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
               Step 3 · Lesson
             </span>
-            <select className={fieldClass} {...form.register("lesson_period_id")}>
-              <option value="">Select lesson</option>
-              {(lessonsQuery.data ?? []).map((lesson) => (
+            <select
+              className={fieldClass}
+              disabled={!workspaceId || workspaceHasNoLessons}
+              {...form.register("lesson_period_id")}
+            >
+              <option value="">
+                {workspaceHasNoLessons ? "No lessons in this workspace" : "Select lesson"}
+              </option>
+              {lessons.map((lesson) => (
                 <option key={lesson.lesson_period_id} value={lesson.lesson_period_id}>
                   {`Week ${lesson.week_number} · ${lesson.lesson_title}`}
                 </option>
               ))}
             </select>
           </label>
-          <p className="text-xs text-(--muted) md:col-span-2">
-            The experiment is created against this lesson. The assigned teacher then authors and
-            freezes the experiment&apos;s own plan — that freeze triggers C0–C3.
-          </p>
+          {workspaceHasNoLessons ? (
+            <p className="text-sm text-(--danger-ink) md:col-span-2">
+              This workspace has no lessons in its scheme of work yet. Add a scheme of work for it in{" "}
+              <Link href="/research/setup" className="font-semibold underline">
+                Setup
+              </Link>
+              , or pick a workspace that already has lessons.
+            </p>
+          ) : (
+            <p className="text-xs text-(--muted) md:col-span-2">
+              The experiment is created against this lesson. The assigned teacher then authors and
+              freezes the experiment&apos;s own plan — that freeze triggers C0–C3.
+            </p>
+          )}
 
           {createMutation.isError && (
             <p className="text-sm text-(--danger-ink) md:col-span-2">
@@ -197,7 +219,7 @@ export function NewExperimentPage() {
           )}
 
           <div className="flex flex-wrap items-center gap-3 md:col-span-2">
-            <Button type="submit" isLoading={createMutation.isPending}>
+            <Button type="submit" isLoading={createMutation.isPending} disabled={!lessonPeriodId}>
               Create experiment
             </Button>
             <Link
