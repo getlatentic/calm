@@ -26,17 +26,17 @@ const toneClass = (status: string) => {
 /** Conditions whose pack has a dedicated researcher preview route. */
 const PREVIEWABLE = new Set(["C0", "C1", "C2", "C3"]);
 
-/** Short id form for the cramped cards (`AT-xxxxxxxx…` with full id on hover). */
+/** Short id (`AT-xxxxxx…xxxx`), kept on one line; full id on hover via `title`. */
 function shortId(id: string | null | undefined): string {
   if (!id) return "—";
-  if (id.length <= 14) return id;
-  return `${id.slice(0, 8)}…${id.slice(-4)}`;
+  if (id.length <= 13) return id;
+  return `${id.slice(0, 7)}…${id.slice(-4)}`;
 }
 
 /**
- * Renders one card per condition run with its status + artefact id (truncated)
- * + drill-in link to the read-only pack preview when the condition has one
- * (`/c0`–`/c3`).
+ * One card per condition run (C0–C4), in a single full-width responsive row.
+ * Shows status + the produced pack's id (truncated, never wrapping) + a
+ * drill-in to the read-only pack preview for previewable conditions.
  */
 export function ExperimentConditionGrid({
   runs,
@@ -46,62 +46,56 @@ export function ExperimentConditionGrid({
     return (
       <Card padding="lg">
         <p className="text-sm text-[color:var(--muted)]">
-          No condition runs have been recorded for this execution yet.
+          No condition runs yet — generate C0–C4 to populate this.
         </p>
       </Card>
     );
   }
 
   return (
-    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
       {runs.map((run) => {
         const code = run.condition_code;
         const previewHref = PREVIEWABLE.has(code.toUpperCase())
           ? `${experimentBaseHref}/${code.toLowerCase()}`
           : null;
         return (
-          <Card key={run.condition_run_id} padding="md" className="space-y-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <p className="text-base font-semibold tracking-tight text-[color:var(--ink)]">
+          <Card key={run.condition_run_id} padding="md" className="flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-base font-semibold tracking-tight text-[color:var(--ink)]">
                 {code}
-              </p>
+              </span>
               <span
-                className={`rounded-none px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] ${toneClass(run.status)}`}
+                className={`shrink-0 rounded-none px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${toneClass(run.status)}`}
               >
                 {run.status}
               </span>
             </div>
-            <p className="text-xs text-[color:var(--muted)]">{run.hypothesis} condition</p>
-            <dl className="space-y-1 text-xs">
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-[color:var(--muted)]">Artefact</dt>
-                <dd
-                  className="font-mono text-[color:var(--ink-2)]"
-                  title={run.artefact_id ?? undefined}
-                >
-                  {shortId(run.artefact_id)}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <dt className="text-[color:var(--muted)]">Build job</dt>
-                <dd
-                  className="font-mono text-[color:var(--ink-2)]"
-                  title={run.artefact_build_job_id ?? undefined}
-                >
-                  {shortId(run.artefact_build_job_id)}
-                </dd>
-              </div>
-            </dl>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--muted)]">
+                Pack
+              </p>
+              <p
+                className="truncate font-mono text-xs text-[color:var(--ink-2)]"
+                title={run.artefact_id ?? undefined}
+              >
+                {shortId(run.artefact_id)}
+              </p>
+            </div>
             {previewHref ? (
               <Link
                 href={previewHref}
-                className="inline-flex w-full items-center justify-center rounded-none border border-(--accent-soft) bg-(--accent-soft)/40 px-3 py-1.5 text-xs font-semibold text-(--accent-deep) transition hover:bg-(--accent) hover:text-white"
+                className="mt-auto inline-flex items-center justify-center rounded-none border border-(--accent-soft) bg-(--accent-soft)/40 px-2.5 py-1.5 text-xs font-semibold text-(--accent-deep) transition hover:bg-(--accent) hover:text-white"
               >
-                Preview {code} pack →
+                Preview {code} →
               </Link>
-            ) : null}
+            ) : (
+              <span className="mt-auto text-[11px] italic text-[color:var(--muted)]">
+                Teacher-gated · review on Results
+              </span>
+            )}
             {run.error_message ? (
-              <p className="text-xs text-(--danger-ink)">{run.error_message}</p>
+              <p className="text-[11px] text-(--danger-ink)">{run.error_message}</p>
             ) : null}
           </Card>
         );

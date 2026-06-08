@@ -1,0 +1,202 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+
+import { Button } from "@/shared/components/ui/Button";
+import { Card } from "@/shared/components/ui/Card";
+
+import {
+  ExperimentExecution,
+  ExperimentReadiness,
+  Hypothesis,
+} from "../lib/experiments";
+import {
+  executionErrorMessage,
+  executionFailed,
+  shortExecutionId,
+} from "../services/executionError";
+
+type ExperimentGenerationPanelProps = {
+  hypothesis: Hypothesis;
+  readiness: ExperimentReadiness;
+  /** The canonical (latest) execution for this hypothesis, or null if none. */
+  latest: ExperimentExecution | null;
+  baseHref: string;
+  isGenerating: boolean;
+  isExporting: boolean;
+  onGenerate: () => void;
+  onExport: () => void;
+};
+
+/** Why generation can't run yet (null = ready). */
+function blockedReason(
+  hypothesis: Hypothesis,
+  readiness: ExperimentReadiness,
+): string | null {
+  if (hypothesis === "H1") {
+    return readiness.h1_ready ? null : "Approve the lesson baseline first.";
+  }
+  if (!readiness.base_pack_ready) return "Generate + approve the class-level base pack first.";
+  if (!readiness.learner_evidence_ready) return "Collect learner evidence first.";
+  return null;
+}
+
+/**
+ * State-aware generation control. A hypothesis run isn't a button you press
+ * repeatedly — it's a one-time generation that the teacher then gates (C4).
+ * So this panel shows the *state* of that generation and only offers the big
+ * "Generate" action when nothing has run; once generated, re-running is a
+ * demoted, deliberate secondary.
+ */
+export function ExperimentGenerationPanel({
+  hypothesis,
+  readiness,
+  latest,
+  baseHref,
+  isGenerating,
+  isExporting,
+  onGenerate,
+  onExport,
+}: ExperimentGenerationPanelProps) {
+  const [confirmRerun, setConfirmRerun] = useState(false);
+  const blocked = blockedReason(hypothesis, readiness);
+  const conditionLabel = hypothesis === "H1" ? "C0–C4" : "P0 / P1";
+
+  const status = latest?.status ?? null;
+  const inFlight = status != null && /queue|run|pending|created/i.test(status);
+  const succeeded = status === "succeeded";
+  const failed = latest != null && executionFailed(latest);
+
+  // --- Not generated yet ---
+  if (latest == null) {
+    return (
+      <Card padding="lg" className="space-y-3">
+        <Header hypothesis={hypothesis} state="Not generated yet" />
+        <p className="text-sm text-(--muted)">
+          {hypothesis === "H1"
+            ? `Generate the ${conditionLabel} condition set from the approved baseline. The teacher then reviews the class-level pack (C4).`
+            : `Generate ${conditionLabel} for each focal learner.`}
+        </p>
+        {blocked ? (
+          <p className="text-sm text-(--danger-ink)">{blocked}</p>
+        ) : (
+          <Button onClick={onGenerate} isLoading={isGenerating}>
+            Generate {conditionLabel}
+          </Button>
+        )}
+      </Card>
+    );
+  }
+
+  return (
+    <Card padding="lg" className="space-y-3">
+      <Header
+        hypothesis={hypothesis}
+        state={
+          succeeded
+            ? `${conditionLabel} generated`
+            : inFlight
+              ? `Generating ${conditionLabel}…`
+              : failed
+                ? "Generation failed"
+                : (status ?? "—")
+        }
+        tone={succeeded ? "ok" : failed ? "bad" : "neutral"}
+      />
+      <p className="font-mono text-xs text-(--muted)" title={latest.execution_id}>
+        Attempt {latest.attempt_number} · {shortExecutionId(latest.execution_id)}
+      </p>
+
+      {failed ? (
+        <div className="space-y-2">
+          <p className="text-sm text-(--danger-ink)">{executionErrorMessage(latest)}</p>
+          <Button onClick={onGenerate} isLoading={isGenerating} variant="secondary" size="sm">
+            Try again
+          </Button>
+        </div>
+      ) : null}
+
+      {succeeded && hypothesis === "H1" ? (
+        <div className="border border-(--line) bg-(--sunken)/40 px-3 py-2 text-sm">
+          {readiness.base_pack_approved ? (
+            <p className="text-emerald-800">
+              ✓ Teacher accepted the class-level pack (C4).
+            </p>
+          ) : (
+            <p className="text-(--ink)">
+              <span className="font-semibold text-(--accent-deep)">Teacher gate (C4):</span>{" "}
+              the class-level pack is awaiting teacher review.{" "}
+              <Link className="font-semibold text-(--accent-deep) hover:underline" href={`${baseHref}/results`}>
+                Open review →
+              </Link>
+            </p>
+          )}
+        </div>
+      ) : null}
+
+      {succeeded ? (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Button onClick={onExport} isLoading={isExporting} variant="secondary" size="sm">
+            Export packets
+          </Button>
+          {confirmRerun ? (
+            <span className="inline-flex items-center gap-2 text-xs text-(--muted)">
+              Replace the current generation?
+              <button
+                type="button"
+                className="font-semibold text-(--danger-ink) hover:underline"
+                onClick={() => {
+                  setConfirmRerun(false);
+                  onGenerate();
+                }}
+              >
+                Re-generate
+              </button>
+              <button
+                type="button"
+                className="hover:underline"
+                onClick={() => setConfirmRerun(false)}
+              >
+                Cancel
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              className="text-xs text-(--muted) underline hover:text-(--ink)"
+              onClick={() => setConfirmRerun(true)}
+            >
+              Re-generate (replaces current)
+            </button>
+          )}
+        </div>
+      ) : null}
+    </Card>
+  );
+}
+
+function Header({
+  hypothesis,
+  state,
+  tone = "neutral",
+}: {
+  hypothesis: Hypothesis;
+  state: string;
+  tone?: "ok" | "bad" | "neutral";
+}) {
+  const toneClass =
+    tone === "ok"
+      ? "text-emerald-700"
+      : tone === "bad"
+        ? "text-(--danger-ink)"
+        : "text-(--ink)";
+  return (
+    <div className="flex items-baseline justify-between gap-3">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
+        {hypothesis} generation
+      </p>
+      <p className={`text-sm font-semibold ${toneClass}`}>{state}</p>
+    </div>
+  );
+}
