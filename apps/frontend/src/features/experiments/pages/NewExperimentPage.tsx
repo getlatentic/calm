@@ -38,18 +38,20 @@ const workspaceLabel = (workspace: {
     .filter(Boolean)
     .join(" · ");
 
-/** Lesson label: the subtopic (the unit being taught); falls back to the period
- *  number so placeholder lessons (title "Lesson", no subtopic) stay distinguishable. */
+/** A lesson is studiable only if it carries a real topic (subtopic) — a teacher
+ *  authors a plan for that subtopic. Empty placeholder slots (title "Lesson"/blank,
+ *  no subtopic) have nothing to study, so they are hidden from the picker. */
+const lessonTopic = (lesson: { lesson_title: string; lesson_subtitle?: string | null }) => {
+  const topic = (lesson.lesson_subtitle || lesson.lesson_title || "").trim();
+  return topic && topic.toLowerCase() !== "lesson" ? topic : null;
+};
+
+/** Lesson label: "Week N · {subtopic}". */
 const lessonLabel = (lesson: {
   week_number: number;
-  period_number: number;
   lesson_title: string;
   lesson_subtitle?: string | null;
-}) => {
-  const topic = (lesson.lesson_subtitle || lesson.lesson_title || "").trim();
-  const meaningful = topic && topic.toLowerCase() !== "lesson";
-  return `Week ${lesson.week_number} · ${meaningful ? topic : `Lesson ${lesson.period_number}`}`;
-};
+}) => `Week ${lesson.week_number} · ${lessonTopic(lesson)}`;
 
 const steps = ["Choose school", "Choose workspace", "Choose lesson", "Create experiment"];
 
@@ -78,9 +80,11 @@ export function NewExperimentPage() {
   const lessonPeriodId = useWatch({ control: form.control, name: "lesson_period_id" });
 
   const lessonsQuery = useExperimentWorkspaceLessons(workspaceId || null);
-  const lessons = lessonsQuery.data ?? [];
-  // A workspace with no scheme of work has no lessons to study — surface that
-  // instead of an empty dropdown + a cryptic validation error on submit.
+  // Only studiable lessons (those with a real subtopic) — empty placeholder slots
+  // are filtered out, so the picker never shows indistinguishable "Lesson" rows.
+  const lessons = (lessonsQuery.data ?? []).filter((lesson) => lessonTopic(lesson) !== null);
+  // A workspace whose scheme of work has no topic-bearing lessons has nothing to
+  // study — surface that instead of an empty dropdown + a cryptic submit error.
   const workspaceHasNoLessons =
     Boolean(workspaceId) && !lessonsQuery.isLoading && lessons.length === 0;
 
@@ -210,7 +214,7 @@ export function NewExperimentPage() {
               {...form.register("lesson_period_id")}
             >
               <option value="">
-                {workspaceHasNoLessons ? "No lessons in this workspace" : "Select lesson"}
+                {workspaceHasNoLessons ? "No topic-bearing lessons" : "Select lesson"}
               </option>
               {lessons.map((lesson) => (
                 <option key={lesson.lesson_period_id} value={lesson.lesson_period_id}>
@@ -221,11 +225,13 @@ export function NewExperimentPage() {
           </label>
           {workspaceHasNoLessons ? (
             <p className="text-sm text-(--danger-ink) md:col-span-2">
-              This workspace has no lessons in its scheme of work yet. Add a scheme of work for it in{" "}
+              This workspace&apos;s scheme of work has no lessons with a topic yet — nothing to
+              study. Pick a workspace with a mapped curriculum (e.g. a JSS1 Mathematics research
+              class), or map subtopics to its scheme of work in{" "}
               <Link href="/research/setup" className="font-semibold underline">
                 Setup
               </Link>
-              , or pick a workspace that already has lessons.
+              .
             </p>
           ) : (
             <p className="text-xs text-(--muted) md:col-span-2">
