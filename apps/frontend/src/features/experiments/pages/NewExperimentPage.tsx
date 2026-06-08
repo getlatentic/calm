@@ -38,9 +38,18 @@ const workspaceLabel = (workspace: {
     .filter(Boolean)
     .join(" · ");
 
-/** Lesson label: the subtopic (the unit being taught), not a generic "Lesson". */
-const lessonLabel = (lesson: { week_number: number; lesson_title: string; lesson_subtitle?: string | null }) =>
-  `Week ${lesson.week_number} · ${lesson.lesson_subtitle || lesson.lesson_title}`;
+/** Lesson label: the subtopic (the unit being taught); falls back to the period
+ *  number so placeholder lessons (title "Lesson", no subtopic) stay distinguishable. */
+const lessonLabel = (lesson: {
+  week_number: number;
+  period_number: number;
+  lesson_title: string;
+  lesson_subtitle?: string | null;
+}) => {
+  const topic = (lesson.lesson_subtitle || lesson.lesson_title || "").trim();
+  const meaningful = topic && topic.toLowerCase() !== "lesson";
+  return `Week ${lesson.week_number} · ${meaningful ? topic : `Lesson ${lesson.period_number}`}`;
+};
 
 const steps = ["Choose school", "Choose workspace", "Choose lesson", "Create experiment"];
 
