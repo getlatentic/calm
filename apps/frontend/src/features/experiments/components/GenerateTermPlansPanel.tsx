@@ -30,8 +30,10 @@ export function GenerateTermPlansPanel({
         <div>
           <h2 className="text-sm font-semibold text-(--ink)">Generate the term&apos;s lesson plans</h2>
           <p className="text-[11px] text-(--muted)">
-            Research testing — generates + approves a plan for every lesson here that has none
-            yet (approval also creates each exit ticket). Runs in the background; streams below.
+            Research testing — generates + approves a plan for every lesson in this workspace&apos;s
+            full term scheme of work that has none yet (not just the lessons in scope above;
+            approval also creates each exit ticket). A long background job that occupies the
+            generation worker until it finishes — other generations queue behind it.
           </p>
         </div>
         <Button
