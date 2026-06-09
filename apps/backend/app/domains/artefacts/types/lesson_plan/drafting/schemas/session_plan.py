@@ -322,13 +322,20 @@ def _validate_core_blocks_for_kc(
 
 
 class PlanStep(StrictModel):
+    # ``populate_by_name`` keeps the canonical keys (kc_type, step_kind) valid for
+    # stored plans + all internal code, while the LM-facing aliases below give the
+    # model clearer names in the generated JSON schema. Storage dumps by field
+    # name (default), so persisted JSON stays canonical.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
     step_id: str = Field(..., min_length=1, description="Unique identifier for the step.")
     step_kind: Literal["intro", "core", "evaluation"] = Field(
         ...,
+        alias="step_role",
         description=(
             "Structural role of the step: 'intro' activates prior knowledge, 'core' "
-            "teaches one lesson objective (carries kc_type + lesson_objective_id + "
-            "blocks), 'evaluation' checks mastery with practice blocks only."
+            "teaches one lesson objective (carries knowledge_type + lesson_objective_id "
+            "+ blocks), 'evaluation' checks mastery with practice blocks only."
         ),
     )
     instructional_type: InstructionalType | None = Field(
@@ -337,12 +344,14 @@ class PlanStep(StrictModel):
     )
     kc_type: Literal["concept", "procedure", "representation"] | None = Field(
         default=None,
+        alias="knowledge_type",
         description=(
-            "Knowledge-component type of a core step (null for intro/evaluation). "
-            "'concept' = a definition/idea (explanation only); 'procedure' = a "
-            "step-by-step method; 'representation' = reading/drawing a form (diagram, "
-            "number line, table). 'procedure' and 'representation' both require a "
-            "worked_example and practice alongside the explanation."
+            "What kind of knowledge a core step teaches (null for intro/evaluation). "
+            "'concept' = a definition or idea, taught with an explanation only; "
+            "'procedure' = a step-by-step method to carry out; 'representation' = "
+            "reading or drawing a form such as a diagram, number line or table. "
+            "'procedure' and 'representation' steps must include a worked_example and "
+            "a practice block alongside the explanation."
         ),
     )
     lesson_objective_id: str | None = Field(
@@ -411,13 +420,17 @@ class PlanStep(StrictModel):
 
 
 class PlannerPlanStep(StrictModel):
+    # See ``PlanStep`` — same LM-facing aliases, canonical storage keys.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
     step_id: str = Field(..., min_length=1, description="Unique identifier for the step.")
     step_kind: Literal["intro", "core", "evaluation"] = Field(
         ...,
+        alias="step_role",
         description=(
             "Structural role of the step: 'intro' activates prior knowledge, 'core' "
-            "teaches one lesson objective (carries kc_type + lesson_objective_id + "
-            "blocks), 'evaluation' checks mastery with practice blocks only."
+            "teaches one lesson objective (carries knowledge_type + lesson_objective_id "
+            "+ blocks), 'evaluation' checks mastery with practice blocks only."
         ),
     )
     instructional_type: InstructionalType | None = Field(
@@ -426,12 +439,14 @@ class PlannerPlanStep(StrictModel):
     )
     kc_type: Literal["concept", "procedure", "representation"] | None = Field(
         default=None,
+        alias="knowledge_type",
         description=(
-            "Knowledge-component type of a core step (null for intro/evaluation). "
-            "'concept' = a definition/idea (explanation only); 'procedure' = a "
-            "step-by-step method; 'representation' = reading/drawing a form (diagram, "
-            "number line, table). 'procedure' and 'representation' both require a "
-            "worked_example and practice alongside the explanation."
+            "What kind of knowledge a core step teaches (null for intro/evaluation). "
+            "'concept' = a definition or idea, taught with an explanation only; "
+            "'procedure' = a step-by-step method to carry out; 'representation' = "
+            "reading or drawing a form such as a diagram, number line or table. "
+            "'procedure' and 'representation' steps must include a worked_example and "
+            "a practice block alongside the explanation."
         ),
     )
     lesson_objective_id: str | None = Field(
