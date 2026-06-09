@@ -26,7 +26,7 @@ from app.shared.auth import (
     Actor,
     get_actor,
 )
-from app.shared.authz import requires
+from app.shared.authz import grant_role_to_user, requires
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.schema_base import StrictRequest
 
@@ -211,6 +211,11 @@ async def create_user(
         )
     except UserAlreadyExistsError as error:
         raise HTTPException(status_code=409, detail=str(error)) from None
+
+    # Bind their Casbin role grant in the same request — otherwise the freshly
+    # created user authenticates but every authz check fails until the next
+    # casbin re-seed. Idempotent on the enforcer side.
+    await grant_role_to_user(user_id=user.id, user_role=user.role)
 
     rater_id: str | None = None
     if payload.role == ROLE_RATER:

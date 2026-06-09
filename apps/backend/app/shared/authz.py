@@ -89,6 +89,34 @@ async def reload_policy() -> None:
     await e.load_policy()
 
 
+# Maps a ``users.role`` value to the Casbin role name used by policies.
+# Mirrors ``data_migrations/casbin_policy_seed._USER_ROLE_TO_CASBIN`` — the
+# two sources are intentionally aligned (one is the bulk re-seed, this is the
+# per-user grant on creation).
+_USER_ROLE_TO_CASBIN: dict[str, str] = {
+    "research_manager": "researcher",
+    "teacher": "teacher",
+    "admin": "admin",
+    "rater": "rater",
+    "student": "student",
+}
+
+
+async def grant_role_to_user(*, user_id: uuid.UUID, user_role: str) -> None:
+    """Insert the Casbin ``g, <user_id>, <role>`` grant for a freshly-onboarded user.
+
+    Idempotent: Casbin returns ``False`` if the (user_id, role) pair already
+    exists; we don't care either way. Writes through the SQLAlchemy adapter so
+    the in-memory enforcer + the ``casbin_rule`` table stay in sync without a
+    server restart or a re-seed.
+    """
+    casbin_role = _USER_ROLE_TO_CASBIN.get(user_role)
+    if casbin_role is None:
+        return
+    e = await get_enforcer()
+    await e.add_grouping_policy(str(user_id), casbin_role)
+
+
 # ---------- Scope (data-driven) ----------
 
 
