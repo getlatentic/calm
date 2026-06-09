@@ -12,9 +12,9 @@ from ..signatures.assessment_design import DesignAssessmentSignature
 
 
 class AssessmentPromptPayload(TypedDict):
-    kc_name: str
-    kc_description: str
-    kc_type: str
+    knowledge_name: str
+    knowledge_description: str
+    knowledge_type: str
     bloom_level: str
     source_content: str
     existing_exercises: list[JsonObject]
@@ -31,9 +31,9 @@ class AssessmentPromptInputs:
 
     def to_prompt_payload(self) -> AssessmentPromptPayload:
         return {
-            "kc_name": self.kc_name,
-            "kc_description": self.kc_description,
-            "kc_type": self.kc_type,
+            "knowledge_name": self.kc_name,
+            "knowledge_description": self.kc_description,
+            "knowledge_type": self.kc_type,
             "bloom_level": self.bloom_level,
             "source_content": self.source_content,
             "existing_exercises": self.existing_exercises,

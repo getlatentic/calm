@@ -26,7 +26,7 @@ class GenerateCoreStepSignature(dspy.Signature):
     )
     knowledge_component = dspy.InputField(
         desc=(
-            "The resolved KC for this step, including kc_focus, optional "
+            "The resolved knowledge item for this step, including knowledge_focus, optional "
             "source_form/target_form, and supporting_record_ids."
         )
     )
@@ -48,7 +48,7 @@ class GenerateCoreStepSignature(dspy.Signature):
 
     core_step: PlannerPlanStep = dspy.OutputField(
         desc=(
-            "Return one fully specified core step with step_kind='core' and "
+            "Return one fully specified core step with step_role='core' and "
             "aligned grounded blocks for this lesson objective."
         )
     )

@@ -152,9 +152,20 @@ def required_block_types_for_kc(
 
 
 class CoreStepBlueprint(StrictModel):
+    # LM-facing alias (see PlanStep) — canonical kc_type preserved internally.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
     step_id: str = Field(..., min_length=1)
     lesson_objective_id: str = Field(..., min_length=1)
-    kc_type: Literal["concept", "procedure", "representation"] = Field(...)
+    kc_type: Literal["concept", "procedure", "representation"] = Field(
+        ...,
+        alias="knowledge_type",
+        description=(
+            "What kind of knowledge this step teaches: 'concept' = a definition or "
+            "idea; 'procedure' = a step-by-step method; 'representation' = reading or "
+            "drawing a form (diagram, number line, table)."
+        ),
+    )
     required_block_types: list[BlockType] = Field(..., min_length=1)
 
     @model_validator(mode="after")
@@ -166,11 +177,34 @@ class CoreStepBlueprint(StrictModel):
 
 
 class CandidateKC(StrictModel):
-    kc_id: str = Field(..., min_length=1)
-    kc_type: Literal["concept", "procedure", "representation"] = Field(...)
+    # LM-facing aliases (see PlanStep) — canonical kc_* keys preserved internally.
+    # This is an intermediate planner artefact (not persisted), but aliasing keeps
+    # the vocabulary the model sees consistent across every drafting stage.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    kc_id: str = Field(
+        ...,
+        min_length=1,
+        alias="knowledge_id",
+        description="A short unique id for this knowledge item, referenced by prerequisites.",
+    )
+    kc_type: Literal["concept", "procedure", "representation"] = Field(
+        ...,
+        alias="knowledge_type",
+        description=(
+            "What kind of knowledge this is: 'concept' = a definition or idea; "
+            "'procedure' = a step-by-step method; 'representation' = reading or "
+            "drawing a form (diagram, number line, table)."
+        ),
+    )
     objective_text: str = Field(..., min_length=1)
     curriculum_objective_id: str = Field(..., min_length=1)
-    kc_focus: str = Field(..., min_length=1)
+    kc_focus: str = Field(
+        ...,
+        min_length=1,
+        alias="knowledge_focus",
+        description="The specific skill or idea this knowledge item focuses on.",
+    )
     source_form: str | None = None
     target_form: str | None = None
     supporting_record_ids: list[str] = Field(..., min_length=1)
@@ -184,15 +218,16 @@ class CandidateKC(StrictModel):
     )
     prerequisite_kc_ids: list[str] = Field(
         default_factory=list,
+        alias="prerequisite_knowledge_ids",
         description=(
-            "IDs of other KCs in this plan that must be taught first. "
-            "Forms a DAG. Empty list means no prerequisites."
+            "knowledge_id values of other items in this plan that must be taught "
+            "first. Forms a DAG. Empty list means no prerequisites."
         ),
     )
     is_prior_knowledge: bool = Field(
         default=False,
         description=(
-            "True if this KC covers content from a prior subtopic. "
+            "True if this item covers content from a prior subtopic. "
             "Activated in the intro rather than taught from scratch."
         ),
     )
@@ -271,7 +306,15 @@ class CandidateKCPlan(StrictModel):
 
 
 class AssessmentItem(StrictModel):
-    kc_id: str = Field(..., min_length=1)
+    # LM-facing alias (see PlanStep) — canonical kc_id preserved internally.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    kc_id: str = Field(
+        ...,
+        min_length=1,
+        alias="knowledge_id",
+        description="The knowledge_id this assessment item checks.",
+    )
     lesson_objective_id: str | None = Field(default=None, min_length=1)
     question: str = Field(..., min_length=1)
     expected_answer: str = Field(..., min_length=1)
