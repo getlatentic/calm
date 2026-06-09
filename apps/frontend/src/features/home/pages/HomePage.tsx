@@ -73,20 +73,51 @@ export default function HomePage() {
         </header>
 
         <section className="grid flex-1 grid-cols-1 items-start gap-12 py-[clamp(40px,8vw,96px)] md:grid-cols-[1fr_360px] md:gap-16">
-          {/* Head — design-system "page-head": eyebrow → d1 → lede + a serif accent. */}
+          {/* Head — design-system "page-head": eyebrow → d1 → lede + a serif accent.
+              Says enough about WHAT the platform does for a participant to orient
+              themselves, but deliberately stops short of naming the study
+              hypothesis — raters and students shouldn't learn that here. */}
           <div className="space-y-5">
             <p className="text-[11px] font-medium uppercase tracking-[0.13em] text-(--accent)">
               Research workspace
             </p>
             <h1 className="text-[clamp(34px,5vw,50px)] font-semibold leading-[1.04] tracking-[-0.025em] text-(--ink)">
-              One workspace.
+              A study of student
               <br />
-              Whoever you are.
+              review-note quality.
             </h1>
             <p className="max-w-[60ch] text-[17px] leading-relaxed text-(--ink-2)">
-              Sign in with your access code. Researchers, teachers, raters and students
-              enter the same way — the workspace adapts to your role.
+              Teachers&apos; lesson plans drive personalised review notes for each
+              student. This workspace is where we author the plans, generate the
+              notes, route them to expert teachers for rating, and learn what makes
+              a review note useful.
             </p>
+            <dl className="grid max-w-[60ch] gap-x-6 gap-y-3 border-t border-(--line) pt-5 text-sm leading-relaxed text-(--ink-2) sm:grid-cols-2">
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
+                  Teachers
+                </dt>
+                <dd>Author lesson plans, approve the review packs for your class.</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
+                  Raters
+                </dt>
+                <dd>Rate generated review notes against rubric criteria.</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
+                  Students
+                </dt>
+                <dd>Take exit assessments and read your approved review packs.</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
+                  Researchers · Admins
+                </dt>
+                <dd>Set up studies, schools, and participants.</dd>
+              </div>
+            </dl>
           </div>
 
           {/* Sign-in card — sharp corners, single hairline, one action. */}
