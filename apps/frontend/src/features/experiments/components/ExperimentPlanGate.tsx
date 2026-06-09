@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 
@@ -11,6 +14,10 @@ type ExperimentPlanGateProps = {
   planVersionId: string | null | undefined;
   /** Set once the plan is frozen (approved) — the freeze that triggers C0–C3. */
   baselineApprovedBy: string | null | undefined;
+  /** When true (teacher queue), authoring auto-navigates into the review page so
+   *  the teacher can read the draft before freezing. The lab surface uses this
+   *  gate without that side-effect — the lab stays in place after authoring. */
+  navigateToReviewOnAuthor?: boolean;
 };
 
 const errorMessage = (error: unknown): string =>
@@ -18,21 +25,40 @@ const errorMessage = (error: unknown): string =>
 
 /**
  * The teacher gate that precedes generation: the assigned teacher authors the
- * experiment's OWN plan (separate from production), then freezes it — exactly the
- * production authoring + approval, scoped to this experiment. Once frozen this
- * renders nothing and the generation flow takes over. The author/freeze endpoints
- * are gated server-side to a teacher who owns the class (a manager bypasses).
+ * experiment's OWN plan (separate from production), then reviews + freezes it
+ * — exactly the production authoring + approval, scoped to this experiment.
+ *
+ * Authoring + freezing used to live as two inline buttons on the same card,
+ * with no chance to see the draft in between (the user-flagged Phase A gap).
+ * The freeze action now only lives on the dedicated review page; this gate
+ * surfaces a "Review the draft" link in the authored state.
+ *
+ * Once frozen this renders nothing and the generation flow takes over. The
+ * author/freeze endpoints are gated server-side to a teacher who owns the
+ * class (a manager bypasses).
  */
 export function ExperimentPlanGate({
   experimentId,
   planVersionId,
   baselineApprovedBy,
+  navigateToReviewOnAuthor = false,
 }: ExperimentPlanGateProps) {
-  const author = useAuthorExperimentPlan(experimentId);
+  const router = useRouter();
+  // Freeze stays available for surfaces that don't go through the review page
+  // (e.g. the hypothesis lab). The teacher queue passes navigateToReviewOnAuthor
+  // and uses the review-page Freeze button instead.
   const freeze = useFreezeExperimentPlan(experimentId);
+  const author = useAuthorExperimentPlan(experimentId);
 
   // Plan frozen → generation owns the surface from here.
   if (planVersionId && baselineApprovedBy) return null;
+
+  const reviewHref = `/research/teacher/experiment-plans/${experimentId}`;
+
+  const handleAuthor = async () => {
+    await author.mutateAsync();
+    if (navigateToReviewOnAuthor) router.push(reviewHref);
+  };
 
   if (!planVersionId) {
     return (
@@ -42,14 +68,35 @@ export function ExperimentPlanGate({
         </p>
         <p className="text-sm text-(--ink)">
           This experiment has no plan yet. The assigned teacher authors the experiment&apos;s own
-          lesson plan — separate from their production plan — then freezes it to generate C0–C3.
+          lesson plan — separate from their production plan — then reviews and freezes it
+          to generate C0–C3.
         </p>
         {author.isError ? (
           <p className="text-sm text-(--danger-ink)">{errorMessage(author.error)}</p>
         ) : null}
-        <Button isLoading={author.isPending} onClick={() => author.mutate()}>
+        <Button isLoading={author.isPending} onClick={() => void handleAuthor()}>
           Author the plan
         </Button>
+      </Card>
+    );
+  }
+
+  if (navigateToReviewOnAuthor) {
+    return (
+      <Card padding="lg" className="space-y-3 border border-(--accent)/40 bg-(--accent-soft)/40">
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+          Experiment plan · authored (draft)
+        </p>
+        <p className="text-sm text-(--ink)">
+          The plan is authored. Read it through, then freeze it — the same teacher
+          approval you do in production — to trigger C0–C3.
+        </p>
+        <Link
+          href={reviewHref}
+          className="inline-flex h-9 items-center bg-(--accent) px-4 text-sm font-semibold text-white transition hover:bg-(--accent-bright)"
+        >
+          Review the draft →
+        </Link>
       </Card>
     );
   }

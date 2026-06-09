@@ -76,6 +76,7 @@ export function TeacherExperimentPlansPage() {
                 experimentId={experiment.experiment_id}
                 planVersionId={experiment.plan_version_id}
                 baselineApprovedBy={experiment.baseline_approved_by}
+                navigateToReviewOnAuthor
               />
             </section>
           ))}
