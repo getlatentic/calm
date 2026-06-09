@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
+import { UserMenu } from "@/shared/components/layouts/UserMenu";
 import { useAuthMe, useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 import { clearAuthCode } from "@/shared/lib/auth";
 
@@ -72,7 +73,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
           >
             Plan-to-Tutor
           </Link>
-          {isAuthenticated ? (
+          {isAuthenticated && actor ? (
             <nav className="flex flex-wrap items-center gap-5 text-sm">
               {isManager
                 ? navItems.map((item) => {
@@ -92,22 +93,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
                     );
                   })
                 : null}
-              <span className="flex items-center gap-2 text-xs text-(--ink-2)">
-                <span
-                  className="border border-(--line-2) bg-(--surface) px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-(--ink)"
-                  aria-label="Role"
-                >
-                  {actor?.role}
-                </span>
-                <span className="text-(--faint)">{actor?.email ?? actor?.auth_id}</span>
-                <button
-                  type="button"
-                  onClick={signOut}
-                  className="text-(--ink-2) underline-offset-2 hover:text-(--ink) hover:underline"
-                >
-                  Sign out
-                </button>
-              </span>
+              <UserMenu actor={actor} onSignOut={signOut} />
             </nav>
           ) : null}
         </header>
