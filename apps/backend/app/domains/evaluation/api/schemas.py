@@ -309,6 +309,7 @@ class H2AssignmentSlotResponse(BaseModel):
 
     focal_case_id: str
     student_id: str
+    student_full_name: str | None = None
     focal_case_type: str
     raters: list[AssignedRaterResponse] = Field(default_factory=list)
     capacity: int

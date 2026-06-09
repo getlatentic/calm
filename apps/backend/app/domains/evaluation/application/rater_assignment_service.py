@@ -34,6 +34,7 @@ from app.domains.evaluation.infrastructure.repository import EvaluationRepositor
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentFocalCase
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.shared.ids import PublicIdPrefix, new_public_id
 
@@ -89,6 +90,7 @@ class H1AssignmentSlot:
 class H2AssignmentSlot:
     focal_case_id: str
     student_id: str
+    student_full_name: str | None
     focal_case_type: str
     raters: list[AssignedRater]
     capacity: int
@@ -120,9 +122,11 @@ class RaterAssignmentService:
         self,
         repository: EvaluationRepositoryPort | None = None,
         experiment_repository: ExperimentRepositoryPort | None = None,
+        learner_repository: LearnerRepository | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
         self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.learner_repository = learner_repository or LearnerRepository()
 
     # ---------- writes ----------
 
@@ -294,10 +298,14 @@ class RaterAssignmentService:
                 capacity=_H1_MAX_RATERS_PER_LESSON,
             )
 
+        names_by_student_id = await self.learner_repository.list_names_by_student_ids(
+            db, {case.student_id for case in focal_cases}
+        )
         h2_slots = [
             H2AssignmentSlot(
                 focal_case_id=case.experiment_focal_case_id,
                 student_id=case.student_id,
+                student_full_name=names_by_student_id.get(case.student_id),
                 focal_case_type=case.focal_case_type,
                 raters=by_scope_h2.get(case.experiment_focal_case_id, []),
                 capacity=_H2_MAX_RATERS_PER_FOCAL_CASE,

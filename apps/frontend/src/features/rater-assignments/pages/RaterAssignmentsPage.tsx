@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 
+import { useExperiment } from "@/features/experiments/hooks/useExperiments";
+
 import {
   useAssignAudit,
   useAssignH1,
@@ -32,6 +34,7 @@ const ASSIGN_BTN_CLASS =
 export function RaterAssignmentsPage({ experimentId }: { experimentId: string }) {
   const { data: view, isLoading, isError } = useExperimentAssignments(experimentId);
   const { data: raters } = useRaters();
+  const { data: experiment } = useExperiment(experimentId);
 
   if (isLoading) {
     return <main className="py-10 text-sm text-(--muted)">Loading assignments…</main>;
@@ -44,14 +47,17 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
     );
   }
 
+  const heading = experiment?.lesson_title ?? experiment?.experiment_code ?? "this experiment";
+  const eyebrowCode = experiment?.experiment_code;
+
   return (
     <main className="flex w-full flex-col gap-6 py-8">
       <header className="space-y-1">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent)">
-          Admin · Assign raters
+          Admin · Assign raters{eyebrowCode ? ` · ${eyebrowCode}` : ""}
         </p>
         <h1 className="text-2xl font-semibold text-(--ink)">
-          Rater assignments for {experimentId}
+          Rater assignments for {heading}
         </h1>
         <p className="text-sm text-(--muted)">
           Three protocol-bounded sections: H1 covers the lesson (≤3 raters), H2
@@ -178,9 +184,16 @@ function H2SlotRow({
     <div className="border border-(--line-2) bg-(--bg) p-4">
       <header className="flex items-baseline justify-between gap-3">
         <div>
-          <p className="font-medium text-(--ink)">{slot.student_id}</p>
+          <p className="font-medium text-(--ink)">
+            {slot.student_full_name ?? slot.student_id}
+          </p>
           <p className="text-xs uppercase tracking-wide text-(--muted)">
             {slot.focal_case_type}
+            {slot.student_full_name ? (
+              <span className="ml-2 font-mono normal-case tracking-normal text-[11px]">
+                · {slot.student_id}
+              </span>
+            ) : null}
           </p>
         </div>
         <span className="text-xs text-(--muted)">
@@ -227,11 +240,12 @@ function AuditSection({
     <section className={SECTION_CLASS}>
       <h2 className="text-lg font-semibold text-(--ink)">Audit · Source items</h2>
       <div className="space-y-4">
-        {slots.map((slot) => (
+        {slots.map((slot, index) => (
           <AuditSlotRow
             key={slot.audit_item_id}
             experimentId={experimentId}
             slot={slot}
+            index={index}
             raters={raters}
           />
         ))}
@@ -243,10 +257,12 @@ function AuditSection({
 function AuditSlotRow({
   experimentId,
   slot,
+  index,
   raters,
 }: {
   experimentId: string;
   slot: AuditAssignmentSlot;
+  index: number;
   raters: RaterOption[];
 }) {
   const assign = useAssignAudit(experimentId);
@@ -264,7 +280,10 @@ function AuditSlotRow({
   return (
     <div className="border border-(--line-2) bg-(--bg) p-4">
       <header className="flex items-baseline justify-between gap-3">
-        <p className="font-medium text-(--ink)">{slot.audit_item_id}</p>
+        <div>
+          <p className="font-medium text-(--ink)">Audit item #{index + 1}</p>
+          <p className="font-mono text-[11px] text-(--muted)">{slot.audit_item_id}</p>
+        </div>
         <span className="text-xs text-(--muted)">
           {slot.raters.length} / {slot.capacity} raters ·{" "}
           {slot.adjudicators.length} / {slot.adjudicator_capacity} adjudicator

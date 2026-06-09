@@ -530,6 +530,7 @@ async def list_experiment_assignments(
             H2AssignmentSlotResponse(
                 focal_case_id=slot.focal_case_id,
                 student_id=slot.student_id,
+                student_full_name=slot.student_full_name,
                 focal_case_type=slot.focal_case_type,
                 raters=[_assigned_rater(r) for r in slot.raters],
                 capacity=slot.capacity,

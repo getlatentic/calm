@@ -124,3 +124,18 @@ class LearnerRepository:
             )
         )
         return {user_id for user_id in result.scalars().all() if user_id is not None}
+
+    async def list_names_by_student_ids(
+        self,
+        db: AsyncSession,
+        student_ids: set[str],
+    ) -> dict[str, str | None]:
+        """Map ``student_id`` → ``full_name`` for surfacing learner names in the UI."""
+        if not student_ids:
+            return {}
+        result = await db.execute(
+            select(LearnerProfile.student_id, LearnerProfile.full_name).filter(
+                LearnerProfile.student_id.in_(student_ids)
+            )
+        )
+        return {student_id: full_name for student_id, full_name in result.all()}

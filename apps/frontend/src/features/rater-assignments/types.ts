@@ -18,6 +18,7 @@ export type H1AssignmentSlot = {
 export type H2AssignmentSlot = {
   focal_case_id: string;
   student_id: string;
+  student_full_name: string | null;
   focal_case_type: string;
   raters: AssignedRater[];
   capacity: number;
