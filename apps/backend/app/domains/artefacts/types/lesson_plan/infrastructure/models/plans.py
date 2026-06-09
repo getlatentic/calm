@@ -52,6 +52,10 @@ class PlanVersion(Base):
     )
     approved_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Set when the teacher releases the exit assessment to students. NULL until
+    # then — students cannot fetch or submit an unreleased assessment.
+    assessment_released_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    assessment_released_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=lambda: datetime.now(timezone.utc),

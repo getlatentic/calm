@@ -10,6 +10,11 @@ type LessonSyllabusListProps = {
 };
 
 const STATUS: Record<LessonStatus, { label: string; className: string; hint: string }> = {
+  not_released: {
+    label: "Not available yet",
+    className: "bg-(--sunken) text-(--faint)",
+    hint: "Your teacher hasn't released this assessment yet — check back soon.",
+  },
   open: {
     label: "Assessment open",
     className: "bg-(--sunken) text-(--ink-2)",
@@ -67,12 +72,14 @@ export default function LessonSyllabusList({ lessons, loading = false }: LessonS
               <p className="mt-1 text-xs text-(--muted)">{status.hint}</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Link
-                href={`/research/student/exit-assessment?plan_version_id=${lesson.versionId}`}
-                className="border border-(--line-2) px-3 py-1.5 text-sm text-(--ink) transition-colors hover:bg-(--sunken)"
-              >
-                {lesson.status === "open" ? "Take assessment" : "Review answers"}
-              </Link>
+              {lesson.status === "not_released" ? null : (
+                <Link
+                  href={`/research/student/exit-assessment?plan_version_id=${lesson.versionId}`}
+                  className="border border-(--line-2) px-3 py-1.5 text-sm text-(--ink) transition-colors hover:bg-(--sunken)"
+                >
+                  {lesson.status === "open" ? "Take assessment" : "Review answers"}
+                </Link>
+              )}
               {lesson.pack ? (
                 <Link
                   href={`/research/student/pack-runner?artefact_id=${lesson.pack.artefact_id}`}

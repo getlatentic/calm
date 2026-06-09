@@ -104,6 +104,21 @@ export const listPackStatuses = (studentId: string) =>
     `/artefacts/post-class-review-packs/statuses?learner_id=${encodeURIComponent(studentId)}`
   );
 
+/** Per-lesson assessment state: created + whether the teacher has released it. */
+export type AssessmentStatusRow = {
+  plan_version_id: string;
+  has_assessment: boolean;
+  released: boolean;
+};
+
+/** Which of the given lessons have an assessment that's been released to students. */
+export const listAssessmentStatus = (planVersionIds: string[]) => {
+  if (planVersionIds.length === 0) return Promise.resolve<AssessmentStatusRow[]>([]);
+  const params = new URLSearchParams();
+  for (const id of planVersionIds) params.append("plan_version_ids", id);
+  return apiFetch<AssessmentStatusRow[]>(`${EXIT}/status?${params.toString()}`);
+};
+
 /** List lesson-plan versions for a grade/subject (lesson selection). */
 export const listLessons = (grade?: string, subject?: string) => {
   const params = new URLSearchParams();

@@ -71,12 +71,10 @@ class ArtefactPlan(Base):
 class Artefact(Base):
     __tablename__ = "artefacts"
     __table_args__ = (
-        # Hot read path: latest_class_level_artefacts_per_plan_version (the
-        # N+1 collapse in commit a45f6c2), get_latest_class_level_artefact,
-        # list_pending_learner_artefacts. Filters by (artefact_kind, scope,
-        # plan_version_id) and ORDER BY created_at DESC. DB column is
-        # artefact_kind (Python attribute is artefact_type). See migration
-        # 20260607_index_audit_round1_fk_and_composites.
+        # Hot read path: list_pending_learner_artefacts. Filters by
+        # (artefact_kind, scope, plan_version_id) and ORDER BY created_at DESC.
+        # DB column is artefact_kind (Python attribute is artefact_type). See
+        # migration 20260607_index_audit_round1_fk_and_composites.
         Index(
             "ix_artefacts_kind_scope_plan_version_created_at",
             "artefact_kind",

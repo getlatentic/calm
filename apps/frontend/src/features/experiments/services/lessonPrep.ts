@@ -1,0 +1,121 @@
+import { ExperimentSummary } from "../lib/experiments";
+
+/** Lifecycle state of a single lesson-preparation step. */
+export type LessonPrepStatus = "done" | "current" | "upcoming" | "auto";
+
+/** One step in the teacher's lesson-preparation workflow (read-only view). */
+export type LessonPrepStep = {
+  title: string;
+  detail: string;
+  status: LessonPrepStatus;
+  /** Where the teacher acts on this step, when it's the current actionable one. */
+  href?: string;
+};
+
+/**
+ * Derive the teacher's lesson-preparation checklist for one lesson from its
+ * readiness flags. Read-only: the research conditions (C0–C3) run in the
+ * background and never surface here — the teacher only sees "prepare the lesson
+ * material" steps. Some steps are still automatic today (marked `auto`); those
+ * are candidates to become explicit manual actions later.
+ */
+export function buildLessonPrepSteps(
+  experiment: ExperimentSummary,
+  pendingStudentNotes = 0,
+  assessment: { ready: boolean; sent: boolean } = { ready: false, sent: false },
+): LessonPrepStep[] {
+  const readiness = experiment.readiness;
+  const planAuthored = Boolean(experiment.plan_version_id);
+  const planApproved = Boolean(experiment.baseline_approved_by);
+  const noteReady = Boolean(readiness.base_pack_ready);
+  const noteApproved = Boolean(readiness.base_pack_approved);
+  const someSubmitted = Boolean(readiness.learner_evidence_ready);
+  const studentNotesStarted = pendingStudentNotes > 0 || someSubmitted;
+  // Whether the class review note's background build has been kicked off.
+  const noteBuildStarted = experiment.h1_summary.execution_count > 0;
+
+  const planReviewHref = `/research/teacher/experiment-plans/${experiment.experiment_id}/plan`;
+  const noteReviewHref = readiness.base_pack_artefact_id
+    ? `/research/teacher/pack-reviews/${readiness.base_pack_artefact_id}`
+    : undefined;
+
+  return [
+    {
+      title: "Set up the lesson plan",
+      detail: "Author the plan for this lesson.",
+      status: planAuthored ? "done" : "current",
+    },
+    {
+      title: "Review & accept the lesson plan",
+      detail: "Read the draft through, refine it, and accept it when you're satisfied.",
+      status: planApproved ? "done" : planAuthored ? "current" : "upcoming",
+      href: planAuthored && !planApproved ? planReviewHref : undefined,
+    },
+    {
+      title: "Create the class review note",
+      detail: "Generate the review note for your class from your accepted plan.",
+      status: noteReady
+        ? "done"
+        : !planApproved
+          ? "upcoming"
+          : noteBuildStarted
+            ? "auto"
+            : "current",
+    },
+    {
+      title: "Review & accept the review note",
+      detail: "Read it through, compare it with your plan, refine if you'd like, and accept it.",
+      status: noteApproved ? "done" : noteReady ? "current" : "upcoming",
+      href: noteReady && !noteApproved ? noteReviewHref : undefined,
+    },
+    {
+      title: "Create the assessment",
+      detail: "Generate a short assessment for your students from your accepted plan.",
+      status: assessment.ready ? "done" : planApproved ? "current" : "upcoming",
+    },
+    {
+      title: "Send the assessment to students",
+      detail: "Release the assessment so your students can take it.",
+      status: assessment.sent ? "done" : assessment.ready ? "current" : "upcoming",
+    },
+    {
+      title: "Students take the assessment",
+      detail: "Students answer it — their results shape each one's personalised review note.",
+      status: someSubmitted ? "current" : assessment.sent ? "current" : "upcoming",
+    },
+    {
+      title: "Create each student's draft review note",
+      detail:
+        "A personalised draft is created for each student automatically when they submit the assessment.",
+      status: pendingStudentNotes > 0 ? "done" : studentNotesStarted ? "auto" : "upcoming",
+    },
+    {
+      title: "Review, edit & accept each student's note",
+      detail:
+        pendingStudentNotes > 0
+          ? `${pendingStudentNotes} awaiting you — read each one, edit if needed, and accept it before the student sees it.`
+          : "Read each student's note, edit it if needed, and accept it before they can see it.",
+      status: pendingStudentNotes > 0 ? "current" : studentNotesStarted ? "done" : "upcoming",
+      href: pendingStudentNotes > 0 ? "/research/teacher/pack-reviews" : undefined,
+    },
+  ];
+}
+
+/** Compact summary of a lesson's prep progress, for the lessons list. */
+export type LessonPrepSummary = {
+  doneCount: number;
+  total: number;
+  current?: LessonPrepStep;
+};
+
+/**
+ * Reduce a lesson's steps to a one-line summary: how many are done and which
+ * step the teacher is on now (the first `current`, else the first `auto`).
+ */
+export function summariseLessonPrep(steps: LessonPrepStep[]): LessonPrepSummary {
+  const doneCount = steps.filter((step) => step.status === "done").length;
+  const current =
+    steps.find((step) => step.status === "current") ??
+    steps.find((step) => step.status === "auto");
+  return { doneCount, total: steps.length, current };
+}

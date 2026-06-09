@@ -202,6 +202,31 @@ async def freeze_experiment_plan(
     return response
 
 
+@router.post("/{experiment_id}/review-note", response_model=ExperimentResponse)
+async def create_experiment_review_note(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="pack:*", act="create")),
+) -> ExperimentResponse:
+    """Teacher action: generate the class review note for an accepted lesson.
+
+    Kicks off the background build (the research conditions + the class review
+    note the teacher reviews). Gated to the owning teacher (a research-manager
+    bypasses). Idempotent — re-clicking is rejected by the execution guard.
+    """
+    service = ExperimentApplicationService()
+    try:
+        experiment = await service.create_review_note(
+            db=db, experiment_id=experiment_id, actor=actor
+        )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    response, _selected = await ExperimentViewBuilder(service.repository).build_experiment_view(
+        db=db, experiment=experiment
+    )
+    return response
+
+
 @router.get("", response_model=list[ExperimentResponse])
 async def list_experiments(
     school_id: str | None = None,

@@ -53,7 +53,7 @@ export function ExperimentPlanGate({
   // Plan frozen → generation owns the surface from here.
   if (planVersionId && baselineApprovedBy) return null;
 
-  const reviewHref = `/research/teacher/experiment-plans/${experimentId}`;
+  const reviewHref = `/research/teacher/experiment-plans/${experimentId}/plan`;
 
   const handleAuthor = async () => {
     await author.mutateAsync();

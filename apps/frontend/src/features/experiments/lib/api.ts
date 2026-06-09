@@ -420,3 +420,65 @@ export const getExperimentStory = async (
 ): Promise<ExperimentStory> =>
   apiFetch<ExperimentStory>(`/experiments/${encodeURIComponent(experimentId)}/story`);
 
+/**
+ * Teacher action: generate the class review note for an accepted lesson (kicks
+ * off the background build). Returns the refreshed experiment view.
+ */
+export const createReviewNote = async (experimentId: string): Promise<ExperimentSummary> =>
+  apiFetch<ExperimentSummary>(
+    `/experiments/${encodeURIComponent(experimentId)}/review-note`,
+    { method: "POST" },
+  );
+
+/**
+ * Teacher action: create the exit assessment for an accepted lesson (generates
+ * the diagnostic items). Returns the count of items written.
+ */
+export const createAssessment = async (planVersionId: string): Promise<{ items_written: number }> =>
+  apiFetch<{ items_written: number }>(
+    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/generate`,
+    { method: "POST" },
+  );
+
+/** Per-lesson assessment state for the lesson-prep queue. */
+export type AssessmentStatus = {
+  plan_version_id: string;
+  has_assessment: boolean;
+  released: boolean;
+};
+
+/**
+ * Per-lesson assessment state (created? sent to students?) — one batched call,
+ * so the lesson-prep queue can drive the create + send steps.
+ */
+export const listAssessmentStatus = async (
+  planVersionIds: string[],
+): Promise<AssessmentStatus[]> => {
+  if (planVersionIds.length === 0) return [];
+  const params = new URLSearchParams();
+  for (const id of planVersionIds) params.append("plan_version_ids", id);
+  return apiFetch<AssessmentStatus[]>(`/assessments/exit-assessment/status?${params.toString()}`);
+};
+
+/** Teacher action: release (send) the lesson's assessment to students. */
+export const sendAssessment = async (planVersionId: string): Promise<AssessmentStatus> =>
+  apiFetch<AssessmentStatus>(
+    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/release`,
+    { method: "POST" },
+  );
+
+/** One per-student review note awaiting the teacher's approval (queue-count shape). */
+export type PendingStudentNote = {
+  artefact_id: string;
+  plan_version_id: string;
+  learner_id?: string | null;
+};
+
+/**
+ * The teacher's pending per-student review notes across all their lessons,
+ * scoped server-side to the classes they teach. Used to light up the per-student
+ * review steps on the lesson-prep queue (grouped by plan_version_id).
+ */
+export const listPendingStudentNotes = async (): Promise<PendingStudentNote[]> =>
+  apiFetch<PendingStudentNote[]>("/artefacts/post-class-review-packs/pending");
+

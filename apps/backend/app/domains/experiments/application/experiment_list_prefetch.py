@@ -31,16 +31,14 @@ Query count per ``list_experiment_views`` call:
 - 1: ``list_lesson_periods_by_ids`` (when any lesson_period_ids exist)
 - 1: ``count_learners_per_class``
 - 1: ``count_diagnostics_per_class_plan``
-- 1: ``latest_class_level_artefacts_per_plan_version(approved_only=False)``
-- 1: ``latest_class_level_artefacts_per_plan_version(approved_only=True)``
 - 1: ``list_executions_for_experiments``
-- 1: ``list_condition_runs_for_executions`` (for the C4-approval check)
-- 1: ``list_artefacts_by_ids`` (for the C4-approval check)
+- 1: ``list_condition_runs_for_executions`` (for the C4 base-pack check)
+- 1: ``list_artefacts_by_ids`` (for the C4 base-pack check)
 - 1: ``list_all_learners_for_classes`` (selected focal learners)
 - 1: ``latest_diagnostic_per_student`` per plan_version_id with focal learners
   (bounded by distinct plan_version_ids with focal learners — typically O(1))
 
-Total: 13 + O(distinct plan_versions with focals). Constant in N experiments.
+Total: 11 + O(distinct plan_versions with focals). Constant in N experiments.
 """
 
 from __future__ import annotations
@@ -90,8 +88,6 @@ class ExperimentListPrefetch:
     lesson_periods_by_id: dict[uuid.UUID, LessonPeriod]
     learner_count_by_class: dict[uuid.UUID, int]
     diagnostic_count_by_class_plan: dict[tuple[uuid.UUID, str], int]
-    latest_artefact_by_plan_version: dict[str, Artefact]
-    latest_approved_artefact_by_plan_version: dict[str, Artefact]
     executions_by_experiment: dict[uuid.UUID, list[ExperimentExecution]] = field(
         default_factory=dict
     )
@@ -208,17 +204,6 @@ async def prefetch_for_list(
         db, pairs=list(class_plan_pairs)
     )
 
-    latest_artefact_by_plan_version = (
-        await repository.latest_class_level_artefacts_per_plan_version(
-            db, plan_version_ids=list(plan_version_ids), approved_only=False
-        )
-    )
-    latest_approved_artefact_by_plan_version = (
-        await repository.latest_class_level_artefacts_per_plan_version(
-            db, plan_version_ids=list(plan_version_ids), approved_only=True
-        )
-    )
-
     executions = await repository.list_executions_for_experiments(
         db, experiment_db_ids=[experiment.id for experiment in experiments]
     )
@@ -257,8 +242,6 @@ async def prefetch_for_list(
         lesson_periods_by_id=lesson_periods_by_id,
         learner_count_by_class=learner_count_by_class,
         diagnostic_count_by_class_plan=diagnostic_count_by_class_plan,
-        latest_artefact_by_plan_version=latest_artefact_by_plan_version,
-        latest_approved_artefact_by_plan_version=latest_approved_artefact_by_plan_version,
         executions_by_experiment=executions_by_experiment,
         condition_runs_by_execution=condition_runs_by_execution,
         artefacts_by_condition_run=artefacts_by_condition_run,
@@ -313,11 +296,6 @@ def build_experiment_context_from_prefetch(
             (class_id, plan_version_id), 0
         )
 
-    base_pack_ready = prefetch.latest_artefact_by_plan_version.get(plan_version_id) is not None
-    base_pack_approved = (
-        prefetch.latest_approved_artefact_by_plan_version.get(plan_version_id) is not None
-    )
-
     return ExperimentContext.from_loaded(
         workspace=workspace,
         plan_version=plan_version,
@@ -325,8 +303,6 @@ def build_experiment_context_from_prefetch(
         lesson_period=lesson_period,
         learner_count=learner_count,
         diagnostic_count=diagnostic_count,
-        base_pack_ready=base_pack_ready,
-        base_pack_approved=base_pack_approved,
     )
 
 
@@ -342,12 +318,15 @@ def executions_for_experiment_from_prefetch(
     return list(prefetch.executions_by_experiment.get(experiment.id, []))
 
 
-def c4_pack_approved_from_prefetch(
+def c4_artefact_from_prefetch(
     experiment: Experiment, prefetch: ExperimentListPrefetch
-) -> bool:
-    """Pure lookup: is there an APPROVED C4 artefact across this experiment's H1 executions?"""
-    from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
+) -> Artefact | None:
+    """Pure lookup: the C4 base-pack artefact (any status) across this experiment's H1 runs.
 
+    Mirrors ``C4GovernanceApplicationService.current_c4_artefact`` for the batched
+    list path. The caller derives ``base_pack_ready`` (artefact present) and
+    ``base_pack_approved`` (artefact review status) from it.
+    """
     executions = prefetch.executions_by_experiment.get(experiment.id, [])
     for execution in executions:
         if execution.hypothesis != Hypothesis.H1.value:
@@ -356,9 +335,9 @@ def c4_pack_approved_from_prefetch(
             if run.condition_code != ConditionCode.C4.value:
                 continue
             artefact = prefetch.artefacts_by_condition_run.get(run.experiment_condition_run_id)
-            if artefact is not None and artefact.review_status == ArtefactReviewStatus.APPROVED:
-                return True
-    return False
+            if artefact is not None:
+                return artefact
+    return None
 
 
 def selected_focal_learner_candidates_from_prefetch(

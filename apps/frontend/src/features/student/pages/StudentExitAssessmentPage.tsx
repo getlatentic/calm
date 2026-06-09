@@ -79,6 +79,15 @@ export default function StudentExitAssessmentPage() {
         <section className="flex flex-col gap-6">
           {questionsQuery.isLoading && <p className="text-(--muted)">Loading questions…</p>}
 
+          {questionsQuery.isError && (
+            <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
+              <p className="text-(--ink)">Your teacher hasn&apos;t released this assessment yet.</p>
+              <p className="mt-1 text-sm text-(--muted)">
+                Check back once they&apos;ve sent it to your class.
+              </p>
+            </div>
+          )}
+
           {questionsQuery.isSuccess && !hasItems && (
             <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
               <p className="text-(--ink)">This lesson doesn&apos;t have an assessment yet.</p>

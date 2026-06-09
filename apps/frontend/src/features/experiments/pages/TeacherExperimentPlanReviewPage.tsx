@@ -136,7 +136,8 @@ function PlanReviewWorkspace({
     // Pass the current head version so the feedback-loop / manual revisions are
     // the ones that get frozen (not the version bound at first author).
     await freeze.mutateAsync(planData?.version_id ?? null);
-    router.push("/research/teacher/experiment-plans");
+    // Return to the lesson hub so the teacher sees the checklist advance.
+    router.push(`/research/teacher/experiment-plans/${experimentId}`);
   };
 
   const handleSaveEdits = async (next: NonNullable<typeof planData>["session_plan"]) => {
@@ -206,10 +207,10 @@ function PlanReviewWorkspace({
             </Button>
           ) : null}
           <Link
-            href="/research/teacher/experiment-plans"
+            href={`/research/teacher/experiment-plans/${experimentId}`}
             className="text-sm font-semibold text-(--accent-deep) hover:underline"
           >
-            Back to your lessons
+            Back to lesson
           </Link>
         </div>
       </div>

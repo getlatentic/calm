@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import {
+  listAssessmentStatus,
   listLessons,
   listPackStatuses,
   listSubmissions,
@@ -9,7 +10,12 @@ import {
 import { ArtefactSummary } from "@/features/student/lib/studentLessons";
 
 /** Where a lesson sits in the student's flow. */
-export type LessonStatus = "open" | "generating" | "awaiting_review" | "ready";
+export type LessonStatus =
+  | "not_released"
+  | "open"
+  | "generating"
+  | "awaiting_review"
+  | "ready";
 
 /** One lesson in the student's syllabus map, with its assessment + pack state. */
 export type SyllabusLesson = {
@@ -32,7 +38,8 @@ export type SubjectSyllabus = {
  * plans for their grade (deduped per week+title); each lesson's status is derived from
  * whether the student has submitted its exit assessment and whether an approved review
  * pack exists for them:
- *   open            → assessment not yet taken
+ *   not_released    → the teacher hasn't released the assessment yet
+ *   open            → assessment released, not yet taken
  *   generating      → assessment submitted, pack not created yet
  *   awaiting_review → pack created but pending teacher approval
  *   ready           → approved review pack available
@@ -59,6 +66,24 @@ export const useStudentSyllabus = (
     queryFn: () => listPackStatuses(studentId as string),
     enabled: Boolean(studentId),
   });
+
+  // Which lessons have a released assessment — gates the "take assessment" CTA.
+  const versionIds = useMemo(
+    () => (lessonsQuery.data ?? []).map((lesson) => lesson.version_id),
+    [lessonsQuery.data]
+  );
+  const releaseQuery = useQuery({
+    queryKey: ["studentAssessmentStatus", [...versionIds].sort()],
+    queryFn: () => listAssessmentStatus(versionIds),
+    enabled: versionIds.length > 0,
+  });
+  const releasedVersions = useMemo(
+    () =>
+      new Set(
+        (releaseQuery.data ?? []).filter((row) => row.released).map((row) => row.plan_version_id)
+      ),
+    [releaseQuery.data]
+  );
 
   const packByVersion = useMemo(() => {
     const map = new Map<string, ArtefactSummary>();
@@ -101,6 +126,8 @@ export const useStudentSyllabus = (
           status = "awaiting_review";
         } else if (submittedVersions.has(lesson.version_id)) {
           status = "generating";
+        } else if (!releasedVersions.has(lesson.version_id)) {
+          status = "not_released";
         }
         lessons.set(dedupeKey, {
           versionId: lesson.version_id,
@@ -119,7 +146,7 @@ export const useStudentSyllabus = (
         lessons: [...lessons.values()].sort((a, b) => (a.week ?? 0) - (b.week ?? 0)),
       }))
       .sort((a, b) => a.subject.localeCompare(b.subject));
-  }, [lessonsQuery.data, packByVersion, submittedVersions, packStatusByVersion]);
+  }, [lessonsQuery.data, packByVersion, submittedVersions, packStatusByVersion, releasedVersions]);
 
   return { lessonsQuery, submissionsQuery, packStatusesQuery, subjects };
 };

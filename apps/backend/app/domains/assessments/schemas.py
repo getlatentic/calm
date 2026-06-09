@@ -89,3 +89,11 @@ class ExitAssessmentQuestionsResponse(BaseModel):
 class GenerateDiagnosticResponse(BaseModel):
     plan_version_id: str
     items_written: int
+
+
+class AssessmentStatusResponse(BaseModel):
+    """Per-lesson assessment state for the teacher's lesson-prep queue."""
+
+    plan_version_id: str
+    has_assessment: bool
+    released: bool

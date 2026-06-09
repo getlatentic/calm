@@ -83,11 +83,16 @@ class LessonPlanApplicationService:
         version_id: str,
         approved_by: str | None,
         owner_teacher_id: uuid.UUID | None = None,
+        auto_generate_diagnostic: bool = True,
     ) -> PlanApproveResponse:
         """Freeze a plan version.
 
         If ``owner_teacher_id`` is given (the caller is a teacher) they must own
         the plan's class + subject + term; a research-manager passes None.
+
+        ``auto_generate_diagnostic`` (default True for production) best-effort
+        generates the exit assessment on approval. The experiment lesson-prep
+        flow passes False so "Create the assessment" is an explicit teacher step.
         """
         if owner_teacher_id is not None:
             from app.domains.artefacts.types.lesson_plan.application.ownership import (
@@ -106,7 +111,8 @@ class LessonPlanApplicationService:
         )
         if plan_version is None:
             raise PlanVersionNotFoundError(version_id)
-        await self._auto_generate_diagnostic(plan_version.version_id)
+        if auto_generate_diagnostic:
+            await self._auto_generate_diagnostic(plan_version.version_id)
         return PlanApproveResponse(
             plan_id=plan_version.plan_id,
             version_id=plan_version.version_id,

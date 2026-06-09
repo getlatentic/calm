@@ -11,8 +11,6 @@ from sqlalchemy.orm import joinedload
 
 from app.domains.artefacts.core.domain.types import (
     ArtefactReviewStatus,
-    ArtefactScope,
-    ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
@@ -815,52 +813,6 @@ class ExperimentRepository:
             .distinct(ExitTicketSubmission.student_id)
         )
         return {row.student_id: row for row in result.scalars().all()}
-
-    async def get_latest_class_level_artefact(
-        self,
-        db: AsyncSession,
-        *,
-        plan_version_id: str,
-        approved_only: bool = False,
-    ) -> Artefact | None:
-        query = select(Artefact).where(
-            Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
-            Artefact.scope == ArtefactScope.CLASS_LEVEL.value,
-            Artefact.plan_version_id == plan_version_id,
-        )
-        if approved_only:
-            query = query.where(Artefact.review_status == ArtefactReviewStatus.APPROVED)
-        result = await db.execute(query.order_by(Artefact.created_at.desc()))
-        return result.scalars().first()
-
-    async def latest_class_level_artefacts_per_plan_version(
-        self,
-        db: AsyncSession,
-        *,
-        plan_version_ids: Sequence[str],
-        approved_only: bool = False,
-    ) -> dict[str, Artefact]:
-        """One query returning the latest class-level artefact per plan_version_id.
-
-        ``DISTINCT ON (plan_version_id) ... ORDER BY plan_version_id,
-        created_at DESC`` — Postgres-specific but matches the existing
-        runtime target.
-        """
-        if not plan_version_ids:
-            return {}
-        query = select(Artefact).where(
-            Artefact.artefact_type == ArtefactType.POST_CLASS_REVIEW_PACK.value,
-            Artefact.scope == ArtefactScope.CLASS_LEVEL.value,
-            Artefact.plan_version_id.in_(plan_version_ids),
-        )
-        if approved_only:
-            query = query.where(Artefact.review_status == ArtefactReviewStatus.APPROVED)
-        result = await db.execute(
-            query.order_by(Artefact.plan_version_id, Artefact.created_at.desc()).distinct(
-                Artefact.plan_version_id
-            )
-        )
-        return {row.plan_version_id: row for row in result.scalars().all()}
 
     async def get_artefact(
         self,

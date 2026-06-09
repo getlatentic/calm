@@ -71,8 +71,6 @@ class ExperimentContext:
     baseline_version_label: str
     learner_count: int
     diagnostic_count: int
-    base_pack_ready: bool
-    base_pack_approved: bool
 
     @classmethod
     def from_loaded(
@@ -84,8 +82,6 @@ class ExperimentContext:
         lesson_period: LessonPeriod | None,
         learner_count: int,
         diagnostic_count: int,
-        base_pack_ready: bool,
-        base_pack_approved: bool,
     ) -> ExperimentContext:
         """Construct from raw loaded rows; derives ``workspace_name`` / title / subtitle.
 
@@ -115,8 +111,6 @@ class ExperimentContext:
             baseline_version_label=experiment_naming.baseline_version_label(plan_version),
             learner_count=learner_count,
             diagnostic_count=diagnostic_count,
-            base_pack_ready=base_pack_ready,
-            base_pack_approved=base_pack_approved,
         )
 
     @classmethod
@@ -149,8 +143,6 @@ class ExperimentContext:
             baseline_version_label="Not yet authored",
             learner_count=learner_count,
             diagnostic_count=0,
-            base_pack_ready=False,
-            base_pack_approved=False,
         )
 
 
@@ -272,20 +264,6 @@ class ExperimentContextApplicationService:
                 class_id=workspace.term_class_subject.class_id,
                 plan_version_id=experiment.plan_version_id,
             )
-        base_pack_ready = (
-            await self.repository.get_latest_class_level_artefact(
-                db, plan_version_id=experiment.plan_version_id
-            )
-            is not None
-        )
-        base_pack_approved = (
-            await self.repository.get_latest_class_level_artefact(
-                db,
-                plan_version_id=experiment.plan_version_id,
-                approved_only=True,
-            )
-            is not None
-        )
         return ExperimentContext.from_loaded(
             workspace=workspace,
             plan_version=plan_version,
@@ -293,8 +271,6 @@ class ExperimentContextApplicationService:
             lesson_period=lesson_period,
             learner_count=learner_count,
             diagnostic_count=diagnostic_count,
-            base_pack_ready=base_pack_ready,
-            base_pack_approved=base_pack_approved,
         )
 
     async def list_focal_learner_candidates(

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING
 from uuid import UUID
 
@@ -144,9 +143,11 @@ class ExperimentApplicationService:
     ) -> Experiment:
         """Freeze the experiment's plan — the teacher's approval.
 
-        Identical to production (teacher-gated, ownership enforced). Freezing fires
-        the diagnostic + C0–C3 generation. Idempotent: re-freezing only re-attempts
-        H1 (the execution guard rejects a duplicate run).
+        Identical to production (teacher-gated, ownership enforced). Freezing now
+        ONLY accepts the plan; generating the exit assessment (``create_assessment``)
+        and the class review note (``create_review_note`` → H1) are separate,
+        explicit teacher steps, so the lesson-prep workflow reads as deliberate
+        steps rather than a single hidden cascade.
 
         ``accepted_version_id`` lets the teacher accept a *revised* head version:
         if they ran the feedback loop, each turn mints a new ``PlanVersion`` under
@@ -165,6 +166,12 @@ class ExperimentApplicationService:
             experiment = await self._rebind_to_revised_version(
                 db, experiment=experiment, accepted_version_id=accepted_version_id
             )
+        # Re-narrow after the possible rebind reassignment (the rebind always
+        # advances to a non-None head version, but the attribute type is widened
+        # again by the reassignment).
+        plan_version_id = experiment.plan_version_id
+        if plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
 
         from app.domains.artefacts.types.lesson_plan.application.service import (
             LessonPlanApplicationService,
@@ -174,7 +181,7 @@ class ExperimentApplicationService:
             get_session_plan_validator,
         )
 
-        plan_version = await self.repository.get_plan_version(db, experiment.plan_version_id)
+        plan_version = await self.repository.get_plan_version(db, plan_version_id)
         if plan_version is None:
             raise ExperimentApplicationError(404, "plan_version_not_found")
         if plan_version.status != PlanVersionStatus.APPROVED:
@@ -186,13 +193,14 @@ class ExperimentApplicationService:
             role_label = "teacher" if actor.role == ROLE_TEACHER else "research manager"
             owner_teacher_id = actor.teacher_id if actor.role == ROLE_TEACHER else None
             await plan_service.approve(
-                version_id=experiment.plan_version_id,
+                version_id=plan_version_id,
                 approved_by=f"{actor.display_name} ({role_label})",
                 owner_teacher_id=owner_teacher_id,
+                # The exit assessment + the class review note are now explicit
+                # teacher steps (create_assessment / create_review_note). Freezing
+                # only accepts the plan; it fires neither automatically.
+                auto_generate_diagnostic=False,
             )
-        # Order-independent: fire H1 whenever the experiment + its frozen plan both
-        # exist. The execution guard rejects a duplicate in-flight/frozen run.
-        await self._auto_start_h1_generation(db, experiment)
         return experiment
 
     async def _rebind_to_revised_version(
@@ -208,6 +216,8 @@ class ExperimentApplicationService:
         the ``plan_id`` of the currently-bound version. Returns the experiment with
         ``plan_version_id`` advanced to the accepted head.
         """
+        if experiment.plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
         bound = await self.repository.get_plan_version_plan(
             db, plan_version_id=experiment.plan_version_id
         )
@@ -252,34 +262,59 @@ class ExperimentApplicationService:
         ):
             raise ExperimentApplicationError(409, "lesson_period_workspace_mismatch")
 
-    async def _auto_start_h1_generation(self, db: AsyncSession, experiment: Experiment) -> None:
-        """Best-effort: kick off H1 (C0–C4) generation for a freshly-created experiment.
+    async def create_review_note(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        actor: Actor,
+    ) -> Experiment:
+        """Teacher action: generate the class review note for an accepted lesson.
 
-        Idempotent — the execution guard rejects a second in-flight or
-        post-success run, so this never double-fires. Never blocks creation: a
-        failure here is logged and the experiment is still returned (the lab page
-        then offers a manual retry).
+        Runs the H1 build (the research conditions + the class review note the
+        teacher reviews) in the background. Requires the plan to be authored +
+        accepted first; the owning teacher (or a research manager) may trigger
+        it. The execution guard rejects a duplicate in-flight/succeeded run, so
+        re-clicking is safe. Errors surface to the caller (unlike the old
+        best-effort auto-trigger) because this is now a deliberate button.
         """
-        # Local import avoids an application-layer import cycle at module load.
+        experiment = await self.repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        plan_version_id = experiment.plan_version_id
+        if plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
+        plan_version = await self.repository.get_plan_version(db, plan_version_id)
+        if plan_version is None:
+            raise ExperimentApplicationError(404, "plan_version_not_found")
+        if plan_version.status != PlanVersionStatus.APPROVED:
+            raise ExperimentApplicationError(409, "accept_the_plan_first")
+        if actor.role == ROLE_TEACHER and actor.teacher_id is not None:
+            from app.domains.artefacts.types.lesson_plan.application.ownership import (
+                teacher_owns_plan_version,
+            )
+
+            owns = await teacher_owns_plan_version(
+                db, teacher_id=actor.teacher_id, plan_version_id=plan_version_id
+            )
+            if not owns:
+                raise ExperimentApplicationError(403, "not_your_lesson")
+
         from app.domains.experiments.application.execution_service import (
             ExecutionApplicationService,
         )
         from app.domains.experiments.domain import Hypothesis
 
-        try:
-            await ExecutionApplicationService(
-                self.repository, self.learner_state_service
-            ).start_execution(
-                db=db,
-                experiment_id=experiment.experiment_id,
-                hypothesis=Hypothesis.H1,
-                runtime_snapshot={"trigger": "plan_frozen"},
-                focal_case_count=1,
-            )
-        except Exception:  # noqa: BLE001 - auto-generation is best-effort, never blocks creation
-            logging.getLogger(__name__).warning(
-                "H1 auto-generation failed for %s", experiment.experiment_id, exc_info=True
-            )
+        await ExecutionApplicationService(
+            self.repository, self.learner_state_service
+        ).start_execution(
+            db=db,
+            experiment_id=experiment.experiment_id,
+            hypothesis=Hypothesis.H1,
+            runtime_snapshot={"trigger": "teacher_create_review_note"},
+            focal_case_count=1,
+        )
+        return experiment
 
     async def list_experiments(
         self,

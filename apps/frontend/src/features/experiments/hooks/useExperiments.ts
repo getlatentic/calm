@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   authorExperimentPlan,
+  createAssessment,
   createExperiment,
+  createReviewNote,
   exportExperimentPackets,
   freezeExperimentPlan,
   getExperiment,
@@ -13,6 +15,7 @@ import {
   listExperimentWorkspaces,
   listExperiments,
   retryExperimentCondition,
+  sendAssessment,
   setExperimentSandbox,
   updateExperimentFocalLearners,
 } from "../lib/api";
@@ -122,6 +125,55 @@ export const useFreezeExperimentPlan = (experimentId: string) => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
       void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+    },
+  });
+};
+
+/**
+ * Teacher action: generate the class review note (runs the background build).
+ * Invalidates the experiment + list + pending-notes queries so the lesson-prep
+ * checklist advances once generation is queued.
+ */
+export const useCreateReviewNote = (experimentId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => createReviewNote(experimentId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      void queryClient.invalidateQueries({ queryKey: ["pendingStudentNotes"] });
+    },
+  });
+};
+
+/**
+ * Teacher action: create the exit assessment for a lesson. Invalidates the
+ * experiment + list + assessment-status queries so the checklist advances.
+ */
+export const useCreateAssessment = (experimentId: string, planVersionId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => createAssessment(planVersionId ?? ""),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
+    },
+  });
+};
+
+/**
+ * Teacher action: send (release) the lesson's assessment to students. Invalidates
+ * the experiment + list + assessment-status queries so the checklist advances.
+ */
+export const useSendAssessment = (experimentId: string, planVersionId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => sendAssessment(planVersionId ?? ""),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
     },
   });
 };

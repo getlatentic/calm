@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -16,6 +16,7 @@ from app.domains.assessments.application.service import (
     AssessmentApplicationService,
 )
 from app.domains.assessments.schemas import (
+    AssessmentStatusResponse,
     ExitAssessmentQuestionsResponse,
     ExitAssessmentSubmitRequest,
     ExitTicketSubmissionCreateRequest,
@@ -23,7 +24,13 @@ from app.domains.assessments.schemas import (
     GenerateDiagnosticResponse,
 )
 from app.domains.learners.infrastructure.repository import LearnerRepository
-from app.shared.auth import Actor
+from app.shared.auth import (
+    ROLE_RESEARCH_MANAGER,
+    ROLE_TEACHER,
+    Actor,
+    get_actor,
+    require_teacher_or_manager,
+)
 from app.shared.authz import requires
 
 router = APIRouter(prefix="/assessments", tags=["assessments"])
@@ -115,17 +122,63 @@ async def generate_exit_assessment(
     return GenerateDiagnosticResponse(plan_version_id=plan_version_id, items_written=written)
 
 
+@router.get("/exit-assessment/status", response_model=list[AssessmentStatusResponse])
+async def list_assessment_status(
+    plan_version_ids: list[str] = Query(default=[]),
+    db: AsyncSession = Depends(get_db),
+) -> list[AssessmentStatusResponse]:
+    """Per-lesson assessment state (created? released?) for the given lessons.
+
+    Lets the teacher's lesson-prep queue show, in one request, whether each
+    lesson's assessment has been created and sent to students.
+    """
+    service = AssessmentApplicationService()
+    return await service.assessment_status(db=db, plan_version_ids=plan_version_ids)
+
+
+@router.post(
+    "/exit-assessment/{plan_version_id}/release",
+    response_model=AssessmentStatusResponse,
+)
+async def release_exit_assessment(
+    plan_version_id: str,
+    actor: Actor = Depends(require_teacher_or_manager),
+    db: AsyncSession = Depends(get_db),
+) -> AssessmentStatusResponse:
+    """Teacher action: release the lesson's assessment so students can take it."""
+    service = AssessmentApplicationService()
+    try:
+        await service.release_assessment(
+            db=db, plan_version_id=plan_version_id, released_by=actor.display_name
+        )
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+    return AssessmentStatusResponse(
+        plan_version_id=plan_version_id, has_assessment=True, released=True
+    )
+
+
 @router.get(
     "/exit-assessment/{plan_version_id}/questions",
     response_model=ExitAssessmentQuestionsResponse,
 )
 async def get_exit_assessment_questions(
     plan_version_id: str,
+    actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> ExitAssessmentQuestionsResponse:
-    """Per-objective assessment items for a lesson (student-facing, no answers)."""
+    """Per-objective assessment items for a lesson (student-facing, no answers).
+
+    Teachers + research managers always see it (for preview); everyone else
+    (students) only once the teacher has released the assessment.
+    """
     service = AssessmentApplicationService()
+    is_previewer = actor.role in (ROLE_TEACHER, ROLE_RESEARCH_MANAGER)
     try:
+        if not is_previewer and not await service.repository.is_assessment_released(
+            db, plan_version_id
+        ):
+            raise AssessmentApplicationError(403, "assessment_not_released")
         return await service.get_exit_assessment_questions(db=db, plan_version_id=plan_version_id)
     except AssessmentApplicationError as error:
         _raise_http_error(error)

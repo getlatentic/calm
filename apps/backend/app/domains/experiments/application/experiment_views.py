@@ -20,6 +20,7 @@ from typing import TypeVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.api.schemas import (
@@ -130,12 +131,16 @@ class ExperimentViewBuilder:
         selected_focal_learners = await self._selected_focal_learner_responses(
             db=db, experiment=experiment
         )
-        c4_pack_approved = await self._c4.c4_pack_approved(db=db, experiment=experiment)
+        c4_artefact = await self._c4.current_c4_artefact(db=db, experiment=experiment)
         readiness = self._readiness_response(
             experiment=experiment,
             context=context,
             selected_focal_learners=selected_focal_learners,
-            c4_pack_approved=c4_pack_approved,
+            base_pack_artefact_id=c4_artefact.artefact_id if c4_artefact is not None else None,
+            base_pack_approved=(
+                c4_artefact is not None
+                and c4_artefact.review_status == ArtefactReviewStatus.APPROVED
+            ),
         )
         response = self._assemble_experiment_response(
             experiment=experiment,
@@ -239,7 +244,7 @@ class ExperimentViewBuilder:
         """
         from app.domains.experiments.application.experiment_list_prefetch import (
             build_experiment_context_from_prefetch,
-            c4_pack_approved_from_prefetch,
+            c4_artefact_from_prefetch,
             executions_for_experiment_from_prefetch,
             prefetch_for_list,
             selected_focal_learner_candidates_from_prefetch,
@@ -267,12 +272,18 @@ class ExperimentViewBuilder:
             selected_focal_learners = [
                 _focal_candidate_response(candidate) for candidate in selected_focal_candidates
             ]
-            c4_pack_approved = c4_pack_approved_from_prefetch(experiment, prefetch)
+            c4_artefact = c4_artefact_from_prefetch(experiment, prefetch)
             readiness = self._readiness_response(
                 experiment=experiment,
                 context=context,
                 selected_focal_learners=selected_focal_learners,
-                c4_pack_approved=c4_pack_approved,
+                base_pack_artefact_id=(
+                    c4_artefact.artefact_id if c4_artefact is not None else None
+                ),
+                base_pack_approved=(
+                    c4_artefact is not None
+                    and c4_artefact.review_status == ArtefactReviewStatus.APPROVED
+                ),
             )
             response = self._assemble_experiment_response(
                 experiment=experiment,
@@ -432,7 +443,10 @@ class ExperimentViewBuilder:
         context = await self._context.get_experiment_context(db=db, experiment=experiment)
         if experiment.plan_version_id is None:
             raise ExperimentApplicationError(409, "experiment_plan_not_authored")
-        if not context.base_pack_approved:
+        # The base pack is the teacher-validated C4 condition-run artefact — gate on
+        # its approval, not the auto-approved C3 (which would let students answer an
+        # unvalidated diagnostic).
+        if not await self._c4.c4_pack_approved(db=db, experiment=experiment):
             raise ExperimentApplicationError(
                 409, "Approve the class-level base pack before running synthetic students."
             )
@@ -529,9 +543,16 @@ class ExperimentViewBuilder:
         experiment: Experiment,
         context: ExperimentContext,
         selected_focal_learners: list[ExperimentFocalLearnerOptionResponse],
-        c4_pack_approved: bool,
+        base_pack_artefact_id: str | None,
+        base_pack_approved: bool,
     ) -> ExperimentReadinessResponse:
-        """Compute the readiness flags for one experiment (h1/h2 ready + supporting flags)."""
+        """Compute the readiness flags for one experiment (h1/h2 ready + supporting flags).
+
+        The base pack is the C4 condition-run artefact (the single source of truth):
+        it is *ready* once H1 has generated it (``base_pack_artefact_id`` present) and
+        *approved* once the teacher has validated it. H2 personalises that
+        teacher-validated C4 pack, so it gates on ``base_pack_approved``.
+        """
         focal_learner_count = len(experiment.focal_learner_ids or [])
         selected_focal_count = len(selected_focal_learners)
         # No experiment plan yet → not approved → every downstream phase pending.
@@ -539,12 +560,10 @@ class ExperimentViewBuilder:
             context.plan_version is not None
             and context.plan_version.status == PlanVersionStatus.APPROVED
         )
-        base_pack_ready = context.base_pack_ready
+        base_pack_ready = base_pack_artefact_id is not None
         learner_evidence_ready = context.diagnostic_count > 0
-        # H2 personalises the teacher-validated C4 pack, so it is ready only once the
-        # teacher has approved C4 (June-5 settled design).
         h2_ready = (
-            c4_pack_approved
+            base_pack_approved
             and learner_evidence_ready
             and focal_learner_count > 0
             and focal_learner_count == selected_focal_count
@@ -554,7 +573,8 @@ class ExperimentViewBuilder:
             baseline_selected=True,
             h1_ready=lesson_approved,
             base_pack_ready=base_pack_ready,
-            base_pack_approved=c4_pack_approved,
+            base_pack_approved=base_pack_approved,
+            base_pack_artefact_id=base_pack_artefact_id,
             learner_evidence_ready=learner_evidence_ready,
             h2_ready=h2_ready,
         )

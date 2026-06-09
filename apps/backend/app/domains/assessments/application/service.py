@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections import OrderedDict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -16,6 +17,7 @@ from app.domains.assessments.infrastructure.repository import AssessmentReposito
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.assessments.schemas import (
+    AssessmentStatusResponse,
     ExitAssessmentItemResponse,
     ExitAssessmentObjectiveQuestions,
     ExitAssessmentQuestionsResponse,
@@ -82,6 +84,38 @@ class AssessmentApplicationService:
         except DiagnosticGenerationError as error:
             raise AssessmentApplicationError(404, str(error)) from error
 
+    async def assessment_status(
+        self,
+        *,
+        db: AsyncSession,
+        plan_version_ids: Sequence[str],
+    ) -> list[AssessmentStatusResponse]:
+        """Per-lesson assessment state (created? released?) for the given lessons."""
+        with_items = await self.repository.plan_versions_with_items(db, plan_version_ids)
+        released = await self.repository.released_plan_versions(db, plan_version_ids)
+        return [
+            AssessmentStatusResponse(
+                plan_version_id=plan_version_id,
+                has_assessment=plan_version_id in with_items,
+                released=plan_version_id in released,
+            )
+            for plan_version_id in plan_version_ids
+        ]
+
+    async def release_assessment(
+        self,
+        *,
+        db: AsyncSession,
+        plan_version_id: str,
+        released_by: str | None,
+    ) -> None:
+        """Release the lesson's assessment to students (teacher action)."""
+        ok = await self.repository.set_assessment_released(
+            db, plan_version_id=plan_version_id, released_by=released_by
+        )
+        if not ok:
+            raise AssessmentApplicationError(404, "plan_version_not_found")
+
     async def get_exit_assessment_questions(
         self,
         *,
@@ -140,6 +174,8 @@ class AssessmentApplicationService:
         (the input that drives P1 personalisation).
         """
         await self._require_student_and_plan(db, payload.student_id, payload.plan_version_id)
+        if not await self.repository.is_assessment_released(db, payload.plan_version_id):
+            raise AssessmentApplicationError(403, "assessment_not_released")
         items = await self.repository.get_exit_ticket_items(db, payload.plan_version_id)
         items_by_id = {str(item.id): item for item in items}
 

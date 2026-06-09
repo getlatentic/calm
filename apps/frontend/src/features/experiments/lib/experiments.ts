@@ -46,6 +46,9 @@ export type ExperimentReadiness = {
   h1_ready: boolean;
   base_pack_ready: boolean;
   base_pack_approved?: boolean;
+  /** The class base-pack artefact the teacher reviews + accepts (null before it
+   *  has been generated). The teacher's review page links to this id. */
+  base_pack_artefact_id?: string | null;
   learner_evidence_ready: boolean;
   h2_ready: boolean;
 };

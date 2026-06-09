@@ -266,27 +266,6 @@ class ExperimentRepositoryPort(Protocol):
         ...
 
     # --- Artefacts (read + status writes) ---
-    async def get_latest_class_level_artefact(
-        self,
-        db: AsyncSession,
-        *,
-        plan_version_id: str,
-        approved_only: bool = False,
-    ) -> Artefact | None: ...
-    async def latest_class_level_artefacts_per_plan_version(
-        self,
-        db: AsyncSession,
-        *,
-        plan_version_ids: Sequence[str],
-        approved_only: bool = False,
-    ) -> dict[str, Artefact]:
-        """Batch variant: latest class-level artefact per plan_version_id in one query.
-
-        ``DISTINCT ON (plan_version_id) ORDER BY ..., created_at DESC``.
-        Missing plan_versions are absent from the dict.
-        """
-        ...
-
     async def get_artefact(self, db: AsyncSession, artefact_id: str) -> Artefact | None: ...
     async def list_artefacts_by_ids(
         self, db: AsyncSession, artefact_ids: Sequence[str]
@@ -294,7 +273,7 @@ class ExperimentRepositoryPort(Protocol):
         """Batch variant: one ``WHERE artefact_id IN (...)`` query.
 
         Retires the per-execution ``get_artefact`` loop in C4-governance
-        ``_find_approved_c4_artefact`` when called across many experiments.
+        ``current_c4_artefact`` when called across many experiments.
         """
         ...
 

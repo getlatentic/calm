@@ -2,14 +2,14 @@
 
 import { use } from "react";
 
-import { TeacherExperimentPlanReviewPage } from "@/features/experiments/pages/TeacherExperimentPlanReviewPage";
+import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLessonPrepPage";
 
-/** Teacher Phase A review step for one experiment's draft plan. */
+/** One lesson's preparation workspace (the full step-by-step checklist + actions). */
 export default function Page({
   params,
 }: {
   params: Promise<{ experimentId: string }>;
 }) {
   const { experimentId } = use(params);
-  return <TeacherExperimentPlanReviewPage experimentId={experimentId} />;
+  return <TeacherLessonPrepPage experimentId={experimentId} />;
 }

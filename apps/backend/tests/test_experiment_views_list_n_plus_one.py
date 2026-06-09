@@ -94,17 +94,6 @@ class _FakeRepo:
         self._tick("count_diagnostics_per_class_plan")
         return {}
 
-    async def latest_class_level_artefacts_per_plan_version(
-        self,
-        db: Any,
-        *,
-        plan_version_ids: Sequence[str],
-        approved_only: bool = False,
-    ) -> dict[str, Any]:
-        # Same method called once for approved=False and once for approved=True.
-        self._tick("latest_class_level_artefacts_per_plan_version")
-        return {}
-
     async def list_executions_for_experiments(
         self, db: Any, experiment_db_ids: Sequence[uuid.UUID]
     ) -> list[ExperimentExecution]:
@@ -152,12 +141,6 @@ class _FakeRepo:
     ) -> int:
         self._tick("count_diagnostics_for_class_plan__NPLUSONE_REGRESSION")
         return 0
-
-    async def get_latest_class_level_artefact(
-        self, db: Any, *, plan_version_id: str, approved_only: bool = False
-    ) -> Any:
-        self._tick("get_latest_class_level_artefact__NPLUSONE_REGRESSION")
-        return None
 
     async def list_executions_for_experiment(
         self, db: Any, experiment_db_id: uuid.UUID
@@ -232,9 +215,6 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
     assert repo.calls.get("list_plan_version_plans_by_ids") == 1
     assert repo.calls.get("count_learners_per_class") == 1
     assert repo.calls.get("count_diagnostics_per_class_plan") == 1
-    # latest_class_level_artefacts is called once for approved_only=False AND
-    # once for approved_only=True → 2 total.
-    assert repo.calls.get("latest_class_level_artefacts_per_plan_version") == 2
     assert repo.calls.get("list_executions_for_experiments") == 1
     assert repo.calls.get("list_condition_runs_for_executions") == 1
     # list_lesson_periods_by_ids is also called exactly once (with an empty

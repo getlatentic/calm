@@ -26,7 +26,7 @@ export function ReviewBasePackButton({ planVersionId }: { planVersionId: string 
       onClick={() => ensure.mutate()}
       isLoading={ensure.isPending}
     >
-      Review base pack
+      Review note
     </Button>
   );
 }
