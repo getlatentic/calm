@@ -269,40 +269,38 @@ def _h1_gen_phase(
     )
 
 
-def _teacher_phase(teacher: dict) -> _WorkflowPhase:
-    """Build the teacher-governance phase from the statistics dict.
+def _teacher_phase(readiness) -> _WorkflowPhase:  # noqa: ANN001
+    """Build the teacher-governance (C4) phase from the experiment's readiness.
 
-    `teacher_validation` is a `JsonObject` (dict[str, Any]) on the backend
-    because its shape varies — keys may include ``approved``, ``regenerate``,
-    ``rejected``, ``approved_after_regeneration``, ``available``, and an
-    optional ``note``. We pluck with ``.get`` defaults to stay tolerant.
+    C4 is the classroom teacher's gate ONLY: they review + edit the C3 base pack
+    (each edit logged via the pack revision loop) and approve it. ``base_pack_ready``
+    means the C3 pack exists for review; ``base_pack_approved`` (their final accept)
+    is the C4-ready signal. The researcher observes — they don't record C4.
     """
-    approved = int(teacher.get("approved", 0))
-    regenerate = int(teacher.get("regenerate", 0))
-    rejected = int(teacher.get("rejected", 0))
-    available = bool(teacher.get("available", False))
-    decisions_total = approved + regenerate + rejected
-    if not available:
+    if not readiness.base_pack_ready:
         status: WorkflowStatusKind = "pending"
-    elif decisions_total == 0:
-        status = "ready"
+        count = "awaiting the C3 base pack"
+    elif readiness.base_pack_approved:
+        status = "done"
+        count = "approved by the teacher"
     else:
-        status = "in_progress"
+        status = "ready"
+        count = "C3 pack ready — awaiting the teacher's review"
     return _WorkflowPhase(
         id="phase-teacher",
         title="Teacher governance",
         description=(
-            "C4 — classroom teacher accepts / regenerates / rejects each C3 pack. "
-            "Process evidence, not H1 main."
+            "C4 — the classroom teacher reviews, edits and approves the C3 base "
+            "pack. Their approval is the C4-ready signal."
         ),
         items=(
             _WorkflowItem(
                 id="c4",
                 label="C4 teacher decision",
                 status=status,
-                count=f"{approved} approved · {regenerate} regen · {rejected} rejected",
+                count=count,
                 href="/results",
-                action_label="Review decisions",
+                action_label="View",
             ),
         ),
     )
@@ -507,7 +505,7 @@ def _build_phases(
     return (
         _plan_phase(experiment, readiness),
         _h1_gen_phase(executions, latest_h1_at),
-        _teacher_phase(stats.teacher_validation),
+        _teacher_phase(readiness),
         _assessment_phase(experiment, readiness),
         _h2_gen_phase(executions, latest_h2_at),
         _rating_phase(stats, h1_packet_count, h2_packet_count),

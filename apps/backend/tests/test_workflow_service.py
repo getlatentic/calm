@@ -39,6 +39,8 @@ def _experiment(
     focal_learner_count: int = 0,
     lesson_approved: bool = False,
     learner_evidence_ready: bool = False,
+    base_pack_ready: bool = False,
+    base_pack_approved: bool = False,
 ) -> ExperimentResponse:
     return ExperimentResponse(
         experiment_id="EXP-test",
@@ -52,8 +54,8 @@ def _experiment(
             lesson_approved=lesson_approved,
             baseline_selected=False,
             h1_ready=False,
-            base_pack_ready=False,
-            base_pack_approved=False,
+            base_pack_ready=base_pack_ready,
+            base_pack_approved=base_pack_approved,
             learner_evidence_ready=learner_evidence_ready,
             h2_ready=False,
         ),
@@ -144,6 +146,8 @@ def test_fully_finished_experiment_collapses_to_all_done_rows() -> None:
             focal_learner_count=4,
             lesson_approved=True,
             learner_evidence_ready=True,
+            base_pack_ready=True,
+            base_pack_approved=True,
         ),
         executions=[
             ExperimentExecutionResponse(
@@ -181,7 +185,7 @@ def test_fully_finished_experiment_collapses_to_all_done_rows() -> None:
     assert statuses["plan-approved"] == "done"
     for code in ("C0", "C1", "C2", "C3"):
         assert statuses[f"cond-{code}"] == "done"
-    assert statuses["c4"] == "in_progress"
+    assert statuses["c4"] == "done"
     assert statuses["submissions"] == "done"
     assert statuses["learner-states"] == "done"
     assert statuses["focal"] == "done"
@@ -288,28 +292,31 @@ def _fake_packets(count: int) -> list[Any]:
 
 
 @pytest.mark.parametrize(
-    ("approved", "regenerate", "rejected", "expected_status"),
+    ("base_pack_ready", "base_pack_approved", "expected_status", "expected_count"),
     [
-        (0, 0, 0, "ready"),  # available + no decisions
-        (1, 0, 0, "in_progress"),
-        (3, 1, 2, "in_progress"),
+        # C4 is the teacher's base-pack gate: pending until the C3 pack exists,
+        # ready once it does, done once the teacher approves it.
+        (False, False, "pending", "awaiting the C3 base pack"),
+        (True, False, "ready", "C3 pack ready — awaiting the teacher's review"),
+        (True, True, "done", "approved by the teacher"),
     ],
 )
 def test_c4_teacher_phase_status(
-    approved: int, regenerate: int, rejected: int, expected_status: str
+    base_pack_ready: bool,
+    base_pack_approved: bool,
+    expected_status: str,
+    expected_count: str,
 ) -> None:
     snapshot = build_snapshot(
-        _detail(),
-        _stats(
-            teacher={
-                "available": True,
-                "approved": approved,
-                "regenerate": regenerate,
-                "rejected": rejected,
-            }
+        _detail(
+            _experiment(
+                base_pack_ready=base_pack_ready,
+                base_pack_approved=base_pack_approved,
+            )
         ),
+        _stats(),
     )
     c4_phase = next(p for p in snapshot.phases if p.id == "phase-teacher")
     c4_row = c4_phase.items[0]
     assert c4_row.status == expected_status
-    assert c4_row.count == f"{approved} approved · {regenerate} regen · {rejected} rejected"
+    assert c4_row.count == expected_count
