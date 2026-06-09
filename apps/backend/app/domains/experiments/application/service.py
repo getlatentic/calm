@@ -140,18 +140,31 @@ class ExperimentApplicationService:
         db: AsyncSession,
         experiment_id: str,
         actor: Actor,
+        accepted_version_id: str | None = None,
     ) -> Experiment:
         """Freeze the experiment's plan — the teacher's approval.
 
         Identical to production (teacher-gated, ownership enforced). Freezing fires
         the diagnostic + C0–C3 generation. Idempotent: re-freezing only re-attempts
         H1 (the execution guard rejects a duplicate run).
+
+        ``accepted_version_id`` lets the teacher accept a *revised* head version:
+        if they ran the feedback loop, each turn mints a new ``PlanVersion`` under
+        the same plan, but ``experiment.plan_version_id`` still points at the
+        version bound when they first authored. Passing the head version_id here
+        re-binds the experiment to it (after verifying it belongs to the same
+        plan) so the revisions aren't silently discarded at freeze time.
         """
         experiment = await self.repository.get_experiment(db, experiment_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
         if experiment.plan_version_id is None:
             raise ExperimentApplicationError(409, "experiment_plan_not_authored")
+
+        if accepted_version_id and accepted_version_id != experiment.plan_version_id:
+            experiment = await self._rebind_to_revised_version(
+                db, experiment=experiment, accepted_version_id=accepted_version_id
+            )
 
         from app.domains.artefacts.types.lesson_plan.application.service import (
             LessonPlanApplicationService,
@@ -181,6 +194,33 @@ class ExperimentApplicationService:
         # exist. The execution guard rejects a duplicate in-flight/frozen run.
         await self._auto_start_h1_generation(db, experiment)
         return experiment
+
+    async def _rebind_to_revised_version(
+        self,
+        db: AsyncSession,
+        *,
+        experiment: Experiment,
+        accepted_version_id: str,
+    ) -> Experiment:
+        """Point the experiment at a revised head version of its own plan.
+
+        Guards against binding an unrelated plan: the accepted version must share
+        the ``plan_id`` of the currently-bound version. Returns the experiment with
+        ``plan_version_id`` advanced to the accepted head.
+        """
+        bound = await self.repository.get_plan_version_plan(
+            db, plan_version_id=experiment.plan_version_id
+        )
+        accepted = await self.repository.get_plan_version_plan(
+            db, plan_version_id=accepted_version_id
+        )
+        if accepted is None:
+            raise ExperimentApplicationError(404, "accepted_version_not_found")
+        if bound is None or accepted[1].plan_id != bound[1].plan_id:
+            raise ExperimentApplicationError(409, "accepted_version_belongs_to_other_plan")
+        return await self.repository.set_experiment_plan_version(
+            db, experiment, accepted_version_id
+        )
 
     async def _assert_actor_owns_lesson(
         self, db: AsyncSession, *, actor: Actor, lesson_period_id: UUID

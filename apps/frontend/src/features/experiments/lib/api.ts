@@ -169,10 +169,17 @@ export const authorExperimentPlan = async (experimentId: string) =>
     method: "POST",
   });
 
-/** Freeze the experiment's plan (the teacher's approval) — triggers C0–C3. */
-export const freezeExperimentPlan = async (experimentId: string) =>
+/** Freeze the experiment's plan (the teacher's acceptance) — triggers generation.
+ *  ``acceptedVersionId`` re-binds to a revised head version from the feedback loop. */
+export const freezeExperimentPlan = async (
+  experimentId: string,
+  acceptedVersionId?: string | null
+) =>
   apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/plan/freeze`, {
     method: "POST",
+    body: JSON.stringify(
+      acceptedVersionId ? { accepted_version_id: acceptedVersionId } : {}
+    ),
   });
 
 /** Fetches a single experiment detail payload. */

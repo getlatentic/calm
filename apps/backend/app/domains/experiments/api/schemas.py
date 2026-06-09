@@ -101,6 +101,18 @@ class ExperimentSandboxRequest(StrictRequest):
     is_sandbox: bool
 
 
+class ExperimentPlanFreezeRequest(StrictRequest):
+    """Optional body for freezing an experiment plan.
+
+    ``accepted_version_id`` carries the head version when the teacher ran the
+    feedback-revision loop, so freeze binds the revised plan rather than the
+    one bound at author time. Omitted (or null) freezes the currently-bound
+    version unchanged.
+    """
+
+    accepted_version_id: str | None = Field(default=None, min_length=1)
+
+
 class C4GovernanceDecisionRequest(StrictRequest):
     """A teacher's C4 governance decision (separate from H1 rating)."""
 

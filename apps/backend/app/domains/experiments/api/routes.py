@@ -21,6 +21,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentFocalLearnerSelectionResponse,
     ExperimentFocalLearnerUpdateRequest,
     ExperimentLessonOptionResponse,
+    ExperimentPlanFreezeRequest,
     ExperimentResponse,
     ExperimentSandboxRequest,
     ExperimentStoryResponse,
@@ -180,17 +181,23 @@ async def author_experiment_plan(
 @router.post("/{experiment_id}/plan/freeze", response_model=ExperimentResponse)
 async def freeze_experiment_plan(
     experiment_id: str,
+    payload: ExperimentPlanFreezeRequest | None = None,
     db: AsyncSession = Depends(get_db),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="freeze_plan")),
 ) -> ExperimentResponse:
     """Freeze the experiment's plan — the teacher's approval, which triggers C0–C3.
 
-    Same gate + ownership as the production lesson-plan approval.
+    Same gate + ownership as the production lesson-plan approval. An optional
+    ``accepted_version_id`` re-binds the experiment to a revised head version
+    (from the feedback loop) before approving, so revisions aren't lost.
     """
     service = ExperimentApplicationService()
     try:
         experiment = await service.freeze_experiment_plan(
-            db=db, experiment_id=experiment_id, actor=actor
+            db=db,
+            experiment_id=experiment_id,
+            actor=actor,
+            accepted_version_id=payload.accepted_version_id if payload else None,
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)

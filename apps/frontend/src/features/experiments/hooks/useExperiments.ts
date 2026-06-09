@@ -112,11 +112,13 @@ export const useAuthorExperimentPlan = (experimentId: string) => {
   });
 };
 
-/** The teacher freezes the experiment's plan — triggers C0–C3. */
+/** The teacher accepts (freezes) the experiment's plan — triggers generation.
+ *  Pass the revised head ``acceptedVersionId`` so feedback-loop edits aren't lost. */
 export const useFreezeExperimentPlan = (experimentId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => freezeExperimentPlan(experimentId),
+    mutationFn: (acceptedVersionId?: string | null) =>
+      freezeExperimentPlan(experimentId, acceptedVersionId),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
       void queryClient.invalidateQueries({ queryKey: ["experiments"] });

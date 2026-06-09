@@ -4,8 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 
+import { RevisionChatPanel } from "@/features/lesson-plan/components/RevisionChatPanel";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
-import type { PlanGenerationResponse } from "@/features/lesson-plan/hooks/usePlanGenerator";
+import {
+  PlanGenerationResponse,
+  usePlanGenerator,
+} from "@/features/lesson-plan/hooks/usePlanGenerator";
 import { apiFetch } from "@/shared/api/client";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
@@ -16,75 +20,69 @@ import { experimentTitle } from "../lib/experiments";
 /**
  * Teacher's review-and-accept step for one lesson plan draft. Closes the
  * original "Author → ??? → Freeze" gap where the freeze action was offered
- * without any way to see what was being approved.
+ * without any way to see what was being approved, and lets the teacher refine
+ * the draft with AI feedback before accepting.
+ *
+ * Reuses the production lesson-plan components verbatim — SessionPlanView
+ * (rendering) + RevisionChatPanel (select-and-instruct AI revision) — so the
+ * teacher's authoring loop here is the same one they use in production. Accept
+ * is the experiment ``freeze``, which now re-binds to whatever revised head
+ * version the teacher arrived at.
  *
  * Surfaces no research-condition terminology (C0–C3, C4, hypothesis, study
- * pack) — to the teacher this is just "your lesson plan". The accept action
- * is the same backend ``freeze`` call.
+ * pack) — to the teacher this is just "your lesson plan".
  */
 export function TeacherExperimentPlanReviewPage({
   experimentId,
 }: {
   experimentId: string;
 }) {
-  const router = useRouter();
   const experimentQuery = useExperiment(experimentId);
   const experiment = experimentQuery.data;
   const planVersionId = experiment?.plan_version_id ?? null;
-  const isFrozen = Boolean(experiment?.baseline_approved_by);
+  const isAccepted = Boolean(experiment?.baseline_approved_by);
 
-  const planQuery = useQuery({
+  // Resolve the plan_id from the bound version so the workspace below can key
+  // its cache on plan_id — the key RevisionChatPanel writes revised versions to.
+  const resolveQuery = useQuery({
     queryKey: ["plan", planVersionId],
     queryFn: () =>
       apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${planVersionId}`),
     enabled: Boolean(planVersionId),
   });
-  const freeze = useFreezeExperimentPlan(experimentId);
+  const planId = resolveQuery.data?.plan_id ?? null;
 
   if (experimentQuery.isLoading) {
-    return (
-      <main className="mx-auto w-full max-w-3xl px-6 py-8">
-        <Card padding="lg">
-          <p className="text-sm text-(--muted)">Loading experiment…</p>
-        </Card>
-      </main>
-    );
+    return <Shell>{<Loading label="Loading lesson…" />}</Shell>;
   }
   if (!experiment) {
     return (
-      <main className="mx-auto w-full max-w-3xl px-6 py-8">
+      <Shell>
         <Card padding="lg">
-          <p className="text-sm text-(--muted)">Experiment not found.</p>
+          <p className="text-sm text-(--muted)">Lesson not found.</p>
         </Card>
-      </main>
+      </Shell>
     );
   }
   if (!planVersionId) {
     return (
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-6 py-8">
-        <BackLink />
+      <Shell>
         <Card padding="lg" className="space-y-2">
           <h1 className="text-xl font-semibold text-(--ink)">No draft to review</h1>
           <p className="text-sm text-(--muted)">
-            This experiment doesn&apos;t have a draft plan yet — author it from the queue
-            and you&apos;ll land here.
+            This lesson doesn&apos;t have a draft plan yet — author it from your
+            lessons list and you&apos;ll land here.
           </p>
         </Card>
-      </main>
+      </Shell>
     );
   }
 
-  const handleFreeze = async () => {
-    await freeze.mutateAsync();
-    router.push("/research/teacher/experiment-plans");
-  };
-
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
-      <BackLink />
+    <Shell>
       <header className="space-y-1">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent)">
-          Teacher · review draft
+          Teacher · review &amp; refine
         </p>
         <h1 className="text-2xl font-semibold text-(--ink)">
           {experimentTitle(experiment)}
@@ -93,30 +91,62 @@ export function TeacherExperimentPlanReviewPage({
           {[experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ")}
         </p>
         <p className="text-sm text-(--muted)">
-          Read the draft below. Accept it when you&apos;re satisfied — it locks in as
-          the lesson plan and study packs begin preparing for your students.
+          Read the draft below. Edit it with feedback to the assistant if you&apos;d
+          like, then accept it when you&apos;re satisfied — study packs begin
+          preparing for your students.
         </p>
       </header>
 
-      {planQuery.isLoading ? (
-        <Card padding="lg">
-          <p className="text-sm text-(--muted)">Loading draft plan…</p>
-        </Card>
-      ) : planQuery.isError || !planQuery.data ? (
-        <Card padding="lg" className="space-y-2">
-          <h2 className="text-base font-semibold text-(--ink)">
-            Couldn&apos;t load the draft plan
-          </h2>
-          <p className="font-mono text-xs text-(--muted)">{planVersionId}</p>
-        </Card>
+      {resolveQuery.isLoading || !planId ? (
+        <Loading label="Loading draft plan…" />
       ) : (
-        <Card padding="lg" className="space-y-4">
-          <SessionPlanView sessionPlan={planQuery.data.session_plan} />
-        </Card>
+        <PlanReviewWorkspace
+          experimentId={experimentId}
+          planId={planId}
+          isAccepted={isAccepted}
+        />
       )}
+    </Shell>
+  );
+}
+
+/**
+ * The plan body + revision loop, keyed entirely on ``planId`` so RevisionChatPanel's
+ * in-place cache update (``["plan", planId]``) re-renders the plan after each turn.
+ */
+function PlanReviewWorkspace({
+  experimentId,
+  planId,
+  isAccepted,
+}: {
+  experimentId: string;
+  planId: string;
+  isAccepted: boolean;
+}) {
+  const router = useRouter();
+  const { planData, isFetching } = usePlanGenerator(planId);
+  const freeze = useFreezeExperimentPlan(experimentId);
+
+  const handleAccept = async () => {
+    // Pass the current head version so the feedback-loop revisions are the ones
+    // that get frozen (not the version bound when the draft was first authored).
+    await freeze.mutateAsync(planData?.version_id ?? null);
+    router.push("/research/teacher/experiment-plans");
+  };
+
+  if (isFetching || !planData) {
+    return <Loading label="Loading draft plan…" />;
+  }
+
+  return (
+    <div className="space-y-5">
+      <Card padding="lg" className="space-y-6">
+        <SessionPlanView sessionPlan={planData.session_plan} />
+        {!isAccepted ? <RevisionChatPanel planId={planId} /> : null}
+      </Card>
 
       <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 border border-(--accent)/40 bg-(--accent-soft) px-4 py-3">
-        {isFrozen ? (
+        {isAccepted ? (
           <p className="text-sm font-medium text-(--ink)">
             Accepted — study packs are now preparing for your students.
           </p>
@@ -127,8 +157,8 @@ export function TeacherExperimentPlanReviewPage({
           </p>
         )}
         <div className="flex items-center gap-3">
-          {!isFrozen ? (
-            <Button isLoading={freeze.isPending} onClick={() => void handleFreeze()}>
+          {!isAccepted ? (
+            <Button isLoading={freeze.isPending} onClick={() => void handleAccept()}>
               Accept the plan
             </Button>
           ) : null}
@@ -145,17 +175,28 @@ export function TeacherExperimentPlanReviewPage({
           {freeze.error instanceof Error ? freeze.error.message : "Couldn't accept the plan."}
         </p>
       ) : null}
+    </div>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
+      <Link
+        href="/research/teacher/experiment-plans"
+        className="self-start text-sm text-(--accent-deep) hover:underline"
+      >
+        ← Back to your lessons
+      </Link>
+      {children}
     </main>
   );
 }
 
-function BackLink() {
+function Loading({ label }: { label: string }) {
   return (
-    <Link
-      href="/research/teacher/experiment-plans"
-      className="self-start text-sm text-(--accent-deep) hover:underline"
-    >
-      ← Back to queue
-    </Link>
+    <Card padding="lg">
+      <p className="text-sm text-(--muted)">{label}</p>
+    </Card>
   );
 }

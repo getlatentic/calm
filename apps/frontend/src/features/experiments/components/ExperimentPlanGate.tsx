@@ -111,7 +111,7 @@ export function ExperimentPlanGate({
       {freeze.isError ? (
         <p className="text-sm text-(--danger-ink)">{errorMessage(freeze.error)}</p>
       ) : null}
-      <Button isLoading={freeze.isPending} onClick={() => freeze.mutate()}>
+      <Button isLoading={freeze.isPending} onClick={() => freeze.mutate(null)}>
         Accept the plan
       </Button>
     </Card>
