@@ -28,12 +28,13 @@ export function TeacherExperimentPlansPage() {
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
       <header className="space-y-1">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-          Research
+          Teacher
         </p>
-        <h1 className="text-2xl font-semibold text-(--ink)">Experiment plans</h1>
+        <h1 className="text-2xl font-semibold text-(--ink)">Lesson plans to prepare</h1>
         <p className="text-sm text-(--muted)">
-          For each experiment a researcher set up on your lessons, author its own plan, then freeze
-          it — the same two steps you do in production. Freezing triggers the study.
+          Each of your upcoming lessons needs a plan. Author the plan, read it through,
+          and accept it when you&apos;re satisfied — study packs are generated for your
+          students from the accepted plan.
         </p>
         <Link href="/research/teacher" className="inline-block pt-1 text-sm text-(--accent-deep) hover:underline">
           ← Back to workspace
@@ -43,19 +44,18 @@ export function TeacherExperimentPlansPage() {
       {me.data && !teacherId ? (
         <Card padding="lg">
           <p className="text-sm text-(--muted)">
-            Sign in with a teacher code to see experiments assigned to your lessons.
+            Sign in with a teacher code to see your lessons.
           </p>
         </Card>
       ) : experimentsQuery.isLoading || me.isLoading ? (
         <Card padding="lg">
-          <p className="text-sm text-(--muted)">Loading your experiments…</p>
+          <p className="text-sm text-(--muted)">Loading your lessons…</p>
         </Card>
       ) : pending.length === 0 ? (
         <Card padding="lg">
           <h3 className="font-semibold text-(--ink)">Nothing awaiting your plan</h3>
           <p className="mt-1 text-sm text-(--muted)">
-            When a researcher sets up an experiment on one of your lessons, it lands here for you to
-            author + freeze its plan.
+            When a new lesson is queued for you it lands here for you to author and accept.
           </p>
         </Card>
       ) : (

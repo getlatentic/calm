@@ -64,12 +64,11 @@ export function ExperimentPlanGate({
     return (
       <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
-          Experiment plan · awaiting the teacher
+          Lesson plan · awaiting you
         </p>
         <p className="text-sm text-(--ink)">
-          This experiment has no plan yet. The assigned teacher authors the experiment&apos;s own
-          lesson plan — separate from their production plan — then reviews and freezes it
-          to generate C0–C3.
+          This lesson has no plan yet. Author the plan, read it through, refine if
+          you&apos;d like, and accept it when you&apos;re satisfied.
         </p>
         {author.isError ? (
           <p className="text-sm text-(--danger-ink)">{errorMessage(author.error)}</p>
@@ -85,11 +84,10 @@ export function ExperimentPlanGate({
     return (
       <Card padding="lg" className="space-y-3 border border-(--accent)/40 bg-(--accent-soft)/40">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-          Experiment plan · authored (draft)
+          Lesson plan · draft
         </p>
         <p className="text-sm text-(--ink)">
-          The plan is authored. Read it through, then freeze it — the same teacher
-          approval you do in production — to trigger C0–C3.
+          The plan is drafted. Read it through and accept it when you&apos;re satisfied.
         </p>
         <Link
           href={reviewHref}
@@ -104,17 +102,17 @@ export function ExperimentPlanGate({
   return (
     <Card padding="lg" className="space-y-3 border border-(--accent)/40 bg-(--accent-soft)/40">
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-        Experiment plan · authored (draft)
+        Lesson plan · draft
       </p>
       <p className="text-sm text-(--ink)">
-        The plan is authored. <span className="font-semibold">Freeze it</span> — the same teacher
-        approval you do in production — to trigger C0–C3.
+        The plan is drafted. <span className="font-semibold">Accept it</span> when
+        you&apos;re satisfied to lock it in.
       </p>
       {freeze.isError ? (
         <p className="text-sm text-(--danger-ink)">{errorMessage(freeze.error)}</p>
       ) : null}
       <Button isLoading={freeze.isPending} onClick={() => freeze.mutate()}>
-        Freeze the plan
+        Accept the plan
       </Button>
     </Card>
   );

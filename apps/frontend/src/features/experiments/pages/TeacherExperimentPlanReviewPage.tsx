@@ -14,14 +14,13 @@ import { useExperiment, useFreezeExperimentPlan } from "../hooks/useExperiments"
 import { experimentTitle } from "../lib/experiments";
 
 /**
- * Teacher Phase A review step: read the experiment's draft lesson plan
- * before freezing it. Closes the original "Author → ??? → Freeze" gap where
- * the freeze was offered without any way to see what was being approved.
+ * Teacher's review-and-accept step for one lesson plan draft. Closes the
+ * original "Author → ??? → Freeze" gap where the freeze action was offered
+ * without any way to see what was being approved.
  *
- * Read-only rendering reuses the researcher preview component so both roles
- * see the same plan; the difference is this page adds a Freeze action at the
- * bottom (only when the plan is still a draft) and a clearly worded
- * confirmation.
+ * Surfaces no research-condition terminology (C0–C3, C4, hypothesis, study
+ * pack) — to the teacher this is just "your lesson plan". The accept action
+ * is the same backend ``freeze`` call.
  */
 export function TeacherExperimentPlanReviewPage({
   experimentId,
@@ -90,15 +89,12 @@ export function TeacherExperimentPlanReviewPage({
         <h1 className="text-2xl font-semibold text-(--ink)">
           {experimentTitle(experiment)}
         </h1>
-        <p className="text-xs font-mono text-(--muted)">
-          {experiment.experiment_code}
-          {" · "}
+        <p className="text-xs text-(--muted)">
           {[experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ")}
         </p>
         <p className="text-sm text-(--muted)">
-          Read the draft below. When you freeze it, this becomes the experiment&apos;s
-          baseline plan and triggers the C0–C3 generation — the same approval you
-          do in production.
+          Read the draft below. Accept it when you&apos;re satisfied — it locks in as
+          the lesson plan and study packs begin preparing for your students.
         </p>
       </header>
 
@@ -122,30 +118,31 @@ export function TeacherExperimentPlanReviewPage({
       <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 border border-(--accent)/40 bg-(--accent-soft) px-4 py-3">
         {isFrozen ? (
           <p className="text-sm font-medium text-(--ink)">
-            Frozen — generation has been triggered.
+            Accepted — study packs are now preparing for your students.
           </p>
         ) : (
           <p className="text-sm text-(--ink)">
-            Once frozen the plan can&apos;t be edited and C0–C3 generation begins.
+            Once accepted, the plan locks in and study packs start preparing for your
+            students.
           </p>
         )}
         <div className="flex items-center gap-3">
           {!isFrozen ? (
             <Button isLoading={freeze.isPending} onClick={() => void handleFreeze()}>
-              Freeze the plan
+              Accept the plan
             </Button>
           ) : null}
           <Link
             href="/research/teacher/experiment-plans"
             className="text-sm font-semibold text-(--accent-deep) hover:underline"
           >
-            Back to queue
+            Back to your lessons
           </Link>
         </div>
       </div>
       {freeze.isError ? (
         <p className="text-sm text-(--danger-ink)">
-          {freeze.error instanceof Error ? freeze.error.message : "Couldn't freeze the plan."}
+          {freeze.error instanceof Error ? freeze.error.message : "Couldn't accept the plan."}
         </p>
       ) : null}
     </main>

@@ -35,7 +35,7 @@ export function ResearchHome() {
       <RoleLanding
         eyebrow="Teacher"
         title={`Welcome back, ${greeting}`}
-        lede="Your classes' lesson-plan authoring, exit-ticket reviews, and the experiments waiting on your approval."
+        lede="Your classes' lesson plans, the review packs your students need, and exit-ticket reviews — all in one place."
         cards={TEACHER_CARDS}
       />
     );
@@ -87,8 +87,8 @@ const TEACHER_CARDS: LandingCard[] = [
   },
   {
     href: "/research/teacher/experiment-plans",
-    label: "Experiment plans waiting on you",
-    body: "Author and freeze the experiment-specific plans assigned to your class.",
+    label: "Lesson plans to prepare",
+    body: "Author the plan for each upcoming lesson and accept it when you're satisfied.",
   },
   {
     href: "/research/teacher/pack-reviews",
