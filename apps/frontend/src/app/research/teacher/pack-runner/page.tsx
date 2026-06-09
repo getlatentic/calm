@@ -15,5 +15,5 @@ export default async function TeacherPackRunnerPage({ searchParams }: PageProps)
     }
   });
   const query = params.toString();
-  redirect(`/teacher/lesson-preview${query ? `?${query}` : ""}`);
+  redirect(`/research/teacher/lesson-preview${query ? `?${query}` : ""}`);
 }

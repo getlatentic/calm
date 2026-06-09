@@ -190,7 +190,7 @@ export default function TeacherLessonPreviewPage() {
                         {version.artefact_id && (
                           <Link
                             className="btn btn--ghost"
-                            href={`/teacher/lesson-preview/${version.artefact_id}`}
+                            href={`/research/teacher/lesson-preview/${version.artefact_id}`}
                           >
                             Preview
                           </Link>
@@ -198,7 +198,7 @@ export default function TeacherLessonPreviewPage() {
                         <ReviewBasePackButton planVersionId={version.version_id} />
                         <Link
                           className="btn btn--ghost"
-                          href={`/teacher/diagnostics/${version.version_id}`}
+                          href={`/research/teacher/diagnostics/${version.version_id}`}
                         >
                           Review assessment
                         </Link>

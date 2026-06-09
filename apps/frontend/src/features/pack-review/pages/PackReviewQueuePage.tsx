@@ -25,7 +25,7 @@ export default function PackReviewQueuePage() {
             Approve each personalised pack before the student can see it.
           </p>
         </div>
-        <Link href="/teacher">
+        <Link href="/research/teacher">
           <Button variant="ghost">Back to workspace</Button>
         </Link>
       </header>

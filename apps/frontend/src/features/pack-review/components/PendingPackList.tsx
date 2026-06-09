@@ -53,7 +53,7 @@ export function PendingPackList({ packs, isLoading }: PendingPackListProps) {
               Student: {pack.learner_id ?? "—"}
             </p>
           </div>
-          <Link href={`/teacher/pack-reviews/${pack.artefact_id}`}>
+          <Link href={`/research/teacher/pack-reviews/${pack.artefact_id}`}>
             <Button size="sm">Review &amp; approve</Button>
           </Link>
         </li>

@@ -82,22 +82,22 @@ const ADMIN_CARDS: LandingCard[] = [
 
 const TEACHER_CARDS: LandingCard[] = [
   {
-    href: "/teacher/to-do",
+    href: "/research/teacher/to-do",
     label: "Lessons to create",
     body: "Subtopics in your workspace that still need a lesson plan.",
   },
   {
-    href: "/teacher/experiment-plans",
+    href: "/research/teacher/experiment-plans",
     label: "Experiment plans waiting on you",
     body: "Author and freeze the experiment-specific plans assigned to your class.",
   },
   {
-    href: "/teacher/pack-reviews",
+    href: "/research/teacher/pack-reviews",
     label: "Review student packs",
     body: "The per-student review queue for the packs you've generated.",
   },
   {
-    href: "/teacher/learners",
+    href: "/research/teacher/learners",
     label: "Your class roster",
     body: "Learners in the workspaces you teach.",
   },
@@ -105,17 +105,17 @@ const TEACHER_CARDS: LandingCard[] = [
 
 const RATER_CARDS: LandingCard[] = [
   {
-    href: "/rater/h1",
+    href: "/research/rater/h1",
     label: "H1 packets · curriculum alignment",
     body: "Score the C0–C3 condition packs against the lesson plan.",
   },
   {
-    href: "/rater/h2",
+    href: "/research/rater/h2",
     label: "H2 packets · personalisation",
     body: "Score the per-band P0 / P1 packs for each focal learner.",
   },
   {
-    href: "/rater/audit",
+    href: "/research/rater/audit",
     label: "Source-grounding audit",
     body: "Score the per-excerpt source-fidelity claims.",
   },
@@ -123,7 +123,7 @@ const RATER_CARDS: LandingCard[] = [
 
 const STUDENT_CARDS: LandingCard[] = [
   {
-    href: "/student",
+    href: "/research/student",
     label: "Your assessments",
     body: "Take the exit assessments your teacher has prepared, and read your review packs.",
   },

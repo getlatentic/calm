@@ -33,7 +33,7 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
     return (
       <main className="mx-auto max-w-[40rem] p-8 text-center">
         <h1 className="text-xl font-semibold text-(--ink)">Pack not found</h1>
-        <Link href="/teacher/pack-reviews" className="mt-4 inline-block">
+        <Link href="/research/teacher/pack-reviews" className="mt-4 inline-block">
           <Button variant="ghost">Back to review queue</Button>
         </Link>
       </main>
@@ -62,7 +62,7 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
           </Badge>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/teacher/pack-reviews">
+          <Link href="/research/teacher/pack-reviews">
             <Button variant="ghost">Back to queue</Button>
           </Link>
           <Button onClick={() => approve()} isLoading={isApproving} disabled={isApproved}>

@@ -67,7 +67,7 @@ export const GeneratorOutput = ({
               Approve Plan
             </Button>
           ) : (
-            <Link href="/teacher/lesson-preview">
+            <Link href="/research/teacher/lesson-preview">
               <Button>Review base pack</Button>
             </Link>
           )}
@@ -82,7 +82,7 @@ export const GeneratorOutput = ({
           <p className="text-sm font-semibold text-green-800">Plan approved</p>
           <p className="mt-1 text-sm text-green-700">
             Next: review &amp; approve the class base pack in{" "}
-            <Link href="/teacher/lesson-preview" className="underline">
+            <Link href="/research/teacher/lesson-preview" className="underline">
               Lesson Preview
             </Link>
             . Each student&apos;s personalised pack is generated automatically when they

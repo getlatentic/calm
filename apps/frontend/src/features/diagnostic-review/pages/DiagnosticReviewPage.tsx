@@ -36,7 +36,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
           <p className="text-sm text-(--muted)">Lesson: {planVersionId}</p>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/teacher/lesson-preview">
+          <Link href="/research/teacher/lesson-preview">
             <Button variant="ghost">Back to lessons</Button>
           </Link>
           <Button

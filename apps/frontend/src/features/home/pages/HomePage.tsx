@@ -37,7 +37,7 @@ export default function HomePage() {
       if (me.role === "research_manager") {
         router.push("/research");
       } else if (me.role === "teacher") {
-        router.push("/teacher");
+        router.push("/research/teacher");
       } else {
         clearAuthCode();
         refreshAuthMe();
@@ -87,10 +87,10 @@ export default function HomePage() {
         <div className="space-y-1 text-center text-sm text-(--muted)">
           <p>Not a teacher or researcher?</p>
           <div className="flex items-center justify-center gap-5">
-            <Link className="font-semibold text-(--accent-deep) hover:underline" href="/student">
+            <Link className="font-semibold text-(--accent-deep) hover:underline" href="/research/student">
               I&apos;m a student →
             </Link>
-            <Link className="font-semibold text-(--accent-deep) hover:underline" href="/rater">
+            <Link className="font-semibold text-(--accent-deep) hover:underline" href="/research/rater">
               I&apos;m a rater →
             </Link>
           </div>

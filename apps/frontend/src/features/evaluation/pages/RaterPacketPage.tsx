@@ -53,7 +53,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   const packetIndex = queue.findIndex((packet) => packet.evaluation_packet_id === packetId);
   const packetPosition = packetIndex >= 0 ? packetIndex + 1 : null;
   const queueCompletedCount = queue.filter((packet) => Boolean(packet.rating)).length;
-  const backHref = `/rater/${hypothesis.toLowerCase()}`;
+  const backHref = `/research/rater/${hypothesis.toLowerCase()}`;
 
   useEffect(() => {
     setIsIntroVisible(true);
@@ -87,7 +87,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   }
 
   const nextPacketHref = nextPacket
-    ? `/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`
+    ? `/research/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`
     : undefined;
   const completedCount =
     Boolean(detail.existing_rating) && !currentQueuePacket?.rating

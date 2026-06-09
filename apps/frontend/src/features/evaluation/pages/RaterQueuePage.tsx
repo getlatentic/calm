@@ -55,14 +55,14 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
               {nextPacket ? (
                 <Link
                   className="inline-flex items-center rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white transition hover:opacity-90"
-                  href={`/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`}
+                  href={`/research/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`}
                 >
                   Continue next revision note
                 </Link>
               ) : null}
               <Link
                 className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-                href="/rater"
+                href="/research/rater"
               >
                 Back to rater home
               </Link>

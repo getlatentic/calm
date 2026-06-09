@@ -32,7 +32,7 @@ export const auditEntries = (items: SourceAuditQueueItem[]): LaneEntry[] =>
 /**
  * Summarises a lane's entries into review progress + the next-item href.
  *
- * `basePath` is the lane's route root (e.g. `/rater/h1`); the next unrated
+ * `basePath` is the lane's route root (e.g. `/research/rater/h1`); the next unrated
  * entry's id is appended to build a deep link the "Continue" action can use.
  */
 export const summarizeLane = (entries: LaneEntry[], basePath: string): LaneProgress => {

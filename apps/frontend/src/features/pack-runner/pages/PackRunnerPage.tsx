@@ -86,7 +86,7 @@ export default function PackRunnerPage({
 }: PackRunnerPageProps) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const isTeacher = mode ? mode === "teacher" : pathname.startsWith("/teacher");
+  const isTeacher = mode ? mode === "teacher" : pathname.startsWith("/research/teacher");
   const [packId, setPackId] = useState("");
   const [pack, setPack] = useState<PackManifest | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
@@ -475,7 +475,7 @@ export default function PackRunnerPage({
               {isTeacher && hideLibrary && (
                 <Link
                   className="btn btn--ghost w-fit"
-                  href="/teacher/lesson-plan?tab=library&view=packs"
+                  href="/research/teacher/lesson-plan?tab=library&view=packs"
                 >
                   Go to Pack Library
                 </Link>

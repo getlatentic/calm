@@ -9,11 +9,11 @@ import {
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 
 const TEACHER_NAV = [
-  { href: "/teacher/lesson-plan", title: "Lesson Plan" },
-  { href: "/teacher/lesson-preview", title: "Lesson Preview" },
-  { href: "/teacher/learners", title: "Learners" },
+  { href: "/research/teacher/lesson-plan", title: "Lesson Plan" },
+  { href: "/research/teacher/lesson-preview", title: "Lesson Preview" },
+  { href: "/research/teacher/learners", title: "Learners" },
 ];
-const STUDENT_NAV = [{ href: "/student/pack-runner", title: "Pack Runner" }];
+const STUDENT_NAV = [{ href: "/research/student/pack-runner", title: "Pack Runner" }];
 
 /** Workspace label without the school — a teacher is scoped to one school. */
 const shortWorkspaceLabel = (ws: TeachingWorkspace) =>
@@ -37,9 +37,9 @@ function NavWorkspaceSelector() {
           const next = workspaces.find((w) => w.id === event.target.value);
           if (!next) return;
           setWorkspace(next);
-          if (pathname.startsWith("/teacher/lesson-plan")) router.replace("/teacher/lesson-plan");
-          else if (pathname.startsWith("/teacher/lesson-preview")) {
-            router.replace("/teacher/lesson-preview");
+          if (pathname.startsWith("/research/teacher/lesson-plan")) router.replace("/research/teacher/lesson-plan");
+          else if (pathname.startsWith("/research/teacher/lesson-preview")) {
+            router.replace("/research/teacher/lesson-preview");
           }
         }}
       >
@@ -60,10 +60,13 @@ function NavWorkspaceSelector() {
 export function AppHeader() {
   const pathname = usePathname();
   // The rater packet view is a focused, chrome-less surface.
-  if (/^\/rater\/h[12]\/[^/]+$/.test(pathname)) return null;
-  const isStudentRoute = pathname.startsWith("/student");
-  const isRaterRoute = pathname.startsWith("/rater");
-  const role = pathname.startsWith("/teacher")
+  if (/^\/research\/rater\/h[12]\/[^/]+$/.test(pathname)) return null;
+  // Inside /research/*, ResearchShell owns the whole top strip (brand + nav
+  // + identity + sign-out). Suppressing AppHeader here keeps a single strip.
+  if (pathname.startsWith("/research")) return null;
+  const isStudentRoute = pathname.startsWith("/research/student");
+  const isRaterRoute = pathname.startsWith("/research/rater");
+  const role = pathname.startsWith("/research/teacher")
     ? "teacher"
     : isStudentRoute
       ? "student"

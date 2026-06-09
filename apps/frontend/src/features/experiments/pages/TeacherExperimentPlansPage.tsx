@@ -35,7 +35,7 @@ export function TeacherExperimentPlansPage() {
           For each experiment a researcher set up on your lessons, author its own plan, then freeze
           it — the same two steps you do in production. Freezing triggers the study.
         </p>
-        <Link href="/teacher" className="inline-block pt-1 text-sm text-(--accent-deep) hover:underline">
+        <Link href="/research/teacher" className="inline-block pt-1 text-sm text-(--accent-deep) hover:underline">
           ← Back to workspace
         </Link>
       </header>

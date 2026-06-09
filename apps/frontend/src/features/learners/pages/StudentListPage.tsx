@@ -28,7 +28,7 @@ export function LearnerListPage() {
             Manage your learner roster and personalization settings.
           </p>
         </div>
-        <Link href="/teacher/learners/new" className="btn btn--primary">
+        <Link href="/research/teacher/learners/new" className="btn btn--primary">
           Create Learner
         </Link>
       </header>

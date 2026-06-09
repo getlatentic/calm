@@ -22,7 +22,7 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
       <div className="flex items-center justify-between">
         <Link
           className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-          href="/rater/audit"
+          href="/research/rater/audit"
         >
           ← Audit queue
         </Link>
@@ -32,7 +32,7 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
         <p className="text-sm text-[color:var(--muted)]">Restoring rater workspace…</p>
       ) : !session ? (
         <p className="text-sm text-[color:var(--muted)]">
-          Open the <Link className="underline" href="/rater/audit">audit queue</Link> to sign in first.
+          Open the <Link className="underline" href="/research/rater/audit">audit queue</Link> to sign in first.
         </p>
       ) : itemQuery.isLoading || !detail ? (
         <p className="text-sm text-[color:var(--muted)]">Loading audit item…</p>

@@ -66,11 +66,14 @@ export function ResearchShell({ children }: ResearchShellProps) {
     <div className="min-h-screen bg-(--bg)">
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-6 py-4">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) pb-3">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-(--faint)">
-            Research workspace
-          </p>
+          <Link
+            href="/research"
+            className="font-(family-name:--font-display) text-base font-semibold tracking-[-0.01em] text-(--ink) no-underline hover:opacity-80"
+          >
+            Plan-to-Tutor
+          </Link>
           {isAuthenticated ? (
-            <nav className="flex flex-wrap items-center gap-6 text-sm">
+            <nav className="flex flex-wrap items-center gap-5 text-sm">
               {isManager
                 ? navItems.map((item) => {
                     const active = item.href === activeHref;
@@ -88,23 +91,15 @@ export function ResearchShell({ children }: ResearchShellProps) {
                       </Link>
                     );
                   })
-                : (
-                  // Non-managers get just a "Home" anchor back to /research.
-                  <Link
-                    href="/research"
-                    className={`border-b-2 pb-1 transition-colors ${
-                      pathname === "/research"
-                        ? "border-(--accent) font-medium text-(--ink)"
-                        : "border-transparent text-(--ink-2) hover:text-(--ink)"
-                    }`}
-                  >
-                    Home
-                  </Link>
-                )}
-              <span className="flex items-center gap-2 text-xs text-(--faint)">
-                <span className="font-mono">{actor?.email ?? actor?.auth_id}</span>
-                <span aria-hidden className="text-(--line-2)">·</span>
-                <span className="font-mono">{actor?.role}</span>
+                : null}
+              <span className="flex items-center gap-2 text-xs text-(--ink-2)">
+                <span
+                  className="border border-(--line-2) bg-(--surface) px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-(--ink)"
+                  aria-label="Role"
+                >
+                  {actor?.role}
+                </span>
+                <span className="text-(--faint)">{actor?.email ?? actor?.auth_id}</span>
                 <button
                   type="button"
                   onClick={signOut}

@@ -42,7 +42,7 @@ export function RaterQueueTable({ hypothesis, packets }: RaterQueueTableProps) {
               <td className="px-3 py-3">
                 <Link
                   className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"
-                  href={`/rater/${hypothesis.toLowerCase()}/${packet.evaluation_packet_id}`}
+                  href={`/research/rater/${hypothesis.toLowerCase()}/${packet.evaluation_packet_id}`}
                 >
                   Open
                 </Link>

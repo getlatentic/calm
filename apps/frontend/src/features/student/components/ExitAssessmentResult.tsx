@@ -29,7 +29,7 @@ export function ExitAssessmentSubmittedPanel({ answeredByObjective }: Props) {
         your teacher has reviewed and approved it.
       </p>
       <div className="mt-4">
-        <Link href="/student">
+        <Link href="/research/student">
           <Button variant="primary">Back to my lessons</Button>
         </Link>
       </div>

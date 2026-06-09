@@ -26,8 +26,8 @@ export function RaterLandingPage() {
       eyebrow: "Reading-note queue",
       title: "Rate revision notes",
       blurb: "Lesson-aligned review of a take-home revision note.",
-      href: "/rater/h1",
-      progress: summarizeLane(packetEntries(h1Queue.data ?? []), "/rater/h1"),
+      href: "/research/rater/h1",
+      progress: summarizeLane(packetEntries(h1Queue.data ?? []), "/research/rater/h1"),
     },
     {
       key: "h2",
@@ -35,8 +35,8 @@ export function RaterLandingPage() {
       eyebrow: "Personalised queue",
       title: "Rate personalised revision notes",
       blurb: "Compare a personalised revision note with the class version for one learner.",
-      href: "/rater/h2",
-      progress: summarizeLane(packetEntries(h2Queue.data ?? []), "/rater/h2"),
+      href: "/research/rater/h2",
+      progress: summarizeLane(packetEntries(h2Queue.data ?? []), "/research/rater/h2"),
     },
     {
       key: "audit",
@@ -44,8 +44,8 @@ export function RaterLandingPage() {
       eyebrow: "Source audit",
       title: "Audit source grounding",
       blurb: "Check cited excerpts against the textbook.",
-      href: "/rater/audit",
-      progress: summarizeLane(auditEntries(auditQueue.data ?? []), "/rater/audit"),
+      href: "/research/rater/audit",
+      progress: summarizeLane(auditEntries(auditQueue.data ?? []), "/research/rater/audit"),
     },
   ];
 
@@ -56,9 +56,6 @@ export function RaterLandingPage() {
       <RaterStudyBanner meta={meta.data} />
 
       <header className="max-w-3xl space-y-3">
-        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
-          Rater workspace
-        </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
           Review blinded revision notes
         </h1>
@@ -69,7 +66,7 @@ export function RaterLandingPage() {
       </header>
 
       {!isHydrated ? (
-        <p className="text-sm text-[color:var(--muted)]">Restoring rater workspace…</p>
+        <p className="text-sm text-[color:var(--muted)]">Restoring rater session…</p>
       ) : !session ? (
         <RaterIdentityForm
           isLoading={createSession.isPending}

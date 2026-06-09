@@ -16,7 +16,7 @@ export function ReviewBasePackButton({ planVersionId }: { planVersionId: string 
   const router = useRouter();
   const ensure = useMutation({
     mutationFn: () => ensureBasePack(planVersionId),
-    onSuccess: (artefact) => router.push(`/teacher/pack-reviews/${artefact.artefact_id}`),
+    onSuccess: (artefact) => router.push(`/research/teacher/pack-reviews/${artefact.artefact_id}`),
   });
 
   return (

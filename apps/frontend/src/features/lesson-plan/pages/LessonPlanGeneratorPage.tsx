@@ -105,7 +105,7 @@ export default function LessonPlanGeneratorPage({
       setForceNew(false);
 
       if (initialPlanId || urlSessionId) {
-        router.replace("/teacher/lesson-plan");
+        router.replace("/research/teacher/lesson-plan");
       }
     }
 
@@ -130,7 +130,7 @@ export default function LessonPlanGeneratorPage({
     const sid = selectedSession?.session_id || planData?.session_id;
     if (sid) {
       setForceNew(true);
-      router.push(`/teacher/lesson-plan/new?session_id=${sid}`);
+      router.push(`/research/teacher/lesson-plan/new?session_id=${sid}`);
     }
   };
 
@@ -141,11 +141,11 @@ export default function LessonPlanGeneratorPage({
     // If the selected session has an existing plan, navigate to that plan
     if (session.existingPlanId) {
       router.push(
-        `/teacher/lesson-plan/${session.existingPlanId}?session_id=${session.session_id}`
+        `/research/teacher/lesson-plan/${session.existingPlanId}?session_id=${session.session_id}`
       );
     } else {
       // No plan exists for this session, navigate to /new to create one
-      router.push(`/teacher/lesson-plan/new?session_id=${session.session_id}`);
+      router.push(`/research/teacher/lesson-plan/new?session_id=${session.session_id}`);
     }
   };
 
@@ -189,10 +189,10 @@ export default function LessonPlanGeneratorPage({
               <SessionHistoryCard
                 versions={sessionPlans || []}
                 onResume={(versionId) =>
-                  router.push(`/teacher/lesson-plan/${versionId}`)
+                  router.push(`/research/teacher/lesson-plan/${versionId}`)
                 }
                 onPreview={(packId) =>
-                  router.push(`/teacher/lesson-preview/${packId}`)
+                  router.push(`/research/teacher/lesson-preview/${packId}`)
                 }
                 onNewVersion={() => setForceNew(true)}
               />
@@ -210,7 +210,7 @@ export default function LessonPlanGeneratorPage({
                     },
                     {
                       onSuccess: (data) => {
-                        router.replace(`/teacher/lesson-plan/${data.plan_id}`);
+                        router.replace(`/research/teacher/lesson-plan/${data.plan_id}`);
                       },
                     }
                   );

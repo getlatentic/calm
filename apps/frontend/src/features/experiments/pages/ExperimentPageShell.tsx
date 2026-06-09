@@ -16,9 +16,6 @@ export function ExperimentPageShell({ children }: ExperimentPageShellProps) {
       <div className="mx-auto flex w-full max-w-[1320px] flex-col gap-6 px-6 py-6">
         <Card variant="glass" padding="md" className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[color:var(--muted)]">
-              Researcher workspace
-            </p>
             <h1 className="text-xl font-semibold text-[color:var(--ink)]">
               Lesson-scoped experiments
             </h1>

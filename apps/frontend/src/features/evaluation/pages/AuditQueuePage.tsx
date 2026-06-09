@@ -53,7 +53,7 @@ export function AuditQueuePage() {
                 <li key={item.audit_item_id}>
                   <Link
                     className="flex items-center justify-between gap-3 py-3 transition hover:text-[color:var(--accent-deep)]"
-                    href={`/rater/audit/${item.audit_item_id}`}
+                    href={`/research/rater/audit/${item.audit_item_id}`}
                   >
                     <span className="min-w-0 text-sm text-[color:var(--ink)]">
                       <span className="font-semibold">

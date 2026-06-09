@@ -80,7 +80,7 @@ export function StudentTable({
                 </td>
                 <td className="px-6 py-4 text-right">
                   <Link
-                    href={`/teacher/learners/${student.student_id}`}
+                    href={`/research/teacher/learners/${student.student_id}`}
                     className="btn btn--sm btn--ghost"
                   >
                     View / Edit
