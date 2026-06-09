@@ -45,7 +45,8 @@ from app.domains.evaluation.application.service import (
 from app.domains.evaluation.application.statistics_service import (
     StatisticsApplicationService,
 )
-from app.shared.auth import Actor, require_research_manager
+from app.shared.auth import Actor
+from app.shared.authz import requires
 from app.shared.experiment_enums import Hypothesis
 from app.shared.json_types import JsonObject
 
@@ -301,7 +302,7 @@ async def investigation_results_rollup(
 async def import_ratings(
     payload: RatingImportRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="rating:*", act="import")),
 ) -> RatingImportResult:
     """Bulk-import offline rater ratings (research-manager action)."""
     rows = [
@@ -337,7 +338,7 @@ async def export_experiment_dataset(
 async def build_source_audit(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="audit:*", act="build")),
 ) -> SourceAuditBuildResponse:
     """Materialise source-grounding audit items for an experiment's C2-C4 runs (idempotent)."""
     service = AuditApplicationService()

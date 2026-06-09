@@ -94,6 +94,9 @@ extend-immutable-calls = [
     "fastapi.Body",
     "fastapi.Cookie",
     "fastapi.Form",
+    # ``requires(obj=..., act=...)`` is the same shape: a factory that returns the
+    # FastAPI dep callable. Always safe in a default; the result is immutable.
+    "app.shared.authz.requires",
     "fastapi.File",
     "fastapi.Security",
 ]

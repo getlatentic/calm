@@ -26,7 +26,8 @@ from app.domains.school.schemas import (
     TeacherCreateRequest,
     TeacherOptionResponse,
 )
-from app.shared.auth import Actor, require_research_manager
+from app.shared.auth import Actor
+from app.shared.authz import requires
 
 router = APIRouter(prefix="/school", tags=["school"])
 
@@ -69,7 +70,7 @@ async def create_school(
 async def create_teacher(
     payload: TeacherCreateRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="auth/user:*", act="create")),
 ) -> TeacherOptionResponse:
     """Onboard a teacher (research-manager only) so they can be assigned a workspace."""
     from app.domains.users.application.service import (

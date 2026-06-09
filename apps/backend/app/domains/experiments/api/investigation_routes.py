@@ -23,7 +23,8 @@ from app.domains.experiments.application.investigation_service import (
     InvestigationApplicationService,
 )
 from app.domains.experiments.application.service import ExperimentApplicationError
-from app.shared.auth import Actor, require_research_manager
+from app.shared.auth import Actor
+from app.shared.authz import requires
 
 if TYPE_CHECKING:
     # Used only in type annotations on the route's private DTO converters
@@ -82,7 +83,7 @@ def _detail(investigation: Investigation, detail: JsonObject) -> InvestigationDe
 async def create_investigation(
     payload: InvestigationCreateRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="study:*", act="create")),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService()
     try:
@@ -125,7 +126,7 @@ async def end_investigation(
     investigation_id: str,
     payload: InvestigationEndRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="study:*", act="end")),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService()
     try:

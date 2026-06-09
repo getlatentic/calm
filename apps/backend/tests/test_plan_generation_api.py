@@ -14,17 +14,26 @@ from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_servi
     SessionPlanValidationResult,
 )
 from app.main import app
-from app.shared.auth import Actor, require_teacher_or_manager
+from app.shared import authz
+from app.shared.auth import Actor, get_actor
 
 client = TestClient(app)
 
+_TEST_MANAGER = Actor(
+    role="research_manager", auth_id="code|uncle-tosin", full_name="Uncle Tosin"
+)
+
+
+async def _noop_enforce(*_args, **_kwargs) -> None:
+    """Allow every call — the Casbin layer has its own tests in ``test_authz.py``."""
+    return None
+
 
 def _override_actor_as_manager() -> None:
-    """Approval is gated to a signed-in teacher/manager; tests act as a manager
-    (who bypasses the per-class ownership check)."""
-    app.dependency_overrides[require_teacher_or_manager] = lambda: Actor(
-        role="research_manager", auth_id="code|uncle-tosin", full_name="Uncle Tosin"
-    )
+    """Approval is gated; these are route-handler tests, so we (a) make the actor
+    a manager and (b) short-circuit the Casbin enforcer (covered elsewhere)."""
+    app.dependency_overrides[get_actor] = lambda: _TEST_MANAGER
+    authz.enforce = _noop_enforce  # type: ignore[assignment]
 
 
 class DummyGenerator:

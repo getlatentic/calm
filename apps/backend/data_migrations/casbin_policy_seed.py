@@ -36,6 +36,9 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_TEACHER, "c4_decision:*", "create"),
     (CASBIN_ROLE_TEACHER, "learner:*", "read"),
     (CASBIN_ROLE_TEACHER, "pack:*", "read"),
+    (CASBIN_ROLE_TEACHER, "pack:*", "create"),
+    (CASBIN_ROLE_TEACHER, "pack:*", "regenerate"),
+    (CASBIN_ROLE_TEACHER, "pack:*", "approve"),
 ]
 
 # Map user.role storage values to Casbin role names.
@@ -56,13 +59,17 @@ class _SeedReport:
 def _row_exists(
     conn: sa.Connection, *, ptype: str, v0: str, v1: str, v2: str, v3: str = ""
 ) -> bool:
-    """``True`` if a casbin_rule row with this exact (ptype, v0..v3) tuple exists."""
+    """``True`` if a casbin_rule row with this exact (ptype, v0..v3) tuple exists.
+
+    ``COALESCE`` wraps v2/v3 because inserts that don't populate them leave NULL,
+    and NULL never compares equal to '' — the dedupe would silently fail.
+    """
     return (
         conn.execute(
             sa.text(
                 "SELECT 1 FROM casbin_rule "
-                "WHERE ptype = :ptype AND v0 = :v0 AND v1 = :v1 AND v2 = :v2 "
-                "AND COALESCE(v3, '') = :v3 LIMIT 1"
+                "WHERE ptype = :ptype AND v0 = :v0 AND v1 = :v1 "
+                "AND COALESCE(v2, '') = :v2 AND COALESCE(v3, '') = :v3 LIMIT 1"
             ),
             {"ptype": ptype, "v0": v0, "v1": v1, "v2": v2, "v3": v3},
         ).first()

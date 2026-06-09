@@ -26,7 +26,8 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
     get_lesson_generation_service,
     get_session_plan_validator,
 )
-from app.shared.auth import Actor, require_teacher_or_manager
+from app.shared.auth import Actor
+from app.shared.authz import requires
 
 if TYPE_CHECKING:
     from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
@@ -54,7 +55,7 @@ def get_lesson_plan_application_service(
 @router.post("/versions/{version_id}/approve", response_model=PlanApproveResponse)
 async def approve_plan_version(
     version_id: str,
-    actor: Actor = Depends(require_teacher_or_manager),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="freeze_plan")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> PlanApproveResponse:
     """Freeze (approve) a lesson plan.

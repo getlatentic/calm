@@ -54,9 +54,8 @@ from app.domains.experiments.domain.types import Hypothesis
 from app.shared.auth import (
     Actor,
     get_actor,
-    require_research_manager,
-    require_teacher_or_manager,
 )
+from app.shared.authz import requires
 from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/experiments", tags=["experiments"])
@@ -120,7 +119,7 @@ async def list_workspace_lesson_versions(
 async def create_experiment(
     payload: ExperimentCreateRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="create")),
 ) -> ExperimentResponse:
     """Create an experiment for one (workspace, lesson) inside a study.
 
@@ -148,7 +147,7 @@ async def create_experiment(
 async def author_experiment_plan(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-    actor: Actor = Depends(require_teacher_or_manager),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> ExperimentResponse:
     """Author the experiment's OWN plan — the assigned teacher's action.
 
@@ -172,7 +171,7 @@ async def author_experiment_plan(
 async def freeze_experiment_plan(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-    actor: Actor = Depends(require_teacher_or_manager),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="freeze_plan")),
 ) -> ExperimentResponse:
     """Freeze the experiment's plan — the teacher's approval, which triggers C0–C3.
 
@@ -229,7 +228,7 @@ async def update_focal_learners(
     experiment_id: str,
     payload: ExperimentFocalLearnerUpdateRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="update_focal_learners")),
 ) -> ExperimentFocalLearnerSelectionResponse:
     """Update the teacher's H2 focal-learner selection (validated against class roster)."""
     service = ExperimentApplicationService()
@@ -256,7 +255,7 @@ async def end_experiment(
     experiment_id: str,
     payload: ExperimentEndRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="end")),
 ) -> ExperimentResponse:
     """End a study (research-manager action) so it stops accepting new executions."""
     service = ExperimentApplicationService()
@@ -277,7 +276,7 @@ async def set_experiment_sandbox(
     experiment_id: str,
     payload: ExperimentSandboxRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="set_sandbox")),
 ) -> ExperimentResponse:
     """Mark/unmark an experiment as a throwaway sandbox (never counts as real)."""
     service = ExperimentApplicationService()
@@ -301,7 +300,7 @@ async def record_c4_governance(
     experiment_id: str,
     payload: C4GovernanceDecisionRequest,
     db: AsyncSession = Depends(get_db),
-    actor: Actor = Depends(require_research_manager),
+    actor: Actor = Depends(requires(obj="c4_decision:*", act="record")),
 ) -> C4GovernanceSummary:
     """Record a teacher's C4 governance decision; drives the C4 teacher gate.
 
@@ -428,7 +427,7 @@ async def create_experiment_execution(
     experiment_id: str,
     payload: ExperimentExecutionCreateRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="execution:*", act="create")),
 ) -> ExperimentExecutionResponse:
     """Start a new execution for an experiment + return the resolved execution DTO."""
     service = ExperimentApplicationService()
@@ -460,7 +459,7 @@ async def retry_experiment_condition(
     experiment_id: str,
     condition_code: str,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="execution:*", act="retry")),
 ) -> ExperimentExecutionResponse:
     """Retry one FAILED H1 condition (research-admin only).
 
@@ -493,7 +492,7 @@ async def trigger_synthetic_students(
     experiment_id: str,
     n: int = Query(default=6, ge=1, le=30),
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue N synthetic LLM students to answer this lesson's diagnostic (seeds H2)."""
     service = ExperimentApplicationService()
@@ -515,7 +514,7 @@ async def trigger_synthetic_students(
 async def trigger_synthetic_rate(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue synthetic expert-teacher raters to score every packet of this experiment."""
     service = ExperimentApplicationService()
@@ -535,7 +534,7 @@ async def trigger_synthetic_teacher(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue the synthetic teacher to review/approve every pending pack of this experiment."""
     service = ExperimentApplicationService()
@@ -555,7 +554,7 @@ async def trigger_synthetic_loop(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue the full synthetic evaluation loop: teacher-review -> export packets -> rate."""
     service = ExperimentApplicationService()
@@ -603,7 +602,7 @@ async def get_execution(
 async def export_execution_packets(
     execution_id: str,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(require_research_manager),
+    _actor: Actor = Depends(requires(obj="execution:*", act="export")),
 ) -> EvaluationPacketExportResponse:
     """Build (or re-use) the rater packets for one execution."""
     service = ExperimentApplicationService()

@@ -40,7 +40,8 @@ from app.domains.artefacts.types.post_class_review_pack.application.student_pack
     StudentPackGenerationError,
     StudentPackGenerationService,
 )
-from app.shared.auth import ROLE_TEACHER, Actor, require_teacher_or_manager
+from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.authz import requires
 
 router = APIRouter(prefix="/artefacts/post-class-review-packs", tags=["post-class-review-packs"])
 
@@ -94,7 +95,7 @@ def _artefact_response(artefact: Artefact) -> ArtefactResponse:
 async def list_pending_review_packs(
     plan_version_id: str | None = None,
     limit: int = 100,
-    actor: Actor = Depends(require_teacher_or_manager),
+    actor: Actor = Depends(requires(obj="pack:*", act="read")),
     db: AsyncSession = Depends(get_db),
 ) -> list[ArtefactResponse]:
     """Teacher review queue: per-student packs awaiting approval (optionally by lesson).
@@ -120,7 +121,7 @@ async def list_pending_review_packs(
 @router.post("/base", response_model=ArtefactResponse)
 async def ensure_base_review_pack(
     payload: BasePackEnsureRequest,
-    actor: Actor = Depends(require_teacher_or_manager),
+    actor: Actor = Depends(requires(obj="pack:*", act="create")),
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
     """Ensure the lesson's class-level base pack exists (generate as pending if.
@@ -158,7 +159,7 @@ async def list_students_missing_pack(
 @router.post("/regenerate", response_model=RegenerateStudentPackResponse)
 async def regenerate_student_pack(
     payload: RegenerateStudentPackRequest,
-    actor: Actor = Depends(require_teacher_or_manager),
+    actor: Actor = Depends(requires(obj="pack:*", act="regenerate")),
     db: AsyncSession = Depends(get_db),
 ) -> RegenerateStudentPackResponse:
     """(Re)generate a student's pack via the SAME spec worker that runs on submit.
@@ -220,7 +221,7 @@ async def get_review_pack(
 @router.post("/{artefact_id}/approve", response_model=ArtefactResponse)
 async def approve_review_pack(
     artefact_id: str,
-    actor: Actor = Depends(require_teacher_or_manager),
+    actor: Actor = Depends(requires(obj="pack:*", act="approve")),
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
     """Approve a pending pack — the teacher gate (HITL) that lets the student see it.
