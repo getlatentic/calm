@@ -42,7 +42,13 @@ TEACHER_SEEDS = [
         "name": "Mr. Synthetic",
         "subject": "Mathematics",
     },
+    # Platform admin — manages schools/workspaces/learners/users; teaches nothing,
+    # so it gets no workspace (no "subject"). Audit-separated from the researcher.
+    {"code": "admin", "name": "Platform Admin", "role": "admin"},
 ]
+
+# Roles that teach a class and therefore get a demo workspace seeded.
+_WORKSPACE_SEED_ROLES = frozenset({"teacher", "research_manager"})
 
 APP_SUBJECTS = [
     {"name": "Mathematics", "code": "MATH", "category": "Science", "is_compulsory": True},
@@ -96,7 +102,11 @@ class SyntheticDataSeeder:
             else:
                 logger.info("Teacher %s already exists", teacher_seed["name"])
 
-            await self._seed_workspaces(teacher=teacher, subject_name=teacher_seed["subject"])
+            # Only teaching roles get a demo workspace; admin teaches nothing.
+            if role in _WORKSPACE_SEED_ROLES and teacher_seed.get("subject"):
+                await self._seed_workspaces(
+                    teacher=teacher, subject_name=teacher_seed["subject"]
+                )
             seeded_teachers.append(teacher)
 
         return seeded_teachers

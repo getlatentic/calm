@@ -58,6 +58,7 @@ async def list_schools(
 async def create_school(
     payload: SchoolCreateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="create")),
 ) -> SchoolResponse:
     service = SchoolApplicationService()
     try:
@@ -113,6 +114,7 @@ async def update_school(
     school_id: uuid.UUID,
     payload: SchoolUpdateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="update")),
 ) -> SchoolResponse:
     service = SchoolApplicationService()
     try:
@@ -142,6 +144,7 @@ async def list_school_setup_workspaces(
 async def create_school_setup_workspace(
     payload: SchoolWorkspaceCreateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="workspace:*", act="create")),
 ) -> SchoolWorkspaceResponse:
     service = WorkspaceProvisioningApplicationService()
     try:

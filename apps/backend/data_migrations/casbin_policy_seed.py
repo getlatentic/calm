@@ -24,10 +24,13 @@ import sqlalchemy as sa
 
 CASBIN_ROLE_RESEARCHER = "researcher"
 CASBIN_ROLE_TEACHER = "teacher"
+CASBIN_ROLE_ADMIN = "admin"
 
 # (role, obj_pattern, action) — what each role can do.
 _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
-    # Researcher: a global wildcard. Carries every action everywhere.
+    # Researcher: a global wildcard. Carries every action everywhere. (For now the
+    # sole researcher is also the platform operator; a future phase may narrow this
+    # to research-only verbs once the frontend splits research from admin.)
     (CASBIN_ROLE_RESEARCHER, "*", "*"),
     # Teacher capabilities — scoped to "their" workspaces by the Python scope check.
     (CASBIN_ROLE_TEACHER, "experiment:*", "read"),
@@ -39,12 +42,20 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_TEACHER, "pack:*", "create"),
     (CASBIN_ROLE_TEACHER, "pack:*", "regenerate"),
     (CASBIN_ROLE_TEACHER, "pack:*", "approve"),
+    # Admin: platform management only — schools, workspaces, learners, user
+    # onboarding. Deliberately NO research verbs (study / experiment / rating …),
+    # so a pure-admin identity is audit-separated from a researcher.
+    (CASBIN_ROLE_ADMIN, "school:*", "*"),
+    (CASBIN_ROLE_ADMIN, "workspace:*", "*"),
+    (CASBIN_ROLE_ADMIN, "learner:*", "*"),
+    (CASBIN_ROLE_ADMIN, "auth/user:*", "*"),
 ]
 
 # Map user.role storage values to Casbin role names.
 _USER_ROLE_TO_CASBIN: dict[str, str] = {
     "research_manager": CASBIN_ROLE_RESEARCHER,
     "teacher": CASBIN_ROLE_TEACHER,
+    "admin": CASBIN_ROLE_ADMIN,
 }
 
 

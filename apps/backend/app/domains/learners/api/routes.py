@@ -15,6 +15,8 @@ from app.domains.learners.schemas import (
     LearnerUpdateRequest,
     PaginatedLearnerResponse,
 )
+from app.shared.auth import Actor
+from app.shared.authz import requires
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
@@ -54,6 +56,7 @@ def _learner_response(
 async def create_learner(
     payload: LearnerCreateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="learner:*", act="create")),
 ) -> LearnerResponse:
     service = LearnerApplicationService()
     try:
@@ -109,6 +112,7 @@ async def update_learner(
     learner_id: str,
     payload: LearnerUpdateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="learner:*", act="update")),
 ) -> LearnerResponse:
     service = LearnerApplicationService()
     try:
