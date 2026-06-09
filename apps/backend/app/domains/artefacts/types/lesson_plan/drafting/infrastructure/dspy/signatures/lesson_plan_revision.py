@@ -29,8 +29,8 @@ class ReviseLessonPlanSignature(dspy.Signature):
     - Output the COMPLETE revised plan as a valid SessionPlan (not a diff, not a
       fragment).
     - Keep every step's blocks complete for its kind: a core step with
-      kc_type='concept' needs an 'explanation' block and no 'worked_example'; a
-      core step with kc_type='procedure' or 'representation' needs ALL THREE of
+      knowledge_type='concept' needs an 'explanation' block and no 'worked_example'; a
+      core step with knowledge_type='procedure' or 'representation' needs ALL THREE of
       'explanation', 'worked_example' and 'practice'; an 'evaluation' step holds
       only 'practice' blocks. If your edit touches a core step, keep all its
       required blocks present.

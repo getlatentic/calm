@@ -107,13 +107,29 @@ class CurriculumObjectiveRef(StrictModel):
 
 
 class LessonPlanObjective(StrictModel):
+    # LM-facing aliases (see PlanStep) — canonical kc_* keys preserved in storage.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
     lesson_objective_id: str = Field(..., min_length=1)
     objective_text: str = Field(..., min_length=1)
     objective_order: int = Field(..., ge=1)
     curriculum_objective_id: str = Field(..., min_length=1)
     curriculum_objective_text: str = Field(..., min_length=1)
-    kc_type: Literal["concept", "procedure", "representation"] = Field(...)
-    kc_focus: str = Field(..., min_length=1)
+    kc_type: Literal["concept", "procedure", "representation"] = Field(
+        ...,
+        alias="knowledge_type",
+        description=(
+            "What kind of knowledge this objective is: 'concept' = a definition or "
+            "idea; 'procedure' = a step-by-step method; 'representation' = reading or "
+            "drawing a form (diagram, number line, table)."
+        ),
+    )
+    kc_focus: str = Field(
+        ...,
+        min_length=1,
+        alias="knowledge_focus",
+        description="The specific skill or idea this objective focuses on.",
+    )
     source_form: str | None = None
     target_form: str | None = None
 
@@ -364,8 +380,8 @@ class PlanStep(StrictModel):
         default_factory=list,
         description=(
             "Structured content blocks. The required block types depend on the step: "
-            "a 'core' step with kc_type='concept' must include at least one 'explanation' "
-            "block and NO 'worked_example' block; a 'core' step with kc_type='procedure' or "
+            "a 'core' step with knowledge_type='concept' must include at least one 'explanation' "
+            "block and NO 'worked_example' block; a 'core' step with knowledge_type='procedure' or "
             "'representation' must include ALL THREE of 'explanation', 'worked_example' and "
             "'practice'; an 'evaluation' step must contain only 'practice' blocks (each with a "
             "lesson_objective_id). Honour these when adding or editing a step."
@@ -391,7 +407,7 @@ class PlanStep(StrictModel):
             if not self.lesson_objective_id:
                 raise ValueError("core steps require lesson_objective_id")
             if self.kc_type is None:
-                raise ValueError("core steps require kc_type")
+                raise ValueError("core steps require knowledge_type")
             if not self.blocks:
                 raise ValueError("core steps require at least one structured block")
             _validate_core_blocks_for_kc(self.kc_type, self.blocks)
@@ -401,7 +417,7 @@ class PlanStep(StrictModel):
         if self.lesson_objective_id is not None:
             raise ValueError("only core steps may define lesson_objective_id")
         if self.kc_type is not None:
-            raise ValueError("only core steps may define kc_type")
+            raise ValueError("only core steps may define knowledge_type")
 
         if self.step_kind == "evaluation":
             self.instructional_type = "check"
@@ -459,8 +475,8 @@ class PlannerPlanStep(StrictModel):
         default_factory=list,
         description=(
             "Structured content blocks. The required block types depend on the step: "
-            "a 'core' step with kc_type='concept' must include at least one 'explanation' "
-            "block and NO 'worked_example' block; a 'core' step with kc_type='procedure' or "
+            "a 'core' step with knowledge_type='concept' must include at least one 'explanation' "
+            "block and NO 'worked_example' block; a 'core' step with knowledge_type='procedure' or "
             "'representation' must include ALL THREE of 'explanation', 'worked_example' and "
             "'practice'; an 'evaluation' step must contain only 'practice' blocks (each with a "
             "lesson_objective_id). Honour these when adding or editing a step."
@@ -486,7 +502,7 @@ class PlannerPlanStep(StrictModel):
             if not self.lesson_objective_id:
                 raise ValueError("core steps require lesson_objective_id")
             if self.kc_type is None:
-                raise ValueError("core steps require kc_type")
+                raise ValueError("core steps require knowledge_type")
             if not self.blocks:
                 raise ValueError("core steps require at least one structured block")
             _validate_core_blocks_for_kc(self.kc_type, self.blocks)
@@ -496,7 +512,7 @@ class PlannerPlanStep(StrictModel):
         if self.lesson_objective_id is not None:
             raise ValueError("only core steps may define lesson_objective_id")
         if self.kc_type is not None:
-            raise ValueError("only core steps may define kc_type")
+            raise ValueError("only core steps may define knowledge_type")
 
         if self.step_kind == "evaluation":
             self.instructional_type = "check"
