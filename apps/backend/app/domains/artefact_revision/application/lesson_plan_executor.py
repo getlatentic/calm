@@ -7,6 +7,7 @@ lesson-plan repository (load latest / persist revised version) and the
 
 from __future__ import annotations
 
+from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
@@ -16,11 +17,30 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.revision impor
     LessonPlanReviser,
     LessonPlanRevisionError,
 )
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     get_plan_row,
     persist_revised_plan_version,
 )
 from app.shared.json_types import JsonObject
+
+
+def _to_model_vocabulary(plan: JsonObject) -> JsonObject:
+    """Render the stored (canonical) plan with the LM-facing alias names.
+
+    The stored plan uses canonical keys (kc_type / step_kind); the revision
+    output schema asks for the aliases (knowledge_type / step_role). Passing the
+    plan in canonical form would show the model two vocabularies for the same
+    thing — it then wastes a turn "repairing" the names and leaks them into the
+    change summary. Dumping by_alias keeps input and output consistent. Falls
+    back to the raw dict for any legacy plan that doesn't validate.
+    """
+    try:
+        return SessionPlan.model_validate(plan).model_dump(
+            mode="json", by_alias=True, exclude_none=True
+        )
+    except ValidationError:
+        return plan
 
 
 class LessonPlanRevisionExecutor:
@@ -58,7 +78,10 @@ class LessonPlanRevisionExecutor:
         if row is None:
             raise LookupError("artefact_not_found")
         plan_version, plan = row
-        current_plan = plan_version.session_plan or {}
+        # Show the model the same vocabulary it must produce (aliases), not the
+        # canonical storage keys — otherwise it sees kc_type in the input but is
+        # asked for knowledge_type in the output.
+        current_plan = _to_model_vocabulary(plan_version.session_plan or {})
 
         try:
             result = await self.reviser.revise_plan(
