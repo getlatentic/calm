@@ -125,16 +125,23 @@ const STREAM_STATUS_LABEL: Record<StreamStatus, string> = {
 };
 
 function teacherStreamStatus(
+  c3Available: boolean,
   counts: TeacherValidationCounts | undefined,
 ): { status: StreamStatus; detail: string } {
-  if (!counts?.available) {
+  // "Ready for review" is driven by whether the C3 packs EXIST (an H1 execution
+  // succeeded), not by whether the teacher has already recorded decisions —
+  // otherwise the stream shows "Awaiting C3 packs" even after C3 is generated.
+  if (!c3Available) {
     return { status: "blocked", detail: "Awaiting C3 packs for teacher review" };
   }
-  const total = counts.approved + counts.regenerate + counts.rejected;
-  if (total === 0) return { status: "ready", detail: "0 decisions yet" };
+  const total =
+    (counts?.approved ?? 0) + (counts?.regenerate ?? 0) + (counts?.rejected ?? 0);
+  if (total === 0) {
+    return { status: "ready", detail: "C3 packs ready for review · 0 decisions yet" };
+  }
   return {
     status: "in_progress",
-    detail: `${counts.approved} approved · ${counts.regenerate} regen · ${counts.rejected} rejected`,
+    detail: `${counts?.approved ?? 0} approved · ${counts?.regenerate ?? 0} regen · ${counts?.rejected ?? 0} rejected`,
   };
 }
 
@@ -205,7 +212,10 @@ function FourStreams({
 }) {
   const h1Missing = unmetPreconditions(experiment.readiness, "h1");
   const h2Missing = unmetPreconditions(experiment.readiness, "h2");
-  const teacher = teacherStreamStatus(stats?.teacher_validation);
+  const c3Available =
+    experiment.h1_summary.execution_count > 0 &&
+    experiment.h1_summary.latest_execution_status === "succeeded";
+  const teacher = teacherStreamStatus(c3Available, stats?.teacher_validation);
   const audit = auditStreamStatus(stats?.source_audit);
   return (
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
