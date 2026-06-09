@@ -63,22 +63,22 @@ class _ExtractKCsView(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    kc_names: list[str] = Field(default_factory=list)
-    kc_descriptions: list[str] = Field(default_factory=list)
-    kc_types: list[str] = Field(default_factory=list)
-    kc_bloom_levels: list[str] = Field(default_factory=list)
-    kc_focuses: list[str] = Field(default_factory=list)
+    knowledge_names: list[str] = Field(default_factory=list)
+    knowledge_descriptions: list[str] = Field(default_factory=list)
+    knowledge_types: list[str] = Field(default_factory=list)
+    knowledge_bloom_levels: list[str] = Field(default_factory=list)
+    knowledge_focuses: list[str] = Field(default_factory=list)
     exercise_record_ids: list[str] = Field(default_factory=list)
-    kc_source_record_ids: list[list[str]] = Field(default_factory=list)
-    kc_prerequisite_indices: list[list[int]] = Field(default_factory=list)
-    kc_is_prior: list[bool] = Field(default_factory=list)
+    knowledge_source_record_ids: list[list[str]] = Field(default_factory=list)
+    knowledge_prerequisite_indices: list[list[int]] = Field(default_factory=list)
+    knowledge_is_prior: list[bool] = Field(default_factory=list)
 
     @field_validator(
-        "kc_names",
-        "kc_descriptions",
-        "kc_types",
-        "kc_bloom_levels",
-        "kc_focuses",
+        "knowledge_names",
+        "knowledge_descriptions",
+        "knowledge_types",
+        "knowledge_bloom_levels",
+        "knowledge_focuses",
         "exercise_record_ids",
         mode="before",
     )
@@ -88,7 +88,7 @@ class _ExtractKCsView(BaseModel):
             return []
         return [str(item).strip() for item in raw if str(item).strip()]
 
-    @field_validator("kc_source_record_ids", mode="before")
+    @field_validator("knowledge_source_record_ids", mode="before")
     @classmethod
     def _nested_strip_and_drop_empty(cls, raw: object) -> list[list[str]]:
         if not isinstance(raw, list):
@@ -101,7 +101,7 @@ class _ExtractKCsView(BaseModel):
             nested.append([str(entry).strip() for entry in item if str(entry).strip()])
         return nested
 
-    @field_validator("kc_prerequisite_indices", mode="before")
+    @field_validator("knowledge_prerequisite_indices", mode="before")
     @classmethod
     def _coerce_nested_int_lists(cls, raw: object) -> list[list[int]]:
         if not isinstance(raw, list):
@@ -122,7 +122,7 @@ class _ExtractKCsView(BaseModel):
             nested.append(values)
         return nested
 
-    @field_validator("kc_is_prior", mode="before")
+    @field_validator("knowledge_is_prior", mode="before")
     @classmethod
     def _coerce_bool_list(cls, raw: object) -> list[bool]:
         if not isinstance(raw, list):
@@ -256,94 +256,100 @@ class KCExtractor(dspy.Module):
         available_record_ids: set[str],
         exercise_record_ids: list[str],
     ) -> list[KCExtractionDraft]:
-        if not view.kc_names:
+        if not view.knowledge_names:
             return []
 
-        kc_names = view.kc_names
-        kc_descriptions = view.kc_descriptions
-        kc_types = view.kc_types
-        kc_bloom_levels = view.kc_bloom_levels
-        kc_source_record_ids = view.kc_source_record_ids
-        kc_prerequisite_indices = view.kc_prerequisite_indices
-        kc_focuses = view.kc_focuses
-        kc_is_prior = view.kc_is_prior
+        knowledge_names = view.knowledge_names
+        knowledge_descriptions = view.knowledge_descriptions
+        knowledge_types = view.knowledge_types
+        knowledge_bloom_levels = view.knowledge_bloom_levels
+        knowledge_source_record_ids = view.knowledge_source_record_ids
+        knowledge_prerequisite_indices = view.knowledge_prerequisite_indices
+        knowledge_focuses = view.knowledge_focuses
+        knowledge_is_prior = view.knowledge_is_prior
 
         return [
             KCExtractionDraft(
                 ordinal=index,
                 kc_name=kc_name,
                 objective_text=self._objective_text_for_kc(
-                    kc_descriptions=kc_descriptions,
+                    knowledge_descriptions=knowledge_descriptions,
                     index=index,
                     objective_context=objective_context,
                 ),
-                kc_type=self._kc_type_for_kc(kc_types=kc_types, index=index),
+                kc_type=self._kc_type_for_kc(knowledge_types=knowledge_types, index=index),
                 bloom_level=self._bloom_level_for_kc(
-                    kc_bloom_levels=kc_bloom_levels,
+                    knowledge_bloom_levels=knowledge_bloom_levels,
                     index=index,
                     objective_context=objective_context,
                 ),
-                kc_focus=self._focus_for_kc(kc_focuses=kc_focuses, index=index, kc_name=kc_name),
+                kc_focus=self._focus_for_kc(
+                    knowledge_focuses=knowledge_focuses, index=index, kc_name=kc_name
+                ),
                 supporting_record_ids=self._supporting_record_ids_for_kc(
-                    kc_source_record_ids=kc_source_record_ids,
+                    knowledge_source_record_ids=knowledge_source_record_ids,
                     index=index,
                     available_record_ids=available_record_ids,
                     exercise_record_ids=exercise_record_ids,
                 ),
                 prerequisite_indices=(
-                    kc_prerequisite_indices[index - 1]
-                    if index - 1 < len(kc_prerequisite_indices)
+                    knowledge_prerequisite_indices[index - 1]
+                    if index - 1 < len(knowledge_prerequisite_indices)
                     else []
                 ),
                 is_prior_knowledge=(
-                    bool(kc_is_prior[index - 1]) if index - 1 < len(kc_is_prior) else False
+                    bool(knowledge_is_prior[index - 1])
+                    if index - 1 < len(knowledge_is_prior)
+                    else False
                 ),
             )
-            for index, kc_name in enumerate(kc_names, start=1)
+            for index, kc_name in enumerate(knowledge_names, start=1)
         ]
 
     def _objective_text_for_kc(
         self,
         *,
-        kc_descriptions: list[str],
+        knowledge_descriptions: list[str],
         index: int,
         objective_context: ObjectiveContext,
     ) -> str:
-        if index - 1 < len(kc_descriptions) and kc_descriptions[index - 1]:
-            return kc_descriptions[index - 1]
+        if index - 1 < len(knowledge_descriptions) and knowledge_descriptions[index - 1]:
+            return knowledge_descriptions[index - 1]
         return objective_context.atomic_objective.objective_text
 
-    def _kc_type_for_kc(self, *, kc_types: list[str], index: int) -> str:
-        if index - 1 < len(kc_types) and kc_types[index - 1]:
-            return _coerce_kc_type(kc_types[index - 1])
+    def _kc_type_for_kc(self, *, knowledge_types: list[str], index: int) -> str:
+        if index - 1 < len(knowledge_types) and knowledge_types[index - 1]:
+            return _coerce_kc_type(knowledge_types[index - 1])
         return "concept"
 
     def _bloom_level_for_kc(
         self,
         *,
-        kc_bloom_levels: list[str],
+        knowledge_bloom_levels: list[str],
         index: int,
         objective_context: ObjectiveContext,
     ) -> str:
-        if index - 1 < len(kc_bloom_levels) and kc_bloom_levels[index - 1]:
-            return kc_bloom_levels[index - 1].lower()
+        if index - 1 < len(knowledge_bloom_levels) and knowledge_bloom_levels[index - 1]:
+            return knowledge_bloom_levels[index - 1].lower()
         return objective_context.atomic_objective.bloom_level
 
-    def _focus_for_kc(self, *, kc_focuses: list[str], index: int, kc_name: str) -> str:
-        if index - 1 < len(kc_focuses) and kc_focuses[index - 1]:
-            return kc_focuses[index - 1]
+    def _focus_for_kc(self, *, knowledge_focuses: list[str], index: int, kc_name: str) -> str:
+        if index - 1 < len(knowledge_focuses) and knowledge_focuses[index - 1]:
+            return knowledge_focuses[index - 1]
         return kc_name
 
     def _supporting_record_ids_for_kc(
         self,
         *,
-        kc_source_record_ids: list[list[str]],
+        knowledge_source_record_ids: list[list[str]],
         index: int,
         available_record_ids: set[str],
         exercise_record_ids: list[str],
     ) -> list[str]:
         source_record_ids = (
-            kc_source_record_ids[index - 1] if index - 1 < len(kc_source_record_ids) else []
+            knowledge_source_record_ids[index - 1]
+            if index - 1 < len(knowledge_source_record_ids)
+            else []
         )
         supporting_record_ids = [
             record_id
