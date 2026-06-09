@@ -174,7 +174,7 @@ class SchoolApplicationService:
         grade_levels = await self.repository.list_grade_levels(db)
         subjects = await self.repository.list_subjects(db)
         academic_years = await self.repository.list_academic_year_names(db)
-        teachers = await self.users.list_teachers(db=db)
+        teachers = await self.users.list_users(db=db)
         return SchoolSetupCatalogResponse(
             grade_levels=[
                 GradeLevelOptionResponse(id=grade.id, name=grade.name) for grade in grade_levels

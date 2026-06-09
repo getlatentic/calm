@@ -26,7 +26,7 @@ from app.domains.school.schemas import (
     SchoolWorkspaceResponse,
 )
 from app.domains.teaching.models import TeacherWorkspace
-from app.domains.users.models import Teacher
+from app.domains.users.models import User
 
 
 class WorkspaceProvisioningApplicationService:
@@ -169,7 +169,7 @@ class WorkspaceProvisioningApplicationService:
         self,
         *,
         db: AsyncSession,
-        teacher: Teacher,
+        teacher: User,
         term_class_subject: TermClassSubject,
         is_primary: bool,
     ) -> TeacherWorkspace:

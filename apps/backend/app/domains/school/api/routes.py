@@ -73,18 +73,19 @@ async def create_teacher(
 ) -> TeacherOptionResponse:
     """Onboard a teacher (research-manager only) so they can be assigned a workspace."""
     from app.domains.users.application.service import (
-        TeacherAlreadyExistsError,
+        UserAlreadyExistsError,
         UserApplicationService,
     )
 
     try:
-        teacher = await UserApplicationService().create_teacher(
+        teacher = await UserApplicationService().create_user(
             db=db,
             code=payload.code,
             email=payload.email,
             full_name=payload.full_name,
+            role="teacher",
         )
-    except TeacherAlreadyExistsError as error:
+    except UserAlreadyExistsError as error:
         raise HTTPException(status_code=409, detail=str(error)) from None
     return TeacherOptionResponse(
         id=teacher.id,

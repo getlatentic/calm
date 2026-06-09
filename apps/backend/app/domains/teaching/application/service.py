@@ -32,7 +32,7 @@ class TeachingWorkspaceApplicationService:
         if not teacher_code:
             return []
 
-        teacher = await self.users.get_teacher_by_auth_id(db=db, auth_id=f"code|{teacher_code}")
+        teacher = await self.users.get_user_by_auth_id(db=db, auth_id=f"code|{teacher_code}")
         if not teacher:
             return []
 

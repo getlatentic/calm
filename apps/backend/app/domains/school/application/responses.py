@@ -16,7 +16,7 @@ from app.domains.school.schemas import (
     TeacherOptionResponse,
 )
 from app.domains.teaching.models import TeacherWorkspace
-from app.domains.users.models import Teacher
+from app.domains.users.models import User
 
 
 def school_response(
@@ -45,7 +45,7 @@ def workspace_response(
     grade_level: GradeLevel,
     subject: Subject,
     term_class_subject: TermClassSubject,
-    teacher: Teacher,
+    teacher: User,
 ) -> SchoolWorkspaceResponse:
     """Render the 7-relation workspace row to the response model with a human label."""
     workspace_name = " · ".join(
@@ -78,8 +78,8 @@ def workspace_response(
     )
 
 
-def teacher_option_response(teacher: Teacher) -> TeacherOptionResponse:
-    """Render a ``Teacher`` ORM row to the setup-catalog option DTO."""
+def teacher_option_response(teacher: User) -> TeacherOptionResponse:
+    """Render a ``User`` (role='teacher') ORM row to the setup-catalog option DTO."""
     return TeacherOptionResponse(
         id=teacher.id,
         full_name=teacher.full_name,

@@ -286,7 +286,7 @@ async def seed_jss1(db: AsyncSession):
     )
     from app.domains.school.models.subject_offerings import TermClassSubject
     from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
-    from app.domains.users.models import Teacher
+    from app.domains.users.models import User
 
     # ── Load JSON data ──
     themes_data = load_json(DATASET / "curriculum" / "jss1_themes.json")
@@ -781,10 +781,10 @@ async def seed_jss1(db: AsyncSession):
 
     # ── 15. Seed teacher + workspace ──
     teacher_auth = "code|uncle-tosin"
-    result = await db.execute(select(Teacher).where(Teacher.auth_id == teacher_auth))
+    result = await db.execute(select(User).where(User.auth_id == teacher_auth))
     teacher = result.scalars().first()
     if not teacher:
-        teacher = Teacher(
+        teacher = User(
             auth_id=teacher_auth,
             email="uncle-tosin@school.com",
             full_name="Uncle Tosin",

@@ -20,7 +20,7 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.users.models.teacher import Teacher
+from app.domains.users.models.user import User
 
 
 @pytest.mark.asyncio
@@ -46,10 +46,10 @@ async def test_db_fixture_rollback_isolates_writes_step_one(db: AsyncSession) ->
     Without per-test rollback, this insert would survive into step two.
     """
     marker = f"code|isolation-canary-{uuid.uuid4()}"
-    db.add(Teacher(auth_id=marker, email="canary@test.local", role="teacher"))
+    db.add(User(auth_id=marker, email="canary@test.local", role="teacher"))
     await db.flush()
 
-    found = await db.execute(select(Teacher).where(Teacher.auth_id == marker))
+    found = await db.execute(select(User).where(User.auth_id == marker))
     assert found.scalar_one_or_none() is not None
 
 
@@ -59,7 +59,7 @@ async def test_db_fixture_rollback_isolates_writes_step_two(db: AsyncSession) ->
 
     Confirms the per-test SAVEPOINT rollback in ``conftest.py::db``.
     """
-    found = await db.execute(select(Teacher).where(Teacher.auth_id.like("code|isolation-canary-%")))
+    found = await db.execute(select(User).where(User.auth_id.like("code|isolation-canary-%")))
     assert found.scalar_one_or_none() is None, (
         "isolation-canary row survived the previous test — per-test rollback "
         "is broken. Check conftest.py::db's outer.rollback() teardown."

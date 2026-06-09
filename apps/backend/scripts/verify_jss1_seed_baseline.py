@@ -22,7 +22,7 @@ from app.domains.school.models import Class, School, Subject, TermClassSubject
 from app.domains.school.models.structure import Course
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.domains.teaching.models.workspace import TeacherWorkspace
-from app.domains.users.models import Teacher
+from app.domains.users.models import User
 from scripts.seed_jss1_curriculum import (
     DATASET,
     GRADE,
@@ -275,8 +275,8 @@ async def verify_baseline(*, repair: bool) -> int:
         if school is not None and klass is not None:
             contamination_rows = (
                 await db.execute(
-                    select(Teacher.auth_id, Subject.name, TermClassSubject.term)
-                    .join(TeacherWorkspace, TeacherWorkspace.teacher_id == Teacher.id)
+                    select(User.auth_id, Subject.name, TermClassSubject.term)
+                    .join(TeacherWorkspace, TeacherWorkspace.teacher_id == User.id)
                     .join(
                         TermClassSubject,
                         TermClassSubject.id == TeacherWorkspace.term_class_subject_id,
@@ -287,7 +287,7 @@ async def verify_baseline(*, repair: bool) -> int:
                         TermClassSubject.class_id == klass.id,
                         Subject.code != SUBJECT_CODE,
                     )
-                    .order_by(Teacher.auth_id, Subject.name, TermClassSubject.term)
+                    .order_by(User.auth_id, Subject.name, TermClassSubject.term)
                 )
             ).all()
             for teacher_auth_id, subject_name, term_name in contamination_rows:
@@ -310,7 +310,7 @@ async def verify_baseline(*, repair: bool) -> int:
                 .first()
             )
             teacher = (
-                (await db.execute(select(Teacher).where(Teacher.auth_id == "code|uncle-tosin")))
+                (await db.execute(select(User).where(User.auth_id == "code|uncle-tosin")))
                 .scalars()
                 .first()
             )

@@ -55,16 +55,16 @@ async def get_actor(
         return Actor(role=ROLE_ANONYMOUS, auth_id="anonymous")
 
     auth_id = f"code|{x_teacher_code}"
-    teacher = await UserApplicationService().get_teacher_by_auth_id(db=db, auth_id=auth_id)
-    if not teacher:
+    user = await UserApplicationService().get_user_by_auth_id(db=db, auth_id=auth_id)
+    if not user:
         return Actor(role=ROLE_ANONYMOUS, auth_id=auth_id)
 
     return Actor(
-        role=teacher.role,
-        auth_id=teacher.auth_id,
-        teacher_id=teacher.id,
-        email=teacher.email,
-        full_name=getattr(teacher, "full_name", None),
+        role=user.role,
+        auth_id=user.auth_id,
+        teacher_id=user.id,
+        email=user.email,
+        full_name=getattr(user, "full_name", None),
     )
 
 

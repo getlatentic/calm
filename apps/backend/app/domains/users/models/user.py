@@ -1,4 +1,10 @@
-"""User-domain teacher profile model."""
+"""User-domain identity model.
+
+A single ``users`` table carries every authenticated identity (researcher,
+teacher, admin, rater, student). The ``role`` column distinguishes them; the
+relationships hung off this class are sparse by role (e.g. only teacher users
+have ``workspaces``).
+"""
 
 from __future__ import annotations
 
@@ -17,8 +23,8 @@ if TYPE_CHECKING:
     from app.domains.teaching.models.workspace import TeacherWorkspace
 
 
-class Teacher(Base):
-    __tablename__ = "teachers"
+class User(Base):
+    __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     auth_id: Mapped[str] = mapped_column(String(128), unique=True, index=True)
@@ -32,6 +38,7 @@ class Teacher(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
 
+    # Sparse: only teacher-role users have workspaces. Other roles leave it empty.
     workspaces: Mapped[list[TeacherWorkspace]] = relationship(
         "TeacherWorkspace",
         back_populates="teacher",

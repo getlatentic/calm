@@ -55,7 +55,7 @@ class FakeUsersService:
         self.teacher_id = teacher_id
         self.auth_ids: list[str] = []
 
-    async def get_teacher_by_auth_id(
+    async def get_user_by_auth_id(
         self,
         *,
         db: AsyncSession,

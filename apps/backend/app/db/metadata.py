@@ -68,7 +68,7 @@ from app.domains.teaching.models import (
     SchemeOfWork,
     TeacherWorkspace,
 )
-from app.domains.users.models import Teacher
+from app.domains.users.models import User
 
 __all__ = [
     "AcademicYear",
@@ -110,7 +110,7 @@ __all__ = [
     "StudentItemResponse",
     "Subject",
     "SubtopicMasteryState",
-    "Teacher",
+    "User",
     "TeacherWorkspace",
     "Term",
     "TermClassSubject",

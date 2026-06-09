@@ -19,7 +19,7 @@ from app.domains.school.models import (
     TermClassSubject,
 )
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
-from app.domains.users.models import Teacher
+from app.domains.users.models import User
 from app.shared.ids import PublicIdPrefix, new_public_id
 
 logger = logging.getLogger(__name__)
@@ -68,10 +68,10 @@ class SyntheticDataSeeder:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
 
-    async def seed(self) -> list[Teacher]:
+    async def seed(self) -> list[User]:
         await self._seed_metadata()
 
-        seeded_teachers: list[Teacher] = []
+        seeded_teachers: list[User] = []
         for teacher_seed in TEACHER_SEEDS:
             auth_id = teacher_seed.get("auth_id", f"code|{teacher_seed['code']}")
             email = f"{teacher_seed['code']}@school.com"
@@ -80,7 +80,7 @@ class SyntheticDataSeeder:
             role = teacher_seed.get("role", "teacher")
             if teacher is None:
                 logger.info("Seeding teacher %s", teacher_seed["name"])
-                teacher = Teacher(
+                teacher = User(
                     auth_id=auth_id,
                     email=email,
                     full_name=teacher_seed["name"],
@@ -135,11 +135,11 @@ class SyntheticDataSeeder:
 
         await self.db.commit()
 
-    async def _get_teacher_by_auth_id(self, auth_id: str) -> Teacher | None:
-        result = await self.db.execute(select(Teacher).where(Teacher.auth_id == auth_id))
+    async def _get_teacher_by_auth_id(self, auth_id: str) -> User | None:
+        result = await self.db.execute(select(User).where(User.auth_id == auth_id))
         return result.scalars().first()
 
-    async def _seed_workspaces(self, *, teacher: Teacher, subject_name: str) -> None:
+    async def _seed_workspaces(self, *, teacher: User, subject_name: str) -> None:
         logger.info("Seeding workspaces for %s", teacher.full_name)
 
         subject = await self._find_subject(subject_name)
@@ -271,7 +271,7 @@ class SyntheticDataSeeder:
     async def _get_or_create_workspace(
         self,
         *,
-        teacher: Teacher,
+        teacher: User,
         subject_offering: TermClassSubject,
         is_primary: bool,
     ) -> TeacherWorkspace:

@@ -19,7 +19,7 @@ from app.domains.school.models.core import AcademicYear, GradeLevel, Subject
 from app.domains.school.models.structure import Class, Course, School
 from app.domains.school.models.subject_offerings import TermClassSubject
 from app.domains.teaching.models import TeacherWorkspace
-from app.domains.users.models import Teacher
+from app.domains.users.models import User
 
 # ----- Composite-row aliases (the join shapes returned by the join queries below) -----
 
@@ -30,7 +30,7 @@ SchoolWithCountsRow = tuple[School, int, int]
 """(School, class_count, workspace_count)"""
 
 WorkspaceWithRelationsRow = tuple[
-    TeacherWorkspace, School, Class, GradeLevel, Subject, TermClassSubject, Teacher
+    TeacherWorkspace, School, Class, GradeLevel, Subject, TermClassSubject, User
 ]
 
 
@@ -169,7 +169,7 @@ class SchoolRepository:
                 GradeLevel,
                 Subject,
                 TermClassSubject,
-                Teacher,
+                User,
             )
             .join(TermClassSubject, TeacherWorkspace.term_class_subject_id == TermClassSubject.id)
             .join(Class, TermClassSubject.class_id == Class.id)
@@ -177,13 +177,13 @@ class SchoolRepository:
             .join(Course, TermClassSubject.course_id == Course.id)
             .join(GradeLevel, Course.grade_level_id == GradeLevel.id)
             .join(Subject, Course.subject_id == Subject.id)
-            .join(Teacher, TeacherWorkspace.teacher_id == Teacher.id)
+            .join(User, TeacherWorkspace.teacher_id == User.id)
             .order_by(
                 School.name.asc(),
                 GradeLevel.sequence.asc(),
                 Subject.name.asc(),
                 TermClassSubject.term.asc(),
-                Teacher.full_name.asc(),
+                User.full_name.asc(),
             )
         )
         if school_id is not None:
@@ -193,9 +193,9 @@ class SchoolRepository:
 
     # ===== Provisioning-cascade lookups =====
 
-    async def get_teacher(self, db: AsyncSession, teacher_id: uuid.UUID) -> Teacher | None:
-        """Fetch a teacher by primary key (``None`` if absent)."""
-        return await db.get(Teacher, teacher_id)
+    async def get_teacher(self, db: AsyncSession, teacher_id: uuid.UUID) -> User | None:
+        """Fetch a teacher user by primary key (``None`` if absent)."""
+        return await db.get(User, teacher_id)
 
     async def grade_level_by_name(self, db: AsyncSession, name: str) -> GradeLevel | None:
         """Look up a grade level by display name (``None`` if absent)."""

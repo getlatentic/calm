@@ -3,33 +3,33 @@ from __future__ import annotations
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.users.infrastructure.repository import UserRepository
-from app.domains.users.models import Teacher
+from app.domains.users.models import User
 
 
-class TeacherAlreadyExistsError(Exception):
-    """A teacher with that login code or email already exists."""
+class UserAlreadyExistsError(Exception):
+    """A user with that login code or email already exists."""
 
 
 class UserApplicationService:
     def __init__(self, repository: UserRepository | None = None) -> None:
         self.repository = repository or UserRepository()
 
-    async def get_teacher_by_auth_id(
+    async def get_user_by_auth_id(
         self,
         *,
         db: AsyncSession,
         auth_id: str,
-    ) -> Teacher | None:
-        return await self.repository.get_teacher_by_auth_id(db, auth_id)
+    ) -> User | None:
+        return await self.repository.get_user_by_auth_id(db, auth_id)
 
-    async def list_teachers(
+    async def list_users(
         self,
         *,
         db: AsyncSession,
-    ) -> list[Teacher]:
-        return await self.repository.list_teachers(db)
+    ) -> list[User]:
+        return await self.repository.list_users(db)
 
-    async def create_teacher(
+    async def create_user(
         self,
         *,
         db: AsyncSession,
@@ -37,13 +37,13 @@ class UserApplicationService:
         email: str,
         full_name: str | None,
         role: str = "teacher",
-    ) -> Teacher:
-        """Onboard a teacher. Their login is the short ``code`` (auth_id = code|<code>)."""
+    ) -> User:
+        """Onboard a user. Their login is the short ``code`` (auth_id = code|<code>)."""
         normalized_code = code.strip()
         auth_id = f"code|{normalized_code}"
-        if await self.repository.get_teacher_by_auth_id(db, auth_id) is not None:
-            raise TeacherAlreadyExistsError(f"login code '{normalized_code}' is taken")
-        return await self.repository.create_teacher(
+        if await self.repository.get_user_by_auth_id(db, auth_id) is not None:
+            raise UserAlreadyExistsError(f"login code '{normalized_code}' is taken")
+        return await self.repository.create_user(
             db,
             auth_id=auth_id,
             email=email.strip(),
