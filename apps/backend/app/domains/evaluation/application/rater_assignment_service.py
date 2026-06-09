@@ -67,6 +67,52 @@ class MyQueue:
     audit: list[MyQueueLine]
 
 
+@dataclass(frozen=True)
+class AssignedRater:
+    """One rater holding one slot."""
+
+    assignment_id: str
+    rater_id: str
+    display_name: str
+    is_adjudicator: bool
+
+
+@dataclass(frozen=True)
+class H1AssignmentSlot:
+    lesson_period_id: str
+    lesson_title: str | None
+    raters: list[AssignedRater]
+    capacity: int
+
+
+@dataclass(frozen=True)
+class H2AssignmentSlot:
+    focal_case_id: str
+    student_id: str
+    focal_case_type: str
+    raters: list[AssignedRater]
+    capacity: int
+
+
+@dataclass(frozen=True)
+class AuditAssignmentSlot:
+    audit_item_id: str
+    raters: list[AssignedRater]
+    adjudicators: list[AssignedRater]
+    capacity: int
+    adjudicator_capacity: int
+
+
+@dataclass(frozen=True)
+class ExperimentAssignments:
+    """Every assignment slot for one experiment + capacity hints, ready for the picker."""
+
+    experiment_id: str
+    h1: H1AssignmentSlot | None
+    h2: list[H2AssignmentSlot]
+    audit: list[AuditAssignmentSlot]
+
+
 class RaterAssignmentService:
     """Create + read rater assignments with the protocol's caps enforced."""
 
@@ -179,6 +225,116 @@ class RaterAssignmentService:
         )
 
     # ---------- reads ----------
+
+    async def experiment_assignments(
+        self, *, db: AsyncSession, experiment_id: str
+    ) -> ExperimentAssignments:
+        """Every slot for one experiment, with raters and capacity counts.
+
+        The H1 slot is single (one lesson per experiment). H2 slots come from
+        every focal case across the experiment's executions; audit slots come
+        from every audit item. Existing assignments are joined to each slot so
+        the picker can render "Rater 1 / 2 / 3 of 3" inline.
+        """
+        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise EvaluationApplicationError(404, "experiment_not_found")
+        executions = await self.experiment_repository.list_executions_for_experiment(
+            db, experiment.id
+        )
+        execution_db_ids = [execution.id for execution in executions]
+        focal_cases: list[ExperimentFocalCase] = []
+        for execution_db_id in execution_db_ids:
+            focal_cases.extend(
+                await self.experiment_repository.list_focal_cases(db, execution_db_id)
+            )
+        audit_items = await self.repository.list_audit_items_for_executions(
+            db, execution_db_ids=execution_db_ids
+        )
+
+        assignments = await self.repository.list_assignments_for_experiment(
+            db, experiment_db_id=experiment.id
+        )
+        # Cheap rater hydration — pull all raters once, dict by id.
+        raters_by_db_id = {
+            rater.id: rater for rater in await self.repository.list_raters(db)
+        }
+
+        def _hydrate(row: RaterAssignment) -> AssignedRater:
+            rater = raters_by_db_id.get(row.rater_db_id)
+            return AssignedRater(
+                assignment_id=row.assignment_id,
+                rater_id=rater.rater_id if rater else "",
+                display_name=rater.display_name if rater else "(unknown)",
+                is_adjudicator=row.is_adjudicator,
+            )
+
+        by_scope_h1: dict[str, list[AssignedRater]] = {}
+        by_scope_h2: dict[str, list[AssignedRater]] = {}
+        audit_primaries: dict[str, list[AssignedRater]] = {}
+        audit_adjudicators: dict[str, list[AssignedRater]] = {}
+        for row in assignments:
+            hydrated = _hydrate(row)
+            if row.hypothesis == HYPOTHESIS_H1:
+                by_scope_h1.setdefault(row.scope_id, []).append(hydrated)
+            elif row.hypothesis == HYPOTHESIS_H2:
+                by_scope_h2.setdefault(row.scope_id, []).append(hydrated)
+            elif row.hypothesis == HYPOTHESIS_AUDIT:
+                bucket = audit_adjudicators if row.is_adjudicator else audit_primaries
+                bucket.setdefault(row.scope_id, []).append(hydrated)
+
+        h1_slot: H1AssignmentSlot | None = None
+        if experiment.lesson_period_id is not None:
+            lesson_period_id_str = str(experiment.lesson_period_id)
+            lesson_title = await self._lesson_title(db, experiment.lesson_period_id)
+            h1_slot = H1AssignmentSlot(
+                lesson_period_id=lesson_period_id_str,
+                lesson_title=lesson_title,
+                raters=by_scope_h1.get(lesson_period_id_str, []),
+                capacity=_H1_MAX_RATERS_PER_LESSON,
+            )
+
+        h2_slots = [
+            H2AssignmentSlot(
+                focal_case_id=case.experiment_focal_case_id,
+                student_id=case.student_id,
+                focal_case_type=case.focal_case_type,
+                raters=by_scope_h2.get(case.experiment_focal_case_id, []),
+                capacity=_H2_MAX_RATERS_PER_FOCAL_CASE,
+            )
+            for case in focal_cases
+        ]
+
+        audit_slots = [
+            AuditAssignmentSlot(
+                audit_item_id=item.audit_item_id,
+                raters=audit_primaries.get(item.audit_item_id, []),
+                adjudicators=audit_adjudicators.get(item.audit_item_id, []),
+                capacity=_AUDIT_MAX_RATERS_PER_ITEM,
+                adjudicator_capacity=_AUDIT_MAX_ADJUDICATORS_PER_ITEM,
+            )
+            for item in audit_items
+        ]
+
+        return ExperimentAssignments(
+            experiment_id=experiment_id,
+            h1=h1_slot,
+            h2=h2_slots,
+            audit=audit_slots,
+        )
+
+    async def _lesson_title(
+        self, db: AsyncSession, lesson_period_id: uuid.UUID
+    ) -> str | None:
+        """The lesson's display title, or ``None`` when the period has none."""
+        result = await db.execute(
+            select(LessonPeriod.title).where(LessonPeriod.id == lesson_period_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def list_raters(self, *, db: AsyncSession) -> list[EvaluationRater]:
+        """Every rater profile, alphabetically — drives the admin picker."""
+        return await self.repository.list_raters(db)
 
     async def my_queue(self, *, db: AsyncSession, rater: EvaluationRater) -> MyQueue:
         """Group a rater's assignments by hypothesis (drives the rater landing)."""

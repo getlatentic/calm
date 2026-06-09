@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Experiment
-from app.shared.auth import Actor
+from app.shared.auth import ROLE_ADMIN, Actor
 
 
 class ExperimentAuthorization:
@@ -60,7 +60,9 @@ class ExperimentAuthorization:
         experiment: Experiment,
     ) -> bool:
         # Research-manager is intentionally cross-tenant (oversees the study).
-        if actor.is_research_manager:
+        # Admin gets the same read-through so the per-experiment "Assign raters"
+        # picker can resolve every experiment — no workspace ownership applies.
+        if actor.is_research_manager or actor.role == ROLE_ADMIN:
             return True
         # An anonymous actor (no resolved teacher row) is never authorized.
         if actor.teacher_id is None:

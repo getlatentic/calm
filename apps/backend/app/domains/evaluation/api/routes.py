@@ -9,18 +9,26 @@ from sqlalchemy.ext.asyncio import AsyncSession
 if TYPE_CHECKING:
     # ORM model used only in a type annotation on a private DTO mapper —
     # ``api ↛ models`` runtime rule kept clean by hoisting under TYPE_CHECKING.
+    from app.domains.evaluation.application.rater_assignment_service import (
+        AssignedRater,
+    )
     from app.domains.evaluation.infrastructure.models import RaterAssignment
 
 from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.evaluation.api.schemas import (
+    AssignedRaterResponse,
+    AuditAssignmentSlotResponse,
     EvaluationMetaResponse,
     EvaluationPacketQueueItemResponse,
     EvaluationRaterResponse,
     EvaluationRaterSessionRequest,
     EvaluationRatingResponse,
+    ExperimentAssignmentsResponse,
+    H1AssignmentSlotResponse,
     H1PacketDetailResponse,
     H1PacketRatingSaveRequest,
+    H2AssignmentSlotResponse,
     H2PacketDetailResponse,
     H2PacketRatingSaveRequest,
     MyQueueLineResponse,
@@ -98,6 +106,30 @@ async def create_rater_session(
         created_at=rater.created_at,
         updated_at=rater.updated_at,
     )
+
+
+@router.get("/raters", response_model=list[EvaluationRaterResponse])
+async def list_raters(
+    db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="assignment:*", act="read")),
+) -> list[EvaluationRaterResponse]:
+    """Every rater profile — drives the admin "Assign raters" picker.
+
+    Gated on ``assignment:*, read`` (which a rater also holds for their own
+    queue). The data set is small, so we don't paginate; the picker filters
+    client-side. A rater hitting this learns its peers' display names, which
+    is intentionally public within the study.
+    """
+    raters = await RaterAssignmentService().list_raters(db=db)
+    return [
+        EvaluationRaterResponse(
+            rater_id=rater.rater_id,
+            display_name=rater.display_name,
+            created_at=rater.created_at,
+            updated_at=rater.updated_at,
+        )
+        for rater in raters
+    ]
 
 
 @router.get("/h1/packets", response_model=list[EvaluationPacketQueueItemResponse])
@@ -459,6 +491,71 @@ def _assignment_response(
         hypothesis=assignment.hypothesis,
         scope_id=assignment.scope_id,
         is_adjudicator=assignment.is_adjudicator,
+    )
+
+
+@router.get(
+    "/experiments/{experiment_id}/assignments",
+    response_model=ExperimentAssignmentsResponse,
+)
+async def list_experiment_assignments(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="assignment:*", act="read")),
+) -> ExperimentAssignmentsResponse:
+    """Every assignment slot for one experiment, grouped H1 / H2 / audit.
+
+    Drives the admin "Assign raters" picker: each slot reports the raters
+    already on it plus the protocol capacity, so the UI can render "1 / 3"
+    style counters without re-counting on the client.
+    """
+    service = RaterAssignmentService()
+    try:
+        view = await service.experiment_assignments(db=db, experiment_id=experiment_id)
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return ExperimentAssignmentsResponse(
+        experiment_id=view.experiment_id,
+        h1=(
+            H1AssignmentSlotResponse(
+                lesson_period_id=view.h1.lesson_period_id,
+                lesson_title=view.h1.lesson_title,
+                raters=[_assigned_rater(r) for r in view.h1.raters],
+                capacity=view.h1.capacity,
+            )
+            if view.h1 is not None
+            else None
+        ),
+        h2=[
+            H2AssignmentSlotResponse(
+                focal_case_id=slot.focal_case_id,
+                student_id=slot.student_id,
+                focal_case_type=slot.focal_case_type,
+                raters=[_assigned_rater(r) for r in slot.raters],
+                capacity=slot.capacity,
+            )
+            for slot in view.h2
+        ],
+        audit=[
+            AuditAssignmentSlotResponse(
+                audit_item_id=slot.audit_item_id,
+                raters=[_assigned_rater(r) for r in slot.raters],
+                adjudicators=[_assigned_rater(r) for r in slot.adjudicators],
+                capacity=slot.capacity,
+                adjudicator_capacity=slot.adjudicator_capacity,
+            )
+            for slot in view.audit
+        ],
+    )
+
+
+def _assigned_rater(rater: AssignedRater) -> AssignedRaterResponse:
+    """Application dataclass → API response."""
+    return AssignedRaterResponse(
+        assignment_id=rater.assignment_id,
+        rater_id=rater.rater_id,
+        display_name=rater.display_name,
+        is_adjudicator=rater.is_adjudicator,
     )
 
 

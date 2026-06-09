@@ -29,6 +29,13 @@ class EvaluationRepository:
         )
         return result.scalars().first()
 
+    async def list_raters(self, db: AsyncSession) -> list[EvaluationRater]:
+        """Every rater profile, newest last — drives the admin picker."""
+        result = await db.execute(
+            select(EvaluationRater).order_by(EvaluationRater.display_name.asc())
+        )
+        return list(result.scalars().all())
+
     async def get_rater_by_name(
         self,
         db: AsyncSession,

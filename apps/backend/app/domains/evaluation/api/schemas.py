@@ -277,3 +277,57 @@ class MyQueueResponse(BaseModel):
     h1: list[MyQueueLineResponse] = Field(default_factory=list)
     h2: list[MyQueueLineResponse] = Field(default_factory=list)
     audit: list[MyQueueLineResponse] = Field(default_factory=list)
+
+
+# --- Per-experiment assignment picker (Phase J) ---
+
+
+class AssignedRaterResponse(BaseModel):
+    """One rater currently holding a slot.
+
+    The assignment id is carried so the UI can later add a remove action
+    without re-resolving the (rater, scope) pair.
+    """
+
+    assignment_id: str
+    rater_id: str
+    display_name: str
+    is_adjudicator: bool = False
+
+
+class H1AssignmentSlotResponse(BaseModel):
+    """The single H1 slot for an experiment — one lesson, up to 3 raters."""
+
+    lesson_period_id: str
+    lesson_title: str | None = None
+    raters: list[AssignedRaterResponse] = Field(default_factory=list)
+    capacity: int
+
+
+class H2AssignmentSlotResponse(BaseModel):
+    """One H2 focal case — up to 3 raters cover its P0+P1 pair."""
+
+    focal_case_id: str
+    student_id: str
+    focal_case_type: str
+    raters: list[AssignedRaterResponse] = Field(default_factory=list)
+    capacity: int
+
+
+class AuditAssignmentSlotResponse(BaseModel):
+    """One source-audit item — 2 raters + 1 optional adjudicator."""
+
+    audit_item_id: str
+    raters: list[AssignedRaterResponse] = Field(default_factory=list)
+    adjudicators: list[AssignedRaterResponse] = Field(default_factory=list)
+    capacity: int
+    adjudicator_capacity: int
+
+
+class ExperimentAssignmentsResponse(BaseModel):
+    """Every assignment slot for one experiment, grouped by hypothesis."""
+
+    experiment_id: str
+    h1: H1AssignmentSlotResponse | None = None
+    h2: list[H2AssignmentSlotResponse] = Field(default_factory=list)
+    audit: list[AuditAssignmentSlotResponse] = Field(default_factory=list)

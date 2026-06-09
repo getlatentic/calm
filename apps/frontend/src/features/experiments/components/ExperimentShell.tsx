@@ -49,6 +49,12 @@ const TABS: readonly Tab[] = [
   },
   { slug: "/live", label: "Live", hint: "Watch a running execution", stage: "execute" },
   {
+    slug: "/raters",
+    label: "Raters",
+    hint: "Assign expert raters to H1 lesson, H2 focal cases, and audit items",
+    stage: "evaluate",
+  },
+  {
     slug: "/results",
     label: "Results",
     hint: "Expert-rater statistics and progress",

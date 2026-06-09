@@ -55,6 +55,10 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_ADMIN, "learner:*", "*"),
     (CASBIN_ROLE_ADMIN, "auth/user:*", "*"),
     (CASBIN_ROLE_ADMIN, "experiment:*", "read"),
+    # Admin runs the "Assign raters" picker on each experiment — explicit
+    # create + read so the verbs aren't reliant on a wildcard pattern match.
+    (CASBIN_ROLE_ADMIN, "assignment:*", "read"),
+    (CASBIN_ROLE_ADMIN, "assignment:*", "create"),
     # ``*`` above covers create + update; ``read`` is named explicitly so the
     # list endpoint's gate (auth/user:*, read) is satisfied unambiguously by
     # both wildcards and this rule. (Casbin's matcher tolerates the explicit
