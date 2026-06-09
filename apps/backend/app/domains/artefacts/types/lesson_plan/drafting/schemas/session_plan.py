@@ -343,7 +343,14 @@ class PlanStep(StrictModel):
     content: str = Field(..., min_length=1, description="Teacher-facing summary of the step.")
     blocks: list[ContentBlock] = Field(
         default_factory=list,
-        description="Structured content blocks when the plan explicitly includes them.",
+        description=(
+            "Structured content blocks. The required block types depend on the step: "
+            "a 'core' step with kc_type='concept' must include at least one 'explanation' "
+            "block and NO 'worked_example' block; a 'core' step with kc_type='procedure' or "
+            "'representation' must include ALL THREE of 'explanation', 'worked_example' and "
+            "'practice'; an 'evaluation' step must contain only 'practice' blocks (each with a "
+            "lesson_objective_id). Honour these when adding or editing a step."
+        ),
     )
     estimated_minutes: int = Field(..., ge=1, description="Estimated time for the step in minutes.")
     mode: str | None = Field(
@@ -415,7 +422,14 @@ class PlannerPlanStep(StrictModel):
     content: str = Field(..., min_length=1, description="Teacher-facing summary of the step.")
     blocks: list[PlannerContentBlock] = Field(
         default_factory=list,
-        description="Structured content blocks when the plan explicitly includes them.",
+        description=(
+            "Structured content blocks. The required block types depend on the step: "
+            "a 'core' step with kc_type='concept' must include at least one 'explanation' "
+            "block and NO 'worked_example' block; a 'core' step with kc_type='procedure' or "
+            "'representation' must include ALL THREE of 'explanation', 'worked_example' and "
+            "'practice'; an 'evaluation' step must contain only 'practice' blocks (each with a "
+            "lesson_objective_id). Honour these when adding or editing a step."
+        ),
     )
     estimated_minutes: int = Field(..., ge=1, description="Estimated time for the step in minutes.")
     mode: str | None = Field(
