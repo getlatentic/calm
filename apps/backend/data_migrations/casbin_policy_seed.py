@@ -1,0 +1,125 @@
+"""Seed the Casbin policy DB with role capabilities + existing role grants.
+
+Two-part idempotent seed:
+
+1. **Capability policies (``p`` rows)** — what each role is allowed to do.
+   Static; the same set every time. Researcher = global wildcard; teacher gets
+   the explicit verbs for experiments / plans / packs / governance / learners.
+   Admin / rater / student capabilities seed in their respective phases.
+2. **Role grants (``g`` rows)** — which existing users hold which Casbin role.
+   Derived live from the ``users`` table: every user with role
+   ``research_manager`` gets ``g, <user_id>, researcher``; ``teacher`` →
+   ``g, <user_id>, teacher``.
+
+Idempotent: each row is inserted only if an identical ``(ptype, v0..v5)`` row is
+not already present. Safe to re-run after onboarding new users (re-derives any
+missing grants) or after editing capabilities (adds new rows; never deletes).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import sqlalchemy as sa
+
+CASBIN_ROLE_RESEARCHER = "researcher"
+CASBIN_ROLE_TEACHER = "teacher"
+
+# (role, obj_pattern, action) — what each role can do.
+_CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
+    # Researcher: a global wildcard. Carries every action everywhere.
+    (CASBIN_ROLE_RESEARCHER, "*", "*"),
+    # Teacher capabilities — scoped to "their" workspaces by the Python scope check.
+    (CASBIN_ROLE_TEACHER, "experiment:*", "read"),
+    (CASBIN_ROLE_TEACHER, "lesson_plan:*", "author_plan"),
+    (CASBIN_ROLE_TEACHER, "lesson_plan:*", "freeze_plan"),
+    (CASBIN_ROLE_TEACHER, "c4_decision:*", "create"),
+    (CASBIN_ROLE_TEACHER, "learner:*", "read"),
+    (CASBIN_ROLE_TEACHER, "pack:*", "read"),
+]
+
+# Map user.role storage values to Casbin role names.
+_USER_ROLE_TO_CASBIN: dict[str, str] = {
+    "research_manager": CASBIN_ROLE_RESEARCHER,
+    "teacher": CASBIN_ROLE_TEACHER,
+}
+
+
+@dataclass(frozen=True)
+class _SeedReport:
+    capabilities_added: int
+    grants_added: int
+    capabilities_total: int
+    grants_total: int
+
+
+def _row_exists(
+    conn: sa.Connection, *, ptype: str, v0: str, v1: str, v2: str, v3: str = ""
+) -> bool:
+    """``True`` if a casbin_rule row with this exact (ptype, v0..v3) tuple exists."""
+    return (
+        conn.execute(
+            sa.text(
+                "SELECT 1 FROM casbin_rule "
+                "WHERE ptype = :ptype AND v0 = :v0 AND v1 = :v1 AND v2 = :v2 "
+                "AND COALESCE(v3, '') = :v3 LIMIT 1"
+            ),
+            {"ptype": ptype, "v0": v0, "v1": v1, "v2": v2, "v3": v3},
+        ).first()
+        is not None
+    )
+
+
+def _insert_policy(
+    conn: sa.Connection, *, sub: str, obj: str, act: str, eft: str = "allow"
+) -> bool:
+    if _row_exists(conn, ptype="p", v0=sub, v1=obj, v2=act, v3=eft):
+        return False
+    conn.execute(
+        sa.text(
+            "INSERT INTO casbin_rule (ptype, v0, v1, v2, v3) "
+            "VALUES ('p', :v0, :v1, :v2, :v3)"
+        ),
+        {"v0": sub, "v1": obj, "v2": act, "v3": eft},
+    )
+    return True
+
+
+def _insert_grant(conn: sa.Connection, *, user_id: str, casbin_role: str) -> bool:
+    if _row_exists(conn, ptype="g", v0=user_id, v1=casbin_role, v2=""):
+        return False
+    conn.execute(
+        sa.text("INSERT INTO casbin_rule (ptype, v0, v1) VALUES ('g', :v0, :v1)"),
+        {"v0": user_id, "v1": casbin_role},
+    )
+    return True
+
+
+def seed_casbin_policies(conn: sa.Connection) -> _SeedReport:
+    """Seed capability policies + derive role grants from the current users table."""
+    capabilities_added = 0
+    for sub, obj, act in _CAPABILITY_POLICIES:
+        if _insert_policy(conn, sub=sub, obj=obj, act=act):
+            capabilities_added += 1
+
+    grants_added = 0
+    user_rows = conn.execute(sa.text("SELECT id::text, role FROM users")).all()
+    for user_id, user_role in user_rows:
+        casbin_role = _USER_ROLE_TO_CASBIN.get(user_role)
+        if casbin_role is None:
+            continue
+        if _insert_grant(conn, user_id=user_id, casbin_role=casbin_role):
+            grants_added += 1
+
+    capabilities_total = int(
+        conn.execute(sa.text("SELECT count(*) FROM casbin_rule WHERE ptype='p'")).scalar_one()
+    )
+    grants_total = int(
+        conn.execute(sa.text("SELECT count(*) FROM casbin_rule WHERE ptype='g'")).scalar_one()
+    )
+    return _SeedReport(
+        capabilities_added=capabilities_added,
+        grants_added=grants_added,
+        capabilities_total=capabilities_total,
+        grants_total=grants_total,
+    )
