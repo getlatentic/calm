@@ -27,12 +27,18 @@ const navItems: { href: string; label: string; owns: string[] }[] = [
   { href: "/research/setup", label: "Setup", owns: ["/research/setup", "/research/learners"] },
 ];
 
-/** Wraps researcher routes with a shared local navigation shell, gated to managers. */
+/** Wraps researcher routes with a shared local navigation shell.
+ *
+ *  Any authenticated role passes the gate; the researcher tab rail is shown
+ *  only for research managers (every other role lands on the role-aware home
+ *  and navigates from there).
+ */
 export function ResearchShell({ children }: ResearchShellProps) {
   const pathname = usePathname();
   const { data: actor } = useAuthMe();
   const refreshAuthMe = useRefreshAuthMe();
   const isManager = Boolean(actor?.is_research_manager);
+  const isAuthenticated = Boolean(actor && actor.role !== "anonymous");
 
   // Light the destination whose prefixes best match the path. "Studies" ("/research")
   // matches the home exactly OR any of its owned sub-routes (the study detail), so it
@@ -63,26 +69,42 @@ export function ResearchShell({ children }: ResearchShellProps) {
           <p className="text-xs font-medium uppercase tracking-[0.16em] text-(--faint)">
             Research workspace
           </p>
-          {isManager ? (
+          {isAuthenticated ? (
             <nav className="flex flex-wrap items-center gap-6 text-sm">
-              {navItems.map((item) => {
-                const active = item.href === activeHref;
-                return (
+              {isManager
+                ? navItems.map((item) => {
+                    const active = item.href === activeHref;
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`border-b-2 pb-1 transition-colors ${
+                          active
+                            ? "border-(--accent) font-medium text-(--ink)"
+                            : "border-transparent text-(--ink-2) hover:text-(--ink)"
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    );
+                  })
+                : (
+                  // Non-managers get just a "Home" anchor back to /research.
                   <Link
-                    key={item.href}
-                    href={item.href}
+                    href="/research"
                     className={`border-b-2 pb-1 transition-colors ${
-                      active
+                      pathname === "/research"
                         ? "border-(--accent) font-medium text-(--ink)"
                         : "border-transparent text-(--ink-2) hover:text-(--ink)"
                     }`}
                   >
-                    {item.label}
+                    Home
                   </Link>
-                );
-              })}
+                )}
               <span className="flex items-center gap-2 text-xs text-(--faint)">
                 <span className="font-mono">{actor?.email ?? actor?.auth_id}</span>
+                <span aria-hidden className="text-(--line-2)">·</span>
+                <span className="font-mono">{actor?.role}</span>
                 <button
                   type="button"
                   onClick={signOut}

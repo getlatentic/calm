@@ -19,6 +19,9 @@ from app.domains.users.application.service import UserApplicationService
 
 ROLE_RESEARCH_MANAGER = "research_manager"
 ROLE_TEACHER = "teacher"
+ROLE_ADMIN = "admin"
+ROLE_RATER = "rater"
+ROLE_STUDENT = "student"
 ROLE_ANONYMOUS = "anonymous"
 
 

@@ -35,9 +35,10 @@ function describeError(error: unknown): { kind: "network" | "http"; message: str
 }
 
 /**
- * Gates the research workspace behind the research-manager role. Non-managers
- * (teachers, anonymous callers) get a sign-in panel rather than the surfaces;
- * the backend independently enforces the same role on every write.
+ * Gates the research workspace behind any authenticated role. Anonymous callers
+ * get a sign-in panel; teacher / rater / student / admin / research-manager all
+ * pass through and the role-aware home picks their landing. The backend
+ * independently enforces the per-action policy on every write.
  *
  * Previously this gate would silently rerender the sign-in form whenever the
  * `/auth/me` fetch failed — backend down, port wrong, anything network-side.
@@ -57,11 +58,10 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
     return <p className="py-10 text-sm text-(--muted)">Checking research access…</p>;
   }
 
-  if (data?.is_research_manager) {
+  const isAuthenticated = Boolean(data && data.role !== "anonymous");
+  if (isAuthenticated) {
     return <>{children}</>;
   }
-
-  const hasNonManagerCode = Boolean(data && data.role !== "anonymous");
   const onSubmit = ({ code }: CodeForm) => {
     if (!code.trim()) return;
     setAuthCode(code.trim());
@@ -74,7 +74,7 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
     <div className="flex justify-center py-16">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <CardTitle>Research-manager access</CardTitle>
+          <CardTitle>Research workspace sign-in</CardTitle>
         </CardHeader>
         <CardContent>
           {/* Error banner sits ABOVE the form rather than replacing it.
@@ -110,22 +110,16 @@ export function ResearchManagerGate({ children }: { children: ReactNode }) {
             </div>
           ) : null}
           <p className="mb-4 text-sm text-(--muted)">
-            The research workspace is restricted to research managers. Enter your
-            research-manager code to continue.
+            Enter your access code to continue. Researcher, teacher, rater, student and
+            admin codes all sign in here; the workspace adapts to your role.
           </p>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
             <Input
-              placeholder="e.g. uncle-tosin"
+              placeholder="e.g. uncle-tosin, aunty-blessing, rater-tosin"
               autoFocus
-              aria-label="Research-manager code"
+              aria-label="Access code"
               {...register("code", { required: true })}
             />
-            {hasNonManagerCode ? (
-              <p className="text-xs text-(--danger)">
-                The current code is signed in as <span className="font-mono">{data?.role}</span>,
-                which isn&apos;t a research manager. Enter a research-manager code.
-              </p>
-            ) : null}
             <Button
               type="submit"
               className="w-full"

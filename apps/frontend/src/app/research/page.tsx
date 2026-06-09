@@ -1,5 +1,5 @@
-import { ResearchLandingPage } from "@/features/experiments/pages/ResearchLandingPage";
+import { ResearchHome } from "@/features/home/pages/ResearchHome";
 
 export default function Page() {
-  return <ResearchLandingPage />;
+  return <ResearchHome />;
 }
