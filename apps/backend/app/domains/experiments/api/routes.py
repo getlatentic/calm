@@ -52,6 +52,7 @@ from app.domains.experiments.application.workflow_service import (
 )
 from app.domains.experiments.domain.types import Hypothesis
 from app.shared.auth import (
+    ROLE_ADMIN,
     Actor,
     get_actor,
 )
@@ -222,12 +223,13 @@ async def list_experiments(
     never see Teacher Bob's experiments via a forged query string.
     """
     workspace_filter = teacher_workspace_id or workspace_id
-    if actor.is_research_manager:
+    # Researcher and admin both see the whole list — researcher because they
+    # own the study; admin because their cross-reference filters (e.g.
+    # "students in experiment X" on the user-management page) need it.
+    # Teachers stay scope-locked to their own teacher_id (defence in depth).
+    if actor.is_research_manager or actor.role == ROLE_ADMIN:
         effective_teacher_id = uuid.UUID(teacher_id) if teacher_id else None
     else:
-        # Non-researcher: lock the filter to their own identity. Caller-supplied
-        # teacher_id is ignored (defence in depth — the policy gate already
-        # restricts the verb to researcher + teacher).
         effective_teacher_id = actor.teacher_id
     filters = ExperimentListFilters(
         school_id=uuid.UUID(school_id) if school_id else None,

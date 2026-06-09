@@ -62,6 +62,22 @@ class EvaluationRepository:
         await db.refresh(rater)
         return rater
 
+    async def create_rater_for_user(
+        self,
+        db: AsyncSession,
+        *,
+        rater_public_id: str,
+        display_name: str,
+        user_id: uuid.UUID,
+    ) -> EvaluationRater:
+        """Mint an EvaluationRater bound to a user row (Phase I onboarding)."""
+        rater = EvaluationRater(
+            rater_id=rater_public_id,
+            display_name=display_name,
+            user_id=user_id,
+        )
+        return await self.save_rater(db, rater)
+
     async def list_packets(
         self,
         db: AsyncSession,

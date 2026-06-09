@@ -63,6 +63,11 @@ export function ResearchHome() {
 
 const ADMIN_CARDS: LandingCard[] = [
   {
+    href: "/research/setup/users",
+    label: "Users",
+    body: "Every researcher, teacher, rater, student and admin login.",
+  },
+  {
     href: "/research/setup",
     label: "School setup",
     body: "Schools, workspaces, and learners.",

@@ -105,3 +105,22 @@ class LearnerRepository:
             select(LearnerProfile).filter(LearnerProfile.student_id == learner_id)
         )
         return result.scalars().first()
+
+    async def list_user_ids_for_student_ids(
+        self,
+        db: AsyncSession,
+        student_ids: set[str],
+    ) -> set[uuid.UUID]:
+        """The login user ids paired with these student profiles.
+
+        Drops rows whose ``user_id`` is null (pure research data with no login).
+        """
+        if not student_ids:
+            return set()
+        result = await db.execute(
+            select(LearnerProfile.user_id).filter(
+                LearnerProfile.student_id.in_(student_ids),
+                LearnerProfile.user_id.is_not(None),
+            )
+        )
+        return {user_id for user_id in result.scalars().all() if user_id is not None}

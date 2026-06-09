@@ -571,6 +571,45 @@ class ExperimentRepository:
         )
         return list(result.scalars().all())
 
+    async def list_student_ids_for_experiment(
+        self,
+        db: AsyncSession,
+        experiment_public_id: str,
+    ) -> set[str]:
+        """Public student_ids that participated in any execution of this experiment.
+
+        Union of two sources, since a student can appear as a focal case (H2)
+        without yet having a condition run, or as a condition-run subject
+        (H1/H2) without being focal. Returns empty set if the experiment, its
+        executions, or both participation tables are empty.
+        """
+        experiment = await self.get_experiment(db, experiment_public_id)
+        if experiment is None:
+            return set()
+        executions = await self.list_executions_for_experiment(db, experiment.id)
+        execution_db_ids = [execution.id for execution in executions]
+        if not execution_db_ids:
+            return set()
+        focal_result = await db.execute(
+            select(ExperimentFocalCase.student_id).where(
+                ExperimentFocalCase.execution_db_id.in_(execution_db_ids)
+            )
+        )
+        run_result = await db.execute(
+            select(ExperimentConditionRun.student_id).where(
+                ExperimentConditionRun.execution_db_id.in_(execution_db_ids),
+                ExperimentConditionRun.student_id.is_not(None),
+            )
+        )
+        return {
+            student_id
+            for student_id in (
+                *focal_result.scalars().all(),
+                *run_result.scalars().all(),
+            )
+            if student_id
+        }
+
     async def list_packets(
         self,
         db: AsyncSession,

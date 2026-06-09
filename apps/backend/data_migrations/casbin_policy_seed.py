@@ -45,13 +45,21 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_TEACHER, "pack:*", "create"),
     (CASBIN_ROLE_TEACHER, "pack:*", "regenerate"),
     (CASBIN_ROLE_TEACHER, "pack:*", "approve"),
-    # Admin: platform management only — schools, workspaces, learners, user
-    # onboarding. Deliberately NO research verbs (study / experiment / rating …),
-    # so a pure-admin identity is audit-separated from a researcher.
+    # Admin: platform management — schools, workspaces, learners, user
+    # onboarding. Deliberately NO research write verbs (author plan / launch /
+    # rate …) so a pure-admin identity is audit-separated from a researcher.
+    # Read-only on experiment metadata is permitted so the user-management UI
+    # can offer "students in experiment X" as a filter — no data is mutated.
     (CASBIN_ROLE_ADMIN, "school:*", "*"),
     (CASBIN_ROLE_ADMIN, "workspace:*", "*"),
     (CASBIN_ROLE_ADMIN, "learner:*", "*"),
     (CASBIN_ROLE_ADMIN, "auth/user:*", "*"),
+    (CASBIN_ROLE_ADMIN, "experiment:*", "read"),
+    # ``*`` above covers create + update; ``read`` is named explicitly so the
+    # list endpoint's gate (auth/user:*, read) is satisfied unambiguously by
+    # both wildcards and this rule. (Casbin's matcher tolerates the explicit
+    # entry — it just means "if any p row allows".)
+    (CASBIN_ROLE_ADMIN, "auth/user:*", "read"),
     # Rater: read their queue + the packets, submit + revise their own ratings.
     # No per-packet assignment table yet, so any rater can rate any packet; that
     # narrows naturally if/when an assignment model arrives.
