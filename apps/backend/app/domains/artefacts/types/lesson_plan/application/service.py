@@ -31,8 +31,10 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     latest_compiled_artefact_ids,
     list_plan_version_rows,
     persist_plan_version,
+    persist_revised_plan_version,
 )
 from app.domains.replay.application.recorder import replay_context
+from app.shared.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
 
@@ -257,6 +259,74 @@ class LessonPlanApplicationService:
                 )
             )
         return summaries
+
+    async def manual_edit(
+        self,
+        *,
+        plan_or_version_id: str,
+        edited_session_plan: JsonObject,
+        owner_teacher_id: uuid.UUID | None = None,
+    ) -> PlanGenerateResponse:
+        """Persist a teacher's hand-edit as a new chained draft version.
+
+        Mirrors a revision turn but with teacher-supplied content instead of an
+        LLM turn. Identity + scope fields (subject / grade / term / lesson) are
+        forced from the current version so an edit can only change *content*,
+        never which lesson this plan is for. The full edited plan is validated
+        against ``SessionPlan`` (via ``persist_revised_plan_version``); a
+        structural break raises ``PlanValidationError`` (422), never a 500.
+        """
+        from pydantic import ValidationError
+
+        row = await get_plan_row(self._db, plan_or_version_id=plan_or_version_id)
+        if row is None:
+            raise PlanLookupNotFoundError(plan_or_version_id)
+        plan_version, plan = row
+
+        if owner_teacher_id is not None:
+            from app.domains.artefacts.types.lesson_plan.application.ownership import (
+                teacher_owns_plan_version,
+            )
+
+            owns = await teacher_owns_plan_version(
+                self._db,
+                teacher_id=owner_teacher_id,
+                plan_version_id=plan_version.version_id,
+            )
+            if not owns:
+                raise PlanNotOwnedByTeacherError(plan_version.version_id)
+
+        # Force identity/scope from the current version — a content edit can never
+        # silently re-target the lesson.
+        current = plan_version.session_plan or {}
+        forced = dict(edited_session_plan)
+        for field in (
+            "plan_id",
+            "session_id",
+            "subject",
+            "track",
+            "grade",
+            "term",
+            "week",
+            "topic",
+            "subtopic",
+        ):
+            if field in current:
+                forced[field] = current[field]
+
+        try:
+            new_version = await persist_revised_plan_version(
+                self._db,
+                plan_id=plan.plan_id,
+                revised_session_plan=forced,
+                parent_version_id=plan_version.version_id,
+                run_metadata={"source": "manual_edit"},
+            )
+        except ValidationError as error:
+            messages = [str(err.get("msg", err)) for err in error.errors()]
+            raise PlanValidationError("; ".join(messages) or "invalid plan") from None
+
+        return await self.get_plan(plan_id=new_version.version_id)
 
     async def get_plan(self, *, plan_id: str) -> PlanGenerateResponse:
         row = await get_plan_row(self._db, plan_or_version_id=plan_id)

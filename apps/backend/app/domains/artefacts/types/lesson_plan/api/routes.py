@@ -11,6 +11,7 @@ from app.domains.artefacts.types.lesson_plan.api.schemas import (
     PlanApproveResponse,
     PlanGenerateRequest,
     PlanGenerateResponse,
+    PlanManualEditRequest,
     PlanVersionSummary,
 )
 from app.domains.artefacts.types.lesson_plan.application.service import (
@@ -81,6 +82,37 @@ async def approve_plan_version(
         ) from None
     except PlanVersionNotFoundError:
         raise HTTPException(status_code=404, detail="plan_version_not_found") from None
+
+
+@router.post("/{plan_or_version_id}/manual-edit", response_model=PlanGenerateResponse)
+async def manual_edit_plan(
+    plan_or_version_id: str,
+    payload: PlanManualEditRequest,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> PlanGenerateResponse:
+    """Persist a teacher's hand-edit as a new chained draft version.
+
+    Gated to a teacher who owns the lesson (research-manager bypasses). The whole
+    edited plan is validated against ``SessionPlan``; a structural break returns
+    422 with the field errors, not a 500.
+    """
+    owner_teacher_id = actor.teacher_id if actor.role == "teacher" else None
+    try:
+        return await service.manual_edit(
+            plan_or_version_id=plan_or_version_id,
+            edited_session_plan=payload.session_plan,
+            owner_teacher_id=owner_teacher_id,
+        )
+    except PlanNotOwnedByTeacherError:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only edit a lesson plan for a class + subject you teach.",
+        ) from None
+    except PlanLookupNotFoundError:
+        raise HTTPException(status_code=404, detail="plan_not_found") from None
+    except PlanValidationError as error:
+        raise HTTPException(status_code=422, detail=error.detail) from None
 
 
 @router.post("/generate", response_model=PlanGenerateResponse)

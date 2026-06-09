@@ -27,6 +27,17 @@ class PlanGenerateResponse(BaseModel):
     compiled_artefact_id: str | None = None
 
 
+class PlanManualEditRequest(StrictRequest):
+    """A teacher's hand-edited full session plan, persisted as a new draft version.
+
+    The whole ``session_plan`` is sent back (with the teacher's text changes
+    merged in); the server forces identity/scope fields from the current version
+    and validates the rest against ``SessionPlan``.
+    """
+
+    session_plan: dict
+
+
 class PlanApproveRequest(StrictRequest):
     approved_by: str | None = Field(default=None, min_length=1)
 
