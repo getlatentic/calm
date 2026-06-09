@@ -19,6 +19,7 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
     EvaluationRater,
     EvaluationRating,
+    RaterAssignment,
 )
 from app.domains.events.models.events import Event
 
@@ -96,6 +97,36 @@ class EvaluationRepositoryPort(Protocol):
     async def save_audit_rating(
         self, db: AsyncSession, rating: EvaluationAuditRating
     ) -> EvaluationAuditRating: ...
+
+    # --- Rater assignments (Phase H) ---
+    async def find_assignment(
+        self,
+        db: AsyncSession,
+        *,
+        experiment_db_id: uuid.UUID,
+        rater_db_id: uuid.UUID,
+        hypothesis: str,
+        scope_id: str,
+    ) -> RaterAssignment | None: ...
+    async def count_assignments_for_scope(
+        self,
+        db: AsyncSession,
+        *,
+        experiment_db_id: uuid.UUID,
+        hypothesis: str,
+        scope_id: str,
+        exclude_adjudicators: bool = False,
+        adjudicators_only: bool = False,
+    ) -> int: ...
+    async def save_assignment(
+        self, db: AsyncSession, assignment: RaterAssignment
+    ) -> RaterAssignment: ...
+    async def list_assignments_for_rater(
+        self, db: AsyncSession, *, rater_db_id: uuid.UUID
+    ) -> list[RaterAssignment]: ...
+    async def list_assignments_for_experiment(
+        self, db: AsyncSession, *, experiment_db_id: uuid.UUID
+    ) -> list[RaterAssignment]: ...
 
     # --- Event log ---
     async def list_events(self, db: AsyncSession, *, artefact_id: str | None) -> list[Event]: ...

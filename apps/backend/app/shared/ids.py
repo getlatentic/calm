@@ -21,6 +21,7 @@ class PublicIdPrefix(str, Enum):
     EVALUATION_RATING = "EVS"
     EVALUATION_AUDIT_ITEM = "SGA"
     EVALUATION_AUDIT_RATING = "SGR"
+    RATER_ASSIGNMENT = "RAS"
     LEARNER = "ST"
     DIAGNOSTIC = "DG"
     EVENT = "EVT"

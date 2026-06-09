@@ -1,10 +1,15 @@
 from __future__ import annotations
 
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
 from sqlalchemy.ext.asyncio import AsyncSession
+
+if TYPE_CHECKING:
+    # ORM model used only in a type annotation on a private DTO mapper —
+    # ``api ↛ models`` runtime rule kept clean by hoisting under TYPE_CHECKING.
+    from app.domains.evaluation.infrastructure.models import RaterAssignment
 
 from app.config import CONFIG
 from app.db.deps import get_db
@@ -18,6 +23,12 @@ from app.domains.evaluation.api.schemas import (
     H1PacketRatingSaveRequest,
     H2PacketDetailResponse,
     H2PacketRatingSaveRequest,
+    MyQueueLineResponse,
+    MyQueueResponse,
+    RaterAssignmentAuditRequest,
+    RaterAssignmentH1Request,
+    RaterAssignmentH2Request,
+    RaterAssignmentResponse,
     RatingImportRequest,
     SourceAuditBuildResponse,
     SourceAuditItemDetailResponse,
@@ -28,6 +39,9 @@ from app.domains.evaluation.api.schemas import (
 from app.domains.evaluation.application.audit_service import AuditApplicationService
 from app.domains.evaluation.application.export_schemas import ExperimentDataset
 from app.domains.evaluation.application.export_service import ExportApplicationService
+from app.domains.evaluation.application.rater_assignment_service import (
+    RaterAssignmentService,
+)
 from app.domains.evaluation.application.rating_import_service import (
     OfflineRatingRow,
     RatingImportApplicationService,
@@ -429,3 +443,129 @@ async def save_audit_rating(
     except EvaluationApplicationError as error:
         _raise_http_error(error)
     return SourceAuditRatingResponse.model_validate(saved)
+
+
+# --- Rater assignments (Phase H) ---
+
+
+def _assignment_response(
+    assignment: RaterAssignment, experiment_id: str, rater_id: str
+) -> RaterAssignmentResponse:
+    """Shape an assignment row + the (resolved) experiment / rater public ids."""
+    return RaterAssignmentResponse(
+        assignment_id=assignment.assignment_id,
+        experiment_id=experiment_id,
+        rater_id=rater_id,
+        hypothesis=assignment.hypothesis,
+        scope_id=assignment.scope_id,
+        is_adjudicator=assignment.is_adjudicator,
+    )
+
+
+@router.post(
+    "/experiments/{experiment_id}/assignments/h1",
+    response_model=RaterAssignmentResponse,
+)
+async def assign_rater_h1(
+    experiment_id: str,
+    payload: RaterAssignmentH1Request,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="assignment:*", act="create")),
+) -> RaterAssignmentResponse:
+    """Assign one rater to one H1 lesson — atomic for the lesson's C0–C3 packets."""
+    service = RaterAssignmentService()
+    try:
+        assignment = await service.assign_h1(
+            db=db,
+            experiment_id=experiment_id,
+            rater_public_id=payload.rater_id,
+            lesson_period_id=payload.lesson_period_id,
+            assigned_by=actor.auth_id,
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return _assignment_response(assignment, experiment_id, payload.rater_id)
+
+
+@router.post(
+    "/experiments/{experiment_id}/assignments/h2",
+    response_model=RaterAssignmentResponse,
+)
+async def assign_rater_h2(
+    experiment_id: str,
+    payload: RaterAssignmentH2Request,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="assignment:*", act="create")),
+) -> RaterAssignmentResponse:
+    """Assign one rater to one H2 focal learner — atomic for their P0 + P1."""
+    service = RaterAssignmentService()
+    try:
+        assignment = await service.assign_h2(
+            db=db,
+            experiment_id=experiment_id,
+            rater_public_id=payload.rater_id,
+            focal_case_id=payload.focal_case_id,
+            assigned_by=actor.auth_id,
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return _assignment_response(assignment, experiment_id, payload.rater_id)
+
+
+@router.post(
+    "/audit-items/{audit_item_id}/assignments",
+    response_model=RaterAssignmentResponse,
+)
+async def assign_rater_audit(
+    audit_item_id: str,
+    payload: RaterAssignmentAuditRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="assignment:*", act="create")),
+) -> RaterAssignmentResponse:
+    """Assign a rater to a source-audit item (or as its adjudicator)."""
+    service = RaterAssignmentService()
+    try:
+        assignment = await service.assign_audit(
+            db=db,
+            audit_item_id=audit_item_id,
+            rater_public_id=payload.rater_id,
+            is_adjudicator=payload.is_adjudicator,
+            assigned_by=actor.auth_id,
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    # The experiment id isn't in the URL; service resolves it but we don't need it
+    # in the response — the assignment id + scope is enough for clients.
+    return RaterAssignmentResponse(
+        assignment_id=assignment.assignment_id,
+        experiment_id="",
+        rater_id=payload.rater_id,
+        hypothesis=assignment.hypothesis,
+        scope_id=assignment.scope_id,
+        is_adjudicator=assignment.is_adjudicator,
+    )
+
+
+@router.get("/my-queue", response_model=MyQueueResponse)
+async def my_rater_queue(
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="assignment:*", act="read")),
+) -> MyQueueResponse:
+    """The actor-rater's assignments grouped by hypothesis (drives their landing).
+
+    Researchers / admins hit this and get an empty queue — they don't rate,
+    they assign; the gate accepts them but the actor has no bound rater profile.
+    """
+    service = RaterAssignmentService()
+    if actor.teacher_id is None:
+        raise HTTPException(status_code=401, detail="not_authenticated")
+    rater = await service.repository.get_rater_by_user_id(db, user_id=actor.teacher_id)
+    if rater is None:
+        return MyQueueResponse(rater_id="", h1=[], h2=[], audit=[])
+    queue = await service.my_queue(db=db, rater=rater)
+    return MyQueueResponse(
+        rater_id=queue.rater_id,
+        h1=[MyQueueLineResponse(**line.__dict__) for line in queue.h1],
+        h2=[MyQueueLineResponse(**line.__dict__) for line in queue.h2],
+        audit=[MyQueueLineResponse(**line.__dict__) for line in queue.audit],
+    )

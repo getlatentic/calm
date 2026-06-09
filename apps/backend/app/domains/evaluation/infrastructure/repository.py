@@ -11,6 +11,7 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
     EvaluationRater,
     EvaluationRating,
+    RaterAssignment,
 )
 from app.domains.events.models.events import Event
 from app.shared.experiment_enums import PacketStatus
@@ -266,4 +267,83 @@ class EvaluationRepository:
         if artefact_id:
             stmt = stmt.filter(Event.artefact_id == artefact_id)
         result = await db.execute(stmt)
+        return list(result.scalars().all())
+
+    # --- Rater assignments (Phase H) ---
+
+    async def find_assignment(
+        self,
+        db: AsyncSession,
+        *,
+        experiment_db_id: uuid.UUID,
+        rater_db_id: uuid.UUID,
+        hypothesis: str,
+        scope_id: str,
+    ) -> RaterAssignment | None:
+        """One assignment by its unique (experiment, rater, hypothesis, scope) key."""
+        result = await db.execute(
+            select(RaterAssignment).where(
+                RaterAssignment.experiment_db_id == experiment_db_id,
+                RaterAssignment.rater_db_id == rater_db_id,
+                RaterAssignment.hypothesis == hypothesis,
+                RaterAssignment.scope_id == scope_id,
+            )
+        )
+        return result.scalars().first()
+
+    async def count_assignments_for_scope(
+        self,
+        db: AsyncSession,
+        *,
+        experiment_db_id: uuid.UUID,
+        hypothesis: str,
+        scope_id: str,
+        exclude_adjudicators: bool = False,
+        adjudicators_only: bool = False,
+    ) -> int:
+        """How many raters are already on this scope.
+
+        ``exclude_adjudicators`` and ``adjudicators_only`` are mutually
+        exclusive partitions — exactly one slot or all rows.
+        """
+        from sqlalchemy import func
+
+        stmt = select(func.count(RaterAssignment.id)).where(
+            RaterAssignment.experiment_db_id == experiment_db_id,
+            RaterAssignment.hypothesis == hypothesis,
+            RaterAssignment.scope_id == scope_id,
+        )
+        if exclude_adjudicators:
+            stmt = stmt.where(RaterAssignment.is_adjudicator.is_(False))
+        elif adjudicators_only:
+            stmt = stmt.where(RaterAssignment.is_adjudicator.is_(True))
+        return int((await db.execute(stmt)).scalar_one())
+
+    async def save_assignment(
+        self, db: AsyncSession, assignment: RaterAssignment
+    ) -> RaterAssignment:
+        db.add(assignment)
+        await db.commit()
+        await db.refresh(assignment)
+        return assignment
+
+    async def list_assignments_for_rater(
+        self, db: AsyncSession, *, rater_db_id: uuid.UUID
+    ) -> list[RaterAssignment]:
+        """Every active assignment for a rater (drives /my-queue)."""
+        result = await db.execute(
+            select(RaterAssignment)
+            .where(RaterAssignment.rater_db_id == rater_db_id)
+            .order_by(RaterAssignment.created_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def list_assignments_for_experiment(
+        self, db: AsyncSession, *, experiment_db_id: uuid.UUID
+    ) -> list[RaterAssignment]:
+        result = await db.execute(
+            select(RaterAssignment)
+            .where(RaterAssignment.experiment_db_id == experiment_db_id)
+            .order_by(RaterAssignment.hypothesis.asc(), RaterAssignment.created_at.asc())
+        )
         return list(result.scalars().all())

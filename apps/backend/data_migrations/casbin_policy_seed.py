@@ -58,6 +58,9 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_RATER, "pack:*", "read"),
     (CASBIN_ROLE_RATER, "rating:*", "create"),
     (CASBIN_ROLE_RATER, "rating:*", "update"),
+    # Read their own assignment queue. The /my-queue handler filters to the
+    # actor's rater profile, so the verb is global but the data is per-actor.
+    (CASBIN_ROLE_RATER, "assignment:*", "read"),
     # Student: submit exit assessments (their own) + read their own packs. No
     # per-student scope check today — body/path no longer carries student_id,
     # so the actor's user_id IS the identity; check_scope is trivially True.

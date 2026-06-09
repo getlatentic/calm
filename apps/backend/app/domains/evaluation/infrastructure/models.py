@@ -4,6 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    Boolean,
     DateTime,
     Float,
     ForeignKey,
@@ -213,5 +214,58 @@ class EvaluationPacket(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
+        DateTime, default=utc_now, server_default=text("now()")
+    )
+
+
+class RaterAssignment(Base):
+    """Binds a rater to a unit of work in an experiment (Phase H).
+
+    One row = "this rater rates this scope". ``hypothesis`` + ``scope_id`` say
+    what's being rated:
+
+    - ``H1`` → scope_id is a ``lesson_period_id`` (UUID string). The rater
+      rates all C0–C3 packets for that lesson.
+    - ``H2`` → scope_id is an ``experiment_focal_case_id`` (public id). The
+      rater rates both P0 and P1 for that focal learner.
+    - ``audit`` → scope_id is an ``audit_item_id`` (public id). Two
+      non-adjudicator rows per audit item; ``is_adjudicator=True`` marks the
+      tiebreaker added when scores diverge.
+
+    Distribution caps (max 3 per lesson for H1, max 3 per focal case for H2,
+    max 2 non-adjudicators per audit item) are enforced by
+    ``RaterAssignmentService`` — this table only carries the FK + uniqueness.
+    """
+
+    __tablename__ = "rater_assignments"
+    __table_args__ = (
+        UniqueConstraint(
+            "experiment_db_id",
+            "rater_db_id",
+            "hypothesis",
+            "scope_id",
+            name="uq_rater_assignments_unique",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        primary_key=True,
+        server_default=text("gen_random_uuid()"),
+    )
+    assignment_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    experiment_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("experiments.id"), index=True
+    )
+    rater_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("evaluation_raters.id"), index=True
+    )
+    hypothesis: Mapped[str] = mapped_column(String(16), index=True)
+    scope_id: Mapped[str] = mapped_column(String(64), index=True)
+    is_adjudicator: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=text("false")
+    )
+    assigned_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

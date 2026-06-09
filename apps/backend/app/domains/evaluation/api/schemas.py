@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
 
 from pydantic import BaseModel, Field
@@ -229,3 +230,50 @@ class SourceAuditRatingSaveRequest(StrictRequest):
     faithfulness: AuditScore
     scope_correctness: AuditScore
     notes: JsonObject | None = None
+
+
+# --- Rater assignments (Phase H) ---
+
+
+class RaterAssignmentH1Request(StrictRequest):
+    """Assign one rater to one H1 lesson — expands to all C0–C3 packets."""
+
+    rater_id: str = Field(..., min_length=1)
+    lesson_period_id: uuid.UUID
+
+
+class RaterAssignmentH2Request(StrictRequest):
+    """Assign one rater to one H2 focal learner — expands to P0+P1 packets."""
+
+    rater_id: str = Field(..., min_length=1)
+    focal_case_id: str = Field(..., min_length=1)
+
+
+class RaterAssignmentAuditRequest(StrictRequest):
+    """Assign one rater to one source-audit item; ``is_adjudicator`` sets the slot."""
+
+    rater_id: str = Field(..., min_length=1)
+    is_adjudicator: bool = False
+
+
+class RaterAssignmentResponse(BaseModel):
+    assignment_id: str
+    experiment_id: str
+    rater_id: str
+    hypothesis: str
+    scope_id: str
+    is_adjudicator: bool
+
+
+class MyQueueLineResponse(BaseModel):
+    assignment_id: str
+    hypothesis: str
+    scope_id: str
+    is_adjudicator: bool
+
+
+class MyQueueResponse(BaseModel):
+    rater_id: str
+    h1: list[MyQueueLineResponse] = Field(default_factory=list)
+    h2: list[MyQueueLineResponse] = Field(default_factory=list)
+    audit: list[MyQueueLineResponse] = Field(default_factory=list)
