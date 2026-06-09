@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { LessonPlanManualEditor } from "@/features/lesson-plan/components/LessonPlanManualEditor";
 import { RevisionChatPanel } from "@/features/lesson-plan/components/RevisionChatPanel";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
+import { useManualEdit } from "@/features/lesson-plan/hooks/useManualEdit";
 import {
   PlanGenerationResponse,
   usePlanGenerator,
@@ -91,9 +94,9 @@ export function TeacherExperimentPlanReviewPage({
           {[experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ")}
         </p>
         <p className="text-sm text-(--muted)">
-          Read the draft below. Edit it with feedback to the assistant if you&apos;d
-          like, then accept it when you&apos;re satisfied — study packs begin
-          preparing for your students.
+          Read the draft below. Edit it directly, or ask the assistant to revise it
+          — then accept it when you&apos;re satisfied and study packs begin preparing
+          for your students.
         </p>
       </header>
 
@@ -126,21 +129,61 @@ function PlanReviewWorkspace({
   const router = useRouter();
   const { planData, isFetching } = usePlanGenerator(planId);
   const freeze = useFreezeExperimentPlan(experimentId);
+  const manualEdit = useManualEdit(planId);
+  const [editing, setEditing] = useState(false);
 
   const handleAccept = async () => {
-    // Pass the current head version so the feedback-loop revisions are the ones
-    // that get frozen (not the version bound when the draft was first authored).
+    // Pass the current head version so the feedback-loop / manual revisions are
+    // the ones that get frozen (not the version bound at first author).
     await freeze.mutateAsync(planData?.version_id ?? null);
     router.push("/research/teacher/experiment-plans");
+  };
+
+  const handleSaveEdits = async (next: NonNullable<typeof planData>["session_plan"]) => {
+    await manualEdit.mutateAsync(next);
+    setEditing(false);
   };
 
   if (isFetching || !planData) {
     return <Loading label="Loading draft plan…" />;
   }
 
+  if (editing) {
+    return (
+      <Card padding="lg" className="space-y-4">
+        <div className="flex items-center justify-between border-b border-(--line) pb-3">
+          <h3 className="text-base font-semibold text-(--ink)">Editing the plan</h3>
+          <span className="text-xs text-(--muted)">
+            Edits save as a new draft you can still refine or accept.
+          </span>
+        </div>
+        <LessonPlanManualEditor
+          sessionPlan={planData.session_plan}
+          isSaving={manualEdit.isPending}
+          error={
+            manualEdit.isError
+              ? manualEdit.error instanceof Error
+                ? manualEdit.error.message
+                : "Couldn't save your edits."
+              : null
+          }
+          onSave={(next) => void handleSaveEdits(next)}
+          onCancel={() => setEditing(false)}
+        />
+      </Card>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <Card padding="lg" className="space-y-6">
+        {!isAccepted ? (
+          <div className="flex justify-end">
+            <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>
+              Edit the plan
+            </Button>
+          </div>
+        ) : null}
         <SessionPlanView sessionPlan={planData.session_plan} />
         {!isAccepted ? <RevisionChatPanel planId={planId} /> : null}
       </Card>
