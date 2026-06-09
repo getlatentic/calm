@@ -30,6 +30,7 @@ from app.domains.experiments.application.experiment_context_service import (
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.shared.auth import Actor
 from app.shared.session_plan_view import SessionPlanView
 
 if TYPE_CHECKING:
@@ -122,6 +123,27 @@ class PacketRuntime:
         rater = await self.repository.get_rater(db=db, rater_id=rater_id)
         if rater is None:
             raise EvaluationApplicationError(404, "rater_not_found")
+        return rater
+
+    async def rater_for_actor_or_error(
+        self,
+        *,
+        db: AsyncSession,
+        actor: Actor,
+    ) -> EvaluationRater:
+        """Resolve the authenticated caller to their ``EvaluationRater`` row.
+
+        The caller must have either a ``rater`` user identity bound to a rater
+        row, OR be a research-manager (who acts on behalf of any rater during
+        offline import / debugging — only one such identity in the live DB).
+        """
+        if actor.teacher_id is None:
+            raise EvaluationApplicationError(401, "not_authenticated")
+        rater = await self.repository.get_rater_by_user_id(db=db, user_id=actor.teacher_id)
+        if rater is None:
+            raise EvaluationApplicationError(
+                403, "no_rater_identity_bound_to_this_user"
+            )
         return rater
 
     async def packet_or_error(

@@ -25,6 +25,7 @@ import sqlalchemy as sa
 CASBIN_ROLE_RESEARCHER = "researcher"
 CASBIN_ROLE_TEACHER = "teacher"
 CASBIN_ROLE_ADMIN = "admin"
+CASBIN_ROLE_RATER = "rater"
 
 # (role, obj_pattern, action) — what each role can do.
 _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
@@ -49,6 +50,12 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_ADMIN, "workspace:*", "*"),
     (CASBIN_ROLE_ADMIN, "learner:*", "*"),
     (CASBIN_ROLE_ADMIN, "auth/user:*", "*"),
+    # Rater: read their queue + the packets, submit + revise their own ratings.
+    # No per-packet assignment table yet, so any rater can rate any packet; that
+    # narrows naturally if/when an assignment model arrives.
+    (CASBIN_ROLE_RATER, "pack:*", "read"),
+    (CASBIN_ROLE_RATER, "rating:*", "create"),
+    (CASBIN_ROLE_RATER, "rating:*", "update"),
 ]
 
 # Map user.role storage values to Casbin role names.
@@ -56,6 +63,7 @@ _USER_ROLE_TO_CASBIN: dict[str, str] = {
     "research_manager": CASBIN_ROLE_RESEARCHER,
     "teacher": CASBIN_ROLE_TEACHER,
     "admin": CASBIN_ROLE_ADMIN,
+    "rater": CASBIN_ROLE_RATER,
 }
 
 

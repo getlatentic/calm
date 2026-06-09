@@ -31,6 +31,9 @@ class EvaluationRepositoryPort(Protocol):
     async def get_rater_by_name(
         self, db: AsyncSession, *, display_name: str
     ) -> EvaluationRater | None: ...
+    async def get_rater_by_user_id(
+        self, db: AsyncSession, *, user_id: uuid.UUID
+    ) -> EvaluationRater | None: ...
     async def save_rater(self, db: AsyncSession, rater: EvaluationRater) -> EvaluationRater: ...
 
     # --- Packet queue ---

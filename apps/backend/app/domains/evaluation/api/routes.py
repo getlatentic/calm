@@ -71,6 +71,7 @@ async def get_evaluation_meta() -> EvaluationMetaResponse:
 async def create_rater_session(
     payload: EvaluationRaterSessionRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="auth/user:*", act="create")),
 ) -> EvaluationRaterResponse:
     service = EvaluationApplicationService()
     try:
@@ -202,21 +203,27 @@ async def download_h2_packet_worksheet(
 
 
 @router.put(
-    "/h1/packets/{evaluation_packet_id}/ratings/{rater_id}",
+    "/h1/packets/{evaluation_packet_id}/ratings",
     response_model=EvaluationRatingResponse,
 )
 async def save_h1_rating(
     evaluation_packet_id: str,
-    rater_id: str,
     payload: H1PacketRatingSaveRequest,
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="rating:*", act="create")),
 ) -> EvaluationRatingResponse:
+    """Submit / revise an H1 rating.
+
+    Rater identity is derived from the actor — callers can no longer claim to
+    be a different rater via the URL.
+    """
     service = EvaluationApplicationService()
     try:
+        rater = await service.runtime.rater_for_actor_or_error(db=db, actor=actor)
         saved = await service.save_h1_rating(
             db=db,
             evaluation_packet_id=evaluation_packet_id,
-            rater_id=rater_id,
+            rater_id=rater.rater_id,
             payload=payload,
         )
     except EvaluationApplicationError as error:
@@ -225,21 +232,23 @@ async def save_h1_rating(
 
 
 @router.put(
-    "/h2/packets/{evaluation_packet_id}/ratings/{rater_id}",
+    "/h2/packets/{evaluation_packet_id}/ratings",
     response_model=EvaluationRatingResponse,
 )
 async def save_h2_rating(
     evaluation_packet_id: str,
-    rater_id: str,
     payload: H2PacketRatingSaveRequest,
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="rating:*", act="create")),
 ) -> EvaluationRatingResponse:
+    """Submit / revise an H2 rating. Rater identity is derived from the actor."""
     service = EvaluationApplicationService()
     try:
+        rater = await service.runtime.rater_for_actor_or_error(db=db, actor=actor)
         saved = await service.save_h2_rating(
             db=db,
             evaluation_packet_id=evaluation_packet_id,
-            rater_id=rater_id,
+            rater_id=rater.rater_id,
             payload=payload,
         )
     except EvaluationApplicationError as error:
@@ -396,21 +405,25 @@ async def get_audit_item(
 
 
 @router.put(
-    "/audit/items/{audit_item_id}/ratings/{rater_id}",
+    "/audit/items/{audit_item_id}/ratings",
     response_model=SourceAuditRatingResponse,
 )
 async def save_audit_rating(
     audit_item_id: str,
-    rater_id: str,
     payload: SourceAuditRatingSaveRequest,
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="rating:*", act="create")),
 ) -> SourceAuditRatingResponse:
+    """Submit / revise a source-audit rating. Rater identity from the actor."""
     service = AuditApplicationService()
     try:
+        rater = await EvaluationApplicationService().runtime.rater_for_actor_or_error(
+            db=db, actor=actor
+        )
         saved = await service.save_audit_rating(
             db=db,
             audit_item_id=audit_item_id,
-            rater_id=rater_id,
+            rater_id=rater.rater_id,
             payload=payload,
         )
     except EvaluationApplicationError as error:

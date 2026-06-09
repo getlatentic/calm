@@ -39,6 +39,18 @@ class EvaluationRepository:
         )
         return result.scalars().first()
 
+    async def get_rater_by_user_id(
+        self,
+        db: AsyncSession,
+        *,
+        user_id: uuid.UUID,
+    ) -> EvaluationRater | None:
+        """The human rater profile bound to this login user (None for synthetic)."""
+        result = await db.execute(
+            select(EvaluationRater).where(EvaluationRater.user_id == user_id)
+        )
+        return result.scalars().first()
+
     async def save_rater(
         self,
         db: AsyncSession,
