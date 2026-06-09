@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { C4GovernanceForm } from "../components/C4GovernanceForm";
 import { ExperimentStatistics } from "../components/ExperimentStatistics";
 import { EvaluationCharts } from "../components/charts/EvaluationCharts";
 import { OfflineRatingImport } from "../components/OfflineRatingImport";
@@ -82,18 +81,6 @@ export default function ExperimentResultsPage({ experimentId }: { experimentId: 
           <EvaluationCharts statistics={stats} variant="full" />
         </ResultsBlock>
       ) : null}
-
-      <ResultsBlock title="C4 teacher governance · separate evidence">
-        <div className="rounded-2xl border border-(--line) bg-(--surface) px-4 py-4">
-          <p className="mb-3 text-sm text-(--muted)">
-            Record the teacher&apos;s C4 review of the full-system pack. Accepting approves
-            C4 (and unblocks H2 personalisation). These decisions are descriptive governance
-            evidence — they are not part of the H1 rater score. The breakdown appears in the
-            teacher-validation chart above.
-          </p>
-          <C4GovernanceForm experimentId={experimentId} />
-        </div>
-      </ResultsBlock>
 
       {ratings?.synthetic ? (
         <ResultsBlock title="Synthetic rehearsal · proxy">

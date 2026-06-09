@@ -13,7 +13,6 @@ import type {
   ExperimentReadiness,
   ExperimentStatistics,
   SourceAuditDescriptives,
-  TeacherValidationCounts,
 } from "../lib/experiments";
 import type { WorkflowSnapshot } from "../lib/workflow";
 
@@ -126,23 +125,18 @@ const STREAM_STATUS_LABEL: Record<StreamStatus, string> = {
 
 function teacherStreamStatus(
   c3Available: boolean,
-  counts: TeacherValidationCounts | undefined,
+  basePackApproved: boolean,
 ): { status: StreamStatus; detail: string } {
-  // "Ready for review" is driven by whether the C3 packs EXIST (an H1 execution
-  // succeeded), not by whether the teacher has already recorded decisions —
-  // otherwise the stream shows "Awaiting C3 packs" even after C3 is generated.
+  // C4 is the classroom teacher's gate ONLY: they review + edit the C3 base
+  // pack (each edit logged) and approve it. Approval is the C4-ready signal
+  // (base_pack_approved). The researcher observes — they don't record C4.
   if (!c3Available) {
     return { status: "blocked", detail: "Awaiting C3 packs for teacher review" };
   }
-  const total =
-    (counts?.approved ?? 0) + (counts?.regenerate ?? 0) + (counts?.rejected ?? 0);
-  if (total === 0) {
-    return { status: "ready", detail: "C3 packs ready for review · 0 decisions yet" };
+  if (basePackApproved) {
+    return { status: "complete", detail: "Approved by the teacher" };
   }
-  return {
-    status: "in_progress",
-    detail: `${counts?.approved ?? 0} approved · ${counts?.regenerate ?? 0} regen · ${counts?.rejected ?? 0} rejected`,
-  };
+  return { status: "ready", detail: "C3 pack ready — awaiting the teacher's review" };
 }
 
 function auditStreamStatus(
@@ -215,7 +209,10 @@ function FourStreams({
   const c3Available =
     experiment.h1_summary.execution_count > 0 &&
     experiment.h1_summary.latest_execution_status === "succeeded";
-  const teacher = teacherStreamStatus(c3Available, stats?.teacher_validation);
+  const teacher = teacherStreamStatus(
+    c3Available,
+    Boolean(experiment.readiness.base_pack_approved),
+  );
   const audit = auditStreamStatus(stats?.source_audit);
   return (
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
