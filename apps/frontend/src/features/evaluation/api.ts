@@ -7,6 +7,7 @@ import {
   EvaluationPacketQueueItem,
   EvaluationRating,
   EvaluationRatingSaveRequest,
+  MyQueue,
   RaterSession,
   SourceAuditItemDetail,
   SourceAuditQueueItem,
@@ -119,3 +120,6 @@ export const downloadH2PacketWorksheet = async (packetId: string, raterId: strin
     ),
   };
 };
+
+/** Fetches the actor-rater's assignments grouped by hypothesis (Phase H). */
+export const getMyQueue = async () => apiFetch<MyQueue>("/evaluation/my-queue");

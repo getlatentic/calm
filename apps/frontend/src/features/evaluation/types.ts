@@ -283,3 +283,21 @@ export type SourceAuditRatingSaveRequest = {
   scope_correctness: number;
   notes?: EvaluationNoteFields | null;
 };
+
+/** One line in the rater's queue (Phase H — actor-derived assignments). */
+export type MyQueueLine = {
+  assignment_id: string;
+  hypothesis: string;
+  scope_id: string;
+  is_adjudicator: boolean;
+};
+
+/** The current rater's assignments grouped by hypothesis. Empty arrays for
+ *  a rater with no assignments yet, or for a researcher/admin who has no
+ *  bound rater profile. */
+export type MyQueue = {
+  rater_id: string;
+  h1: MyQueueLine[];
+  h2: MyQueueLine[];
+  audit: MyQueueLine[];
+};

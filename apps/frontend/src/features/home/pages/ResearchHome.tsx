@@ -4,6 +4,7 @@ import { ResearchLandingPage } from "@/features/experiments/pages/ResearchLandin
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { LandingCard, RoleLanding } from "../components/RoleLanding";
+import { RaterHome } from "./RaterHome";
 
 /** ``/research`` home: branches by the authenticated role.
  *
@@ -40,14 +41,7 @@ export function ResearchHome() {
     );
   }
   if (role === "rater") {
-    return (
-      <RoleLanding
-        eyebrow="Rater"
-        title={`Welcome, ${greeting}`}
-        lede="Your queues of evaluation packets — H1 alignment ratings, H2 personalisation ratings, and the source-grounding audit."
-        cards={RATER_CARDS}
-      />
-    );
+    return <RaterHome greeting={greeting} />;
   }
   if (role === "student") {
     return (
@@ -100,24 +94,6 @@ const TEACHER_CARDS: LandingCard[] = [
     href: "/research/teacher/learners",
     label: "Your class roster",
     body: "Learners in the workspaces you teach.",
-  },
-];
-
-const RATER_CARDS: LandingCard[] = [
-  {
-    href: "/research/rater/h1",
-    label: "H1 packets · curriculum alignment",
-    body: "Score the C0–C3 condition packs against the lesson plan.",
-  },
-  {
-    href: "/research/rater/h2",
-    label: "H2 packets · personalisation",
-    body: "Score the per-band P0 / P1 packs for each focal learner.",
-  },
-  {
-    href: "/research/rater/audit",
-    label: "Source-grounding audit",
-    body: "Score the per-excerpt source-fidelity claims.",
   },
 ];
 
