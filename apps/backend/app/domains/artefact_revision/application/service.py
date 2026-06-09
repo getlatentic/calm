@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefact_revision.application.diagnostic_executor import (
     DiagnosticRevisionExecutor,
 )
+from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import (
     RevisionExecutionOutcome,
     RevisionExecutor,
@@ -24,12 +25,6 @@ from app.domains.artefact_revision.models.revision import RevisionThread, Revisi
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
-
-
-@dataclass(frozen=True)
-class ArtefactRevisionError(Exception):
-    status_code: int
-    detail: str
 
 
 @dataclass(frozen=True)

@@ -9,10 +9,12 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.types.lesson_plan.drafting.application.revision import (
     LessonPlanReviser,
+    LessonPlanRevisionError,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     get_plan_row,
@@ -58,16 +60,26 @@ class LessonPlanRevisionExecutor:
         plan_version, plan = row
         current_plan = plan_version.session_plan or {}
 
-        result = await self.reviser.revise_plan(
-            current_session_plan=current_plan,
-            highlighted_part=format_highlight(
-                highlight, ("step_id", "block_id", "lesson_objective_id")
-            ),
-            instruction=instruction,
-            conversation_summary=conversation_summary,
-            plan_id=plan.plan_id,
-            thread_id=thread_id,
-        )
+        try:
+            result = await self.reviser.revise_plan(
+                current_session_plan=current_plan,
+                highlighted_part=format_highlight(
+                    highlight, ("step_id", "block_id", "lesson_objective_id")
+                ),
+                instruction=instruction,
+                conversation_summary=conversation_summary,
+                plan_id=plan.plan_id,
+                thread_id=thread_id,
+            )
+        except LessonPlanRevisionError as error:
+            # Every attempt failed to produce a schema-valid plan. Surface a clean
+            # 422 (the chat renders "Revision failed — please try again") rather
+            # than letting the raw parse error escape as a 500.
+            raise ArtefactRevisionError(
+                422,
+                "The assistant couldn't apply that change cleanly. Try rephrasing, "
+                "or make the edit by hand.",
+            ) from error
         new_version = await persist_revised_plan_version(
             db,
             plan_id=plan.plan_id,
