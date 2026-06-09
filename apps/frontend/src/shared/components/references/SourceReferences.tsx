@@ -8,7 +8,7 @@ import { groupReferencesByChapter } from "@/shared/utils/references";
 import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
 
 /** One source chunk row: click to fetch + reveal its textbook content inline. */
-function SourceRecordRow({ recordId }: { recordId: string }) {
+function SourceRecordRow({ recordId, label }: { recordId: string; label: string }) {
   const [open, setOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const { data, isLoading, isError } = useQuery({
@@ -47,7 +47,9 @@ function SourceRecordRow({ recordId }: { recordId: string }) {
         onClick={() => setOpen((value) => !value)}
         className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left"
       >
-        <span className="font-mono text-xs text-(--accent-deep)">{recordId}</span>
+        {/* Show a friendly "Source N" label, not the raw record id — the id is
+            internal provenance, kept on hover for anyone who needs it. */}
+        <span className="text-xs text-(--accent-deep)" title={recordId}>{label}</span>
         <span className="text-[11px] text-(--muted)">{open ? "Hide" : "Read source"}</span>
       </button>
       {open ? (
@@ -97,8 +99,12 @@ export function SourceReferences({ references }: { references: string[] }) {
           </summary>
           {group.records.length ? (
             <ul className="space-y-1 px-3 pb-3">
-              {group.records.map((record) => (
-                <SourceRecordRow key={record.recordId} recordId={record.recordId} />
+              {group.records.map((record, index) => (
+                <SourceRecordRow
+                  key={record.recordId}
+                  recordId={record.recordId}
+                  label={`Source ${index + 1}`}
+                />
               ))}
             </ul>
           ) : null}
