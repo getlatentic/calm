@@ -1,4 +1,21 @@
 /**
+ * Normalise LaTeX math delimiters to the `$`/`$$` form `remark-math` understands.
+ *
+ * The generation model emits inline math as `\(…\)` and block math as `\[…\]`
+ * (the LaTeX-native delimiters), but `remark-math` + `rehype-katex` only
+ * recognise `$…$` / `$$…$$`. Without this rewrite the delimiters render as
+ * literal text (`\(\frac{2}{5}\)`) instead of typeset math.
+ *
+ * @param content - Markdown/LaTeX content that may use `\(…\)` / `\[…\]`.
+ * @returns The content with math delimiters rewritten to `$…$` / `$$…$$`.
+ */
+export function normalizeMathDelimiters(content: string): string {
+  return content
+    .replace(/\\\[([\s\S]*?)\\\]/g, (_full, inner: string) => `$$${inner}$$`)
+    .replace(/\\\(([\s\S]*?)\\\)/g, (_full, inner: string) => `$${inner}$`);
+}
+
+/**
  * Repair malformed LaTeX `array` rows before MathJax sees them.
  *
  * LLM-generated tables sometimes separate rows with a bare `\hline` and omit the

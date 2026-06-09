@@ -5,6 +5,7 @@ import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { WorkedExampleBlock as WorkedExampleBlockType } from "@/shared/types/lesson-schema";
+import { normalizeMathDelimiters } from "@/shared/utils/latex";
 
 export function WorkedExampleBlock({
   block,
@@ -18,7 +19,7 @@ export function WorkedExampleBlock({
       </div>
       <div className="prose prose-sm mb-4 font-medium text-ink">
         <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-          {block.problem}
+          {normalizeMathDelimiters(block.problem)}
         </Markdown>
       </div>
 
@@ -33,7 +34,7 @@ export function WorkedExampleBlock({
                 remarkPlugins={[remarkBreaks, remarkMath]}
                 rehypePlugins={[rehypeKatex]}
               >
-                {step.content}
+                {normalizeMathDelimiters(step.content)}
               </Markdown>
             </div>
           </div>
@@ -44,7 +45,7 @@ export function WorkedExampleBlock({
         <span className="font-bold text-ink">Answer: </span>
         <div className="inline-block font-mono text-accent-deep align-middle prose prose-sm max-w-none">
           <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-            {block.final_answer}
+            {normalizeMathDelimiters(block.final_answer)}
           </Markdown>
         </div>
       </div>

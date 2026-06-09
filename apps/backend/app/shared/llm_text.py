@@ -18,14 +18,21 @@ from __future__ import annotations
 
 import re
 
-# Math runs delimited by ``$…$`` (inline) or ``$$…$$`` (block). Inline math
-# is constrained to one logical run with no further unescaped ``$`` inside
-# (the LLM does not emit nested math) and tolerates newlines so wrapped math
-# survives. Block math is greedy across newlines.
+# Math runs delimited by ``$…$`` / ``$$…$$`` OR ``\(…\)`` / ``\[…\]``. The LLM
+# emits the LaTeX-style ``\(…\)`` / ``\[…\]`` delimiters in practice, so both
+# families MUST be recognised — otherwise the JSON-escape decode below mangles
+# LaTeX commands inside them (``\frac`` -> form-feed + ``rac``, ``\times`` ->
+# tab + ``imes``). Inline ``$…$`` is one logical run with no further unescaped
+# ``$``; everything tolerates newlines so wrapped math survives.
 _MATH_RUN_RE = re.compile(
-    r"(\$\$.*?\$\$|\$(?:\\\$|[^$])+?\$)",
+    r"(\$\$.*?\$\$|\$(?:\\\$|[^$])+?\$|\\\(.*?\\\)|\\\[.*?\\\])",
     re.DOTALL,
 )
+
+
+def _is_math_run(part: str) -> bool:
+    """Whether a split part is a math run (passed through the decode verbatim)."""
+    return part.startswith(("$", "\\(", "\\["))
 
 # Standard JSON / Python string-escape sequences. ``\u`` reads a 4-digit hex
 # codepoint; the simple single-character escapes map to their corresponding
@@ -56,9 +63,9 @@ def decode_llm_json_escapes(text: str) -> str:
 
     Handles every JSON escape (``\n``, ``\r``, ``\t``, ``\b``, ``\f``, ``\"``,
     ``\\``, ``\/``, ``\uXXXX``) the LLM might leave behind as literal text.
-    Math regions (``$…$`` / ``$$…$$``) are passed through unchanged because
-    LaTeX shares the escape syntax (``\times``, ``\frac``, ``\\``) and must
-    not be decoded.
+    Math regions (``$…$`` / ``$$…$$`` and ``\(…\)`` / ``\[…\]``) are passed
+    through unchanged because LaTeX shares the escape syntax (``\times``,
+    ``\frac``, ``\\``) and must not be decoded.
 
     Idempotent: re-running on already-decoded text is a no-op because none of
     the decoded outputs match the escape pattern again.
@@ -75,8 +82,36 @@ def decode_llm_json_escapes(text: str) -> str:
     parts = _MATH_RUN_RE.split(text)
     out: list[str] = []
     for part in parts:
-        if part.startswith("$"):
+        if _is_math_run(part):
             out.append(part)
         else:
             out.append(_JSON_ESCAPE_RE.sub(_decode_one, part))
+    return "".join(out)
+
+
+# Control characters a math-blind decode produced from LaTeX command escapes
+# inside a math run (``\frac`` -> form-feed + ``rac``, ``\times`` -> tab +
+# ``imes``, etc). Only the escapes the decoder recognised (n r t b f) can occur.
+_CTRL_TO_ESCAPE = {"\n": r"\n", "\r": r"\r", "\t": r"\t", "\b": r"\b", "\f": r"\f"}
+
+
+def repair_math_control_chars(text: str) -> str:
+    r"""Reverse a math-blind escape-decode INSIDE LaTeX math runs.
+
+    An earlier :func:`decode_llm_json_escapes` that only recognised ``$…$``
+    math corrupted ``\(…\)`` / ``\[…\]`` runs — ``\frac`` became form-feed +
+    ``rac``. Within math runs only, convert those control characters back to
+    their backslash escapes so the LaTeX command is restored; text outside math
+    is left untouched (its decoded newlines are intentional). Idempotent: clean
+    math (no control characters) is a no-op.
+    """
+    if not text:
+        return text
+    parts = _MATH_RUN_RE.split(text)
+    out: list[str] = []
+    for part in parts:
+        if _is_math_run(part):
+            for char, escape in _CTRL_TO_ESCAPE.items():
+                part = part.replace(char, escape)
+        out.append(part)
     return "".join(out)

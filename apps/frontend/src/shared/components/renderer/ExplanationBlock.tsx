@@ -4,7 +4,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import { ExplanationBlock as ExplanationBlockType } from "@/shared/types/lesson-schema";
-import { repairArrayRowSeparators } from "@/shared/utils/latex";
+import { normalizeMathDelimiters, repairArrayRowSeparators } from "@/shared/utils/latex";
 import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
 import remarkMath from "remark-math";
@@ -25,7 +25,7 @@ export function ExplanationBlock({
   block: ExplanationBlockType;
   keepSourceCitations?: boolean;
 }) {
-  const prepared = repairArrayRowSeparators(block.content);
+  const prepared = normalizeMathDelimiters(repairArrayRowSeparators(block.content));
   const content = keepSourceCitations ? prepared : stripSourceCitations(prepared);
   return (
     <div className="prose prose-slate max-w-none text-[color:var(--ink)]">
