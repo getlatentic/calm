@@ -64,6 +64,9 @@ export function AppHeader() {
   // Inside /research/*, ResearchShell owns the whole top strip (brand + nav
   // + identity + sign-out). Suppressing AppHeader here keeps a single strip.
   if (pathname.startsWith("/research")) return null;
+  // The landing pages (``/`` and ``/home``) are self-contained sign-in surfaces
+  // with their own brand bar — no global chrome above them.
+  if (pathname === "/" || pathname === "/home") return null;
   const isStudentRoute = pathname.startsWith("/research/student");
   const isRaterRoute = pathname.startsWith("/research/rater");
   const role = pathname.startsWith("/research/teacher")
