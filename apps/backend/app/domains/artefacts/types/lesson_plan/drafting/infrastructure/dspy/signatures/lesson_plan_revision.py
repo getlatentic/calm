@@ -57,5 +57,13 @@ class ReviseLessonPlanSignature(dspy.Signature):
         desc="The complete revised lesson plan — same schema, focused change applied."
     )
     change_summary: str = dspy.OutputField(
-        desc="One short sentence describing what you changed (for the chat history)."
+        desc=(
+            "One short, plain-language sentence a CLASSROOM TEACHER would understand, "
+            "describing the pedagogical change you made (e.g. 'Simplified the opening "
+            "explanation' or 'Added an objective on checking the order is reasonable'). "
+            "Write ONLY about what changed in the lesson. Never mention any internal "
+            "field name, any internal id code (short tokens like lop04, step04, exp01), "
+            "JSON, schema, formatting, validation, or any technical repair you did to "
+            "satisfy the format — the teacher only cares about the teaching change."
+        )
     )

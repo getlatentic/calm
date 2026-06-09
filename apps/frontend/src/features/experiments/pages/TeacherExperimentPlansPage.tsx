@@ -62,12 +62,9 @@ export function TeacherExperimentPlansPage() {
         <div className="space-y-4">
           {pending.map((experiment) => (
             <section key={experiment.experiment_id} className="space-y-2">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                <h3 className="font-semibold text-(--ink)">{experimentTitle(experiment)}</h3>
-                <span className="font-mono text-xs text-(--muted)">
-                  {experiment.experiment_code}
-                </span>
-              </div>
+              {/* No experiment code here — a teacher sees their lesson, not the
+                  study's internal identifiers. */}
+              <h3 className="font-semibold text-(--ink)">{experimentTitle(experiment)}</h3>
               <p className="text-xs text-(--muted)">
                 {/* Use the grade value as the class (one class per grade for now). */}
                 {[experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ")}

@@ -40,7 +40,7 @@ export function RevisionChatPanel({ planId }: { planId: string }) {
         </Badge>
       </div>
       <p className="text-xs text-(--ink-2)">
-        Select any part of the plan above to attach it, then tell the model what to change.
+        Select any part of the plan above to attach it, then tell the assistant what to change.
       </p>
 
       <RevisionTurnList turns={turns} />
