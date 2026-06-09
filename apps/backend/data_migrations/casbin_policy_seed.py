@@ -26,6 +26,7 @@ CASBIN_ROLE_RESEARCHER = "researcher"
 CASBIN_ROLE_TEACHER = "teacher"
 CASBIN_ROLE_ADMIN = "admin"
 CASBIN_ROLE_RATER = "rater"
+CASBIN_ROLE_STUDENT = "student"
 
 # (role, obj_pattern, action) — what each role can do.
 _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
@@ -56,6 +57,12 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_RATER, "pack:*", "read"),
     (CASBIN_ROLE_RATER, "rating:*", "create"),
     (CASBIN_ROLE_RATER, "rating:*", "update"),
+    # Student: submit exit assessments (their own) + read their own packs. No
+    # per-student scope check today — body/path no longer carries student_id,
+    # so the actor's user_id IS the identity; check_scope is trivially True.
+    (CASBIN_ROLE_STUDENT, "submission:*", "create"),
+    (CASBIN_ROLE_STUDENT, "submission:*", "read"),
+    (CASBIN_ROLE_STUDENT, "pack:*", "read"),
 ]
 
 # Map user.role storage values to Casbin role names.
@@ -64,6 +71,7 @@ _USER_ROLE_TO_CASBIN: dict[str, str] = {
     "teacher": CASBIN_ROLE_TEACHER,
     "admin": CASBIN_ROLE_ADMIN,
     "rater": CASBIN_ROLE_RATER,
+    "student": CASBIN_ROLE_STUDENT,
 }
 
 

@@ -22,12 +22,32 @@ from app.domains.assessments.schemas import (
     ExitTicketSubmissionResponse,
     GenerateDiagnosticResponse,
 )
+from app.domains.learners.infrastructure.repository import LearnerRepository
+from app.shared.auth import Actor
+from app.shared.authz import requires
 
 router = APIRouter(prefix="/assessments", tags=["assessments"])
 
 
 def _raise_http_error(error: AssessmentApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
+
+
+async def _student_id_for_actor(actor: Actor, db: AsyncSession) -> str:
+    """Resolve the authenticated student's public ``student_id`` from the actor.
+
+    Researchers (the global wildcard) can pass through but have no student
+    profile bound; callers who need to act as a synthetic student do that via
+    the offline scripts, not the live HTTP route.
+    """
+    if actor.teacher_id is None:
+        raise HTTPException(status_code=401, detail="not_authenticated")
+    learner = await LearnerRepository().get_learner_by_user_id(db, actor.teacher_id)
+    if learner is None:
+        raise HTTPException(
+            status_code=403, detail="no_student_identity_bound_to_this_user"
+        )
+    return learner.student_id
 
 
 def _submission_response(submission: ExitTicketSubmission) -> ExitTicketSubmissionResponse:
@@ -43,7 +63,15 @@ def _submission_response(submission: ExitTicketSubmission) -> ExitTicketSubmissi
 async def create_exit_ticket_submission(
     payload: ExitTicketSubmissionCreateRequest,
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="submission:*", act="create")),
 ) -> ExitTicketSubmissionResponse:
+    """Submit raw exit-ticket results.
+
+    The body's ``student_id`` is ignored — identity is the authenticated actor's
+    student profile (callers can no longer claim to be someone else).
+    """
+    actor_student_id = await _student_id_for_actor(actor, db)
+    payload = payload.model_copy(update={"student_id": actor_student_id})
     service = AssessmentApplicationService()
     try:
         submission = await service.create_exit_ticket_submission(db=db, payload=payload)
@@ -57,10 +85,11 @@ async def create_exit_ticket_submission(
     response_model=list[ExitTicketSubmissionResponse],
 )
 async def list_exit_assessment_submissions(
-    student_id: str,
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="submission:*", act="read")),
 ) -> list[ExitTicketSubmissionResponse]:
-    """List the exit-assessments a student has submitted (drives per-lesson status)."""
+    """List your own exit-assessment submissions (drives per-lesson status)."""
+    student_id = await _student_id_for_actor(actor, db)
     service = AssessmentApplicationService()
     submissions = await service.list_student_submissions(db=db, student_id=student_id)
     return [_submission_response(submission) for submission in submissions]
@@ -106,11 +135,16 @@ async def get_exit_assessment_questions(
 async def submit_exit_assessment(
     payload: ExitAssessmentSubmitRequest,
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="submission:*", act="create")),
 ) -> ExitTicketSubmissionResponse:
     """Submit graded responses; server scores them into the diagnostic.
 
-    The objective-indexed diagnostic personalises the per-student review pack.
+    The body's ``student_id`` is ignored — identity is the authenticated actor's
+    student profile. The objective-indexed diagnostic personalises the
+    per-student review pack.
     """
+    actor_student_id = await _student_id_for_actor(actor, db)
+    payload = payload.model_copy(update={"student_id": actor_student_id})
     service = AssessmentApplicationService()
     try:
         submission = await service.submit_exit_assessment(db=db, payload=payload)

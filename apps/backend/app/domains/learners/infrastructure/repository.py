@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import uuid
 from typing import cast
 
 from sqlalchemy import func, or_, select
@@ -16,6 +17,17 @@ class LearnerRepository:
         code: str,
     ) -> LearnerProfile | None:
         result = await db.execute(select(LearnerProfile).filter(LearnerProfile.code == code))
+        return result.scalars().first()
+
+    async def get_learner_by_user_id(
+        self,
+        db: AsyncSession,
+        user_id: uuid.UUID,
+    ) -> LearnerProfile | None:
+        """The student profile bound to this login user (None for pure research data)."""
+        result = await db.execute(
+            select(LearnerProfile).filter(LearnerProfile.user_id == user_id)
+        )
         return result.scalars().first()
 
     async def save_learner(

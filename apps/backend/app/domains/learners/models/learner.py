@@ -29,6 +29,15 @@ class LearnerProfile(Base):
     language_level: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pace_preference: Mapped[str | None] = mapped_column(String(32), nullable=True)
     time_budget_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    # Login link: a human student binds 1:1 to a ``User`` row with role='student'.
+    # Pure research-data identities (no ``code``) leave this NULL.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("users.id"),
+        unique=True,
+        nullable=True,
+        index=True,
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
