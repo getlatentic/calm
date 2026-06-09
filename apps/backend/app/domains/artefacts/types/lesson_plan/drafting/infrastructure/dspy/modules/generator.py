@@ -147,16 +147,21 @@ class LessonDraftWriter(dspy.Module):
             if item.lesson_objective_id == lesson_objective_id
         )
         knowledge_component = lesson_structure.kcs_by_objective_id[lesson_objective_id]
+        # by_alias=True throughout: these are LM-facing inputs, so they must use
+        # the same field vocabulary (knowledge_type / step_role) the output schema
+        # asks for. Harmless for models without aliases.
         return {
             "scope_context": request.scope_payload(),
             "curriculum_context": request.curriculum_payload(),
-            "lesson_objective": lesson_objective.model_dump(),
-            "knowledge_component": knowledge_component.model_dump(),
-            "step_blueprint": blueprint.model_dump(),
-            "step_evidence_plan": evidence_plan.model_dump(),
+            "lesson_objective": lesson_objective.model_dump(by_alias=True),
+            "knowledge_component": knowledge_component.model_dump(by_alias=True),
+            "step_blueprint": blueprint.model_dump(by_alias=True),
+            "step_evidence_plan": evidence_plan.model_dump(by_alias=True),
             "evidence_bundle": {"evidence": evidence_bundle},
             "target_assessment": (
-                target_assessment.model_dump() if target_assessment is not None else {}
+                target_assessment.model_dump(by_alias=True)
+                if target_assessment is not None
+                else {}
             ),
         }
 
@@ -172,8 +177,12 @@ class LessonDraftWriter(dspy.Module):
         return {
             "scope_context": request.scope_payload(),
             "curriculum_context": request.curriculum_payload(),
-            "lesson_objectives": [item.model_dump() for item in lesson_structure.objectives],
-            "core_steps": {"core_steps": [item.model_dump() for item in core_steps]},
+            "lesson_objectives": [
+                item.model_dump(by_alias=True) for item in lesson_structure.objectives
+            ],
+            "core_steps": {
+                "core_steps": [item.model_dump(by_alias=True) for item in core_steps]
+            },
             "evidence_summaries": {"evidence_summaries": evidence_summaries},
             "prior_violations": prior_violations or [],
         }
