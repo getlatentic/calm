@@ -1,12 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  type C4GovernanceDecisionPayload,
   endExperiment,
   getExperimentRatings,
   getExperimentStatistics,
   getResearchDefaults,
-  recordC4GovernanceDecision,
   triggerSyntheticLoop,
   triggerSyntheticRate,
   triggerSyntheticStudents,
@@ -36,21 +34,6 @@ export const useExperimentStatistics = (experimentId: string | null) =>
     queryFn: () => getExperimentStatistics(experimentId ?? ""),
     enabled: Boolean(experimentId),
   });
-
-/** Records a teacher's C4 governance decision and refreshes the dashboard stats. */
-export const useRecordC4Governance = (experimentId: string | null) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: C4GovernanceDecisionPayload) =>
-      recordC4GovernanceDecision(experimentId ?? "", payload),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({
-        queryKey: ["experimentStatistics", experimentId ?? "empty"],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["experiment", experimentId ?? "empty"] });
-    },
-  });
-};
 
 /** Queues synthetic students to answer the diagnostic (browser-triggered). */
 export const useSyntheticStudents = (experimentId: string | null) =>

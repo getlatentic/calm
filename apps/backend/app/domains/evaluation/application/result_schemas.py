@@ -31,7 +31,6 @@ class ExperimentStatistics(BaseModel):
     h1: JsonObject
     h2: JsonObject
     source_audit: SourceAuditDescriptives
-    teacher_validation: JsonObject
     inter_rater: JsonObject
     notes: list[str]
 

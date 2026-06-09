@@ -7,7 +7,6 @@ import { H1DimensionChart } from "./H1DimensionChart";
 import { H2PairedChart } from "./H2PairedChart";
 import { PairwiseEffectChart } from "./PairwiseEffectChart";
 import { SourceGroundingChart } from "./SourceGroundingChart";
-import { TeacherValidationChart } from "./TeacherValidationChart";
 
 const SYNTHETIC_CAPTION =
   "Illustrative — synthetic dry-run ratings until expert ratings are collected.";
@@ -63,9 +62,6 @@ export function EvaluationCharts({ statistics, variant = "full" }: EvaluationCha
         filename="pairwise-effects"
       >
         <PairwiseEffectChart contrasts={statistics.h1.contrasts} />
-      </FigureCard>
-      <FigureCard title="Teacher validation (C4)" filename="teacher-validation">
-        <TeacherValidationChart data={statistics.teacher_validation} />
       </FigureCard>
     </div>
   );

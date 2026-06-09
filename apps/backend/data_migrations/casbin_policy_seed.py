@@ -38,7 +38,8 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_TEACHER, "experiment:*", "read"),
     (CASBIN_ROLE_TEACHER, "lesson_plan:*", "author_plan"),
     (CASBIN_ROLE_TEACHER, "lesson_plan:*", "freeze_plan"),
-    (CASBIN_ROLE_TEACHER, "c4_decision:*", "create"),
+    # C4 is the teacher's base-pack review + approval (pack:* approve below) —
+    # there is no separate c4_decision verb any more.
     (CASBIN_ROLE_TEACHER, "learner:*", "read"),
     (CASBIN_ROLE_TEACHER, "workspace:*", "read"),
     (CASBIN_ROLE_TEACHER, "pack:*", "read"),

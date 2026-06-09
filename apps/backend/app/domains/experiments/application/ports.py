@@ -28,7 +28,6 @@ from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.models import (
-    C4GovernanceDecision,
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
@@ -346,11 +345,3 @@ class ExperimentRepositoryPort(Protocol):
     async def list_lesson_period_ids_with_experiments(
         self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID
     ) -> set[uuid.UUID]: ...
-
-    # --- C4 teacher-governance (the most-independent extractable concern) ---
-    async def save_c4_governance_decision(
-        self, db: AsyncSession, decision: C4GovernanceDecision
-    ) -> C4GovernanceDecision: ...
-    async def list_c4_governance_decisions(
-        self, db: AsyncSession, *, experiment_db_ids: list[uuid.UUID]
-    ) -> list[C4GovernanceDecision]: ...

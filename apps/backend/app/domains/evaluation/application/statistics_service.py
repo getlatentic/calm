@@ -42,10 +42,7 @@ from app.shared.experiment_enums import Hypothesis
 from app.shared.json_types import JsonObject
 
 if TYPE_CHECKING:
-    from app.domains.experiments.infrastructure.models import (
-        C4GovernanceDecision,
-        ExperimentExecution,
-    )
+    from app.domains.experiments.infrastructure.models import ExperimentExecution
 
 
 def _contrast(treatment: list[float], baseline: list[float]) -> JsonObject | None:
@@ -166,22 +163,6 @@ def _inter_rater(ratings: list[EvaluationRating]) -> JsonObject:
         "krippendorff_alpha": st.krippendorff_alpha(matrix),
         "n_raters": len(rater_ids),
         "n_items": len(item_ids),
-    }
-
-
-def _teacher_validation(gov_decisions: list[C4GovernanceDecision]) -> JsonObject:
-    """C4 teacher-governance decision counts (descriptive; separate from the H1 score)."""
-    gov_counts = {"accepted": 0, "regenerate": 0, "rejected": 0, "accepted_after_regeneration": 0}
-    for decision in gov_decisions:
-        if decision.teacher_decision in gov_counts:
-            gov_counts[decision.teacher_decision] += 1
-    return {
-        "available": len(gov_decisions) > 0,
-        "approved": gov_counts["accepted"],
-        "regenerate": gov_counts["regenerate"],
-        "rejected": gov_counts["rejected"],
-        "approved_after_regeneration": gov_counts["accepted_after_regeneration"],
-        "note": (None if gov_decisions else "No C4 governance decisions recorded yet."),
     }
 
 
@@ -395,9 +376,6 @@ class StatisticsApplicationService:
         h2, h2_n_ratings = _build_h2(ratings, cond_scores, packet_code, packet_focal, h2_codes)
         inter_rater = _inter_rater(ratings)
         source_audit = await self._source_audit_descriptives(db, executions=executions)
-        gov_decisions = await self.experiment_repository.list_c4_governance_decisions(
-            db, experiment_db_ids=[experiment.id]
-        )
         return ExperimentStatistics.model_validate(
             {
                 "experiment_id": experiment_id,
@@ -405,7 +383,6 @@ class StatisticsApplicationService:
                 "h1": h1,
                 "h2": h2,
                 "source_audit": source_audit,
-                "teacher_validation": _teacher_validation(gov_decisions),
                 "inter_rater": inter_rater,
                 "notes": _underpowered_notes(
                     synthetic_basis, h1_n_ratings, h2_n_ratings, inter_rater

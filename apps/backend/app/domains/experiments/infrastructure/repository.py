@@ -25,7 +25,6 @@ from app.domains.evaluation.infrastructure.models import EvaluationPacket, Evalu
 from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.models import (
-    C4GovernanceDecision,
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
@@ -1016,25 +1015,3 @@ class ExperimentRepository:
             .where(Experiment.lesson_period_id.is_not(None))
         )
         return {lesson_period_id for lesson_period_id in result.scalars().all() if lesson_period_id}
-
-    # --- C4 teacher-governance decisions ---
-
-    async def save_c4_governance_decision(
-        self, db: AsyncSession, decision: C4GovernanceDecision
-    ) -> C4GovernanceDecision:
-        db.add(decision)
-        await db.commit()
-        await db.refresh(decision)
-        return decision
-
-    async def list_c4_governance_decisions(
-        self, db: AsyncSession, *, experiment_db_ids: list[uuid.UUID]
-    ) -> list[C4GovernanceDecision]:
-        if not experiment_db_ids:
-            return []
-        result = await db.execute(
-            select(C4GovernanceDecision)
-            .where(C4GovernanceDecision.experiment_db_id.in_(experiment_db_ids))
-            .order_by(C4GovernanceDecision.created_at.asc())
-        )
-        return list(result.scalars().all())

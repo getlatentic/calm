@@ -10,7 +10,6 @@ from app.config import CONFIG
 from app.db.deps import get_db
 from app.domains.experiments.api.progress_stream import stream_channel_to_websocket
 from app.domains.experiments.api.schemas import (
-    C4GovernanceDecisionRequest,
     EvaluationPacketExportResponse,
     ExperimentApprovedVersionResponse,
     ExperimentCreateRequest,
@@ -29,9 +28,6 @@ from app.domains.experiments.api.schemas import (
 )
 from app.domains.experiments.api.workflow_schemas import WorkflowSnapshotResponse
 from app.domains.experiments.application.authorization import ExperimentAuthorization
-from app.domains.experiments.application.c4_governance_service import (
-    C4GovernanceApplicationService,
-)
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.execution_service import ExecutionApplicationService
 from app.domains.experiments.application.experiment_story_service import (
@@ -45,7 +41,6 @@ from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
 )
-from app.domains.experiments.application.result_schemas import C4GovernanceSummary
 from app.domains.experiments.application.service import ExperimentApplicationService
 from app.domains.experiments.application.synthetic_progress import synthetic_channel
 from app.domains.experiments.application.workflow_service import (
@@ -324,54 +319,11 @@ async def set_experiment_sandbox(
     return response
 
 
-# ===== C4 governance =====
-
-
-@router.post("/{experiment_id}/c4-governance", response_model=C4GovernanceSummary)
-async def record_c4_governance(
-    experiment_id: str,
-    payload: C4GovernanceDecisionRequest,
-    db: AsyncSession = Depends(get_db),
-    actor: Actor = Depends(requires(obj="c4_decision:*", act="record")),
-) -> C4GovernanceSummary:
-    """Record a teacher's C4 governance decision; drives the C4 teacher gate.
-
-    Separate from H1 rating: ``accepted`` approves the C4 pack (unblocking H2),
-    ``rejected`` rejects it; the structured record is descriptive evidence.
-    """
-    service = C4GovernanceApplicationService()
-    try:
-        await service.record_c4_governance_decision(
-            db=db,
-            experiment_id=experiment_id,
-            teacher_decision=payload.teacher_decision,
-            issue_category=payload.issue_category,
-            teacher_comment=payload.teacher_comment,
-            regeneration_count=payload.regeneration_count,
-            changed=payload.changed,
-            review_time_seconds=payload.review_time_seconds,
-            decided_by=actor.email or actor.auth_id,
-        )
-        return await service.c4_governance_summary(db=db, experiment_id=experiment_id)
-    except ExperimentApplicationError as error:
-        _raise_http_error(error)
-
-
-@router.get("/{experiment_id}/c4-governance/summary", response_model=C4GovernanceSummary)
-async def get_c4_governance_summary(
-    experiment_id: str,
-    actor: Actor = Depends(get_actor),
-    db: AsyncSession = Depends(get_db),
-) -> C4GovernanceSummary:
-    """Descriptive C4 governance aggregations (approval / regeneration / issues)."""
-    service = C4GovernanceApplicationService()
-    try:
-        await ExperimentAuthorization(
-            ExperimentApplicationService().repository
-        ).load_and_authorize_experiment(db=db, actor=actor, experiment_id=experiment_id)
-        return await service.c4_governance_summary(db=db, experiment_id=experiment_id)
-    except ExperimentApplicationError as error:
-        _raise_http_error(error)
+# C4 governance is the classroom teacher's base-pack review + approval (the
+# study-pack revision loop + the pack-approve action). It is NOT a separate
+# decision form recorded here — that surface was retired. base_pack_approved
+# is the C4-ready signal; C4GovernanceApplicationService still owns the
+# C3->C4 base-pack gate used by execution + the experiment views.
 
 
 # ===== Research defaults + story =====

@@ -420,22 +420,3 @@ export const getExperimentStory = async (
 ): Promise<ExperimentStory> =>
   apiFetch<ExperimentStory>(`/experiments/${encodeURIComponent(experimentId)}/story`);
 
-/** A teacher's C4 governance decision (separate from H1 rating). */
-export type C4GovernanceDecisionPayload = {
-  teacher_decision: string;
-  issue_category?: string | null;
-  teacher_comment?: string | null;
-  regeneration_count?: number;
-  changed?: boolean;
-  review_time_seconds?: number | null;
-};
-
-/** Records a teacher's C4 governance decision; drives the C4 teacher gate. */
-export const recordC4GovernanceDecision = async (
-  experimentId: string,
-  payload: C4GovernanceDecisionPayload
-): Promise<Record<string, unknown>> =>
-  apiFetch<Record<string, unknown>>(
-    `/experiments/${encodeURIComponent(experimentId)}/c4-governance`,
-    { method: "POST", body: JSON.stringify(payload) }
-  );

@@ -577,16 +577,6 @@ export type SourceAuditDescriptives = {
   criteria: Record<string, { fail: number; partial: number; pass: number }>;
 };
 
-/** Teacher-validation (C4 governance) decision counts. */
-export type TeacherValidationCounts = {
-  available: boolean;
-  approved: number;
-  regenerate: number;
-  rejected: number;
-  approved_after_regeneration: number;
-  note?: string;
-};
-
 /** One lesson/focal-learner P0->P1 paired score for the H2 paired plot. */
 export type H2Pair = { label: string; p0: number | null; p1: number | null };
 
@@ -610,7 +600,6 @@ export type ExperimentStatistics = {
     n_ratings: number;
   };
   source_audit: SourceAuditDescriptives;
-  teacher_validation: TeacherValidationCounts;
   inter_rater: { krippendorff_alpha: number | null; n_raters: number; n_items: number };
   notes: string[];
 };

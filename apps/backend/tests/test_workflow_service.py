@@ -80,7 +80,6 @@ def _stats(
     h2_ratings: int = 0,
     audit_items: int = 0,
     audit_ratings: int = 0,
-    teacher: dict[str, Any] | None = None,
 ) -> ExperimentStatistics:
     return ExperimentStatistics(
         experiment_id="EXP-test",
@@ -90,7 +89,6 @@ def _stats(
         source_audit=SourceAuditDescriptives(
             n_items=audit_items, n_ratings=audit_ratings, mean_score=None, criteria={}
         ),
-        teacher_validation=teacher or {"available": False},
         inter_rater={},
         notes=[],
     )
@@ -175,7 +173,6 @@ def test_fully_finished_experiment_collapses_to_all_done_rows() -> None:
         h2_ratings=24,
         audit_items=10,
         audit_ratings=5,
-        teacher={"available": True, "approved": 4, "regenerate": 0, "rejected": 0},
     )
     snapshot = build_snapshot(detail, stats)
     statuses = {
