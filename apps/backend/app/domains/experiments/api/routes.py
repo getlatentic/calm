@@ -72,9 +72,18 @@ def _raise_http_error(error: ExperimentApplicationError) -> NoReturn:
 async def list_experiment_workspaces(
     school_id: uuid.UUID | None = None,
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="workspace:*", act="read")),
 ) -> list[ExperimentWorkspaceOptionResponse]:
-    """List teacher workspaces eligible for experiment use (researcher-flagged)."""
-    return await ExperimentViewBuilder().list_workspace_options(db=db, school_id=school_id)
+    """List teacher workspaces eligible for experiment use.
+
+    Researcher (and other wildcard roles) see every workspace; a teacher sees
+    only the workspaces they teach. The teacher filter is server-set from the
+    actor — callers can't widen it by guessing UUIDs.
+    """
+    teacher_id_filter = None if actor.is_research_manager else actor.teacher_id
+    return await ExperimentViewBuilder().list_workspace_options(
+        db=db, school_id=school_id, teacher_id=teacher_id_filter
+    )
 
 
 @router.get(
@@ -203,12 +212,26 @@ async def list_experiments(
     status: str | None = None,
     limit: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> list[ExperimentResponse]:
-    """List experiments matching the filters + optional free-text query."""
+    """List experiments matching the filters + optional free-text query.
+
+    Researcher (wildcard) sees all and may pass any teacher_id / workspace_id
+    filter. A teacher's view is scope-locked: ``teacher_id`` is forced to the
+    actor's user id regardless of what the caller passes, so Teacher Jane can
+    never see Teacher Bob's experiments via a forged query string.
+    """
     workspace_filter = teacher_workspace_id or workspace_id
+    if actor.is_research_manager:
+        effective_teacher_id = uuid.UUID(teacher_id) if teacher_id else None
+    else:
+        # Non-researcher: lock the filter to their own identity. Caller-supplied
+        # teacher_id is ignored (defence in depth — the policy gate already
+        # restricts the verb to researcher + teacher).
+        effective_teacher_id = actor.teacher_id
     filters = ExperimentListFilters(
         school_id=uuid.UUID(school_id) if school_id else None,
-        teacher_id=uuid.UUID(teacher_id) if teacher_id else None,
+        teacher_id=effective_teacher_id,
         workspace_id=uuid.UUID(workspace_filter) if workspace_filter else None,
         plan_version_id=plan_version_id,
         experiment_code=experiment_code,

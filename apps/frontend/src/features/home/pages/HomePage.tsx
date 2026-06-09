@@ -63,13 +63,12 @@ export default function HomePage() {
   return (
     <main className="min-h-screen bg-(--bg)">
       <div className="mx-auto flex min-h-screen w-full max-w-[1120px] flex-col px-7">
-        {/* Brand bar — thin, no actions; the page IS the front door. */}
+        {/* Brand bar — thin, no actions; the page IS the front door.
+            Deliberately omits the thesis framing — visiting raters and students
+            should not learn the study's hypothesis from the sign-in page. */}
         <header className="flex h-[60px] items-center border-b border-(--line)">
           <p className="text-base font-semibold tracking-[-0.01em] text-(--ink)">
             Plan-to-Tutor
-            <span className="ml-3 text-[11px] font-medium uppercase tracking-[0.14em] text-(--muted)">
-              MSc research prototype
-            </span>
           </p>
         </header>
 
@@ -87,12 +86,6 @@ export default function HomePage() {
             <p className="max-w-[60ch] text-[17px] leading-relaxed text-(--ink-2)">
               Sign in with your access code. Researchers, teachers, raters and students
               enter the same way — the workspace adapts to your role.
-            </p>
-            <p
-              className="max-w-[36ch] pt-6 text-[20px] leading-[1.25] text-(--ink-2)"
-              style={{ fontFamily: "var(--font-serif)" }}
-            >
-              A lesson-plan-driven framework for curriculum-constrained personalised learning.
             </p>
           </div>
 

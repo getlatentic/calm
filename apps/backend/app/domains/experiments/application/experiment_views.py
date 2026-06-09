@@ -293,8 +293,13 @@ class ExperimentViewBuilder:
         *,
         db: AsyncSession,
         school_id: uuid.UUID | None,
+        teacher_id: uuid.UUID | None = None,
     ) -> list[ExperimentWorkspaceOptionResponse]:
-        """Render the workspace catalog as option DTOs (drops incomplete workspaces)."""
+        """Render the workspace catalog as option DTOs (drops incomplete workspaces).
+
+        When ``teacher_id`` is provided, only workspaces taught by that user are
+        returned — the actor-derived scope filter for non-researcher callers.
+        """
         workspaces = await self._context.list_workspace_options(db=db, school_id=school_id)
         responses: list[ExperimentWorkspaceOptionResponse] = []
         for workspace in workspaces:
@@ -313,6 +318,8 @@ class ExperimentViewBuilder:
                 or grade_level is None
                 or teacher is None
             ):
+                continue
+            if teacher_id is not None and teacher.id != teacher_id:
                 continue
             responses.append(
                 ExperimentWorkspaceOptionResponse(

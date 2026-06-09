@@ -40,6 +40,7 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_TEACHER, "lesson_plan:*", "freeze_plan"),
     (CASBIN_ROLE_TEACHER, "c4_decision:*", "create"),
     (CASBIN_ROLE_TEACHER, "learner:*", "read"),
+    (CASBIN_ROLE_TEACHER, "workspace:*", "read"),
     (CASBIN_ROLE_TEACHER, "pack:*", "read"),
     (CASBIN_ROLE_TEACHER, "pack:*", "create"),
     (CASBIN_ROLE_TEACHER, "pack:*", "regenerate"),
