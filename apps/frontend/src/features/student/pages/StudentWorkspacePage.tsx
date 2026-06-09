@@ -31,7 +31,7 @@ export default function StudentWorkspacePage() {
             Welcome back, {student?.full_name?.split(" ")[0]}
           </h1>
           <p className="mt-2 text-sm text-(--muted)">
-            Pick a subject, then take each lesson&rsquo;s assessment to unlock your review pack.
+            Pick a subject, then take each lesson&rsquo;s assessment to unlock your review note.
           </p>
         </div>
         <button

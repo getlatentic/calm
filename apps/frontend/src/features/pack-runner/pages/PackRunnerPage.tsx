@@ -237,17 +237,17 @@ export default function PackRunnerPage({
       <header className="generator__header animate-fade-up">
         <div>
           <div className="text-xs font-semibold uppercase tracking-wider text-(--accent)">
-            {isTeacher ? "Phase 2 · Lesson Preview" : "Phase 2 · Pack Runner"}
+            {isTeacher ? "Phase 2 · Lesson Preview" : "Your review note"}
           </div>
           <h1>
             {isTeacher
               ? "Preview the compiled lesson steps."
-              : "Run a compiled tutoring pack end-to-end."}
+              : "Work through your personalised review note."}
           </h1>
           <p>
             {isTeacher
               ? "Review what students will see before sharing or personalizing packs."
-              : "Load a pack manifest and follow the scripted sequence step by step."}
+              : "Read your review note and follow it step by step."}
           </p>
         </div>
       </header>
@@ -256,11 +256,11 @@ export default function PackRunnerPage({
         {!hideLibrary && (
           <div className="panel animate-fade-up delay-1">
             <div className="panel__title">
-              <h2>{isTeacher ? "Compiled Packs" : "Pack Library"}</h2>
+              <h2>{isTeacher ? "Compiled Packs" : "Your review notes"}</h2>
               <span>
                 {isTeacher
                   ? "Preview compiled packs before sharing with students."
-                  : "Find a compiled pack and load it into the runner."}
+                  : "Find your review note and open it."}
               </span>
             </div>
             <div className="field">

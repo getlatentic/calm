@@ -71,12 +71,10 @@ export const buildStudentLabel = (student: StudentSummary) => {
 
 export const summarizeStudentContext = (student: StudentSummary) => {
   const context: { label: string; value: string }[] = [];
-  if (student.grade) context.push({ label: "Grade", value: student.grade });
-  if (student.track) context.push({ label: "Track", value: student.track });
-  if (student.class_name ?? student.class_id) {
-    context.push({ label: "Class", value: student.class_name ?? student.class_id ?? "—" });
-  }
-  if (student.field_of_study) context.push({ label: "Field", value: student.field_of_study });
+  // The student's grade IS the class they care about (e.g. "JSS1"). Track and
+  // the internal class section (e.g. "JSS1B") are research/admin detail, not
+  // useful to a student, so they aren't shown.
+  if (student.grade) context.push({ label: "Class", value: student.grade });
   return context;
 };
 

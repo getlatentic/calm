@@ -97,7 +97,7 @@ export default function HomePage() {
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
                   Teachers
                 </dt>
-                <dd>Author lesson plans, approve the review packs for your class.</dd>
+                <dd>Author lesson plans, approve the review notes for your class.</dd>
               </div>
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
@@ -109,7 +109,7 @@ export default function HomePage() {
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
                   Students
                 </dt>
-                <dd>Take exit assessments and read your approved review packs.</dd>
+                <dd>Take exit assessments and read your approved review notes.</dd>
               </div>
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">

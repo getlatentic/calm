@@ -35,7 +35,7 @@ export function ResearchHome() {
       <RoleLanding
         eyebrow="Teacher"
         title={`Welcome back, ${greeting}`}
-        lede="Your classes' lesson plans, the review packs your students need, and exit-ticket reviews — all in one place."
+        lede="Your classes' lesson plans, the review notes your students need, and exit-ticket reviews — all in one place."
         cards={TEACHER_CARDS}
       />
     );
@@ -48,7 +48,7 @@ export function ResearchHome() {
       <RoleLanding
         eyebrow="Student"
         title={`Welcome, ${greeting}`}
-        lede="Your exit-assessment sessions and the per-lesson review packs your teacher has approved for you."
+        lede="Your exit-assessment sessions and the per-lesson review notes your teacher has approved for you."
         cards={STUDENT_CARDS}
       />
     );
@@ -106,6 +106,6 @@ const STUDENT_CARDS: LandingCard[] = [
   {
     href: "/research/student",
     label: "Your assessments",
-    body: "Take the exit assessments your teacher has prepared, and read your review packs.",
+    body: "Take the exit assessments your teacher has prepared, and read your review notes.",
   },
 ];

@@ -10,8 +10,8 @@ type Props = {
 
 /**
  * Post-submit panel: per-objective recap + an "awaiting approval" notice. The
- * personalised pack is generated automatically on submit and held for teacher
- * review — the student sees it later, only once a teacher approves it.
+ * personalised review note is generated automatically on submit and held for
+ * teacher review — the student sees it later, only once a teacher approves it.
  */
 export function ExitAssessmentSubmittedPanel({ answeredByObjective }: Props) {
   return (
@@ -25,7 +25,7 @@ export function ExitAssessmentSubmittedPanel({ answeredByObjective }: Props) {
         ))}
       </ul>
       <p className="mt-3 text-sm text-(--muted)">
-        Your personalised study pack is being prepared. It will appear in your lessons once
+        Your personalised review note is being prepared. It will appear in your lessons once
         your teacher has reviewed and approved it.
       </p>
       <div className="mt-4">

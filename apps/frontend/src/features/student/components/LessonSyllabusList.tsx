@@ -18,22 +18,22 @@ const STATUS: Record<LessonStatus, { label: string; className: string; hint: str
   open: {
     label: "Assessment open",
     className: "bg-(--sunken) text-(--ink-2)",
-    hint: "Take the exit assessment to unlock your personalized pack.",
+    hint: "Take the exit assessment to unlock your personalised review note.",
   },
   generating: {
-    label: "Generating pack",
+    label: "Preparing note",
     className: "bg-(--warning-tint) text-(--warning-ink)",
-    hint: "Assessment submitted — your review pack is being generated.",
+    hint: "Assessment submitted — your review note is being prepared.",
   },
   awaiting_review: {
     label: "Awaiting teacher",
     className: "bg-(--info-tint) text-(--info-ink)",
-    hint: "Your pack is ready and waiting for your teacher to approve it.",
+    hint: "Your review note is ready and waiting for your teacher to approve it.",
   },
   ready: {
-    label: "Pack ready",
+    label: "Review note ready",
     className: "bg-(--success-tint) text-(--success-ink)",
-    hint: "Your personalized review pack is ready.",
+    hint: "Your personalised review note is ready.",
   },
 };
 
@@ -85,7 +85,7 @@ export default function LessonSyllabusList({ lessons, loading = false }: LessonS
                   href={`/research/student/pack-runner?artefact_id=${lesson.pack.artefact_id}`}
                   className="bg-(--accent) px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-(--accent-bright)"
                 >
-                  View review pack →
+                  View review note →
                 </Link>
               ) : null}
             </div>
