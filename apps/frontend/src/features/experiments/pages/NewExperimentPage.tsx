@@ -55,8 +55,15 @@ const lessonLabel = (lesson: {
   lesson_subtitle?: string | null;
 }) => `Week ${lesson.week_number} · ${lessonTopic(lesson)}`;
 
-const steps = [
+const STEPS_WITH_STUDY = [
   "Choose study",
+  "Choose school",
+  "Choose workspace",
+  "Choose lesson",
+  "Create experiment",
+];
+
+const STEPS_PREFILLED_STUDY = [
   "Choose school",
   "Choose workspace",
   "Choose lesson",
@@ -170,8 +177,18 @@ export function NewExperimentPage() {
         </p>
       </header>
 
+      {(() => {
+        const steps = prefilledInvestigationId
+          ? STEPS_PREFILLED_STUDY
+          : STEPS_WITH_STUDY;
+        const stepCols = prefilledInvestigationId ? "md:grid-cols-4" : "md:grid-cols-5";
+        const prefilledStudy = prefilledInvestigationId
+          ? studies.find((s) => s.investigation_id === prefilledInvestigationId)
+          : null;
+        const stepOffset = prefilledInvestigationId ? 1 : 0;
+        return (
       <Card variant="glass" padding="lg" className="space-y-5">
-        <div className="grid gap-3 md:grid-cols-5">
+        <div className={`grid gap-3 ${stepCols}`}>
           {steps.map((step, index) => (
             <div
               key={step}
@@ -186,32 +203,45 @@ export function NewExperimentPage() {
         </div>
 
         <form className="grid gap-4 md:grid-cols-2" onSubmit={submit}>
-          <label className="min-w-0 space-y-2 md:col-span-2">
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Step 1 · Study
-            </span>
-            <select
-              className={fieldClass}
-              disabled={Boolean(prefilledInvestigationId)}
-              {...form.register("investigation_id")}
-            >
-              <option value="">Select study</option>
-              {studies.map((study) => (
-                <option key={study.investigation_id} value={study.investigation_id}>
-                  {study.title} ({study.investigation_code})
-                </option>
-              ))}
-            </select>
-            <span className="text-xs text-(--muted)">
-              Every experiment belongs to a study.{" "}
-              <Link href="/research/investigations/new" className="font-semibold underline">
-                New study
-              </Link>
-            </span>
-          </label>
+          {prefilledInvestigationId ? (
+            <div className="md:col-span-2 flex flex-wrap items-baseline gap-2 border-l-2 border-(--accent) bg-(--accent-soft) px-3 py-2 text-sm">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--accent)">
+                Study
+              </span>
+              <span className="font-medium text-(--ink)">
+                {prefilledStudy?.title ?? "(loading…)"}
+              </span>
+              {prefilledStudy?.investigation_code ? (
+                <span className="font-mono text-xs text-(--muted)">
+                  · {prefilledStudy.investigation_code}
+                </span>
+              ) : null}
+              <input type="hidden" {...form.register("investigation_id")} />
+            </div>
+          ) : (
+            <label className="min-w-0 space-y-2 md:col-span-2">
+              <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+                Step 1 · Study
+              </span>
+              <select className={fieldClass} {...form.register("investigation_id")}>
+                <option value="">Select study</option>
+                {studies.map((study) => (
+                  <option key={study.investigation_id} value={study.investigation_id}>
+                    {study.title} ({study.investigation_code})
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs text-(--muted)">
+                Every experiment belongs to a study.{" "}
+                <Link href="/research/investigations/new" className="font-semibold underline">
+                  New study
+                </Link>
+              </span>
+            </label>
+          )}
           <label className="min-w-0 space-y-2">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Step 2 · School
+              Step {2 - stepOffset} · School
             </span>
             <select
               className={fieldClass}
@@ -232,7 +262,7 @@ export function NewExperimentPage() {
           </label>
           <label className="min-w-0 space-y-2">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Step 3 · Workspace
+              Step {3 - stepOffset} · Workspace
             </span>
             <select
               className={fieldClass}
@@ -252,7 +282,7 @@ export function NewExperimentPage() {
           </label>
           <label className="min-w-0 space-y-2">
             <span className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Step 4 · Lesson
+              Step {4 - stepOffset} · Lesson
             </span>
             <select
               className={fieldClass}
@@ -307,6 +337,8 @@ export function NewExperimentPage() {
           </div>
         </form>
       </Card>
+        );
+      })()}
     </main>
   );
 }
