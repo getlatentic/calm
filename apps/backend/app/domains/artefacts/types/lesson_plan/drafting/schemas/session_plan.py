@@ -325,7 +325,11 @@ class PlanStep(StrictModel):
     step_id: str = Field(..., min_length=1, description="Unique identifier for the step.")
     step_kind: Literal["intro", "core", "evaluation"] = Field(
         ...,
-        description="Structural role of the step within the lesson plan.",
+        description=(
+            "Structural role of the step: 'intro' activates prior knowledge, 'core' "
+            "teaches one lesson objective (carries kc_type + lesson_objective_id + "
+            "blocks), 'evaluation' checks mastery with practice blocks only."
+        ),
     )
     instructional_type: InstructionalType | None = Field(
         default=None,
@@ -333,7 +337,13 @@ class PlanStep(StrictModel):
     )
     kc_type: Literal["concept", "procedure", "representation"] | None = Field(
         default=None,
-        description="Knowledge-component type for core steps only.",
+        description=(
+            "Knowledge-component type of a core step (null for intro/evaluation). "
+            "'concept' = a definition/idea (explanation only); 'procedure' = a "
+            "step-by-step method; 'representation' = reading/drawing a form (diagram, "
+            "number line, table). 'procedure' and 'representation' both require a "
+            "worked_example and practice alongside the explanation."
+        ),
     )
     lesson_objective_id: str | None = Field(
         default=None,
@@ -404,7 +414,11 @@ class PlannerPlanStep(StrictModel):
     step_id: str = Field(..., min_length=1, description="Unique identifier for the step.")
     step_kind: Literal["intro", "core", "evaluation"] = Field(
         ...,
-        description="Structural role of the step within the lesson plan.",
+        description=(
+            "Structural role of the step: 'intro' activates prior knowledge, 'core' "
+            "teaches one lesson objective (carries kc_type + lesson_objective_id + "
+            "blocks), 'evaluation' checks mastery with practice blocks only."
+        ),
     )
     instructional_type: InstructionalType | None = Field(
         default=None,
@@ -412,7 +426,13 @@ class PlannerPlanStep(StrictModel):
     )
     kc_type: Literal["concept", "procedure", "representation"] | None = Field(
         default=None,
-        description="Knowledge-component type for core steps only.",
+        description=(
+            "Knowledge-component type of a core step (null for intro/evaluation). "
+            "'concept' = a definition/idea (explanation only); 'procedure' = a "
+            "step-by-step method; 'representation' = reading/drawing a form (diagram, "
+            "number line, table). 'procedure' and 'representation' both require a "
+            "worked_example and practice alongside the explanation."
+        ),
     )
     lesson_objective_id: str | None = Field(
         default=None,
