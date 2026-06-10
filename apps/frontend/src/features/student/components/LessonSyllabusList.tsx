@@ -38,9 +38,9 @@ const STATUS: Record<LessonStatus, { label: string; className: string; hint: str
 };
 
 /**
- * The selected subject's lessons (syllabus map). Each lesson shows its status (open →
- * preparing → ready) and the right action: take the exit assessment, and once the pack
- * is approved, view it.
+ * The selected subject's lessons (syllabus map). Each lesson is a link to its
+ * own page (assessment → survey → review note); the row shows the current status
+ * at a glance.
  */
 export default function LessonSyllabusList({ lessons, loading = false }: LessonSyllabusListProps) {
   if (loading) {
@@ -58,37 +58,27 @@ export default function LessonSyllabusList({ lessons, loading = false }: LessonS
       {lessons.map((lesson) => {
         const status = STATUS[lesson.status];
         return (
-          <li key={lesson.versionId} className="flex flex-wrap items-center justify-between gap-4 p-5">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--faint)">
-                  Week {lesson.week ?? "—"}
-                </span>
-                <span className={`px-2 py-0.5 text-[11px] font-medium ${status.className}`}>
-                  {status.label}
-                </span>
+          <li key={lesson.versionId}>
+            <Link
+              href={`/research/student/lesson/${lesson.versionId}`}
+              className="flex flex-wrap items-center justify-between gap-4 p-5 transition-colors hover:bg-(--sunken)"
+            >
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--faint)">
+                    Week {lesson.week ?? "—"}
+                  </span>
+                  <span className={`px-2 py-0.5 text-[11px] font-medium ${status.className}`}>
+                    {status.label}
+                  </span>
+                </div>
+                <p className="mt-1 font-semibold text-(--ink)">{lesson.title}</p>
+                <p className="mt-1 text-xs text-(--muted)">{status.hint}</p>
               </div>
-              <p className="mt-1 font-semibold text-(--ink)">{lesson.title}</p>
-              <p className="mt-1 text-xs text-(--muted)">{status.hint}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {lesson.status === "not_released" ? null : (
-                <Link
-                  href={`/research/student/exit-assessment?plan_version_id=${lesson.versionId}`}
-                  className="border border-(--line-2) px-3 py-1.5 text-sm text-(--ink) transition-colors hover:bg-(--sunken)"
-                >
-                  {lesson.status === "open" ? "Take assessment" : "Review answers"}
-                </Link>
-              )}
-              {lesson.pack ? (
-                <Link
-                  href={`/research/student/pack-runner?artefact_id=${lesson.pack.artefact_id}`}
-                  className="bg-(--accent) px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-(--accent-bright)"
-                >
-                  View review note →
-                </Link>
-              ) : null}
-            </div>
+              <span aria-hidden className="shrink-0 text-lg text-(--faint)">
+                →
+              </span>
+            </Link>
           </li>
         );
       })}
