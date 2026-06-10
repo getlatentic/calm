@@ -7,7 +7,6 @@ import { H1PacketIntro } from "../components/H1PacketIntro";
 import { H1PacketWorkspace } from "../components/H1PacketWorkspace";
 import { H2PacketIntro } from "../components/H2PacketIntro";
 import { H2RubricForm } from "../components/H2RubricForm";
-import { RaterIdentityForm } from "../components/RaterIdentityForm";
 import { H1DrawerContent, H2DrawerContent } from "../components/RaterPacketDrawerContent";
 import { RaterPacketShell } from "../components/RaterPacketShell";
 import { ReviewPackPreview } from "../components/ReviewPackPreview";
@@ -28,7 +27,7 @@ type RaterPacketPageProps = {
 
 /** Renders one blinded H1 or H2 packet inside the dedicated packet app shell. */
 export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) {
-  const { session, isHydrated, createSession, clearSession } = useRaterSession();
+  const { session, isHydrated } = useRaterSession();
   const packetQuery = useEvaluationPacket(hypothesis, packetId, session?.rater_id);
   const queueQuery = useEvaluationQueue(hypothesis, session?.rater_id);
   const saveMutation = useSaveEvaluationRating(hypothesis, packetId, session?.rater_id);
@@ -70,10 +69,9 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   if (!session) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">
-        <RaterIdentityForm
-          isLoading={createSession.isPending}
-          onSubmit={(displayName) => createSession.mutateAsync(displayName).then(() => undefined)}
-        />
+        <p className="text-sm text-[color:var(--muted)]">
+          You need a rater access code to review this note.
+        </p>
       </main>
     );
   }
@@ -112,11 +110,9 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
         backHref={backHref}
         drawerContent={drawerContent}
         hypothesis={hypothesis}
-        onSwitchRater={clearSession}
         packetCode={detail.packet_code}
         packetPosition={packetPosition}
         queueLength={queue.length}
-        sessionName={session.display_name}
       >
         {isIntroVisible ? (
           detail.hypothesis === "H1" ? (

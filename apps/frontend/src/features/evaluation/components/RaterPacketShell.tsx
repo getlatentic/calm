@@ -8,9 +8,7 @@ type RaterPacketShellProps = {
   packetCode: string;
   packetPosition: number | null;
   queueLength: number;
-  sessionName?: string;
   backHref: string;
-  onSwitchRater?: () => void;
   drawerContent: ReactNode;
   children: ReactNode;
 };
@@ -33,9 +31,7 @@ export function RaterPacketShell({
   packetCode,
   packetPosition,
   queueLength,
-  sessionName,
   backHref,
-  onSwitchRater,
   drawerContent,
   children,
 }: RaterPacketShellProps) {
@@ -114,15 +110,6 @@ export function RaterPacketShell({
                 >
                   Back to queue
                 </Link>
-                {onSwitchRater && sessionName ? (
-                  <button
-                    className="w-full text-sm font-semibold text-[color:var(--accent-deep)] transition hover:underline"
-                    onClick={onSwitchRater}
-                    type="button"
-                  >
-                    Switch rater · {sessionName}
-                  </button>
-                ) : null}
               </div>
             </div>
           </div>
@@ -178,18 +165,6 @@ export function RaterPacketShell({
                   >
                     Back to queue
                   </Link>
-                  {onSwitchRater && sessionName ? (
-                    <button
-                      className="w-full text-sm font-semibold text-[color:var(--accent-deep)] transition hover:underline"
-                      onClick={() => {
-                        setIsDrawerOpen(false);
-                        onSwitchRater();
-                      }}
-                      type="button"
-                    >
-                      Switch rater · {sessionName}
-                    </button>
-                  ) : null}
                 </div>
               </div>
             </div>

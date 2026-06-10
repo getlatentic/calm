@@ -4,13 +4,12 @@ import Link from "next/link";
 
 import { Card } from "@/shared/components/ui/Card";
 
-import { RaterIdentityForm } from "../components/RaterIdentityForm";
 import { useAuditQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 
 /** Source-grounding audit queue: lists audit items awaiting a 0/1/2 score. */
 export function AuditQueuePage() {
-  const { session, isHydrated, createSession } = useRaterSession();
+  const { session, isHydrated } = useRaterSession();
   const queueQuery = useAuditQueue(session?.rater_id);
   const items = queueQuery.data ?? [];
   const pending = items.filter((item) => !item.rated).length;
@@ -31,12 +30,11 @@ export function AuditQueuePage() {
       </header>
 
       {!isHydrated ? (
-        <p className="text-sm text-[color:var(--muted)]">Restoring rater workspace…</p>
+        <p className="text-sm text-[color:var(--muted)]">Loading your queue…</p>
       ) : !session ? (
-        <RaterIdentityForm
-          isLoading={createSession.isPending}
-          onSubmit={(displayName) => createSession.mutateAsync(displayName).then(() => undefined)}
-        />
+        <p className="text-sm text-[color:var(--muted)]">
+          You need a rater access code to view this queue.
+        </p>
       ) : (
         <Card padding="lg" className="space-y-4">
           <p className="text-sm text-[color:var(--muted)]">

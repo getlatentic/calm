@@ -4,7 +4,6 @@ import Link from "next/link";
 
 import { Card } from "@/shared/components/ui/Card";
 
-import { RaterIdentityForm } from "../components/RaterIdentityForm";
 import { RaterQueueTable } from "../components/RaterQueueTable";
 import { useEvaluationQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
@@ -16,7 +15,7 @@ type RaterQueuePageProps = {
 
 /** Renders one rater queue at a time so H1 and H2 stay operationally separate. */
 export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
-  const { session, isHydrated, createSession } = useRaterSession();
+  const { session, isHydrated } = useRaterSession();
   const queueQuery = useEvaluationQueue(hypothesis, session?.rater_id);
   const nextPacket = queueQuery.data?.find((packet) => !packet.rating);
 
@@ -34,12 +33,11 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
       </header>
 
       {!isHydrated ? (
-        <p className="text-sm text-[color:var(--muted)]">Restoring rater workspace…</p>
+        <p className="text-sm text-[color:var(--muted)]">Loading your queue…</p>
       ) : !session ? (
-        <RaterIdentityForm
-          isLoading={createSession.isPending}
-          onSubmit={(displayName) => createSession.mutateAsync(displayName).then(() => undefined)}
-        />
+        <p className="text-sm text-[color:var(--muted)]">
+          You need a rater access code to view this queue.
+        </p>
       ) : (
         <Card padding="lg" className="space-y-4">
           <div className="flex items-center justify-between gap-3">

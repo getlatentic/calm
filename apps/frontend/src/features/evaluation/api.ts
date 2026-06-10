@@ -8,7 +8,6 @@ import {
   EvaluationRating,
   EvaluationRatingSaveRequest,
   MyQueue,
-  RaterSession,
   SourceAuditItemDetail,
   SourceAuditQueueItem,
   SourceAuditRating,
@@ -19,13 +18,6 @@ const lane = (hypothesis: EvaluationHypothesis) => hypothesis.toLowerCase();
 
 /** Loads the study identity (institution + title) for the rater workspace header. */
 export const getEvaluationMeta = async () => apiFetch<EvaluationMeta>("/evaluation/meta");
-
-/** Creates or restores a named rater session. */
-export const createRaterSession = async (displayName: string) =>
-  apiFetch<RaterSession>("/evaluation/raters/session", {
-    method: "POST",
-    body: JSON.stringify({ display_name: displayName }),
-  });
 
 /** Lists packets awaiting review for a hypothesis lane. */
 export const listEvaluationPackets = async (
