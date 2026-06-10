@@ -57,11 +57,11 @@ export function RaterLandingPage() {
 
       <header className="max-w-3xl space-y-3">
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          Review blinded revision notes
+          Review revision notes
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Pick a lane below. Revision notes are blinded and shuffled, each takes about 5–10 minutes,
-          and your scores stay anonymous.
+          Pick a lane below. Each note takes about 5–10 minutes to review, and your ratings
+          stay anonymous.
         </p>
       </header>
 
