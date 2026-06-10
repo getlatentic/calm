@@ -22,6 +22,7 @@ from app.domains.artefacts.core.infrastructure.repository import ArtefactReposit
 from app.domains.evaluation.api.schemas import (
     H1PacketRatingSaveRequest,
     H2PacketRatingSaveRequest,
+    H2SectionRatingSaveRequest,
 )
 from app.domains.evaluation.application.constants import H1_RUBRIC, H2_RUBRIC
 from app.domains.evaluation.application.errors import EvaluationApplicationError
@@ -237,6 +238,7 @@ class EvaluationApplicationService:
         section_scores: list[dict[str, object]] | None,
         diagnostic_scores: JsonObject | None,
         notes: JsonObject | None,
+        base_section_scores: list[dict[str, object]] | None = None,
     ) -> dict[str, object]:
         """Validate the submitted scores (via the validator) and persist the rating."""
         rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
@@ -266,6 +268,7 @@ class EvaluationApplicationService:
                 packet=packet,
                 runtime=runtime,
                 section_scores=section_scores,
+                base_section_scores=base_section_scores,
                 diagnostic_scores=diagnostic_scores,
             )
 
@@ -330,14 +333,10 @@ class EvaluationApplicationService:
         rater_id: str,
         payload: H2PacketRatingSaveRequest,
     ) -> dict[str, object]:
-        """Save an H2 packet rating from the typed request — flattens the section scores."""
-        return await self.save_rating(
-            db=db,
-            hypothesis=Hypothesis.H2,
-            evaluation_packet_id=evaluation_packet_id,
-            rater_id=rater_id,
-            rubric_scores={},
-            section_scores=[
+        """Save an H2 packet rating: candidate (P1) scores, and optional base (P0)."""
+
+        def _rows(scores: list[H2SectionRatingSaveRequest]) -> list[dict[str, object]]:
+            return [
                 {
                     "section_id": score.section_id,
                     "learner_state_suitability": score.learner_state_suitability,
@@ -346,8 +345,19 @@ class EvaluationApplicationService:
                     "misconception_support": score.misconception_support,
                     "objective_preservation": score.objective_preservation,
                 }
-                for score in payload.section_scores
-            ],
+                for score in scores
+            ]
+
+        return await self.save_rating(
+            db=db,
+            hypothesis=Hypothesis.H2,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+            rubric_scores={},
+            section_scores=_rows(payload.section_scores),
+            base_section_scores=_rows(payload.base_section_scores)
+            if payload.base_section_scores
+            else None,
             diagnostic_scores={},
             notes=payload.notes,
         )

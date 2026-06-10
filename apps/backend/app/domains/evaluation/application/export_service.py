@@ -77,7 +77,9 @@ def _h2_rows(
     sections = rating.section_scores or {}
     rows: list[H2RatingRow] = []
     for section_id, scores in sections.items():
-        section = scores if isinstance(scores, dict) else {}
+        raw = scores if isinstance(scores, dict) else {}
+        # New shape nests candidate/base; old rows are flat (candidate-only).
+        section = raw.get("candidate", raw) if isinstance(raw.get("candidate"), dict) else raw
         rows.append(
             H2RatingRow(
                 **base.model_dump(),

@@ -93,30 +93,51 @@ class RatingValidationService:
         runtime: PacketRuntimeContext,
         section_scores: list[dict[str, object]] | None,
         diagnostic_scores: JsonObject | None,
+        base_section_scores: list[dict[str, object]] | None = None,
     ) -> tuple[dict[str, float | None], JsonObject, JsonObject, float]:
         """Check every H2 section is scored on the 4 required + 1 optional dimensions.
 
-        Returns ``(rubric_scores_dimensional, section_scores, diagnostic_scores,
-        overall_score)`` ready to persist on the ``EvaluationRating`` row.
+        Scores the candidate (P1) pack; ``base_section_scores`` optionally carries
+        the rater's independent scores for the base (P0) pack. The persisted
+        per-section value is nested ``{"candidate": {...}, "base": {...} | None}``;
+        the dimensional rubric means + overall score are taken from the candidate
+        pack (unchanged). Returns ``(rubric_scores_dimensional, section_scores,
+        diagnostic_scores, overall_score)`` ready to persist.
         """
         del diagnostic_scores  # H2 has no separate diagnostic; preserved for the contract.
         if not section_scores:
             raise EvaluationApplicationError(422, "h2_section_scores_required")
 
         valid_section_ids = await self._h2_valid_section_ids(db=db, runtime=runtime, packet=packet)
-        submitted_scores, dimension_values, section_means = self._collect_h2_section_scores(
+        candidate_scores, dimension_values, section_means = self._collect_h2_section_scores(
             section_scores=section_scores,
             valid_section_ids=valid_section_ids,
         )
-        if set(submitted_scores) != valid_section_ids:
+        if set(candidate_scores) != valid_section_ids:
             raise EvaluationApplicationError(422, "h2_section_score_incomplete")
+
+        base_scores: dict[str, JsonObject] = {}
+        if base_section_scores:
+            base_scores, _, _ = self._collect_h2_section_scores(
+                section_scores=base_section_scores,
+                valid_section_ids=valid_section_ids,
+            )
+            if set(base_scores) != valid_section_ids:
+                raise EvaluationApplicationError(422, "h2_base_section_score_incomplete")
+
+        merged: dict[str, JsonObject] = {
+            section_id: cast(
+                JsonObject, {"candidate": candidate_row, "base": base_scores.get(section_id)}
+            )
+            for section_id, candidate_row in candidate_scores.items()
+        }
         rubric_scores = {
             criterion_id: (mean_score(values) if values else None)
             for criterion_id, values in dimension_values.items()
         }
         return (
             rubric_scores,
-            cast(JsonObject, submitted_scores),
+            cast(JsonObject, merged),
             {},
             mean_score(section_means),
         )

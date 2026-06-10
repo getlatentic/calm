@@ -162,7 +162,12 @@ class H2SectionRatingSaveRequest(StrictRequest):
 
 
 class H2PacketRatingSaveRequest(StrictRequest):
+    # Candidate (P1, personalised) section scores — always required.
     section_scores: list[H2SectionRatingSaveRequest] = Field(..., min_length=1)
+    # Base (P0, class version) section scores — optional, so the rater can also
+    # rate the class version independently. When present it must cover the same
+    # sections as ``section_scores``.
+    base_section_scores: list[H2SectionRatingSaveRequest] | None = None
     notes: JsonObject | None = None
 
 
