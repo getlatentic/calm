@@ -411,7 +411,7 @@ export function H2RubricForm({
   const canSave = canFinalize;
   const hasUnsavedChanges = form.formState.isDirty;
   const showSaveAction = !hasSavedRating || hasUnsavedChanges;
-  const showNextAction = Boolean(nextPacketHref && hasSavedRating);
+  const showNextAction = Boolean(nextPacketHref && hasSavedRating && !hasUnsavedChanges);
   const nextActionLabel = hasUnsavedChanges ? "Save and open next revision note" : "Open next revision note";
   const statusMessage = !canSave
     ? "Finish every section score before saving"
@@ -481,7 +481,7 @@ export function H2RubricForm({
     <form
       className="flex min-h-0 flex-col gap-4 px-4 py-4 min-[1200px]:h-full min-[1200px]:overflow-hidden min-[1200px]:px-6"
       onSubmit={form.handleSubmit(async (values) => {
-        await saveValues(values, false);
+        await saveValues(values, true);
       })}
     >
       {isFinalStep ? (
@@ -596,7 +596,7 @@ export function H2RubricForm({
                     <div className="flex flex-wrap items-center justify-end gap-2">
                       {showSaveAction ? (
                         <Button disabled={!canSave} isLoading={isSaving} size="sm" type="submit">
-                          Save rating
+                          {nextPacketHref ? "Save & open next revision note" : "Save rating"}
                         </Button>
                       ) : null}
                       {showNextAction ? (

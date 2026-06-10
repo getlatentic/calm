@@ -119,7 +119,7 @@ export function H1RubricForm({
   );
   const hasUnsavedChanges = form.formState.isDirty;
   const showSaveAction = !hasSavedRating || hasUnsavedChanges;
-  const showNextAction = Boolean(nextPacketHref && hasSavedRating);
+  const showNextAction = Boolean(nextPacketHref && hasSavedRating && !hasUnsavedChanges);
   const nextActionLabel = hasUnsavedChanges ? "Save and open next revision note" : "Open next revision note";
   const statusMessage = !canSave
     ? "Select a score for each criterion before saving"
@@ -163,7 +163,7 @@ export function H1RubricForm({
     <form
       className={compact ? "space-y-4" : "space-y-6"}
       onSubmit={form.handleSubmit(async (values) => {
-        await saveValues(values, false);
+        await saveValues(values, true);
       })}
     >
       {compact ? null : (
@@ -265,7 +265,7 @@ export function H1RubricForm({
           <div className="flex flex-wrap items-center justify-end gap-2">
             {showSaveAction ? (
               <Button disabled={!canSave} isLoading={isSaving} size="sm" type="submit">
-                Save rating
+                {nextPacketHref ? "Save & open next revision note" : "Save rating"}
               </Button>
             ) : null}
             {showNextAction ? (
