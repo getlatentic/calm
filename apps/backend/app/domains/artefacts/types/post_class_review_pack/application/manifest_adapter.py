@@ -87,7 +87,13 @@ _BLOCK_LABELS = {
 
 
 def _block_markdown(block: StudyPackBlock) -> str:
-    text = f"{_BLOCK_LABELS.get(block.block_type, '')}{block.text}"
+    # The generated text often already opens with its own heading
+    # (``**Worked Example**`` / ``### …``). Only prepend the generic kind label
+    # when it doesn't, so the two don't stack into a duplicate header.
+    stripped = block.text.lstrip()
+    has_own_heading = stripped.startswith(("#", "**"))
+    label = "" if has_own_heading else _BLOCK_LABELS.get(block.block_type, "")
+    text = f"{label}{block.text}"
     if block.source_refs:
         text += f"\n\n_Sources: {', '.join(block.source_refs)}_"
     return text
