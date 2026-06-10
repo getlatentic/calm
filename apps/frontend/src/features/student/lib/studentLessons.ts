@@ -69,15 +69,6 @@ export const buildStudentLabel = (student: StudentSummary) => {
   return `${parts.join(" · ")} ${track}`.trim();
 };
 
-export const summarizeStudentContext = (student: StudentSummary) => {
-  const context: { label: string; value: string }[] = [];
-  // The student's grade IS the class they care about (e.g. "JSS1"). Track and
-  // the internal class section (e.g. "JSS1B") are research/admin detail, not
-  // useful to a student, so they aren't shown.
-  if (student.grade) context.push({ label: "Class", value: student.grade });
-  return context;
-};
-
 export const formatSubject = (subject?: string | null) => subject || "General studies";
 
 export const formatArtefactTitle = (artefact: ArtefactSummary) =>

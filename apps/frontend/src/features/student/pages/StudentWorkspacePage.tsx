@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-import StudentContextSummary from "@/features/student/components/StudentContextSummary";
 import SubjectFilterPills from "@/features/student/components/SubjectFilterPills";
 import LessonSyllabusList from "@/features/student/components/LessonSyllabusList";
 import { useStudentWorkspace } from "@/features/student/hooks/useStudentWorkspace";
@@ -23,18 +22,28 @@ export default function StudentWorkspacePage() {
     count: s.lessons.length,
   }));
 
+  // Lessons the student can act on right now: an assessment to take, or an
+  // approved review note to read. Surfaced up top so they go straight in.
+  const needsAttention = useMemo(
+    () =>
+      subjects
+        .flatMap((s) => s.lessons)
+        .filter((lesson) => lesson.status === "open" || lesson.status === "ready"),
+    [subjects]
+  );
+
+  const workspaceLabel = student?.grade ? `${student.grade} Student workspace` : "Student workspace";
+
   return (
     <main className="mx-auto w-full max-w-[1200px] px-6 pb-16 pt-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-            Student workspace
+            {workspaceLabel}
           </p>
-          <h1 className="mt-1 text-3xl font-semibold text-(--ink)">
-            Welcome back, {student?.full_name?.split(" ")[0]}
-          </h1>
+          <h1 className="mt-1 text-3xl font-semibold text-(--ink)">Your lessons</h1>
           <p className="mt-2 text-sm text-(--muted)">
-            Pick a subject and open a lesson to take its assessment and read your review note.
+            Open a lesson to take its assessment and read your review note.
           </p>
         </div>
         <button
@@ -45,29 +54,34 @@ export default function StudentWorkspacePage() {
         </button>
       </div>
 
-      <div className="mt-8">
-        <StudentContextSummary student={student} loading={false} />
-      </div>
+      {lessonsQuery.isError && (
+        <div className="mt-8 border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
+          We couldn&rsquo;t load your lessons right now. Please refresh in a moment.
+        </div>
+      )}
 
-      {/* Subjects → the selected subject's lessons (syllabus map). */}
-      {subjectOptions.length > 0 ? (
-        <nav className="mt-10">
-          <SubjectFilterPills
-            options={subjectOptions}
-            active={currentSubject ?? ""}
-            onSelect={setActiveSubject}
-          />
-        </nav>
+      {/* What to do now — actionable lessons, straight to the lesson page. */}
+      {needsAttention.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-sm font-semibold text-(--ink)">Needs your attention</h2>
+          <LessonSyllabusList lessons={needsAttention} />
+        </section>
       ) : null}
 
-      <div className="mt-6">
-        {lessonsQuery.isError && (
-          <div className="mb-4 border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
-            We couldn&rsquo;t load your lessons right now. Please refresh in a moment.
-          </div>
-        )}
+      {/* All lessons, by subject. */}
+      <section className="mt-10">
+        <h2 className="mb-3 text-sm font-semibold text-(--ink)">All lessons</h2>
+        {subjectOptions.length > 0 ? (
+          <nav className="mb-4">
+            <SubjectFilterPills
+              options={subjectOptions}
+              active={currentSubject ?? ""}
+              onSelect={setActiveSubject}
+            />
+          </nav>
+        ) : null}
         <LessonSyllabusList lessons={lessons} loading={lessonsQuery.isLoading} />
-      </div>
+      </section>
     </main>
   );
 }
