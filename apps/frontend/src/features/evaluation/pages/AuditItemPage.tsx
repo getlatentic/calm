@@ -1,21 +1,35 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import { Card } from "@/shared/components/ui/Card";
 import { localFigureSrc } from "@/shared/utils/figure-url";
 
 import { AuditMarkdown } from "../components/AuditMarkdown";
 import { AuditRatingForm } from "../components/AuditRatingForm";
-import { useAuditItem, useSaveAuditRating } from "../hooks/useEvaluation";
+import { useAuditItem, useAuditQueue, useSaveAuditRating } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 
 /** Source-grounding audit workspace for one audit item (excerpt vs cited source). */
 export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
+  const router = useRouter();
   const { session, isHydrated } = useRaterSession();
   const itemQuery = useAuditItem(auditItemId, session?.rater_id);
+  const queueQuery = useAuditQueue(session?.rater_id);
   const saveMutation = useSaveAuditRating(auditItemId, session?.rater_id);
   const detail = itemQuery.data;
+
+  // After scoring, advance to the next unrated audit item (or back to the queue
+  // when none remain) — matching the H1/H2 "save and open next" flow.
+  const nextItem = (queueQuery.data ?? []).find(
+    (item) => item.audit_item_id !== auditItemId && !item.rated,
+  );
+  const goToNext = () => {
+    router.push(
+      nextItem ? `/research/rater/audit/${nextItem.audit_item_id}` : "/research/rater/audit",
+    );
+  };
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-6 py-8">
@@ -101,7 +115,11 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
             <AuditRatingForm
               detail={detail}
               isSaving={saveMutation.isPending}
-              onSubmit={(payload) => saveMutation.mutateAsync(payload).then(() => undefined)}
+              onSubmit={(payload) =>
+                saveMutation.mutateAsync(payload).then(() => {
+                  goToNext();
+                })
+              }
             />
           </Card>
         </div>
