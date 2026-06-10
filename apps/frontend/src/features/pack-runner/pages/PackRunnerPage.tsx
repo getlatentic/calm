@@ -39,13 +39,6 @@ type PackResponse = {
   manifest: PackManifest;
 };
 
-type TutorResponse = {
-  answer: string;
-  citations?: string[];
-  refusal?: boolean;
-  reason?: string | null;
-};
-
 type SessionSummary = {
   session_id: string;
   subject: string;
@@ -92,13 +85,6 @@ export default function PackRunnerPage({
   const [stepIndex, setStepIndex] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [question, setQuestion] = useState("");
-  const [tutorResponse, setTutorResponse] = useState<TutorResponse | null>(
-    null
-  );
-  const [tutorError, setTutorError] = useState<string | null>(null);
-  const [tutorLoading, setTutorLoading] = useState(false);
-  const [helpEnabled, setHelpEnabled] = useState(false);
 
   const [subject, setSubject] = useState("Mathematics (General)");
   const [grade, setGrade] = useState("SS1");
@@ -112,12 +98,6 @@ export default function PackRunnerPage({
     [subject]
   );
 
-  const resetTutorState = useCallback(() => {
-    setTutorResponse(null);
-    setTutorError(null);
-    setQuestion("");
-  }, []);
-
   const loadPack = useCallback(
     async (targetId?: string | null | unknown) => {
       const resolvedId = typeof targetId === "string" ? targetId : packId;
@@ -130,38 +110,14 @@ export default function PackRunnerPage({
         );
         setPack(response.manifest);
         setStepIndex(0);
-        resetTutorState();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load pack");
       } finally {
         setLoading(false);
       }
     },
-    [packId, resetTutorState]
+    [packId]
   );
-
-  const askTutor = async () => {
-    if (!pack || !currentStep || !question.trim()) return;
-    setTutorLoading(true);
-    setTutorError(null);
-    try {
-      const response = await apiFetch<TutorResponse>("/tutor/query", {
-        method: "POST",
-        body: JSON.stringify({
-          artefact_id: pack.artefact_id,
-          step_id: currentStep.step_id,
-          question: question.trim(),
-        }),
-      });
-      setTutorResponse(response);
-    } catch (err) {
-      setTutorError(
-        err instanceof Error ? err.message : "Tutor request failed"
-      );
-    } finally {
-      setTutorLoading(false);
-    }
-  };
 
   const sessionsQuery = useQuery({
     queryKey: ["packRunnerSessions", subject, term, track, week, grade],
@@ -220,12 +176,10 @@ export default function PackRunnerPage({
 
   const goPrev = () => {
     setStepIndex((prev) => Math.max(prev - 1, 0));
-    resetTutorState();
   };
 
   const goNext = () => {
     setStepIndex((prev) => Math.min(prev + 1, totalSteps - 1));
-    resetTutorState();
   };
 
   const totalSteps = pack?.steps.length ?? 0;
@@ -549,62 +503,6 @@ export default function PackRunnerPage({
                 >
                   {hasNext ? "Next" : "Complete"}
                 </button>
-              </div>
-
-              <div className="tutor-panel">
-                <h4>Ask for help (bounded to this step)</h4>
-                {!helpEnabled && (
-                  <div className="hint">
-                    Pack-only mode is active in Phase 2. Help is disabled by
-                    default.
-                  </div>
-                )}
-                <button
-                  type="button"
-                  className="btn btn--ghost"
-                  onClick={() => setHelpEnabled((prev) => !prev)}
-                >
-                  {helpEnabled
-                    ? "Disable Help"
-                    : "Enable Help (Phase 4 preview)"}
-                </button>
-                {helpEnabled && (
-                  <>
-                    <div className="field">
-                      <label>Question</label>
-                      <input
-                        value={question}
-                        onChange={(event) => setQuestion(event.target.value)}
-                        placeholder="Ask about the current step..."
-                      />
-                    </div>
-                    <button
-                      type="button"
-                      className="btn btn--ghost"
-                      onClick={askTutor}
-                      disabled={tutorLoading || !question.trim()}
-                    >
-                      {tutorLoading ? "Thinking…" : "Ask Tutor"}
-                    </button>
-                    {tutorError && <p className="hint error">{tutorError}</p>}
-                    {tutorResponse && (
-                      <div className="tutor-response">
-                        <p>{tutorResponse.answer}</p>
-                        {tutorResponse.citations &&
-                          tutorResponse.citations.length > 0 && (
-                            <p className="hint">
-                              Citations: {tutorResponse.citations.join(", ")}
-                            </p>
-                          )}
-                        {tutorResponse.refusal && tutorResponse.reason && (
-                          <p className="hint error">
-                            Refusal: {tutorResponse.reason}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
               </div>
             </div>
           )}

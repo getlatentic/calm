@@ -1,5 +1,6 @@
 "use client";
 
+import { ReactNode } from "react";
 import Link from "next/link";
 
 /** One action card on a role-specific research home. */
@@ -17,10 +18,13 @@ type RoleLandingProps = {
   /** One-line copy below the title. */
   lede: string;
   cards: LandingCard[];
+  /** Optional content rendered between the header and the card grid (e.g. a
+   *  "needs your attention" preview). */
+  topContent?: ReactNode;
 };
 
 /** Shared layout for the non-researcher role homes — a header + a card grid. */
-export function RoleLanding({ eyebrow, title, lede, cards }: RoleLandingProps) {
+export function RoleLanding({ eyebrow, title, lede, cards, topContent }: RoleLandingProps) {
   return (
     <main className="flex w-full flex-col gap-8 py-8">
       <header className="space-y-2">
@@ -30,6 +34,8 @@ export function RoleLanding({ eyebrow, title, lede, cards }: RoleLandingProps) {
         <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">{title}</h1>
         <p className="max-w-2xl text-sm leading-relaxed text-(--muted)">{lede}</p>
       </header>
+
+      {topContent}
 
       <ul className="grid gap-3 md:grid-cols-2">
         {cards.map((card) => (

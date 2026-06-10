@@ -1,6 +1,7 @@
 "use client";
 
 import { ResearchLandingPage } from "@/features/experiments/pages/ResearchLandingPage";
+import { TeacherAttentionPreview } from "@/features/experiments/components/TeacherAttentionPreview";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { LandingCard, RoleLanding } from "../components/RoleLanding";
@@ -37,6 +38,7 @@ export function ResearchHome() {
         title={`Welcome back, ${greeting}`}
         lede="Your classes' lesson plans, the review notes your students need, and exit-ticket reviews — all in one place."
         cards={TEACHER_CARDS}
+        topContent={<TeacherAttentionPreview />}
       />
     );
   }
