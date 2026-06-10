@@ -47,11 +47,7 @@ export function RaterLandingPage() {
     },
   ];
 
-  // Show only the lanes this rater is actually assigned — a rater allocated just
-  // reading-notes shouldn't see empty Personalised / Audit cards.
-  const assignedLanes = lanes.filter((lane) => !lane.progress.empty);
-  const nextLane = assignedLanes.find((lane) => lane.progress.nextHref);
-  const queuesLoaded = !h1Queue.isLoading && !h2Queue.isLoading && !auditQueue.isLoading;
+  const nextLane = lanes.find((lane) => lane.progress.nextHref);
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
@@ -67,16 +63,11 @@ export function RaterLandingPage() {
         </p>
       </header>
 
-      {!isHydrated || !queuesLoaded ? (
+      {!isHydrated ? (
         <p className="text-sm text-[color:var(--muted)]">Loading your queues…</p>
       ) : !session ? (
         <p className="text-sm text-[color:var(--muted)]">
           You need a rater access code to review revision notes.
-        </p>
-      ) : assignedLanes.length === 0 ? (
-        <p className="text-sm text-[color:var(--muted)]">
-          You have no ratings assigned yet. A researcher will assign you revision notes to
-          review; they&rsquo;ll appear here once they do.
         </p>
       ) : (
         <>
@@ -90,7 +81,7 @@ export function RaterLandingPage() {
           ) : null}
 
           <div className="grid gap-4 md:grid-cols-3">
-            {assignedLanes.map((lane) => (
+            {lanes.map((lane) => (
               <RaterLaneCard
                 key={lane.key}
                 blurb={lane.blurb}
