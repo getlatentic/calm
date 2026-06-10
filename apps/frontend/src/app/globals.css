@@ -847,3 +847,26 @@ body {
   max-width: none;
 }
 }
+
+/* The full-note block is only for the printed PDF (Export to PDF). */
+.print-root {
+  display: none;
+}
+
+/* Print / "Export to PDF": show only the .print-root subtree (the full review
+   note), hiding the app shell and the on-screen reader chrome. */
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .print-root,
+  .print-root * {
+    visibility: visible !important;
+  }
+  .print-root {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    display: block !important;
+  }
+}

@@ -145,6 +145,12 @@ class StudentPackGenerationService:
             scope=ArtefactScope.LEARNER_LEVEL,
             student_id=student_id,
             review_status=ArtefactReviewStatus.PENDING,
+            # The learner's band per objective (remediate / reinforce / extend),
+            # so the student's review note can explain how it was pitched.
+            personalisation_bands={
+                objective.lesson_objective_id: objective.band
+                for objective in learner_state.objective_states
+            },
         )
         await db.commit()
         await db.refresh(artefact)
@@ -295,6 +301,7 @@ class StudentPackGenerationService:
         student_id: str | None,
         review_status: ArtefactReviewStatus,
         artefact_refs: JsonObject | None = None,
+        personalisation_bands: dict[str, str] | None = None,
     ) -> Artefact:
         artefact_id = new_public_id(PublicIdPrefix.ARTEFACT)
         manifest = sections_to_review_pack_manifest(
@@ -305,6 +312,7 @@ class StudentPackGenerationService:
             lesson_context=lesson_context,
             created_at=utc_now(),
             student_id=student_id,
+            personalisation_bands=personalisation_bands,
         )
         artefact = Artefact(
             artefact_id=artefact_id,

@@ -2,12 +2,15 @@
 
 import { Suspense } from "react";
 
-import PackRunnerPage from "@/features/pack-runner/pages/PackRunnerPage";
+import { StudentProvider } from "@/features/student/context/StudentContext";
+import { StudentReviewNotePage } from "@/features/student/pages/StudentReviewNotePage";
 
 export default function StudentPackRunnerPage() {
   return (
     <Suspense fallback={null}>
-      <PackRunnerPage mode="student" hideLibrary />
+      <StudentProvider>
+        <StudentReviewNotePage />
+      </StudentProvider>
     </Suspense>
   );
 }
