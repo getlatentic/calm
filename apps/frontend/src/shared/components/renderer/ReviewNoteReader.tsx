@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { ReactNode, useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
 import { ReviewNoteSection } from "@/shared/types/review-note";
@@ -12,15 +12,20 @@ import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";
  * Previous / Next, a "Section X of Y" indicator and progress dots — the slider
  * the old pack runner had, over the shared section card. The last section's
  * forward button reads "Done" and calls `onDone` (e.g. back to the lesson).
+ *
+ * `renderBandInsight` lets the caller render a per-section "based on your
+ * assessment" note from that section's band (student reader).
  */
 export function ReviewNoteReader({
   sections,
   showBand = false,
   onDone,
+  renderBandInsight,
 }: {
   sections: ReviewNoteSection[];
   showBand?: boolean;
   onDone?: () => void;
+  renderBandInsight?: (band: string) => ReactNode;
 }) {
   const [index, setIndex] = useState(0);
   const total = sections.length;
@@ -53,7 +58,16 @@ export function ReviewNoteReader({
         </div>
       </div>
 
-      <ReviewNoteSectionCard section={section} index={index} showBand={showBand} />
+      <ReviewNoteSectionCard
+        section={section}
+        index={index}
+        showBand={showBand}
+        bandInsight={
+          renderBandInsight && section.personalisation_band
+            ? renderBandInsight(section.personalisation_band)
+            : undefined
+        }
+      />
 
       <div className="flex items-center justify-between gap-3">
         <Button

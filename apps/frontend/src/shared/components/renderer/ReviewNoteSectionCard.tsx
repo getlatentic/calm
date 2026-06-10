@@ -1,5 +1,7 @@
 "use client";
 
+import { ReactNode } from "react";
+
 import { Badge } from "@/shared/components/ui/Badge";
 import { ReviewNoteSection } from "@/shared/types/review-note";
 
@@ -8,17 +10,22 @@ import { ContentBlockRenderer } from "./ContentBlockRenderer";
 /**
  * One review-note section as a card — "Section N", its title, and its
  * learner-facing content blocks spaced for reading. Shared by the all-at-once
- * teacher view and the paged student reader so they render identically. The
- * personalisation band shows only when `showBand` is set.
+ * teacher view and the paged student reader so they render identically.
+ *
+ * The personalisation band is per-section: the teacher view shows it as a raw
+ * badge (`showBand`); the student view passes `bandInsight` to render a friendly
+ * "based on your assessment" note for this section instead.
  */
 export function ReviewNoteSectionCard({
   section,
   index,
   showBand = true,
+  bandInsight,
 }: {
   section: ReviewNoteSection;
   index: number;
   showBand?: boolean;
+  bandInsight?: ReactNode;
 }) {
   return (
     <article className="rounded-2xl border border-(--line) bg-white p-5">
@@ -35,6 +42,8 @@ export function ReviewNoteSectionCard({
           <Badge variant="accent">{section.personalisation_band}</Badge>
         ) : null}
       </div>
+
+      {bandInsight ? <div className="mt-3">{bandInsight}</div> : null}
 
       {section.blocks.length > 0 ? (
         <div className="mt-4 space-y-6">

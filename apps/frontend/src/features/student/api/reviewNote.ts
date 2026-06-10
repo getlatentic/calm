@@ -1,4 +1,4 @@
-import { apiFetch } from "@/shared/api/client";
+import { apiFetch, apiFetchBlob } from "@/shared/api/client";
 import { ReviewNoteSection } from "@/shared/types/review-note";
 
 /** A student's rendered review note (the post-class review pack manifest). */
@@ -19,3 +19,15 @@ export const fetchReviewNote = (artefactId: string) =>
   apiFetch<{ manifest: ReviewNoteManifest }>(
     `/artefacts/post-class-review-packs/${artefactId}`,
   ).then((response) => response.manifest);
+
+/** Fetch the server-rendered PDF of a review note (WeasyPrint), with its filename. */
+export const fetchReviewNotePdf = async (
+  artefactId: string,
+): Promise<{ blob: Blob; filename: string }> => {
+  const { blob, response } = await apiFetchBlob(
+    `/artefacts/post-class-review-packs/${artefactId}/pack.pdf`,
+  );
+  const disposition = response.headers.get("Content-Disposition") ?? "";
+  const filename = /filename="?([^"]+)"?/.exec(disposition)?.[1] ?? "review-note.pdf";
+  return { blob, filename };
+};

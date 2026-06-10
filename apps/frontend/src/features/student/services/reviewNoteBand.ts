@@ -1,5 +1,3 @@
-import { ReviewNoteSection } from "@/shared/types/review-note";
-
 /** The three personalisation bands a review note can be pitched at. */
 export type ReviewBand = "extend" | "reinforce" | "remediate";
 
@@ -19,17 +17,8 @@ export const BAND_INSIGHT: Record<ReviewBand, { title: string; body: string }> =
   },
 };
 
-const normaliseBand = (raw?: string | null): ReviewBand | null => {
+export const normaliseBand = (raw?: string | null): ReviewBand | null => {
   const band = raw?.toLowerCase().trim();
   if (band === "extend" || band === "reinforce" || band === "remediate") return band;
-  return null;
-};
-
-/** The note's overall band — the first section that carries one. */
-export const noteBand = (sections: ReviewNoteSection[]): ReviewBand | null => {
-  for (const section of sections) {
-    const band = normaliseBand(section.personalisation_band);
-    if (band) return band;
-  }
   return null;
 };

@@ -848,25 +848,19 @@ body {
 }
 }
 
-/* The full-note block is only for the printed PDF (Export to PDF). */
-.print-root {
-  display: none;
+/* Lists inside rendered content (review notes, lesson plans). Tailwind's reset
+   strips list markers/indent and the typography plugin isn't installed, so
+   restore them here so numbered + bulleted lists read correctly. */
+.prose ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
 }
-
-/* Print / "Export to PDF": show only the .print-root subtree (the full review
-   note), hiding the app shell and the on-screen reader chrome. */
-@media print {
-  body * {
-    visibility: hidden !important;
-  }
-  .print-root,
-  .print-root * {
-    visibility: visible !important;
-  }
-  .print-root {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    display: block !important;
-  }
+.prose ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+  margin: 0.75rem 0;
+}
+.prose li {
+  margin: 0.25rem 0;
 }
