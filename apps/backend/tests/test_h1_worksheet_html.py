@@ -123,17 +123,18 @@ def test_h1_html_worksheet_has_no_missing_glyph_boxes() -> None:
     assert "■" not in text  # ■ missing-glyph box
 
 
-def test_render_markdown_inline_math_emits_mathml() -> None:
-    # ``$inline$`` math becomes a real ``<math>`` element via latex2mathml so
-    # WeasyPrint — which has no JS engine and so can't run MathJax the frontend
-    # uses — renders the math natively. Pure helper, no WeasyPrint required.
+def test_render_markdown_inline_math_emits_svg() -> None:
+    # ``$inline$`` math becomes an inline ``<svg>`` of glyph outlines (via
+    # math_svg + matplotlib mathtext) so WeasyPrint — which has no MathML support
+    # and no JS engine (so neither a ``<math>`` element nor the frontend's KaTeX
+    # works) — renders real math. Pure helper, no WeasyPrint required.
     from app.domains.evaluation.application.worksheet_html.renderer import (
         _render_markdown,
     )
 
     html = str(_render_markdown("Scientific notation: $10^{6}$ in text."))
-    assert "<math " in html
-    assert 'display="inline"' in html
+    assert "<svg " in html
+    assert "math-svg--inline" in html
     # The raw dollar-bracketed LaTeX must not leak through to the rendered HTML.
     assert "$10^{6}$" not in html
     # The arithmatex sentinel must be replaced; if conversion failed we'd still
@@ -141,54 +142,99 @@ def test_render_markdown_inline_math_emits_mathml() -> None:
     assert "arithmatex" not in html
 
 
-def test_render_markdown_display_math_emits_block_mathml() -> None:
+def test_render_markdown_fraction_emits_svg_with_fraction_bar() -> None:
+    # The bug this fixes: ``\frac{3}{4}`` was collapsing to "34" in the PDF
+    # because WeasyPrint renders a ``<math>`` element as bare text. The SVG path
+    # carries the fraction bar (a filled rect baked into the glyph path), so the
+    # output is a real fraction. We assert an SVG with path data is emitted and no
+    # MathML/raw-LaTeX leaks through.
     from app.domains.evaluation.application.worksheet_html.renderer import (
         _render_markdown,
     )
 
-    # ``$$display$$`` on its own paragraph becomes block-level MathML.
+    html = str(_render_markdown(r"Three quarters is $\frac{3}{4}$."))
+    assert "<svg " in html
+    assert "<path " in html
+    assert "<math" not in html
+    assert r"\frac" not in html
+    assert "arithmatex" not in html
+
+
+def test_render_markdown_display_math_emits_block_svg() -> None:
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    # ``$$display$$`` on its own paragraph becomes a block-level SVG.
     html = str(_render_markdown("Lead in.\n\n$$10^{6}$$\n\nFollow up."))
-    assert "<math " in html
-    assert 'display="block"' in html
+    assert "<svg " in html
+    assert "math-svg--block" in html
     assert "$$10^{6}$$" not in html
     assert "arithmatex" not in html
 
 
 def test_render_markdown_passes_through_currency_dollars() -> None:
     # Non-math dollars (``$5 USD`` is currency, not LaTeX) must stay as text — no
-    # ``<math>`` element, no arithmatex sentinel. arithmatex's heuristic is
-    # ``$`` immediately followed by non-space content and a closing ``$``; ``$5
-    # USD`` has no closing ``$`` so it is correctly left alone.
+    # ``<svg>`` math, no arithmatex sentinel. arithmatex's heuristic is ``$``
+    # immediately followed by non-space content and a closing ``$``; ``$5 USD``
+    # has no closing ``$`` so it is correctly left alone.
     from app.domains.evaluation.application.worksheet_html.renderer import (
         _render_markdown,
     )
 
     html = str(_render_markdown("He paid $5 USD for the textbook."))
-    assert "<math" not in html
+    assert "<svg" not in html
     assert "arithmatex" not in html
     assert "$5 USD" in html
 
 
 def test_render_markdown_math_with_inequality_survives_html_pre_escape() -> None:
     # The renderer ``html.escape``s its input *before* markdown runs, so a math
-    # snippet with ``<`` arrives at latex2mathml as ``&lt;``. The unescape pass
-    # in ``_convert_arithmatex_to_mathml`` must reverse that so MathML emits a
-    # real less-than operator, not a literal entity.
+    # snippet with ``<`` arrives at the math converter as ``&lt;``. The unescape
+    # pass in ``_convert_arithmatex_to_svg`` must reverse that so mathtext parses a
+    # real less-than operator (and the rendered SVG contains no stray entity).
     from app.domains.evaluation.application.worksheet_html.renderer import (
         _render_markdown,
     )
 
     html = str(_render_markdown("Inequality: $x < 5$"))
-    assert "<math " in html
-    # MathML encodes ``<`` as the ``&#x0003C;`` numeric entity inside ``<mo>``.
-    assert "&#x0003C;" in html or "<mo>&lt;</mo>" in html
-    assert "&lt;" not in html.split("<math", 1)[0]
+    assert "<svg " in html
+    # The escaped entity must not have leaked into the math (it would mean the
+    # unescape pass was skipped and mathtext saw the literal ``&lt;`` text).
+    assert "&lt;" not in html.split("<svg", 1)[1].split("</svg>", 1)[0]
+    assert "math-svg--inline" in html
 
 
-def test_h1_html_worksheet_renders_math_not_raw_dollars() -> None:
-    # End-to-end: the active download path emits a PDF whose text shows the math
-    # content but never the raw ``$…$`` source. pdftotext flattens visual
-    # superscripts, so we assert content survives (10, 6) and the markers don't.
+def test_h1_html_worksheet_embeds_math_svg_not_raw_dollars() -> None:
+    # End-to-end: the active download path renders math to inline SVG and never
+    # leaks the raw ``$…$`` source. The math glyphs are vector *outlines* (not
+    # selectable text), so we assert structure on the HTML the renderer feeds
+    # WeasyPrint — the SVG/path is present and the raw markers are gone.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        render_h1_worksheet_html,
+    )
+
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        "One million is written as 1,000,000. In scientific notation it is "
+        "$10^{6}$. Multiplication: $5 \\times 6 = 30$. He paid $5 USD for the textbook.",
+    )
+    html = render_h1_worksheet_html(detail)
+    # Both inline expressions rendered to SVG glyph outlines.
+    assert "math-svg--inline" in html
+    assert "<path " in html
+    # Raw math source markers do not leak through.
+    assert "$10^{6}$" not in html
+    assert "\\times" not in html
+    # Currency dollars (not LaTeX) survive as plain text.
+    assert "$5 USD" in html
+
+
+def test_h1_pdf_renders_math_without_raw_dollars() -> None:
+    # End-to-end PDF: the math SVGs render (no crash) and the raw ``$…$`` source
+    # never reaches the page. pdftotext cannot extract the SVG glyph outlines, so
+    # we only assert on the plain text — currency survives, markers do not.
     detail = _h1_detail()
     _set_first_block_content(
         detail,
@@ -202,11 +248,8 @@ def test_h1_html_worksheet_renders_math_not_raw_dollars() -> None:
     # Math source markers do not.
     assert "$10^{6}$" not in flat
     assert "\\times" not in flat
-    # The math content itself is present (pdftotext drops the superscript visual
-    # layout but the digits are extracted).
-    assert "10" in flat
-    # Unicode multiplication sign from latex2mathml's ``\times`` mapping.
-    assert "×" in flat
+    # No missing-glyph boxes.
+    assert "■" not in flat
 
 
 def test_strip_source_citations_removes_lines_and_inline_markers() -> None:

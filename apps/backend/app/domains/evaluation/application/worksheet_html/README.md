@@ -39,6 +39,20 @@ square = multi-select flags), not font glyphs.
 The Computer Modern TTFs are vendored under `../fonts/` and referenced by absolute
 `file://` URL, so no system-font installation is assumed (identical on CI/Docker).
 
+### Math rendering (LaTeX → inline SVG)
+
+WeasyPrint has **no MathML support and no JavaScript engine**, so a `<math>`
+element renders as its bare text content — `\frac{3}{4}` collapsed to "34", `6/8`
+to "68". The on-screen reader is fine (it runs KaTeX); the PDFs were the only
+broken surface. `math_svg.py` fixes this: `pymdownx.arithmatex` marks `$…$` /
+`$$…$$` math, and `renderer._convert_arithmatex_to_svg` turns each expression into
+a self-contained inline `<svg>` of glyph outlines via **matplotlib's mathtext**
+(`cm` font set = Computer Modern, matching the body font). The SVG is sized in
+`em` and baseline-aligned via `vertical-align`, with `fill="currentColor"` so math
+inherits the prose colour. A snippet matplotlib cannot parse falls back to the raw
+LaTeX marker — a bad expression never crashes an export. matplotlib is pure-pip (no
+system TeX), so this needs no extra native libs beyond WeasyPrint's.
+
 ## Native libraries (required by WeasyPrint)
 
 WeasyPrint is not pure Python — it loads Pango, cairo, gdk-pixbuf, fontconfig and

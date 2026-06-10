@@ -24,9 +24,9 @@ dependencies = [
     "markdown>=3.10.2",
     "pydantic-settings>=2.14.1",
     "pymdown-extensions>=10.0",
-    "latex2mathml>=3.77",
     "casbin>=1.43.0",
     "casbin-async-sqlalchemy-adapter>=1.17.0",
+    "matplotlib>=3.10.9",
 ]
 
 [dependency-groups]

@@ -331,21 +331,21 @@ table {
   min-width: 26mm;
   border-bottom: 0.7pt solid var(--ink);
 }
-/* Inline MathML emitted by ``_convert_arithmatex_to_mathml`` (see renderer.py).
-   WeasyPrint renders <math> natively (no JS / MathJax), but defaults to its
-   own math font and breaks the baseline against surrounding text. Force the
-   body typeface and a centred vertical baseline so ``$10^{6}$`` reads as a
-   tucked-in inline expression, and give display math (``$$…$$``) breathing
-   room on its own line. */
-.markdown math {
-  font-family: "CMU Serif", serif;
-  font-size: 1em;
-  vertical-align: middle;
+/* Inline SVG math emitted by ``_convert_arithmatex_to_svg`` (see renderer.py +
+   math_svg.py). WeasyPrint has no MathML/JS engine, so math is rendered as SVG
+   glyph outlines (Computer Modern, matching the body font). Each SVG carries its
+   own ``height``/``width`` in ``em`` and (inline) a ``vertical-align`` offset, so
+   the only job here is block-vs-inline flow. ``currentColor`` fill means the math
+   inherits the surrounding text colour automatically. */
+.markdown .math-svg--inline {
+  /* sizing + baseline come from the SVG's inline style (font-size relative) */
+  overflow: visible;
 }
-.markdown math[display="block"] {
+.markdown .math-svg--block {
   display: block;
-  margin: 2pt 0;
-  text-align: center;
+  margin: 2pt auto;
+  /* never let a wide display expression overflow the text column */
+  max-width: 100%;
 }
 /* A markdown thematic break ("---", e.g. between worked examples) reads as a gap,
    not a heavy rule. */

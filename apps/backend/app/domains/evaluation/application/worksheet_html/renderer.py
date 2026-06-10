@@ -84,8 +84,8 @@ def _markdown_converter() -> Any:
     line breaks, mixed list markers do not merge). ``pymdownx.arithmatex`` with
     ``generic=True`` wraps ``$inline$`` / ``$$display$$`` math in
     ``<span class="arithmatex">\(…\)</span>`` / ``<div class="arithmatex">\[…\]</div>``
-    sentinels — a later pass (:func:`_convert_arithmatex_to_mathml`) swaps those
-    for inline MathML so WeasyPrint can render the math without a JS engine.
+    sentinels — a later pass (:func:`_convert_arithmatex_to_svg`) swaps those for
+    inline SVG so WeasyPrint can render the math without a MathML/JS engine.
     Input is XML-escaped *before* conversion (see :func:`_render_markdown`), so
     this only ever processes our own escaped text — no raw HTML injection path.
     """
@@ -417,11 +417,13 @@ _BLANK_RE = re.compile(r"(?<!\w)_(?: ?_)+")
 # LaTeX math markers emitted by ``pymdownx.arithmatex`` (``generic=True``):
 # inline ``$…$`` becomes ``<span class="arithmatex">\(…\)</span>`` and display
 # ``$$…$$`` becomes ``<div class="arithmatex">\[…\]</div>``. We convert each one
-# to a real ``<math>`` element via ``latex2mathml`` so WeasyPrint — which has no
-# JavaScript engine and therefore cannot run MathJax the frontend uses — still
-# renders the math. The inner LaTeX is HTML-entity-escaped because it passed
-# through our ``html.escape`` pre-pass; unescape it before handing to latex2mathml
-# so ``<``/``>``/``&`` reach the converter as the characters they represent.
+# to an inline ``<svg>`` of glyph outlines (via :mod:`.math_svg`) so WeasyPrint —
+# which has no MathML support and no JavaScript engine (so neither the frontend's
+# KaTeX nor a ``<math>`` element works) — renders real fractions/superscripts
+# instead of bare digits (``\frac{3}{4}`` had been collapsing to "34"). The inner
+# LaTeX is HTML-entity-escaped because it passed through our ``html.escape``
+# pre-pass; unescape it before the converter so ``<``/``>``/``&`` reach mathtext as
+# the characters they represent.
 _INLINE_MATH_RE = re.compile(
     r'<span class="arithmatex">\\\((.*?)\\\)</span>',
     re.DOTALL,
@@ -432,26 +434,29 @@ _BLOCK_MATH_RE = re.compile(
 )
 
 
-def _convert_arithmatex_to_mathml(html: str) -> str:
-    r"""Replace arithmatex marker spans/divs with inline MathML elements.
+def _convert_arithmatex_to_svg(html: str) -> str:
+    r"""Replace arithmatex marker spans/divs with inline SVG math.
 
-    Inline ``\(…\)`` becomes ``<math … display="inline">…</math>`` and block
-    ``\[…\]`` becomes ``<math … display="block">…</math>``. If latex2mathml
-    cannot parse a snippet — bad or unsupported LaTeX from the LLM — leave the
-    original arithmatex marker in place so the PDF still renders something (the
-    raw ``\(…\)`` text) rather than crashing the export.
+    Inline ``\(…\)`` becomes an inline ``<svg class="math-svg math-svg--inline">``
+    baseline-aligned to the text, and block ``\[…\]`` a centred
+    ``<svg class="math-svg math-svg--block">`` on its own line. If mathtext cannot
+    parse a snippet — bad or unsupported LaTeX from the LLM — leave the original
+    arithmatex marker in place so the PDF still renders something (the raw ``\(…\)``
+    text) rather than crashing the export.
     """
-    from latex2mathml.converter import convert as _latex_to_mathml
+    from app.domains.evaluation.application.worksheet_html.math_svg import (
+        render_latex_svg,
+    )
 
-    def _render(match: re.Match[str], display: str) -> str:
+    def _render(match: re.Match[str], *, display: bool) -> str:
         latex = unescape(match.group(1))
         try:
-            return _latex_to_mathml(latex, display=display)
-        except Exception:  # noqa: BLE001 — latex2mathml raises ad-hoc Exception subclasses (one per parse failure mode, no common base); LLM-authored LaTeX must never crash a PDF export, so fall back to the original marker.
+            return render_latex_svg(latex, display=display)
+        except Exception:  # noqa: BLE001 — mathtext raises ad-hoc parse exceptions with no shared base (render_latex_svg normalises to ValueError, but stay defensive); LLM-authored LaTeX must never crash a PDF export, so fall back to the original marker.
             return match.group(0)
 
-    html = _INLINE_MATH_RE.sub(lambda m: _render(m, "inline"), html)
-    return _BLOCK_MATH_RE.sub(lambda m: _render(m, "block"), html)
+    html = _INLINE_MATH_RE.sub(lambda m: _render(m, display=False), html)
+    return _BLOCK_MATH_RE.sub(lambda m: _render(m, display=True), html)
 
 
 _BLANK_SENTINEL = ""
@@ -490,8 +495,8 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     converter.reset()
     html = converter.convert(escaped)
     # arithmatex (in the converter above) only marks math with sentinel spans/divs;
-    # convert those sentinels to real MathML now so WeasyPrint can render the math.
-    html = _convert_arithmatex_to_mathml(html)
+    # convert those sentinels to inline SVG now so WeasyPrint can render the math.
+    html = _convert_arithmatex_to_svg(html)
     html = html.replace(_BLANK_SENTINEL, '<span class="fill-blank"></span>')
     # WeasyPrint PDF render of system-generated, already-escaped content.
     return Markup(html)  # nosec B704
