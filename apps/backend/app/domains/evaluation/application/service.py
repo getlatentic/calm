@@ -24,6 +24,7 @@ from app.domains.evaluation.api.schemas import (
     H2PacketRatingSaveRequest,
     H2SectionRatingSaveRequest,
 )
+from app.domains.evaluation.application.assignment_scope import AssignmentScope
 from app.domains.evaluation.application.constants import H1_RUBRIC, H2_RUBRIC
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 
@@ -106,6 +107,7 @@ class EvaluationApplicationService:
             self.repository, self.experiment_repository, self.experiment_context_service
         )
         self.validation = RatingValidationService(self.artefact_repository)
+        self.assignment_scope = AssignmentScope(self.repository, self.experiment_repository)
 
     async def identify_rater(
         self,
@@ -136,11 +138,19 @@ class EvaluationApplicationService:
         hypothesis: Hypothesis,
         rater_id: str,
     ) -> list[dict[str, object]]:
-        """List the rater-ready packets for one hypothesis, sorted deterministically per rater."""
+        """List this rater's *assigned* ready packets for one hypothesis, sorted per rater.
+
+        The queue is scoped to ``rater_assignments``: a rater sees only the packets
+        whose scope (H1 = lesson period, H2 = focal case) is assigned to them, so an
+        unassigned rater gets an empty queue rather than the open pool.
+        """
         rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
         packets = await self.repository.list_packets(db, hypothesis=hypothesis.value)
+        assigned_packets = await self.assignment_scope.filter_assigned_packets(
+            db=db, packets=packets, hypothesis=hypothesis, rater_db_id=rater.id
+        )
         ready_packets: list[EvaluationPacket] = []
-        for packet in packets:
+        for packet in assigned_packets:
             if await self._packet_is_rater_ready(db=db, packet=packet):
                 ready_packets.append(packet)
         ordered_packets = sorted(
@@ -247,6 +257,13 @@ class EvaluationApplicationService:
         )
         if packet.hypothesis != hypothesis.value:
             raise EvaluationApplicationError(409, "packet_hypothesis_mismatch")
+        # Defense in depth: the queue already hides unassigned packets, but a
+        # rater must not be able to score a packet they were never assigned by
+        # POSTing its id directly.
+        if not await self.assignment_scope.is_packet_assigned(
+            db=db, packet=packet, hypothesis=hypothesis, rater_db_id=rater.id
+        ):
+            raise EvaluationApplicationError(403, "rater_not_assigned_to_packet")
 
         if hypothesis == Hypothesis.H1:
             h1_rubric = self.validation.validate_h1_rubric_scores(rubric_scores)

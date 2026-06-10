@@ -18,6 +18,7 @@ from app.domains.artefacts.core.infrastructure.repository import ArtefactReposit
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.api.schemas import SourceAuditRatingSaveRequest
 from app.domains.evaluation.application import source_audit_builder
+from app.domains.evaluation.application.assignment_scope import AssignmentScope
 from app.domains.evaluation.application.constants import (
     _SOURCE_AUDIT_CRITERION_IDS,
     SOURCE_AUDIT_CRITERIA,
@@ -99,6 +100,7 @@ class AuditApplicationService:
             experiment_context_service or ExperimentContextApplicationService()
         )
         self.artefact_repository = artefact_repository or ArtefactRepository()
+        self.assignment_scope = AssignmentScope(self.repository, self.experiment_repository)
 
     async def build_source_audit_items(
         self,
@@ -267,16 +269,29 @@ class AuditApplicationService:
         db: AsyncSession,
         rater_id: str,
     ) -> list[JsonObject]:
+        """This rater's *assigned* source-audit items (empty when none assigned).
+
+        Scoped to ``rater_assignments`` (hypothesis ``audit``, ``scope_id`` ==
+        ``audit_item_id``); an unassigned rater — or one with no rater identity —
+        gets an empty queue rather than every item in the pool.
+        """
         rater = await self.repository.get_rater(db, rater_id=rater_id)
-        items = await self.repository.list_audit_items(db)
-        my_rating_item_ids: set = set()
-        if rater is not None:
-            ratings = await self.repository.list_audit_ratings_for_items(
-                db, audit_item_db_ids=[item.id for item in items]
-            )
-            my_rating_item_ids = {
-                rating.audit_item_db_id for rating in ratings if rating.rater_db_id == rater.id
-            }
+        if rater is None:
+            return []
+        assigned_item_ids = await self.assignment_scope.assigned_audit_item_ids(
+            db=db, rater_db_id=rater.id
+        )
+        items = [
+            item
+            for item in await self.repository.list_audit_items(db)
+            if item.audit_item_id in assigned_item_ids
+        ]
+        ratings = await self.repository.list_audit_ratings_for_items(
+            db, audit_item_db_ids=[item.id for item in items]
+        )
+        my_rating_item_ids = {
+            rating.audit_item_db_id for rating in ratings if rating.rater_db_id == rater.id
+        }
         return [
             {
                 "audit_item_id": item.audit_item_id,
@@ -344,6 +359,13 @@ class AuditApplicationService:
         rater = await self.repository.get_rater(db, rater_id=rater_id)
         if rater is None:
             raise EvaluationApplicationError(404, "rater_not_found")
+        # Defense in depth: the queue hides unassigned items, but a rater must
+        # not be able to score an item they were never assigned by PUTting its id.
+        assigned_item_ids = await self.assignment_scope.assigned_audit_item_ids(
+            db=db, rater_db_id=rater.id
+        )
+        if audit_item_id not in assigned_item_ids:
+            raise EvaluationApplicationError(403, "rater_not_assigned_to_audit_item")
         scores: Mapping[str, object] = {
             "source_relevance": payload.source_relevance,
             "support_sufficiency": payload.support_sufficiency,
