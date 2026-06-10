@@ -4,15 +4,57 @@ import Link from "next/link";
 
 import { Card } from "@/shared/components/ui/Card";
 
+import { SourceAuditQueueItem } from "../types";
 import { useAuditQueue } from "../hooks/useEvaluation";
 import { useRaterSession } from "../hooks/useRaterSession";
 
-/** Source-grounding audit queue: lists audit items awaiting a 0/1/2 score. */
+/** One grouped section of audit items (e.g. "To score" or "Completed"). */
+function AuditItemGroup({ items, label }: { items: SourceAuditQueueItem[]; label: string }) {
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <section className="space-y-2">
+      <h3 className="text-sm font-semibold text-[color:var(--ink)]">
+        {label} ({items.length})
+      </h3>
+      <ul className="divide-y divide-[color:var(--line)]">
+        {items.map((item) => (
+          <li key={item.audit_item_id}>
+            <Link
+              className="flex items-center justify-between gap-3 py-3 transition hover:text-[color:var(--accent-deep)]"
+              href={`/research/rater/audit/${item.audit_item_id}`}
+            >
+              <span className="min-w-0 text-sm text-[color:var(--ink)]">
+                <span className="font-semibold">{item.objective_text ?? "Objective —"}</span>
+                {" · cited "}
+                {item.source_ref ?? "—"}
+              </span>
+              <span
+                className={`shrink-0 rounded-none px-2.5 py-1 text-xs font-semibold ${
+                  item.rated
+                    ? "bg-[color:var(--accent-soft)] text-[color:var(--accent-deep)]"
+                    : "bg-[color:var(--panel)] text-[color:var(--muted)]"
+                }`}
+              >
+                {item.rated ? "Scored" : "Needs score"}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Source-grounding audit queue: items to score, split from already-scored ones. */
 export function AuditQueuePage() {
   const { session, isHydrated } = useRaterSession();
   const queueQuery = useAuditQueue(session?.rater_id);
   const items = queueQuery.data ?? [];
-  const pending = items.filter((item) => !item.rated).length;
+  const toScore = items.filter((item) => !item.rated);
+  const completed = items.filter((item) => item.rated);
+  const pending = toScore.length;
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-6 py-10">
@@ -46,33 +88,10 @@ export function AuditQueuePage() {
               has been built.
             </p>
           ) : (
-            <ul className="divide-y divide-[color:var(--line)]">
-              {items.map((item) => (
-                <li key={item.audit_item_id}>
-                  <Link
-                    className="flex items-center justify-between gap-3 py-3 transition hover:text-[color:var(--accent-deep)]"
-                    href={`/research/rater/audit/${item.audit_item_id}`}
-                  >
-                    <span className="min-w-0 text-sm text-[color:var(--ink)]">
-                      <span className="font-semibold">
-                        {item.objective_text ?? "Objective —"}
-                      </span>
-                      {" · cited "}
-                      {item.source_ref ?? "—"}
-                    </span>
-                    <span
-                      className={`shrink-0 rounded-none px-2.5 py-1 text-xs font-semibold ${
-                        item.rated
-                          ? "bg-[color:var(--accent-soft)] text-[color:var(--accent-deep)]"
-                          : "bg-[color:var(--panel)] text-[color:var(--muted)]"
-                      }`}
-                    >
-                      {item.rated ? "Scored" : "Needs score"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-6">
+              <AuditItemGroup items={toScore} label="To score" />
+              <AuditItemGroup items={completed} label="Completed" />
+            </div>
           )}
         </Card>
       )}
