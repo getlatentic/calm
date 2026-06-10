@@ -334,7 +334,10 @@ def _major_issue_flags() -> list[dict[str, object]]:
 
 # Source citations are stripped from reading-note prose before markdown
 # conversion: the H1/H2 raters judge fit-to-objective, not source grounding (that
-# is the separate audit pack, which keeps its citations). We remove two shapes:
+# is the separate audit pack, which keeps its citations). We remove two shapes
+# here; the parenthesised ``(Source: …)`` form (including the contentless
+# ``(Source:)``) is handled separately by ``_EDITORIAL_SOURCES_RE``, applied
+# unconditionally in :func:`_render_markdown`:
 #   1. Whole "Sources: …" lines — the trailing citation list a revision note often
 #      ends with — including an optional leading/trailing markdown emphasis ``_``.
 #   2. Inline citation markers — ``(REF-1)``, ``[REF-1]``, ``⟦REF-1⟧``, ``【REF-1】``,
@@ -359,10 +362,13 @@ _INLINE_CITATION_RE = re.compile(
     re.IGNORECASE | re.VERBOSE,
 )
 # Editorial parenthesised "(Source: REF-1 for X; REF-2 for Y.)" annotations the
-# LLM occasionally appends to a paragraph. These are not citations the rater
-# needs to verify — they are meta-commentary about which reference covers what.
-# Stripped in every surface (including the audit pack, where the inline REF-N
-# markers we *do* want to keep are not affected by this rule).
+# LLM occasionally appends to a paragraph — and the contentless "(Source:)" it
+# sometimes leaves behind. These are not citations the rater needs to verify —
+# they are meta-commentary about which reference covers what. ``[^()]*`` matches
+# any (or no) content between the colon and the closing paren, so every
+# parenthesised form is dropped. Stripped in every surface (including the audit
+# pack, where the inline REF-N markers we *do* want to keep are not affected by
+# this rule). The frontend ``EDITORIAL_SOURCES_RE`` mirrors this exactly.
 _EDITORIAL_SOURCES_RE = re.compile(
     r"\s*\(\s*sources?\s*:[^()]*\)",
     re.IGNORECASE,
@@ -377,7 +383,9 @@ def _strip_source_citations(text: str) -> str:
     Drops whole ``Sources: …`` lines and inline ``REF-N`` markers in their various
     bracketings, then collapses the double spaces / space-before-punctuation the
     removals can leave so the surrounding prose is not mangled. Markdown structure
-    (headings, lists, emphasis) is untouched.
+    (headings, lists, emphasis) is untouched. Parenthesised ``(Source: …)``
+    annotations are removed separately by ``_EDITORIAL_SOURCES_RE`` in
+    :func:`_render_markdown`.
     """
     without_lines = _SOURCES_LINE_RE.sub("", text)
     without_inline = _INLINE_CITATION_RE.sub("", without_lines)

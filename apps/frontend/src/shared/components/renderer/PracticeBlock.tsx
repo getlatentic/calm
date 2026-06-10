@@ -6,7 +6,8 @@ import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import { PracticeBlock as PracticeBlockType } from "@/shared/types/lesson-schema";
-import { normalizeMathDelimiters } from "@/shared/utils/latex";
+
+import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
 
 declare global {
   interface Window {
@@ -49,7 +50,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
       </div>
       <div className="prose prose-sm mb-4 text-[color:var(--ink)]">
         <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-          {normalizeMathDelimiters(block.question)}
+          {prepareBlockMarkdown(block.question)}
         </Markdown>
       </div>
 
@@ -58,7 +59,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
           <span className="font-bold">Answer: </span>
           <div className="inline-block align-middle prose prose-sm max-w-none">
             <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-              {normalizeMathDelimiters(block.answer)}
+              {prepareBlockMarkdown(block.answer)}
             </Markdown>
           </div>
         </div>
@@ -84,7 +85,7 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
                     remarkPlugins={[remarkBreaks, remarkMath]}
                     rehypePlugins={[rehypeKatex]}
                   >
-                    {normalizeMathDelimiters(hint)}
+                    {prepareBlockMarkdown(hint)}
                   </Markdown>
                 </li>
               ))}
