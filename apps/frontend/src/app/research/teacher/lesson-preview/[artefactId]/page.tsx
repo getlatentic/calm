@@ -1,16 +1,10 @@
 "use client";
 
-import PackRunnerPage from "@/features/pack-runner/pages/PackRunnerPage";
 import { useParams } from "next/navigation";
+
+import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
 
 export default function TeacherLessonPreviewDetailPage() {
   const params = useParams<{ artefactId: string }>();
-  const packId = params.artefactId;
-  return (
-    <PackRunnerPage
-      mode="teacher"
-      hideLibrary
-      initialPackId={packId ?? null}
-    />
-  );
+  return <LessonPreviewPage artefactId={params.artefactId} />;
 }

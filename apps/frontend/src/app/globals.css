@@ -298,48 +298,6 @@ body {
   }
 }
 
-.pack-runner__grid {
-  display: grid;
-  gap: 24px;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-@media (min-width: 1024px) {
-  .pack-runner__grid {
-    grid-template-columns: 360px 1fr;
-  }
-}
-
-.pack-meta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px;
-}
-
-.step-card {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.step-card__header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 12px;
-  align-items: flex-start;
-}
-
-.step-card__header h3 {
-  margin: 10px 0 0;
-  font-family: var(--font-display);
-}
-
-.step-meta {
-  color: var(--muted);
-  font-size: 14px;
-}
-
 .step-items {
   display: grid;
   gap: 12px;
@@ -368,13 +326,6 @@ body {
   background: var(--accent-soft);
   color: var(--accent-deep);
   font-size: 14px;
-}
-
-.step-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  justify-content: space-between;
 }
 
 .pack-output {
@@ -448,12 +399,6 @@ body {
 .library-status {
   display: grid;
   gap: 6px;
-}
-
-.library-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
 }
 
 .job-panel {
