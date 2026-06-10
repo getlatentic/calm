@@ -93,8 +93,12 @@ async def get_evaluation_meta() -> EvaluationMetaResponse:
 async def create_rater_session(
     payload: EvaluationRaterSessionRequest,
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(requires(obj="auth/user:*", act="create")),
+    _actor: Actor = Depends(requires(obj="rater_session:*", act="create")),
 ) -> EvaluationRaterResponse:
+    # Self-identification: a rater binds to their own ``EvaluationRater`` profile.
+    # Gated on its OWN ``rater_session:*`` verb (NOT the broad ``auth/user:*,
+    # create`` that also guards user / school / learner onboarding) so a rater
+    # cannot reach those admin endpoints. Raters, admins, and researchers hold it.
     service = EvaluationApplicationService()
     try:
         rater = await service.identify_rater(db=db, display_name=payload.display_name)

@@ -60,6 +60,9 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     # create + read so the verbs aren't reliant on a wildcard pattern match.
     (CASBIN_ROLE_ADMIN, "assignment:*", "read"),
     (CASBIN_ROLE_ADMIN, "assignment:*", "create"),
+    # Onboarding a rater may also start their first session, so admin keeps the
+    # rater self-identification verb (it used to ride on ``auth/user:*, create``).
+    (CASBIN_ROLE_ADMIN, "rater_session:*", "create"),
     # ``*`` above covers create + update; ``read`` is named explicitly so the
     # list endpoint's gate (auth/user:*, read) is satisfied unambiguously by
     # both wildcards and this rule. (Casbin's matcher tolerates the explicit
@@ -68,6 +71,11 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     # Rater: read their queue + the packets, submit + revise their own ratings.
     # No per-packet assignment table yet, so any rater can rate any packet; that
     # narrows naturally if/when an assignment model arrives.
+    # Self-identify into their own rater session (POST /evaluation/raters/session).
+    # Its OWN verb, deliberately NOT ``auth/user:*, create`` — that broad verb
+    # also guards user / school / learner onboarding, so reusing it would let a
+    # rater hit those admin endpoints (privilege escalation).
+    (CASBIN_ROLE_RATER, "rater_session:*", "create"),
     (CASBIN_ROLE_RATER, "pack:*", "read"),
     (CASBIN_ROLE_RATER, "rating:*", "create"),
     (CASBIN_ROLE_RATER, "rating:*", "update"),

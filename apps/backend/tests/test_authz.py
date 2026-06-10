@@ -24,6 +24,7 @@ from casbin import StringAdapter
 from app.shared import authz
 from app.shared.auth import (
     ROLE_ANONYMOUS,
+    ROLE_RATER,
     ROLE_RESEARCH_MANAGER,
     ROLE_TEACHER,
     Actor,
@@ -34,9 +35,11 @@ from app.shared.auth import (
 RESEARCHER_ID = uuid.UUID(int=1)
 TEACHER_JANE_ID = uuid.UUID(int=2)
 TEACHER_BOB_ID = uuid.UUID(int=3)
+RATER_RHEA_ID = uuid.UUID(int=4)
 WORKSPACE_JANE_ID = uuid.UUID(int=10)
 WORKSPACE_BOB_ID = uuid.UUID(int=11)
 
+# Mirrors the rater capabilities in ``casbin_policy_seed._CAPABILITY_POLICIES``.
 POLICY_TEXT = f"""
 p, researcher, *, *, allow
 p, teacher, experiment:*, read, allow
@@ -45,10 +48,16 @@ p, teacher, lesson_plan:*, freeze_plan, allow
 p, teacher, c4_decision:*, create, allow
 p, teacher, learner:*, read, allow
 p, teacher, pack:*, read, allow
+p, rater, rater_session:*, create, allow
+p, rater, pack:*, read, allow
+p, rater, rating:*, create, allow
+p, rater, rating:*, update, allow
+p, rater, assignment:*, read, allow
 
 g, {RESEARCHER_ID}, researcher
 g, {TEACHER_JANE_ID}, teacher
 g, {TEACHER_BOB_ID}, teacher
+g, {RATER_RHEA_ID}, rater
 """.strip()
 
 
@@ -190,3 +199,30 @@ async def test_check_scope_rejects_unknown_kind() -> None:
         actor=actor, casbin_role=authz.CASBIN_ROLE_TEACHER, dom=f"packet|{uuid.uuid4()}", db=_NO_DB
     )
     assert allowed is False
+
+
+# ===== Rater: can self-identify, cannot escalate to admin onboarding =====
+
+
+@pytest.mark.asyncio
+async def test_rater_can_create_session() -> None:
+    """A rater holds the dedicated ``rater_session:*, create`` verb for self-identification."""
+    actor = _actor(role=ROLE_RATER, user_id=RATER_RHEA_ID)
+    # No raise == allowed (matches POST /evaluation/raters/session's gate).
+    await authz.enforce(actor, obj="rater_session:*", act="create", db=_NO_DB)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("obj", "act", "reason"),
+    [
+        ("auth/user:*", "create", "rater must not onboard users"),
+        ("school:*", "create", "rater must not create schools"),
+        ("learner:*", "create", "rater must not create learners"),
+    ],
+)
+async def test_rater_cannot_reach_admin_onboarding(obj: str, act: str, reason: str) -> None:
+    """The session verb is scoped: a rater can't piggy-back onto the broad onboarding verbs."""
+    actor = _actor(role=ROLE_RATER, user_id=RATER_RHEA_ID)
+    with pytest.raises(authz._Forbidden):
+        await authz.enforce(actor, obj=obj, act=act, db=_NO_DB)
