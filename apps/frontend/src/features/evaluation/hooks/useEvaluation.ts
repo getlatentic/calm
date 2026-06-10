@@ -57,7 +57,7 @@ export const useSaveEvaluationRating = (
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: EvaluationRatingSaveRequest) =>
-      saveEvaluationRating(hypothesis, packetId ?? "", raterId ?? "", payload),
+      saveEvaluationRating(hypothesis, packetId ?? "", payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ["evaluationQueue", hypothesis, raterId ?? "empty"],
@@ -114,7 +114,7 @@ export const useSaveAuditRating = (auditItemId?: string, raterId?: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: SourceAuditRatingSaveRequest) =>
-      saveAuditRating(auditItemId ?? "", raterId ?? "", payload),
+      saveAuditRating(auditItemId ?? "", payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["auditQueue", raterId ?? "empty"] });
       void queryClient.invalidateQueries({

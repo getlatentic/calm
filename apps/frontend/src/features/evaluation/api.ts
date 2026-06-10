@@ -38,15 +38,14 @@ export const getEvaluationPacket = async (
     `/evaluation/${lane(hypothesis)}/packets/${packetId}?rater_id=${raterId}`
   );
 
-/** Saves or updates one packet rating. */
+/** Saves or updates one packet rating. Rater identity comes from the auth header. */
 export const saveEvaluationRating = async (
   hypothesis: EvaluationHypothesis,
   packetId: string,
-  raterId: string,
   payload: EvaluationRatingSaveRequest
 ) =>
   apiFetch<EvaluationRating>(
-    `/evaluation/${lane(hypothesis)}/packets/${packetId}/ratings/${raterId}`,
+    `/evaluation/${lane(hypothesis)}/packets/${packetId}/ratings`,
     {
       method: "PUT",
       body: JSON.stringify(payload),
@@ -71,14 +70,13 @@ export const getAuditItem = async (auditItemId: string, raterId: string) =>
     `/evaluation/audit/items/${auditItemId}?rater_id=${raterId}`
   );
 
-/** Saves one audit rater's 0/1/2 scores for an audit item. */
+/** Saves one audit rater's 0/1/2 scores. Rater identity comes from the auth header. */
 export const saveAuditRating = async (
   auditItemId: string,
-  raterId: string,
   payload: SourceAuditRatingSaveRequest
 ) =>
   apiFetch<SourceAuditRating>(
-    `/evaluation/audit/items/${auditItemId}/ratings/${raterId}`,
+    `/evaluation/audit/items/${auditItemId}/ratings`,
     {
       method: "PUT",
       body: JSON.stringify(payload),
