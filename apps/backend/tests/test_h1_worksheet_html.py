@@ -240,6 +240,46 @@ def test_strip_source_citations_removes_lines_and_inline_markers() -> None:
     assert " ," not in out
 
 
+def test_render_markdown_removes_contentless_source_markers() -> None:
+    # The contentless "(Source:)" forms are dropped by _EDITORIAL_SOURCES_RE in the
+    # full render path (mirrored by the frontend EDITORIAL_SOURCES_RE).
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    out = str(
+        _render_markdown(
+            "Water boils at 100 degrees (Source:). The freezing point is 0 (Source: ). "
+            "Plants need sunlight (Sources:) to photosynthesise."
+        )
+    )
+    assert "Source" not in out
+    assert "Water boils at 100 degrees." in out
+    assert "The freezing point is 0." in out
+    assert "Plants need sunlight to photosynthesise." in out
+
+
+def test_render_markdown_removes_every_parenthesised_source_annotation() -> None:
+    # Full parity with the frontend: editorial meta-commentary AND real-looking
+    # "(Source: <text>)" citations are both cut, and stripping the inner REF-N
+    # never leaves a mangled "(Source: for X)" fragment.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    out = str(
+        _render_markdown(
+            "This is the prime-factor method (Source: REF-1 for definition; REF-2 for the method). "
+            "ATP is the energy currency (Sources: Khan Academy)."
+        )
+    )
+    assert "Source" not in out
+    assert "REF-" not in out
+    assert "(" not in out
+    assert "This is the prime-factor method." in out
+    assert "ATP is the energy currency." in out
+
+
 def test_strip_source_citations_is_a_noop_without_citations() -> None:
     from app.domains.evaluation.application.worksheet_html.renderer import (
         _strip_source_citations,

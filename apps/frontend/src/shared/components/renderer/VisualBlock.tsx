@@ -7,7 +7,8 @@ import rehypeKatex from "rehype-katex";
 
 import { VisualBlock as VisualBlockType } from "@/shared/types/lesson-schema";
 import { localFigureSrc } from "@/shared/utils/figure-url";
-import { normalizeMathDelimiters } from "@/shared/utils/latex";
+
+import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
 
 export function VisualBlock({ block }: { block: VisualBlockType }) {
   return (
@@ -31,7 +32,7 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
       {/* TODO: Implement Clock/NumberLine diagrams */}
       <div className="mt-2 text-sm text-[color:var(--muted)] italic prose prose-sm max-w-none">
         <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
-          {normalizeMathDelimiters(block.caption || "")}
+          {prepareBlockMarkdown(block.caption || "")}
         </Markdown>
       </div>
     </div>
