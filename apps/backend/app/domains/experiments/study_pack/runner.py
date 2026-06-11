@@ -34,9 +34,11 @@ from app.domains.experiments.domain.types import (
     PartialConditionFailureError,
 )
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.study_pack.generation import prompt_fingerprint
 from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
 from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
+    SessionSignals,
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.service import (
@@ -44,13 +46,12 @@ from app.domains.experiments.study_pack.service import (
     ConditionedStudyPackService,
 )
 from app.domains.experiments.study_pack.study_design import StudyDesignConfig
+from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
 from app.domains.replay.application.recorder import replay_context
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
-
-PROMPT_VERSION = "study_pack_v1"
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,8 @@ class H2ExecutionContext:
     base_sections: list[StudyPackSectionOutput]
     base_pack_id: str
     study_config: StudyDesignConfig
+    # record_id -> real textbook passage for the plan's reference citations.
+    source_excerpts: dict[str, str] | None = None
 
 
 @dataclass(frozen=True)
@@ -81,6 +84,8 @@ class H2LearnerContext:
     focal_learner_id: str
     focal_case_db_id: uuid.UUID
     learner_states: dict[str, ObjectiveLearnerState]
+    # Session-level survey signals (tone/depth modifiers for P1; None pre-survey).
+    session_signals: SessionSignals | None = None
 
 
 @dataclass(frozen=True)
@@ -110,6 +115,7 @@ def _pack_payload(result: ConditionedGenerationResult) -> JsonObject:
     return {
         "sections": [section.model_dump(mode="json") for section in result.sections],
         "repaired": result.repaired,
+        "scrubbed": result.scrubbed,
         "request_policy": result.request.policy.model_dump(mode="json"),
     }
 
@@ -149,6 +155,12 @@ class ConditionedExperimentRunner:
             if on_progress is not None:
                 on_progress(event)
 
+        # Real textbook passages for the plan's reference citations — resolved
+        # once per execution so evidence excerpts carry content, not labels.
+        source_excerpts = await resolve_reference_excerpts(
+            db, list(session_plan.references or [])
+        )
+
         # Pass 1 — generate only the conditions that own a generation (C0-C3).
         generating = [
             code
@@ -186,6 +198,7 @@ class ConditionedExperimentRunner:
                         lesson_id=lesson_id,
                         session_plan=session_plan,
                         profile=profile,
+                        source_excerpts=source_excerpts,
                     )
                 emit(
                     {
@@ -305,6 +318,8 @@ class ConditionedExperimentRunner:
                         focal_learner_id=learner_ctx.focal_learner_id,
                         learner_states=learner_ctx.learner_states,
                         profile=profile,
+                        session_signals=learner_ctx.session_signals,
+                        source_excerpts=execution_ctx.source_excerpts,
                     ),
                     sections=execution_ctx.base_sections,
                 )
@@ -327,6 +342,8 @@ class ConditionedExperimentRunner:
                     base_pack_id=execution_ctx.base_pack_id,
                     focal_learner_id=learner_ctx.focal_learner_id,
                     profile=profile,
+                    session_signals=learner_ctx.session_signals,
+                    source_excerpts=execution_ctx.source_excerpts,
                 )
 
         # Pass 2 — build payloads then persist atomically.
@@ -418,7 +435,7 @@ class ConditionedExperimentRunner:
             validation_result=(validation.model_dump(mode="json") if validation else None),
             generated_pack=_pack_payload(result),
             model_name=CONFIG.dspy_model,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=prompt_fingerprint(),
             created_at=utc_now(),
             updated_at=utc_now(),
         )
@@ -503,6 +520,9 @@ class ConditionedExperimentRunner:
                 lesson_id=lesson_id,
                 session_plan=session_plan,
                 profile=source_profile,
+                source_excerpts=await resolve_reference_excerpts(
+                    db, list(session_plan.references or [])
+                ),
             )
         # The owning condition + everything that forks it share this regeneration.
         affected = [
@@ -586,7 +606,7 @@ class ConditionedExperimentRunner:
             validation_result=None,
             generated_pack=None,
             model_name=CONFIG.dspy_model,
-            prompt_version=PROMPT_VERSION,
+            prompt_version=prompt_fingerprint(),
             created_at=utc_now(),
             updated_at=utc_now(),
         )
@@ -637,7 +657,7 @@ class ConditionedExperimentRunner:
             ],
             student_id=student_id,
             personalisation_bands={
-                unit.lesson_objective_id: unit.objective_learner_state.status
+                unit.lesson_objective_id: unit.objective_learner_state.mastery_band
                 for unit in units
                 if unit.objective_learner_state is not None
             },

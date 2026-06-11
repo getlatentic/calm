@@ -42,12 +42,11 @@ export function H1DrawerContent({ detail }: { detail: H1PacketDetail }) {
 /** Renders the H2 packet drawer with learner context and reference aids. */
 export function H2DrawerContent({
   detail,
-  onOpenBasePack,
   onOpenCandidatePack,
 }: {
   detail: H2PacketDetail;
-  onOpenBasePack: () => void;
-  onOpenCandidatePack: () => void;
+  /** Opens the full-pack preview for one anonymous candidate. */
+  onOpenCandidatePack: (candidateId: string) => void;
 }) {
   const learnerTraits = getCompactLearnerTraits(detail.focal_learner.preferences);
 
@@ -102,12 +101,16 @@ export function H2DrawerContent({
           <div className="space-y-3">
             <p className="text-sm font-semibold text-[color:var(--ink)]">Full-pack references</p>
             <div className="flex flex-col gap-3">
-              <Button onClick={onOpenBasePack} type="button" variant="outline">
-                View full standard pack
-              </Button>
-              <Button onClick={onOpenCandidatePack} type="button" variant="outline">
-                View full learner pack
-              </Button>
+              {detail.candidates.map((candidate) => (
+                <Button
+                  key={candidate.candidate_id}
+                  onClick={() => onOpenCandidatePack(candidate.candidate_id)}
+                  type="button"
+                  variant="outline"
+                >
+                  View full {candidate.label} pack
+                </Button>
+              ))}
             </div>
           </div>
         </div>

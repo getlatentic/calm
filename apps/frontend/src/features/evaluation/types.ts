@@ -51,6 +51,13 @@ export type EvaluationH2StoredSectionScore = {
   section_score: number;
 };
 
+/**
+ * Per-section scores as the BLINDED H2 detail endpoint returns them: keyed by
+ * anonymous `candidate_id` (never by pack role) — the backend re-keys the stored
+ * rating so the form can prefill without learning which candidate is which.
+ */
+export type EvaluationH2BlindedSectionScores = Record<string, EvaluationH2StoredSectionScore>;
+
 export type EvaluationRating = {
   rating_id: string;
   evaluation_packet_id: string;
@@ -58,7 +65,7 @@ export type EvaluationRating = {
   hypothesis: EvaluationHypothesis;
   overall_score: number;
   rubric_scores: Record<string, number | null>;
-  section_scores?: Record<string, EvaluationH2StoredSectionScore> | null;
+  section_scores?: Record<string, EvaluationH2BlindedSectionScores> | null;
   diagnostic_scores?: Record<string, number | null> | null;
   notes?: Record<string, unknown> | null;
   created_at?: string | null;
@@ -73,6 +80,10 @@ export type EvaluationPacketQueueItem = {
   status: string;
   created_at?: string | null;
   rating?: EvaluationRating | null;
+  /** H1 blinding: the anonymous per-lesson label ("Candidate A…D"); null for H2. */
+  candidate_label?: string | null;
+  /** Opaque lesson-group key so H1 rows can render as lesson blocks. */
+  group_key?: string | null;
 };
 
 export type EvaluationObjective = {
@@ -159,6 +170,18 @@ export type EvaluationLearnerStateCard = {
   selection_metadata?: Record<string, unknown> | null;
 };
 
+/**
+ * One anonymous rateable candidate in a blinded packet: a stable id, the rater-facing
+ * label ("Candidate A/B"), its randomised position, and its pack content. The
+ * candidate -> condition (P0/P1) mapping never reaches the client.
+ */
+export type EvaluationBlindedCandidate = {
+  candidate_id: string;
+  label: string;
+  display_order: number;
+  pack: { manifest: EvaluationReviewPackManifest };
+};
+
 export type EvaluationH2SectionContext = {
   section_id: string;
   step_id: string;
@@ -167,11 +190,11 @@ export type EvaluationH2SectionContext = {
   instructional_type?: string | null;
   lesson_objective_id: string;
   objective_text?: string | null;
-  base_step: EvaluationReviewPackStep;
-  /** Null when the personalised pack dropped this section (`candidate_missing`). */
-  candidate_step: EvaluationReviewPackStep | null;
-  /** True when the candidate omitted a base section — penalise objective preservation. */
-  candidate_missing: boolean;
+  /**
+   * Per-candidate step content keyed by `candidate_id`; null when that candidate
+   * has no section for this objective (penalise its lesson-goal score).
+   */
+  candidate_steps: Record<string, EvaluationReviewPackStep | null>;
 };
 
 export type H1PacketDetail = {
@@ -179,6 +202,9 @@ export type H1PacketDetail = {
   packet_code: string;
   hypothesis: "H1";
   status: string;
+  /** Blinded position in the lesson block ("Candidate B" of candidate_count). */
+  candidate_label?: string | null;
+  candidate_count?: number;
   lesson_title?: string | null;
   lesson_subtitle?: string | null;
   objectives: EvaluationObjective[];
@@ -197,9 +223,9 @@ export type H2PacketDetail = {
   lesson_title?: string | null;
   lesson_subtitle?: string | null;
   objectives: EvaluationObjective[];
-  base_pack: EvaluationReviewPack;
   focal_learner: EvaluationLearnerStateCard;
-  candidate_pack: EvaluationReviewPack;
+  /** Anonymous candidates in randomised per-rater order (Protocol §4 blinding). */
+  candidates: EvaluationBlindedCandidate[];
   sections: EvaluationH2SectionContext[];
   rubric: EvaluationRubricCriterion[];
   existing_rating?: EvaluationRating | null;
@@ -221,8 +247,19 @@ export type H2SectionRatingSaveRequest = {
   objective_preservation: number;
 };
 
-export type H2RatingSaveRequest = {
+/** One anonymous candidate's full set of section scores (blinded save path). */
+export type H2CandidateScoresSaveRequest = {
+  candidate_id: string;
   section_scores: H2SectionRatingSaveRequest[];
+};
+
+export type H2RatingSaveRequest = {
+  /**
+   * Scores keyed by anonymous `candidate_id` — must cover every candidate in the
+   * packet (422 `h2_candidate_scores_incomplete` otherwise). The backend
+   * de-anonymises to the real conditions server-side.
+   */
+  candidate_section_scores: H2CandidateScoresSaveRequest[];
   notes?: EvaluationNoteFields | null;
 };
 

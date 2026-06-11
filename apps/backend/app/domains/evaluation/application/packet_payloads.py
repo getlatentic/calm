@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+from app.domains.learner_state.domain.models import humanise_misconception_code
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
@@ -135,6 +136,14 @@ class PacketDetailPayloads:
                 snapshot=snapshot,
                 objective_text_by_id=objective_text_by_id,
             ),
+            # Session-level Interest/Affect (1-5) from the post-class survey — a
+            # pack-level fit signal the rater should see alongside the per-objective
+            # state. Absent on older snapshots.
+            "session_survey": (
+                snapshot.get("session_survey")
+                if isinstance(snapshot.get("session_survey"), dict)
+                else None
+            ),
             "selection_metadata": focal_case.selection_metadata,
         }
 
@@ -170,8 +179,15 @@ class PacketDetailPayloads:
                     "misconception_code": _stripped_text_or_none(
                         raw_state.get("misconception_code")
                     ),
-                    "misconception_description": _stripped_text_or_none(
-                        raw_state.get("misconception_description")
+                    # Older snapshots carry only the distractor code — derive prose
+                    # so a recorded misconception is never shown as "none recorded".
+                    "misconception_description": (
+                        _stripped_text_or_none(raw_state.get("misconception_description"))
+                        or (
+                            humanise_misconception_code(code)
+                            if (code := _stripped_text_or_none(raw_state.get("misconception_code")))
+                            else None
+                        )
                     ),
                     "evidence_refs": _stripped_str_list(raw_state.get("evidence_refs")),
                 }
@@ -280,5 +296,8 @@ class PacketDetailPayloads:
                 for step in manifest.steps
             ],
             "instructional_materials": list(manifest.instructional_materials),
-            "references": list(manifest.references),
+            # Textbook references are deliberately ABSENT from rater-facing pack
+            # payloads: grounded conditions carry citations and ungrounded ones
+            # don't, so exposing them would unblind the condition. Citations are
+            # judged in the separate source-grounding audit.
         }

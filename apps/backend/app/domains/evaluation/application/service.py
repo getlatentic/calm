@@ -11,7 +11,8 @@ policies live in ``rating_validation``.
 from __future__ import annotations
 
 import hashlib
-from collections import Counter
+import uuid
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from typing import cast
 
@@ -24,15 +25,25 @@ from app.domains.evaluation.api.schemas import (
     H2PacketRatingSaveRequest,
     H2SectionRatingSaveRequest,
 )
-from app.domains.evaluation.application.constants import H1_RUBRIC, H2_RUBRIC
-from app.domains.evaluation.application.errors import EvaluationApplicationError
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
 # no ``■`` missing-glyph boxes. The reportlab modules (``audit_pack_pdf``,
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
+from app.domains.evaluation.application.candidate_blinding import (
+    BlindedCandidate,
+    Candidate,
+    blind_candidates,
+)
+from app.domains.evaluation.application.constants import H1_RUBRIC, H2_RUBRIC
+from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
+from app.domains.evaluation.application.h2_blinded_detail import (
+    h2_blind_rating_payload,
+    h2_blinded_candidates,
+    h2_blinded_sections,
+)
 from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
 from app.domains.evaluation.application.packet_runtime import (
     PacketRuntime,
@@ -136,20 +147,43 @@ class EvaluationApplicationService:
         hypothesis: Hypothesis,
         rater_id: str,
     ) -> list[dict[str, object]]:
-        """List the rater-ready packets for one hypothesis, sorted deterministically per rater."""
+        """List the rater's ASSIGNED rater-ready packets, sorted deterministically per rater.
+
+        Scoped by ``RaterAssignment`` — a rater only ever sees the packets their
+        assignments cover (save was already scoped; the 2026-06-10 dress rehearsal
+        showed the list leaked the global pool). No assignments → empty queue.
+        """
         rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
         packets = await self.repository.list_packets(db, hypothesis=hypothesis.value)
+        packets = await self._assigned_packets(
+            db, rater_db_id=rater.id, hypothesis=hypothesis, packets=packets
+        )
         ready_packets: list[EvaluationPacket] = []
         for packet in packets:
             if await self._packet_is_rater_ready(db=db, packet=packet):
                 ready_packets.append(packet)
-        ordered_packets = sorted(
-            ready_packets,
-            key=lambda packet: self._packet_sort_key(
-                packet_code=packet.packet_code,
-                rater_id=rater.rater_id,
-            ),
-        )
+        blinded = self._h1_blinded_by_packet(hypothesis, ready_packets, rater_id=rater.rater_id)
+        if blinded:
+            # H1 lesson-block order: lessons shuffle per rater, and within each
+            # lesson the anonymous candidates run A → D so the rater works
+            # through one lesson's candidates consecutively.
+            ordered_packets = sorted(
+                ready_packets,
+                key=lambda packet: (
+                    self._packet_sort_key(
+                        packet_code=str(packet.execution_db_id), rater_id=rater.rater_id
+                    ),
+                    blinded[packet.evaluation_packet_id].display_order,
+                ),
+            )
+        else:
+            ordered_packets = sorted(
+                ready_packets,
+                key=lambda packet: self._packet_sort_key(
+                    packet_code=packet.packet_code,
+                    rater_id=rater.rater_id,
+                ),
+            )
         ratings = {
             rating.evaluation_packet_db_id: rating
             for rating in await self.repository.list_ratings_for_packets(
@@ -163,9 +197,78 @@ class EvaluationApplicationService:
                 packet=packet,
                 rating=ratings.get(packet.id),
                 rater_id=rater.rater_id,
+                blinded=blinded.get(packet.evaluation_packet_id),
             )
             for packet in ordered_packets
         ]
+
+    @staticmethod
+    def _h1_blinded_by_packet(
+        hypothesis: Hypothesis,
+        packets: list[EvaluationPacket],
+        *,
+        rater_id: str,
+    ) -> dict[str, BlindedCandidate]:
+        """Blind H1 packets into anonymous candidates per lesson block.
+
+        Each execution's packets (the lesson's C0–C3 conditions) form one group;
+        the candidate id is the packet's public id and the per-rater randomised
+        label ("Candidate A…D") never reveals the condition. Empty for H2 (its
+        blinding lives inside the paired packet detail).
+        """
+        if hypothesis != Hypothesis.H1:
+            return {}
+        groups: dict[uuid.UUID, list[EvaluationPacket]] = defaultdict(list)
+        for packet in packets:
+            groups[packet.execution_db_id].append(packet)
+        blinded: dict[str, BlindedCandidate] = {}
+        for execution_db_id, group in groups.items():
+            pool = [
+                Candidate(
+                    candidate_id=packet.evaluation_packet_id,
+                    condition_code=str((packet.export_refs or {}).get("condition_code") or ""),
+                )
+                for packet in group
+            ]
+            for entry in blind_candidates(
+                rater_id=rater_id, group_id=str(execution_db_id), candidates=pool
+            ):
+                blinded[entry.candidate_id] = entry
+        return blinded
+
+    async def _assigned_packets(
+        self,
+        db: AsyncSession,
+        *,
+        rater_db_id: uuid.UUID,
+        hypothesis: Hypothesis,
+        packets: list[EvaluationPacket],
+    ) -> list[EvaluationPacket]:
+        """Filter a hypothesis pool to the packets the rater's assignments cover.
+
+        H2 assignments scope one focal learner (``scope_id`` = the packet's
+        ``experiment_focal_case_id``). H1 assignments scope one lesson — the
+        assignment's ``experiment_db_id`` covers every packet of that
+        experiment's executions.
+        """
+        assignments = await self.repository.list_assignments_for_rater(
+            db, rater_db_id=rater_db_id
+        )
+        relevant = [a for a in assignments if a.hypothesis == hypothesis.value]
+        if not relevant:
+            return []
+        if hypothesis == Hypothesis.H2:
+            allowed_focal_cases = {assignment.scope_id for assignment in relevant}
+            return [
+                packet
+                for packet in packets
+                if (packet.experiment_focal_case_id or "") in allowed_focal_cases
+            ]
+        executions = await self.experiment_repository.list_executions_for_experiments(
+            db, experiment_db_ids=[assignment.experiment_db_id for assignment in relevant]
+        )
+        allowed_executions = {execution.id for execution in executions}
+        return [packet for packet in packets if packet.execution_db_id in allowed_executions]
 
     async def get_packet_detail(
         self,
@@ -275,6 +378,11 @@ class EvaluationApplicationService:
         rating = await self.repository.get_rating(
             db, evaluation_packet_db_id=packet.id, rater_db_id=rater.id
         )
+        if rating is not None and hypothesis == Hypothesis.H1:
+            # Lock-per-candidate (Protocol §3): an H1 candidate's score is locked
+            # once submitted, so each anonymous candidate in a lesson block is
+            # rated independently rather than revised against its siblings.
+            raise EvaluationApplicationError(409, "h1_rating_locked")
         if rating is None:
             rating = EvaluationRating(
                 rating_id=new_public_id(PublicIdPrefix.EVALUATION_RATING),
@@ -333,7 +441,41 @@ class EvaluationApplicationService:
         rater_id: str,
         payload: H2PacketRatingSaveRequest,
     ) -> dict[str, object]:
-        """Save an H2 packet rating: candidate (P1) scores, and optional base (P0)."""
+        """Save an H2 rating: blinded candidate-keyed scores, de-anonymised server-side.
+
+        The rater submits scores keyed by anonymous ``candidate_id`` (never P0/P1);
+        this resolves each id back to its condition and persists the existing nested
+        candidate/base shape. The legacy ``section_scores``/``base_section_scores``
+        fields are still accepted for old clients.
+        """
+        section_scores, base_section_scores = await self._h2_save_rows(
+            db=db, evaluation_packet_id=evaluation_packet_id, payload=payload
+        )
+        return await self.save_rating(
+            db=db,
+            hypothesis=Hypothesis.H2,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+            rubric_scores={},
+            section_scores=section_scores,
+            base_section_scores=base_section_scores,
+            diagnostic_scores={},
+            notes=payload.notes,
+        )
+
+    async def _h2_save_rows(
+        self,
+        *,
+        db: AsyncSession,
+        evaluation_packet_id: str,
+        payload: H2PacketRatingSaveRequest,
+    ) -> tuple[list[dict[str, object]] | None, list[dict[str, object]] | None]:
+        """Resolve an H2 save payload to (candidate P1 rows, base P0 rows).
+
+        Blinded path: every expected candidate id must be scored exactly once —
+        unknown or missing candidates are a 422 (``h2_candidate_scores_incomplete``),
+        duplicates ``h2_candidate_duplicate``. Legacy path passes the rows through.
+        """
 
         def _rows(scores: list[H2SectionRatingSaveRequest]) -> list[dict[str, object]]:
             return [
@@ -348,18 +490,30 @@ class EvaluationApplicationService:
                 for score in scores
             ]
 
-        return await self.save_rating(
-            db=db,
-            hypothesis=Hypothesis.H2,
-            evaluation_packet_id=evaluation_packet_id,
-            rater_id=rater_id,
-            rubric_scores={},
-            section_scores=_rows(payload.section_scores),
-            base_section_scores=_rows(payload.base_section_scores)
-            if payload.base_section_scores
-            else None,
-            diagnostic_scores={},
-            notes=payload.notes,
+        if payload.candidate_section_scores:
+            packet = await self.runtime.packet_or_error(
+                db=db, evaluation_packet_id=evaluation_packet_id
+            )
+            runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
+            primary_run = self.validation.primary_run_or_error(runtime=runtime, packet=packet)
+            base_run = self.validation.h2_base_run_or_error(runtime=runtime, packet=packet)
+            p0_run_id = base_run.experiment_condition_run_id
+            p1_run_id = primary_run.experiment_condition_run_id
+            rows_by_candidate: dict[str, list[dict[str, object]]] = {}
+            for entry in payload.candidate_section_scores:
+                if entry.candidate_id in rows_by_candidate:
+                    raise EvaluationApplicationError(422, "h2_candidate_duplicate")
+                rows_by_candidate[entry.candidate_id] = _rows(entry.section_scores)
+            if set(rows_by_candidate) != {p0_run_id, p1_run_id}:
+                raise EvaluationApplicationError(422, "h2_candidate_scores_incomplete")
+            base_rows = rows_by_candidate[p0_run_id] if p0_run_id != p1_run_id else None
+            return rows_by_candidate[p1_run_id], base_rows
+
+        if not payload.section_scores:
+            raise EvaluationApplicationError(422, "h2_section_scores_required")
+        return (
+            _rows(payload.section_scores),
+            _rows(payload.base_section_scores) if payload.base_section_scores else None,
         )
 
     async def summary(
@@ -420,15 +574,30 @@ class EvaluationApplicationService:
         rating: EvaluationRating | None,
         rater_id: str,
     ) -> dict[str, object]:
-        """Assemble the H1 packet detail DTO (pack-level rubric + candidate pack)."""
+        """Assemble the H1 packet detail DTO (pack-level rubric + candidate pack).
+
+        BLINDED: the packet is presented as one anonymous candidate of its lesson
+        block ("Candidate B · 4 candidates in this lesson") — the rater never sees
+        which condition produced it.
+        """
         primary_run = self.validation.primary_run_or_error(runtime=runtime, packet=packet)
         candidate_artefact = await self.validation.artefact_for_run(db=db, run=primary_run)
         candidate_manifest = self.validation.review_pack_or_error(candidate_artefact)
+        siblings = [
+            sibling
+            for sibling in await self.repository.list_packets(db, hypothesis=Hypothesis.H1.value)
+            if sibling.execution_db_id == packet.execution_db_id
+        ]
+        blinded = self._h1_blinded_by_packet(Hypothesis.H1, siblings, rater_id=rater_id).get(
+            packet.evaluation_packet_id
+        )
         return {
             "evaluation_packet_id": packet.evaluation_packet_id,
             "packet_code": packet.packet_code,
             "hypothesis": Hypothesis.H1,
             "status": packet.status,
+            "candidate_label": blinded.label if blinded else None,
+            "candidate_count": len(siblings),
             "lesson_title": runtime.experiment_context.lesson_title,
             "lesson_subtitle": runtime.experiment_context.lesson_subtitle,
             "objectives": self.payloads.objectives_payload(runtime.session_plan),
@@ -457,7 +626,13 @@ class EvaluationApplicationService:
         rating: EvaluationRating | None,
         rater_id: str,
     ) -> dict[str, object]:
-        """Assemble the H2 packet detail DTO (paired base/candidate + per-section sub-DTOs)."""
+        """Assemble the H2 packet detail DTO as BLINDED candidates (Protocol §4).
+
+        Internally the packs are base (P0) and personalised candidate (P1); the rater
+        sees them as anonymous "Candidate A/B" in a per-rater randomised order, with
+        the candidate -> condition mapping kept server-side. The existing rating is
+        re-keyed by candidate id the same way so prefill stays blinded.
+        """
         primary_run = self.validation.primary_run_or_error(runtime=runtime, packet=packet)
         candidate_artefact = await self.validation.artefact_for_run(db=db, run=primary_run)
         candidate_manifest = self.validation.review_pack_or_error(candidate_artefact)
@@ -467,6 +642,16 @@ class EvaluationApplicationService:
         base_run = self.validation.h2_base_run_or_error(runtime=runtime, packet=packet)
         base_artefact = await self.validation.artefact_for_run(db=db, run=base_run)
         base_manifest = self.validation.review_pack_or_error(base_artefact)
+        p0_run_id = base_run.experiment_condition_run_id
+        p1_run_id = primary_run.experiment_condition_run_id
+        sections = await self.validation.h2_section_payloads(
+            db=db,
+            runtime=runtime,
+            base_artefact=base_artefact,
+            base_manifest=base_manifest,
+            candidate_artefact=candidate_artefact,
+            candidate_manifest=candidate_manifest,
+        )
         return {
             "evaluation_packet_id": packet.evaluation_packet_id,
             "packet_code": packet.packet_code,
@@ -475,28 +660,29 @@ class EvaluationApplicationService:
             "lesson_title": runtime.experiment_context.lesson_title,
             "lesson_subtitle": runtime.experiment_context.lesson_subtitle,
             "objectives": self.payloads.objectives_payload(runtime.session_plan),
-            "base_pack": self.payloads.review_pack_payload(
-                artefact=base_artefact,
-                manifest=base_manifest,
-            ),
             "focal_learner": self.payloads.learner_state_card_payload(
                 focal_case=focal_case,
                 session_plan=runtime.session_plan,
             ),
-            "candidate_pack": self.payloads.review_pack_payload(
-                artefact=candidate_artefact,
-                manifest=candidate_manifest,
+            "candidates": h2_blinded_candidates(
+                rater_id=rater_id,
+                packet_public_id=packet.evaluation_packet_id,
+                p0_run_id=p0_run_id,
+                p1_run_id=p1_run_id,
+                pack_manifest_by_run={
+                    p0_run_id: self.payloads.review_pack_manifest_payload(base_manifest),
+                    p1_run_id: self.payloads.review_pack_manifest_payload(candidate_manifest),
+                },
             ),
-            "sections": await self.validation.h2_section_payloads(
-                db=db,
-                runtime=runtime,
-                base_artefact=base_artefact,
-                base_manifest=base_manifest,
-                candidate_artefact=candidate_artefact,
-                candidate_manifest=candidate_manifest,
+            "sections": h2_blinded_sections(
+                sections, p0_run_id=p0_run_id, p1_run_id=p1_run_id
             ),
             "rubric": _rubric_for_display(H2_RUBRIC),
-            "existing_rating": self._rating_payload(rating, rater_id=rater_id, packet=packet),
+            "existing_rating": h2_blind_rating_payload(
+                self._rating_payload(rating, rater_id=rater_id, packet=packet),
+                p0_run_id=p0_run_id,
+                p1_run_id=p1_run_id,
+            ),
         }
 
     # ===== Small payload helpers =====
@@ -511,15 +697,27 @@ class EvaluationApplicationService:
         packet: EvaluationPacket,
         rating: EvaluationRating | None,
         rater_id: str,
+        blinded: BlindedCandidate | None = None,
     ) -> dict[str, object]:
         """One row of the rater queue (packet metadata + their existing rating, if any)."""
+        rating_payload = self._rating_payload(rating, rater_id=rater_id, packet=packet)
+        if rating_payload is not None and packet.hypothesis == Hypothesis.H2.value:
+            # The stored per-section scores carry "candidate"/"base" role keys that
+            # would unblind the H2 packs. Queue rows only need rated-or-not + the
+            # overall score; the detail endpoint serves a blinded re-keyed version.
+            rating_payload["section_scores"] = None
         return {
             "evaluation_packet_id": packet.evaluation_packet_id,
             "packet_code": packet.packet_code,
             "hypothesis": Hypothesis(packet.hypothesis),
             "status": packet.status,
             "created_at": packet.created_at,
-            "rating": self._rating_payload(rating, rater_id=rater_id, packet=packet),
+            "rating": rating_payload,
+            # H1 blinding: the anonymous per-lesson label ("Candidate A…D") and an
+            # opaque lesson-group key so the UI can render lesson blocks. H2 rows
+            # carry None — their candidates live inside the packet detail.
+            "candidate_label": blinded.label if blinded else None,
+            "group_key": str(packet.execution_db_id) if blinded else None,
         }
 
     def _rating_payload(

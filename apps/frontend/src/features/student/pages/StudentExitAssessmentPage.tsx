@@ -7,6 +7,8 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { ExitAssessmentLessonPicker } from "@/features/student/components/ExitAssessmentLessonPicker";
 import { ExitAssessmentObjectiveCard } from "@/features/student/components/ExitAssessmentObjectiveCard";
+import { ExitAssessmentQuestionList } from "@/features/student/components/ExitAssessmentQuestionList";
+import { ExitAssessmentSessionCard } from "@/features/student/components/ExitAssessmentSessionCard";
 import { ExitAssessmentSubmittedPanel } from "@/features/student/components/ExitAssessmentResult";
 import { useStudentAuth } from "@/features/student/context/StudentContext";
 import { useExitAssessment } from "@/features/student/hooks/useExitAssessment";
@@ -41,6 +43,7 @@ export default function StudentExitAssessmentPage() {
 
   const {
     step,
+    phase,
     objectives,
     hasItems,
     itemOffsets,
@@ -48,12 +51,13 @@ export default function StudentExitAssessmentPage() {
     lessonsQuery,
     questionsQuery,
     answeredByObjective,
-    diagnosticId,
     selectLesson,
     prepareDiagnostic,
     isPreparing,
     submit,
     isSubmitting,
+    submitSurvey,
+    isSubmittingSurvey,
     hasError,
   } = assessment;
 
@@ -101,23 +105,55 @@ export default function StudentExitAssessmentPage() {
             </div>
           )}
 
-          {hasItems &&
-            objectives.map((objective, index) => (
-              <ExitAssessmentObjectiveCard
-                key={objective.lesson_objective_id}
-                objective={objective}
-                itemStartIndex={itemOffsets[index] ?? 0}
-                surveyIndex={index}
+          {/* Screen 1 — the test: one flat numbered list, objective tags stay
+              backend metadata. Submitting grades the answers server-side; the
+              survey only appears AFTER, so it can't colour the test. */}
+          {hasItems && phase === "questions" && (
+            <>
+              <ExitAssessmentQuestionList
+                objectives={objectives}
+                itemOffsets={itemOffsets}
                 form={form}
               />
-            ))}
-
-          {hasItems && !diagnosticId && (
-            <Button variant="primary" onClick={() => submit()} disabled={isSubmitting}>
-              {isSubmitting ? "Submitting…" : "Submit my answers"}
-            </Button>
+              <Button variant="primary" onClick={() => submit()} disabled={isSubmitting}>
+                {isSubmitting ? "Submitting…" : "Submit my answers"}
+              </Button>
+            </>
           )}
-          {diagnosticId && (
+
+          {/* Screen 2 — the post-class survey, grouped per objective. */}
+          {phase === "survey" && (
+            <div className="flex flex-col gap-4">
+              <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
+                <p className="font-medium text-(--ink)">Your answers are in! ✅</p>
+                <p className="mt-1 text-sm text-(--muted)">
+                  One last thing — tell us how the lesson felt. There are no right or
+                  wrong answers here.
+                </p>
+              </div>
+              {objectives.map((objective, index) => (
+                <ExitAssessmentObjectiveCard
+                  key={objective.lesson_objective_id}
+                  objective={objective}
+                  objectiveNumber={index + 1}
+                  surveyIndex={index}
+                  form={form}
+                />
+              ))}
+              <ExitAssessmentSessionCard form={form} />
+              <Button
+                variant="primary"
+                onClick={() => submitSurvey()}
+                disabled={isSubmittingSurvey}
+              >
+                {isSubmittingSurvey ? "Sending…" : "Send my survey"}
+              </Button>
+            </div>
+          )}
+
+          {/* Screen 3 — confirmation (questions leave the screen on submit —
+              2026-06-10 dress-rehearsal finding). */}
+          {phase === "done" && (
             <ExitAssessmentSubmittedPanel answeredByObjective={answeredByObjective} />
           )}
           {hasError && (

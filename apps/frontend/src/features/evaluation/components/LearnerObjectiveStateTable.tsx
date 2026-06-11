@@ -1,5 +1,6 @@
 "use client";
 
+import { misconceptionText } from "../services/raterPresentation";
 import { EvaluationObjectiveState } from "../types";
 
 /**
@@ -84,7 +85,7 @@ export function LearnerObjectiveStateTable({
                 <td className="px-3 py-3">{friendlySignal(state.confidence)}</td>
                 <td className="px-3 py-3">{friendlySignal(state.perceived_difficulty)}</td>
                 <td className="pl-3 py-3 leading-snug">
-                  {state.misconception_description?.trim() || "None recorded"}
+                  {misconceptionText(state) ?? "None recorded"}
                 </td>
               </tr>
             ))}

@@ -1,6 +1,6 @@
 import { apiFetch } from "@/shared/api/client";
 
-import type { UserCreateRequest, UserSummary } from "./types";
+import type { PickableLearner, UserCreateRequest, UserSummary } from "./types";
 
 /** Lists every user; optional ``role`` and ``experimentId`` filter server-side. */
 export const listUsers = async (
@@ -20,3 +20,11 @@ export const createUser = async (payload: UserCreateRequest) =>
     method: "POST",
     body: JSON.stringify(payload),
   });
+
+/** Lists learner profiles for the student-login picker (first 200 by name). */
+export const listPickableLearners = async () => {
+  const response = await apiFetch<{ data: PickableLearner[] }>(
+    "/learners?page=1&page_size=200"
+  );
+  return response.data;
+};

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   assignRaterAudit,
+  assignRaterBundle,
   assignRaterH1,
   assignRaterH2,
   getExperimentAssignments,
@@ -67,6 +68,20 @@ export function useAssignAudit(experimentId: string) {
       raterId: string;
       isAdjudicator: boolean;
     }) => assignRaterAudit(auditItemId, raterId, isAdjudicator),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: ["experiment-assignments", experimentId],
+      });
+    },
+  });
+}
+
+/** Assign a rater to the experiment's whole scope in one action (idempotent). */
+export function useAssignBundle(experimentId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ raterId, includeAudit }: { raterId: string; includeAudit: boolean }) =>
+      assignRaterBundle(experimentId, raterId, includeAudit),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: ["experiment-assignments", experimentId],

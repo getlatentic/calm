@@ -95,11 +95,11 @@ export function H2PacketHeader({
 
         <div className="min-w-0">
           <h1 className="text-xl font-semibold text-[color:var(--ink)] sm:text-2xl">
-            Compare the standard and learner versions
+            Compare the candidate versions
           </h1>
           <p className="mt-1 text-sm leading-6 text-[color:var(--muted)]">
-            Decide whether the learner version is a better fit for this learner without losing the
-            lesson goal.
+            Decide how well each candidate version fits this learner without losing the lesson
+            goal.
           </p>
         </div>
 

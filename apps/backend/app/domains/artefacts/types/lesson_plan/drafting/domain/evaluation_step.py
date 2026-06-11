@@ -56,11 +56,16 @@ def build_evaluation_step(
             "cannot build evaluation step: no assessment item carries a lesson objective"
         )
 
-    return PlannerPlanStep(
-        step_id=step_id,
-        step_kind="evaluation",
-        title=title,
-        content=content,
-        estimated_minutes=estimated_minutes,
-        blocks=blocks,
+    # Constructed via ``model_validate`` so the CANONICAL field names are used —
+    # the LM-facing aliases (``step_role`` etc.) exist only for the model boundary,
+    # and the synthesized __init__ signature knows only the aliases.
+    return PlannerPlanStep.model_validate(
+        {
+            "step_id": step_id,
+            "step_kind": "evaluation",
+            "title": title,
+            "content": content,
+            "estimated_minutes": estimated_minutes,
+            "blocks": blocks,
+        }
     )

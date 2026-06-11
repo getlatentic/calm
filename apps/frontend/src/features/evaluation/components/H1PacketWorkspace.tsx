@@ -44,7 +44,13 @@ export function H1PacketWorkspace({
         <div className="flex flex-col gap-4 min-[1200px]:flex-row min-[1200px]:items-start">
           <div className="space-y-2 min-[1200px]:w-[20rem] min-[1200px]:shrink-0">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Reading-note evaluation
+              {detail.candidate_label
+                ? `${detail.candidate_label}${
+                    detail.candidate_count
+                      ? ` · ${detail.candidate_count} candidates in this lesson`
+                      : ""
+                  }`
+                : "Reading-note evaluation"}
             </p>
             <p className="text-sm font-semibold text-[color:var(--ink)]">
               {lessonSummary(detail.reference_sheet) || detail.lesson_title || "Lesson reference"}

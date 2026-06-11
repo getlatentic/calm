@@ -19,6 +19,7 @@ from app.domains.assessments.schemas import (
     AssessmentStatusResponse,
     ExitAssessmentQuestionsResponse,
     ExitAssessmentSubmitRequest,
+    ExitAssessmentSurveyAttachRequest,
     ExitTicketSubmissionCreateRequest,
     ExitTicketSubmissionResponse,
     GenerateDiagnosticResponse,
@@ -192,15 +193,51 @@ async def submit_exit_assessment(
 ) -> ExitTicketSubmissionResponse:
     """Submit graded responses; server scores them into the diagnostic.
 
-    The body's ``student_id`` is ignored — identity is the authenticated actor's
-    student profile. The objective-indexed diagnostic personalises the
+    Identity is the authenticated actor's student profile. If the body names a
+    DIFFERENT student (e.g. the portal's "act as learner" view is out of sync
+    with the signed-in user), the submission is rejected outright — silently
+    re-attributing it would corrupt that learner's evidence (2026-06-10 dress
+    rehearsal finding). The objective-indexed diagnostic personalises the
     per-student review pack.
     """
     actor_student_id = await _student_id_for_actor(actor, db)
+    if payload.student_id and payload.student_id != actor_student_id:
+        raise HTTPException(status_code=409, detail="student_identity_mismatch")
     payload = payload.model_copy(update={"student_id": actor_student_id})
     service = AssessmentApplicationService()
     try:
         submission = await service.submit_exit_assessment(db=db, payload=payload)
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+    return _submission_response(submission)
+
+
+@router.post(
+    "/exit-assessment/{diagnostic_id}/survey",
+    response_model=ExitTicketSubmissionResponse,
+)
+async def attach_exit_assessment_survey(
+    diagnostic_id: str,
+    payload: ExitAssessmentSurveyAttachRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="submission:*", act="create")),
+) -> ExitTicketSubmissionResponse:
+    """Attach the post-class survey to the student's graded diagnostic (step 2).
+
+    The student first submits answers (graded immediately), then the survey
+    screen follows. Completing it fills the per-objective Confidence/Difficulty
+    + session Interest/Affect into the diagnostic and triggers personalised pack
+    generation. Identity must match the diagnostic's student.
+    """
+    actor_student_id = await _student_id_for_actor(actor, db)
+    service = AssessmentApplicationService()
+    try:
+        submission = await service.attach_exit_assessment_survey(
+            db=db,
+            diagnostic_id=diagnostic_id,
+            student_id=actor_student_id,
+            payload=payload,
+        )
     except AssessmentApplicationError as error:
         _raise_http_error(error)
     return _submission_response(submission)

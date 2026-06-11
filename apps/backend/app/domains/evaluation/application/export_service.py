@@ -79,7 +79,9 @@ def _h2_rows(
     for section_id, scores in sections.items():
         raw = scores if isinstance(scores, dict) else {}
         # New shape nests candidate/base; old rows are flat (candidate-only).
-        section = raw.get("candidate", raw) if isinstance(raw.get("candidate"), dict) else raw
+        nested = isinstance(raw.get("candidate"), dict)
+        section = raw["candidate"] if nested else raw
+        base_section = raw["base"] if nested and isinstance(raw.get("base"), dict) else {}
         rows.append(
             H2RatingRow(
                 **base.model_dump(),
@@ -94,6 +96,18 @@ def _h2_rows(
                 misconception_support=_float_or_none(section.get("misconception_support")),
                 objective_preservation=_float_or_none(section.get("objective_preservation")),
                 section_score=_float_or_none(section.get("section_score")),
+                base_learner_state_suitability=_float_or_none(
+                    base_section.get("learner_state_suitability")
+                ),
+                base_scaffolding_appropriateness=_float_or_none(
+                    base_section.get("scaffolding_appropriateness")
+                ),
+                base_challenge_calibration=_float_or_none(base_section.get("challenge_calibration")),
+                base_misconception_support=_float_or_none(base_section.get("misconception_support")),
+                base_objective_preservation=_float_or_none(
+                    base_section.get("objective_preservation")
+                ),
+                base_section_score=_float_or_none(base_section.get("section_score")),
             )
         )
     return rows

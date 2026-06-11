@@ -187,6 +187,12 @@
           <td class="rh-label l-mid">Rater</td>
           <td class="rh-writein"></td>
         </tr>
+        {% if candidate_label %}
+        <tr>
+          <td class="rh-label l-narrow">Candidate</td>
+          <td colspan="3">{{ candidate_label }} — one of this lesson's candidate revision notes; score it on its own merits.</td>
+        </tr>
+        {% endif %}
       </tbody>
     </table>
 

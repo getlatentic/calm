@@ -28,7 +28,10 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.experiments.application.learner_state_mapper import to_spec_objective_state
+from app.domains.experiments.application.learner_state_mapper import (
+    to_session_signals,
+    to_spec_objective_state,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.requests import (
@@ -36,6 +39,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
 from app.domains.learner_state.application.service import LearnerStateService
 from app.domains.learners.models import LearnerProfile
 from app.domains.replay.application.recorder import replay_context
@@ -114,6 +118,9 @@ class StudentPackGenerationService:
             for objective in learner_state.objective_states
         }
 
+        source_excerpts = await resolve_reference_excerpts(
+            db, list(session_plan.references or [])
+        )
         with replay_context(
             kind="student_pack",
             correlation_id=f"{plan_version_id}:{student_id}",
@@ -125,6 +132,7 @@ class StudentPackGenerationService:
                 plan_id=plan.plan_id,
                 plan_version_id=plan_version_id,
                 session_plan=session_plan,
+                source_excerpts=source_excerpts,
             )
             result = await self.conditioned.personalise(
                 experiment_id=plan.plan_id,
@@ -135,6 +143,8 @@ class StudentPackGenerationService:
                 base_pack_id=f"c3-base:{plan_version_id}",
                 focal_learner_id=student_id,
                 profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+                session_signals=to_session_signals(learner_state),
+                source_excerpts=source_excerpts,
             )
 
         artefact = self._materialise(
@@ -179,13 +189,24 @@ class StudentPackGenerationService:
         return bases[0]  # newest; still pending teacher review
 
     async def _generate_base_artefact(
-        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: SessionPlanView
+        self,
+        *,
+        db: AsyncSession,
+        plan_id: str,
+        plan_version_id: str,
+        session_plan: SessionPlanView,
+        source_excerpts: dict[str, str] | None = None,
     ) -> tuple[Artefact, list[StudyPackSectionOutput]]:
+        if source_excerpts is None:
+            source_excerpts = await resolve_reference_excerpts(
+                db, list(session_plan.references or [])
+            )
         base = await self.conditioned.generate_base(
             experiment_id=plan_id,
             lesson_id=plan_version_id,
             session_plan=session_plan,
             profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+            source_excerpts=source_excerpts,
         )
         # A new base lands as "pending": the teacher iterates on + approves it (step
         # 4a) before it's blessed as the class C3/P0 base. Per-student gen still
@@ -203,7 +224,13 @@ class StudentPackGenerationService:
         return artefact, base.sections
 
     async def _ensure_base(
-        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: SessionPlanView
+        self,
+        *,
+        db: AsyncSession,
+        plan_id: str,
+        plan_version_id: str,
+        session_plan: SessionPlanView,
+        source_excerpts: dict[str, str] | None = None,
     ) -> list[StudyPackSectionOutput]:
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
         if existing is not None:
@@ -211,7 +238,11 @@ class StudentPackGenerationService:
                 PostClassReviewPack.model_validate(existing.manifest)
             )
         _artefact, sections = await self._generate_base_artefact(
-            db=db, plan_id=plan_id, plan_version_id=plan_version_id, session_plan=session_plan
+            db=db,
+            plan_id=plan_id,
+            plan_version_id=plan_version_id,
+            session_plan=session_plan,
+            source_excerpts=source_excerpts,
         )
         return sections
 

@@ -267,10 +267,29 @@ class AuditApplicationService:
         db: AsyncSession,
         rater_id: str,
     ) -> list[JsonObject]:
+        """List the rater's ASSIGNED audit items (scope_id = audit_item_id).
+
+        Like the packet queues, the audit queue is assignment-scoped — a rater
+        with no audit assignments sees an empty queue, never the global pool.
+        """
         rater = await self.repository.get_rater(db, rater_id=rater_id)
-        items = await self.repository.list_audit_items(db)
+        if rater is None:
+            return []
+        assignments = await self.repository.list_assignments_for_rater(
+            db, rater_db_id=rater.id
+        )
+        assigned_item_ids = {
+            assignment.scope_id
+            for assignment in assignments
+            if assignment.hypothesis == "audit"
+        }
+        items = [
+            item
+            for item in await self.repository.list_audit_items(db)
+            if item.audit_item_id in assigned_item_ids
+        ]
         my_rating_item_ids: set = set()
-        if rater is not None:
+        if items:
             ratings = await self.repository.list_audit_ratings_for_items(
                 db, audit_item_db_ids=[item.id for item in items]
             )

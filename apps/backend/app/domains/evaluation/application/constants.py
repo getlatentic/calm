@@ -89,7 +89,7 @@ H2_RUBRIC = (
         "criterion_id": "objective_preservation",
         "label": "Objective preservation",
         "description": (
-            "Does the candidate preserve the base lesson objective and instructional scope?"
+            "Does the candidate preserve the original lesson objective and instructional scope?"
         ),
         "scale_min": 1,
         "scale_max": 5,

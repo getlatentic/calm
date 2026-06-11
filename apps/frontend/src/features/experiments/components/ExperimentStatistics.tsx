@@ -70,13 +70,26 @@ export function ExperimentStatistics({
 
       <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
         <h3 className="text-sm font-semibold text-(--ink)">H2 · Personalisation (P0→P1)</h3>
+        <p className="mt-0.5 text-xs text-(--muted)">
+          Paired: each rater scored the base (P0) and personalised (P1) pack for the same learner.
+        </p>
         <div className="mt-2 divide-y divide-(--line)">
-          {["P0", "P1"].map((code) => (
-            <ConditionRow key={code} code={code} stat={h2.conditions[code] ?? { n: 0, mean: null, std: null }} />
-          ))}
+          <ConditionRow code="P0 · base/class" stat={h2.paired_p0_p1.p0} />
+          <ConditionRow code="P1 · personalised" stat={h2.paired_p0_p1.p1} />
         </div>
         <div className="mt-2 space-y-1 border-t border-(--line) pt-2">
-          <ContrastLine label="P1 vs P0" contrast={h2.p1_vs_p0} />
+          {h2.paired_p0_p1.n_pairs > 0 ? (
+            <p className="text-xs text-(--muted)">
+              P1 vs P0 (paired): Δ{" "}
+              <span className="font-semibold text-(--ink)">{fmt(h2.paired_p0_p1.mean_diff)}</span> ·
+              Wilcoxon p {fmt(h2.paired_p0_p1.wilcoxon_p)} · Cliff&apos;s δ{" "}
+              {fmt(h2.paired_p0_p1.cliffs_delta)} · {h2.paired_p0_p1.n_pairs} paired ratings
+            </p>
+          ) : (
+            <p className="text-xs italic text-(--muted)">
+              P1 vs P0 (paired): no ratings yet that scored both packs.
+            </p>
+          )}
         </div>
       </div>
 

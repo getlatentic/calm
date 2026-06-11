@@ -228,6 +228,68 @@ class RaterAssignmentService:
             count_filter="adjudicator" if is_adjudicator else "primary",
         )
 
+    async def assign_experiment_bundle(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        rater_public_id: str,
+        include_audit: bool,
+        assigned_by: str | None,
+    ) -> dict[str, int]:
+        """Assign one rater to the experiment's WHOLE protocol scope in one action.
+
+        Protocol distribution rule: a rater assigned to a lesson rates all of its
+        anonymous candidates, and a rater assigned to a focal learner rates both of
+        that learner's candidates — so the bundle is the H1 lesson + every H2 focal
+        case (+ optionally every audit item as a primary auditor). Existing
+        assignments are reused (idempotent); per-scope caps still apply. Repeating
+        the action with two more raters yields the 3-ratings-per-candidate target.
+        """
+        experiment, _rater = await self._resolve_experiment_and_rater(
+            db, experiment_id=experiment_id, rater_public_id=rater_public_id
+        )
+        counts = {"h1": 0, "h2": 0, "audit": 0}
+        if experiment.lesson_period_id is not None:
+            await self.assign_h1(
+                db=db,
+                experiment_id=experiment_id,
+                rater_public_id=rater_public_id,
+                lesson_period_id=experiment.lesson_period_id,
+                assigned_by=assigned_by,
+            )
+            counts["h1"] = 1
+        executions = await self.experiment_repository.list_executions_for_experiment(
+            db, experiment.id
+        )
+        execution_db_ids = [execution.id for execution in executions]
+        for execution_db_id in execution_db_ids:
+            for focal_case in await self.experiment_repository.list_focal_cases(
+                db, execution_db_id
+            ):
+                await self.assign_h2(
+                    db=db,
+                    experiment_id=experiment_id,
+                    rater_public_id=rater_public_id,
+                    focal_case_id=focal_case.experiment_focal_case_id,
+                    assigned_by=assigned_by,
+                )
+                counts["h2"] += 1
+        if include_audit:
+            audit_items = await self.repository.list_audit_items_for_executions(
+                db, execution_db_ids=execution_db_ids
+            )
+            for item in audit_items:
+                await self.assign_audit(
+                    db=db,
+                    audit_item_id=item.audit_item_id,
+                    rater_public_id=rater_public_id,
+                    is_adjudicator=False,
+                    assigned_by=assigned_by,
+                )
+                counts["audit"] += 1
+        return counts
+
     # ---------- reads ----------
 
     async def experiment_assignments(

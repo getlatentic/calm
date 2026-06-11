@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { useCreateUser } from "../hooks/useUsers";
+import { useCreateUser, usePickableLearners } from "../hooks/useUsers";
 import { ONBOARDABLE_ROLES, OnboardableRole } from "../types";
 
 const fieldClass =
@@ -13,9 +13,12 @@ const ROLE_LABELS: Record<OnboardableRole, string> = {
   teacher: "Teacher",
   rater: "Rater",
   admin: "Admin",
+  student: "Student",
 };
 
-/** Small inline form: code · email · full name · role. Posts ``/auth/users``. */
+/** Small inline form: code · email · full name · role (+ student profile for
+ *  role=student). Posts ``/auth/users``; the backend grants the Casbin role and
+ *  binds the student profile in the same request. */
 export function CreateUserForm({
   onSuccess,
   onCancel,
@@ -27,7 +30,9 @@ export function CreateUserForm({
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [role, setRole] = useState<OnboardableRole>("teacher");
+  const [studentId, setStudentId] = useState("");
   const create = useCreateUser();
+  const learners = usePickableLearners(role === "student");
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -36,10 +41,12 @@ export function CreateUserForm({
       email: email.trim(),
       full_name: fullName.trim() || null,
       role,
+      student_id: role === "student" ? studentId : null,
     });
     setCode("");
     setEmail("");
     setFullName("");
+    setStudentId("");
     onSuccess();
   };
 
@@ -101,6 +108,34 @@ export function CreateUserForm({
           </select>
         </label>
       </div>
+      {role === "student" ? (
+        <label className="block space-y-1">
+          <span className="text-xs font-semibold uppercase tracking-[0.14em] text-(--muted)">
+            Student profile
+          </span>
+          <select
+            required
+            className={fieldClass}
+            value={studentId}
+            onChange={(event) => setStudentId(event.target.value)}
+          >
+            <option value="">
+              {learners.isLoading ? "Loading learners…" : "Select a learner…"}
+            </option>
+            {(learners.data ?? []).map((learner) => (
+              <option key={learner.student_id} value={learner.student_id}>
+                {learner.full_name}
+                {learner.class_name ? ` · ${learner.class_name}` : ""} · {learner.student_id}
+                {learner.code ? " · has portal code" : ""}
+              </option>
+            ))}
+          </select>
+          <span className="block text-xs text-(--muted)">
+            The login code above becomes this learner&apos;s sign-in AND portal code —
+            one identity, so their submissions are attributed correctly.
+          </span>
+        </label>
+      ) : null}
       {role === "rater" ? (
         <p className="text-xs text-(--muted)">
           Raters get an evaluation profile automatically. A researcher can then

@@ -2,12 +2,13 @@
 
 import { Card } from "@/shared/components/ui/Card";
 
-import { EvaluationReviewPack } from "../types";
+import { EvaluationReviewPackManifest } from "../types";
 import { ReviewPackStepCard } from "./ReviewPackStepCard";
 
 type ReviewPackPreviewProps = {
   label: string;
-  pack: EvaluationReviewPack;
+  /** Any pack-shaped object carrying a manifest (full packs or blinded candidates). */
+  pack: { manifest: EvaluationReviewPackManifest };
   tone?: "base" | "candidate";
   showStepNavigator?: boolean;
   anchorPrefix?: string;

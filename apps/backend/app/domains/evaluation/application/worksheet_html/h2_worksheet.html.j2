@@ -1,30 +1,67 @@
 {#-
-  H2 personalised-reading-note review worksheet (WeasyPrint).
+  H2 blinded revision-note review worksheet (WeasyPrint).
 
-  Net-new offline worksheet for the H2 rater track (the H1 twin). Structure
-  (Final Evaluation Protocol §4):
-    Page 1  — cover: institution band, the single-line title "Personalised
-              Revision-Note Review Worksheet for Expert Rater", the welcome
-              paragraph framing the compare-against-base task, the lesson
-              reference (topic + objectives + scope), and the learner-state card
-              (one row per objective: band / confidence / difficulty /
-              misconception + evidence), then a lead-in line.
-    Page 2+ — the two revision notes, section-aligned and rated inline: first a once
+  Offline worksheet for the H2 rater track (the H1 twin), BLINDED per Protocol §4:
+  the rater sees two anonymous candidate versions ("Candidate A/B", per-rater
+  randomised order) and never learns which is the class version vs personalised.
+    Page 1  — cover: institution band, the single-line title "Revision-Note Review
+              Worksheet for Expert Rater", the welcome paragraph framing the blinded
+              judge-each-candidate task, the lesson reference (topic + objectives +
+              scope), and the learner-state card (one row per objective: band /
+              confidence / difficulty / misconception + evidence), then a lead-in.
+    Page 2+ — the candidate versions, section-aligned and rated inline: first a once
               rating header (Revision note ID / Date / Rater) and a dimension key /
-              how-to-score reference, then iterate the BASE-pack sections (Protocol
-              §4 construction rule). For each section show the base section content
-              beside the matching personalised (candidate) section content (a
-              dropped candidate section is shown as missing), then — right below the
-              comparison — that section's own "Rate this section" strip: the five H2
-              dimensions as single-select circle rows (misconception support also
-              offers N/A), a per-section misconception call-out, and a Comment line.
-              There is no consolidated rating form at the end.
+              how-to-score reference, then iterate the sections. For each section
+              show one column per candidate (a candidate with no content for the
+              section is shown as missing), then — right below the comparison — that
+              section's own "Rate this section" block: a per-section misconception
+              call-out, then ONE rating strip per candidate ("Rate Candidate A/B"),
+              each the five H2 dimensions as single-select circle rows (misconception
+              support also offers N/A) plus a Comment line. There is no consolidated
+              rating form at the end.
 
   No H1 "major-issue flag" panel (H1 only). No "packet"/"pack" wording — the rater
   sees "revision note" throughout. Reading-note prose is escaped then rendered as
   markdown by the `markdown` filter (see renderer.py / h2_renderer.py) and emitted
   with `safe`; all other dynamic text passes through Jinja autoescaping.
 -#}
+{#- One rating strip: a pack label, the five-dimension circle table, and a comment
+    line. Rendered once per blinded candidate so the offline rater scores each
+    candidate independently (no P0/P1 roles are shown). -#}
+{%- macro rating_strip(variant_label, rubric) -%}
+  <div class="sr-strip">
+    <p class="sr-strip-label">{{ variant_label }}</p>
+    <table class="section-rating-table">
+      <thead>
+        <tr>
+          {% for criterion in rubric %}
+          <th class="sr-dim-head{% if criterion.allow_na %} sr-dim-head-na{% endif %}">{{ criterion.header }}</th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          {% for criterion in rubric %}
+          <td class="sr-score-cell{% if criterion.allow_na %} sr-score-cell-na{% endif %}">
+            <div class="score-row">
+              {% if criterion.allow_na %}
+              <span class="score-option"><span class="marker marker-circle"></span><span class="score-tick">N/A</span></span>
+              {% endif %}
+              {% for n in range(1, 6) %}
+              <span class="score-option"><span class="marker marker-circle"></span><span class="score-tick">{{ n }}</span></span>
+              {% endfor %}
+            </div>
+          </td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+    <div class="sr-comment">
+      <span class="sr-comment-label">Comment</span>
+      <div class="sr-comment-box"></div>
+    </div>
+  </div>
+{%- endmacro -%}
 {%- macro render_blocks(blocks) -%}
   {% for block in blocks %}
     {% if block.type == "explanation" %}
@@ -76,7 +113,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>Personalised Revision-Note Review Worksheet</title>
+  <title>Revision-Note Review Worksheet</title>
   <style>{{ stylesheet | safe }}</style>
 </head>
 <body>
@@ -89,7 +126,7 @@
     <p class="study-title">{{ study_title }}</p>
     <hr class="band-rule">
 
-    <h1 class="doc-title">Personalised Revision-Note Review Worksheet for Expert Rater</h1>
+    <h1 class="doc-title">Revision-Note Review Worksheet for Expert Rater</h1>
 
     <p class="body">{{ welcome_note }}</p>
 
@@ -135,6 +172,9 @@
     {% if learner_state.focal_case_type %}
     <p class="body learner-case">Student profile: {{ learner_state.focal_case_type }}.</p>
     {% endif %}
+    {% if learner_state.session_note %}
+    <p class="body learner-case">Post-class survey: {{ learner_state.session_note }}.</p>
+    {% endif %}
     <table class="learner-state-table">
       <thead>
         <tr>
@@ -166,8 +206,8 @@
     </table>
 
     <p class="body lead-in">
-      Read the base and personalised revision notes on the following pages section by
-      section, and rate each section in the block right after its comparison.
+      Read the candidate revision notes on the following pages section by section,
+      and rate each section in the block right after its comparison.
     </p>
   </section>
 
@@ -186,10 +226,9 @@
     </div>
     <hr class="note-header-rule">
     <p class="body notes-intro">
-      Each section below shows the base revision note (left) beside the personalised
-      version for this learner (right), and is followed by its own rating block.
-      Where the personalised version has dropped or replaced a section, that is shown
-      so you can judge whether the lesson objective is still preserved.
+      Each section below shows the candidate versions side by side, and is followed by
+      its own rating block. Where a candidate has no content for a section, that is
+      shown so you can judge whether the lesson objective is still preserved.
     </p>
 
     {# Shown once, before the first section: the rating header + a how-to-score key
@@ -216,10 +255,10 @@
       <p class="body">
         After reading a section, rate it in the block right below it: mark one score
         (1&#8211;5) per dimension using the circles, then add a short comment. Score
-        the personalised version against the base version and this learner's state.
-        Mark <strong>N/A</strong> for Misconception help when no misconception is
-        recorded for that section's objective &#8212; it is then left out of that
-        section's average. The five dimensions:
+        each candidate version independently against this learner's state and the
+        lesson objectives. Mark <strong>N/A</strong> for Misconception help when no
+        misconception is recorded for that section's objective &#8212; it is then
+        left out of that section's average. The five dimensions:
       </p>
       <table class="rubric-key-table">
         <tbody>
@@ -242,28 +281,29 @@
       <table class="compare-table">
         <thead>
           <tr>
-            <th class="cmp-head">General class version</th>
-            <th class="cmp-head cmp-head-personalised">Learner version</th>
+            {% for candidate in candidates %}
+            <th class="cmp-head{% if not loop.first %} cmp-head-personalised{% endif %}">{{ candidate.label }}</th>
+            {% endfor %}
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td class="cmp-cell">
-              {{ render_blocks(section.base_blocks) }}
-            </td>
-            <td class="cmp-cell cmp-cell-personalised">
-              {% if section.candidate_missing %}
-              <p class="body missing-note">This section is missing from the personalised version.</p>
+            {% for column in section.columns %}
+            <td class="cmp-cell{% if not loop.first %} cmp-cell-personalised{% endif %}">
+              {% if column.missing %}
+              <p class="body missing-note">This candidate has no section for this objective.</p>
               {% else %}
-              {{ render_blocks(section.candidate_blocks) }}
+              {{ render_blocks(column.blocks) }}
               {% endif %}
             </td>
+            {% endfor %}
           </tr>
         </tbody>
       </table>
 
-      {# Inline per-section rating strip — rate THIS section straight after reading
-         it. The objective is already on the cover, so it is not restated here. #}
+      {# Inline per-section rating block — rate THIS section straight after reading
+         it: one strip per blinded candidate, scored independently. The objective is
+         already on the cover, so it is not restated here. #}
       <div class="section-rating">
         <div class="sr-head">
           <span class="sr-title">Rate this section &#8212; Section {{ section.index }}: {{ section.title }}</span>
@@ -273,35 +313,9 @@
           <span class="sr-misc sr-misc-none">No misconception recorded for this objective &#8212; mark Misconception help as N/A.</span>
           {% endif %}
         </div>
-        <table class="section-rating-table">
-          <thead>
-            <tr>
-              {% for criterion in rubric %}
-              <th class="sr-dim-head{% if criterion.allow_na %} sr-dim-head-na{% endif %}">{{ criterion.header }}</th>
-              {% endfor %}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              {% for criterion in rubric %}
-              <td class="sr-score-cell{% if criterion.allow_na %} sr-score-cell-na{% endif %}">
-                <div class="score-row">
-                  {% if criterion.allow_na %}
-                  <span class="score-option"><span class="marker marker-circle"></span><span class="score-tick">N/A</span></span>
-                  {% endif %}
-                  {% for n in range(1, 6) %}
-                  <span class="score-option"><span class="marker marker-circle"></span><span class="score-tick">{{ n }}</span></span>
-                  {% endfor %}
-                </div>
-              </td>
-              {% endfor %}
-            </tr>
-          </tbody>
-        </table>
-        <div class="sr-comment">
-          <span class="sr-comment-label">Comment</span>
-          <div class="sr-comment-box"></div>
-        </div>
+        {% for candidate in candidates %}
+        {{ rating_strip("Rate " ~ candidate.label, rubric) }}
+        {% endfor %}
       </div>
     </div>
     {% endfor %}

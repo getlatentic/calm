@@ -890,6 +890,20 @@ table {
 .section-rating .sr-misc.sr-misc-none {
   font-style: italic;
 }
+/* Two strips per section (base/P0 + learner/P1); keep each strip's label, table,
+   and comment together and space the second strip off the first. */
+.section-rating .sr-strip {
+  margin-top: 3mm;
+  break-inside: avoid;
+}
+.section-rating .sr-strip:first-of-type {
+  margin-top: 0;
+}
+.section-rating .sr-strip-label {
+  font-weight: bold;
+  font-size: 9.5pt;
+  margin: 0 0 1mm 0;
+}
 .section-rating-table {
   border: 0.6pt solid var(--rule);
   margin: 0;

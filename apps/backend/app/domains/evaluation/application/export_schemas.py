@@ -43,18 +43,30 @@ class H1RatingRow(RatingRowBase):
 
 
 class H2RatingRow(RatingRowBase):
-    """One H2 personalised-pack rating for a single section."""
+    """One H2 rating for a single section.
+
+    Carries the candidate (P1) pack scores and — when the rater also scored the base
+    pack — the paired base (P0) scores as ``base_*`` columns, so the analyst can
+    compute the P0-vs-P1 contrast per section.
+    """
 
     focal_learner_id: str | None
     section_id: str
     packet_score: float
-    # H2 section dimensions.
+    # H2 section dimensions — candidate (P1, personalised) pack.
     learner_state_suitability: float | None = None
     scaffolding_appropriateness: float | None = None
     challenge_calibration: float | None = None
     misconception_support: float | None = None
     objective_preservation: float | None = None
     section_score: float | None = None
+    # Paired base (P0, approved class) pack — None for legacy candidate-only rows.
+    base_learner_state_suitability: float | None = None
+    base_scaffolding_appropriateness: float | None = None
+    base_challenge_calibration: float | None = None
+    base_misconception_support: float | None = None
+    base_objective_preservation: float | None = None
+    base_section_score: float | None = None
 
 
 class SourceAuditRow(_Row):

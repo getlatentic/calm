@@ -7,25 +7,25 @@ to PDF with WeasyPrint.
 
 What the H2 worksheet contains (Final Evaluation Protocol §4):
 
-- **Cover** — institution band; the title "Personalised Revision-Note Review
-  Worksheet for Expert Rater"; a welcome paragraph framing the task (compare a
-  personalised version of a student revision note against the approved base version
-  for one focal learner, and judge fit-to-learner *without* losing the lesson
-  goal); the lesson reference (topic + objectives + scope); and the learner-state
-  card (one row per objective: band / confidence / difficulty / misconception +
-  evidence).
-- **The two revision notes, section-aligned, rated inline** — built from the
-  BASE-pack sections (Protocol §4 construction rule), each base section shown beside
-  the matching personalised (candidate) section. If the candidate dropped a section
-  it is shown as missing so the rater can penalise objective preservation.
-  Immediately AFTER each section's base-vs-personalised comparison comes that
-  section's own "Rate this section" strip — the five H2 dimensions (Learner
-  suitability, Scaffolding, Challenge, Misconception support [N/A + 1-5], Objective
-  preservation) as single-select circle rows, a per-section misconception call-out
-  (so the rater knows whether to score Misconception help or mark N/A), and a
-  Comment line. The rating header (Revision note ID / Date / Rater) and the
-  dimension key / how-to-score reference are shown once, near the top, before the
-  first section — there is no consolidated rating form at the end.
+- **Cover** — institution band; the title "Revision-Note Review Worksheet for
+  Expert Rater"; a welcome paragraph framing the BLINDED task (two anonymous
+  candidate versions of a revision note for one focal learner — judge each
+  candidate's fit-to-learner *without* losing the lesson goal; which candidate is
+  the class version vs the personalised one is never revealed); the lesson
+  reference (topic + objectives + scope); and the learner-state card (one row per
+  objective: band / confidence / difficulty / misconception + evidence).
+- **The candidate versions, section-aligned, rated inline** — one column per
+  blinded candidate ("Candidate A/B", per-rater randomised order; see
+  ``candidate_blinding``). If a candidate has no section for an objective it is
+  shown as missing so the rater can penalise the lesson-goal score. Immediately
+  AFTER each section's comparison comes that section's own "Rate this section"
+  block: a per-section misconception call-out (so the rater knows whether to score
+  Misconception help or mark N/A), then ONE rating strip per candidate — each
+  carrying the five H2 dimensions (Learner suitability, Scaffolding, Challenge,
+  Misconception support [N/A + 1-5], Objective preservation) as single-select
+  circle rows and a Comment line. The rating header (Revision note ID / Date /
+  Rater) and the dimension key / how-to-score reference are shown once, near the
+  top, before the first section — there is no consolidated rating form at the end.
 
 Why HTML/WeasyPrint (same rationale as H1): LLM-authored reading-note prose
 (``**bold**``, ``*italic*``, lists, exotic glyphs) renders natively via
@@ -60,6 +60,7 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
     _text_or_dash,
     _text_or_none,
 )
+from app.domains.learner_state.domain.models import humanise_misconception_code
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
 _TEMPLATE_NAME = "h2_worksheet.html.j2"
@@ -99,13 +100,13 @@ def render_h2_worksheet_html_pdf(detail: Mapping[str, object]) -> bytes:
     """Render the H2 personalised-reading-note worksheet to PDF bytes via WeasyPrint.
 
     Accepts the ``detail`` mapping produced by
-    ``EvaluationApplicationService._build_h2_packet_detail`` (the same payload the
-    H2 detail endpoint returns): ``packet_code``, ``lesson_title``/``subtitle``,
-    ``objectives``, ``base_pack`` {scope, manifest}, ``focal_learner`` (the
-    learner-state card), ``candidate_pack`` {scope, manifest}, ``sections``
-    (base-vs-candidate per section, with ``candidate_missing``), and ``rubric`` (the
-    five H2 dimensions, already carrying ``display_label``). Returns a complete PDF
-    document as bytes.
+    ``EvaluationApplicationService._build_h2_packet_detail`` (the same BLINDED
+    payload the H2 detail endpoint returns): ``packet_code``,
+    ``lesson_title``/``subtitle``, ``objectives``, ``focal_learner`` (the
+    learner-state card), ``candidates`` (anonymous, randomised per-rater order,
+    each with its pack manifest), ``sections`` (per-candidate steps keyed by
+    candidate id), and ``rubric`` (the five H2 dimensions, already carrying
+    ``display_label``). Returns a complete PDF document as bytes.
     """
     _ensure_native_lib_path()
     from weasyprint import HTML  # imported lazily so the native-lib path is set first
@@ -120,9 +121,12 @@ def render_h2_worksheet_html(detail: Mapping[str, object]) -> str:
 
 
 def _render_html(detail: Mapping[str, object]) -> str:
-    base_pack = _as_mapping(detail.get("base_pack"))
-    base_manifest = _as_mapping(base_pack.get("manifest"))
-    candidate_pack = _as_mapping(detail.get("candidate_pack"))
+    candidates = _candidates(detail.get("candidates"))
+    # Lesson metadata is identical across candidates (same lesson), so the first
+    # candidate's manifest is a safe, role-free source for the reference fields.
+    lesson_manifest = (
+        _as_mapping(_as_mapping(candidates[0].get("pack")).get("manifest")) if candidates else {}
+    )
     focal_learner = _as_mapping(detail.get("focal_learner"))
 
     rubric = _rubric(detail.get("rubric"))
@@ -141,18 +145,20 @@ def _render_html(detail: Mapping[str, object]) -> str:
         "packet_code": _text_or_dash(detail.get("packet_code")) or "H2",
         "lesson_title": _text_or_none(detail.get("lesson_title")),
         "lesson_subtitle": _text_or_none(detail.get("lesson_subtitle")),
-        "subtopic": _text_or_dash(base_manifest.get("subtopic")),
-        "grade": _text_or_dash(base_manifest.get("grade")),
-        "subject": _text_or_dash(base_manifest.get("subject")),
-        "week": _text_or_dash(base_manifest.get("week")),
+        "subtopic": _text_or_dash(lesson_manifest.get("subtopic")),
+        "grade": _text_or_dash(lesson_manifest.get("grade")),
+        "subject": _text_or_dash(lesson_manifest.get("subject")),
+        "week": _text_or_dash(lesson_manifest.get("week")),
         "welcome_note": _welcome_note(),
-        "lesson_reference": _lesson_reference(base_manifest),
+        "lesson_reference": _lesson_reference(lesson_manifest),
         "objectives": _objectives(detail.get("objectives")),
-        "base_scope": _text_or_dash(base_pack.get("scope")),
-        "candidate_scope": _text_or_dash(candidate_pack.get("scope")),
         "learner_state": _learner_state(focal_learner, objective_ordinals),
+        "candidates": [{"label": candidate.get("label")} for candidate in candidates],
         "sections": _sections(
-            detail.get("sections"), objective_ordinals, misconceptions_by_objective
+            detail.get("sections"),
+            candidates,
+            objective_ordinals,
+            misconceptions_by_objective,
         ),
         "rubric": rubric,
         "stylesheet": _stylesheet(),
@@ -161,24 +167,35 @@ def _render_html(detail: Mapping[str, object]) -> str:
     return cast(str, template.render(**context))
 
 
+def _candidates(value: object) -> list[Mapping[str, object]]:
+    """The blinded candidate descriptors, ordered by ``display_order``."""
+    rows = [
+        cast("Mapping[str, object]", entry)
+        for entry in _sequence(value)
+        if isinstance(entry, Mapping)
+    ]
+    return sorted(rows, key=lambda row: int(cast(int, row.get("display_order") or 0)))
+
+
 # --- Context builders -------------------------------------------------------
 
 
 def _welcome_note() -> str:
-    """Return the cover task framing — compare against the base, judge fit-to-learner.
+    """Return the cover task framing — blinded: judge each candidate's fit-to-learner.
 
-    Tight version that still maps to the H2 rubric: fit-to-learner (suitability +
-    scaffolding + challenge), the misconception cue, and objective preservation
+    Must not reveal which candidate is the class version and which is personalised
+    (Protocol §4 blinding). Still maps to the H2 rubric: fit-to-learner (suitability
+    + scaffolding + challenge), the misconception cue, and objective preservation
     within the same scope.
     """
     return (
-        "This is a personalised version of a student revision note, made for one "
-        "learner. Compare it against the approved base version that the whole class "
-        "would get. The learner-state card below shows what this learner needs, "
-        "objective by objective. Decide whether the personalised version fits this "
-        "learner better — while still teaching the same objectives and staying "
-        "within the same scope. Read both versions section by section on the next "
-        "pages and rate each section right after you read it."
+        "You will see two candidate versions of a student revision note, prepared "
+        "for one learner. The learner-state card below shows what this learner "
+        "needs, objective by objective. For each section, read both candidate "
+        "versions and judge how suitable each candidate is for this learner — and "
+        "whether each still teaches the same objectives and stays within the same "
+        "scope. Score every candidate independently; you are not asked to pick a "
+        "winner or guess how either version was made."
     )
 
 
@@ -281,8 +298,25 @@ def _learner_state(
         )
     return {
         "focal_case_type": _focal_case_label(focal_learner.get("focal_case_type")),
+        "session_note": _session_survey_note(focal_learner),
         "rows": rows,
     }
+
+
+def _session_survey_note(focal_learner: Mapping[str, object]) -> str | None:
+    """One line for the session-level survey: "Interest 4/5 · End-of-lesson feeling 2/5"."""
+    raw = focal_learner.get("session_survey")
+    if not isinstance(raw, Mapping):
+        return None
+    survey = cast("Mapping[str, object]", raw)
+    parts: list[str] = []
+    interest = survey.get("interest")
+    affect = survey.get("affect")
+    if isinstance(interest, int):
+        parts.append(f"Interest {interest}/5")
+    if isinstance(affect, int):
+        parts.append(f"End-of-lesson feeling {affect}/5")
+    return " · ".join(parts) if parts else None
 
 
 def _band_label(value: object) -> str:
@@ -318,8 +352,10 @@ def _misconception_evidence(state: Mapping[str, object]) -> str | None:
     code = _text_or_none(state.get("misconception_code"))
     if not description and not code:
         return None
+    if not description and code:
+        description = humanise_misconception_code(code)
     evidence = _string_list(state.get("evidence_refs"))
-    parts: list[str] = [cast(str, description or code)]
+    parts: list[str] = [cast(str, description)]
     if evidence:
         parts.append("Evidence: " + ", ".join(evidence))
     return " — ".join(parts)
@@ -355,15 +391,16 @@ def _misconceptions_by_objective(
 
 def _sections(
     value: object,
+    candidates: list[Mapping[str, object]],
     objective_ordinals: Mapping[str, int],
     misconceptions_by_objective: Mapping[str, str],
 ) -> list[dict[str, object]]:
-    """One section per BASE-pack section, paired with its candidate counterpart.
+    """One section row per section, with one rendered column per blinded candidate.
 
-    Protocol §4 construction rule: the rater packet is built from the base sections.
-    Each section carries the base section's rendered blocks and, when present, the
-    candidate section's rendered blocks; ``candidate_missing`` flags a section the
-    personalised version dropped so it can be shown as missing and penalised.
+    Each section's ``columns`` follow the candidates' randomised display order: a
+    column carries the candidate's rendered blocks, or ``missing: True`` when that
+    candidate has no section for the objective (shown so the rater can penalise the
+    lesson-goal score) — without revealing which condition dropped it.
 
     Each section also gets a human ``objective_label`` ("Objective N", or ``None``
     when the section's objective id has no ordinal) so the rater never sees the raw
@@ -372,17 +409,22 @@ def _sections(
     misconception). The inline rating block uses it to call out the misconception so
     the rater knows whether to score Misconception help or mark it N/A.
     """
+    candidate_ids = [_text_or_none(candidate.get("candidate_id")) for candidate in candidates]
     sections: list[dict[str, object]] = []
     for index, entry in enumerate(_sequence(value), start=1):
         if not isinstance(entry, Mapping):
             continue
-        section = cast(Mapping[str, object], entry)
-        base_step = _as_mapping(section.get("base_step"))
-        candidate_step_raw = section.get("candidate_step")
-        candidate_missing = bool(section.get("candidate_missing")) or candidate_step_raw is None
-        candidate_step = (
-            _as_mapping(candidate_step_raw) if isinstance(candidate_step_raw, Mapping) else None
-        )
+        section = cast("Mapping[str, object]", entry)
+        steps_by_candidate = _as_mapping(section.get("candidate_steps"))
+        columns: list[dict[str, object]] = []
+        for candidate_id in candidate_ids:
+            raw_step = steps_by_candidate.get(candidate_id) if candidate_id else None
+            if isinstance(raw_step, Mapping):
+                columns.append(
+                    {"missing": False, "blocks": _step(_as_mapping(raw_step))["blocks"]}
+                )
+            else:
+                columns.append({"missing": True, "blocks": []})
         objective_id = _text_or_none(section.get("lesson_objective_id"))
         objective_label = _objective_label(objective_id, objective_ordinals)
         misconception = (
@@ -395,11 +437,7 @@ def _sections(
                 "title": _text_or_none(section.get("title")) or f"Section {index}",
                 "objective_label": objective_label,
                 "objective_text": _text_or_none(section.get("objective_text")),
-                "base_blocks": _step(base_step)["blocks"],
-                "candidate_blocks": (
-                    _step(candidate_step)["blocks"] if candidate_step is not None else []
-                ),
-                "candidate_missing": candidate_missing,
+                "columns": columns,
                 "misconception": misconception,
             }
         )

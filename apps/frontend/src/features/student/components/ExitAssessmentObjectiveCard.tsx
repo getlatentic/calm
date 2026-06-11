@@ -5,89 +5,89 @@ import { Controller, type UseFormReturn } from "react-hook-form";
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";
 import type { AssessmentFormValues } from "@/features/student/hooks/useExitAssessment";
 
-type Props = {
-  objective: ExitAssessmentObjective;
-  itemStartIndex: number;
-  surveyIndex: number;
-  form: UseFormReturn<AssessmentFormValues>;
-};
+/** 1-5 answer options per the learner-model survey spec. */
+const CONFIDENCE_OPTIONS = [
+  { value: 1, label: "1 · Not sure at all" },
+  { value: 2, label: "2 · A little sure" },
+  { value: 3, label: "3 · Somewhat sure" },
+  { value: 4, label: "4 · Mostly sure" },
+  { value: 5, label: "5 · Very sure" },
+] as const;
+const DIFFICULTY_OPTIONS = [
+  { value: 1, label: "1 · Very easy" },
+  { value: 2, label: "2 · Easy" },
+  { value: 3, label: "3 · Okay" },
+  { value: 4, label: "4 · Difficult" },
+  { value: 5, label: "5 · Very difficult" },
+] as const;
 
-const SIGNALS = ["low", "medium", "high"] as const;
-
-/** One objective's MCQ items (option radios) plus its confidence/difficulty survey. */
+/**
+ * One objective's SURVEY card — shown after the test questions, per objective
+ * ("About Objective N: ..."), per the learner-model spec: Confidence(s,o) and
+ * Difficulty(s,o) on 1-5 scales. The test questions themselves render as a flat
+ * list with the objective hidden (see ExitAssessmentQuestionList).
+ */
 export function ExitAssessmentObjectiveCard({
   objective,
-  itemStartIndex,
+  objectiveNumber,
   surveyIndex,
   form,
-}: Props) {
-  const { control, register } = form;
+}: {
+  objective: ExitAssessmentObjective;
+  objectiveNumber: number;
+  surveyIndex: number;
+  form: UseFormReturn<AssessmentFormValues>;
+}) {
+  const { control } = form;
   return (
     <article className="rounded-2xl border border-(--line) bg-(--surface) p-5">
       <h3 className="mb-3 font-semibold text-(--ink)">
+        About Objective {objectiveNumber}:{" "}
         {objective.objective_text ?? objective.lesson_objective_id}
       </h3>
-      <ul className="flex flex-col gap-4">
-        {objective.items.map((item, index) => (
-          <li key={item.item_id} className="rounded-xl bg-(--accent-soft)/40 p-3">
-            <p className="text-sm font-medium text-(--ink)">{item.stem}</p>
-            <Controller
-              control={control}
-              name={`answers.${itemStartIndex + index}.selected_option`}
-              render={({ field }) => (
-                <div className="mt-2 flex flex-col gap-1">
-                  {Object.entries(item.options).map(([key, text]) => (
-                    <label
-                      key={key}
-                      className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2 text-sm ${field.value === key ? "border-(--accent) bg-(--accent-soft)" : "border-(--line)"}`}
-                    >
-                      <input
-                        type="radio"
-                        className="mt-1"
-                        checked={field.value === key}
-                        onChange={() => field.onChange(key)}
-                      />
-                      <span className="text-(--ink)">
-                        <span className="font-semibold">{key}.</span> {text}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              )}
-            />
-          </li>
-        ))}
-        {objective.items.length === 0 && (
-          <li className="text-sm text-(--muted)">No items for this objective.</li>
-        )}
-      </ul>
-      <div className="mt-4 flex flex-wrap gap-4">
-        <label className="flex flex-col text-sm text-(--muted)">
-          How confident did you feel?
-          <select
-            {...register(`survey.${surveyIndex}.confidence`)}
-            className="mt-1 rounded-xl border border-(--line) bg-(--surface) px-3 py-2 text-(--ink)"
-          >
-            {SIGNALS.map((signal) => (
-              <option key={signal} value={signal}>
-                {signal}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col text-sm text-(--muted)">
-          How hard was it?
-          <select
-            {...register(`survey.${surveyIndex}.perceived_difficulty`)}
-            className="mt-1 rounded-xl border border-(--line) bg-(--surface) px-3 py-2 text-(--ink)"
-          >
-            {SIGNALS.map((signal) => (
-              <option key={signal} value={signal}>
-                {signal}
-              </option>
-            ))}
-          </select>
-        </label>
+      {/* One survey question per row — side-by-side selects read as one combined
+          question and cramp on small screens. */}
+      <div className="flex flex-col gap-4">
+        <Controller
+          control={control}
+          name={`survey.${surveyIndex}.confidence`}
+          render={({ field }) => (
+            <label className="flex flex-col text-sm text-(--muted)">
+              How sure are you that you can do this by yourself?
+              <select
+                className="mt-1 w-full max-w-[24rem] rounded-xl border border-(--line) bg-(--surface) px-3 py-2 text-(--ink)"
+                onChange={(event) => field.onChange(Number(event.target.value))}
+                value={field.value}
+              >
+                {CONFIDENCE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        />
+        <Controller
+          control={control}
+          name={`survey.${surveyIndex}.perceived_difficulty`}
+          render={({ field }) => (
+            <label className="flex flex-col text-sm text-(--muted)">
+              How difficult was this for you?
+              <select
+                className="mt-1 w-full max-w-[24rem] rounded-xl border border-(--line) bg-(--surface) px-3 py-2 text-(--ink)"
+                onChange={(event) => field.onChange(Number(event.target.value))}
+                value={field.value}
+              >
+                {DIFFICULTY_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        />
       </div>
     </article>
   );

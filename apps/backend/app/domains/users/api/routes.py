@@ -87,10 +87,10 @@ async def get_me(
 # --- User management (Phase I) ---
 
 
-# Roles an admin can onboard via the unified user-create endpoint.
-# Students aren't here: a student login is paired with an existing StudentProfile
-# in a separate flow (POST /learners first, then pair).
-_ONBOARDABLE_ROLES = Literal["research_manager", "teacher", "rater", "admin"]
+# Roles an admin can onboard via the unified user-create endpoint. A ``student``
+# login must be paired with an existing StudentProfile (``student_id`` required) —
+# the profile itself comes from the class roster (POST /learners).
+_ONBOARDABLE_ROLES = Literal["research_manager", "teacher", "rater", "admin", "student"]
 
 
 class UserSummaryResponse(BaseModel):
@@ -119,6 +119,10 @@ class UserCreateRequest(StrictRequest):
     email: str = Field(..., min_length=3, max_length=255)
     full_name: str | None = Field(default=None, max_length=128)
     role: _ONBOARDABLE_ROLES
+    # Required when ``role == "student"``: the StudentProfile (public id) this
+    # login is bound to. The profile's portal code is set to ``code`` too, so
+    # the student has ONE code for both sign-in and the portal.
+    student_id: str | None = Field(default=None, max_length=64)
 
 
 @router.get("/users", response_model=list[UserSummaryResponse])
@@ -193,13 +197,27 @@ async def create_user(
 
     ``rater`` also creates an ``EvaluationRater`` row linked to the user, so
     the new user immediately has a rater profile for assignments.
+    ``student`` requires ``student_id`` and binds the login to that existing
+    StudentProfile (sets ``user_id`` AND the profile's portal ``code``), so the
+    student signs in and submits as one identity.
     ``researcher`` / ``admin`` / ``teacher`` create no extra rows (a teacher's
     workspace is assigned separately under Setup).
-
-    Students are NOT created here — see ``POST /learners`` first; pairing a
-    student profile to a User is a separate per-profile action that lands in
-    a follow-up phase.
     """
+    learner = None
+    if payload.role == ROLE_STUDENT:
+        # Validate the pairing BEFORE creating the user so a bad student_id
+        # doesn't leave an orphaned login behind.
+        if not payload.student_id:
+            raise HTTPException(status_code=422, detail="student_id_required_for_student")
+        learner_row = await LearnerRepository().get_learner_by_id_or_code(
+            db, payload.student_id
+        )
+        if learner_row is None:
+            raise HTTPException(status_code=404, detail="student_profile_not_found")
+        learner = learner_row[0]
+        if learner.user_id is not None:
+            raise HTTPException(status_code=409, detail="student_profile_already_has_login")
+
     service = UserApplicationService()
     try:
         user = await service.create_user(
@@ -214,7 +232,9 @@ async def create_user(
 
     # Bind their Casbin role grant in the same request — otherwise the freshly
     # created user authenticates but every authz check fails until the next
-    # casbin re-seed. Idempotent on the enforcer side.
+    # casbin re-seed. Idempotent on the enforcer side. This MUST hold for every
+    # onboardable role (a granted-less student gets 403 on their first
+    # submission — found the hard way in the 2026-06-10 dress rehearsal).
     await grant_role_to_user(user_id=user.id, user_role=user.role)
 
     rater_id: str | None = None
@@ -227,6 +247,13 @@ async def create_user(
         )
         rater_id = rater.rater_id
 
+    student_id: str | None = None
+    if learner is not None:
+        learner.user_id = user.id
+        learner.code = payload.code
+        await LearnerRepository().save_learner(db, learner)
+        student_id = learner.student_id
+
     return UserSummaryResponse(
         id=str(user.id),
         auth_id=user.auth_id,
@@ -235,7 +262,7 @@ async def create_user(
         role=user.role,
         created_at=user.created_at,
         rater_id=rater_id,
-        student_id=None,
+        student_id=student_id,
     )
 
 

@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 
 import { useExperiment } from "@/features/experiments/hooks/useExperiments";
 
+import { getBlindingKey } from "../api";
 import {
   useAssignAudit,
+  useAssignBundle,
   useAssignH1,
   useAssignH2,
   useExperimentAssignments,
@@ -66,6 +68,8 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
         </p>
       </header>
 
+      <BundleSection experimentId={experimentId} raters={raters ?? []} />
+      <BlindingKeySection experimentId={experimentId} />
       <H1Section
         experimentId={experimentId}
         slot={view.h1}
@@ -82,6 +86,148 @@ export function RaterAssignmentsPage({ experimentId }: { experimentId: string })
         raters={raters ?? []}
       />
     </main>
+  );
+}
+
+/** RESEARCHER-ONLY: download the candidate-label -> condition key as CSV so
+ *  printed offline worksheets ("Candidate A/B…") can be transcribed correctly.
+ *  Never share this with raters — it unblinds the study. */
+function BlindingKeySection({ experimentId }: { experimentId: string }) {
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const download = async () => {
+    setIsDownloading(true);
+    setError(null);
+    try {
+      const rows = await getBlindingKey(experimentId);
+      const header = [
+        "rater_name",
+        "rater_id",
+        "hypothesis",
+        "group",
+        "packet_code",
+        "candidate_label",
+        "condition_code",
+      ];
+      const csv = [
+        header.join(","),
+        ...rows.map((row) =>
+          [
+            row.rater_name,
+            row.rater_id,
+            row.hypothesis,
+            row.group,
+            row.packet_code,
+            row.candidate_label,
+            row.condition_code,
+          ]
+            .map((value) => `"${String(value).replaceAll('"', '""')}"`)
+            .join(",")
+        ),
+      ].join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `${experimentId}-blinding-key.csv`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't load the blinding key.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  return (
+    <section className={SECTION_CLASS}>
+      <h2 className="text-lg font-semibold text-(--ink)">Blinding key (researcher only)</h2>
+      <p className="text-sm text-(--muted)">
+        Printed worksheets show only anonymous candidate labels. This CSV maps each
+        assigned rater&apos;s &quot;Candidate A/B/…&quot; back to the real condition
+        (C0–C3 / P0–P1) for transcribing offline ratings.{" "}
+        <strong>Never share it with raters.</strong>
+      </p>
+      <div className="flex items-center gap-3">
+        <button
+          className={ASSIGN_BTN_CLASS}
+          disabled={isDownloading}
+          onClick={() => void download()}
+          type="button"
+        >
+          {isDownloading ? "Preparing…" : "Download blinding key (CSV)"}
+        </button>
+        {error ? <span className="text-sm text-(--danger)">{error}</span> : null}
+      </div>
+    </section>
+  );
+}
+
+/** One-action fan-out: assign a rater to the lesson + every focal case at once.
+ *  Run it once per rater — three raters gives every candidate its 3 ratings. */
+function BundleSection({
+  experimentId,
+  raters,
+}: {
+  experimentId: string;
+  raters: RaterOption[];
+}) {
+  const [raterId, setRaterId] = useState("");
+  const [includeAudit, setIncludeAudit] = useState(false);
+  const assign = useAssignBundle(experimentId);
+
+  return (
+    <section className={SECTION_CLASS}>
+      <h2 className="text-lg font-semibold text-(--ink)">Assign to whole experiment</h2>
+      <p className="text-sm text-(--muted)">
+        One action assigns the selected rater to the H1 lesson and every H2 focal
+        learner (optionally every audit item). Repeat per rater — three raters give
+        every candidate its three expert ratings.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <select
+          className={SELECT_CLASS}
+          value={raterId}
+          onChange={(event) => setRaterId(event.target.value)}
+        >
+          <option value="">Select a rater…</option>
+          {raters.map((rater) => (
+            <option key={rater.rater_id} value={rater.rater_id}>
+              {rater.display_name}
+            </option>
+          ))}
+        </select>
+        <label className="flex items-center gap-2 text-sm text-(--ink-2)">
+          <input
+            checked={includeAudit}
+            onChange={(event) => setIncludeAudit(event.target.checked)}
+            type="checkbox"
+          />
+          Include audit items
+        </label>
+        <button
+          className={ASSIGN_BTN_CLASS}
+          disabled={!raterId || assign.isPending}
+          onClick={() => assign.mutate({ raterId, includeAudit })}
+          type="button"
+        >
+          {assign.isPending ? "Assigning…" : "Assign to everything"}
+        </button>
+        {assign.isSuccess ? (
+          <span className="text-sm text-(--accent-deep)">
+            Assigned — lesson {assign.data.h1_assigned ? "✓" : "—"} · {assign.data.h2_assigned}{" "}
+            focal case{assign.data.h2_assigned === 1 ? "" : "s"}
+            {assign.data.audit_assigned ? ` · ${assign.data.audit_assigned} audit items` : ""}
+          </span>
+        ) : null}
+        {assign.isError ? (
+          <span className="text-sm text-(--danger)">
+            {assign.error instanceof Error ? assign.error.message : "Couldn't assign."}
+          </span>
+        ) : null}
+      </div>
+    </section>
   );
 }
 

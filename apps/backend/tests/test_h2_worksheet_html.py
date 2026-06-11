@@ -1,4 +1,4 @@
-"""Tests for the WeasyPrint H2 personalised-reading-note worksheet renderer.
+"""Tests for the WeasyPrint H2 blinded revision-note worksheet renderer.
 
 These exercise the *active* H2 download path
 (``service.export_h2_packet_worksheet`` calls ``render_h2_worksheet_html_pdf``).
@@ -50,11 +50,12 @@ def _explanation_step(
 
 
 def _h2_detail() -> dict[str, object]:
-    """A representative H2 detail mirroring ``_build_h2_packet_detail``'s shape.
+    """A representative BLINDED H2 detail mirroring ``_build_h2_packet_detail``.
 
-    Two preserved sections plus one the personalised version drops
-    (``candidate_missing``). The rubric carries ``display_label`` via the real
-    ``_rubric_for_display(H2_RUBRIC)`` so the §4.4 column headers + key render.
+    Two anonymous candidates in a scrambled display order; two sections preserved by
+    both candidates plus one that Candidate A has no content for. The rubric carries
+    ``display_label`` via the real ``_rubric_for_display(H2_RUBRIC)`` so the §4.4
+    column headers + key render.
     """
     base_step_1 = _explanation_step(
         "step-1",
@@ -98,28 +99,46 @@ def _h2_detail() -> dict[str, object]:
             {"lesson_objective_id": "obj-2", "objective_text": "Find the LCM of whole numbers"},
             {"lesson_objective_id": "obj-3", "objective_text": "Apply the LCM to word problems"},
         ],
-        "base_pack": {
-            "scope": "class_level",
-            "manifest": {
-                "subject": "Mathematics",
-                "grade": "JSS1",
-                "term": "First Term",
-                "week": 3,
-                "topic": "LCM / HCF",
-                "subtopic": "LCM of whole numbers",
-                "theme": "Number and Numeration",
-                "misconceptions": ["Confusing LCM with HCF"],
-                "steps": [base_step_1, base_step_2, base_step_3],
+        # Blinded candidates in a deliberately scrambled display order (the
+        # personalised run first) to mirror the per-rater randomisation.
+        "candidates": [
+            {
+                "candidate_id": "run-p1",
+                "label": "Candidate A",
+                "display_order": 0,
+                "pack": {
+                    "manifest": {
+                        "subject": "Mathematics",
+                        "grade": "JSS1",
+                        "term": "First Term",
+                        "week": 3,
+                        "topic": "LCM / HCF",
+                        "subtopic": "LCM of whole numbers",
+                        "theme": "Number and Numeration",
+                        "misconceptions": ["Confusing LCM with HCF"],
+                        "steps": [candidate_step_1, candidate_step_2],
+                    }
+                },
             },
-        },
-        "candidate_pack": {
-            "scope": "learner_level",
-            "manifest": {
-                "subject": "Mathematics",
-                "grade": "JSS1",
-                "steps": [candidate_step_1, candidate_step_2],
+            {
+                "candidate_id": "run-p0",
+                "label": "Candidate B",
+                "display_order": 1,
+                "pack": {
+                    "manifest": {
+                        "subject": "Mathematics",
+                        "grade": "JSS1",
+                        "term": "First Term",
+                        "week": 3,
+                        "topic": "LCM / HCF",
+                        "subtopic": "LCM of whole numbers",
+                        "theme": "Number and Numeration",
+                        "misconceptions": ["Confusing LCM with HCF"],
+                        "steps": [base_step_1, base_step_2, base_step_3],
+                    }
+                },
             },
-        },
+        ],
         "focal_learner": {
             "focal_case_type": "needs_remediation",
             "curriculum_profile": {"field_of_study": "Science"},
@@ -171,9 +190,7 @@ def _h2_detail() -> dict[str, object]:
                 "instructional_type": "explain",
                 "lesson_objective_id": "obj-1",
                 "objective_text": "Identify common multiples",
-                "base_step": base_step_1,
-                "candidate_step": candidate_step_1,
-                "candidate_missing": False,
+                "candidate_steps": {"run-p0": base_step_1, "run-p1": candidate_step_1},
             },
             {
                 "section_id": "step-2",
@@ -183,9 +200,7 @@ def _h2_detail() -> dict[str, object]:
                 "instructional_type": "explain",
                 "lesson_objective_id": "obj-2",
                 "objective_text": "Find the LCM of whole numbers",
-                "base_step": base_step_2,
-                "candidate_step": candidate_step_2,
-                "candidate_missing": False,
+                "candidate_steps": {"run-p0": base_step_2, "run-p1": candidate_step_2},
             },
             {
                 "section_id": "step-3",
@@ -195,9 +210,7 @@ def _h2_detail() -> dict[str, object]:
                 "instructional_type": "explain",
                 "lesson_objective_id": "obj-3",
                 "objective_text": "Apply the LCM to word problems",
-                "base_step": base_step_3,
-                "candidate_step": None,
-                "candidate_missing": True,
+                "candidate_steps": {"run-p0": base_step_3, "run-p1": None},
             },
         ],
         "rubric": _rubric_for_display(H2_RUBRIC),
@@ -222,11 +235,11 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
 
     assert pdf_bytes.startswith(b"%PDF")
     text = " ".join(_extract_pdf_text(pdf_bytes).split())
-    # The H2 title (not the H1 one).
-    assert "Personalised Revision-Note Review Worksheet for Expert Rater" in text
-    # Task framing — compare against the approved base, keep the same objectives/scope.
-    assert "Compare it against the approved base version" in text
-    assert "teaching the same objectives and staying within the same scope" in text
+    # The H2 title (not the H1 one) — blinded, no "Personalised".
+    assert "Revision-Note Review Worksheet for Expert Rater" in text
+    # Task framing — blinded: judge each anonymous candidate for this learner.
+    assert "two candidate versions of a student revision note" in text
+    assert "Score every candidate independently" in text
     # Per-objective learner state card: header + rater-friendly band labels.
     # The thesis taxonomy (remediate / reinforce / extend) is hidden from
     # raters; they see the suggested study direction in plain English.
@@ -234,12 +247,12 @@ def test_h2_html_worksheet_contains_expected_text() -> None:
     assert "On track" in text
     assert "Needs more practice" in text
     assert "Ready for extension" in text
-    # Both revision notes appear, section-aligned, with rater-friendly labels
-    # (the thesis BASE / PERSONALISED tags are not surfaced to raters).
-    assert "General class version" in text
-    assert "Learner version" in text
-    # The dropped section is shown as missing so it can be penalised.
-    assert "missing from the personalised version" in text
+    # Both candidate versions appear, section-aligned, under anonymous labels
+    # (the thesis BASE / PERSONALISED roles are never surfaced to raters).
+    assert "Candidate A" in text
+    assert "Candidate B" in text
+    # A candidate's dropped section is shown as missing so it can be penalised.
+    assert "This candidate has no section for this objective" in text
     # Each section is rated inline, right after its comparison — there is no
     # consolidated rating form at the end.
     assert "Rate this section" in text
@@ -272,10 +285,10 @@ def test_h2_html_worksheet_uses_objective_ordinals_not_raw_ids() -> None:
 
 def test_h2_html_worksheet_drops_explanation_label_and_citations() -> None:
     detail = _h2_detail()
-    # Give a base section a citation-laden explanation that carries its own heading.
+    # Give one candidate's section a citation-laden explanation with its own heading.
     section = cast(list[dict[str, object]], detail["sections"])[0]
-    section_base = cast(dict[str, object], section["base_step"])
-    section_blocks = cast(list[dict[str, object]], section_base["blocks"])
+    steps = cast(dict[str, dict[str, object]], section["candidate_steps"])
+    section_blocks = cast(list[dict[str, object]], steps["run-p0"]["blocks"])
     section_blocks[0]["content"] = (
         "### Common multiples\nShared multiples of two numbers (REF-1).\nSources: REF-1"
     )
@@ -308,15 +321,15 @@ def test_h2_html_worksheet_renders_markdown_emphasis_not_literal_markers() -> No
 
 def test_h2_html_worksheet_has_no_missing_glyph_boxes() -> None:
     detail = _h2_detail()
-    base_step = cast(dict[str, object], detail["base_pack"])
-    manifest = cast(dict[str, object], base_step["manifest"])
+    candidate = cast(list[dict[str, object]], detail["candidates"])[1]
+    manifest = cast(dict[str, object], cast(dict[str, object], candidate["pack"])["manifest"])
     steps = cast(list[dict[str, object]], manifest["steps"])
     blocks = cast(list[dict[str, object]], steps[0]["blocks"])
     blocks[0]["content"] = "A billion equals 10⁹ (million → ten million → billion)."
-    # Keep the section's base_step block in sync with the manifest step it mirrors.
+    # Keep the section's step block in sync with the manifest step it mirrors.
     section = cast(list[dict[str, object]], detail["sections"])[0]
-    section_base = cast(dict[str, object], section["base_step"])
-    section_blocks = cast(list[dict[str, object]], section_base["blocks"])
+    section_steps = cast(dict[str, dict[str, object]], section["candidate_steps"])
+    section_blocks = cast(list[dict[str, object]], section_steps["run-p0"]["blocks"])
     section_blocks[0]["content"] = "A billion equals 10⁹ (million → ten million → billion)."
     text = _extract_pdf_text(_render(detail))
     assert "■" not in text  # no missing-glyph box
@@ -337,6 +350,26 @@ def test_h2_html_worksheet_renders_to_multiple_pages() -> None:
     # and there is no consolidated end-form.
     assert full.count("Rate this section") == 3
     assert "Section-level rating form" not in full
+
+
+def test_h2_html_worksheet_has_one_rating_strip_per_candidate_per_section() -> None:
+    full = " ".join("\n".join(_extract_pdf_page_texts(_render(_h2_detail()))).split())
+    # Each section gets ONE "Rate this section" header and one scoring strip per
+    # blinded candidate, so the offline rater scores each candidate independently.
+    assert full.count("Rate this section") == 3
+    assert full.count("Rate Candidate A") == 3
+    assert full.count("Rate Candidate B") == 3
+
+
+def test_h2_html_worksheet_never_leaks_condition_labels() -> None:
+    # Blinding: no P0/P1 roles or base-vs-personalised wording anywhere.
+    text = " ".join(_extract_pdf_text(_render(_h2_detail())).split())
+    lowered = text.lower()
+    assert "personalised" not in lowered
+    assert "class version" not in lowered
+    assert "base version" not in lowered
+    assert "P0" not in text
+    assert "P1" not in text
 
 
 def test_h2_html_worksheet_calls_out_per_section_misconception() -> None:
@@ -377,8 +410,8 @@ def test_h2_html_worksheet_keeps_visual_label_with_its_figure_across_pages() -> 
     }
     sections = cast(list[dict[str, object]], detail["sections"])
     for section in sections[:2]:
-        for cell_key in ("base_step", "candidate_step"):
-            cell = cast(dict[str, object] | None, section.get(cell_key))
+        steps = cast(dict[str, dict[str, object] | None], section["candidate_steps"])
+        for cell in steps.values():
             if cell is None:
                 continue
             blocks = cast(list[dict[str, object]], cell["blocks"])

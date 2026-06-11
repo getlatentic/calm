@@ -99,3 +99,21 @@ export function getCompactLearnerTraits(
 
   return chosen;
 }
+
+/**
+ * Resolve a learner-state misconception into rater-facing prose. Distractors
+ * carry only a snake_case code; older snapshots have no description — derive
+ * "Missing factor of two" from the code rather than claiming none is recorded.
+ */
+export const misconceptionText = (state?: {
+  misconception_description?: string | null;
+  misconception_code?: string | null;
+}): string | null => {
+  if (!state) return null;
+  if (state.misconception_description) return state.misconception_description;
+  if (state.misconception_code) {
+    const prose = state.misconception_code.replaceAll("_", " ").trim();
+    return prose.charAt(0).toUpperCase() + prose.slice(1);
+  }
+  return null;
+};

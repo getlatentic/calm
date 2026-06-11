@@ -155,9 +155,13 @@ def _render_html(detail: Mapping[str, object]) -> str:
     ]
 
     packet_code = _text_or_dash(detail.get("packet_code")) or "H1"
+    candidate_label = _text_or_none(detail.get("candidate_label"))
     context = {
         "mode": "rater",
         "pack_label": None,
+        # Blinded lesson-block position ("Candidate B") so an offline rater can
+        # track which of the lesson's anonymous candidates this booklet is.
+        "candidate_label": candidate_label,
         # The rater's footer-left keeps the packet code (their reference).
         "footer_note": packet_code,
         "institution_name": CONFIG.institution_name.upper(),

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createUser, listUsers } from "../api";
+import { createUser, listPickableLearners, listUsers } from "../api";
 import type { UserCreateRequest } from "../types";
 
 /** Lists users with optional role + experiment filters (admin-only on the backend). */
@@ -22,5 +22,15 @@ export function useCreateUser() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["users"] });
     },
+  });
+}
+
+/** Lists learner profiles for the student-login picker. */
+export function usePickableLearners(enabled: boolean) {
+  return useQuery({
+    queryKey: ["pickableLearners"],
+    queryFn: listPickableLearners,
+    enabled,
+    staleTime: 30_000,
   });
 }

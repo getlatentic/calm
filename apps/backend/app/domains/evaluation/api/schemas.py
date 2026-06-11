@@ -76,7 +76,24 @@ class EvaluationLearnerStateCardResponse(BaseModel):
     preferences: JsonObject | None = None
     mastered_sections: list[JsonObject] = Field(default_factory=list)
     objective_states: list[JsonObject] = Field(default_factory=list)
+    # Session-level Interest/Affect (1-5) from the post-class survey.
+    session_survey: JsonObject | None = None
     selection_metadata: JsonObject | None = None
+
+
+class EvaluationBlindedPackResponse(BaseModel):
+    """One anonymous candidate's pack content — manifest only, no scope/role labels."""
+
+    manifest: JsonObject
+
+
+class EvaluationBlindedCandidateResponse(BaseModel):
+    """An anonymous rateable candidate: stable id + blinded label, no condition."""
+
+    candidate_id: str
+    label: str
+    display_order: int
+    pack: EvaluationBlindedPackResponse
 
 
 class EvaluationH2SectionContextResponse(BaseModel):
@@ -87,9 +104,9 @@ class EvaluationH2SectionContextResponse(BaseModel):
     instructional_type: str | None = None
     lesson_objective_id: str
     objective_text: str | None = None
-    base_step: JsonObject
-    candidate_step: JsonObject | None = None
-    candidate_missing: bool = False
+    # Per-candidate step content keyed by candidate_id; None when that candidate
+    # has no section for this objective (the rater penalises the lesson-goal score).
+    candidate_steps: dict[str, JsonObject | None] = Field(default_factory=dict)
 
 
 class EvaluationRatingResponse(BaseModel):
@@ -114,6 +131,10 @@ class EvaluationPacketQueueItemResponse(BaseModel):
     status: PacketStatus
     created_at: datetime | None = None
     rating: EvaluationRatingResponse | None = None
+    # H1 blinding: the anonymous per-lesson label ("Candidate A…D") and an opaque
+    # lesson-group key so the queue can render lesson blocks. None for H2.
+    candidate_label: str | None = None
+    group_key: str | None = None
 
 
 class H1PacketDetailResponse(BaseModel):
@@ -121,6 +142,9 @@ class H1PacketDetailResponse(BaseModel):
     packet_code: str
     hypothesis: Hypothesis
     status: PacketStatus
+    # Blinded position in the lesson block ("Candidate B" of candidate_count).
+    candidate_label: str | None = None
+    candidate_count: int = 0
     lesson_title: str | None = None
     lesson_subtitle: str | None = None
     objectives: list[EvaluationObjectiveResponse] = Field(default_factory=list)
@@ -132,6 +156,12 @@ class H1PacketDetailResponse(BaseModel):
 
 
 class H2PacketDetailResponse(BaseModel):
+    """Blinded H2 detail: anonymous candidates in randomised per-rater order.
+
+    No P0/P1/base/personalised labels anywhere — the candidate -> condition mapping
+    stays server-side (Protocol §4 blinding).
+    """
+
     evaluation_packet_id: str
     packet_code: str
     hypothesis: Hypothesis
@@ -139,9 +169,8 @@ class H2PacketDetailResponse(BaseModel):
     lesson_title: str | None = None
     lesson_subtitle: str | None = None
     objectives: list[EvaluationObjectiveResponse] = Field(default_factory=list)
-    base_pack: EvaluationReviewPackResponse
     focal_learner: EvaluationLearnerStateCardResponse
-    candidate_pack: EvaluationReviewPackResponse
+    candidates: list[EvaluationBlindedCandidateResponse] = Field(default_factory=list)
     sections: list[EvaluationH2SectionContextResponse] = Field(default_factory=list)
     rubric: list[EvaluationRubricCriterionResponse] = Field(default_factory=list)
     existing_rating: EvaluationRatingResponse | None = None
@@ -161,14 +190,35 @@ class H2SectionRatingSaveRequest(StrictRequest):
     objective_preservation: LikertScore
 
 
-class H2PacketRatingSaveRequest(StrictRequest):
-    # Candidate (P1, personalised) section scores — always required.
+class H2CandidateScoresSaveRequest(StrictRequest):
+    """One anonymous candidate's full set of section scores (blinded save path)."""
+
+    candidate_id: str = Field(..., min_length=1)
     section_scores: list[H2SectionRatingSaveRequest] = Field(..., min_length=1)
-    # Base (P0, class version) section scores — optional, so the rater can also
-    # rate the class version independently. When present it must cover the same
-    # sections as ``section_scores``.
+
+
+class H2PacketRatingSaveRequest(StrictRequest):
+    # Blinded save path: scores keyed by anonymous candidate_id — must cover every
+    # candidate in the packet; the backend de-anonymises to P0/P1 server-side.
+    candidate_section_scores: list[H2CandidateScoresSaveRequest] | None = None
+    # Legacy path (old clients / archived payloads): candidate (P1) section scores...
+    section_scores: list[H2SectionRatingSaveRequest] | None = None
+    # ...and optional base (P0) scores covering the same sections.
     base_section_scores: list[H2SectionRatingSaveRequest] | None = None
     notes: JsonObject | None = None
+
+
+class BlindingKeyRowResponse(BaseModel):
+    """RESEARCHER-ONLY: one candidate-label -> condition fact for one rater's view."""
+
+    rater_id: str
+    rater_name: str
+    hypothesis: str
+    group: str
+    packet_code: str
+    evaluation_packet_id: str
+    candidate_label: str
+    condition_code: str
 
 
 # --- Offline (bulk) rating import ---
@@ -252,6 +302,22 @@ class RaterAssignmentH2Request(StrictRequest):
 
     rater_id: str = Field(..., min_length=1)
     focal_case_id: str = Field(..., min_length=1)
+
+
+class RaterAssignmentBundleRequest(StrictRequest):
+    """Assign one rater to the experiment's whole scope (lesson + all focal cases)."""
+
+    rater_id: str = Field(..., min_length=1)
+    # Also assign them as a primary auditor on every audit item (caps permitting).
+    include_audit: bool = False
+
+
+class RaterAssignmentBundleResponse(BaseModel):
+    experiment_id: str
+    rater_id: str
+    h1_assigned: int
+    h2_assigned: int
+    audit_assigned: int
 
 
 class RaterAssignmentAuditRequest(StrictRequest):

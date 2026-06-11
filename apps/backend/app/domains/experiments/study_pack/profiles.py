@@ -28,6 +28,7 @@ ValidationCheck = Literal[
     "source_refs_present",
     "source_refs_valid",
     "objective_preservation",
+    "no_invented_source_claims",
 ]
 
 
@@ -232,7 +233,11 @@ H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
         retrieval=_SCOPED_RETRIEVAL,
         validation=ValidationPolicy(
             enabled=True,
-            checks=("objective_preservation", "source_refs_valid"),
+            checks=(
+                "objective_preservation",
+                "source_refs_valid",
+                "no_invented_source_claims",
+            ),
             retry_on_failure=True,
             max_retries=1,
         ),

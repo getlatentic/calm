@@ -583,6 +583,21 @@ export type SourceAuditDescriptives = {
 /** One lesson/focal-learner P0->P1 paired score for the H2 paired plot. */
 export type H2Pair = { label: string; p0: number | null; p1: number | null };
 
+/**
+ * Within-rating paired P0 (base/class) vs P1 (candidate/personalised) comparison —
+ * each rating scored both packs for the same focal learner, so the contrast is
+ * paired (Wilcoxon signed-rank). `by_focal` holds per-focal-learner paired means.
+ */
+export type H2PairedComparison = {
+  n_pairs: number;
+  p0: GroupStat;
+  p1: GroupStat;
+  mean_diff: number | null;
+  wilcoxon_p: number | null;
+  cliffs_delta: number | null;
+  by_focal: H2Pair[];
+};
+
 /** H1/H2 hypothesis tests + chart aggregations over an experiment's ratings. */
 export type ExperimentStatistics = {
   experiment_id: string;
@@ -600,6 +615,8 @@ export type ExperimentStatistics = {
     conditions: Record<string, GroupStat>;
     pairs: H2Pair[];
     p1_vs_p0: StatContrast | null;
+    /** Within-rating paired base-vs-personalised contrast (the personalisation test). */
+    paired_p0_p1: H2PairedComparison;
     n_ratings: number;
   };
   source_audit: SourceAuditDescriptives;

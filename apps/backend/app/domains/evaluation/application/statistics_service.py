@@ -23,7 +23,11 @@ from app.domains.evaluation.application.experiment_packets import (
     load_executions_packets_run_codes,
 )
 from app.domains.evaluation.application.ports import EvaluationRepositoryPort
-from app.domains.evaluation.application.rating_metrics import is_synthetic, mean_score
+from app.domains.evaluation.application.rating_metrics import (
+    h2_pack_section_means,
+    is_synthetic,
+    mean_score,
+)
 from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
     ExperimentStatistics,
@@ -116,6 +120,50 @@ def _build_h1(
     return h1, n_ratings
 
 
+def _build_h2_paired(
+    ratings: list[EvaluationRating],
+    packet_focal: dict[uuid.UUID, str | None],
+) -> JsonObject:
+    """Within-rating PAIRED P0 (base) vs P1 (candidate) comparison.
+
+    The personalisation test proper: each H2 rating scores BOTH the base pack (P0)
+    and the personalised pack (P1) for the same focal learner, so P0 and P1 are
+    paired by rating (same rater, same packet). Aggregates the per-rating pack means
+    into a paired contrast — Wilcoxon signed-rank + Cliff's delta — plus per-focal
+    paired means. Ratings without base scores (legacy candidate-only) are skipped.
+    """
+    p0_means: list[float] = []
+    p1_means: list[float] = []
+    focal_pairs: dict[str, tuple[list[float], list[float]]] = defaultdict(lambda: ([], []))
+    for rating in ratings:
+        if rating.hypothesis != Hypothesis.H2:
+            continue
+        base_mean, candidate_mean = h2_pack_section_means(rating)
+        if base_mean is None or candidate_mean is None:
+            continue
+        p0_means.append(base_mean)
+        p1_means.append(candidate_mean)
+        focal = packet_focal.get(rating.evaluation_packet_db_id)
+        if focal:
+            focal_pairs[focal][0].append(base_mean)
+            focal_pairs[focal][1].append(candidate_mean)
+    by_focal = [
+        {"label": focal, "p0": mean_score(base), "p1": mean_score(candidate)}
+        for focal, (base, candidate) in sorted(focal_pairs.items())
+    ]
+    return {
+        "n_pairs": len(p0_means),
+        "p0": _with_ci(p0_means),
+        "p1": _with_ci(p1_means),
+        "mean_diff": round(sum(p1_means) / len(p1_means) - sum(p0_means) / len(p0_means), 4)
+        if p0_means
+        else None,
+        "wilcoxon_p": st.wilcoxon_p(p1_means, p0_means),
+        "cliffs_delta": st.cliffs_delta(p1_means, p0_means),
+        "by_focal": by_focal,
+    }
+
+
 def _build_h2(
     ratings: list[EvaluationRating],
     cond_scores: dict[str, list[float]],
@@ -123,7 +171,13 @@ def _build_h2(
     packet_focal: dict[uuid.UUID, str | None],
     h2_codes: list[str],
 ) -> tuple[dict[str, object], int]:
-    """H2 personalisation block: per-focal-learner P0->P1 pairs + the P1-vs-P0 effect."""
+    """H2 personalisation block: per-focal-learner P0->P1 pairs + the P1-vs-P0 effect.
+
+    ``p1_vs_p0`` / ``pairs`` are the legacy separate-packet contrast (P0 and P1 as
+    distinct condition packets). ``paired_p0_p1`` is the within-rating paired contrast
+    built from each rating's base + candidate pack scores — the design where one rater
+    scores both packs for the same learner.
+    """
     focal_cond: dict[tuple[str, str], list[float]] = defaultdict(list)
     for rating in ratings:
         if rating.hypothesis != Hypothesis.H2:
@@ -143,6 +197,7 @@ def _build_h2(
         "conditions": {code: _with_ci(cond_scores.get(code, [])) for code in h2_codes},
         "pairs": pairs,
         "p1_vs_p0": _contrast(cond_scores.get("P1", []), cond_scores.get("P0", [])),
+        "paired_p0_p1": _build_h2_paired(ratings, packet_focal),
         "n_ratings": n_ratings,
     }
     return h2, n_ratings

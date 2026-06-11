@@ -23,12 +23,12 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
       <header className="max-w-3xl space-y-3">
         <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
-          {hypothesis === "H1" ? "Reading-note queue" : "Personalised queue"}
+          {hypothesis === "H1" ? "Reading-note queue" : "Comparison queue"}
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
           {hypothesis === "H1"
             ? "Reading-note review queue"
-            : "Personalised reading-note queue"}
+            : "Learner comparison queue"}
         </h1>
       </header>
 

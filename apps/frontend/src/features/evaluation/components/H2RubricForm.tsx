@@ -1,84 +1,39 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ReactNode, useMemo, useState } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { ReactNode, useCallback, useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button";
 
-import { CompactScoreField } from "./CompactScoreField";
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
 import { H2PacketHeader } from "./H2PacketHeader";
+import { H2SectionRatingStrip } from "./H2SectionRatingStrip";
 import { ReviewPackStepCard } from "./ReviewPackStepCard";
+import {
+  buildInitialDrafts,
+  candidateFormKey,
+  H2CandidateDrafts,
+  H2RubricFormValues,
+  H2SectionDraft,
+  isSectionComplete,
+  isSectionStarted,
+  mergeDraft,
+  sectionCandidatesStatus,
+  sectionFormKey,
+  sectionStatusSummary,
+} from "../services/h2Rating";
 import {
   formatMasteredSection,
   getCompactLearnerTraits,
   getLearnerSummary,
+  misconceptionText,
 } from "../services/raterPresentation";
-import { EvaluationNoteFields, H2PacketDetail } from "../types";
-
-const H2_SCORE_OPTIONS = [
-  { value: 1, label: "1 Poor" },
-  { value: 2, label: "2 Weak" },
-  { value: 3, label: "3 Adequate" },
-  { value: 4, label: "4 Good" },
-  { value: 5, label: "5 Excellent" },
-];
-
-const H2_MISCONCEPTION_OPTIONS = [{ value: "na", label: "N/A" }, ...H2_SCORE_OPTIONS];
-
-const H2_FIELD_COPY = {
-  learner_state_suitability: {
-    label: "Fit for this learner",
-    description: "Does this section match the learner's objective-level need?",
-  },
-  scaffolding_appropriateness: {
-    label: "Teaching support",
-    description: "Is the amount of help, explanation, worked example, hint, or feedback suitable?",
-  },
-  challenge_calibration: {
-    label: "Challenge level",
-    description: "Is the difficulty too easy, too hard, or appropriate for this learner?",
-  },
-  misconception_support: {
-    label: "Misconception help",
-    description:
-      "Does the section address the recorded misconception? Use N/A only when none applies.",
-  },
-  objective_preservation: {
-    label: "Keeps the lesson goal",
-    description: "Does the learner version keep the original lesson goal and scope intact?",
-  },
-} as const;
-
-const SCORE_WORD = {
-  1: "Poor",
-  2: "Weak",
-  3: "Adequate",
-  4: "Good",
-  5: "Excellent",
-  na: "N/A",
-} as const;
-
-type H2ScaleValue = 1 | 2 | 3 | 4 | 5;
-type H2MisconceptionValue = H2ScaleValue | "na";
-
-type H2SectionDraft = {
-  learner_state_suitability?: H2ScaleValue;
-  scaffolding_appropriateness?: H2ScaleValue;
-  challenge_calibration?: H2ScaleValue;
-  misconception_support?: H2MisconceptionValue;
-  objective_preservation?: H2ScaleValue;
-};
-
-type FormValues = {
-  section_scores: Record<string, H2SectionDraft>;
-  notes: {
-    strengths: string;
-    concerns: string;
-    recommendation: string;
-  };
-};
+import {
+  EvaluationNoteFields,
+  H2CandidateScoresSaveRequest,
+  H2PacketDetail,
+} from "../types";
 
 type H2RubricFormProps = {
   detail: H2PacketDetail;
@@ -86,45 +41,12 @@ type H2RubricFormProps = {
   onOpenPacketBrief?: () => void;
   nextPacketHref?: string;
   onSubmit: (payload: {
-    section_scores: Array<{
-      section_id: string;
-      learner_state_suitability: number;
-      scaffolding_appropriateness: number;
-      challenge_calibration: number;
-      misconception_support?: number | null;
-      objective_preservation: number;
-    }>;
+    candidate_section_scores: H2CandidateScoresSaveRequest[];
     notes?: EvaluationNoteFields | null;
   }) => Promise<void>;
 };
 
-const isValidScore = (value: unknown): value is H2ScaleValue =>
-  value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
-
-const isValidMisconceptionScore = (value: unknown): value is H2MisconceptionValue =>
-  value === "na" || isValidScore(value);
-
-const isSectionStarted = (draft?: H2SectionDraft) =>
-  Boolean(
-    draft &&
-      (draft.learner_state_suitability !== undefined ||
-        draft.scaffolding_appropriateness !== undefined ||
-        draft.challenge_calibration !== undefined ||
-        draft.misconception_support !== undefined ||
-        draft.objective_preservation !== undefined)
-  );
-
-const isSectionComplete = (draft?: H2SectionDraft) =>
-  Boolean(
-    draft &&
-      isValidScore(draft.learner_state_suitability) &&
-      isValidScore(draft.scaffolding_appropriateness) &&
-      isValidScore(draft.challenge_calibration) &&
-      isValidMisconceptionScore(draft.misconception_support) &&
-      isValidScore(draft.objective_preservation)
-  );
-
-const notesSummary = (notes: FormValues["notes"]) => {
+const notesSummary = (notes: H2RubricFormValues["notes"]) => {
   const count = [notes.strengths, notes.concerns, notes.recommendation].filter((value) =>
     value.trim()
   ).length;
@@ -144,68 +66,6 @@ const formatSavedLabel = (timestamp: string | null) => {
     minute: "2-digit",
   }).format(new Date(timestamp))}`;
 };
-
-const sectionStatusSummary = (draft?: H2SectionDraft) => {
-  if (!draft || !isSectionStarted(draft)) {
-    return "Not rated yet";
-  }
-
-  const summary = [
-    isValidScore(draft.learner_state_suitability)
-      ? `Fit ${SCORE_WORD[draft.learner_state_suitability]}`
-      : null,
-    isValidScore(draft.scaffolding_appropriateness)
-      ? `Support ${SCORE_WORD[draft.scaffolding_appropriateness]}`
-      : null,
-    isValidScore(draft.challenge_calibration)
-      ? `Challenge ${SCORE_WORD[draft.challenge_calibration]}`
-      : null,
-    isValidMisconceptionScore(draft.misconception_support)
-      ? `Misconception ${SCORE_WORD[draft.misconception_support]}`
-      : null,
-    isValidScore(draft.objective_preservation)
-      ? `Goal ${SCORE_WORD[draft.objective_preservation]}`
-      : null,
-  ].filter(Boolean);
-
-  if (summary.length === 0) {
-    return "Not rated yet";
-  }
-  if (!isSectionComplete(draft)) {
-    return `In progress · ${summary.join(" · ")}`;
-  }
-  return summary.join(" · ");
-};
-
-const buildInitialSectionScores = (detail: H2PacketDetail): Record<string, H2SectionDraft> =>
-  Object.fromEntries(
-    detail.sections.map((section) => {
-      const storedScore = detail.existing_rating?.section_scores?.[section.section_id];
-      return [
-        section.section_id,
-        {
-          learner_state_suitability: isValidScore(storedScore?.learner_state_suitability)
-            ? storedScore.learner_state_suitability
-            : undefined,
-          scaffolding_appropriateness: isValidScore(storedScore?.scaffolding_appropriateness)
-            ? storedScore.scaffolding_appropriateness
-            : undefined,
-          challenge_calibration: isValidScore(storedScore?.challenge_calibration)
-            ? storedScore.challenge_calibration
-            : undefined,
-          misconception_support:
-            storedScore?.misconception_support === null
-              ? "na"
-              : isValidScore(storedScore?.misconception_support)
-              ? storedScore.misconception_support
-              : undefined,
-          objective_preservation: isValidScore(storedScore?.objective_preservation)
-            ? storedScore.objective_preservation
-            : undefined,
-        },
-      ];
-    })
-  );
 
 const formatLearnerProfileText = (
   detail: H2PacketDetail,
@@ -242,7 +102,7 @@ const WorkspacePane = ({
   </section>
 );
 
-const RatingRail = ({
+const RatingBand = ({
   canGoPrevious,
   children,
   isRevealed,
@@ -265,25 +125,26 @@ const RatingRail = ({
   sectionStatus: string;
   showWarning: boolean;
 }) => (
-  <section className="flex h-full min-h-0 flex-col overflow-hidden rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] xl:w-[16rem] xl:shrink-0">
-    <header className="shrink-0 border-b border-[color:var(--line)] px-4 py-3">
-      <p className="text-sm font-semibold text-[color:var(--ink)]">Section rating</p>
-      <p className="mt-1 text-sm leading-6 text-[color:var(--muted)]">
-        {isRevealed
-          ? "Score this section while both versions stay in view."
-          : "Read both versions first, then reveal the section rating controls."}
-      </p>
-      <p className="mt-2 text-xs font-medium text-[color:var(--accent-deep)]">{sectionStatus}</p>
+  <section className="rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[color:var(--line)] px-4 py-3">
+      <div>
+        <p className="text-sm font-semibold text-[color:var(--ink)]">Section rating</p>
+        <p className="mt-0.5 text-sm leading-6 text-[color:var(--muted)]">
+          {isRevealed
+            ? "Score each candidate independently."
+            : "Read every candidate version above first, then reveal the scoring controls."}
+        </p>
+      </div>
+      <p className="text-xs font-medium text-[color:var(--accent-deep)]">{sectionStatus}</p>
     </header>
 
-    <div className="min-h-0 flex-1 p-4 min-[1200px]:overflow-y-auto">
+    <div className="p-4">
       {isRevealed ? (
-        <div className="space-y-3">{children}</div>
+        <div className="grid gap-3 md:grid-cols-2">{children}</div>
       ) : (
-        <div className="space-y-3 rounded-none border border-dashed border-[color:var(--line)] bg-white px-4 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-none border border-dashed border-[color:var(--line)] bg-white px-4 py-4">
           <p className="text-sm leading-6 text-[color:var(--muted)]">
-            Keep the standard and learner versions in view, then open the scoring controls when
-            you are ready to judge this section.
+            Open the scoring controls when you are ready to judge this section.
           </p>
           <Button onClick={onRateNow} size="sm" type="button">
             Rate this section
@@ -292,7 +153,7 @@ const RatingRail = ({
       )}
     </div>
 
-    <div className="shrink-0 border-t border-[color:var(--line)] bg-(--surface) px-4 py-4">
+    <div className="border-t border-[color:var(--line)] bg-(--surface) px-4 py-4">
       {showWarning ? (
         <div className="mb-4 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-3">
           <p className="text-sm leading-6 text-[color:var(--muted)]">
@@ -328,7 +189,36 @@ const RatingRail = ({
   </section>
 );
 
-/** Renders the H2 packet workspace as a guided section-by-section comparison flow. */
+/** Wraps one candidate's rating strip with its label and progress line. */
+const RatingGroup = ({
+  title,
+  subtitle,
+  status,
+  children,
+}: {
+  title: string;
+  subtitle: string;
+  status: string;
+  children: ReactNode;
+}) => (
+  <div className="space-y-2 rounded-none border border-[color:var(--line)] bg-(--surface) p-3">
+    <div className="space-y-1">
+      <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[color:var(--accent-deep)]">
+        {title}
+      </p>
+      <p className="text-xs leading-5 text-[color:var(--muted)]">{subtitle}</p>
+      <p className="text-[11px] font-medium text-[color:var(--accent-deep)]">{status}</p>
+    </div>
+    {children}
+  </div>
+);
+
+/**
+ * Renders the BLINDED H2 packet workspace: anonymous candidate versions compared
+ * section by section, each candidate scored independently. The form never knows
+ * which candidate is the class pack and which is personalised — scores are keyed
+ * by `candidate_id` and de-anonymised server-side.
+ */
 export function H2RubricForm({
   detail,
   isSaving,
@@ -337,23 +227,40 @@ export function H2RubricForm({
   onSubmit,
 }: H2RubricFormProps) {
   const router = useRouter();
-  const initialSectionScores = useMemo(() => buildInitialSectionScores(detail), [detail]);
+  const candidates = useMemo(
+    () => [...detail.candidates].sort((a, b) => a.display_order - b.display_order),
+    [detail.candidates]
+  );
+  const initialDrafts = useMemo(() => buildInitialDrafts(detail), [detail]);
   const learnerTraits = useMemo(
     () => getCompactLearnerTraits(detail.focal_learner.preferences),
     [detail.focal_learner.preferences]
   );
+  // A section is finished only once EVERY candidate's strip is fully scored —
+  // the rater scores each candidate independently.
+  const isSectionAllRated = useCallback(
+    (drafts: H2CandidateDrafts, formKey: string) =>
+      candidates.every((candidate) =>
+        isSectionComplete(drafts[candidateFormKey(candidate.display_order)]?.[formKey])
+      ),
+    [candidates]
+  );
   const initialIndex = useMemo(() => {
     const firstIncomplete = detail.sections.findIndex(
-      (section) => !isSectionComplete(initialSectionScores[section.section_id])
+      (_section, index) => !isSectionAllRated(initialDrafts, sectionFormKey(index))
     );
     return firstIncomplete >= 0 ? firstIncomplete : 0;
-  }, [detail.sections, initialSectionScores]);
+  }, [detail.sections, initialDrafts, isSectionAllRated]);
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [revealedSections, setRevealedSections] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(
-      detail.sections.map((section) => [
+      detail.sections.map((section, index) => [
         section.section_id,
-        isSectionStarted(initialSectionScores[section.section_id]),
+        candidates.some((candidate) =>
+          isSectionStarted(
+            initialDrafts[candidateFormKey(candidate.display_order)]?.[sectionFormKey(index)]
+          )
+        ),
       ])
     )
   );
@@ -363,10 +270,15 @@ export function H2RubricForm({
   );
   const [hasSavedRating, setHasSavedRating] = useState(Boolean(detail.existing_rating));
 
-  const form = useForm<FormValues>({
+  const form = useForm<H2RubricFormValues>({
     mode: "onChange",
+    // The stepper renders only the active section, so each section's score fields
+    // unmount as the rater advances. Keep their values registered so prefilled
+    // (and freshly entered) scores for non-active sections survive navigation —
+    // otherwise completeness/save would only ever see the current section.
+    shouldUnregister: false,
     defaultValues: {
-      section_scores: initialSectionScores,
+      candidate_scores: initialDrafts,
       notes: {
         strengths: String(detail.existing_rating?.notes?.strengths ?? ""),
         concerns: String(detail.existing_rating?.notes?.concerns ?? ""),
@@ -375,46 +287,71 @@ export function H2RubricForm({
     },
   });
 
-  const sectionScores = useWatch({
-    control: form.control,
-    name: "section_scores",
-  });
   const notes = useWatch({
     control: form.control,
     name: "notes",
   });
 
+  // The stepper mounts only the active section's score fields, so a parent watch
+  // only ever reflects the current section. Keep every candidate × section draft in
+  // state (seeded with the prefilled values) and refresh the active section into it
+  // on navigation, so completeness and the save payload see ALL sections.
+  const [candidateScores, setCandidateScores] = useState<H2CandidateDrafts>(initialDrafts);
+  const candidateScoresWatch = useWatch({
+    control: form.control,
+    name: "candidate_scores",
+  });
+
   const isFinalStep = activeIndex >= detail.sections.length;
   const activeSection = isFinalStep ? null : detail.sections[activeIndex];
-  const activeDraft = activeSection ? sectionScores?.[activeSection.section_id] : undefined;
+  const activeSectionKey = sectionFormKey(activeIndex);
+  // The watch only carries dimensions the rater has touched on this step, so fold
+  // it over each candidate's seeded/accumulated draft for the full live picture.
+  const activeDraftFor = useCallback(
+    (candidateKey: string): H2SectionDraft =>
+      mergeDraft(
+        candidateScores[candidateKey]?.[activeSectionKey],
+        (candidateScoresWatch as H2CandidateDrafts | undefined)?.[candidateKey]?.[
+          activeSectionKey
+        ]
+      ),
+    [candidateScores, candidateScoresWatch, activeSectionKey]
+  );
+  const activeCandidateDrafts = candidates.map((candidate) => ({
+    label: candidate.label,
+    draft: activeSection ? activeDraftFor(candidateFormKey(candidate.display_order)) : undefined,
+  }));
   const learnerProfileText = formatLearnerProfileText(detail, learnerTraits);
   const activeObjectiveId = activeSection?.lesson_objective_id ?? null;
   const activeObjectiveText =
     detail.objectives.find(
       (objective) => objective.lesson_objective_id === activeObjectiveId
     )?.objective_text ?? activeSection?.objective_text ?? "Objective unavailable";
-  const activeObjectiveMisconception =
+  const activeObjectiveMisconception = misconceptionText(
     detail.focal_learner.objective_states?.find(
       (state) => state.lesson_objective_id === activeObjectiveId
-    )?.misconception_description ?? null;
+    )
+  );
   const activeSectionTitle = activeSection?.title ?? "Current section";
   const masteredSection = detail.focal_learner.mastered_sections[0]
     ? formatMasteredSection(detail.focal_learner.mastered_sections[0])
     : null;
-  const ratedCount = detail.sections.filter((section) =>
-    isSectionComplete(sectionScores?.[section.section_id])
+  const ratedCount = detail.sections.filter((_section, index) =>
+    isSectionAllRated(candidateScores, sectionFormKey(index))
   ).length;
   const missingSections = detail.sections.filter(
-    (section) => !isSectionComplete(sectionScores?.[section.section_id])
+    (_section, index) => !isSectionAllRated(candidateScores, sectionFormKey(index))
   );
   const canFinalize = missingSections.length === 0;
   const canSave = canFinalize;
   const hasUnsavedChanges = form.formState.isDirty;
   const showSaveAction = !hasSavedRating || hasUnsavedChanges;
   const showNextAction = Boolean(nextPacketHref && hasSavedRating && !hasUnsavedChanges);
-  const nextActionLabel = hasUnsavedChanges ? "Save and open next revision note" : "Open next revision note";
+  const nextActionLabel = hasUnsavedChanges
+    ? "Save and open next revision note"
+    : "Open next revision note";
   const statusMessage = !canSave
-    ? "Finish every section score before saving"
+    ? "Finish every candidate's section scores before saving"
     : showNextAction && !showSaveAction
     ? "This rating is saved. Open the next revision note when you are ready."
     : hasUnsavedChanges
@@ -429,7 +366,27 @@ export function H2RubricForm({
     }));
   };
 
+  // Snapshot the mounted section's live (merged) values into the accumulated
+  // drafts so they survive the stepper unmounting it on navigation.
+  const captureActiveSection = () => {
+    if (isFinalStep || !activeSection) {
+      return;
+    }
+    setCandidateScores((previous) => {
+      const next: H2CandidateDrafts = { ...previous };
+      for (const candidate of candidates) {
+        const candidateKey = candidateFormKey(candidate.display_order);
+        next[candidateKey] = {
+          ...next[candidateKey],
+          [activeSectionKey]: activeDraftFor(candidateKey),
+        };
+      }
+      return next;
+    });
+  };
+
   const goToStep = (nextIndex: number) => {
+    captureActiveSection();
     setNavigationWarningFor(null);
     setActiveIndex(nextIndex);
   };
@@ -438,40 +395,62 @@ export function H2RubricForm({
     if (!activeSection) {
       return;
     }
-    if (!isSectionComplete(sectionScores?.[activeSection.section_id])) {
+    if (!activeCandidateDrafts.every(({ draft }) => isSectionComplete(draft))) {
       setNavigationWarningFor(activeSection.section_id);
       return;
     }
     goToStep(Math.min(detail.sections.length, activeIndex + 1));
   };
 
-  const saveValues = async (values: FormValues, navigateToNext: boolean) => {
+  const toSectionRow = (section_id: string, draft: H2SectionDraft) => ({
+    section_id,
+    learner_state_suitability: Number(draft.learner_state_suitability),
+    scaffolding_appropriateness: Number(draft.scaffolding_appropriateness),
+    challenge_calibration: Number(draft.challenge_calibration),
+    misconception_support:
+      draft.misconception_support === "na" ? null : Number(draft.misconception_support),
+    objective_preservation: Number(draft.objective_preservation),
+  });
+
+  const saveValues = async (values: H2RubricFormValues, navigateToNext: boolean) => {
     if (!canSave) {
       return;
     }
 
-    await onSubmit({
-      section_scores: detail.sections.map((section) => {
-        const draft = values.section_scores[section.section_id];
-        return {
-          section_id: section.section_id,
-          learner_state_suitability: Number(draft.learner_state_suitability),
-          scaffolding_appropriateness: Number(draft.scaffolding_appropriateness),
-          challenge_calibration: Number(draft.challenge_calibration),
-          misconception_support:
-            draft.misconception_support === "na"
-              ? null
-              : Number(draft.misconception_support),
-          objective_preservation: Number(draft.objective_preservation),
+    // Fold the mounted section's live values over the accumulated drafts so the
+    // payload reflects every section, including any edit on the active step.
+    const merged: H2CandidateDrafts = { ...candidateScores };
+    if (activeSection) {
+      for (const candidate of candidates) {
+        const candidateKey = candidateFormKey(candidate.display_order);
+        merged[candidateKey] = {
+          ...merged[candidateKey],
+          [activeSectionKey]: activeDraftFor(candidateKey),
         };
-      }),
+      }
+    }
+
+    await onSubmit({
+      candidate_section_scores: candidates.map((candidate) => ({
+        candidate_id: candidate.candidate_id,
+        section_scores: detail.sections.map((section, index) =>
+          toSectionRow(
+            section.section_id,
+            merged[candidateFormKey(candidate.display_order)][sectionFormKey(index)]
+          )
+        ),
+      })),
       notes: values.notes,
     });
 
     const savedAt = new Date().toISOString();
     setLastSavedAt(savedAt);
     setHasSavedRating(true);
-    form.reset(values);
+    setCandidateScores(merged);
+    form.reset({
+      candidate_scores: merged,
+      notes: values.notes,
+    });
     if (navigateToNext && nextPacketHref) {
       router.push(nextPacketHref);
     }
@@ -491,7 +470,7 @@ export function H2RubricForm({
               <div className="min-w-0 flex-1 space-y-2">
                 <p className="text-sm font-medium text-[color:var(--muted)]">Finalize this revision note</p>
                 <h1 className="text-2xl font-semibold text-[color:var(--ink)]">
-                  Finish the learner comparison
+                  Finish the candidate comparison
                 </h1>
                 <p className="text-sm leading-6 text-[color:var(--muted)]">
                   Review any missing sections, then save the revision note.
@@ -519,7 +498,7 @@ export function H2RubricForm({
                 <div className="space-y-3">
                   <p className="text-sm font-semibold text-[color:var(--ink)]">Section checklist</p>
                   {detail.sections.map((section, index) => {
-                    const complete = isSectionComplete(sectionScores?.[section.section_id]);
+                    const complete = isSectionAllRated(candidateScores, sectionFormKey(index));
                     return (
                       <button
                         key={section.section_id}
@@ -633,54 +612,59 @@ export function H2RubricForm({
             lessonTitle={detail.lesson_title}
             masteredSection={masteredSection}
             objectiveCount={detail.objectives.length}
-            sectionStatus={sectionStatusSummary(activeDraft)}
+            sectionStatus={sectionCandidatesStatus(activeCandidateDrafts)}
             onOpenPacketBrief={onOpenPacketBrief}
             sectionCount={detail.sections.length}
           />
 
-          <section className="rounded-none border border-[color:var(--line)] bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
-            <div className="flex h-full min-h-0 flex-col gap-3 xl:flex-row">
-              <div className="min-h-0 min-w-0 xl:h-full xl:flex-1">
-                <WorkspacePane
-                  description="The standard note section with no learner-specific tailoring."
-                  title="Standard section"
-                >
-                  <ReviewPackStepCard step={activeSection.base_step} tone="base" />
-                </WorkspacePane>
+          <section className="rounded-none border border-[color:var(--line)] bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-y-auto">
+            <div className="flex flex-col gap-3">
+              {/* The candidate versions take the FULL width, side by side, so the
+                  rater can compare them properly; the rating band sits below. */}
+              <div className="flex flex-col gap-3 xl:flex-row">
+                {candidates.map((candidate, index) => {
+                  const step = activeSection.candidate_steps[candidate.candidate_id] ?? null;
+                  return (
+                    <div
+                      key={candidate.candidate_id}
+                      className="min-w-0 xl:h-[70vh] xl:min-h-0 xl:flex-1"
+                    >
+                      <WorkspacePane
+                        description="One candidate version of this section for this learner."
+                        headerDetail={
+                          index === 0 ? (
+                            <div className="rounded-none border border-[color:var(--line)] bg-white px-3 py-3">
+                              <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
+                                Learner context in view
+                              </p>
+                              <p className="mt-2 text-sm font-semibold text-[color:var(--ink)]">
+                                {learnerProfileText}
+                              </p>
+                            </div>
+                          ) : undefined
+                        }
+                        title={candidate.label}
+                      >
+                        {step ? (
+                          <ReviewPackStepCard step={step} tone="candidate" />
+                        ) : (
+                          <div className="rounded-none border border-dashed border-[color:var(--danger)] bg-[color:var(--danger-tint)] p-4">
+                            <p className="text-sm font-semibold text-[color:var(--danger)]">
+                              No section from this candidate
+                            </p>
+                            <p className="mt-1 text-sm text-[color:var(--ink)]">
+                              {candidate.label} has no section for this objective. Penalise its
+                              lesson-goal score accordingly.
+                            </p>
+                          </div>
+                        )}
+                      </WorkspacePane>
+                    </div>
+                  );
+                })}
               </div>
 
-              <div className="min-h-0 min-w-0 xl:h-full xl:flex-1">
-                <WorkspacePane
-                  description="The learner-specific section prepared for this learner profile."
-                  headerDetail={
-                    <div className="rounded-none border border-[color:var(--line)] bg-white px-3 py-3">
-                      <p className="text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-                        Learner context in view
-                      </p>
-                      <p className="mt-2 text-sm font-semibold text-[color:var(--ink)]">
-                        {learnerProfileText}
-                      </p>
-                    </div>
-                  }
-                  title="Learner version"
-                >
-                  {activeSection.candidate_missing || !activeSection.candidate_step ? (
-                    <div className="rounded-none border border-dashed border-[color:var(--danger)] bg-[color:var(--danger-tint)] p-4">
-                      <p className="text-sm font-semibold text-[color:var(--danger)]">
-                        Personalised section missing
-                      </p>
-                      <p className="mt-1 text-sm text-[color:var(--ink)]">
-                        The personalised pack produced no section for this objective. Penalise
-                        objective preservation accordingly.
-                      </p>
-                    </div>
-                  ) : (
-                    <ReviewPackStepCard step={activeSection.candidate_step} tone="candidate" />
-                  )}
-                </WorkspacePane>
-              </div>
-
-              <RatingRail
+              <RatingBand
                 canGoPrevious={activeIndex > 0}
                 isRevealed={Boolean(revealedSections[activeSection.section_id])}
                 nextLabel={
@@ -694,83 +678,26 @@ export function H2RubricForm({
                 onSkipForNow={() =>
                   goToStep(Math.min(detail.sections.length, activeIndex + 1))
                 }
-                sectionStatus={sectionStatusSummary(activeDraft)}
+                sectionStatus={sectionCandidatesStatus(activeCandidateDrafts)}
                 showWarning={navigationWarningFor === activeSection.section_id}
               >
-                <Controller
-                  control={form.control}
-                  name={`section_scores.${activeSection.section_id}.learner_state_suitability` as const}
-                  render={({ field }) => (
-                    <CompactScoreField
-                      description={H2_FIELD_COPY.learner_state_suitability.description}
-                      label={H2_FIELD_COPY.learner_state_suitability.label}
-                      onChange={(nextValue) => field.onChange(nextValue as H2ScaleValue)}
-                      options={H2_SCORE_OPTIONS}
-                      value={field.value}
-                    />
-                  )}
-                />
-
-                <Controller
-                  control={form.control}
-                  name={`section_scores.${activeSection.section_id}.scaffolding_appropriateness` as const}
-                  render={({ field }) => (
-                    <CompactScoreField
-                      description={H2_FIELD_COPY.scaffolding_appropriateness.description}
-                      label={H2_FIELD_COPY.scaffolding_appropriateness.label}
-                      onChange={(nextValue) => field.onChange(nextValue as H2ScaleValue)}
-                      options={H2_SCORE_OPTIONS}
-                      value={field.value}
-                    />
-                  )}
-                />
-
-                <Controller
-                  control={form.control}
-                  name={`section_scores.${activeSection.section_id}.challenge_calibration` as const}
-                  render={({ field }) => (
-                    <CompactScoreField
-                      description={H2_FIELD_COPY.challenge_calibration.description}
-                      label={H2_FIELD_COPY.challenge_calibration.label}
-                      onChange={(nextValue) => field.onChange(nextValue as H2ScaleValue)}
-                      options={H2_SCORE_OPTIONS}
-                      value={field.value}
-                    />
-                  )}
-                />
-
-                <Controller
-                  control={form.control}
-                  name={`section_scores.${activeSection.section_id}.misconception_support` as const}
-                  render={({ field }) => (
-                    <CompactScoreField
-                      description={H2_FIELD_COPY.misconception_support.description}
-                      label={H2_FIELD_COPY.misconception_support.label}
-                      onChange={(nextValue) =>
-                        field.onChange(
-                          nextValue === "na" ? "na" : (Number(nextValue) as H2ScaleValue)
-                        )
-                      }
-                      options={H2_MISCONCEPTION_OPTIONS}
-                      value={field.value}
-                    />
-                  )}
-                />
-
-                <Controller
-                  control={form.control}
-                  name={`section_scores.${activeSection.section_id}.objective_preservation` as const}
-                  render={({ field }) => (
-                    <CompactScoreField
-                      description={H2_FIELD_COPY.objective_preservation.description}
-                      label={H2_FIELD_COPY.objective_preservation.label}
-                      onChange={(nextValue) => field.onChange(nextValue as H2ScaleValue)}
-                      options={H2_SCORE_OPTIONS}
-                      value={field.value}
-                    />
-                  )}
-                />
-              </RatingRail>
+                {candidates.map((candidate) => {
+                  const candidateKey = candidateFormKey(candidate.display_order);
+                  return (
+                    <RatingGroup
+                      key={candidate.candidate_id}
+                      status={sectionStatusSummary(activeDraftFor(candidateKey))}
+                      subtitle={`Score ${candidate.label}'s version of this section.`}
+                      title={candidate.label}
+                    >
+                      <H2SectionRatingStrip
+                        control={form.control}
+                        namePrefix={`candidate_scores.${candidateKey}.${activeSectionKey}`}
+                      />
+                    </RatingGroup>
+                  );
+                })}
+              </RatingBand>
             </div>
           </section>
         </>

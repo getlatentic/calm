@@ -7,12 +7,30 @@ a pack that fails is retried/repaired, and the result is persisted for the paper
 
 from __future__ import annotations
 
+import re
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.experiments.study_pack.profiles import ConditionProfile, ValidationCheck
 from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationRequest,
     StudyPackSectionOutput,
+)
+
+# Claims that content/answers/solutions come from the source material. A
+# personalised section may only make such a claim if its APPROVED base section
+# already does. Pattern history (each clause earned by a caught failure):
+# "verify your answer against the solution in the textbook" (prompt-evidence
+# experiment), "answers for the first two items are given in the textbook"
+# (eval harness, wide word gap), "items are based on / mirror the textbook
+# exercise" (provenance audit, 2026-06-11).
+_SOURCE_SOLUTION_CLAIM = re.compile(
+    r"(?:solution|answer)s?\s+(?:[\w'-]+\s+){0,8}?(?:in|from)\s+the\s+(?:textbook|source)"
+    r"|(?:check|verify|compare)\s+(?:[\w'-]+\s+){0,8}?(?:against|with|in|using)\s+the\s+"
+    r"(?:textbook|source)"
+    r"|(?:drawn from|taken from|based on|mirrors?|echoe?s?)\s+the\s+textbook"
+    r"|textbook\s+(?:exercise|solution|answer|activity)",
+    re.IGNORECASE,
 )
 
 
@@ -43,6 +61,62 @@ def _section_source_refs(section: StudyPackSectionOutput) -> set[str]:
     return {ref for ref in refs if ref}
 
 
+def _section_text(section: StudyPackSectionOutput) -> str:
+    return "\n".join(block.text for block in section.blocks if block.text)
+
+
+def _claims_source_solution(section: StudyPackSectionOutput) -> bool:
+    return bool(_SOURCE_SOLUTION_CLAIM.search(_section_text(section)))
+
+
+_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+")
+
+
+def _drop_claim_sentences(text: str) -> str:
+    """Remove every sentence containing a source-provenance claim.
+
+    The claims are always meta-commentary about where content came from
+    ("This mirrors the textbook exercise."), never instructional content, so
+    sentence-level removal is safe.
+    """
+    cleaned_lines = []
+    for line in text.split("\n"):
+        sentences = _SENTENCE_BOUNDARY.split(line)
+        kept = [s for s in sentences if not _SOURCE_SOLUTION_CLAIM.search(s)]
+        cleaned_lines.append(" ".join(kept))
+    return "\n".join(cleaned_lines)
+
+
+def scrub_invented_source_claims(
+    sections: list[StudyPackSectionOutput],
+    base_sections: list[StudyPackSectionOutput] | None,
+) -> list[StudyPackSectionOutput]:
+    """Deterministic last resort after LLM repair: delete the claim sentences.
+
+    Applied only to sections whose APPROVED base never made such a claim
+    (the same allowance as the check). The LLM repair pass keeps the text
+    coherent when it works; this guarantees no invented provenance ships when
+    it doesn't.
+    """
+    base_allows = {
+        section.lesson_objective_id: _claims_source_solution(section)
+        for section in (base_sections or [])
+    }
+    scrubbed: list[StudyPackSectionOutput] = []
+    for section in sections:
+        if not _claims_source_solution(section) or base_allows.get(
+            section.lesson_objective_id, False
+        ):
+            scrubbed.append(section)
+            continue
+        clean = section.model_copy(deep=True)
+        for block in clean.blocks:
+            if block.text and _SOURCE_SOLUTION_CLAIM.search(block.text):
+                block.text = _drop_claim_sentences(block.text)
+        scrubbed.append(clean)
+    return scrubbed
+
+
 class StudyPackValidator:
     """Runs the checks declared by a condition profile against a generated pack."""
 
@@ -61,6 +135,9 @@ class StudyPackValidator:
             "source_refs_present": lambda: self._source_refs_present(sections),
             "source_refs_valid": lambda: self._source_refs_valid(sections, request),
             "objective_preservation": lambda: self._objective_preservation(sections, base_sections),
+            "no_invented_source_claims": lambda: self._no_invented_source_claims(
+                sections, base_sections
+            ),
         }
         results = [dispatch[check]() for check in profile.validation.checks if check in dispatch]
         return ValidationResult(passed=all(item.passed for item in results), checks=results)
@@ -143,4 +220,50 @@ class StudyPackValidator:
             passed=not dropped,
             message=None if not dropped else f"dropped base objectives: {dropped}",
             details={"dropped": dropped},
+        )
+
+    def _no_invented_source_claims(
+        self,
+        sections: list[StudyPackSectionOutput],
+        base_sections: list[StudyPackSectionOutput] | None,
+    ) -> CheckResult:
+        """A candidate may claim a textbook/source solution only if its base did.
+
+        Net-new generated problems must not be attributed to the source material
+        ("verify your answer against the solution in the textbook"). The teacher-
+        approved base is the allowance: if it already directs students to the
+        textbook's solutions, the personalised section may keep doing so.
+        """
+        base_claims = {
+            section.lesson_objective_id: _claims_source_solution(section)
+            for section in (base_sections or [])
+        }
+        # The repair model can only delete what it can find — name the exact
+        # offending phrases, not just the section (caught 2026-06-11: a
+        # section-level message left repair unable to fix any of 5 claims).
+        invented: dict[str, list[str]] = {}
+        for section in sections:
+            if base_claims.get(section.lesson_objective_id, False):
+                continue
+            snippets = [
+                match.group(0)
+                for match in _SOURCE_SOLUTION_CLAIM.finditer(_section_text(section))
+            ]
+            if snippets:
+                invented[section.lesson_objective_id] = snippets
+        message = None
+        if invented:
+            quoted = "; ".join(
+                f"{objective}: " + ", ".join(f"'{s}'" for s in snippets)
+                for objective, snippets in sorted(invented.items())
+            )
+            message = (
+                "generated content is attributed to the textbook/source — delete or "
+                f"rewrite the sentences containing these exact phrases: {quoted}"
+            )
+        return CheckResult(
+            check="no_invented_source_claims",
+            passed=not invented,
+            message=message,
+            details={"sections_with_invented_claims": sorted(invented)},
         )

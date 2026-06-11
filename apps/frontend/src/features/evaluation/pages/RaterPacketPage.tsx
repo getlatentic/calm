@@ -40,8 +40,8 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
     hypothesis === "H2" ? session?.rater_id : undefined
   );
   const [isIntroVisible, setIsIntroVisible] = useState(true);
-  const [isBasePackOpen, setIsBasePackOpen] = useState(false);
-  const [isCandidatePackOpen, setIsCandidatePackOpen] = useState(false);
+  // The candidate_id whose full pack is open in the preview modal (H2 only).
+  const [openCandidatePackId, setOpenCandidatePackId] = useState<string | null>(null);
 
   const detail = packetQuery.data;
   const queue = queueQuery.data ?? [];
@@ -99,8 +99,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
     ) : (
       <H2DrawerContent
         detail={detail}
-        onOpenBasePack={() => setIsBasePackOpen(true)}
-        onOpenCandidatePack={() => setIsCandidatePackOpen(true)}
+        onOpenCandidatePack={(candidateId) => setOpenCandidatePackId(candidateId)}
       />
     );
 
@@ -163,38 +162,25 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
         )}
       </RaterPacketShell>
 
-      {detail.hypothesis === "H2" ? (
-        <>
-          <Modal
-            isOpen={isBasePackOpen}
-            maxWidthClassName="max-w-5xl"
-            onClose={() => setIsBasePackOpen(false)}
-            title="Full standard pack"
-          >
-            <ReviewPackPreview
-              anchorPrefix={`base-${detail.evaluation_packet_id}`}
-              label="Standard pack"
-              pack={detail.base_pack}
-              showStepNavigator
-              tone="base"
-            />
-          </Modal>
-          <Modal
-            isOpen={isCandidatePackOpen}
-            maxWidthClassName="max-w-5xl"
-            onClose={() => setIsCandidatePackOpen(false)}
-            title="Full learner pack"
-          >
-            <ReviewPackPreview
-              anchorPrefix={`candidate-${detail.evaluation_packet_id}`}
-              label="Learner pack"
-              pack={detail.candidate_pack}
-              showStepNavigator
-              tone="candidate"
-            />
-          </Modal>
-        </>
-      ) : null}
+      {detail.hypothesis === "H2"
+        ? detail.candidates.map((candidate) => (
+            <Modal
+              key={candidate.candidate_id}
+              isOpen={openCandidatePackId === candidate.candidate_id}
+              maxWidthClassName="max-w-5xl"
+              onClose={() => setOpenCandidatePackId(null)}
+              title={`Full ${candidate.label} pack`}
+            >
+              <ReviewPackPreview
+                anchorPrefix={`${candidate.candidate_id}-${detail.evaluation_packet_id}`}
+                label={`${candidate.label} pack`}
+                pack={candidate.pack}
+                showStepNavigator
+                tone="candidate"
+              />
+            </Modal>
+          ))
+        : null}
     </>
   );
 }

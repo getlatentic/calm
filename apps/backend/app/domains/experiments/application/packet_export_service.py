@@ -159,7 +159,14 @@ class PacketExportApplicationService:
         focal_cases: list[ExperimentFocalCase],
         pack_ids: dict[str, str],
     ) -> list[EvaluationPacket]:
-        """Emit two packets per focal case — P0 (reuse) + P1 (personalised)."""
+        """Emit ONE paired packet per focal case (primary = P1, runs = [P0, P1]).
+
+        The rater sees both packs inside this single packet as blinded anonymous
+        candidates (see ``evaluation.candidate_blinding``) and scores each — so a
+        separate P0-primary packet would be a redundant single-candidate duplicate
+        (2026-06-10 dress-rehearsal finding). The P0 run stays reachable through
+        ``condition_run_ids`` for de-anonymisation and analysis.
+        """
         focal_case_by_id = {focal_case.id: focal_case for focal_case in focal_cases}
         runs_by_focal_case: dict[uuid.UUID, dict[str, ExperimentConditionRun]] = {}
         for run in condition_runs:
@@ -179,50 +186,30 @@ class PacketExportApplicationService:
             if p0_pack_id is None or p1_pack_id is None:
                 raise ExperimentApplicationError(409, "execution_packets_not_ready")
 
-            packets.extend(
-                [
-                    EvaluationPacket(
-                        evaluation_packet_id=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                        execution_db_id=execution.id,
-                        packet_code=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                        hypothesis=execution.hypothesis,
-                        status=PacketStatus.READY.value,
-                        primary_condition_run_id=p0_run.experiment_condition_run_id,
-                        experiment_focal_case_id=focal_case.experiment_focal_case_id,
-                        export_refs={
-                            "condition_code": p0_run.condition_code,
-                            "focal_case_type": focal_case.focal_case_type,
-                            "artefact_ids": [p0_pack_id],
-                        },
-                        condition_run_ids=[p0_run.experiment_condition_run_id],
-                        created_at=utc_now(),
-                        updated_at=utc_now(),
-                    ),
-                    EvaluationPacket(
-                        evaluation_packet_id=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                        execution_db_id=execution.id,
-                        packet_code=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
-                        hypothesis=execution.hypothesis,
-                        status=PacketStatus.READY.value,
-                        primary_condition_run_id=p1_run.experiment_condition_run_id,
-                        experiment_focal_case_id=focal_case.experiment_focal_case_id,
-                        export_refs={
-                            "condition_code": p1_run.condition_code,
-                            "focal_case_type": focal_case.focal_case_type,
-                            "artefact_ids": [p0_pack_id, p1_pack_id],
-                        },
-                        condition_run_ids=[
-                            p0_run.experiment_condition_run_id,
-                            p1_run.experiment_condition_run_id,
-                        ],
-                        created_at=utc_now(),
-                        updated_at=utc_now(),
-                    ),
-                ]
+            packets.append(
+                EvaluationPacket(
+                    evaluation_packet_id=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
+                    execution_db_id=execution.id,
+                    packet_code=new_public_id(PublicIdPrefix.EVALUATION_PACKET),
+                    hypothesis=execution.hypothesis,
+                    status=PacketStatus.READY.value,
+                    primary_condition_run_id=p1_run.experiment_condition_run_id,
+                    experiment_focal_case_id=focal_case.experiment_focal_case_id,
+                    export_refs={
+                        "condition_code": p1_run.condition_code,
+                        "focal_case_type": focal_case.focal_case_type,
+                        "artefact_ids": [p0_pack_id, p1_pack_id],
+                    },
+                    condition_run_ids=[
+                        p0_run.experiment_condition_run_id,
+                        p1_run.experiment_condition_run_id,
+                    ],
+                    created_at=utc_now(),
+                    updated_at=utc_now(),
+                )
             )
 
-        expected_packet_count = len(focal_case_by_id) * 2
-        if len(packets) != expected_packet_count:
+        if len(packets) != len(focal_case_by_id):
             raise ExperimentApplicationError(409, "h2_packet_export_count_mismatch")
         return await self.repository.save_packets(db, packets=packets)
 
@@ -268,35 +255,40 @@ class PacketExportApplicationService:
         packets: list[EvaluationPacket],
         pack_ids: dict[str, str],
     ) -> bool:
-        """H2 cache validity: two packets per focal case, each tied to a generated run."""
-        focal_case_run_pairs: dict[uuid.UUID, set[str]] = {}
+        """H2 cache validity: ONE paired packet per focal case, led by its P1 run.
+
+        Legacy two-packet exports (a P0-primary twin per focal case) fail this
+        check on purpose, so the next export rebuilds them into the paired shape.
+        """
+        focal_cases_with_pair: set[uuid.UUID] = set()
+        p1_run_ids: set[str] = set()
+        focal_case_runs: dict[uuid.UUID, set[str]] = {}
         for run in condition_runs:
             if (
                 run.focal_case_db_id is None
                 or run.experiment_condition_run_id not in pack_ids
             ):
                 continue
-            focal_case_run_pairs.setdefault(run.focal_case_db_id, set()).add(run.condition_code)
-        if len(packets) != len(focal_case_run_pairs) * 2:
-            return False
-        valid_run_ids = {
-            run.experiment_condition_run_id
-            for run in condition_runs
-            if run.experiment_condition_run_id in pack_ids
+            focal_case_runs.setdefault(run.focal_case_db_id, set()).add(run.condition_code)
+            if run.condition_code == ConditionCode.P1.value:
+                p1_run_ids.add(run.experiment_condition_run_id)
+        focal_cases_with_pair = {
+            focal_case_db_id
+            for focal_case_db_id, codes in focal_case_runs.items()
+            if {ConditionCode.P0.value, ConditionCode.P1.value} <= codes
         }
-        packet_run_ids = {
-            packet.primary_condition_run_id for packet in packets if packet.experiment_focal_case_id
-        }
-        if not packet_run_ids.issubset(valid_run_ids):
+        if len(packets) != len(focal_cases_with_pair):
             return False
-        grouped_packets: dict[str, set[str]] = {}
+        seen_focal_cases: set[str] = set()
         for packet in packets:
             if not packet.experiment_focal_case_id:
                 return False
-            grouped_packets.setdefault(packet.experiment_focal_case_id, set()).add(
-                packet.primary_condition_run_id
-            )
-        return len(grouped_packets) * 2 == len(packets)
+            if packet.primary_condition_run_id not in p1_run_ids:
+                return False
+            if len(packet.condition_run_ids or []) != 2:
+                return False
+            seen_focal_cases.add(packet.experiment_focal_case_id)
+        return len(seen_focal_cases) == len(packets)
 
     # Hypothesis-keyed dispatch — adding a hypothesis adds one entry, not a new
     # `if hyp == H1` branch in ``_packets_match_execution``.

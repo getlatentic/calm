@@ -4,15 +4,17 @@ import { useMyQueue } from "@/features/evaluation/hooks/useMyQueue";
 
 import { LandingCard, RoleLanding } from "../components/RoleLanding";
 
+// Rater-facing task wording only — no hypothesis ids, condition codes (C0–C3 /
+// P0–P1), or base/personalised roles: those would unblind the study design.
 const H1_CARD = {
   href: "/research/rater/h1",
-  label: "H1 packets · curriculum alignment",
-  body: "Score the C0–C3 condition packs against the lesson plan.",
+  label: "Revision-note reviews",
+  body: "Rate each candidate revision note against its lesson plan.",
 };
 const H2_CARD = {
   href: "/research/rater/h2",
-  label: "H2 packets · personalisation",
-  body: "Score the per-band P0 / P1 packs for each focal learner.",
+  label: "Learner comparisons",
+  body: "Rate the candidate revision notes prepared for each focal learner.",
 };
 const AUDIT_CARD = {
   href: "/research/rater/audit",
@@ -70,7 +72,7 @@ export function RaterHome({ greeting }: { greeting: string }) {
             Welcome, {greeting}
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-(--muted)">
-            You have no assignments yet. A researcher will allocate H1 lessons, H2 focal
+            You have no assignments yet. A researcher will allocate lessons, focal
             learners, or source-audit items to you; once that&apos;s done, the relevant
             queues will appear here.
           </p>
@@ -83,7 +85,7 @@ export function RaterHome({ greeting }: { greeting: string }) {
     <RoleLanding
       eyebrow="Rater"
       title={`Welcome, ${greeting}`}
-      lede="Your assigned evaluation work, ordered by hypothesis."
+      lede="Your assigned review work."
       cards={cards}
     />
   );

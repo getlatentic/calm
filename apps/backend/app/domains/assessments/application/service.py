@@ -12,7 +12,10 @@ from app.domains.assessments.application.diagnostic_service import (
     DiagnosticGenerationError,
     DiagnosticGenerationService,
 )
-from app.domains.assessments.application.scoring import score_objective_diagnostic
+from app.domains.assessments.application.scoring import (
+    attach_survey_to_results,
+    score_objective_diagnostic,
+)
 from app.domains.assessments.infrastructure.repository import AssessmentRepository
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
@@ -22,6 +25,7 @@ from app.domains.assessments.schemas import (
     ExitAssessmentObjectiveQuestions,
     ExitAssessmentQuestionsResponse,
     ExitAssessmentSubmitRequest,
+    ExitAssessmentSurveyAttachRequest,
     ExitTicketSubmissionCreateRequest,
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -194,6 +198,10 @@ class AssessmentApplicationService:
                     item_id=answer.item_id,
                     is_correct=is_correct,
                     misconception_code=misconception,
+                    stem=item.stem,
+                    options=item.options if isinstance(item.options, dict) else None,
+                    correct_option=item.correct_option,
+                    chosen_option=answer.selected_option,
                 )
             )
             db.add(
@@ -208,7 +216,9 @@ class AssessmentApplicationService:
         if not responses:
             raise AssessmentApplicationError(422, "no_gradable_answers")
 
-        results = score_objective_diagnostic(responses, payload.survey).model_dump(
+        results = score_objective_diagnostic(
+            responses, payload.survey, payload.session_survey
+        ).model_dump(
             mode="json", exclude_none=True
         )
         submission = await self._persist_submission(
@@ -218,25 +228,61 @@ class AssessmentApplicationService:
             results=results,
             diagnostic_id=payload.diagnostic_id,
         )
-        # Auto-generate the student's personalised pack in the background; it lands
-        # as a pending artefact for the teacher to review + approve before the
-        # student sees it. Best-effort — never block the submission.
+        # The pack personalises from the FULL evidence (scores + survey). In the
+        # two-step student flow the survey follows in a separate call, so pack
+        # generation waits for attach_exit_assessment_survey.
+        if not payload.survey_pending:
+            self._enqueue_student_pack(payload.student_id, payload.plan_version_id)
+        return submission
+
+    async def attach_exit_assessment_survey(
+        self,
+        *,
+        db: AsyncSession,
+        diagnostic_id: str,
+        student_id: str,
+        payload: ExitAssessmentSurveyAttachRequest,
+    ) -> ExitTicketSubmission:
+        """Attach the post-class survey to a graded diagnostic (step 2 of 2).
+
+        Completes the learner evidence (per-objective Confidence/Difficulty +
+        session Interest/Affect) and only then triggers personalised pack
+        generation — P1 must never run on a survey-less state.
+        """
+        submission = await self.repository.get_submission_by_diagnostic_id(db, diagnostic_id)
+        if submission is None:
+            raise AssessmentApplicationError(404, "diagnostic_not_found")
+        if submission.student_id != student_id:
+            raise AssessmentApplicationError(409, "student_identity_mismatch")
+        submission.results = attach_survey_to_results(
+            dict(submission.results or {}), payload.survey, payload.session_survey
+        )
+        await db.commit()
+        await db.refresh(submission)
+        self._enqueue_student_pack(submission.student_id, submission.plan_version_id)
+        return submission
+
+    def _enqueue_student_pack(self, student_id: str, plan_version_id: str) -> None:
+        """Auto-generate the student's personalised pack in the background.
+
+        It lands as a pending artefact for the teacher to review + approve before
+        the student sees it. Best-effort — never block the submission. Enqueued by
+        task name, not by importing the transport module, so the application
+        service stays decoupled from tasks (no service<->tasks cycle).
+        """
         try:
             from app.infra.celery_app import celery_app
 
-            # Enqueue by task name, not by importing the transport module, so the
-            # application service stays decoupled from tasks (no service<->tasks cycle).
             celery_app.send_task(
                 "assessments.generate_student_pack",
-                args=[payload.student_id, payload.plan_version_id],
+                args=[student_id, plan_version_id],
             )
         except Exception:  # noqa: BLE001 - enqueue failure must not fail the submit
             logging.getLogger(__name__).warning(
                 "failed to enqueue student pack generation for %s",
-                payload.student_id,
+                student_id,
                 exc_info=True,
             )
-        return submission
 
     async def _require_student_and_plan(
         self, db: AsyncSession, student_id: str, plan_version_id: str

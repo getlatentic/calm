@@ -70,7 +70,13 @@ const formatSavedLabel = (timestamp: string | null) => {
 const isValidH1Score = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 5;
 
-/** Saves thesis H1 packet scores using the fixed four-dimension rubric. */
+/**
+ * Saves thesis H1 packet scores using the fixed four-dimension rubric.
+ *
+ * Lock-per-candidate: once submitted, an H1 score is LOCKED (the server rejects
+ * re-saves) so each anonymous candidate in a lesson block is rated independently
+ * rather than revised against its siblings.
+ */
 export function H1RubricForm({
   detail,
   isSaving,
@@ -79,6 +85,7 @@ export function H1RubricForm({
   onSubmit,
 }: H1RubricFormProps) {
   const router = useRouter();
+  const isLocked = Boolean(detail.existing_rating);
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(
     detail.existing_rating?.submitted_at ?? detail.existing_rating?.updated_at ?? null
   );
@@ -158,6 +165,42 @@ export function H1RubricForm({
       router.push(nextPacketHref);
     }
   };
+
+  if (isLocked) {
+    return (
+      <section className={compact ? "space-y-3" : "space-y-4"}>
+        <div className="rounded-none border border-[color:var(--line)] bg-[color:var(--accent-soft)] px-4 py-3">
+          <p className="text-sm font-semibold text-[color:var(--accent-deep)]">
+            Score locked ✓
+          </p>
+          <p className="mt-1 text-sm leading-6 text-[color:var(--ink)]">
+            You have scored this candidate. Scores lock on submission so each
+            candidate is rated independently — continue to the next one.
+          </p>
+        </div>
+        <dl className="space-y-2">
+          {detail.rubric.map((criterion) => (
+            <div
+              key={criterion.criterion_id}
+              className="flex items-center justify-between gap-3 rounded-none border border-[color:var(--line)] bg-white px-3 py-2"
+            >
+              <dt className="text-sm text-[color:var(--ink)]">
+                {criterion.display_label || criterion.label}
+              </dt>
+              <dd className="text-sm font-semibold text-[color:var(--accent-deep)]">
+                {detail.existing_rating?.rubric_scores?.[criterion.criterion_id] ?? "—"} / 5
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {nextPacketHref ? (
+          <Button onClick={() => router.push(nextPacketHref)} size="sm" type="button">
+            Open next revision note
+          </Button>
+        ) : null}
+      </section>
+    );
+  }
 
   return (
     <form

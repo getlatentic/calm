@@ -32,7 +32,13 @@ class _FakeService:
         self.generated: list[ConditionCode] = []
 
     async def generate_base(
-        self, *, experiment_id: str, lesson_id: str, session_plan: object, profile: object
+        self,
+        *,
+        experiment_id: str,
+        lesson_id: str,
+        session_plan: object,
+        profile: object,
+        source_excerpts: dict[str, str] | None = None,
     ) -> SimpleNamespace:
         code = cast(Any, profile).condition_code
         self.generated.append(code)
@@ -129,7 +135,13 @@ async def test_run_h1_persists_partial_and_raises_when_one_condition_fails(
             self.generated: list[ConditionCode] = []
 
         async def generate_base(
-            self, *, experiment_id: str, lesson_id: str, session_plan: object, profile: object
+            self,
+            *,
+            experiment_id: str,
+            lesson_id: str,
+            session_plan: object,
+            profile: object,
+            source_excerpts: dict[str, str] | None = None,
         ) -> SimpleNamespace:
             code = cast(Any, profile).condition_code
             self.generated.append(code)

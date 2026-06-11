@@ -19,6 +19,7 @@ from app.db.deps import get_db
 from app.domains.evaluation.api.schemas import (
     AssignedRaterResponse,
     AuditAssignmentSlotResponse,
+    BlindingKeyRowResponse,
     EvaluationMetaResponse,
     EvaluationPacketQueueItemResponse,
     EvaluationRaterResponse,
@@ -34,6 +35,8 @@ from app.domains.evaluation.api.schemas import (
     MyQueueLineResponse,
     MyQueueResponse,
     RaterAssignmentAuditRequest,
+    RaterAssignmentBundleRequest,
+    RaterAssignmentBundleResponse,
     RaterAssignmentH1Request,
     RaterAssignmentH2Request,
     RaterAssignmentResponse,
@@ -45,6 +48,7 @@ from app.domains.evaluation.api.schemas import (
     SourceAuditRatingSaveRequest,
 )
 from app.domains.evaluation.application.audit_service import AuditApplicationService
+from app.domains.evaluation.application.blinding_key_service import BlindingKeyService
 from app.domains.evaluation.application.export_schemas import ExperimentDataset
 from app.domains.evaluation.application.export_service import ExportApplicationService
 from app.domains.evaluation.application.rater_assignment_service import (
@@ -377,6 +381,43 @@ async def import_ratings(
     return await RatingImportApplicationService().import_ratings(db=db, rows=rows)
 
 
+@router.get(
+    "/experiments/{experiment_id}/blinding-key",
+    response_model=list[BlindingKeyRowResponse],
+)
+async def get_experiment_blinding_key(
+    experiment_id: str,
+    db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="auth/user:*", act="read")),
+) -> list[BlindingKeyRowResponse]:
+    """RESEARCHER/ADMIN-ONLY de-anonymisation key for printed offline worksheets.
+
+    Recomputes each assigned rater's deterministic candidate order so the
+    researcher can resolve "Candidate A on Dr. X's printout of packet EPK-…" back
+    to its condition (C0–C3 / P0–P1) when transcribing offline ratings. Gated on
+    ``auth/user:*, read`` — raters never hold it; serving this to a rater would
+    unblind the study.
+    """
+    service = BlindingKeyService()
+    try:
+        rows = await service.experiment_blinding_key(db=db, experiment_id=experiment_id)
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return [
+        BlindingKeyRowResponse(
+            rater_id=row.rater_id,
+            rater_name=row.rater_name,
+            hypothesis=row.hypothesis,
+            group=row.group,
+            packet_code=row.packet_code,
+            evaluation_packet_id=row.evaluation_packet_id,
+            candidate_label=row.candidate_label,
+            condition_code=row.condition_code,
+        )
+        for row in rows
+    ]
+
+
 @router.get("/experiments/{experiment_id}/export")
 async def export_experiment_dataset(
     experiment_id: str,
@@ -612,6 +653,41 @@ async def assign_rater_h2(
     except EvaluationApplicationError as error:
         _raise_http_error(error)
     return _assignment_response(assignment, experiment_id, payload.rater_id)
+
+
+@router.post(
+    "/experiments/{experiment_id}/assignments/bundle",
+    response_model=RaterAssignmentBundleResponse,
+)
+async def assign_rater_bundle(
+    experiment_id: str,
+    payload: RaterAssignmentBundleRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="assignment:*", act="create")),
+) -> RaterAssignmentBundleResponse:
+    """Assign one rater to the experiment's whole scope (lesson + every focal case).
+
+    Idempotent per scope; per-scope caps still apply. Run it once per rater —
+    three raters gives every candidate its 3 expert ratings (protocol target).
+    """
+    service = RaterAssignmentService()
+    try:
+        counts = await service.assign_experiment_bundle(
+            db=db,
+            experiment_id=experiment_id,
+            rater_public_id=payload.rater_id,
+            include_audit=payload.include_audit,
+            assigned_by=actor.auth_id,
+        )
+    except EvaluationApplicationError as error:
+        _raise_http_error(error)
+    return RaterAssignmentBundleResponse(
+        experiment_id=experiment_id,
+        rater_id=payload.rater_id,
+        h1_assigned=counts["h1"],
+        h2_assigned=counts["h2"],
+        audit_assigned=counts["audit"],
+    )
 
 
 @router.post(

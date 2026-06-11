@@ -55,3 +55,4 @@ apps/frontend/cypress/screenshots
 !apps/backend/docs/data-migrations/lesson_plan_payload_repairs.jsonl
 dataset
 backups/
+.e2e-artifacts/

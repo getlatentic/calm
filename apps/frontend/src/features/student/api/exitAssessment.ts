@@ -1,7 +1,10 @@
 import { apiFetch } from "@/shared/api/client";
 
-/** Discrete self-report scale for survey signals. */
+/** Discrete self-report scale for survey signals (legacy 3-bucket). */
 export type SignalLevel = "low" | "medium" | "high";
+
+/** Canonical 1-5 survey answer (learner-model spec: values in {1..5}). */
+export type SurveyScale = 1 | 2 | 3 | 4 | 5;
 
 /** One MCQ item served to the student (stem + options only — no answer/tags). */
 export type ExitAssessmentItem = {
@@ -33,11 +36,17 @@ export type ExitAssessmentAnswer = {
   selected_option: string;
 };
 
-/** Per-objective post-class survey (emotive state). */
+/** Per-objective post-class survey: Confidence + Difficulty, 1-5. */
 export type ExitAssessmentObjectiveSurvey = {
   lesson_objective_id: string;
-  confidence?: SignalLevel | null;
-  perceived_difficulty?: SignalLevel | null;
+  confidence?: SurveyScale | null;
+  perceived_difficulty?: SurveyScale | null;
+};
+
+/** Session-level survey: Interest + Affect, asked once for the whole session. */
+export type ExitAssessmentSessionSurvey = {
+  interest?: SurveyScale | null;
+  affect?: SurveyScale | null;
 };
 
 /** Body for submitting MCQ answers (graded server-side). */
@@ -46,6 +55,15 @@ export type ExitAssessmentSubmitRequest = {
   plan_version_id: string;
   answers: ExitAssessmentAnswer[];
   survey: ExitAssessmentObjectiveSurvey[];
+  session_survey?: ExitAssessmentSessionSurvey | null;
+  /** Two-step flow: true defers pack generation until the survey is attached. */
+  survey_pending?: boolean;
+};
+
+/** Body for attaching the post-class survey to a graded diagnostic (step 2). */
+export type ExitAssessmentSurveyAttachRequest = {
+  survey: ExitAssessmentObjectiveSurvey[];
+  session_survey?: ExitAssessmentSessionSurvey | null;
 };
 
 /** Response from submitting an exit assessment. */
@@ -145,3 +163,13 @@ export const submitExitAssessment = (body: ExitAssessmentSubmitRequest) =>
     method: "POST",
     body: JSON.stringify(body),
   });
+
+/** Attach the post-class survey to the graded diagnostic (triggers pack gen). */
+export const attachExitAssessmentSurvey = (
+  diagnosticId: string,
+  body: ExitAssessmentSurveyAttachRequest
+) =>
+  apiFetch<ExitAssessmentSubmitResponse>(
+    `${EXIT}/${encodeURIComponent(diagnosticId)}/survey`,
+    { method: "POST", body: JSON.stringify(body) }
+  );

@@ -21,20 +21,39 @@ interface StudentContextType {
 
 const StudentContext = createContext<StudentContextType | undefined>(undefined);
 
+/** The slice of /auth/me the portal needs: the signed-in student binding. */
+type AuthMeSlice = { role: string; student_id: string | null };
+
 export function StudentProvider({ children }: { children: ReactNode }) {
   const [studentId, setStudentId] = useState<string | null>(null);
   const [student, setStudent] = useState<LearnerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Restore session
+  // Restore session. A signed-in STUDENT is always bound to their own learner
+  // profile (identity comes from auth — submissions are attributed server-side
+  // to the signed-in user, so letting them "act as" another learner would only
+  // misattribute their work). The stored-id fallback remains for non-student
+  // roles previewing the portal.
   useEffect(() => {
-    const storedId = localStorage.getItem("plan_to_tutor_student_id");
-    if (storedId) {
-      verifyStudent(storedId);
-    } else {
-      setIsLoading(false);
-    }
+    const restore = async () => {
+      try {
+        const me = await apiFetch<AuthMeSlice>("/auth/me");
+        if (me.role === "student" && me.student_id) {
+          await verifyStudent(me.student_id);
+          return;
+        }
+      } catch {
+        // Not signed in / auth unavailable — fall through to the stored id.
+      }
+      const storedId = localStorage.getItem("plan_to_tutor_student_id");
+      if (storedId) {
+        verifyStudent(storedId);
+      } else {
+        setIsLoading(false);
+      }
+    };
+    void restore();
   }, []);
 
   const verifyStudent = async (id: string) => {
@@ -60,6 +79,17 @@ export function StudentProvider({ children }: { children: ReactNode }) {
   };
 
   const login = async (code: string) => {
+    try {
+      const me = await apiFetch<AuthMeSlice>("/auth/me");
+      if (me.role === "student" && me.student_id) {
+        // A signed-in student can only ever open their OWN workspace —
+        // whatever code they type, bind to the authenticated profile.
+        await verifyStudent(me.student_id);
+        return;
+      }
+    } catch {
+      // Not signed in / auth unavailable — verify the typed code directly.
+    }
     await verifyStudent(code);
   };
 

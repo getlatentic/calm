@@ -42,7 +42,7 @@ export function H1PacketIntro({
       criteria={detail.rubric.map((criterion) => criterion.display_label ?? criterion.label)}
       description="Use the lesson context and objectives on the right, then review one take-home student revision note and score how well it stays aligned."
       headline={`This is a take-home student revision note prepared by a teacher for a ${detail.reference_sheet.grade} ${detail.reference_sheet.subject} lesson on ${detail.reference_sheet.subtopic}.`}
-      laneLabel="Student revision note"
+      laneLabel={detail.candidate_label ?? "Student revision note"}
       middleColumn={
         <>
           <div className="space-y-2">

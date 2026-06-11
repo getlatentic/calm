@@ -46,3 +46,15 @@ export type RaterOption = {
   rater_id: string;
   display_name: string;
 };
+
+/** RESEARCHER-ONLY: one candidate-label -> condition fact for one rater's view. */
+export type BlindingKeyRow = {
+  rater_id: string;
+  rater_name: string;
+  hypothesis: string;
+  group: string;
+  packet_code: string;
+  evaluation_packet_id: string;
+  candidate_label: string;
+  condition_code: string;
+};

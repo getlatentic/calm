@@ -25,7 +25,10 @@ from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.learner_state_mapper import to_spec_objective_state
+from app.domains.experiments.application.learner_state_mapper import (
+    to_session_signals,
+    to_spec_objective_state,
+)
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
     ConditionRunStatus,
@@ -39,6 +42,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
 from app.domains.learner_state import LearnerStateService
 from app.domains.learner_state.domain.models import LearnerState
 from app.domains.learners.models import LearnerProfile
@@ -285,6 +289,9 @@ class ExecutionApplicationService:
             base_sections=base_sections,
             base_pack_id=base_pack_id,
             study_config=PILOT_ONE_LESSON_CONFIG,
+            source_excerpts=await resolve_reference_excerpts(
+                db, list(session_plan.references or [])
+            ),
         )
         for index, learner in enumerate(learners):
             learner_state, focal_case = await self._create_focal_case(
@@ -297,6 +304,7 @@ class ExecutionApplicationService:
                     objective.lesson_objective_id: to_spec_objective_state(objective)
                     for objective in learner_state.objective_states
                 },
+                session_signals=to_session_signals(learner_state),
             )
             await runner.run_h2_for_learner(
                 db=db, execution_ctx=execution_ctx, learner_ctx=learner_ctx
