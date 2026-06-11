@@ -1,0 +1,40 @@
+---
+# PGDG repo so PostgreSQL 16 installs the same on Ubuntu 22.04 and 24.04
+# (matching the dev stack's postgres:16 container). deb822_repository
+# fetches and pins the signing key itself.
+- name: PGDG repository
+  ansible.builtin.deb822_repository:
+    name: pgdg
+    uris: http://apt.postgresql.org/pub/repos/apt
+    suites: "{{ ansible_distribution_release }}-pgdg"
+    components: main
+    signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+    state: present
+
+- name: PostgreSQL 16 + client libs
+  ansible.builtin.apt:
+    name:
+      - postgresql-16
+      - postgresql-client-16
+      - libpq-dev
+      - python3-psycopg2 # for the ansible postgresql modules below
+    state: present
+    update_cache: true
+
+- name: PostgreSQL running and enabled
+  ansible.builtin.service:
+    name: postgresql
+    state: started
+    enabled: true
+
+- name: Application database user
+  community.postgresql.postgresql_user:
+    name: "{{ db_user }}"
+    password: "{{ db_password }}"
+  become_user: postgres
+
+- name: Application database
+  community.postgresql.postgresql_db:
+    name: "{{ db_name }}"
+    owner: "{{ db_user }}"
+  become_user: postgres

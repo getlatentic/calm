@@ -1,0 +1,93 @@
+# Plan-to-Tutor — Ubuntu deployment (Ansible)
+
+Provisions a single Ubuntu server (22.04 or 24.04) with the full stack:
+
+| Component  | What                                                | Listens on            |
+| ---------- | --------------------------------------------------- | --------------------- |
+| PostgreSQL | 16 (PGDG repo, matches dev's `postgres:16`)         | localhost:5432        |
+| Redis      | 7 (Celery broker + result backend)                  | localhost:6379        |
+| Backend    | FastAPI via uvicorn (`ptt-api.service`)             | localhost:8000        |
+| Worker     | Celery `-Q compiler,artefacts` (`ptt-worker`)       | —                     |
+| Flower     | Celery monitoring (`ptt-flower`), **not proxied**   | localhost:5555        |
+| Frontend   | Next.js `next start` (`ptt-frontend`)               | localhost:3000        |
+| nginx      | The only public listener; reverse-proxies the above | 0.0.0.0:80 (then 443) |
+
+Routing: `https://<server_name>/` → frontend, `https://<server_name>/api/…` →
+backend with the `/api` prefix stripped. One origin means the backend's
+hardcoded CORS allowlist (`app/main.py`, localhost:3000 only) never comes into
+play in production.
+
+## One-time setup (control machine)
+
+```bash
+cd deploy/ansible
+ansible-galaxy collection install -r requirements.yml
+cp inventory.example.ini inventory.ini   # fill in host + ssh user
+```
+
+Secrets: don't leave real values in `group_vars/all.yml`. Override them in a
+vaulted file:
+
+```bash
+ansible-vault create group_vars/vault.yml
+# db_password: "..."
+# openrouter_api_key: "..."
+# dspy_model: "..."          # copy from apps/backend/.env
+```
+
+Also set `server_name` (domain or bare IP) and review `deploy_method`:
+
+- `local_sync` (default) — rsyncs **this checkout** to the server. Works
+  before anything is pushed to origin.
+- `git` — clones `repo_url`/`repo_branch` on the server; needs the branch
+  pushed and a deploy key/token for the private repo.
+
+## Deploy
+
+```bash
+ansible-playbook site.yml --ask-vault-pass
+```
+
+First run on a fresh server: include the seed chain (casbin policies → JSS1
+curriculum → textbook records → AO linkage → performance objectives → the
+seven minimal personas):
+
+```bash
+ansible-playbook site.yml --ask-vault-pass -e run_seeds=true
+```
+
+Subsequent deploys re-run code sync, `uv sync`, `alembic upgrade head`,
+`npm ci` + `next build`, and restart only what changed.
+
+## TLS
+
+The playbook serves plain HTTP so it works against a bare IP. Once DNS points
+at the server:
+
+```bash
+sudo apt install certbot python3-certbot-nginx
+sudo certbot --nginx -d <server_name>
+```
+
+then set `public_base_url: "https://<server_name>"` and re-run the playbook —
+`NEXT_PUBLIC_API_BASE_URL` is baked at build time, so the frontend must
+rebuild after the scheme change (the playbook does this automatically).
+
+## Flower
+
+Deliberately not exposed through nginx (it has no auth here). Tunnel in:
+
+```bash
+ssh -L 5555:127.0.0.1:5555 <server>   # then open http://localhost:5555
+```
+
+## Notes
+
+- Ports: dev maps Postgres to 5433 via Docker; the native prod install uses
+  the standard 5432. Frontend/backend keep 3000/8000 but bind 127.0.0.1 — the
+  exact numbers only matter to nginx's proxy_pass.
+- WeasyPrint's native libraries (pango/cairo/gdk-pixbuf/harfbuzz/fontconfig)
+  are installed by the `common` role — rater worksheet and audit-pack PDF
+  downloads fail without them.
+- The worker runs `--pool=solo` exactly as `apps/backend/package.json` does;
+  scale by running more worker units, not by switching pools untested.

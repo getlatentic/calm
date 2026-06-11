@@ -1,0 +1,41 @@
+---
+# NEXT_PUBLIC_* values are baked into the client bundle AT BUILD TIME — a
+# change here must rebuild, hence the notify on the env template.
+- name: Frontend production env
+  ansible.builtin.template:
+    src: frontend.env.j2
+    dest: "{{ app_root }}/apps/frontend/.env.production"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0644"
+  register: frontend_env
+
+- name: Node dependencies (npm ci, workspace root)
+  ansible.builtin.command:
+    cmd: npm ci
+    chdir: "{{ app_root }}"
+  become_user: "{{ app_user }}"
+  register: npm_ci
+  changed_when: npm_ci.rc == 0 # npm ci always reinstalls; treat as changed
+
+- name: Build the frontend (next build)
+  ansible.builtin.command:
+    cmd: npm run build:frontend
+    chdir: "{{ app_root }}"
+  become_user: "{{ app_user }}"
+  changed_when: true
+  notify: Restart frontend
+
+- name: Frontend systemd unit
+  ansible.builtin.template:
+    src: ptt-frontend.service.j2
+    dest: /etc/systemd/system/ptt-frontend.service
+    mode: "0644"
+  notify: Restart frontend
+
+- name: Frontend service enabled and started
+  ansible.builtin.systemd:
+    name: ptt-frontend
+    state: started
+    enabled: true
+    daemon_reload: true

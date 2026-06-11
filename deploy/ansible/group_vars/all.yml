@@ -1,0 +1,53 @@
+---
+# ── Identity ────────────────────────────────────────────────────────────────
+app_user: ptt
+app_root: /opt/plan-to-tutor
+
+# ── Code delivery ───────────────────────────────────────────────────────────
+# "git"        — clone/pull repo_url on the server (needs a deploy key or
+#                token for a private repo, and the branch must be pushed).
+# "local_sync" — rsync this checkout from the machine running ansible
+#                (works before anything is pushed to origin).
+deploy_method: local_sync
+repo_url: git@github.com:tosinamuda/lpcg.git
+repo_branch: main
+
+# ── Public entry point ──────────────────────────────────────────────────────
+# nginx server_name. Use the bare IP until you have DNS.
+server_name: plan-to-tutor.example.com
+# What browsers will prefix API calls with. The frontend bakes
+# NEXT_PUBLIC_API_BASE_URL = "<public_base_url>/api" into its build, and nginx
+# strips the /api prefix before proxying to the backend. Same-origin by
+# design: the backend's CORS allowlist (app/main.py) only names
+# localhost:3000, and routing through one origin sidesteps CORS entirely.
+# Switch to https:// after running certbot (see README).
+public_base_url: "http://{{ server_name }}"
+
+# ── Service ports (localhost-only; nginx is the sole public listener) ───────
+frontend_port: 3000
+backend_port: 8000
+flower_port: 5555 # never proxied — reach it via an SSH tunnel
+
+# ── Runtimes ────────────────────────────────────────────────────────────────
+node_major: 22 # Next.js 16 needs Node >= 20
+
+# ── PostgreSQL ──────────────────────────────────────────────────────────────
+# Native install listens on 5432 (dev's Docker mapping to 5433 is dev-only).
+db_name: plan_to_tutor
+db_user: plan_to_tutor
+db_password: CHANGE_ME # put the real value in an ansible-vault file
+db_port: 5432
+
+# ── Redis / Celery ──────────────────────────────────────────────────────────
+redis_url: redis://localhost:6379/0
+
+# ── LLM provider (copy real values from apps/backend/.env) ──────────────────
+openrouter_api_key: CHANGE_ME # vault this too
+dspy_model: CHANGE_ME
+
+# ── One-time data ───────────────────────────────────────────────────────────
+# Run the fresh-DB seed chain (casbin policies → JSS1 curriculum → textbook
+# records → AO linkage → performance objectives → minimal personas) after
+# migrations. Leave false after the first successful run; the seeds are
+# idempotent but there is no reason to re-run them on every deploy.
+run_seeds: false

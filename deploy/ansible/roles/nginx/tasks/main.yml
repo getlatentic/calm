@@ -1,0 +1,33 @@
+---
+- name: Nginx
+  ansible.builtin.apt:
+    name: nginx
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Site configuration
+  ansible.builtin.template:
+    src: plan-to-tutor.conf.j2
+    dest: /etc/nginx/sites-available/plan-to-tutor.conf
+    mode: "0644"
+  notify: Reload nginx
+
+- name: Site enabled
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/plan-to-tutor.conf
+    dest: /etc/nginx/sites-enabled/plan-to-tutor.conf
+    state: link
+  notify: Reload nginx
+
+- name: Default site disabled
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Reload nginx
+
+- name: Nginx running and enabled
+  ansible.builtin.service:
+    name: nginx
+    state: started
+    enabled: true

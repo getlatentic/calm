@@ -1,0 +1,119 @@
+---
+# ── Code delivery (monorepo root → app_root) ────────────────────────────────
+- name: Checkout repository (deploy_method = git)
+  ansible.builtin.git:
+    repo: "{{ repo_url }}"
+    dest: "{{ app_root }}"
+    version: "{{ repo_branch }}"
+    force: false
+  become_user: "{{ app_user }}"
+  when: deploy_method == "git"
+  notify:
+    - Restart api
+    - Restart worker
+    - Restart flower
+
+- name: Sync repository from control machine (deploy_method = local_sync)
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../../" # repo root, two levels up from deploy/ansible
+    dest: "{{ app_root }}/"
+    delete: false
+    rsync_opts:
+      - "--exclude=.git"
+      - "--exclude=node_modules"
+      - "--exclude=.venv"
+      - "--exclude=.next"
+      - "--exclude=.turbo"
+      - "--exclude=__pycache__"
+      - "--exclude=.env" # server env is templated below, never copied
+      - "--exclude=.env.production"
+      - "--exclude=.backups"
+      - "--exclude=.claude"
+  when: deploy_method == "local_sync"
+  notify:
+    - Restart api
+    - Restart worker
+    - Restart flower
+
+- name: Repository owned by the app user
+  ansible.builtin.file:
+    path: "{{ app_root }}"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    recurse: true
+  when: deploy_method == "local_sync"
+
+# ── Environment + dependencies ──────────────────────────────────────────────
+- name: Backend .env
+  ansible.builtin.template:
+    src: backend.env.j2
+    dest: "{{ app_root }}/apps/backend/.env"
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    mode: "0600"
+  notify:
+    - Restart api
+    - Restart worker
+    - Restart flower
+
+- name: Python dependencies (uv sync)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/uv sync
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  register: uv_sync
+  changed_when: "'No changes' not in uv_sync.stderr"
+
+# ── Schema + one-time data ──────────────────────────────────────────────────
+- name: Database migrations (alembic upgrade head)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/uv run alembic upgrade head
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  register: alembic
+  changed_when: "'Running upgrade' in alembic.stderr or 'Running upgrade' in alembic.stdout"
+
+# Fresh-DB seed chain; order matters (POs project from AO links, personas
+# bind to the seeded JSS1 class). Each script is idempotent.
+- name: Seed chain (run_seeds = true)
+  ansible.builtin.command:
+    cmd: "/usr/local/bin/uv run python {{ item }}"
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  environment:
+    PYTHONPATH: "."
+  loop:
+    - scripts/seed_casbin_policies.py
+    - scripts/seed_jss1_curriculum.py
+    - scripts/seed_textbook_records.py
+    - scripts/seed_ao_textbook_linkage.py
+    - scripts/seed_curriculum_performance_objectives.py
+    - scripts/seed_minimal_users.py
+  when: run_seeds | bool
+  changed_when: true
+
+# ── Services ────────────────────────────────────────────────────────────────
+- name: Systemd units (api, worker, flower)
+  ansible.builtin.template:
+    src: "{{ item }}.service.j2"
+    dest: "/etc/systemd/system/{{ item }}.service"
+    mode: "0644"
+  loop:
+    - ptt-api
+    - ptt-worker
+    - ptt-flower
+  notify:
+    - Restart api
+    - Restart worker
+    - Restart flower
+
+- name: Backend services enabled and started
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+    daemon_reload: true
+  loop:
+    - ptt-api
+    - ptt-worker
+    - ptt-flower
