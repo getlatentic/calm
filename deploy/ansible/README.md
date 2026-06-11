@@ -30,6 +30,40 @@ ansible-galaxy collection install -r requirements.yml
 cp inventory.example.ini inventory.ini   # fill in host + ssh user
 ```
 
+## Local testing with Lima
+
+[Lima](https://lima-vm.io/) creates a real Ubuntu VM on macOS using QEMU/Virtualization.framework — no Docker needed.
+
+```bash
+# 1. Install Lima (one-time)
+brew install lima
+
+# 2. Start the test VM (first run downloads the Ubuntu 24.04 image, ~500 MB)
+limactl start ./deploy/lima/ptt-test.yaml
+
+# 3. Write inventory.ini pointing at the VM
+cd deploy/ansible
+bash lima-inventory.sh         # prints the ansible-playbook command to run next
+
+# 4. Run the playbook (no vault needed for a test run — use dummy secrets)
+ansible-playbook site.yml \
+  -e run_seeds=true \
+  -e "server_name=127.0.0.1" \
+  -e "public_base_url=http://127.0.0.1" \
+  -e "db_password=testpass" \
+  -e "openrouter_api_key=test" \
+  -e "dspy_model=openrouter/openai/gpt-4o-mini"
+
+# 5. Open the app — port 80 is forwarded to localhost:8080
+open http://localhost:8080
+
+# 6. Tear down when done
+limactl stop ptt-test
+limactl delete ptt-test        # frees disk; next `start` rebuilds from scratch
+```
+
+`lima-inventory.sh` auto-generates `inventory.ini` from `limactl show-ssh` — no manual SSH wrangling.
+
 Secrets: don't leave real values in `group_vars/all.yml`. Override them in a
 vaulted file:
 
