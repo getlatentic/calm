@@ -3,9 +3,9 @@
   hosts: app
   become: true
   roles:
-    - common # base packages, app user, Node, uv, WeasyPrint libs
+    - common # base packages, app user, uv, WeasyPrint libs (no Node — SPA ships prebuilt)
     - postgres # PostgreSQL 16 + app database/user
     - redis # Redis 7 (Celery broker + result backend)
     - backend # FastAPI + Celery worker (+ Flower) under systemd
-    - frontend # Next.js build + `next start` under systemd
-    - nginx # public reverse proxy: / -> frontend, /api/ -> backend
+    - nginx # public listener: static SPA from web_root, /api/ -> backend
+    - frontend # build the Vite SPA locally + rsync dist to web_root

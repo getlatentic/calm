@@ -2,22 +2,27 @@
 
 Provisions a single Ubuntu server (22.04 or 24.04) with the full stack:
 
-| Component  | What                                                | Listens on            |
-| ---------- | --------------------------------------------------- | --------------------- |
-| PostgreSQL | 16 (PGDG repo, matches dev's `postgres:16`)         | localhost:5432        |
-| Redis      | 7 (Celery broker + result backend)                  | localhost:6379        |
-| Backend    | FastAPI via uvicorn (`ptt-api.service`)             | localhost:8000        |
-| Worker     | Celery `-Q compiler,artefacts` (`ptt-worker`)       | —                     |
-| Flower     | Celery monitoring (`ptt-flower`), **not proxied**   | localhost:5555        |
-| Frontend   | Next.js `next start` (`ptt-frontend`)               | localhost:3000        |
-| nginx      | The only public listener; reverse-proxies the above | 0.0.0.0:80 (then 443) |
+| Component  | What                                                  | Listens on            |
+| ---------- | ----------------------------------------------------- | --------------------- |
+| PostgreSQL | 16 (PGDG repo, matches dev's `postgres:16`)           | localhost:5432        |
+| Redis      | 7 (Celery broker + result backend)                    | localhost:6379        |
+| Backend    | FastAPI via uvicorn (`ptt-api.service`)               | localhost:8000        |
+| Worker     | Celery `-Q compiler,artefacts` (`ptt-worker`)         | —                     |
+| Flower     | Celery monitoring (`ptt-flower`), **not proxied**     | localhost:5555        |
+| Frontend   | Vite SPA — static files in `web_root`, **no Node**    | served by nginx       |
+| nginx      | The only public listener; static SPA + `/api/` proxy  | 0.0.0.0:80 (then 443) |
 
-Routing: `https://<server_name>/` → frontend, `https://<server_name>/api/…` →
-backend with the `/api` prefix stripped. One origin means the backend's
-hardcoded CORS allowlist (`app/main.py`, localhost:3000 only) never comes into
-play in production.
+The frontend is **built on the control machine** (`npm run build:frontend`
+with `VITE_API_BASE_URL` baked in) and rsynced to `/var/www/plan-to-tutor` —
+the server needs no Node runtime at all. nginx serves it with an
+`index.html` SPA fallback so react-router deep links work, and proxies
+`https://<server_name>/api/…` to the backend with the `/api` prefix stripped.
+One origin means the backend's hardcoded CORS allowlist (`app/main.py`,
+localhost:3000 only) never comes into play in production.
 
 ## One-time setup (control machine)
+
+Needs: ansible, Node 20+ and npm (you already have both for development).
 
 ```bash
 cd deploy/ansible
@@ -35,7 +40,8 @@ ansible-vault create group_vars/vault.yml
 # dspy_model: "..."          # copy from apps/backend/.env
 ```
 
-Also set `server_name` (domain or bare IP) and review `deploy_method`:
+Also set `server_name` (domain or bare IP) and review `deploy_method` for the
+**backend** code:
 
 - `local_sync` (default) — rsyncs **this checkout** to the server. Works
   before anything is pushed to origin.
@@ -56,8 +62,8 @@ seven minimal personas):
 ansible-playbook site.yml --ask-vault-pass -e run_seeds=true
 ```
 
-Subsequent deploys re-run code sync, `uv sync`, `alembic upgrade head`,
-`npm ci` + `next build`, and restart only what changed.
+Subsequent deploys re-run backend sync, `uv sync`, `alembic upgrade head`,
+rebuild + reship the SPA, and restart only what changed.
 
 ## TLS
 
@@ -70,8 +76,8 @@ sudo certbot --nginx -d <server_name>
 ```
 
 then set `public_base_url: "https://<server_name>"` and re-run the playbook —
-`NEXT_PUBLIC_API_BASE_URL` is baked at build time, so the frontend must
-rebuild after the scheme change (the playbook does this automatically).
+`VITE_API_BASE_URL` is baked at build time, so the SPA must rebuild after the
+scheme change (the playbook does this automatically).
 
 ## Flower
 
@@ -84,10 +90,12 @@ ssh -L 5555:127.0.0.1:5555 <server>   # then open http://localhost:5555
 ## Notes
 
 - Ports: dev maps Postgres to 5433 via Docker; the native prod install uses
-  the standard 5432. Frontend/backend keep 3000/8000 but bind 127.0.0.1 — the
-  exact numbers only matter to nginx's proxy_pass.
+  the standard 5432. The backend keeps 8000 but binds 127.0.0.1 — only nginx
+  is public.
 - WeasyPrint's native libraries (pango/cairo/gdk-pixbuf/harfbuzz/fontconfig)
   are installed by the `common` role — rater worksheet and audit-pack PDF
   downloads fail without them.
 - The worker runs `--pool=solo` exactly as `apps/backend/package.json` does;
   scale by running more worker units, not by switching pools untested.
+- Hashed `/assets/*` bundles are served immutable for a year; `index.html`
+  is `no-cache`, so a deploy takes effect on the next page load.

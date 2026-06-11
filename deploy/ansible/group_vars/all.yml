@@ -16,20 +16,19 @@ repo_branch: main
 # nginx server_name. Use the bare IP until you have DNS.
 server_name: plan-to-tutor.example.com
 # What browsers will prefix API calls with. The frontend bakes
-# NEXT_PUBLIC_API_BASE_URL = "<public_base_url>/api" into its build, and nginx
+# VITE_API_BASE_URL = "<public_base_url>/api" into its static build, and nginx
 # strips the /api prefix before proxying to the backend. Same-origin by
 # design: the backend's CORS allowlist (app/main.py) only names
 # localhost:3000, and routing through one origin sidesteps CORS entirely.
 # Switch to https:// after running certbot (see README).
 public_base_url: "http://{{ server_name }}"
 
+# ── Frontend (static Vite SPA — built on the control machine) ───────────────
+web_root: /var/www/plan-to-tutor
+
 # ── Service ports (localhost-only; nginx is the sole public listener) ───────
-frontend_port: 3000
 backend_port: 8000
 flower_port: 5555 # never proxied — reach it via an SSH tunnel
-
-# ── Runtimes ────────────────────────────────────────────────────────────────
-node_major: 22 # Next.js 16 needs Node >= 20
 
 # ── PostgreSQL ──────────────────────────────────────────────────────────────
 # Native install listens on 5432 (dev's Docker mapping to 5433 is dev-only).

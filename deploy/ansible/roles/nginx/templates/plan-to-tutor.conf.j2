@@ -1,6 +1,7 @@
 # Managed by ansible (roles/nginx/templates/plan-to-tutor.conf.j2).
-# Single public origin: nginx on 80 (add TLS via certbot — see README) fronts
-# the Next.js server and the FastAPI backend, which both bind localhost only.
+# Single public origin: nginx on 80 (add TLS via certbot — see README) serves
+# the Vite SPA from disk and proxies /api/ to the FastAPI backend, which
+# binds localhost only. No Node runs on this server.
 server {
     listen 80;
     server_name {{ server_name }};
@@ -21,14 +22,22 @@ server {
         proxy_read_timeout 300s;
     }
 
-    # Frontend — everything else goes to `next start`.
+    # Frontend — static SPA build. Unknown paths fall back to index.html so
+    # react-router handles deep links (/research/experiments/EXP-…).
+    root {{ web_root }};
+    index index.html;
+
     location / {
-        proxy_pass http://127.0.0.1:{{ frontend_port }};
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Hashed bundles are immutable; index.html must always revalidate so a
+    # deploy takes effect immediately.
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+    location = /index.html {
+        add_header Cache-Control "no-cache";
     }
 }

@@ -1,41 +1,42 @@
 ---
-# NEXT_PUBLIC_* values are baked into the client bundle AT BUILD TIME — a
-# change here must rebuild, hence the notify on the env template.
-- name: Frontend production env
-  ansible.builtin.template:
-    src: frontend.env.j2
-    dest: "{{ app_root }}/apps/frontend/.env.production"
-    owner: "{{ app_user }}"
-    group: "{{ app_user }}"
-    mode: "0644"
-  register: frontend_env
+# The frontend is a Vite SPA: it is BUILT ON THE CONTROL MACHINE (which has
+# Node for development anyway) and shipped to the server as static files —
+# the server itself needs no Node runtime at all.
 
-- name: Node dependencies (npm ci, workspace root)
+- name: Install workspace dependencies (control machine)
   ansible.builtin.command:
     cmd: npm ci
-    chdir: "{{ app_root }}"
-  become_user: "{{ app_user }}"
+    chdir: "{{ playbook_dir }}/../.."
+  delegate_to: localhost
+  become: false
+  run_once: true
   register: npm_ci
   changed_when: npm_ci.rc == 0 # npm ci always reinstalls; treat as changed
 
-- name: Build the frontend (next build)
+# VITE_* values are baked into the bundle at build time — the API base must
+# point at the public /api path (same-origin; see nginx role).
+- name: Build the frontend (control machine)
   ansible.builtin.command:
     cmd: npm run build:frontend
-    chdir: "{{ app_root }}"
-  become_user: "{{ app_user }}"
+    chdir: "{{ playbook_dir }}/../.."
+  environment:
+    VITE_API_BASE_URL: "{{ public_base_url }}/api"
+  delegate_to: localhost
+  become: false
+  run_once: true
   changed_when: true
-  notify: Restart frontend
 
-- name: Frontend systemd unit
-  ansible.builtin.template:
-    src: ptt-frontend.service.j2
-    dest: /etc/systemd/system/ptt-frontend.service
-    mode: "0644"
-  notify: Restart frontend
+- name: Web root exists
+  ansible.builtin.file:
+    path: "{{ web_root }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: "0755"
 
-- name: Frontend service enabled and started
-  ansible.builtin.systemd:
-    name: ptt-frontend
-    state: started
-    enabled: true
-    daemon_reload: true
+- name: Ship the built bundle
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../../apps/frontend/dist/"
+    dest: "{{ web_root }}/"
+    delete: true # stale hashed assets must not accumulate
+  notify: Reload nginx
