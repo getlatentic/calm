@@ -37,8 +37,10 @@ function describeError(error: unknown): { kind: "network" | "http"; message: str
 /**
  * Gates the research workspace behind any authenticated role. Anonymous callers
  * get a sign-in panel; teacher / rater / student / admin / research-manager all
- * pass through and the role-aware home picks their landing. The backend
- * independently enforces the per-action policy on every write.
+ * pass through and the role-aware home picks their landing. WHICH pages a
+ * signed-in role may render is `ResearchRoleGuard`'s job (it sits just inside
+ * this gate); the backend independently enforces the per-action policy on
+ * every request.
  *
  * Previously this gate would silently rerender the sign-in form whenever the
  * `/auth/me` fetch failed — backend down, port wrong, anything network-side.

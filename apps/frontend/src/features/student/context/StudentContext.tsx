@@ -8,6 +8,8 @@ import {
   ReactNode,
 } from "react";
 import { apiFetch } from "@/shared/api/client";
+import { clearAuthCode } from "@/shared/lib/auth";
+import { useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 import { LearnerProfile } from "@/features/learners/types";
 
 interface StudentContextType {
@@ -25,6 +27,7 @@ const StudentContext = createContext<StudentContextType | undefined>(undefined);
 type AuthMeSlice = { role: string; student_id: string | null };
 
 export function StudentProvider({ children }: { children: ReactNode }) {
+  const refreshAuthMe = useRefreshAuthMe();
   const [studentId, setStudentId] = useState<string | null>(null);
   const [student, setStudent] = useState<LearnerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -93,8 +96,15 @@ export function StudentProvider({ children }: { children: ReactNode }) {
     await verifyStudent(code);
   };
 
+  // Logging out must end the AUTH session too, not just the portal binding.
+  // Clearing only the stored student id left the previous student signed in,
+  // and `login()` force-binds whoever types next to the authenticated profile
+  // — on a shared classroom device the second student would land inside the
+  // first student's workspace.
   const logout = () => {
     localStorage.removeItem("plan_to_tutor_student_id");
+    clearAuthCode();
+    refreshAuthMe();
     setStudentId(null);
     setStudent(null);
     setError(null);

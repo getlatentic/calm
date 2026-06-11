@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";
+import { ResearchRoleGuard } from "@/shared/components/layouts/ResearchRoleGuard";
 import { UserMenu } from "@/shared/components/layouts/UserMenu";
 import { useAuthMe, useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
 import { clearAuthCode } from "@/shared/lib/auth";
@@ -30,12 +31,14 @@ const navItems: { href: string; label: string; owns: string[] }[] = [
 
 /** Wraps researcher routes with a shared local navigation shell.
  *
- *  Any authenticated role passes the gate; the researcher tab rail is shown
+ *  Any authenticated role passes the gate, then `ResearchRoleGuard` checks the
+ *  pathname's area against the caller's role; the researcher tab rail is shown
  *  only for research managers (every other role lands on the role-aware home
  *  and navigates from there).
  */
 export function ResearchShell({ children }: ResearchShellProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const { data: actor } = useAuthMe();
   const refreshAuthMe = useRefreshAuthMe();
   const isManager = Boolean(actor?.is_research_manager);
@@ -58,9 +61,15 @@ export function ResearchShell({ children }: ResearchShellProps) {
     { href: "", item: { href: "", label: "", owns: [] } as (typeof navItems)[number] }
   ).href;
 
+  // Sign-out must LEAVE the current page: staying put parks the sign-in panel
+  // on whatever (possibly role-privileged) URL the last user was reading, and
+  // the next sign-in resumes there — a teacher signing in after a researcher
+  // landed straight on an experiment detail (2026-06-11). Going to the
+  // role-aware home gives every role a correct landing.
   const signOut = () => {
     clearAuthCode();
     refreshAuthMe();
+    router.push("/research");
   };
 
   return (
@@ -97,7 +106,9 @@ export function ResearchShell({ children }: ResearchShellProps) {
             </nav>
           ) : null}
         </header>
-        <ResearchManagerGate>{children}</ResearchManagerGate>
+        <ResearchManagerGate>
+          <ResearchRoleGuard>{children}</ResearchRoleGuard>
+        </ResearchManagerGate>
       </div>
     </div>
   );
