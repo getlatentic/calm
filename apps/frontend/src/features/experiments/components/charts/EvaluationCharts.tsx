@@ -32,7 +32,15 @@ export function EvaluationCharts({ statistics, variant = "full" }: EvaluationCha
         <H1CompositeChart conditions={statistics.h1.conditions} />
       </FigureCard>
       <FigureCard title="H2 personalisation lift (P0 → P1)" caption={caption} filename="h2-paired">
-        <H2PairedChart pairs={statistics.h2.pairs} />
+        {/* Within-rating paired scores are canonical; legacy separate-packet pairs are the
+            fallback for archived experiments rated before the paired-packet redesign. */}
+        <H2PairedChart
+          pairs={
+            statistics.h2.paired_p0_p1.by_focal.length > 0
+              ? statistics.h2.paired_p0_p1.by_focal
+              : statistics.h2.pairs
+          }
+        />
       </FigureCard>
       <FigureCard title="Source-grounding audit" caption={caption} filename="source-grounding">
         <SourceGroundingChart audit={statistics.source_audit} />
