@@ -242,7 +242,7 @@ async def list_experiments(
     status: str | None = None,
     limit: int = Query(50, ge=1, le=200),
     db: AsyncSession = Depends(get_db),
-    actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> list[ExperimentResponse]:
     """List experiments matching the filters + optional free-text query.
 
@@ -250,6 +250,11 @@ async def list_experiments(
     filter. A teacher's view is scope-locked: ``teacher_id`` is forced to the
     actor's user id regardless of what the caller passes, so Teacher Jane can
     never see Teacher Bob's experiments via a forged query string.
+
+    Guard is ``lesson_plan:* / author_plan`` (teacher + researcher) rather than
+    ``experiment:* / read`` so the teacher can reach their own plan queue
+    without reopening the broader experiment-read surface that was removed when
+    researcher-only routes were split out.
     """
     workspace_filter = teacher_workspace_id or workspace_id
     # Researcher and admin both see the whole list — researcher because they
@@ -376,7 +381,7 @@ async def get_experiment_story(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> ExperimentStoryResponse:
     """Render the experiment's pipeline as an ordered, log-traceable story (per-step trace)."""
     service = ExperimentApplicationService()
@@ -400,9 +405,15 @@ async def get_experiment(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> ExperimentDetailResponse:
-    """Return the full experiment detail view (header + executions + focal candidates + summary)."""
+    """Return the full experiment detail view (header + executions + focal candidates + summary).
+
+    Guard is ``lesson_plan:* / author_plan`` (teacher + researcher) rather than
+    ``experiment:* / read`` so teachers can reach their own experiment without
+    reopening the broader experiment-read surface. Row-level isolation is still
+    enforced by ``ExperimentAuthorization.load_and_authorize_experiment``.
+    """
     service = ExperimentApplicationService()
     try:
         experiment = await ExperimentAuthorization(
@@ -420,7 +431,7 @@ async def get_experiment_workflow(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> WorkflowSnapshotResponse:
     """Return the 7-phase / 18-row workflow snapshot for the Overview.
 
