@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 import { useQuery } from "@tanstack/react-query";
 
 import { Card } from "@/shared/components/ui/Card";

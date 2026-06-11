@@ -1,5 +1,3 @@
-"use client";
-
 import { BAND_INSIGHT, ReviewBand } from "../services/reviewNoteBand";
 
 /**

@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { LessonStatus, SyllabusLesson } from "@/features/student/hooks/useStudentSyllabus";
 

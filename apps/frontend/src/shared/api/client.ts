@@ -1,8 +1,8 @@
 const DEFAULT_API_BASE = "http://localhost:8000";
 import { getAuthCode } from "@/shared/lib/auth";
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? DEFAULT_API_BASE;
+// Baked in at build time by Vite (.env.production / the deploy pipeline).
+export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? DEFAULT_API_BASE;
 
 function buildApiHeaders(options?: RequestInit): Headers {
   const method = options?.method ?? "GET";

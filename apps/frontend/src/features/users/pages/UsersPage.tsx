@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 
 import { useExperiments } from "@/features/experiments/hooks/useExperiments";

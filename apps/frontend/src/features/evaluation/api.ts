@@ -56,7 +56,7 @@ const filenameFromDisposition = (headerValue: string | null, fallback: string) =
   if (!headerValue) {
     return fallback;
   }
-  const match = /filename=\"?([^"]+)\"?/i.exec(headerValue);
+  const match = /filename="?([^"]+)"?/i.exec(headerValue);
   return match?.[1] ?? fallback;
 };
 

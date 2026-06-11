@@ -1,5 +1,3 @@
-"use client";
-
 import { RevisionTurn } from "../api/revisionChat";
 
 /** Renders the revision conversation: each teacher instruction + what changed. */

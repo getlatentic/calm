@@ -1,5 +1,3 @@
-"use client";
-
 import { useSyntheticLog } from "../hooks/useSyntheticLog";
 
 const FLOW_LABEL: Record<string, string> = {

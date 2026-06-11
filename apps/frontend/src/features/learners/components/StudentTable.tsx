@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/shared/router";
 import { LearnerProfile } from "../types";
 
 type StudentTableProps = {

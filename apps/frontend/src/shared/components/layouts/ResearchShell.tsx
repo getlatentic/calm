@@ -1,7 +1,5 @@
-"use client";
-
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link } from "@/shared/router";
+import { usePathname, useRouter } from "@/shared/router";
 import type { ReactNode } from "react";
 
 import { ResearchManagerGate } from "@/shared/components/layouts/ResearchManagerGate";

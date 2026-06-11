@@ -1,5 +1,3 @@
-"use client";
-
 import { misconceptionText } from "../services/raterPresentation";
 import { EvaluationObjectiveState } from "../types";
 

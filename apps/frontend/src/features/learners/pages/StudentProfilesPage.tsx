@@ -1,5 +1,3 @@
-"use client";
-
 import { useLearnerManagement } from "../hooks/useStudentManagement";
 import { StudentLibrary } from "../components/StudentLibrary";
 import { StudentForm } from "../components/StudentForm";

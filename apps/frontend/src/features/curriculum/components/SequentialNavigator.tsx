@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useMemo } from "react";
 import { useSchemeOfWork } from "../hooks/useSchemeOfWork";
 import { Card } from "@/shared/components/ui/Card";

@@ -1,7 +1,5 @@
-"use client";
-
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@/shared/router";
+import { useSearchParams } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { SubjectFilterOption } from "@/features/student/lib/studentLessons";
 
 type SubjectFilterPillsProps = {

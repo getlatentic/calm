@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/shared/router";
 import { StudentTable } from "@/features/learners/components/StudentTable";
 import { useLearnerList } from "@/features/learners/hooks/useStudentList";
 

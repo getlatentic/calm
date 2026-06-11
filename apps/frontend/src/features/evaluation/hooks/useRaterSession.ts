@@ -1,5 +1,3 @@
-"use client";
-
 import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
 import { RaterSession } from "../types";

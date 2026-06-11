@@ -1,5 +1,3 @@
-"use client";
-
 const TOKEN_KEY = "teacher_code";
 export const TEACHER_AUTH_CHANGED_EVENT = "teacher-auth-changed";
 

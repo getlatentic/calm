@@ -1,23 +1,22 @@
+import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import reactHooks from "eslint-plugin-react-hooks";
+import globals from "globals";
+import tseslint from "typescript-eslint";
 
 const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
-  // Custom rule overrides
+  globalIgnores(["dist/**", "node_modules/**", "coverage/**"]),
   {
+    files: ["**/*.{ts,tsx,mts,mjs}"],
+    extends: [
+      js.configs.recommended,
+      ...tseslint.configs.recommended,
+      reactHooks.configs["recommended-latest"],
+    ],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
     rules: {
-      // Allow <img> for dynamic diagrams where Next.js Image doesn't fit
-      "@next/next/no-img-element": "off",
       // Allow underscore-prefixed unused vars (intentionally unused)
       "@typescript-eslint/no-unused-vars": [
         "error",

@@ -1,5 +1,3 @@
-"use client";
-
 type ScoreChipOption = {
   value: number | string;
   label: string;

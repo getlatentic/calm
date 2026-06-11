@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/shared/router";
 import { useEffect, useRef, useState } from "react";
 
 import { usePlanGenerator } from "../hooks/usePlanGenerator";

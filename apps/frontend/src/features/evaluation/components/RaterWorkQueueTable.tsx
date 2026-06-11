@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 /**
  * One row of the rater's unified work queue. `type` is a plain-language task

@@ -1,8 +1,6 @@
-"use client";
-
 import type { ReactNode } from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@/shared/router";
+import { usePathname } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { useForm } from "react-hook-form";
 
 import { Badge } from "@/shared/components/ui/Badge";

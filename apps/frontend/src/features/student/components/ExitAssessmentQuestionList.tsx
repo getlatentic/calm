@@ -1,5 +1,3 @@
-"use client";
-
 import { Controller, type UseFormReturn } from "react-hook-form";
 
 import type { ExitAssessmentObjective } from "@/features/student/api/exitAssessment";

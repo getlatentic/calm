@@ -1,5 +1,3 @@
-"use client";
-
 /** Parse a recorded field as JSON if it looks like an object/array, else undefined. */
 function tryParse(raw: string): unknown {
   const trimmed = raw.trim();

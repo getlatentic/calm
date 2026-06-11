@@ -1,5 +1,3 @@
-"use client";
-
 import { useForm } from "react-hook-form";
 import type { ReactNode } from "react";
 

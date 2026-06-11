@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 import type { ReactNode } from "react";
 
 import { Card } from "@/shared/components/ui/Card";

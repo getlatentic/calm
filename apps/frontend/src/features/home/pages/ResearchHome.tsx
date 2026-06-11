@@ -1,5 +1,3 @@
-"use client";
-
 import { ResearchLandingPage } from "@/features/experiments/pages/ResearchLandingPage";
 import { TeacherAttentionPreview } from "@/features/experiments/components/TeacherAttentionPreview";
 import { useAuthMe } from "@/shared/hooks/useAuthMe";

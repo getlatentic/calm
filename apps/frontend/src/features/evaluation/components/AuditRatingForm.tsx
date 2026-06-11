@@ -1,5 +1,3 @@
-"use client";
-
 import { Controller, useForm, useWatch } from "react-hook-form";
 
 import { Button } from "@/shared/components/ui/Button";

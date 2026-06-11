@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/Badge";
 

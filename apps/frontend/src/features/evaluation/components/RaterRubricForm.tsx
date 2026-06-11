@@ -1,5 +1,3 @@
-"use client";
-
 import { EvaluationPacketDetail, EvaluationRatingSaveRequest } from "../types";
 import { H1RubricForm } from "./H1RubricForm";
 import { H2RubricForm } from "./H2RubricForm";

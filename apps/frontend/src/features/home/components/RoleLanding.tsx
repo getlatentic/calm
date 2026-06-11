@@ -1,7 +1,5 @@
-"use client";
-
 import { ReactNode } from "react";
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 /** One action card on a role-specific research home. */
 export type LandingCard = {

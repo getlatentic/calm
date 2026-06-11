@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { InvestigationResultsRollup as Rollup } from "../lib/experiments";
 

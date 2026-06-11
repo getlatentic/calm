@@ -1,5 +1,3 @@
-"use client";
-
 import { ExperimentStatistics } from "../../lib/experiments";
 import { FigureCard } from "./FigureCard";
 import { H1CompositeChart } from "./H1CompositeChart";

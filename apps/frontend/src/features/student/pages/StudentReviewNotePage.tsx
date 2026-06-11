@@ -1,8 +1,6 @@
-"use client";
-
 import { useState } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
-import Link from "next/link";
+import { useSearchParams, useRouter } from "@/shared/router";
+import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
 import { ReviewNoteReader } from "@/shared/components/renderer/ReviewNoteReader";

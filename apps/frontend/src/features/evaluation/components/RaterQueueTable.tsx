@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { EvaluationHypothesis, EvaluationPacketQueueItem } from "../types";
 

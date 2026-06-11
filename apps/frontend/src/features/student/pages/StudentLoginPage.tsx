@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useStudentAuth } from "../context/StudentContext";
 import { Button } from "@/shared/components/ui/Button";

@@ -1,0 +1,229 @@
+import type { RouteObject } from "react-router";
+import { Outlet, useParams } from "react-router";
+
+import { ExperimentShell } from "@/features/experiments/components/ExperimentShell";
+import { AssessmentPreviewPage } from "@/features/experiments/pages/AssessmentPreviewPage";
+import { ConditionPackPreviewPage } from "@/features/experiments/pages/ConditionPackPreviewPage";
+import ExperimentComparePage from "@/features/experiments/pages/ExperimentComparePage";
+import { ExperimentHypothesisLabPage } from "@/features/experiments/pages/ExperimentHypothesisLabPage";
+import ExperimentLivePage from "@/features/experiments/pages/ExperimentLivePage";
+import { ExperimentOverviewPage } from "@/features/experiments/pages/ExperimentOverviewPage";
+import ExperimentResultsPage from "@/features/experiments/pages/ExperimentResultsPage";
+import ExperimentRunPage from "@/features/experiments/pages/ExperimentRunPage";
+import { ExperimentsPage } from "@/features/experiments/pages/ExperimentsPage";
+import ExperimentStoryPage from "@/features/experiments/pages/ExperimentStoryPage";
+import InvestigationDetailPage from "@/features/experiments/pages/InvestigationDetailPage";
+import { LessonPlanPreviewPage } from "@/features/experiments/pages/LessonPlanPreviewPage";
+import { NewExperimentPage } from "@/features/experiments/pages/NewExperimentPage";
+import NewInvestigationPage from "@/features/experiments/pages/NewInvestigationPage";
+import { ResearchLandingPage } from "@/features/experiments/pages/ResearchLandingPage";
+import { StoryNavigatorPage } from "@/features/experiments/pages/StoryNavigatorPage";
+import { AuditItemPage } from "@/features/evaluation/pages/AuditItemPage";
+import { AuditQueuePage } from "@/features/evaluation/pages/AuditQueuePage";
+import { RaterLandingPage } from "@/features/evaluation/pages/RaterLandingPage";
+import { RaterPacketPage } from "@/features/evaluation/pages/RaterPacketPage";
+import { RaterQueuePage } from "@/features/evaluation/pages/RaterQueuePage";
+import { ResearchHome } from "@/features/home/pages/ResearchHome";
+import { ResearchLearnerDirectoryPage } from "@/features/learners/pages/ResearchLearnerDirectoryPage";
+import { RaterAssignmentsPage } from "@/features/rater-assignments/pages/RaterAssignmentsPage";
+import { NewResearchSchoolPage } from "@/features/researcher-setup/pages/NewResearchSchoolPage";
+import { ResearchSchoolSetupDetailPage } from "@/features/researcher-setup/pages/ResearchSchoolSetupDetailPage";
+import { ResearchSchoolSetupPage } from "@/features/researcher-setup/pages/ResearchSchoolSetupPage";
+import { StudentProvider } from "@/features/student/context/StudentContext";
+import StudentExitAssessmentPage from "@/features/student/pages/StudentExitAssessmentPage";
+import { StudentLessonPage } from "@/features/student/pages/StudentLessonPage";
+import { StudentReviewNotePage } from "@/features/student/pages/StudentReviewNotePage";
+import { UsersPage } from "@/features/users/pages/UsersPage";
+
+import { HypothesisLabRedirect, SchoolSetupDetailsRedirect } from "./redirects";
+import { StudentRootRoute } from "./StudentRootRoute";
+import { teacherRoutes } from "./teacher-routes";
+
+/** Tabbed shell around every `/research/experiments/:experimentId/*` page. */
+function ExperimentLayout() {
+  const { experimentId = "" } = useParams();
+  return (
+    <ExperimentShell experimentId={experimentId}>
+      <Outlet />
+    </ExperimentShell>
+  );
+}
+
+function ExperimentOverviewRoute() {
+  const { experimentId = "" } = useParams();
+  return <ExperimentOverviewPage experimentId={experimentId} />;
+}
+
+function HypothesisLabRoute({ hypothesis }: { hypothesis: "H1" | "H2" }) {
+  const { experimentId = "" } = useParams();
+  return <ExperimentHypothesisLabPage experimentId={experimentId} hypothesis={hypothesis} />;
+}
+
+function ExperimentParamRoute({
+  render,
+}: {
+  render: (experimentId: string) => React.ReactElement;
+}) {
+  const { experimentId = "" } = useParams();
+  return render(experimentId);
+}
+
+/** Static segments win over `:conditionCode`, exactly as Next resolved it —
+ *  the dynamic entry only fires for the condition codes c0–c3. */
+function ConditionPreviewRoute() {
+  const { experimentId = "", conditionCode = "" } = useParams();
+  return <ConditionPackPreviewPage experimentId={experimentId} conditionCode={conditionCode} />;
+}
+
+function InvestigationDetailRoute() {
+  const { investigationId = "" } = useParams();
+  return <InvestigationDetailPage investigationId={investigationId} />;
+}
+
+function SchoolSetupSectionRoute({ section }: { section: "details" | "classes" | "learners" }) {
+  const { schoolId = "" } = useParams();
+  return <ResearchSchoolSetupDetailPage schoolId={schoolId} section={section} />;
+}
+
+function RaterPacketRoute({ hypothesis }: { hypothesis: "H1" | "H2" }) {
+  const { packetId = "" } = useParams();
+  return <RaterPacketPage hypothesis={hypothesis} packetId={packetId} />;
+}
+
+function AuditItemRoute() {
+  const { itemId = "" } = useParams();
+  return <AuditItemPage auditItemId={itemId} />;
+}
+
+function StudentLessonRoute() {
+  const { planVersionId = "" } = useParams();
+  return (
+    <StudentProvider>
+      <StudentLessonPage planVersionId={planVersionId} />
+    </StudentProvider>
+  );
+}
+
+/** Children of the `/research` shell (researcher, rater, student, teacher). */
+export const researchRoutes: RouteObject[] = [
+  { index: true, element: <ResearchHome /> },
+  { path: "investigations", element: <ResearchLandingPage /> },
+  { path: "investigations/new", element: <NewInvestigationPage /> },
+  { path: "investigations/:investigationId", element: <InvestigationDetailRoute /> },
+  {
+    path: "experiments",
+    element: (
+      <ExperimentsPage
+        actionLabel="Open →"
+        actionPathPrefix="/research/experiments"
+        actionPathSuffix="/results"
+        description="Every lesson-scoped experiment, synthetic or live. Open one to reach its results dashboard — the synthetic test harness with the run steps."
+        title="Experiments"
+      />
+    ),
+  },
+  { path: "experiments/new", element: <NewExperimentPage /> },
+  {
+    path: "experiments/:experimentId",
+    element: <ExperimentLayout />,
+    children: [
+      { index: true, element: <ExperimentOverviewRoute /> },
+      { path: "h1", element: <HypothesisLabRoute hypothesis="H1" /> },
+      { path: "h2", element: <HypothesisLabRoute hypothesis="H2" /> },
+      {
+        path: "lesson-plan",
+        element: <ExperimentParamRoute render={(id) => <LessonPlanPreviewPage experimentId={id} />} />,
+      },
+      {
+        path: "assessment",
+        element: <ExperimentParamRoute render={(id) => <AssessmentPreviewPage experimentId={id} />} />,
+      },
+      {
+        path: "run",
+        element: <ExperimentParamRoute render={(id) => <ExperimentRunPage experimentId={id} />} />,
+      },
+      {
+        path: "live",
+        element: <ExperimentParamRoute render={(id) => <ExperimentLivePage experimentId={id} />} />,
+      },
+      {
+        path: "raters",
+        element: <ExperimentParamRoute render={(id) => <RaterAssignmentsPage experimentId={id} />} />,
+      },
+      {
+        path: "results",
+        element: <ExperimentParamRoute render={(id) => <ExperimentResultsPage experimentId={id} />} />,
+      },
+      {
+        path: "story",
+        element: <ExperimentParamRoute render={(id) => <ExperimentStoryPage experimentId={id} />} />,
+      },
+      {
+        path: "compare",
+        element: <ExperimentParamRoute render={(id) => <ExperimentComparePage experimentId={id} />} />,
+      },
+      { path: ":conditionCode", element: <ConditionPreviewRoute /> },
+    ],
+  },
+  {
+    path: "h1",
+    element: (
+      <ExperimentsPage
+        actionLabel="Open H1 lab"
+        actionPathPrefix="/research/h1"
+        description="Track only the curriculum-alignment lane, where approved baselines are measured across C0–C4."
+        hypothesis="H1"
+        title="H1 curriculum-alignment experiments"
+      />
+    ),
+  },
+  { path: "h1/:experimentId", element: <HypothesisLabRedirect hypothesis="h1" /> },
+  {
+    path: "h2",
+    element: (
+      <ExperimentsPage
+        actionLabel="Open H2 lab"
+        actionPathPrefix="/research/h2"
+        description="Track only the personalization lane, where learner evidence and focal cases drive P0/P1 comparisons."
+        hypothesis="H2"
+        title="H2 personalization experiments"
+      />
+    ),
+  },
+  { path: "h2/:experimentId", element: <HypothesisLabRedirect hypothesis="h2" /> },
+  { path: "story", element: <StoryNavigatorPage /> },
+  { path: "learners", element: <ResearchLearnerDirectoryPage /> },
+  { path: "setup", element: <ResearchSchoolSetupPage /> },
+  { path: "setup/school/new", element: <NewResearchSchoolPage /> },
+  { path: "setup/users", element: <UsersPage /> },
+  { path: "setup/:schoolId", element: <SchoolSetupDetailsRedirect /> },
+  { path: "setup/:schoolId/details", element: <SchoolSetupSectionRoute section="details" /> },
+  { path: "setup/:schoolId/classes", element: <SchoolSetupSectionRoute section="classes" /> },
+  { path: "setup/:schoolId/learners", element: <SchoolSetupSectionRoute section="learners" /> },
+  { path: "rater", element: <RaterLandingPage /> },
+  { path: "rater/h1", element: <RaterQueuePage hypothesis="H1" /> },
+  { path: "rater/h1/:packetId", element: <RaterPacketRoute hypothesis="H1" /> },
+  { path: "rater/h2", element: <RaterQueuePage hypothesis="H2" /> },
+  { path: "rater/h2/:packetId", element: <RaterPacketRoute hypothesis="H2" /> },
+  { path: "rater/audit", element: <AuditQueuePage /> },
+  { path: "rater/audit/:itemId", element: <AuditItemRoute /> },
+  { path: "student", element: <StudentRootRoute /> },
+  {
+    path: "student/exit-assessment",
+    element: (
+      <StudentProvider>
+        <StudentExitAssessmentPage />
+      </StudentProvider>
+    ),
+  },
+  { path: "student/lesson/:planVersionId", element: <StudentLessonRoute /> },
+  {
+    path: "student/pack-runner",
+    element: (
+      <StudentProvider>
+        <StudentReviewNotePage />
+      </StudentProvider>
+    ),
+  },
+  ...teacherRoutes,
+];

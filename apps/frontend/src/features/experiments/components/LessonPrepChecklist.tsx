@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { ExperimentSummary } from "../lib/experiments";
 import { buildLessonPrepSteps, LessonPrepStatus } from "../services/lessonPrep";

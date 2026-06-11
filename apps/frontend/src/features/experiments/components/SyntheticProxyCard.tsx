@@ -1,5 +1,3 @@
-"use client";
-
 import { SyntheticRatingsSummary } from "../lib/experiments";
 
 const fmt = (value: number | null) => (value === null ? "—" : value.toFixed(2));

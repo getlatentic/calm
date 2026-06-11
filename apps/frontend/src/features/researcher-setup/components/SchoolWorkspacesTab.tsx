@@ -1,5 +1,3 @@
-"use client";
-
 import { Card } from "@/shared/components/ui/Card";
 
 import { SchoolSetupCatalog, SchoolSetupWorkspace } from "../types";

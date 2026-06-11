@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shared/router";
 import { useMutation } from "@tanstack/react-query";
 
 import { Button } from "@/shared/components/ui/Button";

@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 import { useMemo } from "react";
 
 import type { ResearchSchool } from "../types";

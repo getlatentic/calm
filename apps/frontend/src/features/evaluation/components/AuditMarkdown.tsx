@@ -1,5 +1,3 @@
-"use client";
-
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";

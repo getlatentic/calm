@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";

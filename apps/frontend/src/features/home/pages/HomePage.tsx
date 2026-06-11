@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shared/router";
 
 import { fetchAuthMe } from "@/shared/api/auth";
 import { useAuthMe, useRefreshAuthMe } from "@/shared/hooks/useAuthMe";

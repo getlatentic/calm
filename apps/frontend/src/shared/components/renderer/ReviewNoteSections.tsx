@@ -1,5 +1,3 @@
-"use client";
-
 import { ReviewNoteSection } from "@/shared/types/review-note";
 
 import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";

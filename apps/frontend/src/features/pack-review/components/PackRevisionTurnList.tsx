@@ -1,5 +1,3 @@
-"use client";
-
 import { PackRevisionTurn } from "../types";
 
 /** Renders the revision conversation: each teacher instruction + what changed. */

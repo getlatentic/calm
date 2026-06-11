@@ -1,5 +1,3 @@
-"use client";
-
 import { SyntheticTestPanel } from "../components/SyntheticTestPanel";
 import { useExperiment } from "../hooks/useExperiments";
 

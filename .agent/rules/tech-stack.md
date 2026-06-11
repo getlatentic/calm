@@ -9,27 +9,27 @@ your code must be evident-based - use test, and browser tool and log to confirm 
 
 Avoid fallback that are hack rather than fixing the issue when a bug should be fixed, bugs should be fixed and optimize for deterministic code rather than quick hack fallback.
 
-## Frontend rules (Next.js)
+## Frontend rules (Vite + React)
 
 Build from mini component up like an atom instead of having a bloated one file component
 
 ### 1) Rendering model
 
-- Use **Next.js SSG only**.
-- **Do not use Server Components**. All components are client components.
+- **Vite + React SPA** — client-side rendering only; the production build is
+  static files behind nginx with an `index.html` fallback for deep links.
 
 ### 2) Folder structure
 
-- `src/app/`
+- `src/routes/`
 
-  - Contains **route pages only** (thin files).
-  - Each page file must **only** import and render a page module from:
+  - Contains the **react-router route table only** (thin files).
+  - Each route entry must **only** map a path (+ params) onto a page module from:
 
     - `src/features/<feature-name>/pages/<page-name>.tsx`
 
 Example:
 
-- `src/app/dashboard/page.tsx` imports `src/features/dashboard/pages/DashboardPage.tsx`
+- `src/routes/index.tsx` maps `/dashboard` onto `src/features/dashboard/pages/DashboardPage.tsx`
 
 ### 3) Feature boundaries
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { Card } from "@/shared/components/ui/Card";
 
 import { ExperimentFocalCase } from "../lib/experiments";

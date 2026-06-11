@@ -1,5 +1,3 @@
-"use client";
-
 import { useMyQueue } from "@/features/evaluation/hooks/useMyQueue";
 
 import { LandingCard, RoleLanding } from "../components/RoleLanding";

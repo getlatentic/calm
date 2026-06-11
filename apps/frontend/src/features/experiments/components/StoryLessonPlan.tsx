@@ -1,5 +1,3 @@
-"use client";
-
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 import { SourceReferences } from "@/shared/components/references/SourceReferences";
 import { Badge } from "@/shared/components/ui/Badge";

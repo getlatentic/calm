@@ -1,5 +1,3 @@
-"use client";
-
 import { ResearchDefaults } from "../lib/experiments";
 
 /** The lesson context a synthetic experiment is scoped to (from the experiment detail). */

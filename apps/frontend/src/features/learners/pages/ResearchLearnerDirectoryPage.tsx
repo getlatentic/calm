@@ -1,6 +1,4 @@
-"use client";
-
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState, useEffect } from "react";
 import { useSchemeOfWork } from "../hooks/useSchemeOfWork";
 import { useCoursePlanStatuses } from "../hooks/useCoursePlanStatuses";

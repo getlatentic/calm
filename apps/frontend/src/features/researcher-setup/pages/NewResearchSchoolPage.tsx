@@ -1,7 +1,5 @@
-"use client";
-
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/shared/router";
+import { useRouter } from "@/shared/router";
 import { useMemo } from "react";
 
 import { Card } from "@/shared/components/ui/Card";

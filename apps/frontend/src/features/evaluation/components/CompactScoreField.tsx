@@ -1,5 +1,3 @@
-"use client";
-
 type CompactScoreOption = {
   value: number | string;
   label: string;

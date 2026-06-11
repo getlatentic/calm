@@ -1,5 +1,3 @@
-"use client";
-
 import { apiFetch } from "@/shared/api/client";
 
 /** The resolved caller behind the current request, as reported by the backend. */

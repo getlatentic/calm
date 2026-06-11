@@ -1,5 +1,3 @@
-"use client";
-
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 
 import { EvaluationReviewPackStep } from "../types";

@@ -1,5 +1,3 @@
-"use client";
-
 import { Control, Controller, FieldPath } from "react-hook-form";
 
 import { CompactScoreField } from "./CompactScoreField";

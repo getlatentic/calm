@@ -1,5 +1,3 @@
-"use client";
-
 import { ReviewNoteSections } from "@/shared/components/renderer/ReviewNoteSections";
 
 import { PackManifest } from "../types";

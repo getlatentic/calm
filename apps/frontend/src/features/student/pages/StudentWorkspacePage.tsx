@@ -1,5 +1,3 @@
-"use client";
-
 import { useMemo, useState } from "react";
 
 import SubjectFilterPills from "@/features/student/components/SubjectFilterPills";

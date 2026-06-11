@@ -1,7 +1,4 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
-import Script from "next/script";
 import { LessonStepStructured, ContentBlock } from "@/shared/types/lesson-schema";
 import { ContentBlockRenderer } from "@/shared/components/renderer/ContentBlockRenderer";
 import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
@@ -14,6 +11,47 @@ declare global {
       startup?: { promise?: Promise<unknown> };
     };
   }
+}
+
+const MATHJAX_SRC = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js";
+const MATHJAX_SCRIPT_ID = "mathjax-script";
+
+/**
+ * Load MathJax once per document (was `next/script` under Next). The config
+ * object must exist on `window` BEFORE the library script executes, and a
+ * second mount must not inject a second script tag — it just waits on the
+ * existing one.
+ */
+function loadMathJax(onReady: () => void): () => void {
+  if (window.MathJax?.typesetPromise) {
+    onReady();
+    return () => {};
+  }
+  if (!document.getElementById(MATHJAX_SCRIPT_ID)) {
+    window.MathJax = {
+      // MathJax reads this plain config object at startup, then replaces it
+      // with the live API. Cast through the global type for the handoff.
+      tex: {
+        inlineMath: [
+          ["\\(", "\\)"],
+          ["$", "$"],
+        ],
+        displayMath: [
+          ["\\[", "\\]"],
+          ["$$", "$$"],
+        ],
+      },
+      svg: { fontCache: "global" },
+    } as unknown as Window["MathJax"];
+    const script = document.createElement("script");
+    script.id = MATHJAX_SCRIPT_ID;
+    script.src = MATHJAX_SRC;
+    script.async = true;
+    document.head.appendChild(script);
+  }
+  const existing = document.getElementById(MATHJAX_SCRIPT_ID);
+  existing?.addEventListener("load", onReady);
+  return () => existing?.removeEventListener("load", onReady);
 }
 
 /** Metadata fields displayed in the session plan header. */
@@ -70,6 +108,8 @@ export function SessionPlanView({
     setActiveStep(0);
   }, [sessionPlan]);
 
+  useEffect(() => loadMathJax(() => setMathJaxReady(true)), []);
+
   useEffect(() => {
     if (!mathJaxReady || !containerRef.current || !window.MathJax?.typesetPromise) {
       return;
@@ -88,25 +128,6 @@ export function SessionPlanView({
 
   return (
     <div ref={containerRef} id="lesson-plan-content" className="space-y-6">
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `
-            window.MathJax = {
-              tex: {
-                inlineMath: [['\\\\(', '\\\\)'], ['$', '$']],
-                displayMath: [['\\\\[', '\\\\]'], ['$$', '$$']]
-              },
-              svg: { fontCache: 'global' }
-            };
-          `,
-        }}
-      />
-      <Script
-        id="mathjax-script"
-        src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"
-        strategy="afterInteractive"
-        onLoad={() => setMathJaxReady(true)}
-      />
       {/* Header: Subject, Grade, Term, Week */}
       {metadata && (
         <div className="rounded-xl bg-(--sunken) border border-(--line) p-4">

@@ -1,5 +1,3 @@
-"use client";
-
 import { SyntheticProgressState } from "../hooks/useSyntheticProgress";
 import { SyntheticProgressEvent } from "../lib/experiments";
 

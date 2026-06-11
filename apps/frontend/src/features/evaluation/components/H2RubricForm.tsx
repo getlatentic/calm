@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shared/router";
 import { ReactNode, useCallback, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 

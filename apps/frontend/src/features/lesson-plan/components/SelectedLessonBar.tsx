@@ -1,5 +1,3 @@
-"use client";
-
 type SelectedLesson = {
   term: string;
   week: number;
