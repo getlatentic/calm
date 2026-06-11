@@ -144,6 +144,7 @@ async def list_raters(
 async def list_h1_packets(
     rater_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> list[EvaluationPacketQueueItemResponse]:
     service = EvaluationApplicationService()
     try:
@@ -161,6 +162,7 @@ async def list_h1_packets(
 async def list_h2_packets(
     rater_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> list[EvaluationPacketQueueItemResponse]:
     service = EvaluationApplicationService()
     try:
@@ -179,6 +181,7 @@ async def get_h1_packet(
     evaluation_packet_id: str,
     rater_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> H1PacketDetailResponse:
     service = EvaluationApplicationService()
     try:
@@ -198,6 +201,7 @@ async def download_h1_packet_worksheet(
     evaluation_packet_id: str,
     rater_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> Response:
     service = EvaluationApplicationService()
     try:
@@ -220,6 +224,7 @@ async def get_h2_packet(
     evaluation_packet_id: str,
     rater_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> H2PacketDetailResponse:
     service = EvaluationApplicationService()
     try:
@@ -239,6 +244,7 @@ async def download_h2_packet_worksheet(
     evaluation_packet_id: str,
     rater_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> Response:
     service = EvaluationApplicationService()
     try:
@@ -314,6 +320,7 @@ async def save_h2_rating(
 async def evaluation_summary(
     artefact_id: str | None = None,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> JsonObject:
     service = EvaluationApplicationService()
     return await service.summary(db=db, artefact_id=artefact_id)
@@ -323,6 +330,7 @@ async def evaluation_summary(
 async def experiment_ratings_summary(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentRatingsSummary:
     """Rater-rating progress for a study (research results dashboard)."""
     service = StatisticsApplicationService()
@@ -336,6 +344,7 @@ async def experiment_ratings_summary(
 async def experiment_statistics(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentStatistics:
     """H1/H2 hypothesis tests + inter-rater reliability for the results dashboard."""
     service = StatisticsApplicationService()
@@ -352,6 +361,7 @@ async def experiment_statistics(
 async def investigation_results_rollup(
     investigation_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> InvestigationResultsRollup:
     """Roll up rater results across all experiments in an investigation's scope."""
     service = StatisticsApplicationService()
@@ -422,6 +432,7 @@ async def get_experiment_blinding_key(
 async def export_experiment_dataset(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentDataset:
     """Flat H1/H2/source-audit rating rows for analysis (protocol §8 export schemas)."""
     service = ExportApplicationService()
@@ -453,6 +464,7 @@ async def build_source_audit(
 async def download_source_audit_pack(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> Response:
     """Download the offline source-grounding audit pack PDF for an experiment."""
     service = AuditApplicationService()
@@ -473,6 +485,7 @@ async def download_source_audit_pack(
 async def list_audit_items(
     rater_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> list[SourceAuditQueueItemResponse]:
     service = AuditApplicationService()
     items = await service.list_audit_queue(db=db, rater_id=rater_id)
@@ -484,6 +497,7 @@ async def get_audit_item(
     audit_item_id: str,
     rater_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> SourceAuditItemDetailResponse:
     service = AuditApplicationService()
     try:

@@ -15,7 +15,7 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from app.db.bootstrap_schema import ensure_runtime_schema
 from app.db.metadata import target_metadata  # noqa: F401
-from app.db.session import AsyncSessionLocal, engine
+from app.db.session import AsyncSessionLocal
 from app.domains.curriculum.models.curriculum import CurriculumSubtopic, CurriculumTopic
 from app.domains.curriculum.models.themes import CurriculumTheme
 from app.domains.school.models import Class, School, Subject, TermClassSubject

@@ -90,6 +90,7 @@ async def list_experiment_workspaces(
 async def list_workspace_lessons(
     workspace_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="workspace:*", act="read")),
 ) -> list[ExperimentLessonOptionResponse]:
     """List runnable lessons for a workspace + their under-research flag."""
     try:
@@ -108,6 +109,7 @@ async def list_workspace_lesson_versions(
     workspace_id: uuid.UUID,
     lesson_period_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="workspace:*", act="read")),
 ) -> list[ExperimentApprovedVersionResponse]:
     """List approved plan versions for a specific workspace + lesson pair."""
     try:
@@ -374,6 +376,7 @@ async def get_experiment_story(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentStoryResponse:
     """Render the experiment's pipeline as an ordered, log-traceable story (per-step trace)."""
     service = ExperimentApplicationService()
@@ -397,6 +400,7 @@ async def get_experiment(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentDetailResponse:
     """Return the full experiment detail view (header + executions + focal candidates + summary)."""
     service = ExperimentApplicationService()
@@ -416,6 +420,7 @@ async def get_experiment_workflow(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> WorkflowSnapshotResponse:
     """Return the 7-phase / 18-row workflow snapshot for the Overview.
 
@@ -594,6 +599,7 @@ async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> Non
 async def get_execution(
     execution_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentExecutionResponse:
     """Return the detail DTO for one execution (runs + focal cases + packets)."""
     try:

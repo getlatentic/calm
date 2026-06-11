@@ -35,7 +35,10 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     # to research-only verbs once the frontend splits research from admin.)
     (CASBIN_ROLE_RESEARCHER, "*", "*"),
     # Teacher capabilities — scoped to "their" workspaces by the Python scope check.
-    (CASBIN_ROLE_TEACHER, "experiment:*", "read"),
+    # Deliberately NO ``experiment:*`` verb: experiment detail / story /
+    # statistics / export are researcher surfaces; every teacher flow rides
+    # workspace:* / pack:* / lesson_plan:* (2026-06-11: a signed-in teacher
+    # could open /research/experiments/… — removed).
     (CASBIN_ROLE_TEACHER, "lesson_plan:*", "author_plan"),
     (CASBIN_ROLE_TEACHER, "lesson_plan:*", "freeze_plan"),
     # C4 is the teacher's base-pack review + approval (pack:* approve below) —
@@ -77,6 +80,10 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     # rater hit those admin endpoints (privilege escalation).
     (CASBIN_ROLE_RATER, "rater_session:*", "create"),
     (CASBIN_ROLE_RATER, "pack:*", "read"),
+    # Read the packets / audit items they rate (handlers scope to the actor's
+    # assignments). Its own verb so teacher/student pack:* read can't reach
+    # the rating surfaces.
+    (CASBIN_ROLE_RATER, "rating:*", "read"),
     (CASBIN_ROLE_RATER, "rating:*", "create"),
     (CASBIN_ROLE_RATER, "rating:*", "update"),
     # Read their own assignment queue. The /my-queue handler filters to the

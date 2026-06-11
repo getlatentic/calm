@@ -10,34 +10,30 @@ A teacher MUST NOT be able to read another teacher's experiments through any
 The ``research_manager`` role is intentionally cross-tenant (the researcher
 who oversees the study sees every workspace). It is NOT the threat surface.
 
-Today's gap (verified ``2026-06-07`` on commit ``95c49a0``)
-==========================================================
+The gap these tests pinned (found ``2026-06-07``, CLOSED ``2026-06-11``)
+========================================================================
 
-The per-id getters in ``app/domains/experiments/api/routes.py`` take no
-``Actor`` dependency at all:
+The per-id getters in ``app/domains/experiments/api/routes.py`` originally
+took no ``Actor`` dependency at all — any caller, including anonymous, could
+pass any ``experiment_id`` and read the row.
 
-- ``GET /experiments/{experiment_id}``           (line 295)
-- ``GET /experiments/{experiment_id}/story``     (line 275)
-- ``GET /experiments/{experiment_id}/c4-governance/summary`` (line 244)
-- ``...`` and siblings
+Fixed 2026-06-11: every researcher-surface route now carries
+``requires(obj="experiment:*", act="read")`` (and siblings: ``study:*``,
+``rating:*``, ``workspace:*``), and the teacher role no longer holds any
+``experiment:*`` verb in the Casbin matrix — experiment detail / story /
+statistics / export are researcher surfaces. Teachers as a ROLE are denied,
+which subsumes the original per-workspace concern for these routes.
 
-Any caller — including anonymous — can pass any ``experiment_id`` and read
-the row. The application service (``ExperimentApplicationService.get_experiment``)
-takes only ``experiment_id``; the repository filter is purely by id; no
-workspace scoping is enforced anywhere on the path.
-
-This file pins that gap in code. When isolation is fixed, the tests below
-flip from failing to green. They are read-only (no DB writes) so they are
-safe to run against the dev Postgres without test-DB isolation.
+The tests are read-only (no DB writes) so they are safe to run against the
+dev Postgres without test-DB isolation.
 
 Operational notes
 =================
 
 Requires the backend running at ``PTT_TEST_BACKEND_URL`` (defaults to
-``http://localhost:8000``) with the seeded teachers + experiments. The
-research-manager (``uncle-tosin``) is used only to *discover* an experiment
-id to attack — every actual assertion is run from the non-owning teacher's
-perspective.
+``http://localhost:8000``) with the seeded personas + experiments. The
+research-manager (``researcher``) is used only to *discover* an experiment
+id to attack — every actual assertion is run from the teacher's perspective.
 """
 
 from __future__ import annotations
@@ -50,9 +46,11 @@ import pytest
 BASE_URL: str = os.environ.get("PTT_TEST_BACKEND_URL", "http://localhost:8000")
 TIMEOUT_S: float = 10.0
 
-# Seeded teachers in dev DB (verified 2026-06-07 — see `teachers` table).
-RESEARCH_MANAGER_CODE: str = "uncle-tosin"
-NON_OWNER_TEACHER_CODE: str = "aunty-blessing"
+# Minimal personas seeded by ``scripts/seed_minimal_users.py`` (2026-06-11).
+# ``teacher-1`` is the sole teacher and owns every workspace — the role-wide
+# denial of ``experiment:*`` makes owner-vs-non-owner moot for these routes.
+RESEARCH_MANAGER_CODE: str = "researcher"
+TEACHER_CODE: str = "teacher-1"
 
 
 def _hdr(code: str | None) -> dict[str, str]:
@@ -82,10 +80,7 @@ def target_experiment_id() -> str:
 
 
 def test_experiment_byid_rejects_anonymous(target_experiment_id: str) -> None:
-    """GET /experiments/{id} with no auth header must NOT return data.
-
-    Today: returns 200 with the experiment row. After fix: 401 or 403.
-    """
+    """GET /experiments/{id} with no auth header must NOT return data."""
     resp = httpx.get(
         f"{BASE_URL}/experiments/{target_experiment_id}",
         timeout=TIMEOUT_S,
@@ -97,19 +92,20 @@ def test_experiment_byid_rejects_anonymous(target_experiment_id: str) -> None:
 
 
 def test_experiment_byid_rejects_non_owner_teacher(target_experiment_id: str) -> None:
-    """A teacher who does NOT own the workspace must not read the experiment.
+    """A teacher must not read experiment detail — it is a researcher surface.
 
-    Today: any teacher_code returns 200 with the row. After fix: 403 or 404
-    (404 is preferable — it doesn't leak existence).
+    Stronger than the original owner-vs-non-owner framing: since 2026-06-11
+    the teacher role holds no ``experiment:*`` verb at all, so even the
+    workspace owner is denied here (their flows ride workspace:* / pack:*).
     """
     resp = httpx.get(
         f"{BASE_URL}/experiments/{target_experiment_id}",
-        headers=_hdr(NON_OWNER_TEACHER_CODE),
+        headers=_hdr(TEACHER_CODE),
         timeout=TIMEOUT_S,
     )
     assert resp.status_code in (403, 404), (
-        f"GET /experiments/{{id}} returned {resp.status_code} to a teacher who "
-        f"does not own the workspace. Per-id getters must scope by actor."
+        f"GET /experiments/{{id}} returned {resp.status_code} to a teacher. "
+        f"Experiment detail is a researcher surface."
     )
 
 
@@ -127,12 +123,12 @@ def test_experiment_story_rejects_anonymous(target_experiment_id: str) -> None:
 def test_experiment_story_rejects_non_owner_teacher(target_experiment_id: str) -> None:
     resp = httpx.get(
         f"{BASE_URL}/experiments/{target_experiment_id}/story",
-        headers=_hdr(NON_OWNER_TEACHER_CODE),
+        headers=_hdr(TEACHER_CODE),
         timeout=TIMEOUT_S,
     )
     assert resp.status_code in (403, 404), (
-        f"GET /experiments/{{id}}/story returned {resp.status_code} to a teacher "
-        f"who does not own the workspace."
+        f"GET /experiments/{{id}}/story returned {resp.status_code} to a teacher. "
+        f"The story view is a researcher surface."
     )
 
 

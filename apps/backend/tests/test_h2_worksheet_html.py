@@ -26,8 +26,16 @@ from app.domains.evaluation.application.service import (
     _rubric_for_display,
 )
 from app.main import app
+from app.shared import authz
+from app.shared.auth import Actor, get_actor
 
 client = TestClient(app)
+
+_TEST_RATER = Actor(role="rater", auth_id="code|rater-1", full_name="Rater One")
+
+
+async def _noop_enforce(*_args, **_kwargs) -> None:
+    """Allow every call — the Casbin layer has its own tests in ``test_authz.py``."""
 
 
 def _explanation_step(
@@ -456,6 +464,11 @@ def test_download_h2_packet_worksheet_returns_pdf_attachment(monkeypatch: Any) -
     ) -> tuple[bytes, str]:
         return b"%PDF-1.4\n%h2-worksheet", "EPK-H2-TEST-h2-worksheet.pdf"
 
+    # The download route is guarded by ``requires(obj="rating:*", act="read")``;
+    # this is a transport-layer test, so act as a rater and short-circuit the
+    # Casbin enforcer (its own behaviour is covered in test_authz.py).
+    app.dependency_overrides[get_actor] = lambda: _TEST_RATER
+    monkeypatch.setattr(authz, "enforce", _noop_enforce)
     app.dependency_overrides[get_db] = _fake_db
     monkeypatch.setattr(
         EvaluationApplicationService,

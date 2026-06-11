@@ -101,6 +101,7 @@ async def create_investigation(
 @router.get("", response_model=list[InvestigationSummaryResponse])
 async def list_investigations(
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="study:*", act="read")),
 ) -> list[InvestigationSummaryResponse]:
     service = InvestigationApplicationService()
     rows = await service.list_investigations(db=db)
@@ -111,6 +112,7 @@ async def list_investigations(
 async def get_investigation(
     investigation_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="study:*", act="read")),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService()
     try:
