@@ -47,18 +47,24 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    # The legacy names below only exist on databases that lived through the
+    # ``lessons`` -> ``lesson_deliveries`` rename; a fresh replay of the chain
+    # never creates them. IF EXISTS keeps the chain replayable from zero
+    # (caught 2026-06-11 rebuilding a clean dev database).
     # 1. Drop the old-style FKs that share their target tables with the survivors.
-    op.drop_constraint("lessons_workspace_id_fkey", "lesson_deliveries", type_="foreignkey")
-    op.drop_constraint("lessons_syllabus_day_id_fkey", "lesson_deliveries", type_="foreignkey")
+    op.execute("ALTER TABLE lesson_deliveries DROP CONSTRAINT IF EXISTS lessons_workspace_id_fkey")
+    op.execute(
+        "ALTER TABLE lesson_deliveries DROP CONSTRAINT IF EXISTS lessons_syllabus_day_id_fkey"
+    )
 
     # 2. Drop the now-redundant indexes on the old columns.
-    op.drop_index("ix_lessons_workspace_id", table_name="lesson_deliveries")
-    op.drop_index("ix_lessons_syllabus_day_id", table_name="lesson_deliveries")
+    op.execute("DROP INDEX IF EXISTS ix_lessons_workspace_id")
+    op.execute("DROP INDEX IF EXISTS ix_lessons_syllabus_day_id")
 
     # 3. Drop the duplicate columns.
-    op.drop_column("lesson_deliveries", "workspace_id")
-    op.drop_column("lesson_deliveries", "syllabus_day_id")
-    op.drop_column("lesson_deliveries", "date")
+    op.execute("ALTER TABLE lesson_deliveries DROP COLUMN IF EXISTS workspace_id")
+    op.execute("ALTER TABLE lesson_deliveries DROP COLUMN IF EXISTS syllabus_day_id")
+    op.execute('ALTER TABLE lesson_deliveries DROP COLUMN IF EXISTS "date"')
 
     # 4. Promote the survivor FK columns to NOT NULL.
     op.alter_column(

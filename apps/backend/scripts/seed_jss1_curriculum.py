@@ -22,13 +22,13 @@ from pathlib import Path
 from typing import TypedDict, cast
 
 from sqlalchemy import delete, or_, select
+from sqlalchemy import text as text_sql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from app.db.bootstrap_schema import ensure_runtime_schema
 from app.db.metadata import target_metadata  # noqa: F401
-from app.db.session import engine
 from app.shared.ids import PublicIdPrefix, new_public_id
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
@@ -287,6 +287,55 @@ async def seed_jss1(db: AsyncSession):
     from app.domains.school.models.subject_offerings import TermClassSubject
     from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
     from app.domains.users.models import User
+
+    # ── 0. Curriculum catalogs (FK-hardening targets) ──
+    # curriculum_topics/* now carry FKs onto the subject/grade/term catalogs;
+    # on a fresh database those rows must exist BEFORE any topic insert (the
+    # backfill script scripts/seed_curriculum_subject_grade_term_catalogs.py
+    # only derives catalogs from existing data). The "" term is the documented
+    # sentinel for scheme-slot-resolved topics (see module docstring).
+    await db.execute(
+        text_sql(
+            """
+            INSERT INTO curriculum_subjects (id, name)
+            VALUES (gen_random_uuid(), :name)
+            ON CONFLICT (name) DO NOTHING
+            """
+        ),
+        {"name": SUBJECT},
+    )
+    await db.execute(
+        text_sql(
+            """
+            INSERT INTO curriculum_grades (id, name)
+            VALUES (gen_random_uuid(), :name)
+            ON CONFLICT (name) DO NOTHING
+            """
+        ),
+        {"name": GRADE},
+    )
+    await db.execute(
+        text_sql(
+            """
+            INSERT INTO curriculum_tracks (id, name)
+            VALUES (gen_random_uuid(), :name)
+            ON CONFLICT (name) DO NOTHING
+            """
+        ),
+        {"name": TRACK},
+    )
+    for term_name in ("", "First Term", "Second Term", "Third Term"):
+        await db.execute(
+            text_sql(
+                """
+                INSERT INTO curriculum_terms (id, name)
+                VALUES (gen_random_uuid(), :name)
+                ON CONFLICT (name) DO NOTHING
+                """
+            ),
+            {"name": term_name},
+        )
+    await db.flush()
 
     # ── Load JSON data ──
     themes_data = load_json(DATASET / "curriculum" / "jss1_themes.json")
@@ -780,20 +829,20 @@ async def seed_jss1(db: AsyncSession):
     )
 
     # ── 15. Seed teacher + workspace ──
-    teacher_auth = "code|uncle-tosin"
+    # The canonical teacher persona — scripts/seed_minimal_users.py grants the
+    # casbin role for this login (idempotent on the existing user).
+    teacher_auth = "code|teacher-1"
     result = await db.execute(select(User).where(User.auth_id == teacher_auth))
     teacher = result.scalars().first()
     if not teacher:
         teacher = User(
             auth_id=teacher_auth,
-            email="uncle-tosin@school.com",
-            full_name="Uncle Tosin",
-            role="research_manager",
+            email="teacher-1@seed.local",
+            full_name="Teacher One",
+            role="teacher",
         )
         db.add(teacher)
         await db.flush()
-    elif teacher.role != "research_manager":
-        teacher.role = "research_manager"
         await db.flush()
 
     for term_name in ("First Term", "Second Term", "Third Term"):
@@ -868,7 +917,7 @@ async def main():
     from app.db.session import AsyncSessionLocal
 
     async with AsyncSessionLocal() as db:
-        await ensure_runtime_schema(engine=engine, session=db)
+        await ensure_runtime_schema(session=db)
         await seed_jss1(db)
 
 
