@@ -25,6 +25,7 @@ from app.domains.evaluation.api.schemas import (
     H2PacketRatingSaveRequest,
     H2SectionRatingSaveRequest,
 )
+from app.domains.evaluation.application.assignment_scope import AssignmentScope
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
@@ -117,6 +118,7 @@ class EvaluationApplicationService:
             self.repository, self.experiment_repository, self.experiment_context_service
         )
         self.validation = RatingValidationService(self.artefact_repository)
+        self.assignment_scope = AssignmentScope(self.repository, self.experiment_repository)
 
     async def identify_rater(
         self,
@@ -147,19 +149,19 @@ class EvaluationApplicationService:
         hypothesis: Hypothesis,
         rater_id: str,
     ) -> list[dict[str, object]]:
-        """List the rater's ASSIGNED rater-ready packets, sorted deterministically per rater.
+        """List this rater's *assigned* ready packets for one hypothesis, sorted per rater.
 
-        Scoped by ``RaterAssignment`` — a rater only ever sees the packets their
-        assignments cover (save was already scoped; the 2026-06-10 dress rehearsal
-        showed the list leaked the global pool). No assignments → empty queue.
+        The queue is scoped to ``rater_assignments``: a rater sees only the packets
+        whose scope (H1 = lesson period, H2 = focal case) is assigned to them, so an
+        unassigned rater gets an empty queue rather than the open pool.
         """
         rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
         packets = await self.repository.list_packets(db, hypothesis=hypothesis.value)
-        packets = await self._assigned_packets(
-            db, rater_db_id=rater.id, hypothesis=hypothesis, packets=packets
+        assigned_packets = await self.assignment_scope.filter_assigned_packets(
+            db=db, packets=packets, hypothesis=hypothesis, rater_db_id=rater.id
         )
         ready_packets: list[EvaluationPacket] = []
-        for packet in packets:
+        for packet in assigned_packets:
             if await self._packet_is_rater_ready(db=db, packet=packet):
                 ready_packets.append(packet)
         blinded = self._h1_blinded_by_packet(hypothesis, ready_packets, rater_id=rater.rater_id)
@@ -235,40 +237,6 @@ class EvaluationApplicationService:
             ):
                 blinded[entry.candidate_id] = entry
         return blinded
-
-    async def _assigned_packets(
-        self,
-        db: AsyncSession,
-        *,
-        rater_db_id: uuid.UUID,
-        hypothesis: Hypothesis,
-        packets: list[EvaluationPacket],
-    ) -> list[EvaluationPacket]:
-        """Filter a hypothesis pool to the packets the rater's assignments cover.
-
-        H2 assignments scope one focal learner (``scope_id`` = the packet's
-        ``experiment_focal_case_id``). H1 assignments scope one lesson — the
-        assignment's ``experiment_db_id`` covers every packet of that
-        experiment's executions.
-        """
-        assignments = await self.repository.list_assignments_for_rater(
-            db, rater_db_id=rater_db_id
-        )
-        relevant = [a for a in assignments if a.hypothesis == hypothesis.value]
-        if not relevant:
-            return []
-        if hypothesis == Hypothesis.H2:
-            allowed_focal_cases = {assignment.scope_id for assignment in relevant}
-            return [
-                packet
-                for packet in packets
-                if (packet.experiment_focal_case_id or "") in allowed_focal_cases
-            ]
-        executions = await self.experiment_repository.list_executions_for_experiments(
-            db, experiment_db_ids=[assignment.experiment_db_id for assignment in relevant]
-        )
-        allowed_executions = {execution.id for execution in executions}
-        return [packet for packet in packets if packet.execution_db_id in allowed_executions]
 
     async def get_packet_detail(
         self,
@@ -350,6 +318,13 @@ class EvaluationApplicationService:
         )
         if packet.hypothesis != hypothesis.value:
             raise EvaluationApplicationError(409, "packet_hypothesis_mismatch")
+        # Defense in depth: the queue already hides unassigned packets, but a
+        # rater must not be able to score a packet they were never assigned by
+        # POSTing its id directly.
+        if not await self.assignment_scope.is_packet_assigned(
+            db=db, packet=packet, hypothesis=hypothesis, rater_db_id=rater.id
+        ):
+            raise EvaluationApplicationError(403, "rater_not_assigned_to_packet")
 
         if hypothesis == Hypothesis.H1:
             h1_rubric = self.validation.validate_h1_rubric_scores(rubric_scores)
