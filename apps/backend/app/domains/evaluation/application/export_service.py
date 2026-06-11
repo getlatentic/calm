@@ -33,8 +33,18 @@ from app.shared.experiment_enums import Hypothesis
 
 
 def _int_or_none(value: object) -> int | None:
-    """Coerce a JSON rubric score to int (1-5), or None (bool excluded)."""
-    return value if isinstance(value, int) and not isinstance(value, bool) else None
+    """Coerce a JSON rubric score to int (1-5), or None (bool excluded).
+
+    Rubric scores are normalised to floats on save (``validate_h1_rubric_scores``),
+    so whole-valued floats coerce to int rather than being dropped.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    return None
 
 
 def _float_or_none(value: object) -> float | None:
