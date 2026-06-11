@@ -75,7 +75,7 @@ def canonical_period_map() -> dict[str, dict[int, list[str]]]:
 
 async def verify_baseline(*, repair: bool) -> int:
     async with AsyncSessionLocal() as db:
-        await ensure_runtime_schema(engine=engine, session=db)
+        await ensure_runtime_schema(session=db)
         if repair:
             await seed_jss1(db)
 
