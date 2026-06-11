@@ -127,15 +127,12 @@ export function H1PacketWorkspace({
                 Score against the lesson objectives and scope while the pack stays in view.
               </p>
             </div>
-            <div className="min-h-0 p-4 min-[1200px]:overflow-y-auto">
-              <H1RubricForm
-                compact
-                detail={detail}
-                isSaving={isSaving}
-                nextPacketHref={nextPacketHref}
-                onSubmit={onSubmit}
-              />
-            </div>
+            <H1RubricForm
+              detail={detail}
+              isSaving={isSaving}
+              nextPacketHref={nextPacketHref}
+              onSubmit={onSubmit}
+            />
           </div>
         </div>
       </section>
