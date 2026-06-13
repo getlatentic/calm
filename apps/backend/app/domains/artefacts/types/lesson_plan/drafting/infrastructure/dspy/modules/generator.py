@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from time import perf_counter
+from typing import TypedDict
 
 import dspy
 
@@ -28,20 +29,43 @@ from ....schemas.session_plan import (
     PlannerPlanStep,
     StepEvidencePlan,
 )
-from ..pipeline_support import (
-    PRACTICE_SUPPORT_TYPES,
-    LessonStructure,
+from ..evidence_plan import (
     build_supported_evidence_plan,
     ensure_evidence_matches_objective,
-    read_validated_model,
-    select_textbook_records,
     summarize_evidence_bundle,
 )
+from ..kc_compression import LessonStructure
+from ..model_io import read_validated_model
 from ..signatures.core_step_drafting import GenerateCoreStepSignature
 from ..signatures.global_step_drafting import GenerateGlobalStepsSignature
+from ..textbook_support import PRACTICE_SUPPORT_TYPES, select_textbook_records
 from .assessment_designer import AssessmentDesigner
 
 FINAL_WRITER_MODES = {"predict", "chain_of_thought"}
+
+
+class _CoreStepInputs(TypedDict):
+    """LLM input bundle for one core step, spread as kwargs into the DSPy signature."""
+
+    scope_context: JsonObject
+    curriculum_context: JsonObject
+    lesson_objective: JsonObject
+    knowledge_component: JsonObject
+    step_blueprint: JsonObject
+    step_evidence_plan: JsonObject
+    evidence_bundle: dict[str, list[JsonObject]]
+    target_assessment: JsonObject
+
+
+class _GlobalStepInputs(TypedDict):
+    """LLM input bundle for the global (intro/evaluation) steps."""
+
+    scope_context: JsonObject
+    curriculum_context: JsonObject
+    lesson_objectives: list[JsonObject]
+    core_steps: dict[str, list[JsonObject]]
+    evidence_summaries: dict[str, list[JsonObject]]
+    prior_violations: list[str]
 
 
 @dataclass(frozen=True)
@@ -73,9 +97,13 @@ def _build_final_writer(signature: type[dspy.Signature], *, mode: str) -> dspy.M
 class InfrastructurePlanningModule(dspy.Module):
     """Build lesson infrastructure from one validated lesson-generation request."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, model_name: str | None = None) -> None:
         super().__init__()
-        self.infrastructure_builder = InfrastructurePlanningPipeline()
+        # Propagate the LLM model name to the planning pipeline so the
+        # InfrastructureArtifactCache's model_name invalidation dimension
+        # has something to compare against — switching models must miss
+        # cache entries computed under the previous one.
+        self.infrastructure_builder = InfrastructurePlanningPipeline(model_name=model_name)
 
     def forward(self, *, request: PreparedGenerationInputs) -> KCPlanningResult:
         return self.infrastructure_builder.build_infrastructure(
@@ -111,7 +139,7 @@ class LessonDraftWriter(dspy.Module):
         evidence_plan: StepEvidencePlan,
         evidence_bundle: list[JsonObject],
         target_assessment: AssessmentItem | None,
-    ) -> JsonObject:
+    ) -> _CoreStepInputs:
         lesson_objective = lesson_structure.objectives_by_id[lesson_objective_id]
         blueprint = next(
             item
@@ -119,16 +147,21 @@ class LessonDraftWriter(dspy.Module):
             if item.lesson_objective_id == lesson_objective_id
         )
         knowledge_component = lesson_structure.kcs_by_objective_id[lesson_objective_id]
+        # by_alias=True throughout: these are LM-facing inputs, so they must use
+        # the same field vocabulary (knowledge_type / step_role) the output schema
+        # asks for. Harmless for models without aliases.
         return {
             "scope_context": request.scope_payload(),
             "curriculum_context": request.curriculum_payload(),
-            "lesson_objective": lesson_objective.model_dump(),
-            "knowledge_component": knowledge_component.model_dump(),
-            "step_blueprint": blueprint.model_dump(),
-            "step_evidence_plan": evidence_plan.model_dump(),
+            "lesson_objective": lesson_objective.model_dump(by_alias=True),
+            "knowledge_component": knowledge_component.model_dump(by_alias=True),
+            "step_blueprint": blueprint.model_dump(by_alias=True),
+            "step_evidence_plan": evidence_plan.model_dump(by_alias=True),
             "evidence_bundle": {"evidence": evidence_bundle},
             "target_assessment": (
-                target_assessment.model_dump() if target_assessment is not None else {}
+                target_assessment.model_dump(by_alias=True)
+                if target_assessment is not None
+                else {}
             ),
         }
 
@@ -140,12 +173,16 @@ class LessonDraftWriter(dspy.Module):
         evidence_summaries: list[JsonObject],
         request: PreparedGenerationInputs,
         prior_violations: list[str] | None = None,
-    ) -> JsonObject:
+    ) -> _GlobalStepInputs:
         return {
             "scope_context": request.scope_payload(),
             "curriculum_context": request.curriculum_payload(),
-            "lesson_objectives": [item.model_dump() for item in lesson_structure.objectives],
-            "core_steps": {"core_steps": [item.model_dump() for item in core_steps]},
+            "lesson_objectives": [
+                item.model_dump(by_alias=True) for item in lesson_structure.objectives
+            ],
+            "core_steps": {
+                "core_steps": [item.model_dump(by_alias=True) for item in core_steps]
+            },
             "evidence_summaries": {"evidence_summaries": evidence_summaries},
             "prior_violations": prior_violations or [],
         }
@@ -320,9 +357,9 @@ class CachedLessonDraftingModule(LessonDraftWriter):
         for lesson_objective in lesson_structure.objectives:
             lesson_objective_id = lesson_objective.lesson_objective_id
             candidate_kc = lesson_structure.kcs_by_objective_id[lesson_objective_id]
-            evidence_plan = evidence_by_objective.get(lesson_objective_id)
-            freshly_built = evidence_plan is None
-            if freshly_built:
+            cached_plan = evidence_by_objective.get(lesson_objective_id)
+            freshly_built = cached_plan is None
+            if cached_plan is None:
                 evidence_plan = build_supported_evidence_plan(
                     lesson_objective=lesson_objective,
                     candidate_kc=candidate_kc,
@@ -332,6 +369,8 @@ class CachedLessonDraftingModule(LessonDraftWriter):
                     raise ValueError(
                         f"missing cached evidence plan for lesson objective: {lesson_objective_id}"
                     )
+            else:
+                evidence_plan = cached_plan
             # Validate freshly-built plans, and re-validate cached plans on the LLM
             # path. The authoritative curated path is trusted as-is: the expert
             # curation decided the per-objective roles, which need not satisfy the
@@ -351,18 +390,30 @@ class CachedLessonDraftingModule(LessonDraftWriter):
 class LessonGenerationModule(dspy.Module):
     """Plan the infrastructure first, then draft the lesson from saved evidence."""
 
-    def __init__(self, *, final_writer_mode: str = "chain_of_thought") -> None:
+    def __init__(
+        self,
+        *,
+        final_writer_mode: str = "chain_of_thought",
+        model_name: str | None = None,
+    ) -> None:
         super().__init__()
         self.final_writer_mode = str(final_writer_mode or "").strip().lower()
         if self.final_writer_mode not in FINAL_WRITER_MODES:
             raise ValueError(f"unsupported lesson plan final writer mode: {final_writer_mode}")
-        self.infrastructure_planner = InfrastructurePlanningModule()
+        self.infrastructure_planner = InfrastructurePlanningModule(model_name=model_name)
         self.draft_builder = CachedLessonDraftingModule(final_writer_mode=self.final_writer_mode)
 
+    def _llm_plan(self, request: PreparedGenerationInputs) -> KCPlanningResult:
+        """Run the LLM infrastructure-planning stage (the untyped dspy boundary)."""
+        result: KCPlanningResult = self.infrastructure_planner(request=request)
+        return result
+
     def _plan(self, request: PreparedGenerationInputs) -> KCPlanningResult:
-        """Authoritative curated planning for the manual-linkage path; otherwise
+        """Authoritative curated planning for the manual-linkage path; otherwise.
+
         the LLM planning stage. Falls back to LLM planning if the curated rows
-        carry no usable textbook evidence."""
+        carry no usable textbook evidence.
+        """
         if request.grounding_mode == "manual_linkage" and request.curated_objectives:
             try:
                 curated = build_curated_planning(
@@ -373,11 +424,11 @@ class LessonGenerationModule(dspy.Module):
                 )
             except ValueError:
                 # No grounded curated objective -> fall back to LLM planning.
-                return self.infrastructure_planner(request=request)
+                return self._llm_plan(request)
             return curated_artifacts_to_kc_planning_result(
                 curated, scope_context=request.scope_payload()
             )
-        return self.infrastructure_planner(request=request)
+        return self._llm_plan(request)
 
     def forward(
         self,

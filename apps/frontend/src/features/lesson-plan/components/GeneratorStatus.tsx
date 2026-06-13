@@ -1,5 +1,3 @@
-"use client";
-
 /** Turns a raw apiFetch error body into a readable message (handles the 422 validation shape). */
 export function parseGenerateError(error: unknown): string {
   const raw = error instanceof Error ? error.message : String(error ?? "");
@@ -37,11 +35,11 @@ type GeneratorStatusProps = {
 export function GeneratorStatus({ state, errorMessage, onRetry }: GeneratorStatusProps) {
   if (state === "loading") {
     return (
-      <section className="rounded-2xl border border-orange-200 bg-orange-50/60">
+      <section className="rounded-2xl border border-(--accent-soft) bg-(--accent-soft)/60">
         <div className="flex min-h-[24rem] flex-col items-center justify-center px-8 py-12 text-center">
-          <span className="mb-4 h-10 w-10 animate-spin rounded-full border-[3px] border-orange-200 border-t-orange-500" />
-          <h3 className="mb-1 font-medium text-gray-900">Generating lesson plan…</h3>
-          <p className="max-w-md text-sm text-gray-500">
+          <span className="mb-4 h-10 w-10 animate-spin rounded-none border-[3px] border-(--accent-soft) border-t-orange-500" />
+          <h3 className="mb-1 font-medium text-(--ink)">Generating lesson plan…</h3>
+          <p className="max-w-md text-sm text-(--ink-2)">
             The model is drafting and validating the plan against the curriculum. This usually
             takes 15–30 seconds.
           </p>
@@ -52,18 +50,18 @@ export function GeneratorStatus({ state, errorMessage, onRetry }: GeneratorStatu
 
   if (state === "error") {
     return (
-      <section className="rounded-2xl border border-rose-200 bg-rose-50">
+      <section className="rounded-2xl border border-(--danger-tint) bg-(--danger-tint)">
         <div className="flex min-h-[16rem] flex-col items-center justify-center px-8 py-10 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-xl text-rose-600">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-(--danger-tint) text-xl text-(--danger)">
             !
           </div>
-          <h3 className="mb-1 font-semibold text-rose-800">Generation failed</h3>
-          <p className="mb-4 max-w-lg text-sm text-rose-700">{errorMessage}</p>
+          <h3 className="mb-1 font-semibold text-(--danger-ink)">Generation failed</h3>
+          <p className="mb-4 max-w-lg text-sm text-(--danger-ink)">{errorMessage}</p>
           {onRetry ? (
             <button
               type="button"
               onClick={onRetry}
-              className="rounded-lg border border-rose-300 bg-white px-4 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-50"
+              className="rounded-lg border border-(--danger-tint) bg-white px-4 py-1.5 text-sm font-medium text-(--danger-ink) hover:bg-(--danger-tint)"
             >
               Try again
             </button>
@@ -74,9 +72,9 @@ export function GeneratorStatus({ state, errorMessage, onRetry }: GeneratorStatu
   }
 
   return (
-    <section className="rounded-2xl border border-border border-dashed bg-white/50">
+    <section className="rounded-2xl border border-border border-dashed bg-(--surface)">
       <div className="flex min-h-[24rem] flex-col items-center justify-center px-8 py-12 text-center text-muted-foreground">
-        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-gray-200 bg-gray-100 text-gray-400">
+        <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-(--line) bg-(--sunken) text-(--faint)">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="28"
@@ -92,7 +90,7 @@ export function GeneratorStatus({ state, errorMessage, onRetry }: GeneratorStatu
             <polyline points="14 2 14 8 20 8" />
           </svg>
         </div>
-        <h3 className="mb-1 font-medium text-gray-900">Lesson Preview</h3>
+        <h3 className="mb-1 font-medium text-(--ink)">Lesson Preview</h3>
         <p className="max-w-md text-sm">
           Generated content will appear here after you select a topic and click generate.
         </p>

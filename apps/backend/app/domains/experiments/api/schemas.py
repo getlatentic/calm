@@ -5,19 +5,26 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.domains.experiments.application.result_schemas import ExperimentResultSummary
 from app.domains.experiments.domain.types import (
     ConditionCode,
+    ConditionRunStatus,
     ExecutionStatus,
+    ExperimentLifecycleStatus,
     FocalCaseType,
     Hypothesis,
     PacketStatus,
 )
 from app.shared.json_types import JsonObject
+from app.shared.schema_base import StrictRequest
 
 
-class ExperimentCreateRequest(BaseModel):
+class ExperimentCreateRequest(StrictRequest):
+    # The parent study — every experiment belongs to one (one-offs use a default).
+    investigation_id: str = Field(..., min_length=1)
     teacher_workspace_id: uuid.UUID
-    plan_version_id: str = Field(..., min_length=1)
+    # The experiment is created against a lesson; its own plan is authored after.
+    lesson_period_id: uuid.UUID
 
 
 class ExperimentReadinessResponse(BaseModel):
@@ -26,6 +33,9 @@ class ExperimentReadinessResponse(BaseModel):
     h1_ready: bool
     base_pack_ready: bool
     base_pack_approved: bool = False
+    # The C4 condition-run artefact id the teacher reviews + approves (the base
+    # pack). Null before H1 has generated it. The teacher UI links to this id.
+    base_pack_artefact_id: str | None = None
     learner_evidence_ready: bool
     h2_ready: bool
 
@@ -55,8 +65,10 @@ class ExperimentResponse(BaseModel):
     grade_level: str | None = None
     term: str | None = None
     academic_year: str | None = None
-    plan_version_id: str
+    # None while the experiment awaits its own teacher-authored plan.
+    plan_version_id: str | None = None
     baseline_version_label: str | None = None
+    baseline_approved_by: str | None = None
     lesson_period_id: uuid.UUID | None = None
     lesson_title: str | None = None
     lesson_subtitle: str | None = None
@@ -68,16 +80,40 @@ class ExperimentResponse(BaseModel):
     h2_summary: ExperimentHypothesisSummaryResponse
     hypothesis: Hypothesis | None = None
     status: str = "created"
-    lifecycle_status: str = "active"
+    lifecycle_status: ExperimentLifecycleStatus = ExperimentLifecycleStatus.ACTIVE
     ended_at: datetime | None = None
     ended_by: str | None = None
+    is_sandbox: bool = False
     execution_count: int | None = None
     latest_execution_status: str | None = None
     created_at: datetime | None = None
+    # Derived from the experiment's ratings: "synthetic" | "live" | "mixed" | None
+    # (None = not yet evaluated). Surfaced on the experiments list.
+    evaluation_mode: str | None = None
+    # The parent study this experiment's lesson belongs to (containment breadcrumb).
+    # None when the lesson is not scoped by any investigation.
+    investigation_id: str | None = None
+    investigation_code: str | None = None
 
 
-class ExperimentEndRequest(BaseModel):
+class ExperimentEndRequest(StrictRequest):
     ended_by: str | None = Field(default="researcher", min_length=1)
+
+
+class ExperimentSandboxRequest(StrictRequest):
+    is_sandbox: bool
+
+
+class ExperimentPlanFreezeRequest(StrictRequest):
+    """Optional body for freezing an experiment plan.
+
+    ``accepted_version_id`` carries the head version when the teacher ran the
+    feedback-revision loop, so freeze binds the revised plan rather than the
+    one bound at author time. Omitted (or null) freezes the currently-bound
+    version unchanged.
+    """
+
+    accepted_version_id: str | None = Field(default=None, min_length=1)
 
 
 class ExperimentWorkspaceOptionResponse(BaseModel):
@@ -130,7 +166,7 @@ class ExperimentFocalLearnerOptionResponse(BaseModel):
     latest_submitted_at: datetime | None = None
 
 
-class ExperimentFocalLearnerUpdateRequest(BaseModel):
+class ExperimentFocalLearnerUpdateRequest(StrictRequest):
     learner_ids: list[str] = Field(..., min_length=1, max_length=8)
 
 
@@ -148,7 +184,7 @@ class ExperimentConditionRunResponse(BaseModel):
     artefact_plan_id: str | None = None
     artefact_build_job_id: str | None = None
     artefact_id: str | None = None
-    status: ExecutionStatus
+    status: ConditionRunStatus
     error_message: str | None = None
 
 
@@ -178,7 +214,7 @@ class EvaluationPacketExportResponse(BaseModel):
     packets: list[EvaluationPacketResponse] = Field(default_factory=list)
 
 
-class ExperimentExecutionCreateRequest(BaseModel):
+class ExperimentExecutionCreateRequest(StrictRequest):
     hypothesis: Hypothesis
     runtime_snapshot: JsonObject | None = None
     focal_case_count: int = Field(4, ge=1, le=8)
@@ -192,25 +228,15 @@ class ExperimentExecutionResponse(BaseModel):
     status: ExecutionStatus
     runtime_snapshot: JsonObject | None = None
     error_message: str | None = None
+    # Structured failure category (inputs_missing / persistence / generation),
+    # set by the worker. Null unless the execution failed. The UI maps this to
+    # a friendly message instead of parsing ``error_message``.
+    error_category: str | None = None
     created_at: datetime | None = None
     updated_at: datetime | None = None
     condition_runs: list[ExperimentConditionRunResponse] = Field(default_factory=list)
     focal_cases: list[ExperimentFocalCaseResponse] = Field(default_factory=list)
     packets: list[EvaluationPacketResponse] = Field(default_factory=list)
-
-
-class ExperimentResultSummary(BaseModel):
-    execution_id: str
-    hypothesis: Hypothesis
-    attempt_number: int
-    status: ExecutionStatus
-    condition_run_count: int
-    focal_case_count: int
-    packet_count: int
-    status_counts: dict[str, int]
-    condition_runs: list[JsonObject]
-    focal_cases: list[JsonObject]
-    packets: list[JsonObject]
 
 
 class ExperimentDetailResponse(BaseModel):
@@ -261,20 +287,15 @@ class ExperimentStoryResponse(BaseModel):
     stages: list[ExperimentStoryStage]
 
 
-# --- Investigations (multi-lesson study object) ---
+# --- Investigations (the study: explicit parent of its experiments) ---
 
 
-class InvestigationCreateRequest(BaseModel):
-    teacher_workspace_id: uuid.UUID
+class InvestigationCreateRequest(StrictRequest):
     title: str = Field(..., min_length=1)
-    lesson_period_ids: list[uuid.UUID] = Field(default_factory=list)
+    description: str | None = None
 
 
-class InvestigationLessonsUpdateRequest(BaseModel):
-    lesson_period_ids: list[uuid.UUID] = Field(default_factory=list)
-
-
-class InvestigationEndRequest(BaseModel):
+class InvestigationEndRequest(StrictRequest):
     ended_by: str | None = Field(default="researcher", min_length=1)
 
 
@@ -282,26 +303,34 @@ class InvestigationSummaryResponse(BaseModel):
     investigation_id: str
     investigation_code: str
     title: str
-    teacher_workspace_id: uuid.UUID
+    description: str | None = None
     status: str
-    lesson_count: int = 0
+    experiment_count: int = 0
     ended_at: datetime | None = None
     ended_by: str | None = None
     created_at: datetime | None = None
 
 
-class InvestigationLessonResponse(BaseModel):
-    lesson_period_id: str
-    lesson_title: str
+class InvestigationExperimentRow(BaseModel):
+    """One member experiment of a study, projected for the study dashboard."""
+
+    experiment_id: str
+    experiment_code: str
+    lesson_period_id: uuid.UUID | None = None
+    lesson_title: str | None = None
     lesson_subtitle: str | None = None
     week_number: int | None = None
     period_number: int | None = None
-    approved_version_count: int = 0
-    latest_approved_version_id: str | None = None
-    experiment_id: str | None = None
-    status: str
+    school_name: str | None = None
+    class_name: str | None = None
+    subject_name: str | None = None
+    grade_level: str | None = None
+    term: str | None = None
+    plan_version_id: str | None = None
+    status: str = "created"
+    lifecycle_status: str = "active"
+    is_sandbox: bool = False
 
 
 class InvestigationDetailResponse(InvestigationSummaryResponse):
-    experiment_count: int = 0
-    lessons: list[InvestigationLessonResponse] = Field(default_factory=list)
+    experiments: list[InvestigationExperimentRow] = Field(default_factory=list)

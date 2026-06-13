@@ -78,14 +78,18 @@ async def _load() -> tuple[JsonObject, str]:
 
     async with AsyncSessionLocal() as db:
         record = (
-            await db.execute(
-                text(
-                    "SELECT record_id, content_text, asset_refs FROM textbook_records "
-                    "WHERE record_id=:rid"
-                ),
-                {"rid": _RECORD_ID},
+            (
+                await db.execute(
+                    text(
+                        "SELECT record_id, content_text, asset_refs FROM textbook_records "
+                        "WHERE record_id=:rid"
+                    ),
+                    {"rid": _RECORD_ID},
+                )
             )
-        ).mappings().first()
+            .mappings()
+            .first()
+        )
         plan = (
             await db.execute(
                 text(

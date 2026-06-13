@@ -6,7 +6,7 @@ import numpy as np
 
 
 def summarize(scores: list[float]) -> dict:
-    """n / mean / std for a group of scores (std is the sample SD; None when n<2)."""
+    """N / mean / std for a group of scores (std is the sample SD; None when n<2)."""
     if not scores:
         return {"n": 0, "mean": None, "std": None}
     arr = np.asarray(scores, dtype=float)
@@ -47,7 +47,27 @@ def mann_whitney_p(a: list[float], b: list[float]) -> float | None:
         from scipy.stats import mannwhitneyu
 
         return round(float(mannwhitneyu(a, b, alternative="two-sided").pvalue), 4)
-    except Exception:
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def wilcoxon_p(treatment: list[float], baseline: list[float]) -> float | None:
+    """Two-sided Wilcoxon signed-rank p-value for PAIRED treatment vs baseline.
+
+    The paired counterpart to :func:`mann_whitney_p`: ``treatment[i]`` and
+    ``baseline[i]`` are the same rater's P1 (candidate) and P0 (base) scores for one
+    H2 rating. Returns None when not computable (mismatched/short input, or every
+    pair is tied so the signed-rank statistic is undefined).
+    """
+    if len(treatment) != len(baseline) or len(treatment) < 2:
+        return None
+    if all(t == b for t, b in zip(treatment, baseline, strict=True)):
+        return None
+    try:
+        from scipy.stats import wilcoxon
+
+        return round(float(wilcoxon(treatment, baseline, alternative="two-sided").pvalue), 4)
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -60,7 +80,7 @@ def kruskal_p(groups: list[list[float]]) -> float | None:
         from scipy.stats import kruskal
 
         return round(float(kruskal(*usable).pvalue), 4)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -75,5 +95,5 @@ def krippendorff_alpha(rater_by_item: list[list[float | None]]) -> float | None:
         # Need at least some item rated by >=2 raters for alpha to be defined.
         alpha = krippendorff.alpha(reliability_data=data, level_of_measurement="ordinal")
         return None if alpha is None or np.isnan(alpha) else round(float(alpha), 4)
-    except Exception:
+    except Exception:  # noqa: BLE001
         return None

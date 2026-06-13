@@ -19,12 +19,16 @@ class PublicIdPrefix(str, Enum):
     EVALUATION_PACKET = "EPK"
     EVALUATION_RATER = "EVR"
     EVALUATION_RATING = "EVS"
+    EVALUATION_AUDIT_ITEM = "SGA"
+    EVALUATION_AUDIT_RATING = "SGR"
+    RATER_ASSIGNMENT = "RAS"
     LEARNER = "ST"
     DIAGNOSTIC = "DG"
     EVENT = "EVT"
     REVISION_THREAD = "RVT"
     REVISION_TURN = "RVN"
     INVESTIGATION = "INV"
+    C4_GOVERNANCE_DECISION = "C4G"
 
 
 def new_public_id(prefix: PublicIdPrefix | str) -> str:

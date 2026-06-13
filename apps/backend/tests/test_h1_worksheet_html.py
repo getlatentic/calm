@@ -1,0 +1,436 @@
+"""Tests for the WeasyPrint H1 reading-note review worksheet renderer.
+
+These exercise the *active* download path (``service.export_h1_packet_worksheet``
+now calls ``render_h1_worksheet_html_pdf``). WeasyPrint needs native libs
+(pango/cairo/gdk-pixbuf/fontconfig/harfbuzz); each test skips cleanly if the
+import fails so the suite stays green on a box without them. The reportlab tests
+in ``test_h1_packet_worksheet_pdf.py`` are left untouched as fallback coverage.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Any, cast
+
+import pytest
+
+from app.domains.evaluation.application.constants import H1_RUBRIC
+from app.domains.evaluation.application.service import _rubric_for_display
+from tests.test_h1_packet_worksheet_pdf import _sample_detail
+
+
+def test_normalize_text_glyphs_maps_keycap_emoji_to_plain_numbers() -> None:
+    # Emoji keycap digits (1️⃣ 2️⃣ …) are absent from Computer Modern and would
+    # render as missing-glyph boxes; they must normalise to plain "1." text. No
+    # WeasyPrint needed — pure function, so this test never skips.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _normalize_text_glyphs,
+    )
+
+    out = _normalize_text_glyphs("1️⃣ one\n2️⃣ two\n10️⃣ ten")
+    assert out == "1. one\n2. two\n10. ten"
+    assert "⃣" not in out and "️" not in out
+
+
+def _render(detail: dict[str, object]) -> bytes:
+    """Render via WeasyPrint, skipping if the native libs are unavailable."""
+    try:
+        from app.domains.evaluation.application.worksheet_html.renderer import (
+            render_h1_worksheet_html_pdf,
+        )
+
+        return render_h1_worksheet_html_pdf(detail)
+    except (ImportError, OSError) as exc:  # WeasyPrint or its native deps missing
+        pytest.skip(f"WeasyPrint unavailable: {exc}")
+
+
+def _h1_detail() -> dict[str, object]:
+    """The shared sample detail, but with the real H1 rubric (carries display_label)."""
+    detail = _sample_detail()
+    detail["rubric"] = _rubric_for_display(H1_RUBRIC)
+    return detail
+
+
+def _set_first_block_content(detail: dict[str, object], content: str) -> None:
+    """Overwrite the first reading-note block's prose (typed nav avoids ty noise)."""
+    candidate_pack = cast(dict[str, object], detail["candidate_pack"])
+    manifest = cast(dict[str, object], candidate_pack["manifest"])
+    steps = cast(list[dict[str, object]], manifest["steps"])
+    blocks = cast(list[dict[str, object]], steps[0]["blocks"])
+    blocks[0]["content"] = content
+
+
+def test_h1_html_worksheet_contains_expected_text() -> None:
+    pdf_bytes = _render(_h1_detail())
+
+    assert pdf_bytes.startswith(b"%PDF")
+    text = _extract_pdf_text(pdf_bytes).replace("\n", " ")
+    # Single-line title; no "Expert rater" eyebrow / "Welcome" heading.
+    assert "Revision-Note Review Worksheet for Expert Rater" in text
+    assert "Welcome, expert rater" not in text
+    # Verbatim welcome wording.
+    assert "prepared by a teacher" in text
+    assert "is clear and useful for the students" in text
+    # Section structure. The "Student revision note" tag is uppercased by CSS, so
+    # the extracted text reads "STUDENT REVISION NOTE"; match case-insensitively.
+    assert "student revision note" in text.lower()
+    assert "Rating sheet" in text
+    assert "Flag any problems" in text
+    # The major-issue flag plain labels.
+    assert "Misses a required objective" in text
+    assert "Goes beyond this lesson" in text
+    # Institution band — blinded study title (no framework/AI hint for raters).
+    assert "UNIVERSITY OF LAGOS" in text
+    assert "research study of revision-note quality" in text
+    assert "Lesson-Plan-Driven" not in text
+
+
+def test_h1_html_worksheet_uses_teacher_friendly_rubric_labels() -> None:
+    text = " ".join(_extract_pdf_text(_render(_h1_detail())).split())
+    # Teacher-friendly display labels lead each rubric row...
+    assert "Covers the right topics" in text
+    assert "Clear and useful for students" in text
+    # ...and the technical research term is NOT shown to raters (data only).
+    assert "Objective and curriculum alignment" not in text
+
+
+def test_h1_html_worksheet_renders_markdown_emphasis_not_literal_markers() -> None:
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        "The millions digit(s) - *million*; the thousands digit(s) - *thousand*. "
+        "Use **clear examples** when teaching.",
+    )
+    text = _extract_pdf_text(_render(detail))
+    assert "million" in text
+    assert "thousand" in text
+    assert "clear examples" in text
+    # Emphasis must render as bold/italic, never leak as literal markers.
+    assert "*million*" not in text
+    assert "*thousand*" not in text
+    assert "**clear examples**" not in text
+
+
+def test_h1_html_worksheet_has_no_missing_glyph_boxes() -> None:
+    detail = _h1_detail()
+    # Exotic glyphs that would be ■ boxes under reportlab's CP1252 fonts; WeasyPrint
+    # renders the Computer Modern TTFs with full Unicode, so they survive.
+    _set_first_block_content(detail, "A billion equals 10⁹ (million → ten million → billion).")
+    text = _extract_pdf_text(_render(detail))
+    assert "■" not in text  # ■ missing-glyph box
+
+
+def test_render_markdown_inline_math_emits_svg() -> None:
+    # ``$inline$`` math becomes an inline ``<svg>`` of glyph outlines (via
+    # math_svg + matplotlib mathtext) so WeasyPrint — which has no MathML support
+    # and no JS engine (so neither a ``<math>`` element nor the frontend's KaTeX
+    # works) — renders real math. Pure helper, no WeasyPrint required.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    html = str(_render_markdown("Scientific notation: $10^{6}$ in text."))
+    assert "<svg " in html
+    assert "math-svg--inline" in html
+    # The raw dollar-bracketed LaTeX must not leak through to the rendered HTML.
+    assert "$10^{6}$" not in html
+    # The arithmatex sentinel must be replaced; if conversion failed we'd still
+    # see the marker span.
+    assert "arithmatex" not in html
+
+
+def test_render_markdown_fraction_emits_svg_with_fraction_bar() -> None:
+    # The bug this fixes: ``\frac{3}{4}`` was collapsing to "34" in the PDF
+    # because WeasyPrint renders a ``<math>`` element as bare text. The SVG path
+    # carries the fraction bar (a filled rect baked into the glyph path), so the
+    # output is a real fraction. We assert an SVG with path data is emitted and no
+    # MathML/raw-LaTeX leaks through.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    html = str(_render_markdown(r"Three quarters is $\frac{3}{4}$."))
+    assert "<svg " in html
+    assert "<path " in html
+    assert "<math" not in html
+    assert r"\frac" not in html
+    assert "arithmatex" not in html
+
+
+def test_render_markdown_display_math_emits_block_svg() -> None:
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    # ``$$display$$`` on its own paragraph becomes a block-level SVG.
+    html = str(_render_markdown("Lead in.\n\n$$10^{6}$$\n\nFollow up."))
+    assert "<svg " in html
+    assert "math-svg--block" in html
+    assert "$$10^{6}$$" not in html
+    assert "arithmatex" not in html
+
+
+def test_render_markdown_passes_through_currency_dollars() -> None:
+    # Non-math dollars (``$5 USD`` is currency, not LaTeX) must stay as text — no
+    # ``<svg>`` math, no arithmatex sentinel. arithmatex's heuristic is ``$``
+    # immediately followed by non-space content and a closing ``$``; ``$5 USD``
+    # has no closing ``$`` so it is correctly left alone.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    html = str(_render_markdown("He paid $5 USD for the textbook."))
+    assert "<svg" not in html
+    assert "arithmatex" not in html
+    assert "$5 USD" in html
+
+
+def test_render_markdown_math_with_inequality_survives_html_pre_escape() -> None:
+    # The renderer ``html.escape``s its input *before* markdown runs, so a math
+    # snippet with ``<`` arrives at the math converter as ``&lt;``. The unescape
+    # pass in ``_convert_arithmatex_to_svg`` must reverse that so mathtext parses a
+    # real less-than operator (and the rendered SVG contains no stray entity).
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    html = str(_render_markdown("Inequality: $x < 5$"))
+    assert "<svg " in html
+    # The escaped entity must not have leaked into the math (it would mean the
+    # unescape pass was skipped and mathtext saw the literal ``&lt;`` text).
+    assert "&lt;" not in html.split("<svg", 1)[1].split("</svg>", 1)[0]
+    assert "math-svg--inline" in html
+
+
+def test_h1_html_worksheet_embeds_math_svg_not_raw_dollars() -> None:
+    # End-to-end: the active download path renders math to inline SVG and never
+    # leaks the raw ``$…$`` source. The math glyphs are vector *outlines* (not
+    # selectable text), so we assert structure on the HTML the renderer feeds
+    # WeasyPrint — the SVG/path is present and the raw markers are gone.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        render_h1_worksheet_html,
+    )
+
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        "One million is written as 1,000,000. In scientific notation it is "
+        "$10^{6}$. Multiplication: $5 \\times 6 = 30$. He paid $5 USD for the textbook.",
+    )
+    html = render_h1_worksheet_html(detail)
+    # Both inline expressions rendered to SVG glyph outlines.
+    assert "math-svg--inline" in html
+    assert "<path " in html
+    # Raw math source markers do not leak through.
+    assert "$10^{6}$" not in html
+    assert "\\times" not in html
+    # Currency dollars (not LaTeX) survive as plain text.
+    assert "$5 USD" in html
+
+
+def test_h1_pdf_renders_math_without_raw_dollars() -> None:
+    # End-to-end PDF: the math SVGs render (no crash) and the raw ``$…$`` source
+    # never reaches the page. pdftotext cannot extract the SVG glyph outlines, so
+    # we only assert on the plain text — currency survives, markers do not.
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        "One million is written as 1,000,000. In scientific notation it is "
+        "$10^{6}$. Multiplication: $5 \\times 6 = 30$. He paid $5 USD for the textbook.",
+    )
+    text = _extract_pdf_text(_render(detail))
+    flat = " ".join(text.split())
+    # Currency dollars survive as text.
+    assert "$5 USD" in flat
+    # Math source markers do not.
+    assert "$10^{6}$" not in flat
+    assert "\\times" not in flat
+    # No missing-glyph boxes.
+    assert "■" not in flat
+
+
+def test_strip_source_citations_removes_lines_and_inline_markers() -> None:
+    # No WeasyPrint needed — this exercises the pure-text helper directly.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _strip_source_citations,
+    )
+
+    raw = (
+        "A common multiple is shared by two numbers (REF-1). The LCM is the smallest "
+        "shared one [REF-2], as ⟦REF-3⟧ and 【REF-4】 explain; see also REF-5.\n"
+        "Sources: REF-1, REF-2, REF-3\n"
+        "_Sources: REF-4, REF-5_"
+    )
+    out = _strip_source_citations(raw)
+    # Inline markers in all bracketings are gone.
+    assert "REF-1" not in out
+    assert "REF-2" not in out
+    assert "REF-3" not in out
+    assert "REF-4" not in out
+    assert "REF-5" not in out
+    assert "⟦" not in out
+    assert "【" not in out
+    # Whole "Sources:" lines (with and without leading/trailing _) are dropped.
+    assert "Sources" not in out
+    # Surrounding prose survives, with no double spaces or space-before-punctuation.
+    assert "A common multiple is shared by two numbers." in out
+    assert "The LCM is the smallest shared one," in out
+    assert "  " not in out
+    assert " ." not in out
+    assert " ," not in out
+
+
+def test_render_markdown_removes_contentless_source_markers() -> None:
+    # The contentless "(Source:)" forms are dropped by _EDITORIAL_SOURCES_RE in the
+    # full render path (mirrored by the frontend EDITORIAL_SOURCES_RE).
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    out = str(
+        _render_markdown(
+            "Water boils at 100 degrees (Source:). The freezing point is 0 (Source: ). "
+            "Plants need sunlight (Sources:) to photosynthesise."
+        )
+    )
+    assert "Source" not in out
+    assert "Water boils at 100 degrees." in out
+    assert "The freezing point is 0." in out
+    assert "Plants need sunlight to photosynthesise." in out
+
+
+def test_render_markdown_removes_every_parenthesised_source_annotation() -> None:
+    # Full parity with the frontend: editorial meta-commentary AND real-looking
+    # "(Source: <text>)" citations are both cut, and stripping the inner REF-N
+    # never leaves a mangled "(Source: for X)" fragment.
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _render_markdown,
+    )
+
+    out = str(
+        _render_markdown(
+            "This is the prime-factor method (Source: REF-1 for definition; REF-2 for the method). "
+            "ATP is the energy currency (Sources: Khan Academy)."
+        )
+    )
+    assert "Source" not in out
+    assert "REF-" not in out
+    assert "(" not in out
+    assert "This is the prime-factor method." in out
+    assert "ATP is the energy currency." in out
+
+
+def test_strip_source_citations_is_a_noop_without_citations() -> None:
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _strip_source_citations,
+    )
+
+    # Plain prose + markdown structure must pass through untouched (incl. list indent).
+    raw = "### Worked example\nStep 1: list multiples.\n- two\n- three"
+    assert _strip_source_citations(raw) == raw
+
+
+def test_h1_html_worksheet_strips_source_citations() -> None:
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        "Common multiples are shared by two numbers (REF-1). See ⟦REF-2⟧ too.\n"
+        "Sources: REF-1, REF-2",
+    )
+    text = " ".join(_extract_pdf_text(_render(detail)).split())
+    # The revision note shows the prose but not the citations (those are the audit's job).
+    assert "Common multiples are shared by two numbers" in text
+    assert "REF-1" not in text
+    assert "REF-2" not in text
+    assert "Sources" not in text
+
+
+def test_h1_html_worksheet_drops_explanation_label() -> None:
+    # The explanation block carries its own heading, so no generic "Explanation".
+    detail = _h1_detail()
+    _set_first_block_content(detail, "### Worked example\nWork through a sample LCM.")
+    text = " ".join(_extract_pdf_text(_render(detail)).split())
+    assert "Worked example" in text  # the content's own heading survives
+    assert "Explanation" not in text  # the redundant block label is gone
+
+
+def test_h1_html_worksheet_renders_to_at_least_three_pages() -> None:
+    page_texts = _extract_pdf_page_texts(_render(_h1_detail()))
+    assert len(page_texts) >= 3
+    assert all(page.strip() for page in page_texts)
+    # Objectives on page 1; rating sheet at the tail.
+    assert "Identify common multiples" in page_texts[0]
+    tail = "\n".join(page_texts[-2:])
+    assert "Rating sheet" in tail
+    assert "Flag any problems" in tail
+
+
+# --- pdftotext helpers (mirror test_h1_packet_worksheet_pdf) -----------------
+
+
+def test_h1_html_worksheet_module_skips_without_weasyprint(monkeypatch: Any) -> None:
+    # Sanity-check the skip guard itself: simulate a missing native dep.
+    import app.domains.evaluation.application.worksheet_html.renderer as renderer_mod
+
+    def _boom(*_args: object, **_kwargs: object) -> bytes:
+        raise OSError("cannot load library 'libgobject-2.0-0'")
+
+    monkeypatch.setattr(renderer_mod, "render_h1_worksheet_html_pdf", _boom)
+    with pytest.raises(pytest.skip.Exception):
+        _render(_h1_detail())
+
+
+def _extract_pdf_text(pdf_bytes: bytes) -> str:
+    if shutil.which("pdftotext") is None:
+        pytest.skip("pdftotext is not available")
+    with TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / "worksheet.pdf"
+        text_path = Path(tmpdir) / "worksheet.txt"
+        pdf_path.write_bytes(pdf_bytes)
+        subprocess.run(
+            ["pdftotext", str(pdf_path), str(text_path)],
+            check=True,
+            capture_output=True,
+        )
+        return text_path.read_text(encoding="utf-8")
+
+
+def _extract_pdf_page_texts(pdf_bytes: bytes) -> list[str]:
+    if shutil.which("pdftotext") is None or shutil.which("pdfinfo") is None:
+        pytest.skip("pdftotext/pdfinfo is not available")
+    with TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / "worksheet.pdf"
+        pdf_path.write_bytes(pdf_bytes)
+        info = subprocess.run(
+            ["pdfinfo", str(pdf_path)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        page_count = 0
+        for line in info.stdout.splitlines():
+            if line.startswith("Pages:"):
+                page_count = int(line.split(":", maxsplit=1)[1].strip())
+                break
+        assert page_count > 0
+        page_texts: list[str] = []
+        for page_number in range(1, page_count + 1):
+            text_path = Path(tmpdir) / f"page-{page_number}.txt"
+            subprocess.run(
+                [
+                    "pdftotext",
+                    "-f",
+                    str(page_number),
+                    "-l",
+                    str(page_number),
+                    str(pdf_path),
+                    str(text_path),
+                ],
+                check=True,
+                capture_output=True,
+            )
+            page_texts.append(text_path.read_text(encoding="utf-8"))
+        return page_texts

@@ -1,50 +1,37 @@
-"use client";
-
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkBreaks from "remark-breaks";
 import { ExplanationBlock as ExplanationBlockType } from "@/shared/types/lesson-schema";
+import { normalizeMathDelimiters, repairArrayRowSeparators } from "@/shared/utils/latex";
+import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
 import remarkMath from "remark-math";
-import rehypeMathjax from "rehype-mathjax/browser";
+import rehypeKatex from "rehype-katex";
 
 /**
- * Repair malformed LaTeX `array` rows before MathJax sees them.
+ * Render an `ExplanationBlock`'s markdown content as HTML.
  *
- * LLM-generated tables sometimes separate rows with a bare `\hline` and omit the
- * `\\` row terminator that LaTeX requires before it — e.g.
- *   `… {Powers of ten}  \hline \text{Ten} …`
- * which MathJax rejects with "Misplaced \hline", collapsing the whole table.
- *
- * This deterministically inserts the missing `\\` before every `\hline` that
- * follows row content, while leaving alone (a) the leading top-border `\hline`
- * straight after the column spec and (b) rows already terminated with `\\`.
- * Valid arrays pass through unchanged.
+ * Strips textbook source citations by default — H1/H2 raters judge
+ * fit-to-objective, not source grounding (the audit pack covers that). Pass
+ * `keepSourceCitations` when the consumer is the source-grounding audit
+ * surface and needs the citations preserved.
  */
-function repairArrayRowSeparators(content: string): string {
-  return content.replace(
-    /(\\begin\{array\}\{[^}]*\})([\s\S]*?)(\\end\{array\})/g,
-    (_full, open: string, body: string, close: string) => {
-      const segments = body.split(/\s*\\hline\s*/);
-      let out = segments[0] ?? "";
-      for (let i = 1; i < segments.length; i += 1) {
-        const previous = (segments[i - 1] ?? "").trim();
-        const needsRowTerminator = previous !== "" && !previous.endsWith("\\\\");
-        out += (needsRowTerminator ? " \\\\ \\hline " : " \\hline ") + (segments[i] ?? "");
-      }
-      return open + out + close;
-    },
-  );
-}
-
-export function ExplanationBlock({ block }: { block: ExplanationBlockType }) {
+export function ExplanationBlock({
+  block,
+  keepSourceCitations = false,
+}: {
+  block: ExplanationBlockType;
+  keepSourceCitations?: boolean;
+}) {
+  const prepared = normalizeMathDelimiters(repairArrayRowSeparators(block.content));
+  const content = keepSourceCitations ? prepared : stripSourceCitations(prepared);
   return (
     <div className="prose prose-slate max-w-none text-[color:var(--ink)]">
       <Markdown
         remarkPlugins={[remarkGfm, remarkBreaks, remarkMath]}
-        rehypePlugins={[rehypeMathjax]}
+        rehypePlugins={[rehypeKatex]}
       >
-        {repairArrayRowSeparators(block.content)}
+        {content}
       </Markdown>
     </div>
   );

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TypedDict
 
 import dspy
 
@@ -8,6 +9,15 @@ from app.shared.json_types import JsonObject
 
 from ....schemas.session_plan import AssessmentItem, CandidateKC
 from ..signatures.assessment_design import DesignAssessmentSignature
+
+
+class AssessmentPromptPayload(TypedDict):
+    knowledge_name: str
+    knowledge_description: str
+    knowledge_type: str
+    bloom_level: str
+    source_content: str
+    existing_exercises: list[JsonObject]
 
 
 @dataclass(frozen=True)
@@ -19,11 +29,11 @@ class AssessmentPromptInputs:
     source_content: str
     existing_exercises: list[JsonObject]
 
-    def to_prompt_payload(self) -> JsonObject:
+    def to_prompt_payload(self) -> AssessmentPromptPayload:
         return {
-            "kc_name": self.kc_name,
-            "kc_description": self.kc_description,
-            "kc_type": self.kc_type,
+            "knowledge_name": self.kc_name,
+            "knowledge_description": self.kc_description,
+            "knowledge_type": self.kc_type,
             "bloom_level": self.bloom_level,
             "source_content": self.source_content,
             "existing_exercises": self.existing_exercises,

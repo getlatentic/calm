@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -52,7 +50,7 @@ export function OfflineRatingImport() {
   });
 
   return (
-    <details className="rounded-2xl border border-(--line) bg-white/85 p-5">
+    <details className="rounded-2xl border border-(--line) bg-(--surface) p-5">
       <summary className="cursor-pointer text-base font-semibold text-(--ink)">
         Import offline ratings
       </summary>
@@ -67,7 +65,7 @@ export function OfflineRatingImport() {
       />
       <div className="mt-2 flex items-center justify-between gap-3">
         <div className="text-xs">
-          {parseError ? <span className="text-rose-600">{parseError}</span> : null}
+          {parseError ? <span className="text-(--danger)">{parseError}</span> : null}
           {result ? (
             <span className="text-(--muted)">
               Imported {result.imported}, updated {result.updated}, skipped {result.skipped}
@@ -80,7 +78,7 @@ export function OfflineRatingImport() {
         </Button>
       </div>
       {result && result.errors.length ? (
-        <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-xs text-rose-600">
+        <ul className="mt-2 max-h-32 space-y-0.5 overflow-auto text-xs text-(--danger)">
           {result.errors.map((error) => (
             <li key={error}>{error}</li>
           ))}

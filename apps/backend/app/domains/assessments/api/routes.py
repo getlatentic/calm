@@ -2,23 +2,37 @@
 
 from __future__ import annotations
 
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+
+if TYPE_CHECKING:
+    from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.application.service import (
     AssessmentApplicationError,
     AssessmentApplicationService,
 )
 from app.domains.assessments.schemas import (
+    AssessmentStatusResponse,
     ExitAssessmentQuestionsResponse,
     ExitAssessmentSubmitRequest,
+    ExitAssessmentSurveyAttachRequest,
     ExitTicketSubmissionCreateRequest,
     ExitTicketSubmissionResponse,
     GenerateDiagnosticResponse,
 )
+from app.domains.learners.infrastructure.repository import LearnerRepository
+from app.shared.auth import (
+    ROLE_RESEARCH_MANAGER,
+    ROLE_TEACHER,
+    Actor,
+    get_actor,
+    require_teacher_or_manager,
+)
+from app.shared.authz import requires
 
 router = APIRouter(prefix="/assessments", tags=["assessments"])
 
@@ -27,7 +41,24 @@ def _raise_http_error(error: AssessmentApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
 
 
-def _submission_response(submission) -> ExitTicketSubmissionResponse:
+async def _student_id_for_actor(actor: Actor, db: AsyncSession) -> str:
+    """Resolve the authenticated student's public ``student_id`` from the actor.
+
+    Researchers (the global wildcard) can pass through but have no student
+    profile bound; callers who need to act as a synthetic student do that via
+    the offline scripts, not the live HTTP route.
+    """
+    if actor.teacher_id is None:
+        raise HTTPException(status_code=401, detail="not_authenticated")
+    learner = await LearnerRepository().get_learner_by_user_id(db, actor.teacher_id)
+    if learner is None:
+        raise HTTPException(
+            status_code=403, detail="no_student_identity_bound_to_this_user"
+        )
+    return learner.student_id
+
+
+def _submission_response(submission: ExitTicketSubmission) -> ExitTicketSubmissionResponse:
     return ExitTicketSubmissionResponse(
         diagnostic_id=submission.diagnostic_id,
         student_id=submission.student_id,
@@ -40,13 +71,36 @@ def _submission_response(submission) -> ExitTicketSubmissionResponse:
 async def create_exit_ticket_submission(
     payload: ExitTicketSubmissionCreateRequest,
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="submission:*", act="create")),
 ) -> ExitTicketSubmissionResponse:
+    """Submit raw exit-ticket results.
+
+    The body's ``student_id`` is ignored — identity is the authenticated actor's
+    student profile (callers can no longer claim to be someone else).
+    """
+    actor_student_id = await _student_id_for_actor(actor, db)
+    payload = payload.model_copy(update={"student_id": actor_student_id})
     service = AssessmentApplicationService()
     try:
         submission = await service.create_exit_ticket_submission(db=db, payload=payload)
     except AssessmentApplicationError as error:
         _raise_http_error(error)
     return _submission_response(submission)
+
+
+@router.get(
+    "/exit-assessment/submissions",
+    response_model=list[ExitTicketSubmissionResponse],
+)
+async def list_exit_assessment_submissions(
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="submission:*", act="read")),
+) -> list[ExitTicketSubmissionResponse]:
+    """List your own exit-assessment submissions (drives per-lesson status)."""
+    student_id = await _student_id_for_actor(actor, db)
+    service = AssessmentApplicationService()
+    submissions = await service.list_student_submissions(db=db, student_id=student_id)
+    return [_submission_response(submission) for submission in submissions]
 
 
 @router.post(
@@ -69,17 +123,63 @@ async def generate_exit_assessment(
     return GenerateDiagnosticResponse(plan_version_id=plan_version_id, items_written=written)
 
 
+@router.get("/exit-assessment/status", response_model=list[AssessmentStatusResponse])
+async def list_assessment_status(
+    plan_version_ids: list[str] = Query(default=[]),
+    db: AsyncSession = Depends(get_db),
+) -> list[AssessmentStatusResponse]:
+    """Per-lesson assessment state (created? released?) for the given lessons.
+
+    Lets the teacher's lesson-prep queue show, in one request, whether each
+    lesson's assessment has been created and sent to students.
+    """
+    service = AssessmentApplicationService()
+    return await service.assessment_status(db=db, plan_version_ids=plan_version_ids)
+
+
+@router.post(
+    "/exit-assessment/{plan_version_id}/release",
+    response_model=AssessmentStatusResponse,
+)
+async def release_exit_assessment(
+    plan_version_id: str,
+    actor: Actor = Depends(require_teacher_or_manager),
+    db: AsyncSession = Depends(get_db),
+) -> AssessmentStatusResponse:
+    """Teacher action: release the lesson's assessment so students can take it."""
+    service = AssessmentApplicationService()
+    try:
+        await service.release_assessment(
+            db=db, plan_version_id=plan_version_id, released_by=actor.display_name
+        )
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+    return AssessmentStatusResponse(
+        plan_version_id=plan_version_id, has_assessment=True, released=True
+    )
+
+
 @router.get(
     "/exit-assessment/{plan_version_id}/questions",
     response_model=ExitAssessmentQuestionsResponse,
 )
 async def get_exit_assessment_questions(
     plan_version_id: str,
+    actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
 ) -> ExitAssessmentQuestionsResponse:
-    """Per-objective assessment items for a lesson (student-facing, no answers)."""
+    """Per-objective assessment items for a lesson (student-facing, no answers).
+
+    Teachers + research managers always see it (for preview); everyone else
+    (students) only once the teacher has released the assessment.
+    """
     service = AssessmentApplicationService()
+    is_previewer = actor.role in (ROLE_TEACHER, ROLE_RESEARCH_MANAGER)
     try:
+        if not is_previewer and not await service.repository.is_assessment_released(
+            db, plan_version_id
+        ):
+            raise AssessmentApplicationError(403, "assessment_not_released")
         return await service.get_exit_assessment_questions(db=db, plan_version_id=plan_version_id)
     except AssessmentApplicationError as error:
         _raise_http_error(error)
@@ -89,12 +189,55 @@ async def get_exit_assessment_questions(
 async def submit_exit_assessment(
     payload: ExitAssessmentSubmitRequest,
     db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="submission:*", act="create")),
 ) -> ExitTicketSubmissionResponse:
-    """Student submits graded responses; the server scores them into the
-    objective-indexed diagnostic that personalises the review pack."""
+    """Submit graded responses; server scores them into the diagnostic.
+
+    Identity is the authenticated actor's student profile. If the body names a
+    DIFFERENT student (e.g. the portal's "act as learner" view is out of sync
+    with the signed-in user), the submission is rejected outright — silently
+    re-attributing it would corrupt that learner's evidence (2026-06-10 dress
+    rehearsal finding). The objective-indexed diagnostic personalises the
+    per-student review pack.
+    """
+    actor_student_id = await _student_id_for_actor(actor, db)
+    if payload.student_id and payload.student_id != actor_student_id:
+        raise HTTPException(status_code=409, detail="student_identity_mismatch")
+    payload = payload.model_copy(update={"student_id": actor_student_id})
     service = AssessmentApplicationService()
     try:
         submission = await service.submit_exit_assessment(db=db, payload=payload)
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+    return _submission_response(submission)
+
+
+@router.post(
+    "/exit-assessment/{diagnostic_id}/survey",
+    response_model=ExitTicketSubmissionResponse,
+)
+async def attach_exit_assessment_survey(
+    diagnostic_id: str,
+    payload: ExitAssessmentSurveyAttachRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="submission:*", act="create")),
+) -> ExitTicketSubmissionResponse:
+    """Attach the post-class survey to the student's graded diagnostic (step 2).
+
+    The student first submits answers (graded immediately), then the survey
+    screen follows. Completing it fills the per-objective Confidence/Difficulty
+    + session Interest/Affect into the diagnostic and triggers personalised pack
+    generation. Identity must match the diagnostic's student.
+    """
+    actor_student_id = await _student_id_for_actor(actor, db)
+    service = AssessmentApplicationService()
+    try:
+        submission = await service.attach_exit_assessment_survey(
+            db=db,
+            diagnostic_id=diagnostic_id,
+            student_id=actor_student_id,
+            payload=payload,
+        )
     except AssessmentApplicationError as error:
         _raise_http_error(error)
     return _submission_response(submission)

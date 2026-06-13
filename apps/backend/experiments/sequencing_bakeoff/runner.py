@@ -68,14 +68,18 @@ async def _load() -> tuple[JsonObject, JsonObject]:
 
     async with AsyncSessionLocal() as db:
         record = (
-            await db.execute(
-                text(
-                    "SELECT record_id, content_text, asset_refs FROM textbook_records "
-                    "WHERE record_id=:r"
-                ),
-                {"r": _RECORD_ID},
+            (
+                await db.execute(
+                    text(
+                        "SELECT record_id, content_text, asset_refs FROM textbook_records "
+                        "WHERE record_id=:r"
+                    ),
+                    {"r": _RECORD_ID},
+                )
             )
-        ).mappings().first()
+            .mappings()
+            .first()
+        )
         plan = (
             await db.execute(
                 text(
@@ -165,8 +169,10 @@ def phase_judge() -> None:
     for entry in snapshot:
         score = judge_step(entry["step"], objective=_OBJECTIVE, grade=_GRADE)
         rows.append((entry["label"], entry["metrics"], score))
-        print(f"{entry['label']:<16} seq={score.sequencing} coh={score.coherence} "
-              f"ped={score.pedagogy} mean={score.mean} | {score.rationale}")
+        print(
+            f"{entry['label']:<16} seq={score.sequencing} coh={score.coherence} "
+            f"ped={score.pedagogy} mean={score.mean} | {score.rationale}"
+        )
 
     print("\nLLM-JUDGE RANKING (by mean):")
     for label, metrics, score in sorted(rows, key=lambda r: r[2].mean, reverse=True):

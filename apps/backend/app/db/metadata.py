@@ -1,5 +1,10 @@
 """Aggregate model metadata for migrations."""
 
+# pylint: disable=duplicate-code
+# Central model registry: __all__ necessarily re-lists model class names that the
+# per-domain model packages also export, and it is load-bearing (it marks the
+# registration imports below as re-exported so they are not flagged unused).
+
 from app.db.base import Base
 from app.domains.artefact_revision.models import RevisionThread, RevisionTurn
 from app.domains.artefacts.core.infrastructure.models import Artefact as BuiltArtefact
@@ -20,10 +25,15 @@ from app.domains.curriculum.models.curriculum import (
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.curriculum.models.knowledge_components import KnowledgeComponent
 from app.domains.curriculum.models.themes import CurriculumTheme
-from app.domains.evaluation.infrastructure import EvaluationRater, EvaluationRating
+from app.domains.evaluation.infrastructure import (
+    EvaluationAuditItem,
+    EvaluationAuditRating,
+    EvaluationPacket,
+    EvaluationRater,
+    EvaluationRating,
+)
 from app.domains.events.models.events import Event
 from app.domains.experiments.infrastructure import (
-    EvaluationPacket,
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
@@ -58,7 +68,7 @@ from app.domains.teaching.models import (
     SchemeOfWork,
     TeacherWorkspace,
 )
-from app.domains.users.models import Teacher
+from app.domains.users.models import User
 
 __all__ = [
     "AcademicYear",
@@ -73,6 +83,8 @@ __all__ = [
     "CurriculumTopic",
     "Event",
     "EvaluationPacket",
+    "EvaluationAuditItem",
+    "EvaluationAuditRating",
     "EvaluationRater",
     "EvaluationRating",
     "Experiment",
@@ -98,7 +110,7 @@ __all__ = [
     "StudentItemResponse",
     "Subject",
     "SubtopicMasteryState",
-    "Teacher",
+    "User",
     "TeacherWorkspace",
     "Term",
     "TermClassSubject",

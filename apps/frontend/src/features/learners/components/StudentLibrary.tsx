@@ -42,7 +42,7 @@ export function StudentLibrary({
 
       <div className="field-grid shrink-0">
         <div className="field">
-          <label>Grade</label>
+          <label>Class</label>
           <input
             value={filterGrade}
             onChange={(e) => setFilterGrade(e.target.value)}

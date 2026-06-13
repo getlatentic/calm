@@ -1,10 +1,6 @@
-"use client";
-
 import { useMemo, useState } from "react";
-import Link from "next/link";
 
 import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
 
 import { SectionCompare } from "../components/SectionCompare";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
@@ -40,7 +36,7 @@ function Pills({
           key={option.value}
           type="button"
           onClick={() => onChange(option.value)}
-          className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+          className={`rounded-none px-3 py-1 text-xs font-medium transition ${
             option.value === value
               ? "bg-(--accent) text-white"
               : "border border-(--line) text-(--muted) hover:border-(--accent)"
@@ -85,20 +81,12 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-            Compare conditions
-          </p>
-          <h1 className="text-2xl font-semibold text-(--ink)">Curriculum alignment &amp; personalisation</h1>
-          <p className="text-sm text-(--muted)">Same lesson, compared section-by-section.</p>
-        </div>
-        <Link href={`/research/experiments/${experimentId}/results`}>
-          <Button variant="ghost">Back to results</Button>
-        </Link>
-      </header>
+      <p className="pt-2 text-sm text-(--muted)">
+        Same lesson, compared section-by-section — C0→C4 grounding, and each band&apos;s base (P0)
+        vs personalised (P1) pack.
+      </p>
 
-      {isError ? <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load the comparison.</p> : null}
+      {isError ? <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load the comparison.</p> : null}
       {isLoading ? <p className="text-sm text-(--muted)">Loading packs…</p> : null}
 
       {data ? (
@@ -112,7 +100,7 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
               <p className="text-sm text-(--muted)">No H1 execution found for this lesson.</p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-white/70 p-3">
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
                   <span className="text-xs font-semibold text-(--muted)">Compare</span>
                   <Pills options={h1Options} value={h1Left} onChange={setH1Left} />
                   <span className="text-xs text-(--muted)">vs</span>
@@ -137,7 +125,7 @@ export default function ExperimentComparePage({ experimentId }: { experimentId: 
               <p className="text-sm text-(--muted)">No H2 execution found for this lesson.</p>
             ) : (
               <>
-                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-white/70 p-3">
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
                   <span className="text-xs font-semibold text-(--muted)">Band</span>
                   <Pills
                     options={bandOptions}

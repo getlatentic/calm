@@ -1,13 +1,12 @@
-"use client";
-
 import { Card } from "@/shared/components/ui/Card";
 
-import { EvaluationReviewPack } from "../types";
+import { EvaluationReviewPackManifest } from "../types";
 import { ReviewPackStepCard } from "./ReviewPackStepCard";
 
 type ReviewPackPreviewProps = {
   label: string;
-  pack: EvaluationReviewPack;
+  /** Any pack-shaped object carrying a manifest (full packs or blinded candidates). */
+  pack: { manifest: EvaluationReviewPackManifest };
   tone?: "base" | "candidate";
   showStepNavigator?: boolean;
   anchorPrefix?: string;
@@ -50,13 +49,13 @@ export function ReviewPackPreview({
       </div>
 
       {showStepNavigator && manifest.steps.length > 0 ? (
-        <div className="space-y-3 rounded-[2rem] border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
+        <div className="space-y-3 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
           <p className="text-sm font-semibold text-[color:var(--ink)]">Jump to section</p>
           <div className="flex flex-wrap gap-2">
             {manifest.steps.map((step, index) => (
               <a
                 key={step.step_id}
-                className="rounded-full border border-[color:var(--line)] bg-white px-3 py-2 text-sm font-medium text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
+                className="rounded-none border border-[color:var(--line)] bg-white px-3 py-2 text-sm font-medium text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
                 href={`#${stepAnchor(step.step_id)}`}
               >
                 {index + 1}. {step.title ?? `Section ${index + 1}`}
@@ -67,7 +66,7 @@ export function ReviewPackPreview({
       ) : null}
 
       {manifest.misconceptions?.length ? (
-        <div className="rounded-[2rem] border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
+        <div className="rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] p-4">
           <p className="text-sm font-semibold text-[color:var(--ink)]">Known misconceptions</p>
           <ul className="mt-2 space-y-1 text-sm text-[color:var(--muted)]">
             {manifest.misconceptions.map((item) => (

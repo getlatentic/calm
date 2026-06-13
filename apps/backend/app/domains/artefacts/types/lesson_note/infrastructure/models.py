@@ -33,4 +33,5 @@ class LessonNote(Base):
         server_default=text("now()"),
     )
 
+
 __all__ = ["LessonNote"]

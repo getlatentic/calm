@@ -21,6 +21,7 @@ def block_list(step: JsonObject) -> list[JsonObject]:
         return []
     return [cast(JsonObject, item) for item in raw if isinstance(item, dict)]
 
+
 # Tabular / aligned math environments that use `\\` row terminators.
 _MATH_ENVS = (
     "array",

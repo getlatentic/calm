@@ -1,21 +1,36 @@
 """Database configuration helpers."""
 
-import os
+from __future__ import annotations
 
-from dotenv import load_dotenv
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Ensure .env is loaded before reading any config
-load_dotenv()
+
+class DatabaseSettings(BaseSettings):
+    """Database connection settings, sourced from the environment / ``.env``.
+
+    Mirrors the previous hand-rolled ``os.getenv`` logic exactly: the same env
+    var names, the same defaults, and the same DSN. ``DATABASE_URL`` wins if set;
+    otherwise the DSN is composed from the individual ``DB_*`` parts.
+    """
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    database_url: str | None = None
+    db_host: str = "localhost"
+    db_port: str = "5432"
+    db_name: str = "plan_to_tutor"
+    db_user: str = "plan_to_tutor"
+    db_password: str = "plan_to_tutor"
+
+    @property
+    def url(self) -> str:
+        if self.database_url:
+            return self.database_url
+        return (
+            f"postgresql+psycopg://{self.db_user}:{self.db_password}"
+            f"@{self.db_host}:{self.db_port}/{self.db_name}"
+        )
 
 
 def get_database_url() -> str:
-    database_url = os.getenv("DATABASE_URL")
-    if database_url:
-        return database_url
-
-    host = os.getenv("DB_HOST", "localhost")
-    port = os.getenv("DB_PORT", "5432")
-    name = os.getenv("DB_NAME", "plan_to_tutor")
-    user = os.getenv("DB_USER", "plan_to_tutor")
-    password = os.getenv("DB_PASSWORD", "plan_to_tutor")
-    return f"postgresql+psycopg://{user}:{password}@{host}:{port}/{name}"
+    return DatabaseSettings().url

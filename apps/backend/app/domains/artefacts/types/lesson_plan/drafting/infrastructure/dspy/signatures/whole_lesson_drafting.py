@@ -44,18 +44,21 @@ class DraftWholeLessonPlanSignature(dspy.Signature):
       empty. Do NOT invent textbook pages, worksheets, or answer keys.
 
     Consistency rules the output MUST satisfy:
-    - One LessonPlanObjective per curriculum objective; lesson_objective_id values
-      are unique and reused consistently across KCs, evidence plans, and core steps.
-    - resolved_kcs: distinct kc_focus per curriculum objective; at least one KC is
+    - One LessonPlanObjective per curriculum objective, but AT MOST 4 in total. If
+      there are more than four curriculum objectives, merge the most closely related
+      ones so the plan defines no more than four core lesson objectives (a single
+      40-minute lesson cannot teach more). lesson_objective_id values are unique and
+      reused consistently across KCs, evidence plans, and core steps.
+    - resolved_kcs: distinct knowledge_focus per curriculum objective; at least one KC is
       new learning (is_prior_knowledge=false); supporting_record_ids non-empty.
     - step_evidence_plans: one per lesson objective; selected_record_ids subset of
       the matching KC's supporting_record_ids; grouped ids subset of selected.
-    - core_steps: one PlannerPlanStep per objective, step_kind="core", with
-      lesson_objective_id and kc_type set and at least one explanation block
+    - core_steps: one PlannerPlanStep per objective, step_role="core", with
+      lesson_objective_id and knowledge_type set and at least one explanation block
       (concept KCs: explanation only; procedure/representation: explanation +
       worked_example + practice).
-    - global_steps: intro_step (step_kind="intro") and evaluation_step
-      (step_kind="evaluation"); the evaluation step contains practice blocks that
+    - global_steps: intro_step (step_role="intro") and evaluation_step
+      (step_role="evaluation"); the evaluation step contains practice blocks that
       each carry a lesson_objective_id. Do NOT mention ungrounded materials such as
       'worksheet', 'answer key', or 'response cards'.
     - assessments: at least one AssessmentItem aligned to the objectives.
@@ -80,10 +83,11 @@ class DraftWholeLessonPlanSignature(dspy.Signature):
     )
 
     lesson_plan_objectives: list[LessonPlanObjective] = dspy.OutputField(
-        desc="Teacher-facing lesson objectives, one per curriculum objective, ordered."
+        desc="Teacher-facing lesson objectives, one per curriculum objective "
+        "(at most four; merge related ones if there are more), ordered."
     )
     resolved_kcs: list[CandidateKC] = dspy.OutputField(
-        desc="Knowledge components; distinct kc_focus; non-empty supporting_record_ids."
+        desc="Knowledge components; distinct knowledge_focus; non-empty supporting_record_ids."
     )
     step_evidence_plans: list[StepEvidencePlan] = dspy.OutputField(
         desc="One evidence plan per lesson objective; ids consistent with the KCs and records."

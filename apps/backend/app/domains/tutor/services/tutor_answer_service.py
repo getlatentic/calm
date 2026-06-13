@@ -33,7 +33,7 @@ class TutorAnswerService:
     ) -> TutorQueryResponse:
         with dspy.settings.context(lm=self.lm):
             result = await self.module.acall(
-                lesson_context=json.dumps(self._lesson_context(review_pack), indent=2),
+                lesson_context=self._lesson_context(review_pack),
                 step_context=json.dumps(self._step_context(step), indent=2),
                 items_context=json.dumps(self._blocks_context(step), indent=2),
                 question=question,
@@ -66,16 +66,21 @@ class TutorAnswerService:
         except ValidationError as exc:
             raise ValueError("tutor_response_invalid") from exc
 
-    def _lesson_context(self, review_pack: ReviewPackManifestView) -> JsonObject:
-        return {
-            "subject": review_pack.subject,
-            "grade": review_pack.grade,
-            "term": review_pack.term,
-            "week": review_pack.week,
-            "topic": review_pack.topic,
-            "subtopic": review_pack.subtopic,
-            "lesson_plan_objectives": review_pack.lesson_plan_objectives,
-        }
+    def _lesson_context(self, review_pack: ReviewPackManifestView) -> str:
+        # The lesson context is a fixed subset of the pack manifest, serialised for the
+        # prompt — let the model emit it directly rather than rebuilding a dict.
+        return review_pack.model_dump_json(
+            indent=2,
+            include={
+                "subject",
+                "grade",
+                "term",
+                "week",
+                "topic",
+                "subtopic",
+                "lesson_plan_objectives",
+            },
+        )
 
     def _step_context(self, step: ReviewPackStepView) -> JsonObject:
         return {

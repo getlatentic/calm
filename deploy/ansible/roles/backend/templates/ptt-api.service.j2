@@ -1,0 +1,18 @@
+[Unit]
+Description=Plan-to-Tutor FastAPI (uvicorn)
+After=network.target postgresql.service redis-server.service
+Wants=postgresql.service redis-server.service
+
+[Service]
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory={{ app_root }}/apps/backend
+# The app loads .env itself; EnvironmentFile keeps systemd-spawned processes
+# identical even if dotenv loading ever changes.
+EnvironmentFile={{ app_root }}/apps/backend/.env
+ExecStart=/usr/local/bin/uv run uvicorn app.main:app --host 127.0.0.1 --port {{ backend_port }}
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

@@ -1,12 +1,20 @@
 from __future__ import annotations
 
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.evaluation.infrastructure.models import EvaluationRater, EvaluationRating
+from app.domains.evaluation.infrastructure.models import (
+    EvaluationAuditItem,
+    EvaluationAuditRating,
+    EvaluationPacket,
+    EvaluationRater,
+    EvaluationRating,
+    RaterAssignment,
+)
 from app.domains.events.models.events import Event
-from app.domains.experiments.domain.types import PacketStatus
-from app.domains.experiments.infrastructure.models import EvaluationPacket
+from app.shared.experiment_enums import PacketStatus
 
 
 class EvaluationRepository:
@@ -21,6 +29,13 @@ class EvaluationRepository:
         )
         return result.scalars().first()
 
+    async def list_raters(self, db: AsyncSession) -> list[EvaluationRater]:
+        """Every rater profile, newest last — drives the admin picker."""
+        result = await db.execute(
+            select(EvaluationRater).order_by(EvaluationRater.display_name.asc())
+        )
+        return list(result.scalars().all())
+
     async def get_rater_by_name(
         self,
         db: AsyncSession,
@@ -29,6 +44,18 @@ class EvaluationRepository:
     ) -> EvaluationRater | None:
         result = await db.execute(
             select(EvaluationRater).where(EvaluationRater.display_name == display_name)
+        )
+        return result.scalars().first()
+
+    async def get_rater_by_user_id(
+        self,
+        db: AsyncSession,
+        *,
+        user_id: uuid.UUID,
+    ) -> EvaluationRater | None:
+        """The human rater profile bound to this login user (None for synthetic)."""
+        result = await db.execute(
+            select(EvaluationRater).where(EvaluationRater.user_id == user_id)
         )
         return result.scalars().first()
 
@@ -41,6 +68,22 @@ class EvaluationRepository:
         await db.commit()
         await db.refresh(rater)
         return rater
+
+    async def create_rater_for_user(
+        self,
+        db: AsyncSession,
+        *,
+        rater_public_id: str,
+        display_name: str,
+        user_id: uuid.UUID,
+    ) -> EvaluationRater:
+        """Mint an EvaluationRater bound to a user row (Phase I onboarding)."""
+        rater = EvaluationRater(
+            rater_id=rater_public_id,
+            display_name=display_name,
+            user_id=user_id,
+        )
+        return await self.save_rater(db, rater)
 
     async def list_packets(
         self,
@@ -86,8 +129,8 @@ class EvaluationRepository:
         self,
         db: AsyncSession,
         *,
-        evaluation_packet_db_id,
-        rater_db_id,
+        evaluation_packet_db_id: uuid.UUID,
+        rater_db_id: uuid.UUID,
     ) -> EvaluationRating | None:
         result = await db.execute(
             select(EvaluationRating).where(
@@ -101,8 +144,8 @@ class EvaluationRepository:
         self,
         db: AsyncSession,
         *,
-        evaluation_packet_db_ids: list,
-        rater_db_id,
+        evaluation_packet_db_ids: list[uuid.UUID],
+        rater_db_id: uuid.UUID,
     ) -> list[EvaluationRating]:
         if not evaluation_packet_db_ids:
             return []
@@ -140,6 +183,103 @@ class EvaluationRepository:
         await db.refresh(rating)
         return rating
 
+    # --- Source-grounding audit ---
+
+    async def count_audit_items_for_execution(
+        self,
+        db: AsyncSession,
+        *,
+        execution_db_id: uuid.UUID,
+    ) -> int:
+        result = await db.execute(
+            select(EvaluationAuditItem.id).where(
+                EvaluationAuditItem.execution_db_id == execution_db_id
+            )
+        )
+        return len(list(result.scalars().all()))
+
+    async def save_audit_items(
+        self,
+        db: AsyncSession,
+        items: list[EvaluationAuditItem],
+    ) -> list[EvaluationAuditItem]:
+        for item in items:
+            db.add(item)
+        await db.commit()
+        return items
+
+    async def list_audit_items(self, db: AsyncSession) -> list[EvaluationAuditItem]:
+        result = await db.execute(
+            select(EvaluationAuditItem).order_by(EvaluationAuditItem.created_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def list_audit_items_for_executions(
+        self,
+        db: AsyncSession,
+        *,
+        execution_db_ids: list,
+    ) -> list[EvaluationAuditItem]:
+        if not execution_db_ids:
+            return []
+        result = await db.execute(
+            select(EvaluationAuditItem)
+            .where(EvaluationAuditItem.execution_db_id.in_(execution_db_ids))
+            .order_by(EvaluationAuditItem.created_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def get_audit_item(
+        self,
+        db: AsyncSession,
+        *,
+        audit_item_id: str,
+    ) -> EvaluationAuditItem | None:
+        result = await db.execute(
+            select(EvaluationAuditItem).where(EvaluationAuditItem.audit_item_id == audit_item_id)
+        )
+        return result.scalars().first()
+
+    async def get_audit_rating(
+        self,
+        db: AsyncSession,
+        *,
+        audit_item_db_id: uuid.UUID,
+        rater_db_id: uuid.UUID,
+    ) -> EvaluationAuditRating | None:
+        result = await db.execute(
+            select(EvaluationAuditRating).where(
+                EvaluationAuditRating.audit_item_db_id == audit_item_db_id,
+                EvaluationAuditRating.rater_db_id == rater_db_id,
+            )
+        )
+        return result.scalars().first()
+
+    async def list_audit_ratings_for_items(
+        self,
+        db: AsyncSession,
+        *,
+        audit_item_db_ids: list,
+    ) -> list[EvaluationAuditRating]:
+        if not audit_item_db_ids:
+            return []
+        result = await db.execute(
+            select(EvaluationAuditRating).where(
+                EvaluationAuditRating.audit_item_db_id.in_(audit_item_db_ids)
+            )
+        )
+        return list(result.scalars().all())
+
+    async def save_audit_rating(
+        self,
+        db: AsyncSession,
+        rating: EvaluationAuditRating,
+    ) -> EvaluationAuditRating:
+        db.add(rating)
+        await db.commit()
+        await db.refresh(rating)
+        return rating
+
     async def list_events(
         self,
         db: AsyncSession,
@@ -150,4 +290,83 @@ class EvaluationRepository:
         if artefact_id:
             stmt = stmt.filter(Event.artefact_id == artefact_id)
         result = await db.execute(stmt)
+        return list(result.scalars().all())
+
+    # --- Rater assignments (Phase H) ---
+
+    async def find_assignment(
+        self,
+        db: AsyncSession,
+        *,
+        experiment_db_id: uuid.UUID,
+        rater_db_id: uuid.UUID,
+        hypothesis: str,
+        scope_id: str,
+    ) -> RaterAssignment | None:
+        """One assignment by its unique (experiment, rater, hypothesis, scope) key."""
+        result = await db.execute(
+            select(RaterAssignment).where(
+                RaterAssignment.experiment_db_id == experiment_db_id,
+                RaterAssignment.rater_db_id == rater_db_id,
+                RaterAssignment.hypothesis == hypothesis,
+                RaterAssignment.scope_id == scope_id,
+            )
+        )
+        return result.scalars().first()
+
+    async def count_assignments_for_scope(
+        self,
+        db: AsyncSession,
+        *,
+        experiment_db_id: uuid.UUID,
+        hypothesis: str,
+        scope_id: str,
+        exclude_adjudicators: bool = False,
+        adjudicators_only: bool = False,
+    ) -> int:
+        """How many raters are already on this scope.
+
+        ``exclude_adjudicators`` and ``adjudicators_only`` are mutually
+        exclusive partitions — exactly one slot or all rows.
+        """
+        from sqlalchemy import func
+
+        stmt = select(func.count(RaterAssignment.id)).where(
+            RaterAssignment.experiment_db_id == experiment_db_id,
+            RaterAssignment.hypothesis == hypothesis,
+            RaterAssignment.scope_id == scope_id,
+        )
+        if exclude_adjudicators:
+            stmt = stmt.where(RaterAssignment.is_adjudicator.is_(False))
+        elif adjudicators_only:
+            stmt = stmt.where(RaterAssignment.is_adjudicator.is_(True))
+        return int((await db.execute(stmt)).scalar_one())
+
+    async def save_assignment(
+        self, db: AsyncSession, assignment: RaterAssignment
+    ) -> RaterAssignment:
+        db.add(assignment)
+        await db.commit()
+        await db.refresh(assignment)
+        return assignment
+
+    async def list_assignments_for_rater(
+        self, db: AsyncSession, *, rater_db_id: uuid.UUID
+    ) -> list[RaterAssignment]:
+        """Every active assignment for a rater (drives /my-queue)."""
+        result = await db.execute(
+            select(RaterAssignment)
+            .where(RaterAssignment.rater_db_id == rater_db_id)
+            .order_by(RaterAssignment.created_at.asc())
+        )
+        return list(result.scalars().all())
+
+    async def list_assignments_for_experiment(
+        self, db: AsyncSession, *, experiment_db_id: uuid.UUID
+    ) -> list[RaterAssignment]:
+        result = await db.execute(
+            select(RaterAssignment)
+            .where(RaterAssignment.experiment_db_id == experiment_db_id)
+            .order_by(RaterAssignment.hypothesis.asc(), RaterAssignment.created_at.asc())
+        )
         return list(result.scalars().all())

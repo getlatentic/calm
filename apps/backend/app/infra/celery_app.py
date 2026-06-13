@@ -12,7 +12,7 @@ load_dotenv(override=True)
 
 
 @worker_process_init.connect
-def _configure_dspy_runtime(**_kwargs) -> None:
+def _configure_dspy_runtime(**_kwargs: object) -> None:
     """Register the replay recorder on the worker's global dspy callbacks.
 
     The API process wires the recorder in ``app.main``; the Celery worker never
@@ -45,10 +45,11 @@ celery_app = Celery(
 celery_app.conf.task_track_started = True
 celery_app.conf.task_routes = {
     "experiments.run_conditioned_execution": {"queue": "artefacts"},
-    "experiments.generate_term_plans": {"queue": "artefacts"},
     "assessments.generate_student_pack": {"queue": "artefacts"},
     "assessments.synthetic_students": {"queue": "artefacts"},
     "evaluation.synthetic_rate": {"queue": "artefacts"},
+    "evaluation.synthetic_teacher": {"queue": "artefacts"},
+    "evaluation.synthetic_loop": {"queue": "artefacts"},
 }
 celery_app.autodiscover_tasks(
     [

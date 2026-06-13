@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 
 import { GenerationTracePlayer } from "@/shared/components/generation-trace/GenerationTracePlayer";
@@ -28,7 +26,7 @@ export function StoryStepTrace({ correlationId, runCount, note }: StoryStepTrace
   }
 
   return (
-    <div className="rounded-xl border border-(--line) bg-white/60 p-3">
+    <div className="rounded-xl border border-(--line) bg-(--surface) p-3">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}

@@ -10,7 +10,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.school.application import SchoolApplicationError, SchoolApplicationService
-from app.domains.school.domain import load_subject_catalog
+from app.domains.school.application.workspace_provisioning_service import (
+    WorkspaceProvisioningApplicationService,
+)
 from app.domains.school.schemas import (
     ClassResponse,
     SchoolCreateRequest,
@@ -21,7 +23,11 @@ from app.domains.school.schemas import (
     SchoolWorkspaceResponse,
     SubjectOfferingCatalogResponse,
     SubjectSlotRulesResponse,
+    TeacherCreateRequest,
+    TeacherOptionResponse,
 )
+from app.shared.auth import Actor
+from app.shared.authz import requires
 
 router = APIRouter(prefix="/school", tags=["school"])
 
@@ -52,12 +58,43 @@ async def list_schools(
 async def create_school(
     payload: SchoolCreateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="create")),
 ) -> SchoolResponse:
     service = SchoolApplicationService()
     try:
         return await service.create_school(db=db, payload=payload)
     except SchoolApplicationError as error:
         _raise_http_error(error)
+
+
+@router.post("/teachers", response_model=TeacherOptionResponse)
+async def create_teacher(
+    payload: TeacherCreateRequest,
+    db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="auth/user:*", act="create")),
+) -> TeacherOptionResponse:
+    """Onboard a teacher (research-manager only) so they can be assigned a workspace."""
+    from app.domains.users.application.service import (
+        UserAlreadyExistsError,
+        UserApplicationService,
+    )
+
+    try:
+        teacher = await UserApplicationService().create_user(
+            db=db,
+            code=payload.code,
+            email=payload.email,
+            full_name=payload.full_name,
+            role="teacher",
+        )
+    except UserAlreadyExistsError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
+    return TeacherOptionResponse(
+        id=teacher.id,
+        full_name=teacher.full_name,
+        auth_id=teacher.auth_id,
+        email=teacher.email,
+    )
 
 
 @router.get("/schools/{school_id}", response_model=SchoolResponse)
@@ -77,6 +114,7 @@ async def update_school(
     school_id: uuid.UUID,
     payload: SchoolUpdateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="school:*", act="update")),
 ) -> SchoolResponse:
     service = SchoolApplicationService()
     try:
@@ -106,8 +144,9 @@ async def list_school_setup_workspaces(
 async def create_school_setup_workspace(
     payload: SchoolWorkspaceCreateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="workspace:*", act="create")),
 ) -> SchoolWorkspaceResponse:
-    service = SchoolApplicationService()
+    service = WorkspaceProvisioningApplicationService()
     try:
         return await service.create_workspace(db=db, payload=payload)
     except SchoolApplicationError as error:
@@ -116,7 +155,7 @@ async def create_school_setup_workspace(
 
 @router.get("/subject-offerings", response_model=SubjectOfferingCatalogResponse)
 async def get_subject_offerings() -> SubjectOfferingCatalogResponse:
-    catalog = load_subject_catalog()
+    catalog = SchoolApplicationService().subject_offering_catalog()
     return SubjectOfferingCatalogResponse(
         curriculum=catalog.curriculum,
         subject_slots=SubjectSlotRulesResponse(

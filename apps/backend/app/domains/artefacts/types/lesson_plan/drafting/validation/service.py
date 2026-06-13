@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 from jsonschema import Draft7Validator
 
@@ -17,7 +18,7 @@ from app.shared.json_types import JsonObject
 
 def _load_schema() -> JsonObject:
     schema_path = Path(__file__).resolve().parents[1] / "schemas" / "session_plan.schema.json"
-    return json.loads(schema_path.read_text(encoding="utf-8"))
+    return cast(JsonObject, json.loads(schema_path.read_text(encoding="utf-8")))
 
 
 def validate_session_plan(session_plan: JsonObject) -> list[ValidationIssue]:

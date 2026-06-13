@@ -3,22 +3,25 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
+    "dev": "vite --port 3000",
+    "build": "vite build",
+    "start": "vite preview --port 3000",
     "lint": "eslint --max-warnings 0",
-    "type-check": "eslint --max-warnings 0 && tsc --noEmit"
+    "type-check": "eslint --max-warnings 0 && tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.10.0",
+    "@hookform/resolvers": "^5.4.0",
     "@tanstack/react-query": "^5.87.4",
     "date-fns": "^4.1.0",
     "katex": "^0.16.27",
-    "next": "16.1.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.62.0",
     "react-markdown": "^10.1.0",
+    "react-router": "^7.9.0",
+    "recharts": "^3.8.1",
     "rehype-katex": "^7.0.1",
     "rehype-mathjax": "^7.1.0",
     "remark-breaks": "^4.0.0",
@@ -28,15 +31,21 @@
     "zod": "^4.0.3"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4",
+    "@eslint/js": "^9",
+    "@tailwindcss/vite": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5.0.0",
     "babel-plugin-react-compiler": "1.0.0",
     "cypress": "^15.8.1",
     "eslint": "^9",
-    "eslint-config-next": "16.1.1",
+    "eslint-plugin-react-hooks": "^6",
+    "globals": "^16",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "typescript-eslint": "^8",
+    "vite": "^8",
+    "vitest": "^4.1.8"
   }
 }

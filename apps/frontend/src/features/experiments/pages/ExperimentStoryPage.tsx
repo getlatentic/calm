@@ -1,21 +1,19 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
 
 import { Badge } from "@/shared/components/ui/Badge";
-import { Button } from "@/shared/components/ui/Button";
 
 import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
 import { JourneySlide, JourneySlides } from "../components/JourneySlides";
 import { StoryLessonPlan } from "../components/StoryLessonPlan";
+import { StoryRatings } from "../components/StoryRatings";
 import { StoryStepTrace } from "../components/StoryStepTrace";
 import { useDiagnosticQuestions } from "../hooks/useDiagnosticQuestions";
 import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
-import { useExperimentRatings } from "../hooks/useExperimentResults";
+import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExperimentResults";
 import { useExperimentStory } from "../hooks/useExperimentStory";
+import { EvaluationCharts } from "../components/charts/EvaluationCharts";
 
 const BAND_LABEL: Record<string, string> = {
   remediate: "Remediate",
@@ -35,6 +33,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
   const experimentQuery = useExperiment(experimentId);
   const comparison = useExperimentComparison(experimentId);
   const ratings = useExperimentRatings(experimentId);
+  const statistics = useExperimentStatistics(experimentId);
   const story = useExperimentStory(experimentId);
   const planVersionId = experimentQuery.data?.plan_version_id;
   const diagnostic = useDiagnosticQuestions(planVersionId);
@@ -66,7 +65,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
   const curriculum = story.data?.curriculum;
   const curriculumChips = [
     { label: "Subject", value: curriculum?.subject },
-    { label: "Grade", value: curriculum?.grade },
+    { label: "Class", value: curriculum?.grade },
     { label: "Term", value: curriculum?.term },
     { label: "Week", value: curriculum?.week != null ? String(curriculum.week) : null },
   ].filter((chip) => Boolean(chip.value));
@@ -81,7 +80,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
             {curriculumChips.map((chip) => (
               <span
                 key={chip.label}
-                className="rounded-full border border-(--line) px-3 py-1 text-xs text-(--muted)"
+                className="rounded-none border border-(--line) px-3 py-1 text-xs text-(--muted)"
               >
                 <span className="font-semibold text-(--ink)">{chip.label}:</span> {chip.value}
               </span>
@@ -145,49 +144,24 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       title: "Expert ratings",
       subtitle: "From the blinded evaluation",
       trace: traceFor("ratings"),
-      body: ratings.data ? (
-        <div className="flex flex-wrap gap-4 text-sm">
-          <span>
-            Mean overall:{" "}
-            <span className="font-semibold text-(--ink)">{ratings.data.mean_overall ?? "—"}</span>
-          </span>
-          {Object.entries(ratings.data.by_hypothesis).map(([hyp, summary]) => (
-            <span key={hyp} className="text-(--muted)">
-              {hyp}: {summary.mean_overall ?? "—"} ({summary.rating_count})
-            </span>
-          ))}
+      body: (
+        <div className="space-y-4">
+          <StoryRatings ratings={ratings.data} />
+          <EvaluationCharts statistics={statistics.data} variant="headline" />
         </div>
-      ) : (
-        <p className="text-sm italic text-(--muted)">No ratings yet.</p>
       ),
     },
   ];
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-            Experiment story
-          </p>
-          <h1 className="text-2xl font-semibold text-(--ink)">{lessonTitle}</h1>
-          <p className="text-sm text-(--muted)">
-            The pipeline end to end — rendered artefacts, with every generated step traceable
-            to its raw LLM calls.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link href={`/research/experiments/${experimentId}/compare`}>
-            <Button variant="secondary">Compare conditions</Button>
-          </Link>
-          <Link href={`/research/experiments/${experimentId}/results`}>
-            <Button variant="ghost">Results</Button>
-          </Link>
-        </div>
-      </header>
+      <p className="pt-2 text-sm text-(--muted)">
+        The pipeline end to end — rendered artefacts, with every generated step traceable to its
+        raw LLM calls.
+      </p>
 
       {bands.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-white/70 p-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
           <span className="text-xs font-semibold text-(--muted)">Representative learner</span>
           <div className="flex flex-wrap gap-1">
             {bands.map((entry) => (
@@ -195,7 +169,7 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
                 key={entry.learner_id}
                 type="button"
                 onClick={() => setBandLearner(entry.learner_id)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                className={`rounded-none px-3 py-1 text-xs font-medium transition ${
                   entry.learner_id === band?.learner_id
                     ? "bg-(--accent) text-white"
                     : "border border-(--line) text-(--muted) hover:border-(--accent)"

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from app.domains.artefacts.core.domain.definitions import (
 from app.domains.artefacts.core.domain.registry import ArtefactTypeRegistry
 from app.domains.artefacts.core.domain.types import (
     DEFAULT_ARTEFACT_TYPE,
+    ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
@@ -29,9 +31,11 @@ class ArtefactApplicationError(Exception):
 
 
 class ArtefactApplicationService:
-    """Read/approve/export operations over persisted artefacts. Artefact *generation*
+    """Read/approve/export operations over persisted artefacts. Artefact *generation*.
+
     lives in the spec pipeline (StudentPackGenerationService / the experiment runner),
-    not here — there is no build-job rendering path."""
+    not here — there is no build-job rendering path.
+    """
 
     def __init__(
         self,
@@ -93,12 +97,14 @@ class ArtefactApplicationService:
         plan_version_id: str | None,
         limit: int,
         artefact_type: ArtefactType = DEFAULT_ARTEFACT_TYPE,
+        owned_plan_version_ids: Sequence[str] | None = None,
     ) -> list[Artefact]:
         return await self.repository.list_pending_learner_artefacts(
             db,
             artefact_type=artefact_type,
             plan_version_id=plan_version_id,
             limit=limit,
+            owned_plan_version_ids=owned_plan_version_ids,
         )
 
     async def approve_artefact(
@@ -108,7 +114,7 @@ class ArtefactApplicationService:
         artefact: Artefact,
         reviewed_by: str | None,
     ) -> Artefact:
-        artefact.review_status = "approved"
+        artefact.review_status = ArtefactReviewStatus.APPROVED
         artefact.reviewed_at = utc_now()
         artefact.reviewed_by = reviewed_by
         await db.commit()
@@ -132,7 +138,7 @@ class ArtefactApplicationService:
     async def export_review_pack(self, *, db: AsyncSession, artefact: Artefact) -> Artefact:
         artefact.artefact_refs = self.artefact_store.export_review_pack(
             artefact.artefact_id,
-            artefact.manifest_json,
+            artefact.manifest,
         )
         await db.commit()
         await db.refresh(artefact)

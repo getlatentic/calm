@@ -12,18 +12,18 @@ export const Badge = ({
   ...props
 }: BadgeProps) => {
   const variants = {
-    default: "bg-gray-100 text-gray-700",
-    accent: "bg-(--accent-soft) text-(--accent-deep)",
-    success: "bg-emerald-100 text-emerald-700",
-    warning: "bg-amber-100 text-amber-700",
-    error: "bg-rose-100 text-rose-700",
-    outline: "bg-transparent border border-(--line) text-(--muted)",
+    default: "bg-(--sunken) text-(--ink-2)",
+    accent: "bg-(--accent-soft) text-(--accent)",
+    success: "bg-(--success-tint) text-(--success-ink)",
+    warning: "bg-(--warning-tint) text-(--warning-ink)",
+    error: "bg-(--danger-tint) text-(--danger-ink)",
+    outline: "bg-(--surface) border border-(--line-2) text-(--ink-2)",
   };
 
   return (
     <span
       className={twMerge(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide",
+        "inline-flex items-center rounded-none px-2.5 py-1 text-xs font-medium",
         variants[variant],
         className
       )}

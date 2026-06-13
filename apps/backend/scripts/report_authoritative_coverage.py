@@ -44,8 +44,10 @@ from app.domains.expert_content.models import (  # noqa: E402
 async def _load() -> tuple[list, dict, dict]:
     async with AsyncSessionLocal() as db:
         linkages = (
-            await db.execute(select(AoTextbookLinkage).order_by(AoTextbookLinkage.subtopic_id))
-        ).scalars().all()
+            (await db.execute(select(AoTextbookLinkage).order_by(AoTextbookLinkage.subtopic_id)))
+            .scalars()
+            .all()
+        )
         objectives = (await db.execute(select(AoTextbookObjectiveLink))).scalars().all()
         record_links = (await db.execute(select(AoTextbookRecordLink))).scalars().all()
 
@@ -74,9 +76,9 @@ def _classify(linkage, aos: list, links_by_ao: dict) -> dict:
         links = links_by_ao.get((subtopic_id, ao.ao_id), [])
         record_ids = [link.record_id for link in links]
         modeling = [link.record_id for link in links if link.role == "worked_example"]
-        practice = [
-            link.record_id for link in links if link.role == "exercise"
-        ] or list(ao.practice_record_ids or [])
+        practice = [link.record_id for link in links if link.role == "exercise"] or list(
+            ao.practice_record_ids or []
+        )
         if record_ids:
             grounded += 1
         if modeling:
@@ -134,8 +136,7 @@ async def main() -> int:
     grounded_aos = sum(r["grounded"] for r in rows)
     modeling_aos = sum(r["with_modeling"] for r in rows)
     print(
-        f"\nAOs: {total_aos} total | {grounded_aos} grounded | "
-        f"{modeling_aos} with worked-example"
+        f"\nAOs: {total_aos} total | {grounded_aos} grounded | {modeling_aos} with worked-example"
     )
 
     for tier in ("MODELING_CONFLICT", "PARTIAL", "READY", "NOT_ELIGIBLE"):

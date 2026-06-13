@@ -1,0 +1,18 @@
+---
+- name: Restart api
+  ansible.builtin.systemd:
+    name: ptt-api
+    state: restarted
+    daemon_reload: true
+
+- name: Restart worker
+  ansible.builtin.systemd:
+    name: ptt-worker
+    state: restarted
+    daemon_reload: true
+
+- name: Restart flower
+  ansible.builtin.systemd:
+    name: ptt-flower
+    state: restarted
+    daemon_reload: true

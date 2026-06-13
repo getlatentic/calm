@@ -26,9 +26,13 @@ class TeachingWorkspaceApplicationService:
         db: AsyncSession,
         teacher_code: str | None,
     ) -> list[TeachingWorkspaceResponse]:
-        auth_id = f"code|{teacher_code}" if teacher_code else "code|uncle-tosin"
+        # No identity → no workspaces. Do NOT fall back to a privileged default
+        # identity (the old `code|uncle-tosin` default leaked the researcher's
+        # workspaces to any unauthenticated caller).
+        if not teacher_code:
+            return []
 
-        teacher = await self.users.get_teacher_by_auth_id(db=db, auth_id=auth_id)
+        teacher = await self.users.get_user_by_auth_id(db=db, auth_id=f"code|{teacher_code}")
         if not teacher:
             return []
 

@@ -2,20 +2,25 @@
 
 from __future__ import annotations
 
-from typing import NoReturn
+from typing import TYPE_CHECKING, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.learners.application import LearnerApplicationError, LearnerApplicationService
-from app.domains.learners.models.learner import LearnerProfile
 from app.domains.learners.schemas import (
     LearnerCreateRequest,
     LearnerResponse,
     LearnerUpdateRequest,
     PaginatedLearnerResponse,
 )
+from app.shared.auth import Actor
+from app.shared.authz import requires
+
+if TYPE_CHECKING:
+    # Type-annotation-only — see ``api ↛ models`` rule.
+    from app.domains.learners.models.learner import LearnerProfile
 
 router = APIRouter(tags=["learners"])
 
@@ -51,6 +56,7 @@ def _learner_response(
 async def create_learner(
     payload: LearnerCreateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="learner:*", act="create")),
 ) -> LearnerResponse:
     service = LearnerApplicationService()
     try:
@@ -106,6 +112,7 @@ async def update_learner(
     learner_id: str,
     payload: LearnerUpdateRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="learner:*", act="update")),
 ) -> LearnerResponse:
     service = LearnerApplicationService()
     try:

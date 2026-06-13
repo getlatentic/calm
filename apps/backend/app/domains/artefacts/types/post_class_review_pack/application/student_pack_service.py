@@ -10,54 +10,54 @@ and approve it before the student sees it. Students never trigger this.
 
 from __future__ import annotations
 
+from typing import TypedDict
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
-from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.artefact_adapter import (
+from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     review_pack_manifest_to_sections,
     sections_to_review_pack_manifest,
 )
+from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.experiments.application.learner_state_mapper import (
+    to_session_signals,
+    to_spec_objective_state,
+)
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.requests import (
-    ObjectiveLearnerState as SpecObjectiveLearnerState,
-)
 from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
 from app.domains.learner_state.application.service import LearnerStateService
-from app.domains.learner_state.domain.models import (
-    ObjectiveLearnerState as ProdObjectiveLearnerState,
-)
 from app.domains.learners.models import LearnerProfile
 from app.domains.replay.application.recorder import replay_context
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
 _SPEC_C3_BASE_MARKER = {"kind": "spec_c3_base"}
 
 
+class MissingPackStudent(TypedDict):
+    student_id: str
+    full_name: str
+
+
 class StudentPackGenerationError(Exception):
     """Raised when a student's pack cannot be generated."""
-
-
-def _to_spec_state(state: ProdObjectiveLearnerState) -> SpecObjectiveLearnerState:
-    return SpecObjectiveLearnerState(
-        lesson_objective_id=state.lesson_objective_id,
-        status=state.band,
-        mastery_score=state.mastery_score,
-        confidence=state.confidence,
-        difficulty=state.perceived_difficulty,
-        misconceptions=[state.misconception_code] if state.misconception_code else [],
-        evidence_refs=list(state.evidence_refs),
-    )
 
 
 class StudentPackGenerationService:
@@ -78,24 +78,32 @@ class StudentPackGenerationService:
         if row is None:
             raise StudentPackGenerationError("plan_version_not_found")
         plan_version, plan = row
-        session_plan = plan_version.session_plan or {}
+        session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
 
         profile = (
-            await db.execute(
-                select(LearnerProfile).where(LearnerProfile.student_id == student_id)
+            (
+                await db.execute(
+                    select(LearnerProfile).where(LearnerProfile.student_id == student_id)
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if profile is None:
             raise StudentPackGenerationError("student_not_found")
 
         submission = (
-            await db.execute(
-                select(ExitTicketSubmission)
-                .where(ExitTicketSubmission.student_id == student_id)
-                .where(ExitTicketSubmission.plan_version_id == plan_version_id)
-                .order_by(ExitTicketSubmission.created_at.desc())
+            (
+                await db.execute(
+                    select(ExitTicketSubmission)
+                    .where(ExitTicketSubmission.student_id == student_id)
+                    .where(ExitTicketSubmission.plan_version_id == plan_version_id)
+                    .order_by(ExitTicketSubmission.created_at.desc())
+                )
             )
-        ).scalars().first()
+            .scalars()
+            .first()
+        )
         if submission is None:
             raise StudentPackGenerationError("diagnostic_not_found")
 
@@ -103,13 +111,16 @@ class StudentPackGenerationService:
             student_id=student_id,
             student_profile=profile,
             diagnostic_id=submission.diagnostic_id,
-            diagnostic_results=submission.results_json,
+            diagnostic_results=submission.results,
         )
         spec_states = {
-            objective.lesson_objective_id: _to_spec_state(objective)
+            objective.lesson_objective_id: to_spec_objective_state(objective)
             for objective in learner_state.objective_states
         }
 
+        source_excerpts = await resolve_reference_excerpts(
+            db, list(session_plan.references or [])
+        )
         with replay_context(
             kind="student_pack",
             correlation_id=f"{plan_version_id}:{student_id}",
@@ -121,6 +132,7 @@ class StudentPackGenerationService:
                 plan_id=plan.plan_id,
                 plan_version_id=plan_version_id,
                 session_plan=session_plan,
+                source_excerpts=source_excerpts,
             )
             result = await self.conditioned.personalise(
                 experiment_id=plan.plan_id,
@@ -131,6 +143,8 @@ class StudentPackGenerationService:
                 base_pack_id=f"c3-base:{plan_version_id}",
                 focal_learner_id=student_id,
                 profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+                session_signals=to_session_signals(learner_state),
+                source_excerpts=source_excerpts,
             )
 
         artefact = self._materialise(
@@ -140,7 +154,13 @@ class StudentPackGenerationService:
             plan_version_id=plan_version_id,
             scope=ArtefactScope.LEARNER_LEVEL,
             student_id=student_id,
-            review_status="pending",
+            review_status=ArtefactReviewStatus.PENDING,
+            # The learner's band per objective (remediate / reinforce / extend),
+            # so the student's review note can explain how it was pitched.
+            personalisation_bands={
+                objective.lesson_objective_id: objective.band
+                for objective in learner_state.objective_states
+            },
         )
         await db.commit()
         await db.refresh(artefact)
@@ -149,7 +169,7 @@ class StudentPackGenerationService:
     async def _find_base_artefact(
         self, *, db: AsyncSession, plan_version_id: str
     ) -> Artefact | None:
-        """The lesson's cached C3 base pack, preferring the teacher-approved one."""
+        """Return the lesson's cached C3 base pack, preferring the teacher-approved one."""
         rows = await db.execute(
             select(Artefact)
             .where(Artefact.plan_version_id == plan_version_id)
@@ -164,18 +184,29 @@ class StudentPackGenerationService:
         if not bases:
             return None
         for artefact in bases:
-            if artefact.review_status == "approved":
+            if artefact.review_status == ArtefactReviewStatus.APPROVED:
                 return artefact
         return bases[0]  # newest; still pending teacher review
 
     async def _generate_base_artefact(
-        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: JsonObject
+        self,
+        *,
+        db: AsyncSession,
+        plan_id: str,
+        plan_version_id: str,
+        session_plan: SessionPlanView,
+        source_excerpts: dict[str, str] | None = None,
     ) -> tuple[Artefact, list[StudyPackSectionOutput]]:
+        if source_excerpts is None:
+            source_excerpts = await resolve_reference_excerpts(
+                db, list(session_plan.references or [])
+            )
         base = await self.conditioned.generate_base(
             experiment_id=plan_id,
             lesson_id=plan_version_id,
             session_plan=session_plan,
             profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+            source_excerpts=source_excerpts,
         )
         # A new base lands as "pending": the teacher iterates on + approves it (step
         # 4a) before it's blessed as the class C3/P0 base. Per-student gen still
@@ -187,25 +218,39 @@ class StudentPackGenerationService:
             plan_version_id=plan_version_id,
             scope=ArtefactScope.CLASS_LEVEL,
             student_id=None,
-            review_status="pending",
+            review_status=ArtefactReviewStatus.PENDING,
             artefact_refs=dict(_SPEC_C3_BASE_MARKER),
         )
         return artefact, base.sections
 
     async def _ensure_base(
-        self, *, db: AsyncSession, plan_id: str, plan_version_id: str, session_plan: JsonObject
+        self,
+        *,
+        db: AsyncSession,
+        plan_id: str,
+        plan_version_id: str,
+        session_plan: SessionPlanView,
+        source_excerpts: dict[str, str] | None = None,
     ) -> list[StudyPackSectionOutput]:
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
         if existing is not None:
-            return review_pack_manifest_to_sections(existing.manifest_json)
+            return review_pack_manifest_to_sections(
+                PostClassReviewPack.model_validate(existing.manifest)
+            )
         _artefact, sections = await self._generate_base_artefact(
-            db=db, plan_id=plan_id, plan_version_id=plan_version_id, session_plan=session_plan
+            db=db,
+            plan_id=plan_id,
+            plan_version_id=plan_version_id,
+            session_plan=session_plan,
+            source_excerpts=source_excerpts,
         )
         return sections
 
     async def ensure_base_artefact(self, *, db: AsyncSession, plan_version_id: str) -> Artefact:
-        """Return the lesson's class-level base pack for teacher review, generating it
-        (as ``pending``) if it doesn't exist yet. Backs the teacher base-review screen."""
+        """Return the lesson's class-level base pack for teacher review, generating it.
+
+        (as ``pending``) if it doesn't exist yet. Backs the teacher base-review screen.
+        """
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
         if existing is not None:
             return existing
@@ -222,7 +267,7 @@ class StudentPackGenerationService:
                 db=db,
                 plan_id=plan.plan_id,
                 plan_version_id=plan_version_id,
-                session_plan=plan_version.session_plan or {},
+                session_plan=SessionPlanView.model_validate(plan_version.session_plan or {}),
             )
         await db.commit()
         await db.refresh(artefact)
@@ -230,10 +275,12 @@ class StudentPackGenerationService:
 
     async def list_students_missing_pack(
         self, *, db: AsyncSession, plan_version_id: str
-    ) -> list[JsonObject]:
-        """Students who submitted the exit assessment for this lesson but have no
+    ) -> list[MissingPackStudent]:
+        """Students who submitted the exit assessment for this lesson but have no.
+
         learner-level pack yet (generation pending or failed). Drives the teacher's
-        per-student 'regenerate' action — the pack is produced by the same worker."""
+        per-student 'regenerate' action — the pack is produced by the same worker.
+        """
         submitters = set(
             (
                 await db.execute(
@@ -241,7 +288,9 @@ class StudentPackGenerationService:
                         ExitTicketSubmission.plan_version_id == plan_version_id
                     )
                 )
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
         have_pack = set(
             (
@@ -253,21 +302,24 @@ class StudentPackGenerationService:
                         Artefact.student_id.isnot(None),
                     )
                 )
-            ).scalars().all()
+            )
+            .scalars()
+            .all()
         )
         missing = sorted(submitters - have_pack)
         if not missing:
             return []
-        names = dict(
-            (
-                await db.execute(
-                    select(LearnerProfile.student_id, LearnerProfile.full_name).where(
-                        LearnerProfile.student_id.in_(missing)
-                    )
+        name_rows = (
+            await db.execute(
+                select(LearnerProfile.student_id, LearnerProfile.full_name).where(
+                    LearnerProfile.student_id.in_(missing)
                 )
-            ).all()
-        )
-        return [{"student_id": sid, "full_name": names.get(sid, sid)} for sid in missing]
+            )
+        ).all()
+        names = {student_id: full_name for student_id, full_name in name_rows}
+        return [
+            MissingPackStudent(student_id=sid, full_name=names.get(sid, sid)) for sid in missing
+        ]
 
     def _materialise(
         self,
@@ -278,8 +330,9 @@ class StudentPackGenerationService:
         plan_version_id: str,
         scope: ArtefactScope,
         student_id: str | None,
-        review_status: str,
+        review_status: ArtefactReviewStatus,
         artefact_refs: JsonObject | None = None,
+        personalisation_bands: dict[str, str] | None = None,
     ) -> Artefact:
         artefact_id = new_public_id(PublicIdPrefix.ARTEFACT)
         manifest = sections_to_review_pack_manifest(
@@ -290,6 +343,7 @@ class StudentPackGenerationService:
             lesson_context=lesson_context,
             created_at=utc_now(),
             student_id=student_id,
+            personalisation_bands=personalisation_bands,
         )
         artefact = Artefact(
             artefact_id=artefact_id,
@@ -297,7 +351,7 @@ class StudentPackGenerationService:
             scope=scope.value,
             plan_version_id=plan_version_id,
             student_id=student_id,
-            manifest_json=manifest,
+            manifest=manifest,
             artefact_refs=artefact_refs,
             review_status=review_status,
         )

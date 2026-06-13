@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { InvestigationResultsRollup as Rollup } from "../lib/experiments";
 
@@ -28,7 +26,7 @@ export function InvestigationResultsRollup({
   }
   if (!rollup || rollup.experiment_count === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-6 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
         No experiments with results yet — create experiments for the scoped lessons.
       </p>
     );
@@ -55,7 +53,7 @@ export function InvestigationResultsRollup({
           </thead>
           <tbody>
             {rollup.per_experiment.map((row) => (
-              <tr key={row.experiment_id} className="rounded-2xl bg-white/90">
+              <tr key={row.experiment_id} className="rounded-2xl bg-(--surface)">
                 <td className="px-3 py-2">
                   <Link
                     className="text-(--accent-deep) hover:underline"

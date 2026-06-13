@@ -1,21 +1,6 @@
-from app.domains.expert_content.models import (
-    AoTextbookLinkage,
-    AoTextbookLinkageSeedRun,
-    AoTextbookObjectiveLink,
-    AoTextbookRecordLink,
-    TextbookPacket,
-    TextbookRecord,
-    TextbookRecordSubtopic,
-    TextbookSeedRun,
-)
+"""Expert-content domain: AO<->textbook linkages and the textbook record corpus.
 
-__all__ = [
-    "AoTextbookLinkage",
-    "AoTextbookLinkageSeedRun",
-    "AoTextbookObjectiveLink",
-    "AoTextbookRecordLink",
-    "TextbookPacket",
-    "TextbookRecord",
-    "TextbookRecordSubtopic",
-    "TextbookSeedRun",
-]
+Models, application services, and infrastructure live in submodules — import from
+those directly (e.g. ``app.domains.expert_content.models``) rather than this
+package root, which intentionally exposes no re-export surface.
+"""

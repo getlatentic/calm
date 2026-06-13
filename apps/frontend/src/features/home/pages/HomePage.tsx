@@ -1,123 +1,168 @@
-"use client";
+import { useEffect, useState } from "react";
+import { useRouter } from "@/shared/router";
 
-import { useRouter } from "next/navigation";
-import { Card } from "@/shared/components/ui/Card";
+import { fetchAuthMe } from "@/shared/api/auth";
+import { useAuthMe, useRefreshAuthMe } from "@/shared/hooks/useAuthMe";
+import { clearAuthCode, setAuthCode } from "@/shared/lib/auth";
 
-const RoleTile = ({
-  role,
-  onSelect,
-}: {
-  role: "teacher" | "student" | "rater";
-  onSelect: () => void;
-}) => {
-  const isTeacher = role === "teacher";
-  const isRater = role === "rater";
-  const title = isTeacher ? "Teacher" : isRater ? "Rater" : "Student";
-  const desc = isTeacher
-    ? "Build lesson plans, generate packs, and manage your class roster."
-    : isRater
-    ? "Review blinded H1 and H2 packets with the right rubric for each study lane."
-    : "Access classwork and take-home review packs assigned to you.";
-
-  return (
-    <div
-      onClick={onSelect}
-      className="relative cursor-pointer group transition-all duration-300 hover:scale-[1.01]"
-    >
-      <Card className="h-full border-2 p-8 flex flex-col items-center justify-center text-center gap-4 transition-all border-transparent bg-white/60 hover:bg-white hover:border-(--line)">
-        <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-2 transition-colors bg-(--accent-soft) text-(--accent-deep) group-hover:bg-(--accent) group-hover:text-white">
-          {isTeacher ? (
-            <svg
-              className="w-8 h-8"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
-              />
-            </svg>
-          ) : isRater ? (
-            <svg
-              className="w-8 h-8"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 12h6m-6 4h6M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z"
-              />
-            </svg>
-          ) : (
-            <svg
-              className="w-8 h-8"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 14l9-5-9-5-9 5 9 5z"
-              />
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"
-              />
-            </svg>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <h3 className="text-xl font-display font-semibold text-(--ink)">
-            {title}
-          </h3>
-          <p className="text-sm text-(--muted) leading-relaxed max-w-[240px] mx-auto">
-            {desc}
-          </p>
-        </div>
-      </Card>
-    </div>
-  );
-};
-
+/**
+ * The general landing page (``/``) — the front door for every role.
+ *
+ * One sign-in: researcher, teacher, rater, student and admin codes all enter
+ * here. The backend resolves the role; ``/research`` then renders the
+ * role-appropriate workspace. If the caller is already authenticated, we jump
+ * straight there — there's nothing to do on this page.
+ *
+ * Visual cues are borrowed from ``docs/source-of-truth/design-system.html`` —
+ * eyebrow → display headline → lede on the left, sign-in card on the right, a
+ * single editorial serif line for the research-grade voice, sharp 0px corners
+ * and hairline framing throughout (no shadows, no gradients).
+ */
 export default function HomePage() {
   const router = useRouter();
+  const refreshAuthMe = useRefreshAuthMe();
+  const { data: me } = useAuthMe();
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const handleSelect = (role: "teacher" | "student" | "rater") => {
-    router.push(`/${role}`);
+  // If already signed in, this page has nothing to offer — go to the workspace.
+  useEffect(() => {
+    if (me && me.role !== "anonymous") {
+      router.replace("/research");
+    }
+  }, [me, router]);
+
+  const signIn = async () => {
+    const trimmed = code.trim();
+    if (!trimmed || busy) return;
+    setBusy(true);
+    setError(null);
+    setAuthCode(trimmed);
+    refreshAuthMe();
+    try {
+      const result = await fetchAuthMe();
+      if (result.role && result.role !== "anonymous") {
+        router.push("/research");
+        return;
+      }
+      clearAuthCode();
+      refreshAuthMe();
+      setError("That access code isn't recognised.");
+    } catch {
+      clearAuthCode();
+      refreshAuthMe();
+      setError("We can't reach the service. Try again in a moment.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-6 bg-linear-to-b from-transparent to-white/50">
-      <div className="w-full max-w-4xl space-y-10 animate-fade-up">
-        <div className="text-center space-y-4">
-          <h1 className="text-4xl md:text-5xl font-display font-bold tracking-tight text-(--ink)">
-            Select your role
-          </h1>
-          <p className="text-lg text-(--muted)">
-            Choose how you want to use Plan-to-Tutor.
+    <main className="min-h-screen bg-(--bg)">
+      <div className="mx-auto flex min-h-screen w-full max-w-[1120px] flex-col px-7">
+        {/* Brand bar — thin, no actions; the page IS the front door.
+            Deliberately omits the thesis framing — visiting raters and students
+            should not learn the study's hypothesis from the sign-in page. */}
+        <header className="flex h-[60px] items-center border-b border-(--line)">
+          <p className="text-base font-semibold tracking-[-0.01em] text-(--ink)">
+            Plan-to-Tutor
           </p>
-        </div>
+        </header>
 
-        <div className="grid gap-6 md:grid-cols-3 max-w-5xl mx-auto">
-          <RoleTile role="teacher" onSelect={() => handleSelect("teacher")} />
-          <RoleTile role="student" onSelect={() => handleSelect("student")} />
-          <RoleTile role="rater" onSelect={() => handleSelect("rater")} />
-        </div>
+        <section className="grid flex-1 grid-cols-1 items-start gap-12 py-[clamp(40px,8vw,96px)] md:grid-cols-[1fr_360px] md:gap-16">
+          {/* Head — design-system "page-head": eyebrow → d1 → lede + a serif accent.
+              Says enough about WHAT the platform does for a participant to orient
+              themselves, but deliberately stops short of naming the study
+              hypothesis — raters and students shouldn't learn that here. */}
+          <div className="space-y-5">
+            <p className="text-[11px] font-medium uppercase tracking-[0.13em] text-(--accent)">
+              Research workspace
+            </p>
+            <h1 className="text-[clamp(34px,5vw,50px)] font-semibold leading-[1.04] tracking-[-0.025em] text-(--ink)">
+              A study of student
+              <br />
+              review-note quality.
+            </h1>
+            <p className="max-w-[60ch] text-[17px] leading-relaxed text-(--ink-2)">
+              Teachers&apos; lesson plans drive personalised review notes for each
+              student. This workspace is where we author the plans, generate the
+              notes, route them to expert teachers for rating, and learn what makes
+              a review note useful.
+            </p>
+            <dl className="grid max-w-[60ch] gap-x-6 gap-y-3 border-t border-(--line) pt-5 text-sm leading-relaxed text-(--ink-2) sm:grid-cols-2">
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
+                  Teachers
+                </dt>
+                <dd>Author lesson plans, approve the review notes for your class.</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
+                  Raters
+                </dt>
+                <dd>Rate generated review notes against rubric criteria.</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
+                  Students
+                </dt>
+                <dd>Take exit assessments and read your approved review notes.</dd>
+              </div>
+              <div>
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
+                  Researchers · Admins
+                </dt>
+                <dd>Set up studies, schools, and participants.</dd>
+              </div>
+            </dl>
+          </div>
 
-        <p className="text-center text-xs text-(--muted) opacity-60">
-          You can switch roles later in settings.
-        </p>
+          {/* Sign-in card — sharp corners, single hairline, one action. */}
+          <aside className="border border-(--line) bg-(--surface) p-6">
+            <label className="block space-y-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-(--muted)">
+                Access code
+              </span>
+              <input
+                autoFocus
+                aria-label="Access code"
+                className="h-10 w-full border border-(--line-2) bg-(--surface) px-3 font-mono text-sm text-(--ink) outline-none transition focus:border-(--accent)"
+                placeholder="e.g. uncle-tosin"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") void signIn();
+                }}
+              />
+            </label>
+            {error ? (
+              <p role="alert" className="mt-3 text-sm text-(--danger-ink)">
+                {error}
+              </p>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void signIn()}
+              disabled={busy}
+              className="mt-4 inline-flex h-10 w-full items-center justify-center bg-(--accent) text-sm font-semibold text-white transition hover:bg-(--accent-bright) disabled:opacity-60"
+            >
+              {busy ? "Signing in…" : "Enter workspace"}
+            </button>
+            <p className="mt-4 text-[12px] leading-relaxed text-(--muted)">
+              Your role is who you are, not a choice. Whichever code you enter — researcher,
+              teacher, rater, student, admin — takes you to the right view.
+            </p>
+          </aside>
+        </section>
+
+        <footer className="border-t border-(--line) py-5 text-[12px] text-(--muted)">
+          <span className="font-mono">/research</span>
+          <span aria-hidden className="mx-2 text-(--line-2)">
+            ·
+          </span>
+          Restricted to study participants
+        </footer>
       </div>
     </main>
   );

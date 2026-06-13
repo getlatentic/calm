@@ -13,12 +13,13 @@ from app.domains.experiments.study_pack.requests import (
     GenerationPolicyContext,
     LessonContextForGeneration,
     ObjectiveLearnerState,
+    SessionSignals,
     SourceEvidenceItem,
     StudyPackBlock,
     StudyPackGenerationRequest,
     StudyPackGenerationUnit,
 )
-from app.shared.json_types import JsonObject
+from app.domains.expert_content.application.excerpt_resolver import reference_record_id
 from app.shared.session_plan_view import (
     LessonPlanObjectiveView,
     SessionPlanStepView,
@@ -36,18 +37,23 @@ class StudyPackConditionRequestBuilder:
         *,
         experiment_id: str,
         lesson_id: str,
-        session_plan: JsonObject,
+        session_plan: SessionPlanView,
         profile: ConditionProfile,
+        source_excerpts: dict[str, str] | None = None,
     ) -> StudyPackGenerationRequest:
         """Build a base-pack generation request (no learner state)."""
-        plan = SessionPlanView.model_validate(session_plan)
         return StudyPackGenerationRequest(
             experiment_id=experiment_id,
             lesson_id=lesson_id,
             profile=profile,
             policy=self._build_policy(profile),
-            lesson_context=self._build_lesson_context(plan),
-            units=self._build_units(plan=plan, profile=profile, learner_states={}),
+            lesson_context=self._build_lesson_context(session_plan),
+            units=self._build_units(
+                plan=session_plan,
+                profile=profile,
+                learner_states={},
+                source_excerpts=source_excerpts,
+            ),
         )
 
     def build_h2_request(
@@ -55,23 +61,30 @@ class StudyPackConditionRequestBuilder:
         *,
         experiment_id: str,
         lesson_id: str,
-        session_plan: JsonObject,
+        session_plan: SessionPlanView,
         base_pack_id: str,
         focal_learner_id: str,
         learner_states: dict[str, ObjectiveLearnerState],
         profile: ConditionProfile,
+        session_signals: SessionSignals | None = None,
+        source_excerpts: dict[str, str] | None = None,
     ) -> StudyPackGenerationRequest:
         """Build a personalisation request carrying the focal learner's state."""
-        plan = SessionPlanView.model_validate(session_plan)
         return StudyPackGenerationRequest(
             experiment_id=experiment_id,
             lesson_id=lesson_id,
             profile=profile,
             policy=self._build_policy(profile),
-            lesson_context=self._build_lesson_context(plan),
-            units=self._build_units(plan=plan, profile=profile, learner_states=learner_states),
+            lesson_context=self._build_lesson_context(session_plan),
+            units=self._build_units(
+                plan=session_plan,
+                profile=profile,
+                learner_states=learner_states,
+                source_excerpts=source_excerpts,
+            ),
             base_pack_id=base_pack_id,
             focal_learner_id=focal_learner_id,
+            session_signals=session_signals,
         )
 
     def _build_lesson_context(self, plan: SessionPlanView) -> LessonContextForGeneration:
@@ -80,6 +93,8 @@ class StudyPackConditionRequestBuilder:
             grade_level=plan.grade or "",
             topic=plan.topic or "",
             subtopic=plan.subtopic,
+            term=plan.term,
+            week=plan.week,
             curriculum_scope=plan.theme,
             lesson_objectives=[
                 objective.objective_text
@@ -89,13 +104,16 @@ class StudyPackConditionRequestBuilder:
         )
 
     def _build_policy(self, profile: ConditionProfile) -> GenerationPolicyContext:
+        # The policy serializes into the prompt — only actionable rules go in.
+        # Hypothesis/condition labels and the personalisation mode stay on the
+        # profile + condition-run row: per LM call the mode is a constant
+        # ("objective_indexed" on every personalise call, "none" on every
+        # generate call), so it tells the model nothing — the behavioural
+        # instructions live in the signature docstring + instruction_summary.
         return GenerationPolicyContext(
-            hypothesis=profile.hypothesis,
-            condition_code=profile.condition_code,
             require_source_refs=profile.retrieval.require_source_refs,
             use_only_provided_sources=profile.retrieval.use_only_provided_sources,
             preserve_lesson_objective=profile.personalisation.preserve_base_objectives,
-            personalisation_mode=profile.personalisation.mode,
             instruction_summary=self._instruction_summary(profile),
         )
 
@@ -111,7 +129,7 @@ class StudyPackConditionRequestBuilder:
                 parts.append("Cite the source_ref of each evidence item you use.")
             if profile.retrieval.use_only_provided_sources:
                 parts.append("Use only the provided evidence; do not invent sources.")
-        if profile.personalisation.mode == "objective_indexed":
+        if profile.personalisation.adapts_to_learner_state:
             parts.append(
                 "Adapt the base section to the learner state while preserving the objective."
             )
@@ -123,8 +141,9 @@ class StudyPackConditionRequestBuilder:
         plan: SessionPlanView,
         profile: ConditionProfile,
         learner_states: dict[str, ObjectiveLearnerState],
+        source_excerpts: dict[str, str] | None = None,
     ) -> list[StudyPackGenerationUnit]:
-        evidence = self._source_evidence(plan, profile)
+        evidence = self._source_evidence(plan, profile, source_excerpts)
         if profile.context.generation_unit == "objective":
             return [
                 self._objective_unit(objective, evidence, learner_states)
@@ -141,16 +160,37 @@ class StudyPackConditionRequestBuilder:
         ]
 
     def _source_evidence(
-        self, plan: SessionPlanView, profile: ConditionProfile
+        self,
+        plan: SessionPlanView,
+        profile: ConditionProfile,
+        source_excerpts: dict[str, str] | None = None,
     ) -> list[SourceEvidenceItem]:
+        """Evidence items with REAL passages where the citation's record resolves.
+
+        A plan reference is a citation string ending in a record id; the
+        resolved excerpt is the textbook passage itself. Without a resolution
+        (legacy callers, missing records) the citation string remains the
+        excerpt — the model is then grounding in a label, which is exactly why
+        callers with DB access should resolve.
+        """
         if not profile.retrieval.enabled:
             return []
+        excerpts = source_excerpts or {}
         limit = profile.retrieval.max_evidence_items_per_unit or len(plan.references)
-        return [
-            SourceEvidenceItem(source_ref=f"REF-{index}", excerpt=reference)
-            for index, reference in enumerate(plan.references[:limit], start=1)
-            if reference
-        ]
+        items: list[SourceEvidenceItem] = []
+        for index, reference in enumerate(plan.references[:limit], start=1):
+            if not reference:
+                continue
+            record_id = reference_record_id(reference)
+            passage = excerpts.get(record_id) if record_id else None
+            items.append(
+                SourceEvidenceItem(
+                    source_ref=f"REF-{index}",
+                    excerpt=passage or reference,
+                    title=reference if passage else None,
+                )
+            )
+        return items
 
     def _step_figures(
         self,

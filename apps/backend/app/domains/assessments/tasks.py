@@ -24,20 +24,9 @@ from app.domains.artefacts.types.post_class_review_pack.application.student_pack
     StudentPackGenerationService,
 )
 from app.infra.celery_app import celery_app  # noqa: E402
+from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
 
 logger = logging.getLogger(__name__)
-
-
-def _reset_litellm_logging_worker() -> None:
-    try:
-        from litellm.litellm_core_utils.logging_worker import GLOBAL_LOGGING_WORKER
-
-        GLOBAL_LOGGING_WORKER._queue = None
-        GLOBAL_LOGGING_WORKER._worker_task = None
-        GLOBAL_LOGGING_WORKER._sem = None
-        GLOBAL_LOGGING_WORKER._running_tasks = set()
-    except ImportError:
-        pass
 
 
 async def generate_student_pack_async(student_id: str, plan_version_id: str) -> None:
@@ -57,7 +46,7 @@ async def generate_student_pack_async(student_id: str, plan_version_id: str) -> 
 @celery_app.task(name="assessments.generate_student_pack")
 def generate_student_pack(student_id: str, plan_version_id: str) -> None:
     """Celery entrypoint — run the async generation in the worker."""
-    _reset_litellm_logging_worker()
+    reset_litellm_logging_worker()
     asyncio.run(generate_student_pack_async(student_id, plan_version_id))
 
 
@@ -95,5 +84,5 @@ def synthetic_students(
     experiment_id: str | None = None,
 ) -> None:
     """Browser-triggered: N synthetic students answer the lesson's diagnostic."""
-    _reset_litellm_logging_worker()
+    reset_litellm_logging_worker()
     asyncio.run(synthetic_students_async(plan_version_id, n_students, class_id, experiment_id))

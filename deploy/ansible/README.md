@@ -1,0 +1,211 @@
+# Plan-to-Tutor — Ubuntu API server (Ansible)
+
+Provisions a single Ubuntu server (22.04 or 24.04) with the **backend stack
+only** — the frontend is a pure static SPA deployed separately to Cloudflare
+Pages/Workers:
+
+| Component  | What                                              | Listens on                |
+| ---------- | ------------------------------------------------- | ------------------------- |
+| PostgreSQL | 16 (PGDG repo, matches dev's `postgres:16`)       | localhost:5432            |
+| Redis      | 7 (Celery broker + result backend)                | localhost:6379            |
+| Backend    | FastAPI via uvicorn (`ptt-api.service`)           | localhost:8000            |
+| Worker     | Celery `-Q compiler,artefacts` (`ptt-worker`)     | —                         |
+| Flower     | Celery monitoring (`ptt-flower`), **not proxied** | localhost:5555            |
+| nginx      | The only public listener; `/api/` proxy           | 0.0.0.0:`api_public_port` |
+
+nginx proxies `http://<server_name>:8085/api/…` to the backend with the
+`/api` prefix stripped (`api_public_port` defaults to **8085**). Everything
+else returns 404 — no frontend lives on this server.
+
+## The frontend (Cloudflare Pages/Workers)
+
+The SPA is a plain Vite static build — no server runtime. Deploy it to
+Cloudflare with the API base baked in at build time:
+
+```bash
+# from the repo root (or configure the same in the Pages build settings)
+VITE_API_BASE_URL="http://<server_name>:8085/api" npm run build:frontend
+# then publish apps/frontend/dist/ (e.g. wrangler pages deploy apps/frontend/dist)
+```
+
+Because the SPA now calls the API **cross-origin**, set
+`cors_allowed_origins` (group_vars / vault) to the frontend's origin(s),
+e.g. `"https://plan-to-tutor.pages.dev"` — the playbook writes it into the
+backend's `.env` (`CORS_ALLOWED_ORIGINS`) and the backend allows it.
+Localhost dev servers are always allowed.
+
+## One-time setup (control machine)
+
+Needs: ansible (Node is only needed if you build the frontend locally).
+
+```bash
+cd deploy/ansible
+ansible-galaxy collection install -r requirements.yml
+cp inventory.example.ini inventory.ini   # fill in host + ssh user
+```
+
+Secrets: don't leave real values in `group_vars/all.yml`. Override them in a
+vaulted file:
+
+```bash
+ansible-vault create group_vars/vault.yml
+# db_password: "..."
+# openrouter_api_key: "..."
+# dspy_model: "..."               # copy from apps/backend/.env
+# cors_allowed_origins: "https://<your-frontend>.pages.dev"
+```
+
+Also set `server_name` (domain or bare IP) and review `deploy_method`:
+
+- `local_sync` (default) — rsyncs **this checkout** to the server. Works
+  before anything is pushed to origin.
+- `git` — clones `repo_url`/`repo_branch` on the server; needs the branch
+  pushed and a deploy key/token for the private repo.
+
+## Deploy — first run (fresh server / fresh database)
+
+```bash
+cd deploy/ansible
+PTT_SERVER_NAME=api.plan-to-tutor.example.com \
+ansible-playbook site.yml --ask-vault-pass -e run_seeds=true
+```
+
+(`PTT_SERVER_NAME` overrides `server_name` without editing group_vars;
+omit it if you set the domain in `group_vars/all.yml` or pass `-e`.)
+
+`run_seeds=true` runs the fresh-DB seed chain once, after migrations:
+casbin policies → JSS1 curriculum → textbook records → AO linkage →
+performance objectives → minimal personas.
+
+## Deploy — every update after that
+
+```bash
+cd deploy/ansible
+ansible-playbook site.yml --ask-vault-pass
+```
+
+That is the whole update story. The playbook re-syncs the code, runs
+`uv sync`, runs **migrations** (`alembic upgrade head` — safe and a no-op
+when the schema is current), and restarts the services that changed.
+
+- **Migrations: automatic on every deploy.** Never run them by hand on the
+  server unless debugging.
+- **Seeds: NOT re-run on updates** (`run_seeds` defaults to `false`). They
+  are one-time bootstrap data. The one exception: if the authz matrix in
+  `data_migrations/casbin_policy_seed.py` changed, re-run that single seed:
+
+  ```bash
+  ssh <server> "cd /opt/plan-to-tutor/apps/backend && sudo -u ptt PYTHONPATH=. /usr/local/bin/uv run python scripts/seed_casbin_policies.py"
+  ```
+
+- **Frontend: deployed separately** — rebuild + republish to Cloudflare
+  whenever frontend code changes; no server involvement.
+
+## Starting / stopping the app on the server
+
+The playbook installs and enables three systemd units; they start on boot
+and restart on failure — normally you never touch them:
+
+```bash
+sudo systemctl status  ptt-api ptt-worker ptt-flower nginx
+sudo systemctl restart ptt-api      # FastAPI (uvicorn, localhost:8000)
+sudo systemctl restart ptt-worker   # Celery worker (generation jobs)
+sudo systemctl restart ptt-flower   # Celery monitoring (localhost:5555)
+sudo journalctl -u ptt-api -f       # tail API logs
+```
+
+Quick health check from anywhere:
+
+```bash
+curl http://<server_name>:8085/api/auth/me -H "x-teacher-code: <code>"
+```
+
+## Local testing with Lima
+
+[Lima](https://lima-vm.io/) creates a real Ubuntu VM on macOS using QEMU — no Docker needed.
+
+```bash
+# 1. Install Lima (one-time)
+brew install lima
+
+# 2. Start the test VM (first run downloads the Ubuntu 24.04 image, ~500 MB)
+limactl start ./deploy/lima/ptt-test.yaml
+
+# 3. Write inventory.ini pointing at the VM
+cd deploy/ansible
+bash lima-inventory.sh         # prints the ansible-playbook command to run next
+
+# 4. Run the playbook (no vault needed for a test run — use dummy secrets)
+ansible-playbook site.yml \
+  -e run_seeds=true \
+  -e "server_name=127.0.0.1" \
+  -e "db_password=testpass" \
+  -e "openrouter_api_key=test" \
+  -e "dspy_model=openrouter/openai/gpt-4o-mini" \
+  -e "cors_allowed_origins=http://localhost:5173"
+
+# 5. The API answers on the forwarded port
+curl http://localhost:8085/api/experiments -H "x-teacher-code: researcher"
+
+# 6. Point a local frontend at it (dev server or a Pages preview)
+VITE_API_BASE_URL="http://localhost:8085/api" npm run dev:frontend
+
+# 7. Tear down when done
+limactl stop ptt-test
+limactl delete ptt-test        # frees disk; next `start` rebuilds from scratch
+```
+
+`lima-inventory.sh` auto-generates `inventory.ini` from `limactl show-ssh` — no manual SSH wrangling.
+
+## TLS (automated — certbot with auto-renewal)
+
+By default the playbook serves plain HTTP so it works against a bare IP.
+Once DNS points at the server, TLS is one flag — the playbook does the rest:
+
+```bash
+PTT_SERVER_NAME=api.plan-to-tutor.example.com \
+PTT_CERTBOT_EMAIL=you@example.com \
+ansible-playbook site.yml --ask-vault-pass -e enable_tls=true
+```
+
+(`server_name` / `certbot_email` can equally be set in group_vars or `-e`;
+the `PTT_*` environment variables are just the no-edit path.)
+
+What the flag does, in order:
+
+1. Renders an HTTP-only nginx config with a port-80 ACME server block.
+2. Installs certbot and obtains the certificate via a webroot HTTP-01
+   challenge (idempotent — skipped once the cert exists).
+3. Re-renders the config: the API port (`8085`) now serves **https** with
+   the Let's Encrypt cert; port 80 stays up for renewals and 301-redirects
+   everything else to https.
+4. Enables `certbot.timer` (runs `certbot renew` twice daily) and installs
+   a deploy hook that reloads nginx after each successful renewal —
+   **renewal is fully automatic from here.**
+
+Requirements: `server_name` must be a real DNS name pointing at the server,
+and **port 80 must stay reachable from the internet** (issuance and every
+renewal challenge use it).
+
+After enabling TLS, rebuild the frontend with the https API base
+(`VITE_API_BASE_URL=https://<server_name>:8085/api`) and keep
+`cors_allowed_origins` pointing at the frontend's origin.
+
+## Flower
+
+Deliberately not exposed through nginx (it has no auth here). Tunnel in:
+
+```bash
+ssh -L 5555:127.0.0.1:5555 <server>   # then open http://localhost:5555
+```
+
+## Notes
+
+- Ports: dev maps Postgres to 5433 via Docker; the native prod install uses
+  the standard 5432. The backend keeps 8000 but binds 127.0.0.1 — only nginx
+  (`api_public_port`, default 8085) is public.
+- WeasyPrint's native libraries (pango/cairo/gdk-pixbuf/harfbuzz/fontconfig)
+  are installed by the `common` role — rater worksheet and audit-pack PDF
+  downloads fail without them.
+- The worker runs `--pool=solo` exactly as `apps/backend/package.json` does;
+  scale by running more worker units, not by switching pools untested.

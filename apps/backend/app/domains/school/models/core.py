@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, Date, DateTime, Integer, String, text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, String, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -64,7 +64,11 @@ class Term(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(32))  # "1st Term", "2nd Term"
-    academic_year_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))  # Ideally FK
+    academic_year_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("academic_years.id", name="fk_terms_academic_year_id"),
+        index=True,
+    )
     start_date: Mapped[datetime] = mapped_column(Date)
     end_date: Mapped[datetime] = mapped_column(Date)
     is_current: Mapped[bool] = mapped_column(Boolean, default=False)

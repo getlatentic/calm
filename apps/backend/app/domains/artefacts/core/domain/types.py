@@ -14,4 +14,19 @@ class ArtefactScope(str, Enum):
     LEARNER_LEVEL = "learner_level"
 
 
+class ArtefactPlanStatus(str, Enum):
+    """Lifecycle of a class-level/learner-level ``ArtefactPlan`` (the build request)."""
+
+    DRAFT = "draft"
+    APPROVED = "approved"
+
+
+class ArtefactReviewStatus(str, Enum):
+    """Teacher review gate on a generated ``Artefact`` before students see it."""
+
+    APPROVED = "approved"
+    PENDING = "pending"
+    REJECTED = "rejected"
+
+
 DEFAULT_ARTEFACT_TYPE: ArtefactType = ArtefactType.POST_CLASS_REVIEW_PACK

@@ -14,8 +14,26 @@ from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_servi
     SessionPlanValidationResult,
 )
 from app.main import app
+from app.shared import authz
+from app.shared.auth import Actor, get_actor
 
 client = TestClient(app)
+
+_TEST_MANAGER = Actor(
+    role="research_manager", auth_id="code|uncle-tosin", full_name="Uncle Tosin"
+)
+
+
+async def _noop_enforce(*_args, **_kwargs) -> None:
+    """Allow every call — the Casbin layer has its own tests in ``test_authz.py``."""
+    return None
+
+
+def _override_actor_as_manager() -> None:
+    """Approval is gated; these are route-handler tests, so we (a) make the actor
+    a manager and (b) short-circuit the Casbin enforcer (covered elsewhere)."""
+    app.dependency_overrides[get_actor] = lambda: _TEST_MANAGER
+    authz.enforce = _noop_enforce  # type: ignore[assignment]
 
 
 class DummyGenerator:
@@ -283,17 +301,19 @@ def test_approve_plan_version_success():
         yield FakeSession(plan_version)
 
     app.dependency_overrides[get_db] = _fake_db_session
+    _override_actor_as_manager()
 
     response = client.post(
         "/artefacts/lesson-plans/versions/LPV-123/approve",
-        json={"approved_by": "teacher"},
+        json={},
     )
 
     assert response.status_code == 200
     body = response.json()
     assert body["version_id"] == "LPV-123"
     assert body["status"] == "approved"
-    assert body["approved_by"] == "teacher"
+    # approved_by is the authenticated actor's identity, not client free text.
+    assert body["approved_by"] == "Uncle Tosin (research manager)"
 
     app.dependency_overrides.clear()
 
@@ -303,6 +323,7 @@ def test_approve_plan_version_missing():
         yield FakeSession(None)
 
     app.dependency_overrides[get_db] = _fake_db_session
+    _override_actor_as_manager()
 
     response = client.post(
         "/artefacts/lesson-plans/versions/missing/approve",

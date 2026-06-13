@@ -1,0 +1,77 @@
+import type { RouteObject } from "react-router";
+import { useParams } from "react-router";
+
+import DiagnosticReviewPage from "@/features/diagnostic-review/pages/DiagnosticReviewPage";
+import { TeacherExperimentPlanReviewPage } from "@/features/experiments/pages/TeacherExperimentPlanReviewPage";
+import { TeacherExperimentPlansPage } from "@/features/experiments/pages/TeacherExperimentPlansPage";
+import { TeacherLessonPrepPage } from "@/features/experiments/pages/TeacherLessonPrepPage";
+import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
+import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
+import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
+import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
+import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
+import PackReviewDetailPage from "@/features/pack-review/pages/PackReviewDetailPage";
+import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
+import TeacherTodoPage from "@/features/teaching-workspace/pages/TeacherTodoPage";
+
+import { NavigateWithSearch } from "./redirects";
+import { TeacherLessonPreviewListRoute } from "./TeacherLessonPreviewListRoute";
+import { TeacherSyllabusRoute } from "./TeacherSyllabusRoute";
+
+function ExperimentPlanRoute({ review }: { review?: boolean }) {
+  const { experimentId = "" } = useParams();
+  return review ? (
+    <TeacherExperimentPlanReviewPage experimentId={experimentId} />
+  ) : (
+    <TeacherLessonPrepPage experimentId={experimentId} />
+  );
+}
+
+function LearnerDetailRoute() {
+  const { learnerId = "" } = useParams();
+  return <LearnerDetailPage learnerId={learnerId} />;
+}
+
+function LessonPlanEditRoute() {
+  const { planId = "" } = useParams();
+  return <LessonPlanGeneratorPage initialPlanId={planId} />;
+}
+
+function LessonPreviewDetailRoute() {
+  const { artefactId = "" } = useParams();
+  return <LessonPreviewPage artefactId={artefactId} />;
+}
+
+function PackReviewDetailRoute() {
+  const { artefactId = "" } = useParams();
+  return <PackReviewDetailPage artefactId={artefactId} />;
+}
+
+function DiagnosticReviewRoute() {
+  const { planVersionId = "" } = useParams();
+  return <DiagnosticReviewPage planVersionId={planVersionId} />;
+}
+
+/** `/research/teacher/*` children (spliced into the research route table). */
+export const teacherRoutes: RouteObject[] = [
+  { path: "teacher/to-do", element: <TeacherTodoPage /> },
+  { path: "teacher/experiment-plans", element: <TeacherExperimentPlansPage /> },
+  { path: "teacher/experiment-plans/:experimentId", element: <ExperimentPlanRoute /> },
+  { path: "teacher/experiment-plans/:experimentId/plan", element: <ExperimentPlanRoute review /> },
+  { path: "teacher/learners", element: <LearnerListPage /> },
+  { path: "teacher/learners/new", element: <NewLearnerPage /> },
+  { path: "teacher/learners/:learnerId", element: <LearnerDetailRoute /> },
+  { path: "teacher/lesson-plan", element: <LessonPlanGeneratorPage /> },
+  { path: "teacher/lesson-plan/new", element: <LessonPlanGeneratorPage /> },
+  { path: "teacher/lesson-plan/:planId", element: <LessonPlanEditRoute /> },
+  { path: "teacher/lesson-preview", element: <TeacherLessonPreviewListRoute /> },
+  { path: "teacher/lesson-preview/:artefactId", element: <LessonPreviewDetailRoute /> },
+  { path: "teacher/pack-reviews", element: <PackReviewQueuePage /> },
+  { path: "teacher/pack-reviews/:artefactId", element: <PackReviewDetailRoute /> },
+  {
+    path: "teacher/pack-runner",
+    element: <NavigateWithSearch to="/research/teacher/lesson-preview" />,
+  },
+  { path: "teacher/diagnostics/:planVersionId", element: <DiagnosticReviewRoute /> },
+  { path: "teacher/syllabus", element: <TeacherSyllabusRoute /> },
+];

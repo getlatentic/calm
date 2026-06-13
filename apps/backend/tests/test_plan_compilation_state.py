@@ -1,3 +1,4 @@
+import uuid
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
@@ -119,7 +120,7 @@ def test_get_plan_includes_compiled_artefact_id():
     mock_plan = SimpleNamespace(
         id="uuid-plan",
         plan_id=plan_id,
-        session_id="SESSION-1",
+        lesson_period_id=uuid.uuid4(),
         subject="Math",
         track="General",
         grade="SS1",
@@ -166,7 +167,7 @@ def test_get_plan_no_artefact_returns_null():
     mock_plan = SimpleNamespace(
         id="uuid-plan",
         plan_id=plan_id,
-        session_id="SESSION-1",
+        lesson_period_id=uuid.uuid4(),
         subject="Math",
         track="General",
         grade="SS1",
@@ -205,7 +206,7 @@ def test_get_plan_normalizes_saved_session_plan_content():
     mock_plan = SimpleNamespace(
         id="uuid-plan",
         plan_id=plan_id,
-        session_id="SESSION-1",
+        lesson_period_id=uuid.uuid4(),
         subject="Math",
         track="General",
         grade="SS1",

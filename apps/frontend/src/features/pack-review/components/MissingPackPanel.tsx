@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/shared/components/ui/Button";
 
 import { useMissingPacks } from "../hooks/useMissingPacks";
@@ -16,7 +14,7 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
   if (isLoading || students.length === 0) return null;
 
   return (
-    <section className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
+    <section className="space-y-3 rounded-2xl border border-(--warning-tint) bg-(--warning-tint)/60 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-(--ink)">
@@ -41,7 +39,7 @@ export function MissingPackPanel({ planVersionId }: { planVersionId: string }) {
         </div>
       </div>
 
-      <ul className="divide-y divide-amber-200/70 rounded-xl border border-amber-200/70 bg-white/70">
+      <ul className="divide-y divide-amber-200/70 rounded-xl border border-(--warning-tint)/70 bg-(--surface)">
         {students.map((student) => (
           <li
             key={student.student_id}

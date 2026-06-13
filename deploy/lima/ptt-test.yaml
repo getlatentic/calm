@@ -1,0 +1,35 @@
+# Lima VM for testing the Plan-to-Tutor Ansible playbook locally.
+#
+# Usage:
+#   limactl start ./deploy/lima/ptt-test.yaml
+#   limactl shell ptt-test          # drop in for inspection
+#   limactl stop ptt-test           # pause
+#   limactl delete ptt-test         # wipe it
+#
+# After starting, run:
+#   cd deploy/ansible
+#   ./lima-inventory.sh             # writes inventory.ini pointing at the VM
+#   ansible-playbook site.yml -e run_seeds=true -e "server_name=$(limactl list ptt-test --format '{{.HostAgentIP}}')"
+
+vmType: qemu           # works on Intel and Apple Silicon (Rosetta for x86 emulation)
+os: Linux
+arch: x86_64           # Ubuntu 24.04 arm64 images exist too; x86_64 matches prod
+
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/24.04/release/ubuntu-24.04-server-cloudimg-amd64.img"
+    arch: x86_64
+
+cpus: 2
+memory: "4GiB"
+disk: "20GiB"
+
+# Forward the API port so http://localhost:8085/api/... reaches nginx on the Mac
+portForwards:
+  - guestPort: 8085
+    hostPort: 8085
+
+# SSH public-key auth only — Lima injects your ~/.ssh/id_*.pub automatically.
+# No password needed for ansible.
+ssh:
+  localPort: 0     # let Lima pick a free port; use `limactl show-ssh ptt-test` to get it
+  loadDotSSHPubKeys: true

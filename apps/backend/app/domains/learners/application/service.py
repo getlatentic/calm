@@ -5,10 +5,10 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.curriculum.domain.subject_offerings import validate_student_subject_profile
 from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.domains.learners.models.learner import LearnerProfile
 from app.domains.learners.schemas import LearnerCreateRequest, LearnerUpdateRequest
-from app.domains.school.domain import validate_student_subject_profile
 from app.shared.ids import PublicIdPrefix, new_public_id
 
 

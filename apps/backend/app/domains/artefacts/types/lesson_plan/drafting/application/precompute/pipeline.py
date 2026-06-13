@@ -3,19 +3,20 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from time import perf_counter
-from typing import cast
 
 from app.shared.json_types import JsonObject
 
+from ...infrastructure.dspy.evidence_plan import build_supported_evidence_plan
+from ...infrastructure.dspy.kc_compression import (
+    LessonStructure,
+    build_lesson_structure_from_kcs,
+    compress_knowledge_components,
+)
 from ...infrastructure.dspy.modules.assessment_designer import AssessmentDesigner
 from ...infrastructure.dspy.modules.kc_extractor import KCExtractor
 from ...infrastructure.dspy.modules.objective_atomizer import ObjectiveAtomizer
-from ...infrastructure.dspy.pipeline_support import (
+from ...infrastructure.dspy.textbook_support import (
     PRACTICE_SUPPORT_TYPES,
-    LessonStructure,
-    build_lesson_structure_from_kcs,
-    build_supported_evidence_plan,
-    compress_knowledge_components,
     normalize_candidate_kcs_for_support,
     select_textbook_records,
 )
@@ -39,18 +40,18 @@ from .types import (
 from .verification import DecompositionVerifier
 
 
-def _token_set(value: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9]+", str(value or "").lower()))
+def _stripped_str_list(value: object) -> list[str]:
+    """Strip-and-filter narrow on a list of strings; ``[]`` if not a list.
 
-
-def _object_list(value: object) -> list[object]:
+    Local replacement for the retired ``json_coerce.as_str_list``.
+    """
     if not isinstance(value, list):
         return []
-    return cast(list[object], value)
+    return [str(item).strip() for item in value if str(item).strip()]
 
 
-def _string_list(value: object) -> list[str]:
-    return [str(item).strip() for item in _object_list(value) if str(item).strip()]
+def _token_set(value: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]+", str(value or "").lower()))
 
 
 class InfrastructurePlanningPipeline:
@@ -182,7 +183,7 @@ class InfrastructurePlanningPipeline:
         atomic_objectives = self._atomizer(
             curriculum_objectives=curriculum_objectives,
             subtopic_title=str(scope_context.get("subtopic") or ""),
-            evaluation_guide=_string_list(curriculum_context.get("evaluation_guide")),
+            evaluation_guide=_stripped_str_list(curriculum_context.get("evaluation_guide")),
         )
         (
             kc_plans,
@@ -207,8 +208,8 @@ class InfrastructurePlanningPipeline:
                     candidate_kc.model_dump() for candidate_kc in normalized_candidate_kcs
                 ],
                 "theme": scope_context.get("theme"),
-                "entry_behaviour": _string_list(curriculum_context.get("entry_behaviour")),
-                "instructional_materials": _string_list(
+                "entry_behaviour": _stripped_str_list(curriculum_context.get("entry_behaviour")),
+                "instructional_materials": _stripped_str_list(
                     curriculum_context.get("instructional_materials")
                 ),
             }

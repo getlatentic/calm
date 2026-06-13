@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shared/router";
 
 import { useTeachingWorkspace } from "@/features/teaching-workspace/context/TeachingWorkspaceContext";
 import { apiFetch } from "@/shared/api/client";
@@ -136,7 +136,7 @@ export function useLearnerDetail(learnerId?: string) {
       // We should probably redirect to the Code if we want friendly URLs,
       // but the route accepts both. Let's redirect to code if available, else ID.
       const redirectId = student.code || student.student_id;
-      router.replace(`/teacher/learners/${redirectId}`);
+      router.replace(`/research/teacher/learners/${redirectId}`);
     },
     onError: (error) => {
       setFormError(

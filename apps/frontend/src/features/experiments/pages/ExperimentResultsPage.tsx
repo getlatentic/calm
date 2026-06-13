@@ -1,105 +1,94 @@
-"use client";
+import type { ReactNode } from "react";
 
-import Link from "next/link";
-
-import { Button } from "@/shared/components/ui/Button";
-
-import { EndStudyControl } from "../components/EndStudyControl";
 import { ExperimentStatistics } from "../components/ExperimentStatistics";
+import { EvaluationCharts } from "../components/charts/EvaluationCharts";
 import { OfflineRatingImport } from "../components/OfflineRatingImport";
 import { ResearchRatingsProgress } from "../components/ResearchRatingsProgress";
 import { ResearchResultsSummary } from "../components/ResearchResultsSummary";
-import { SyntheticTestPanel } from "../components/SyntheticTestPanel";
+import { SyntheticProxyCard } from "../components/SyntheticProxyCard";
 import { useExperiment } from "../hooks/useExperiments";
-import {
-  useEndExperiment,
-  useExperimentRatings,
-  useExperimentStatistics,
-} from "../hooks/useExperimentResults";
+import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExperimentResults";
+
+/** A labelled sub-section inside the Results tab. */
+function ResultsBlock({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="space-y-2">
+      <h3 className="text-sm font-semibold uppercase tracking-wide text-(--muted)">{title}</h3>
+      {children}
+    </div>
+  );
+}
 
 /**
- * Research results dashboard for one study: generation summary (latest execution),
- * rater-rating progress, and the research-manager end-study action. The capstone of
- * the research flow — where results trickle in and the manager closes the study.
+ * Results tab: what the run produced, split by provenance. The Expert zone (reported)
+ * sits on top — its numbers are expert-only; when no expert raters have scored it yet,
+ * an empty state points to the next action. Synthetic dry-run ratings are demoted to a
+ * clearly-labelled proxy card below, never mixed into the reported figures.
  */
 export default function ExperimentResultsPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
   const ratingsQuery = useExperimentRatings(experimentId);
   const statisticsQuery = useExperimentStatistics(experimentId);
-  const endStudy = useEndExperiment(experimentId);
-
   const experiment = experimentQuery.data;
-  const isEnded = experiment?.lifecycle_status === "ended";
+  const ratings = ratingsQuery.data;
+  const hasRun = (experiment?.executions?.length ?? 0) > 0;
+  const hasExpert = (ratings?.total_ratings ?? 0) > 0;
+  const stats = statisticsQuery.data;
+  const hasCharts = Boolean(
+    stats &&
+      (stats.h1.n_ratings + stats.h2.n_ratings > 0 || stats.source_audit.n_ratings > 0)
+  );
+
+  if (!hasRun) {
+    return (
+      <p className="mt-4 rounded-2xl border border-dashed border-(--line) bg-(--panel)/40 px-4 py-8 text-center text-sm text-(--muted)">
+        Nothing to show yet. Start a run on the <span className="font-semibold">Run</span> tab —
+        generation summary, expert ratings, and statistics appear here once it has run.
+      </p>
+    );
+  }
 
   return (
-    <main className="mx-auto w-full max-w-[68rem] p-6 md:p-8">
-      <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Research results</p>
-          <h1 className="text-2xl font-semibold text-(--ink)">
-            {experiment?.experiment_code ?? "Study"}
-          </h1>
-          <p className="text-sm text-(--muted)">
-            {experiment?.lesson_title ?? experiment?.plan_version_id ?? experimentId}
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-3">
-          <div className="flex items-center gap-2">
-            <Link href={`/research/experiments/${experimentId}/story`}>
-              <Button variant="secondary">Experiment story</Button>
-            </Link>
-            <Link href={`/research/experiments/${experimentId}/compare`}>
-              <Button variant="secondary">Compare conditions</Button>
-            </Link>
-            <Link href={`/research/experiments/${experimentId}`}>
-              <Button variant="ghost">Back to experiment</Button>
-            </Link>
-          </div>
-          <EndStudyControl
-            isEnded={isEnded}
-            endedBy={experiment?.ended_by}
-            onEnd={() => endStudy.mutate()}
-            isEnding={endStudy.isPending}
-          />
-        </div>
-      </header>
+    <div className="space-y-6 py-4">
+      <ResultsBlock title="Generation summary">
+        <ResearchResultsSummary execution={experiment?.executions?.[0]} />
+      </ResultsBlock>
 
-      {experimentQuery.isError ? (
-        <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load the study.</p>
+      <ResultsBlock title="Expert evaluation · reported">
+        {hasExpert ? (
+          <div className="space-y-6">
+            <ResearchRatingsProgress ratings={ratings} isLoading={ratingsQuery.isLoading} />
+            <ExperimentStatistics
+              statistics={statisticsQuery.data}
+              isLoading={statisticsQuery.isLoading}
+            />
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-(--line) bg-(--surface) px-4 py-6 text-center">
+            <p className="text-sm font-medium text-(--ink)">Not yet evaluated</p>
+            <p className="mt-1 text-sm text-(--muted)">
+              No expert raters have scored this experiment. Invite raters, or import offline
+              ratings below. These are the only numbers reported in the study.
+            </p>
+          </div>
+        )}
+      </ResultsBlock>
+
+      {hasCharts ? (
+        <ResultsBlock title="Charts">
+          <EvaluationCharts statistics={stats} variant="full" />
+        </ResultsBlock>
       ) : null}
 
-      <div className="space-y-8">
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Synthetic test harness</h2>
-          <SyntheticTestPanel experimentId={experimentId} readiness={experiment?.readiness} />
-        </section>
+      {ratings?.synthetic ? (
+        <ResultsBlock title="Synthetic rehearsal · proxy">
+          <SyntheticProxyCard synthetic={ratings.synthetic} />
+        </ResultsBlock>
+      ) : null}
 
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Generation summary</h2>
-          <ResearchResultsSummary execution={experiment?.executions?.[0]} />
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Rating progress</h2>
-          <ResearchRatingsProgress
-            ratings={ratingsQuery.data}
-            isLoading={ratingsQuery.isLoading}
-          />
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Statistical analysis</h2>
-          <ExperimentStatistics
-            statistics={statisticsQuery.data}
-            isLoading={statisticsQuery.isLoading}
-          />
-        </section>
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-(--ink)">Offline ratings</h2>
-          <OfflineRatingImport />
-        </section>
-      </div>
-    </main>
+      <ResultsBlock title="Add expert ratings (offline import)">
+        <OfflineRatingImport />
+      </ResultsBlock>
+    </div>
   );
 }

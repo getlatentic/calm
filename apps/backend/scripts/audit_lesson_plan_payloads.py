@@ -63,6 +63,23 @@ def _load_snapshots(database_url: str):
     return snapshots
 
 
+def _apply(database_url: str) -> None:
+    from data_migrations.lesson_plan_payload_repairs import apply_payload_repairs
+
+    engine = create_engine(database_url)
+    with engine.begin() as connection:
+        applied = apply_payload_repairs(connection)
+    print(
+        json.dumps(
+            {
+                "applied_rows": len(applied),
+                "applied_version_ids": [record.version_id for record in applied],
+            },
+            indent=2,
+        )
+    )
+
+
 def main() -> None:
     from app.db.config import get_database_url
     from data_migrations.lesson_plan_payload_repairs import (
@@ -77,7 +94,19 @@ def main() -> None:
     parser.add_argument("--database-url", default=get_database_url())
     parser.add_argument("--audit-path", default=str(DEFAULT_AUDIT_PATH))
     parser.add_argument("--repairs-path", default=str(DEFAULT_REPAIRS_PATH))
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help=(
+            "Repair invalid payloads in the database in place (idempotent, derived "
+            "from current rows) instead of writing the audit/repair provenance files."
+        ),
+    )
     args = parser.parse_args()
+
+    if args.apply:
+        _apply(args.database_url)
+        return
 
     snapshots = _load_snapshots(args.database_url)
     audit_report = build_audit_report(snapshots)

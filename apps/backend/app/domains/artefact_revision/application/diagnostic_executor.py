@@ -16,10 +16,10 @@ from typing import TYPE_CHECKING, Literal
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefact_revision.application.lesson_plan_executor import (
-    RevisionExecutionOutcome,
-)
+from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
+from app.domains.artefact_revision.application.highlight import format_highlight
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
 
 if TYPE_CHECKING:
     from app.domains.assessments.application.diagnostic_revision import DiagnosticReviser
@@ -38,23 +38,6 @@ async def _answered_item_ids(db: AsyncSession, item_ids: list[uuid.UUID]) -> set
         select(StudentItemResponse.item_id).where(StudentItemResponse.item_id.in_(item_ids))
     )
     return set(rows.scalars().all())
-
-
-def _format_highlight(highlight: JsonObject | None) -> str:
-    if not highlight:
-        return ""
-    anchors = [
-        f"{key}={highlight[key]}"
-        for key in ("item_id", "lesson_objective_id")
-        if highlight.get(key)
-    ]
-    selected = str(highlight.get("selected_text") or "").strip()
-    parts: list[str] = []
-    if anchors:
-        parts.append("anchor: " + ", ".join(anchors))
-    if selected:
-        parts.append(f'selected text: "{selected}"')
-    return " | ".join(parts)
 
 
 def _difficulty(value: object) -> Literal["easy", "medium", "hard"]:
@@ -79,7 +62,7 @@ def _item_payload(item: ExitTicketItem) -> JsonObject:
 
 
 async def build_diagnostic_payload(db: AsyncSession, plan_version_id: str) -> JsonObject:
-    """The current diagnostic as the chat seed: every MCQ item (with answers)."""
+    """Return the current diagnostic as the chat seed: every MCQ item (with answers)."""
     from app.domains.assessments.infrastructure.repository import AssessmentRepository
 
     items = await AssessmentRepository().get_exit_ticket_items(db, plan_version_id)
@@ -90,17 +73,14 @@ async def build_diagnostic_payload(db: AsyncSession, plan_version_id: str) -> Js
 
 
 def _objective_texts(plan_version: object | None) -> dict[str, str]:
-    session_plan = getattr(plan_version, "session_plan", None)
-    if not isinstance(session_plan, dict):
+    raw_session_plan = getattr(plan_version, "session_plan", None)
+    if raw_session_plan is None:
         return {}
-    texts: dict[str, str] = {}
-    for objective in session_plan.get("lesson_plan_objectives", []):
-        if not isinstance(objective, dict):
-            continue
-        objective_id = objective.get("lesson_objective_id")
-        if objective_id:
-            texts[str(objective_id)] = str(objective.get("objective_text") or "")
-    return texts
+    session_plan = SessionPlanView.model_validate(raw_session_plan or {})
+    return {
+        objective.lesson_objective_id: objective.objective_text or ""
+        for objective in session_plan.lesson_plan_objectives
+    }
 
 
 class DiagnosticRevisionExecutor:
@@ -114,6 +94,16 @@ class DiagnosticRevisionExecutor:
 
             reviser = DiagnosticReviser()
         self.reviser = reviser
+
+    async def current_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        subject_id: str,
+    ) -> tuple[str | None, JsonObject | None]:
+        """Return ``(subject_id, assembled-payload)`` — the diagnostic is read-by-assembly."""
+        payload = await build_diagnostic_payload(db, subject_id)
+        return subject_id, payload
 
     async def revise(
         self,
@@ -153,7 +143,7 @@ class DiagnosticRevisionExecutor:
         result = await self.reviser.revise(
             current_items=current,
             objectives=_objective_texts(plan_version),
-            highlighted_part=_format_highlight(highlight),
+            highlighted_part=format_highlight(highlight, ("item_id", "lesson_objective_id")),
             instruction=instruction,
             conversation_summary=conversation_summary,
             correlation_id=subject_id,

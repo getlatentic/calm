@@ -28,6 +28,7 @@ ValidationCheck = Literal[
     "source_refs_present",
     "source_refs_valid",
     "objective_preservation",
+    "no_invented_source_claims",
 ]
 
 
@@ -74,8 +75,31 @@ class ValidationPolicy(BaseModel):
     max_retries: int = 0
 
 
+class TeacherValidationPolicy(BaseModel):
+    """Whether a teacher review/approval gate governs the pack before acceptance (C4).
+
+    This is a human-in-the-loop gate, not an automated generation step: a condition with
+    ``teacher_validation.enabled`` generates like its automated sibling (C3) and the teacher
+    then approves / rejects / requests regeneration through the existing pack-review
+    workflow. Recorded on the profile for provenance and so downstream surfaces can route
+    the pack into the review queue.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    enabled: bool = False
+    allowed_actions: tuple[str, ...] = ("approve", "reject", "request_regeneration")
+    allow_manual_edits: bool = False
+    require_decision_reason: bool = True
+
+
 class PersonalisationPolicy(BaseModel):
-    """How a candidate pack adapts to a focal learner (H2 only)."""
+    """How a candidate pack adapts to a focal learner (H2 only).
+
+    The two ``mode``-dependent decisions live on this policy so consumers never
+    branch on the mode string — they ask the policy what to do, and adding a new
+    mode means editing this class (the OCP fix for the audit's `mode ==` chains).
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -83,6 +107,16 @@ class PersonalisationPolicy(BaseModel):
     use_objective_indexed_state: bool = False
     preserve_base_objectives: bool = True
     allow_section_dropping: bool = False
+
+    @property
+    def reuses_base_sections(self) -> bool:
+        """True when the candidate pack reuses the base sections unchanged (no LLM call)."""
+        return self.mode == "reuse_base"
+
+    @property
+    def adapts_to_learner_state(self) -> bool:
+        """True when the candidate pack should be adapted to the learner's objective state."""
+        return self.mode == "objective_indexed"
 
 
 class ConditionProfile(BaseModel):
@@ -97,7 +131,14 @@ class ConditionProfile(BaseModel):
     context: ContextPolicy
     retrieval: RetrievalPolicy = Field(default_factory=RetrievalPolicy)
     validation: ValidationPolicy = Field(default_factory=ValidationPolicy)
+    teacher_validation: TeacherValidationPolicy = Field(default_factory=TeacherValidationPolicy)
     personalisation: PersonalisationPolicy = Field(default_factory=PersonalisationPolicy)
+
+    # When set, this condition does NOT generate its own pack: it reuses the generation
+    # result of the named sibling condition (a fork) and only layers its own gate/policy
+    # on top. C4 reuses C3 — the teacher-validation gate is applied to C3's actual pack,
+    # not to an independent re-generation, so the C3->C4 contrast isolates the gate alone.
+    reuses_generation_from: ConditionCode | None = None
 
 
 _FULL_LESSON_PLAN_CONTEXT = ContextPolicy(
@@ -120,6 +161,18 @@ _SCOPED_RETRIEVAL = RetrievalPolicy(
     require_source_refs=True,
     use_only_provided_sources=True,
     restrict_to_approved_scope=True,
+)
+
+_FULL_VALIDATION = ValidationPolicy(
+    enabled=True,
+    checks=(
+        "objective_coverage",
+        "scope_compliance",
+        "source_refs_present",
+        "source_refs_valid",
+    ),
+    retry_on_failure=True,
+    max_retries=1,
 )
 
 
@@ -149,17 +202,17 @@ H1_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
         description="Full constrained condition: lesson plan, grounding, validation, retry.",
         context=_FULL_LESSON_PLAN_CONTEXT,
         retrieval=_SCOPED_RETRIEVAL,
-        validation=ValidationPolicy(
-            enabled=True,
-            checks=(
-                "objective_coverage",
-                "scope_compliance",
-                "source_refs_present",
-                "source_refs_valid",
-            ),
-            retry_on_failure=True,
-            max_retries=1,
-        ),
+        validation=_FULL_VALIDATION,
+    ),
+    ConditionCode.C4: ConditionProfile(
+        hypothesis=Hypothesis.H1,
+        condition_code=ConditionCode.C4,
+        description="C3's pack put through a teacher-validation gate before final acceptance.",
+        context=_FULL_LESSON_PLAN_CONTEXT,
+        retrieval=_SCOPED_RETRIEVAL,
+        validation=_FULL_VALIDATION,
+        teacher_validation=TeacherValidationPolicy(enabled=True),
+        reuses_generation_from=ConditionCode.C3,
     ),
 }
 
@@ -180,7 +233,11 @@ H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
         retrieval=_SCOPED_RETRIEVAL,
         validation=ValidationPolicy(
             enabled=True,
-            checks=("objective_preservation", "source_refs_valid"),
+            checks=(
+                "objective_preservation",
+                "source_refs_valid",
+                "no_invented_source_claims",
+            ),
             retry_on_failure=True,
             max_retries=1,
         ),
@@ -193,10 +250,42 @@ H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
 }
 
 
+def _registry_for(hypothesis: Hypothesis) -> dict[ConditionCode, ConditionProfile]:
+    return H1_CONDITION_PROFILES if hypothesis == Hypothesis.H1 else H2_CONDITION_PROFILES
+
+
+def condition_codes(hypothesis: Hypothesis) -> tuple[ConditionCode, ...]:
+    """Return the canonical, ordered condition codes for a hypothesis.
+
+    Derived from the profile registry — the single source of truth. Adding or removing a
+    condition is done by editing the registry (plus the ``ConditionCode`` enum and the
+    frontend code list); every consumer that derives from this picks it up automatically,
+    so condition counts, sort orders, statistics and study-design defaults never hardcode
+    the set.
+    """
+    return tuple(_registry_for(hypothesis))
+
+
+def h1_main_condition_codes() -> tuple[ConditionCode, ...]:
+    """H1 conditions in the MAIN comparison: C0–C3.
+
+    Excludes teacher-validation-gated conditions (C4), which are separate
+    teacher-governance evidence, not part of the H1 rater comparison (June-5
+    settled design). Derived from the registry's ``teacher_validation`` flag, so
+    it tracks the gate automatically — H1 scale, packet export, and statistics
+    all use this set; generation still runs the full ``condition_codes(H1)``.
+    """
+    registry = _registry_for(Hypothesis.H1)
+    return tuple(
+        code
+        for code in condition_codes(Hypothesis.H1)
+        if not registry[code].teacher_validation.enabled
+    )
+
+
 def profile_for(hypothesis: Hypothesis, condition_code: ConditionCode) -> ConditionProfile:
     """Look up the condition profile for a hypothesis + condition code."""
-    table = H1_CONDITION_PROFILES if hypothesis == Hypothesis.H1 else H2_CONDITION_PROFILES
-    profile = table.get(condition_code)
+    profile = _registry_for(hypothesis).get(condition_code)
     if profile is None:
         raise KeyError(f"no condition profile for {hypothesis.value}/{condition_code.value}")
     return profile

@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { Card, CardTitle } from "@/shared/components/ui/Card";
 import { Button } from "@/shared/components/ui/Button";
@@ -35,8 +33,8 @@ export const GeneratorOutput = ({
         className="h-full flex items-center justify-center p-10 animate-fade-up delay-2"
       >
         <div className="text-center space-y-2">
-          <CardTitle className="text-gray-400">Nothing generated yet</CardTitle>
-          <p className="text-gray-400">
+          <CardTitle className="text-(--faint)">Nothing generated yet</CardTitle>
+          <p className="text-(--faint)">
             Select a session and generate to see results.
           </p>
         </div>
@@ -67,8 +65,8 @@ export const GeneratorOutput = ({
               Approve Plan
             </Button>
           ) : (
-            <Link href="/teacher/lesson-preview">
-              <Button>Review base pack</Button>
+            <Link href="/research/teacher/lesson-preview">
+              <Button>Review note</Button>
             </Link>
           )}
           <Button variant="ghost" onClick={onRegenerate}>
@@ -78,21 +76,21 @@ export const GeneratorOutput = ({
       </div>
 
       {isApproved && (
-        <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4">
+        <div className="rounded-xl border border-(--success-tint) bg-(--success-tint) p-4">
           <p className="text-sm font-semibold text-green-800">Plan approved</p>
           <p className="mt-1 text-sm text-green-700">
-            Next: review &amp; approve the class base pack in{" "}
-            <Link href="/teacher/lesson-preview" className="underline">
+            Next: review &amp; approve the class review note in{" "}
+            <Link href="/research/teacher/lesson-preview" className="underline">
               Lesson Preview
             </Link>
-            . Each student&apos;s personalised pack is generated automatically when they
+            . Each student&apos;s personalised review note is generated automatically when they
             submit their exit assessment.
           </p>
         </div>
       )}
 
       <div className="mt-4">
-        <h3 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-4">
+        <h3 className="text-sm font-semibold text-(--ink-2) uppercase tracking-wider mb-4">
           Content Preview
         </h3>
         <SessionPlanView sessionPlan={planData.session_plan} />

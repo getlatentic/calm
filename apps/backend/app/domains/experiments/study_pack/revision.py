@@ -93,7 +93,7 @@ def _preserve_coverage(
             revised_by_objective.setdefault(section.lesson_objective_id, section)
 
     out: list[StudyPackSectionOutput] = []
-    for index, base in enumerate(original):
+    for base in original:
         candidate = revised_by_objective.get(base.lesson_objective_id)
         if candidate is None:
             out.append(base)

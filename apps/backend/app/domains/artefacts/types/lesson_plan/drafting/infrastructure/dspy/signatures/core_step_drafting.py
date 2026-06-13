@@ -9,7 +9,8 @@ class GenerateCoreStepSignature(dspy.Signature):
     Figures: the source's image figures are attached automatically after your text, each with
     its own caption. Do NOT reproduce or invent what a figure shows (e.g. do not state the
     numbers or steps in a chart you cannot see) — refer to it generally ("the chart below")
-    and let its caption carry the specifics. Reproduce source *tables* as LaTeX as usual."""
+    and let its caption carry the specifics. Reproduce source *tables* as LaTeX as usual.
+    """
 
     scope_context = dspy.InputField(
         desc="Lesson scope object with subject, grade, term, week, topic, subtopic, and duration."
@@ -25,7 +26,7 @@ class GenerateCoreStepSignature(dspy.Signature):
     )
     knowledge_component = dspy.InputField(
         desc=(
-            "The resolved KC for this step, including kc_focus, optional "
+            "The resolved knowledge item for this step, including knowledge_focus, optional "
             "source_form/target_form, and supporting_record_ids."
         )
     )
@@ -47,7 +48,7 @@ class GenerateCoreStepSignature(dspy.Signature):
 
     core_step: PlannerPlanStep = dspy.OutputField(
         desc=(
-            "Return one fully specified core step with step_kind='core' and "
+            "Return one fully specified core step with step_role='core' and "
             "aligned grounded blocks for this lesson objective."
         )
     )

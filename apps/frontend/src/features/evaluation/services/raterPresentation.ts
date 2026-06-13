@@ -21,10 +21,25 @@ const titleize = (value: string) =>
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
 
+/**
+ * Rater-friendly labels for the focal-case / objective-state band enum.
+ * The thesis taxonomy (`remediate` / `reinforce` / `extend`) is hidden;
+ * raters see the suggested study direction in plain English.
+ */
+const FOCAL_PROFILE_LABELS: Record<string, string> = {
+  remediate: "Needs more practice",
+  reinforce: "On track",
+  extend: "Ready for extension",
+};
+
+function friendlyFocalProfile(focalCaseType: string): string {
+  return FOCAL_PROFILE_LABELS[focalCaseType.toLowerCase()] ?? labelize(focalCaseType);
+}
+
 /** Builds a compact learner summary from the focal-case payload. */
 export function getLearnerSummary(focalLearner: EvaluationLearnerStateCard) {
   const masteredCount = focalLearner.mastered_sections.length;
-  return `${focalLearner.focal_case_type.replaceAll("_", " ")} · ${masteredCount} mastered section${
+  return `${friendlyFocalProfile(focalLearner.focal_case_type)} · ${masteredCount} mastered section${
     masteredCount === 1 ? "" : "s"
   }`;
 }
@@ -84,3 +99,21 @@ export function getCompactLearnerTraits(
 
   return chosen;
 }
+
+/**
+ * Resolve a learner-state misconception into rater-facing prose. Distractors
+ * carry only a snake_case code; older snapshots have no description — derive
+ * "Missing factor of two" from the code rather than claiming none is recorded.
+ */
+export const misconceptionText = (state?: {
+  misconception_description?: string | null;
+  misconception_code?: string | null;
+}): string | null => {
+  if (!state) return null;
+  if (state.misconception_description) return state.misconception_description;
+  if (state.misconception_code) {
+    const prose = state.misconception_code.replaceAll("_", " ").trim();
+    return prose.charAt(0).toUpperCase() + prose.slice(1);
+  }
+  return null;
+};

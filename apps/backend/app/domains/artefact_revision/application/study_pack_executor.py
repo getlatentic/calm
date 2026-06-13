@@ -15,10 +15,9 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefact_revision.application.lesson_plan_executor import (
-    RevisionExecutionOutcome,
-)
-from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
+from app.domains.artefact_revision.application.highlight import format_highlight
+from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
@@ -33,23 +32,6 @@ if TYPE_CHECKING:
         StudyPackSectionOutput,
     )
     from app.domains.experiments.study_pack.revision import StudyPackSectionReviser
-
-
-def _format_highlight(highlight: JsonObject | None) -> str:
-    if not highlight:
-        return ""
-    anchors = [
-        f"{key}={highlight[key]}"
-        for key in ("step_id", "block_id", "lesson_objective_id")
-        if highlight.get(key)
-    ]
-    selected = str(highlight.get("selected_text") or "").strip()
-    parts: list[str] = []
-    if anchors:
-        parts.append("anchor: " + ", ".join(anchors))
-    if selected:
-        parts.append(f'selected text: "{selected}"')
-    return " | ".join(parts)
 
 
 def _opt_str(value: object) -> str | None:
@@ -120,6 +102,18 @@ class StudyPackRevisionExecutor:
         self.reviser = reviser
         self.repository = repository or ArtefactRepository()
 
+    async def current_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        subject_id: str,
+    ) -> tuple[str | None, JsonObject | None]:
+        """Return the current ``(artefact_id, manifest)`` for the subject id."""
+        artefact = await self.repository.get_artefact(db, subject_id)
+        if artefact is None:
+            return None, None
+        return artefact.artefact_id, artefact.manifest
+
     async def revise(
         self,
         *,
@@ -130,25 +124,34 @@ class StudyPackRevisionExecutor:
         highlight: JsonObject | None,
         conversation_summary: str,
     ) -> RevisionExecutionOutcome:
-        from app.domains.experiments.study_pack.artefact_adapter import (
+        from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (  # noqa: E501
             review_pack_manifest_to_sections,
             sections_to_review_pack_manifest,
+        )
+        from app.domains.artefacts.types.post_class_review_pack.schemas import (
+            PostClassReviewPack,
         )
 
         artefact = await self.repository.get_artefact(db, subject_id)
         if artefact is None:
             raise LookupError("artefact_not_found")
 
-        manifest: JsonObject = artefact.manifest_json or {}
-        sections = review_pack_manifest_to_sections(manifest)
+        manifest: JsonObject = artefact.manifest or {}
+        sections = review_pack_manifest_to_sections(PostClassReviewPack.model_validate(manifest))
         lesson_context = _lesson_context_from_manifest(manifest, sections)
         raw_objectives = manifest.get("lesson_plan_objectives")
-        lesson_plan_objectives = raw_objectives if isinstance(raw_objectives, list) else []
+        lesson_plan_objectives = (
+            [item for item in raw_objectives if isinstance(item, dict)]
+            if isinstance(raw_objectives, list)
+            else []
+        )
 
         result = await self.reviser.revise(
             current_sections=sections,
             lesson_context=lesson_context,
-            highlighted_part=_format_highlight(highlight),
+            highlighted_part=format_highlight(
+                highlight, ("step_id", "block_id", "lesson_objective_id")
+            ),
             instruction=instruction,
             conversation_summary=conversation_summary,
             correlation_id=artefact.artefact_id,
@@ -168,8 +171,8 @@ class StudyPackRevisionExecutor:
         )
         # Revise in place; a revised pack still needs teacher approval before the
         # student sees it (the service commits this mutation alongside the turn).
-        artefact.manifest_json = new_manifest
-        artefact.review_status = "pending"
+        artefact.manifest = new_manifest
+        artefact.review_status = ArtefactReviewStatus.PENDING
 
         return RevisionExecutionOutcome(
             base_version_id=artefact.artefact_id,

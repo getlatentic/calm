@@ -15,7 +15,11 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 from app.shared.json_types import JsonObject
 
 
-def _string_list(value: object) -> list[str]:
+def _stripped_str_list(value: object) -> list[str]:
+    """Strip+filter on a list of strings; ``[]`` if not a list.
+
+    Local replacement for the retired ``json_coerce.as_str_list``.
+    """
     if not isinstance(value, list):
         return []
     return [str(item).strip() for item in value if str(item).strip()]
@@ -90,7 +94,7 @@ class LessonGenerationSession(BaseModel):
             "entry_behaviour",
             "instructional_materials",
         ):
-            data[key] = _string_list(data.get(key))
+            data[key] = _stripped_str_list(data.get(key))
         theme = str(data.get("theme") or "").strip()
         data["theme"] = theme or None
         return data
@@ -138,7 +142,7 @@ class LessonCurriculumContext(BaseModel):
             "evaluation_guide",
             "entry_behaviour",
         ):
-            data[key] = _string_list(data.get(key))
+            data[key] = _stripped_str_list(data.get(key))
         objectives = data.get("curriculum_objectives") or []
         if not isinstance(objectives, list):
             data["curriculum_objectives"] = []
@@ -177,15 +181,16 @@ class TextbookRecordPayload(BaseModel):
         data["record_id"] = record_id
         data["title"] = str(data.get("title") or "").strip()
         data["section_ref"] = str(data.get("section_ref") or record_id).strip() or record_id
-        data["content"] = str(data.get("content") or "").strip()
-        data["answer_text"] = str(data.get("answer_text") or "").strip()
-        data["prompt_text"] = str(data.get("prompt_text") or "").strip()
-        data["retrieval_text"] = str(data.get("retrieval_text") or "").strip()
-        data["record_type"] = str(data.get("record_type") or "").strip() or None
-        data["primary_subtopic_id"] = str(data.get("primary_subtopic_id") or "").strip() or None
-        data["matched_subtopic_id"] = str(data.get("matched_subtopic_id") or "").strip() or None
-        data["source_html_path"] = str(data.get("source_html_path") or "").strip() or None
-        data["source_anchor_id"] = str(data.get("source_anchor_id") or "").strip() or None
+        for key in ("content", "answer_text", "prompt_text", "retrieval_text"):
+            data[key] = str(data.get(key) or "").strip()
+        for key in (
+            "record_type",
+            "primary_subtopic_id",
+            "matched_subtopic_id",
+            "source_html_path",
+            "source_anchor_id",
+        ):
+            data[key] = str(data.get(key) or "").strip() or None
         asset_refs = data.get("asset_refs")
         data["asset_refs"] = asset_refs if isinstance(asset_refs, list) else []
         return data
@@ -355,7 +360,7 @@ def prepare_generation_inputs(
     requested_strategy: str | None,
     default_strategy: str,
     grounding_mode: str = "manual_linkage",
-    curated_objectives: Sequence[Mapping[str, object]] | None = None,
+    curated_objectives: Sequence[JsonObject] | None = None,
 ) -> PreparedGenerationInputs:
     session = LessonGenerationSession.model_validate(session_context)
     curriculum_objectives = build_curriculum_objectives(session_context, curriculum_context)
@@ -419,6 +424,23 @@ def compact_json_preview(value: object, *, max_chars: int = 4000) -> str:
     return text[:max_chars] + "...<truncated>"
 
 
+class RunPromptInputs(BaseModel):
+    scope_context: JsonObject
+    curriculum_context: JsonObject
+    textbook_records: list[JsonObject]
+    evidence_selection_strategy: str
+    final_writer_mode: str
+    dspy_status_logging: bool
+
+
+class RunMetadata(BaseModel):
+    """Provenance metadata persisted alongside a generated plan (run_metadata)."""
+
+    model: str
+    generated_at: str
+    prompt_inputs: RunPromptInputs
+
+
 def build_run_metadata(
     *,
     model_name: str,
@@ -427,15 +449,15 @@ def build_run_metadata(
     final_writer_mode: str,
     dspy_status_logging: bool,
 ) -> JsonObject:
-    return {
-        "model": model_name,
-        "generated_at": generated_at,
-        "prompt_inputs": {
-            "scope_context": inputs.scope_payload(),
-            "curriculum_context": inputs.curriculum_payload(),
-            "textbook_records": inputs.textbook_record_payloads(),
-            "evidence_selection_strategy": inputs.evidence_selection_strategy,
-            "final_writer_mode": final_writer_mode,
-            "dspy_status_logging": dspy_status_logging,
-        },
-    }
+    return RunMetadata(
+        model=model_name,
+        generated_at=generated_at,
+        prompt_inputs=RunPromptInputs(
+            scope_context=inputs.scope_payload(),
+            curriculum_context=inputs.curriculum_payload(),
+            textbook_records=inputs.textbook_record_payloads(),
+            evidence_selection_strategy=inputs.evidence_selection_strategy,
+            final_writer_mode=final_writer_mode,
+            dspy_status_logging=dspy_status_logging,
+        ),
+    ).model_dump(mode="json")

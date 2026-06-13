@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, cast
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -30,7 +30,7 @@ class VisualBlock(ContentBase):
     source_anchor_id: str | None = None
 
     @model_validator(mode="after")
-    def _validate_grounded_image(self) -> "VisualBlock":
+    def _validate_grounded_image(self) -> VisualBlock:
         if self.variant == "image":
             if not self.url:
                 raise ValueError("image visuals require grounded url")
@@ -73,8 +73,14 @@ class PracticeBlock(ContentBase):
     )
 
 
-ContentBlock = ExplanationBlock | VisualBlock | WorkedExampleBlock | PracticeBlock
-PlannerContentBlock = ExplanationBlock | PlannerVisualBlock | WorkedExampleBlock | PracticeBlock
+ContentBlock = Annotated[
+    ExplanationBlock | VisualBlock | WorkedExampleBlock | PracticeBlock,
+    Field(discriminator="type"),
+]
+PlannerContentBlock = Annotated[
+    ExplanationBlock | PlannerVisualBlock | WorkedExampleBlock | PracticeBlock,
+    Field(discriminator="type"),
+]
 
 BlockType = Literal["explanation", "worked_example", "practice"]
 BloomLevel = Literal["remember", "understand", "apply", "analyze"]
@@ -101,13 +107,29 @@ class CurriculumObjectiveRef(StrictModel):
 
 
 class LessonPlanObjective(StrictModel):
+    # LM-facing aliases (see PlanStep) — canonical kc_* keys preserved in storage.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
     lesson_objective_id: str = Field(..., min_length=1)
     objective_text: str = Field(..., min_length=1)
     objective_order: int = Field(..., ge=1)
     curriculum_objective_id: str = Field(..., min_length=1)
     curriculum_objective_text: str = Field(..., min_length=1)
-    kc_type: Literal["concept", "procedure", "representation"] = Field(...)
-    kc_focus: str = Field(..., min_length=1)
+    kc_type: Literal["concept", "procedure", "representation"] = Field(
+        ...,
+        alias="knowledge_type",
+        description=(
+            "What kind of knowledge this objective is: 'concept' = a definition or "
+            "idea; 'procedure' = a step-by-step method; 'representation' = reading or "
+            "drawing a form (diagram, number line, table)."
+        ),
+    )
+    kc_focus: str = Field(
+        ...,
+        min_length=1,
+        alias="knowledge_focus",
+        description="The specific skill or idea this objective focuses on.",
+    )
     source_form: str | None = None
     target_form: str | None = None
 
@@ -130,13 +152,24 @@ def required_block_types_for_kc(
 
 
 class CoreStepBlueprint(StrictModel):
+    # LM-facing alias (see PlanStep) — canonical kc_type preserved internally.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
     step_id: str = Field(..., min_length=1)
     lesson_objective_id: str = Field(..., min_length=1)
-    kc_type: Literal["concept", "procedure", "representation"] = Field(...)
+    kc_type: Literal["concept", "procedure", "representation"] = Field(
+        ...,
+        alias="knowledge_type",
+        description=(
+            "What kind of knowledge this step teaches: 'concept' = a definition or "
+            "idea; 'procedure' = a step-by-step method; 'representation' = reading or "
+            "drawing a form (diagram, number line, table)."
+        ),
+    )
     required_block_types: list[BlockType] = Field(..., min_length=1)
 
     @model_validator(mode="after")
-    def _validate_required_block_types(self) -> "CoreStepBlueprint":
+    def _validate_required_block_types(self) -> CoreStepBlueprint:
         expected = required_block_types_for_kc(self.kc_type)
         if list(self.required_block_types) != expected:
             raise ValueError(f"{self.kc_type} core steps must use required_block_types={expected}")
@@ -144,11 +177,34 @@ class CoreStepBlueprint(StrictModel):
 
 
 class CandidateKC(StrictModel):
-    kc_id: str = Field(..., min_length=1)
-    kc_type: Literal["concept", "procedure", "representation"] = Field(...)
+    # LM-facing aliases (see PlanStep) — canonical kc_* keys preserved internally.
+    # This is an intermediate planner artefact (not persisted), but aliasing keeps
+    # the vocabulary the model sees consistent across every drafting stage.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    kc_id: str = Field(
+        ...,
+        min_length=1,
+        alias="knowledge_id",
+        description="A short unique id for this knowledge item, referenced by prerequisites.",
+    )
+    kc_type: Literal["concept", "procedure", "representation"] = Field(
+        ...,
+        alias="knowledge_type",
+        description=(
+            "What kind of knowledge this is: 'concept' = a definition or idea; "
+            "'procedure' = a step-by-step method; 'representation' = reading or "
+            "drawing a form (diagram, number line, table)."
+        ),
+    )
     objective_text: str = Field(..., min_length=1)
     curriculum_objective_id: str = Field(..., min_length=1)
-    kc_focus: str = Field(..., min_length=1)
+    kc_focus: str = Field(
+        ...,
+        min_length=1,
+        alias="knowledge_focus",
+        description="The specific skill or idea this knowledge item focuses on.",
+    )
     source_form: str | None = None
     target_form: str | None = None
     supporting_record_ids: list[str] = Field(..., min_length=1)
@@ -162,15 +218,16 @@ class CandidateKC(StrictModel):
     )
     prerequisite_kc_ids: list[str] = Field(
         default_factory=list,
+        alias="prerequisite_knowledge_ids",
         description=(
-            "IDs of other KCs in this plan that must be taught first. "
-            "Forms a DAG. Empty list means no prerequisites."
+            "knowledge_id values of other items in this plan that must be taught "
+            "first. Forms a DAG. Empty list means no prerequisites."
         ),
     )
     is_prior_knowledge: bool = Field(
         default=False,
         description=(
-            "True if this KC covers content from a prior subtopic. "
+            "True if this item covers content from a prior subtopic. "
             "Activated in the intro rather than taught from scratch."
         ),
     )
@@ -188,7 +245,7 @@ class CandidateKCPlan(StrictModel):
     instructional_materials: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _validate_candidate_kc_distinctness(self) -> "CandidateKCPlan":
+    def _validate_candidate_kc_distinctness(self) -> CandidateKCPlan:
         seen_kc_ids: set[str] = set()
         grouped: dict[str, list[tuple[str, tuple[str, str], str]]] = {}
 
@@ -228,7 +285,7 @@ class CandidateKCPlan(StrictModel):
         return self
 
     @model_validator(mode="after")
-    def _validate_prerequisite_graph(self) -> "CandidateKCPlan":
+    def _validate_prerequisite_graph(self) -> CandidateKCPlan:
         kc_ids = {candidate_kc.kc_id for candidate_kc in self.candidate_kcs}
         for candidate_kc in self.candidate_kcs:
             for prerequisite_kc_id in candidate_kc.prerequisite_kc_ids:
@@ -242,14 +299,22 @@ class CandidateKCPlan(StrictModel):
         return self
 
     @model_validator(mode="after")
-    def _validate_bloom_coverage(self) -> "CandidateKCPlan":
+    def _validate_bloom_coverage(self) -> CandidateKCPlan:
         if not any(not candidate_kc.is_prior_knowledge for candidate_kc in self.candidate_kcs):
             raise ValueError("At least one KC must be new learning, not prior knowledge.")
         return self
 
 
 class AssessmentItem(StrictModel):
-    kc_id: str = Field(..., min_length=1)
+    # LM-facing alias (see PlanStep) — canonical kc_id preserved internally.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    kc_id: str = Field(
+        ...,
+        min_length=1,
+        alias="knowledge_id",
+        description="The knowledge_id this assessment item checks.",
+    )
     lesson_objective_id: str | None = Field(default=None, min_length=1)
     question: str = Field(..., min_length=1)
     expected_answer: str = Field(..., min_length=1)
@@ -265,7 +330,7 @@ class StepEvidencePlan(StrictModel):
     visual_record_ids: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
-    def _validate_record_groups(self) -> "StepEvidencePlan":
+    def _validate_record_groups(self) -> StepEvidencePlan:
         selected_ids = set(self.selected_record_ids)
         for group_name in (
             "concept_record_ids",
@@ -316,10 +381,21 @@ def _validate_core_blocks_for_kc(
 
 
 class PlanStep(StrictModel):
+    # ``populate_by_name`` keeps the canonical keys (kc_type, step_kind) valid for
+    # stored plans + all internal code, while the LM-facing aliases below give the
+    # model clearer names in the generated JSON schema. Storage dumps by field
+    # name (default), so persisted JSON stays canonical.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
     step_id: str = Field(..., min_length=1, description="Unique identifier for the step.")
     step_kind: Literal["intro", "core", "evaluation"] = Field(
         ...,
-        description="Structural role of the step within the lesson plan.",
+        alias="step_role",
+        description=(
+            "Structural role of the step: 'intro' activates prior knowledge, 'core' "
+            "teaches one lesson objective (carries knowledge_type + lesson_objective_id "
+            "+ blocks), 'evaluation' checks mastery with practice blocks only."
+        ),
     )
     instructional_type: InstructionalType | None = Field(
         default=None,
@@ -327,7 +403,15 @@ class PlanStep(StrictModel):
     )
     kc_type: Literal["concept", "procedure", "representation"] | None = Field(
         default=None,
-        description="Knowledge-component type for core steps only.",
+        alias="knowledge_type",
+        description=(
+            "What kind of knowledge a core step teaches (null for intro/evaluation). "
+            "'concept' = a definition or idea, taught with an explanation only; "
+            "'procedure' = a step-by-step method to carry out; 'representation' = "
+            "reading or drawing a form such as a diagram, number line or table. "
+            "'procedure' and 'representation' steps must include a worked_example and "
+            "a practice block alongside the explanation."
+        ),
     )
     lesson_objective_id: str | None = Field(
         default=None,
@@ -337,7 +421,14 @@ class PlanStep(StrictModel):
     content: str = Field(..., min_length=1, description="Teacher-facing summary of the step.")
     blocks: list[ContentBlock] = Field(
         default_factory=list,
-        description="Structured content blocks when the plan explicitly includes them.",
+        description=(
+            "Structured content blocks. The required block types depend on the step: "
+            "a 'core' step with knowledge_type='concept' must include at least one 'explanation' "
+            "block and NO 'worked_example' block; a 'core' step with knowledge_type='procedure' or "
+            "'representation' must include ALL THREE of 'explanation', 'worked_example' and "
+            "'practice'; an 'evaluation' step must contain only 'practice' blocks (each with a "
+            "lesson_objective_id). Honour these when adding or editing a step."
+        ),
     )
     estimated_minutes: int = Field(..., ge=1, description="Estimated time for the step in minutes.")
     mode: str | None = Field(
@@ -354,12 +445,12 @@ class PlanStep(StrictModel):
     )
 
     @model_validator(mode="after")
-    def _validate_structure(self) -> "PlanStep":
+    def _validate_structure(self) -> PlanStep:
         if self.step_kind == "core":
             if not self.lesson_objective_id:
                 raise ValueError("core steps require lesson_objective_id")
             if self.kc_type is None:
-                raise ValueError("core steps require kc_type")
+                raise ValueError("core steps require knowledge_type")
             if not self.blocks:
                 raise ValueError("core steps require at least one structured block")
             _validate_core_blocks_for_kc(self.kc_type, self.blocks)
@@ -369,17 +460,16 @@ class PlanStep(StrictModel):
         if self.lesson_objective_id is not None:
             raise ValueError("only core steps may define lesson_objective_id")
         if self.kc_type is not None:
-            raise ValueError("only core steps may define kc_type")
+            raise ValueError("only core steps may define knowledge_type")
 
         if self.step_kind == "evaluation":
             self.instructional_type = "check"
             if not self.blocks:
                 raise ValueError("evaluation steps require at least one practice block")
             for block in self.blocks:
-                if block.type != "practice":
+                if not isinstance(block, PracticeBlock):
                     raise ValueError("evaluation steps may only contain practice blocks")
-                practice_block = cast(PracticeBlock, block)
-                if not practice_block.lesson_objective_id:
+                if not block.lesson_objective_id:
                     raise ValueError("evaluation practice blocks require lesson_objective_id")
             return self
 
@@ -389,10 +479,18 @@ class PlanStep(StrictModel):
 
 
 class PlannerPlanStep(StrictModel):
+    # See ``PlanStep`` — same LM-facing aliases, canonical storage keys.
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
     step_id: str = Field(..., min_length=1, description="Unique identifier for the step.")
     step_kind: Literal["intro", "core", "evaluation"] = Field(
         ...,
-        description="Structural role of the step within the lesson plan.",
+        alias="step_role",
+        description=(
+            "Structural role of the step: 'intro' activates prior knowledge, 'core' "
+            "teaches one lesson objective (carries knowledge_type + lesson_objective_id "
+            "+ blocks), 'evaluation' checks mastery with practice blocks only."
+        ),
     )
     instructional_type: InstructionalType | None = Field(
         default=None,
@@ -400,7 +498,15 @@ class PlannerPlanStep(StrictModel):
     )
     kc_type: Literal["concept", "procedure", "representation"] | None = Field(
         default=None,
-        description="Knowledge-component type for core steps only.",
+        alias="knowledge_type",
+        description=(
+            "What kind of knowledge a core step teaches (null for intro/evaluation). "
+            "'concept' = a definition or idea, taught with an explanation only; "
+            "'procedure' = a step-by-step method to carry out; 'representation' = "
+            "reading or drawing a form such as a diagram, number line or table. "
+            "'procedure' and 'representation' steps must include a worked_example and "
+            "a practice block alongside the explanation."
+        ),
     )
     lesson_objective_id: str | None = Field(
         default=None,
@@ -410,7 +516,14 @@ class PlannerPlanStep(StrictModel):
     content: str = Field(..., min_length=1, description="Teacher-facing summary of the step.")
     blocks: list[PlannerContentBlock] = Field(
         default_factory=list,
-        description="Structured content blocks when the plan explicitly includes them.",
+        description=(
+            "Structured content blocks. The required block types depend on the step: "
+            "a 'core' step with knowledge_type='concept' must include at least one 'explanation' "
+            "block and NO 'worked_example' block; a 'core' step with knowledge_type='procedure' or "
+            "'representation' must include ALL THREE of 'explanation', 'worked_example' and "
+            "'practice'; an 'evaluation' step must contain only 'practice' blocks (each with a "
+            "lesson_objective_id). Honour these when adding or editing a step."
+        ),
     )
     estimated_minutes: int = Field(..., ge=1, description="Estimated time for the step in minutes.")
     mode: str | None = Field(
@@ -427,12 +540,12 @@ class PlannerPlanStep(StrictModel):
     )
 
     @model_validator(mode="after")
-    def _validate_structure(self) -> "PlannerPlanStep":
+    def _validate_structure(self) -> PlannerPlanStep:
         if self.step_kind == "core":
             if not self.lesson_objective_id:
                 raise ValueError("core steps require lesson_objective_id")
             if self.kc_type is None:
-                raise ValueError("core steps require kc_type")
+                raise ValueError("core steps require knowledge_type")
             if not self.blocks:
                 raise ValueError("core steps require at least one structured block")
             _validate_core_blocks_for_kc(self.kc_type, self.blocks)
@@ -442,17 +555,16 @@ class PlannerPlanStep(StrictModel):
         if self.lesson_objective_id is not None:
             raise ValueError("only core steps may define lesson_objective_id")
         if self.kc_type is not None:
-            raise ValueError("only core steps may define kc_type")
+            raise ValueError("only core steps may define knowledge_type")
 
         if self.step_kind == "evaluation":
             self.instructional_type = "check"
             if not self.blocks:
                 raise ValueError("evaluation steps require at least one practice block")
             for block in self.blocks:
-                if block.type != "practice":
+                if not isinstance(block, PracticeBlock):
                     raise ValueError("evaluation steps may only contain practice blocks")
-                practice_block = cast(PracticeBlock, block)
-                if not practice_block.lesson_objective_id:
+                if not block.lesson_objective_id:
                     raise ValueError("evaluation practice blocks require lesson_objective_id")
             return self
 

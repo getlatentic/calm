@@ -4,9 +4,20 @@ import {
   endExperiment,
   getExperimentRatings,
   getExperimentStatistics,
+  getResearchDefaults,
+  triggerSyntheticLoop,
   triggerSyntheticRate,
   triggerSyntheticStudents,
+  triggerSyntheticTeacher,
 } from "../lib/api";
+
+/** Fetches the configured default lesson context (3rd-term subtopic) for the harness. */
+export const useResearchDefaults = () =>
+  useQuery({
+    queryKey: ["researchDefaults"],
+    queryFn: getResearchDefaults,
+    staleTime: Infinity,
+  });
 
 /** Fetches rater-rating progress for a study (research results dashboard). */
 export const useExperimentRatings = (experimentId: string | null) =>
@@ -39,6 +50,24 @@ export const useSyntheticRate = (experimentId: string | null) =>
     mutationFn: () => {
       if (!experimentId) throw new Error("experiment_not_selected");
       return triggerSyntheticRate(experimentId);
+    },
+  });
+
+/** Queues the synthetic teacher to review/approve every pending pack (browser-triggered). */
+export const useSyntheticTeacher = (experimentId: string | null) =>
+  useMutation({
+    mutationFn: () => {
+      if (!experimentId) throw new Error("experiment_not_selected");
+      return triggerSyntheticTeacher(experimentId);
+    },
+  });
+
+/** Queues the full synthetic loop: teacher-review → export → rate (browser-triggered). */
+export const useSyntheticLoop = (experimentId: string | null) =>
+  useMutation({
+    mutationFn: () => {
+      if (!experimentId) throw new Error("experiment_not_selected");
+      return triggerSyntheticLoop(experimentId);
     },
   });
 

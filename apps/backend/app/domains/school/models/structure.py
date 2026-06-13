@@ -51,17 +51,17 @@ class Class(Base):
     )
 
     # Relationships
-    school: Mapped["School"] = relationship("School")
-    grade_level: Mapped["GradeLevel"] = relationship("GradeLevel")
-    term_class_subjects: Mapped[list["TermClassSubject"]] = relationship(
+    school: Mapped[School] = relationship("School")
+    grade_level: Mapped[GradeLevel] = relationship("GradeLevel")
+    term_class_subjects: Mapped[list[TermClassSubject]] = relationship(
         "TermClassSubject",
         back_populates="classroom",
     )
 
 
 class Course(Base):
-    """
-    The distinct curriculum unit: Subject + Grade Level.
+    """The distinct curriculum unit: Subject + Grade Level.
+
     Example: "SS1 Mathematics".
     """
 
@@ -83,8 +83,8 @@ class Course(Base):
     )
 
     # Relationships
-    subject: Mapped["Subject"] = relationship("Subject")
-    grade_level: Mapped["GradeLevel"] = relationship("GradeLevel")
-    term_class_subjects: Mapped[list["TermClassSubject"]] = relationship(
+    subject: Mapped[Subject] = relationship("Subject")
+    grade_level: Mapped[GradeLevel] = relationship("GradeLevel")
+    term_class_subjects: Mapped[list[TermClassSubject]] = relationship(
         "TermClassSubject", back_populates="course"
     )

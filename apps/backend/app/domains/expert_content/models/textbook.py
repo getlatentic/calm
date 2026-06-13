@@ -1,4 +1,5 @@
 """Expert-content textbook persistence models."""
+
 from __future__ import annotations
 
 import uuid
@@ -20,10 +21,16 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.enums import status_enum
+from app.db.mixins import TimestampMixin
+from app.domains.expert_content.domain.types import (
+    TextbookRecordLinkStatus,
+    TextbookSeedRunStatus,
+)
 from app.shared.time import utc_now
 
 
-class TextbookPacket(Base):
+class TextbookPacket(TimestampMixin, Base):
     __tablename__ = "textbook_packets"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -31,24 +38,13 @@ class TextbookPacket(Base):
     source_response_path: Mapped[str] = mapped_column(Text)
     source_packet_manifest: Mapped[str | None] = mapped_column(Text, nullable=True)
     record_count: Mapped[int] = mapped_column(Integer)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=utc_now,
-        server_default=text("now()"),
-        onupdate=utc_now,
-    )
 
 
-class TextbookRecord(Base):
+class TextbookRecord(TimestampMixin, Base):
     __tablename__ = "textbook_records"
     __table_args__ = (
-        CheckConstraint(
-            "link_status IN ('linked', 'ambiguous', 'unlinked')",
-            name="ck_textbook_records_link_status",
-        ),
+        # link_status is now enforced by the ``textbook_record_link_status`` PG
+        # enum on the column itself — no CHECK needed.
         CheckConstraint(
             "visibility_default IS NULL OR visibility_default IN ('visible', 'hidden', 'none')",
             name="ck_textbook_records_visibility_default",
@@ -84,17 +80,10 @@ class TextbookRecord(Base):
         ForeignKey("curriculum_subtopics.subtopic_id", ondelete="RESTRICT"),
         index=True,
     )
-    link_status: Mapped[str] = mapped_column(String(32))
+    link_status: Mapped[TextbookRecordLinkStatus] = mapped_column(
+        status_enum(TextbookRecordLinkStatus, name="textbook_record_link_status"),
+    )
     link_notes: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=utc_now,
-        server_default=text("now()"),
-        onupdate=utc_now,
-    )
 
 
 class TextbookRecordSubtopic(Base):
@@ -131,12 +120,8 @@ class TextbookRecordSubtopic(Base):
 
 class TextbookSeedRun(Base):
     __tablename__ = "textbook_seed_runs"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('started', 'failed', 'completed')",
-            name="ck_textbook_seed_runs_status",
-        ),
-    )
+    # status is now enforced by the ``textbook_seed_run_status`` PG enum on the
+    # column itself — no CHECK needed.
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     seed_name: Mapped[str] = mapped_column(String(128))
@@ -145,7 +130,9 @@ class TextbookSeedRun(Base):
     inserted_packet_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     inserted_record_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
     inserted_link_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
-    status: Mapped[str] = mapped_column(String(32))
+    status: Mapped[TextbookSeedRunStatus] = mapped_column(
+        status_enum(TextbookSeedRunStatus, name="textbook_seed_run_status"),
+    )
     started_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

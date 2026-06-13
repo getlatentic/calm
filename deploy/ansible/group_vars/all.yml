@@ -1,0 +1,68 @@
+---
+# ── Identity ────────────────────────────────────────────────────────────────
+app_user: ptt
+app_root: /opt/plan-to-tutor
+
+# ── Code delivery ───────────────────────────────────────────────────────────
+# "git"        — clone/pull repo_url on the server (needs a deploy key or
+#                token for a private repo, and the branch must be pushed).
+# "local_sync" — rsync this checkout from the machine running ansible
+#                (works before anything is pushed to origin).
+deploy_method: local_sync
+repo_url: git@github.com:tosinamuda/lpcg.git
+repo_branch: main
+
+# ── Public entry point (API only) ───────────────────────────────────────────
+# The frontend is a separate static SPA on Cloudflare Pages/Workers — this
+# server exposes nothing but the backend API. nginx server_name: use the bare
+# IP until you have DNS. Can come from the environment instead of editing
+# this file:  PTT_SERVER_NAME=api.example.com ansible-playbook site.yml ...
+server_name: "{{ lookup('env', 'PTT_SERVER_NAME') | default('plan-to-tutor.example.com', true) }}"
+# The single public port. nginx listens here and proxies /api/ to the backend
+# (the /api prefix is stripped). The frontend's Cloudflare build must set
+# VITE_API_BASE_URL = "http://<server_name>:<api_public_port>/api"
+# (https:// once certbot has run).
+api_public_port: 8085
+
+# ── TLS (Let's Encrypt via certbot) ─────────────────────────────────────────
+# Needs a real DNS name in server_name and port 80 reachable from the
+# internet — issuance AND the twice-daily auto-renewal both answer webroot
+# HTTP-01 challenges there. Renewal is automatic (certbot.timer); a deploy
+# hook reloads nginx so the renewed cert is picked up.
+enable_tls: false
+certbot_email: "{{ lookup('env', 'PTT_CERTBOT_EMAIL') | default('CHANGE_ME', true) }}"
+acme_webroot: /var/www/letsencrypt
+
+# ── CORS ────────────────────────────────────────────────────────────────────
+# The SPA calls the API cross-origin, so the backend must name the frontend's
+# origin(s) here — comma-separated, no trailing slash, e.g.
+# "https://plan-to-tutor.pages.dev,https://app.plan-to-tutor.example.com".
+# Localhost dev servers are always allowed (app/main.py).
+cors_allowed_origins: ""
+
+# ── Service ports (localhost-only; nginx is the sole public listener) ───────
+backend_port: 8000
+flower_port: 5555 # never proxied — reach it via an SSH tunnel
+
+# ── PostgreSQL ──────────────────────────────────────────────────────────────
+# Native install listens on 5432 (dev's Docker mapping to 5433 is dev-only).
+db_name: plan_to_tutor
+db_user: plan_to_tutor
+db_password: CHANGE_ME # put the real value in an ansible-vault file
+db_port: 5432
+
+# ── Redis / Celery ──────────────────────────────────────────────────────────
+redis_url: redis://localhost:6379/0
+
+# ── LLM provider (copy real values from apps/backend/.env) ──────────────────
+openrouter_api_key: CHANGE_ME # vault this too
+dspy_model: CHANGE_ME
+
+# ── One-time data ───────────────────────────────────────────────────────────
+# Run the fresh-DB seed chain (casbin policies → JSS1 curriculum → textbook
+# records → AO linkage → performance objectives → minimal personas) after
+# migrations. Leave false after the first successful run; the seeds are
+# idempotent but there is no reason to re-run them on every deploy.
+# Exception: re-run scripts/seed_casbin_policies.py whenever the authz
+# matrix in data_migrations/casbin_policy_seed.py changes.
+run_seeds: false

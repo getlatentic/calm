@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +21,64 @@ class AssessmentRepository:
             select(ExitTicketItem).filter(ExitTicketItem.plan_version_id == plan_version_id)
         )
         return list(result.scalars().all())
+
+    async def plan_versions_with_items(
+        self,
+        db: AsyncSession,
+        plan_version_ids: Sequence[str],
+    ) -> set[str]:
+        """One query: which of the given plan_versions already have an assessment."""
+        if not plan_version_ids:
+            return set()
+        result = await db.execute(
+            select(ExitTicketItem.plan_version_id)
+            .where(ExitTicketItem.plan_version_id.in_(plan_version_ids))
+            .distinct()
+        )
+        return set(result.scalars().all())
+
+    async def released_plan_versions(
+        self,
+        db: AsyncSession,
+        plan_version_ids: Sequence[str],
+    ) -> set[str]:
+        """One query: which of the given plan_versions have their assessment released."""
+        if not plan_version_ids:
+            return set()
+        result = await db.execute(
+            select(PlanVersion.version_id).where(
+                PlanVersion.version_id.in_(plan_version_ids),
+                PlanVersion.assessment_released_at.is_not(None),
+            )
+        )
+        return set(result.scalars().all())
+
+    async def is_assessment_released(self, db: AsyncSession, plan_version_id: str) -> bool:
+        """Whether the teacher has released this lesson's assessment to students."""
+        result = await db.execute(
+            select(PlanVersion.assessment_released_at).where(
+                PlanVersion.version_id == plan_version_id
+            )
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def set_assessment_released(
+        self, db: AsyncSession, *, plan_version_id: str, released_by: str | None
+    ) -> bool:
+        """Mark the assessment released. Returns False if the plan version is unknown."""
+        plan_version = (
+            await db.execute(
+                select(PlanVersion).where(PlanVersion.version_id == plan_version_id)
+            )
+        ).scalar_one_or_none()
+        if plan_version is None:
+            return False
+        from datetime import datetime, timezone
+
+        plan_version.assessment_released_at = datetime.now(timezone.utc)
+        plan_version.assessment_released_by = released_by
+        await db.commit()
+        return True
 
     async def get_student(
         self,
@@ -49,6 +109,18 @@ class AssessmentRepository:
             select(ExitTicketSubmission).filter(ExitTicketSubmission.diagnostic_id == diagnostic_id)
         )
         return result.scalars().first()
+
+    async def list_submissions_for_student(
+        self,
+        db: AsyncSession,
+        student_id: str,
+    ) -> list[ExitTicketSubmission]:
+        result = await db.execute(
+            select(ExitTicketSubmission)
+            .filter(ExitTicketSubmission.student_id == student_id)
+            .order_by(ExitTicketSubmission.created_at.desc())
+        )
+        return list(result.scalars().all())
 
     async def save_submission(
         self,

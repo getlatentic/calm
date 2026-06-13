@@ -1,0 +1,18 @@
+[Unit]
+Description=Plan-to-Tutor Celery worker (compiler + artefacts queues)
+After=network.target redis-server.service postgresql.service
+Wants=redis-server.service postgresql.service
+
+[Service]
+User={{ app_user }}
+Group={{ app_user }}
+WorkingDirectory={{ app_root }}/apps/backend
+EnvironmentFile={{ app_root }}/apps/backend/.env
+# Mirrors apps/backend/package.json "worker" — including --pool=solo, which
+# the artefact pipeline is tested with (one task at a time).
+ExecStart=/usr/local/bin/uv run celery -A app.infra.celery_app.celery_app worker -Q compiler,artefacts -l info --pool=solo
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

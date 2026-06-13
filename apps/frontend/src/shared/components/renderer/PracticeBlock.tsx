@@ -1,11 +1,11 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
-import rehypeMathjax from "rehype-mathjax/browser";
+import rehypeKatex from "rehype-katex";
 import { PracticeBlock as PracticeBlockType } from "@/shared/types/lesson-schema";
+
+import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
 
 declare global {
   interface Window {
@@ -41,14 +41,14 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
   return (
     <div
       ref={containerRef}
-      className="my-6 rounded-lg border border-[color:var(--line)] bg-white p-5 shadow-sm"
+      className="my-6 rounded-lg border border-[color:var(--line)] bg-white p-5"
     >
       <div className="mb-3 font-bold uppercase tracking-wider text-[color:var(--ink)] text-xs">
         Your Turn
       </div>
       <div className="prose prose-sm mb-4 text-[color:var(--ink)]">
-        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeMathjax]}>
-          {block.question}
+        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
+          {prepareBlockMarkdown(block.question)}
         </Markdown>
       </div>
 
@@ -56,8 +56,8 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
         <div className="rounded bg-[color:var(--accent-soft)] p-3 text-sm text-[color:var(--accent-deep)] animate-in fade-in">
           <span className="font-bold">Answer: </span>
           <div className="inline-block align-middle prose prose-sm max-w-none">
-            <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeMathjax]}>
-              {block.answer}
+            <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
+              {prepareBlockMarkdown(block.answer)}
             </Markdown>
           </div>
         </div>
@@ -81,9 +81,9 @@ export function PracticeBlock({ block }: { block: PracticeBlockType }) {
                 <li key={idx}>
                   <Markdown
                     remarkPlugins={[remarkBreaks, remarkMath]}
-                    rehypePlugins={[rehypeMathjax]}
+                    rehypePlugins={[rehypeKatex]}
                   >
-                    {hint}
+                    {prepareBlockMarkdown(hint)}
                   </Markdown>
                 </li>
               ))}

@@ -1,0 +1,10 @@
+---
+- name: Plan-to-Tutor API server (Ubuntu)
+  hosts: app
+  become: true
+  roles:
+    - common # base packages, app user, uv, WeasyPrint libs
+    - postgres # PostgreSQL 16 + app database/user
+    - redis # Redis 7 (Celery broker + result backend)
+    - backend # FastAPI + Celery worker (+ Flower) under systemd
+    - nginx # public listener on api_public_port: /api/ -> backend (API only)

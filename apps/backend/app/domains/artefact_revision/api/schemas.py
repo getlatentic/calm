@@ -7,6 +7,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from app.shared.json_types import JsonObject
+from app.shared.schema_base import StrictRequest
 
 
 class RevisionHighlight(BaseModel):
@@ -18,14 +19,14 @@ class RevisionHighlight(BaseModel):
     selected_text: str = ""
 
 
-class CreateThreadRequest(BaseModel):
+class CreateThreadRequest(StrictRequest):
     artefact_type: str = Field(..., min_length=1)
     subject_id: str = Field(
         ..., min_length=1, description="Artefact key (plan_id for lesson_plan)."
     )
 
 
-class SubmitTurnRequest(BaseModel):
+class SubmitTurnRequest(StrictRequest):
     instruction: str = Field(..., min_length=1)
     highlight: RevisionHighlight | None = None
 

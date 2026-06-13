@@ -1,24 +1,12 @@
-"use client";
-
 import Markdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkMath from "remark-math";
-import rehypeMathjax from "rehype-mathjax/browser";
+import rehypeKatex from "rehype-katex";
 
-import { API_BASE_URL } from "@/shared/api/client";
 import { VisualBlock as VisualBlockType } from "@/shared/types/lesson-schema";
+import { localFigureSrc } from "@/shared/utils/figure-url";
 
-/**
- * Rewrite a remote textbook figure URL to the backend's local cache
- * (`/static/figures/<file>`), so rendering does not depend on the external textbook CDN.
- * Non-textbook URLs pass through unchanged; on a local cache miss the `<img>` falls back
- * to the original remote URL via `onError`.
- */
-function localFigureSrc(url: string): string {
-  if (!/electricbookworks\.github\.io|siyavula/.test(url)) return url;
-  const filename = url.split("/").pop();
-  return filename ? `${API_BASE_URL}/static/figures/${filename}` : url;
-}
+import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
 
 export function VisualBlock({ block }: { block: VisualBlockType }) {
   return (
@@ -27,7 +15,7 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
         <img
           src={localFigureSrc(block.url)}
           alt={block.caption || "Lesson visual"}
-          className="max-h-64 rounded shadow-sm"
+          className="max-h-64 rounded"
           onError={(event) => {
             // Local cache miss → fall back to the original remote URL (guarded against loop).
             const image = event.currentTarget;
@@ -35,14 +23,14 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
           }}
         />
       ) : block.variant === "image" ? (
-        <div className="flex h-32 w-full items-center justify-center rounded bg-gray-100 text-gray-400">
+        <div className="flex h-32 w-full items-center justify-center rounded bg-(--sunken) text-(--faint)">
           No image available
         </div>
       ) : null}
       {/* TODO: Implement Clock/NumberLine diagrams */}
       <div className="mt-2 text-sm text-[color:var(--muted)] italic prose prose-sm max-w-none">
-        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeMathjax]}>
-          {block.caption || ""}
+        <Markdown remarkPlugins={[remarkBreaks, remarkMath]} rehypePlugins={[rehypeKatex]}>
+          {prepareBlockMarkdown(block.caption || "")}
         </Markdown>
       </div>
     </div>

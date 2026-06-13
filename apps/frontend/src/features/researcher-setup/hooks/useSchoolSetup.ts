@@ -4,6 +4,7 @@ import {
   createResearchLearner,
   createResearchSchool,
   createSchoolSetupWorkspace,
+  createTeacher,
   getResearchSchool,
   getSchoolSetupCatalog,
   listResearchLearners,
@@ -64,6 +65,18 @@ export const useCreateResearchSchool = () => {
     onSuccess: (school) => {
       void queryClient.invalidateQueries({ queryKey: ["researchSchools"] });
       void queryClient.setQueryData(["researchSchool", school.id], school);
+    },
+  });
+};
+
+/** Onboards a teacher and refreshes the setup catalog (the assign-teacher list). */
+export const useCreateTeacher = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: { full_name: string; email: string; code: string }) =>
+      createTeacher(payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["schoolSetupCatalog"] });
     },
   });
 };

@@ -1,7 +1,3 @@
-"use client";
-
-import { twMerge } from "tailwind-merge";
-
 import { SubjectFilterOption } from "@/features/student/lib/studentLessons";
 
 type SubjectFilterPillsProps = {
@@ -10,13 +6,14 @@ type SubjectFilterPillsProps = {
   onSelect: (value: string) => void;
 };
 
+/** Subject tab rail (underline-active) — the primary organizer of the student workspace. */
 export default function SubjectFilterPills({
   options,
   active,
   onSelect,
 }: SubjectFilterPillsProps) {
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <nav className="flex flex-wrap gap-6 border-b border-(--line) text-sm">
       {options.map((option) => {
         const isActive = active === option.value;
         return (
@@ -24,17 +21,16 @@ export default function SubjectFilterPills({
             key={option.value}
             type="button"
             onClick={() => onSelect(option.value)}
-            className={twMerge(
-              "rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] transition",
+            className={`-mb-px border-b-2 pb-2 font-medium transition-colors ${
               isActive
-                ? "border-[color:var(--accent)] bg-[color:var(--accent-soft)] text-[color:var(--accent-deep)]"
-                : "border-[color:var(--line)] text-[color:var(--muted)] hover:text-[color:var(--ink)]"
-            )}
+                ? "border-(--accent) text-(--ink)"
+                : "border-transparent text-(--ink-2) hover:text-(--ink)"
+            }`}
           >
-            {option.label} ({option.count})
+            {option.label} <span className="text-(--faint)">({option.count})</span>
           </button>
         );
       })}
-    </div>
+    </nav>
   );
 }

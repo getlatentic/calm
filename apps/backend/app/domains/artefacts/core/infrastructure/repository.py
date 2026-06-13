@@ -1,9 +1,16 @@
 from __future__ import annotations
 
+from collections import defaultdict
+from collections.abc import Sequence
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
 from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
     ArtefactPlan,
@@ -75,6 +82,46 @@ class ArtefactRepository:
         result = await db.execute(select(Artefact).filter(Artefact.artefact_id == artefact_id))
         return result.scalars().first()
 
+    async def current_artefacts_by_condition_run(
+        self, db: AsyncSession, run_ids: Sequence[str]
+    ) -> dict[str, Artefact]:
+        """Map each condition-run business id to its CURRENT pack artefact.
+
+        Resolves via the single stored link — ``Artefact.experiment_condition_run_id``
+        (the back-pointer from an output to the run that produced it). A run may
+        own more than one artefact version (e.g. a regenerated C4 pack), so this
+        is deliberately 1-or-many-safe: the **approved** version wins; absent an
+        approved one, the **latest by created_at**. One query for the whole set,
+        so callers avoid an N+1 over their condition runs.
+        """
+        ids = [run_id for run_id in run_ids if run_id]
+        if not ids:
+            return {}
+        result = await db.execute(
+            select(Artefact)
+            .where(Artefact.experiment_condition_run_id.in_(ids))
+            .order_by(Artefact.created_at.asc())
+        )
+        by_run: dict[str, list[Artefact]] = defaultdict(list)
+        for artefact in result.scalars().all():
+            run_id = artefact.experiment_condition_run_id
+            if run_id is not None:
+                by_run[run_id].append(artefact)
+        chosen: dict[str, Artefact] = {}
+        for run_id, artefacts in by_run.items():
+            approved = [
+                a for a in artefacts if a.review_status == ArtefactReviewStatus.APPROVED.value
+            ]
+            # `artefacts` is created_at-ascending, so [-1] is the latest of the pool.
+            chosen[run_id] = (approved or artefacts)[-1]
+        return chosen
+
+    async def current_artefact_for_condition_run(
+        self, db: AsyncSession, run_id: str
+    ) -> Artefact | None:
+        """The single current pack artefact for one condition run (see bulk variant)."""
+        return (await self.current_artefacts_by_condition_run(db, [run_id])).get(run_id)
+
     async def list_artefacts_for_student(
         self,
         db: AsyncSession,
@@ -101,15 +148,25 @@ class ArtefactRepository:
         artefact_type: ArtefactType,
         plan_version_id: str | None,
         limit: int,
+        owned_plan_version_ids: Sequence[str] | None = None,
     ) -> list[Artefact]:
         stmt = (
             select(Artefact)
             .filter(Artefact.artefact_type == artefact_type.value)
             .filter(Artefact.scope == ArtefactScope.LEARNER_LEVEL.value)
-            .filter(Artefact.review_status == "pending")
+            .filter(Artefact.review_status == ArtefactReviewStatus.PENDING)
+            # Production queue only: an experiment's own plan_version shares the
+            # lesson_period (so it resolves as teacher-owned), but artefacts born
+            # from an experiment condition run are NOT the teacher's production
+            # packs and must never surface in their review queue.
+            .filter(Artefact.experiment_condition_run_id.is_(None))
         )
         if plan_version_id:
             stmt = stmt.filter(Artefact.plan_version_id == plan_version_id)
+        # Scope to a teacher's own classes (None = research-manager, sees all).
+        # An empty list means "owns nothing" → no rows, which is correct.
+        if owned_plan_version_ids is not None:
+            stmt = stmt.filter(Artefact.plan_version_id.in_(owned_plan_version_ids))
         result = await db.execute(stmt.order_by(Artefact.created_at.desc()).limit(limit))
         return list(result.scalars().all())
 

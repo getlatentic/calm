@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 
+from pydantic import ValidationError
 from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,18 +12,17 @@ from app.domains.assessments.application.diagnostic_generator import DiagnosticI
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import LessonPlanObjectiveView, SessionPlanView
 
 logger = logging.getLogger(__name__)
 
 _SUBTOPIC_SQL = text(
     """
-    select coalesce(
-        (select subtopic_id from lesson_periods where id::text = lpn.session_id),
-        (select subtopic_id from class_sessions where session_id = lpn.session_id)
-    ) as subtopic_id,
-    pv.session_plan as session_plan
+    select lp.subtopic_id as subtopic_id,
+           pv.session_plan as session_plan
     from plan_versions pv
     join lesson_plans lpn on lpn.plan_id = pv.plan_id
+    join lesson_periods lp on lp.id = lpn.lesson_period_id
     where pv.version_id = :version_id
     """
 )
@@ -51,20 +51,18 @@ class DiagnosticGenerationService:
         row = (await db.execute(_SUBTOPIC_SQL, {"version_id": plan_version_id})).first()
         if row is None:
             raise DiagnosticGenerationError("plan_version_not_found")
-        subtopic_id, session_plan = row[0], row[1]
+        subtopic_id, raw_session_plan = row[0], row[1]
         if not subtopic_id:
             raise DiagnosticGenerationError("subtopic_not_resolved")
-        if not isinstance(session_plan, dict):
-            raise DiagnosticGenerationError("session_plan_invalid")
+        try:
+            session_plan = SessionPlanView.model_validate(raw_session_plan)
+        except ValidationError as exc:
+            raise DiagnosticGenerationError("session_plan_invalid") from exc
 
-        subject = session_plan.get("subject") or "Mathematics"
-        grade = session_plan.get("grade") or "JSS1"
-        topic = session_plan.get("topic") or session_plan.get("subtopic") or ""
-        objectives = [
-            obj
-            for obj in session_plan.get("lesson_plan_objectives", [])
-            if isinstance(obj, dict) and obj.get("lesson_objective_id")
-        ]
+        subject = session_plan.subject or "Mathematics"
+        grade = session_plan.grade or "JSS1"
+        topic = session_plan.topic or session_plan.subtopic or ""
+        objectives = [obj for obj in session_plan.lesson_plan_objectives if obj.lesson_objective_id]
         if not objectives:
             raise DiagnosticGenerationError("no_objectives")
 
@@ -97,7 +95,7 @@ class DiagnosticGenerationService:
         self,
         *,
         db: AsyncSession,
-        objectives: list[JsonObject],
+        objectives: list[LessonPlanObjectiveView],
         subtopic_id: str,
         plan_version_id: str,
         subject: str,
@@ -107,9 +105,9 @@ class DiagnosticGenerationService:
     ) -> int:
         written = 0
         for objective in objectives:
-            with replay_context(lesson_objective_id=str(objective["lesson_objective_id"])):
+            with replay_context(lesson_objective_id=objective.lesson_objective_id):
                 items = await self.generator.generate(
-                    objective_text=str(objective.get("objective_text") or ""),
+                    objective_text=objective.objective_text or "",
                     subject=subject,
                     grade=grade,
                     topic=topic,
@@ -127,7 +125,7 @@ class DiagnosticGenerationService:
                     ExitTicketItem(
                         subtopic_id=subtopic_id,
                         plan_version_id=plan_version_id,
-                        lesson_objective_id=str(objective["lesson_objective_id"]),
+                        lesson_objective_id=objective.lesson_objective_id,
                         stem=item.stem,
                         correct_option=item.correct_option,
                         options=item.options,

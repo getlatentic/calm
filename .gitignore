@@ -30,6 +30,15 @@ dist/
 .env.local
 .env.*.local
 
+# Local dev databases (never commit — they bloat the repo + leak data)
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.db
+
+# Scratch/screenshot dir used during local debugging — never commit
+tmp/
+
 # IDE
 .vscode/*
 !.vscode/settings.json
@@ -45,3 +54,12 @@ apps/frontend/cypress/screenshots
 !apps/backend/docs/data-migrations/lesson_plan_payload_audit.json
 !apps/backend/docs/data-migrations/lesson_plan_payload_repairs.jsonl
 dataset
+backups/
+.e2e-artifacts/
+
+# AI-assistant scaffolding — kept on disk for local tooling, not tracked.
+# (Repo is private; these stay out of version control going forward.)
+.claude/
+.agent/
+AGENTS.md
+CLAUDE.md

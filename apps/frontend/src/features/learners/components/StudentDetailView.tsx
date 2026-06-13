@@ -14,7 +14,7 @@ export function StudentDetailView({ student, onEdit }: StudentDetailViewProps) {
             <h2 className="text-2xl font-bold tracking-tight text-ink">
               {student.full_name}
             </h2>
-            <span className="pill pill--sm bg-surface-soft text-ink-light font-mono">
+            <span className="pill pill--sm bg-(--sunken) text-(--ink-2) font-mono">
               {student.student_id}
             </span>
           </div>
@@ -30,11 +30,11 @@ export function StudentDetailView({ student, onEdit }: StudentDetailViewProps) {
       <div className="flex-1 overflow-y-auto px-1 space-y-8">
         {/* Section: Academic Classification */}
         <section>
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-light mb-4 border-l-2 border-primary pl-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-(--ink-2) mb-4 border-l-2 border-(--accent) pl-3">
             Academic Classification
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <DetailItem label="Grade" value={student.grade} />
+            <DetailItem label="Class" value={student.grade} />
             <DetailItem label="Track" value={student.track} />
             <DetailItem
               label="Class"
@@ -50,7 +50,7 @@ export function StudentDetailView({ student, onEdit }: StudentDetailViewProps) {
 
         {/* Section: Subject Selection */}
         <section>
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-light mb-4 border-l-2 border-primary pl-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-(--ink-2) mb-4 border-l-2 border-(--accent) pl-3">
             Subject Selection
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -71,7 +71,7 @@ export function StudentDetailView({ student, onEdit }: StudentDetailViewProps) {
                   student.field_core_subjects.map((s) => (
                     <span
                       key={s}
-                      className="inline-flex items-center px-2 py-1 rounded bg-surface-soft text-ink text-xs font-medium border border-line"
+                      className="inline-flex items-center px-2 py-1 rounded bg-(--sunken) text-ink text-xs font-medium border border-line"
                     >
                       {s}
                     </span>
@@ -88,7 +88,7 @@ export function StudentDetailView({ student, onEdit }: StudentDetailViewProps) {
 
         {/* Section: Personalization */}
         <section>
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-ink-light mb-4 border-l-2 border-primary pl-3">
+          <h3 className="text-sm font-semibold uppercase tracking-wider text-(--ink-2) mb-4 border-l-2 border-(--accent) pl-3">
             Learning Personalization
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -144,7 +144,7 @@ function DetailItem({
           !value ? "text-muted-foreground" : "text-ink"
         } ${capitalize ? "capitalize" : ""} ${
           highlight
-            ? "inline-block px-2 py-0.5 rounded-full bg-primary/10 text-primary"
+            ? "inline-block px-2 py-0.5 rounded-none bg-(--accent)/10 text-(--accent)"
             : ""
         }`}
       >
