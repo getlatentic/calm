@@ -11,12 +11,10 @@ app_root: /opt/plan-to-tutor
 manage_app_user: true
 manage_default_site: true
 
-# ── Code delivery ───────────────────────────────────────────────────────────
-# "git"        — clone/pull repo_url on the server (needs a deploy key or
-#                token for a private repo, and the branch must be pushed).
-# "local_sync" — rsync this checkout from the machine running ansible
-#                (works before anything is pushed to origin).
-deploy_method: local_sync
+# ── Code delivery (git only) ────────────────────────────────────────────────
+# The server clones/pulls repo_url on each deploy. Push the branch first, and
+# (for a private repo) add a read-only deploy key to the box — generate one as
+# the app user and add the public key under the repo's Settings → Deploy keys.
 repo_url: git@github.com:tosinamuda/lpcg.git
 repo_branch: main
 

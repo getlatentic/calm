@@ -55,12 +55,15 @@ ansible-vault create group_vars/vault.yml
 # cors_allowed_origins: "https://<your-frontend>.pages.dev"
 ```
 
-Also set `server_name` (domain or bare IP) and review `deploy_method`:
+Also set `server_name` (domain or bare IP). **Code is delivered by git** — the
+server clones/pulls `repo_url`@`repo_branch` on every deploy, so push your
+branch first. For a private repo, add a **read-only deploy key** to the box:
 
-- `local_sync` (default) — rsyncs **this checkout** to the server. Works
-  before anything is pushed to origin.
-- `git` — clones `repo_url`/`repo_branch` on the server; needs the branch
-  pushed and a deploy key/token for the private repo.
+```bash
+ssh <server> 'sudo -u <app_user> -H ssh-keygen -t ed25519 -f ~/.ssh/lpcg_deploy -N "" -C lpcg-deploy'
+ssh <server> 'sudo -u <app_user> -H cat ~/.ssh/lpcg_deploy.pub'   # add at GitHub → repo → Settings → Deploy keys (read-only)
+# then point git at the key:  ~/.ssh/config -> Host github.com / IdentityFile ~/.ssh/lpcg_deploy
+```
 
 ## Deploy — first run (fresh server / fresh database)
 

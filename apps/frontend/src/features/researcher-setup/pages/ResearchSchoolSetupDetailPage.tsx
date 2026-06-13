@@ -72,10 +72,7 @@ export function ResearchSchoolSetupDetailPage({
             <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
               {school.name}
             </h1>
-            <p className="mt-2 text-sm text-[color:var(--muted)]">
-              {school.school_code} · {school.current_term ?? "No current term"} ·{" "}
-              {school.default_academic_year ?? "No academic year"}
-            </p>
+            <p className="mt-2 text-sm text-[color:var(--muted)]">{school.school_code}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -109,12 +106,9 @@ export function ResearchSchoolSetupDetailPage({
             </h2>
           </div>
           <SchoolDetailsForm
-            catalog={catalogQuery.data}
             initialValues={{
               name: school.name,
               school_code: school.school_code,
-              default_academic_year: school.default_academic_year ?? "",
-              current_term: school.current_term ?? "",
             }}
             isLoading={updateSchool.isPending}
             submitLabel="Save details"

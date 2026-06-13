@@ -1,51 +1,19 @@
 ---
-# ── Code delivery (monorepo root → app_root) ────────────────────────────────
-- name: Checkout repository (deploy_method = git)
+# ── Code delivery: clone/pull from origin ───────────────────────────────────
+# The server pulls the code straight from git (needs a read-only deploy key on
+# the box for a private repo). Push to the branch, then deploy — no copying
+# from the control machine.
+- name: Checkout / pull repository
   ansible.builtin.git:
     repo: "{{ repo_url }}"
     dest: "{{ app_root }}"
     version: "{{ repo_branch }}"
-    force: false
+    force: true # always match origin; the server is a mirror, not an editing copy
   become_user: "{{ app_user }}"
-  when: deploy_method == "git"
   notify:
     - Restart api
     - Restart worker
     - Restart flower
-
-- name: Sync repository from control machine (deploy_method = local_sync)
-  ansible.posix.synchronize:
-    src: "{{ playbook_dir }}/../../" # repo root, two levels up from deploy/ansible
-    dest: "{{ app_root }}/"
-    delete: false
-    rsync_opts:
-      - "--exclude=.git"
-      - "--exclude=node_modules"
-      - "--exclude=.venv"
-      - "--exclude=.next"
-      - "--exclude=.turbo"
-      - "--exclude=__pycache__"
-      - "--exclude=.env" # server env is templated below, never copied
-      - "--exclude=.env.production"
-      - "--exclude=.backups"
-      - "--exclude=.claude"
-      - "--exclude=.playwright-cli" # screenshots/PDFs from local E2E runs
-      - "--exclude=dataset/raw" # source PDFs only; processed/ IS the seed corpus
-      - "--exclude=docs" # thesis/docs — filenames with non-ASCII bytes break rsync→ansible decode
-      - "--exclude=apps/frontend/dist" # SPA build output; deployed to Cloudflare, not here
-  when: deploy_method == "local_sync"
-  notify:
-    - Restart api
-    - Restart worker
-    - Restart flower
-
-- name: Repository owned by the app user
-  ansible.builtin.file:
-    path: "{{ app_root }}"
-    owner: "{{ app_user }}"
-    group: "{{ app_user }}"
-    recurse: true
-  when: deploy_method == "local_sync"
 
 # ── Environment + dependencies ──────────────────────────────────────────────
 - name: Backend .env

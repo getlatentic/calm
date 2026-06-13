@@ -5,21 +5,17 @@ import { useMemo } from "react";
 import { Card } from "@/shared/components/ui/Card";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
-import { useCreateResearchSchool, useSchoolSetupCatalog } from "../hooks/useSchoolSetup";
+import { useCreateResearchSchool } from "../hooks/useSchoolSetup";
 
 /** Standalone "create a school" page — the form, on its own route, separated from the
  *  directory. On success it returns to the directory with the new school highlighted. */
 export function NewResearchSchoolPage() {
   const router = useRouter();
-  const catalogQuery = useSchoolSetupCatalog();
   const createSchool = useCreateResearchSchool();
-  const initialValues = useMemo(
-    () => ({ name: "", school_code: "", default_academic_year: "", current_term: "" }),
-    []
-  );
+  const initialValues = useMemo(() => ({ name: "", school_code: "" }), []);
 
   return (
-    <main className="flex w-full max-w-2xl flex-col gap-6 py-8">
+    <main className="flex w-full max-w-xl flex-col gap-6 py-8">
       <header className="space-y-3">
         <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
           Add school
@@ -28,14 +24,13 @@ export function NewResearchSchoolPage() {
           Create the next school in the study
         </h1>
         <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Name the school and set its academic year and term. You&apos;ll add classes and learners
-          once it&apos;s created.
+          Name the school and give it a short code. You&apos;ll add classes and learners once
+          it&apos;s created.
         </p>
       </header>
 
       <Card variant="glass" padding="lg" className="space-y-4">
         <SchoolDetailsForm
-          catalog={catalogQuery.data}
           initialValues={initialValues}
           isLoading={createSchool.isPending}
           submitLabel="Create school"
