@@ -30,7 +30,7 @@
       - "--exclude=.backups"
       - "--exclude=.claude"
       - "--exclude=.playwright-cli" # screenshots/PDFs from local E2E runs
-      - "--exclude=dataset" # raw research data, not needed at runtime
+      - "--exclude=dataset/raw" # source PDFs only; processed/ IS the seed corpus
       - "--exclude=docs" # thesis/docs — filenames with non-ASCII bytes break rsync→ansible decode
       - "--exclude=apps/frontend/dist" # SPA build output; deployed to Cloudflare, not here
   when: deploy_method == "local_sync"
@@ -77,26 +77,8 @@
   register: alembic
   changed_when: "'Running upgrade' in alembic.stderr or 'Running upgrade' in alembic.stdout"
 
-# The seed corpus (curriculum / textbook / AO-linkage JSON) lives under
-# dataset/, which is GITIGNORED — so `deploy_method: git` never ships it.
-# Push it from the control machine before seeding (incremental rsync; only
-# when we're actually going to seed).
-- name: Sync seed dataset (gitignored corpus the seed chain reads)
-  ansible.posix.synchronize:
-    src: "{{ playbook_dir }}/../../dataset/"
-    dest: "{{ app_root }}/dataset/"
-    owner: false # control machine's rsync (macOS) can't map owners; chown below
-    group: false
-  when: run_seeds | bool
-
-- name: Dataset owned by the app user
-  ansible.builtin.file:
-    path: "{{ app_root }}/dataset"
-    state: directory
-    owner: "{{ app_user }}"
-    group: "{{ app_user }}"
-    recurse: true
-  when: run_seeds | bool
+# The seed corpus (dataset/processed/) is committed to the repo, so the git
+# checkout / local_sync already shipped it — nothing extra to do here.
 
 # Fresh-DB seed chain; order matters (POs project from AO links, personas
 # bind to the seeded JSS1 class). Each script is idempotent.

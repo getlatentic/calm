@@ -53,7 +53,10 @@ apps/frontend/cypress/screenshots
 !apps/backend/docs/data-migrations/
 !apps/backend/docs/data-migrations/lesson_plan_payload_audit.json
 !apps/backend/docs/data-migrations/lesson_plan_payload_repairs.jsonl
-dataset
+# dataset/processed/ IS committed — it's the seed corpus the deploy needs
+# (derived JSON/JSONL). Only the raw source PDFs are excluded: they're the
+# offline generation input, copyrighted, and not read at deploy/runtime.
+dataset/raw/
 backups/
 .e2e-artifacts/
 
