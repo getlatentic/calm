@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/shared/components/ui/Button";
+import { autofillSafeSubmit } from "@/shared/lib/autofillSafeSubmit";
 
 import { researcherSetupFieldClass } from "../constants";
 import { UpdateSchoolRequest, suggestSchoolCode } from "../types";
@@ -58,20 +59,7 @@ export function SchoolDetailsForm({
   return (
     <form
       className="space-y-5"
-      onSubmit={(event) => {
-        // Browser autofill / password managers can set input values WITHOUT
-        // firing the change events react-hook-form listens to, so its state
-        // stays empty and validation wrongly reports "required" on a filled
-        // form. Sync the live DOM values in before it validates.
-        const elements = event.currentTarget.elements;
-        for (const field of ["name", "school_code"] as const) {
-          const el = elements.namedItem(field);
-          if (el instanceof HTMLInputElement) {
-            form.setValue(field, el.value, { shouldValidate: false });
-          }
-        }
-        void form.handleSubmit(onSubmit)(event);
-      }}
+      onSubmit={autofillSafeSubmit(form, ["name", "school_code"], onSubmit)}
     >
       <div className="space-y-1.5">
         <label className={labelClass} htmlFor="school-name">
