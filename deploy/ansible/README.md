@@ -101,6 +101,30 @@ when the schema is current), and restarts the services that changed.
 - **Frontend: deployed separately** — rebuild + republish to Cloudflare
   whenever frontend code changes; no server involvement.
 
+## Deploying onto a shared host (alongside other apps)
+
+The defaults assume a dedicated box. To deploy onto a server that already runs
+other sites (without disturbing them), set these in `host_vars/<host>.yml`:
+
+```yaml
+app_user: www-data          # run as an existing web user, not a new service user
+manage_app_user: false      # don't create/modify that user
+manage_default_site: false  # leave the existing nginx default + other vhosts alone
+backend_port: 8010          # pick a localhost port that's free (8000 may be taken)
+deploy_method: git
+server_name: api.example.com
+api_public_port: 443
+enable_tls: true
+cors_allowed_origins: "https://<your-frontend-origin>"
+db_name: myapp
+db_user: myapp
+```
+
+The app then runs as `www-data` under systemd, behind a **name-based** nginx
+vhost (so it coexists with other vhosts on 80/443), and the TLS bootstrap uses
+`:80` before switching to `:443 ssl` so it never collides with existing `ssl`
+vhosts. See `host_vars/greencloud.yml` for a complete worked example.
+
 ## Starting / stopping the app on the server
 
 The playbook installs and enables three systemd units; they start on boot

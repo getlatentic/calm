@@ -1,47 +1,68 @@
-# plan-to-tutor
+# LPCG — Lesson-Plan-Grounded, Personalized Content Generation
 
-Monorepo managed by Turborepo with Next.js frontend and FastAPI backend.
+A research platform (MSc thesis) that generates curriculum-grounded,
+learner-personalised study content from a teacher's lesson plan, and evaluates
+it with blinded expert raters.
 
-## Structure
+**Experiment flow:** researcher creates a study → teacher authors + approves the
+lesson plan → the system generates content under H1 grounding conditions (C0–C3)
+→ students take an exit diagnostic → learner state/band → the system generates
+**class-level (base)** and **learner-level (personalised)** packs (H2: P0 vs P1),
+grounded in real textbook excerpts → blinded expert rating → results
+(statistics, charts, dataset export, Story/Compare reports).
+
+**Live:** frontend <https://lpcg.pages.dev> · API <https://lpcg-api.tosinamuda.com/api>
+
+## Stack
+
+- **Frontend** — Vite + React (react-router) SPA, TypeScript, Tailwind. Static
+  build, deployed to Cloudflare Pages.
+- **Backend** — FastAPI + DSPy (LLM pipeline) + Celery, PostgreSQL, Redis,
+  Casbin RBAC. `uv` for Python deps.
+
+## Repo layout
 
 ```
-plan-to-tutor/
-├── apps/
-│   ├── frontend/    # Next.js application
-│   └── backend/     # FastAPI application
-├── package.json
-└── turbo.json
+apps/frontend/      Vite/React SPA            (deploys to Cloudflare Pages)
+apps/backend/       FastAPI + Celery + DSPy   (deploys to an Ubuntu server)
+dataset/processed/  Seed corpus (curriculum, textbook, AO-linkage) — committed,
+                    required by the seed chain. dataset/raw/ (source PDFs) is not.
+deploy/ansible/     One-command server provisioning + deploy (see its README)
 ```
 
-## Development
+## Local development
+
+Prerequisites: Node 20+, `uv`, and Postgres + Redis (the backend's `npm run db`
+starts them via Docker). Then:
 
 ```bash
-# Install dependencies (already done during setup)
 npm install
-
-# Start all services
-npm run dev
-
-# Start frontend only
-npm run dev:frontend
-
-# Start backend only  
-npm run dev:backend
+npm run db            # Postgres + Redis (Docker)
+npm run dev           # frontend (:3000) + backend (:8000)
 ```
 
-## Tech Stack
+First run on a fresh DB also needs the schema + seed data:
 
-**Frontend**
-- Next.js 16 with App Router
-- React 19
-- TypeScript
-- Tailwind CSS
-- React Compiler
-
-**Backend**
-- FastAPI
-- SQLAlchemy + Alembic
-- DSPy
-- uv for dependency management
-
+```bash
+cd apps/backend
+uv run alembic upgrade head
+PYTHONPATH=. uv run python scripts/seed_casbin_policies.py
+PYTHONPATH=. uv run python scripts/seed_jss1_curriculum.py
+PYTHONPATH=. uv run python scripts/seed_textbook_records.py
+PYTHONPATH=. uv run python scripts/seed_ao_textbook_linkage.py
+PYTHONPATH=. uv run python scripts/seed_curriculum_performance_objectives.py
+PYTHONPATH=. uv run python scripts/seed_minimal_users.py
 ```
+
+## Deployment
+
+- **Backend** — `deploy/ansible/` provisions an Ubuntu server end to end
+  (Postgres, Redis, the API + Celery under systemd, nginx, TLS via certbot) and
+  works on a **dedicated or a shared host**. Full instructions:
+  [`deploy/ansible/README.md`](deploy/ansible/README.md).
+- **Frontend** — Cloudflare Pages from this repo: build `npm run build`, output
+  `dist`, root directory `apps/frontend`, env `VITE_API_BASE_URL=<api>/api` and
+  `NODE_VERSION=22`. SPA deep links work via `apps/frontend/public/_redirects`.
+
+The deploy is self-contained: a fresh clone has everything the seed chain needs.
+You provide only your own secrets (DB password, OpenRouter key) and target host.
