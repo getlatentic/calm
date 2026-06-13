@@ -1,16 +1,28 @@
 # Managed by ansible (roles/nginx/templates/plan-to-tutor.conf.j2).
-# API-only listener: the frontend is a separate static SPA deployed to
-# Cloudflare Pages/Workers, so this server exposes nothing but the backend.
-# nginx listens on {{ api_public_port }} and proxies /api/ to the FastAPI
-# backend, which binds localhost only. With enable_tls the same port serves
-# https (Let's Encrypt) and port 80 stays up for ACME renewal challenges.
+# API-only, name-based vhost for {{ server_name }} — coexists with any other
+# sites on this nginx. Proxies /api/ to the FastAPI backend (localhost only).
+#
+# Listener depends on TLS state so this is safe on a SHARED box that already
+# serves https on 443:
+#   * enable_tls, no cert yet (bootstrap) -> listen 80   (serves the ACME
+#     challenge for THIS server_name only; never a plain `listen 443` that
+#     would clash with existing `listen 443 ssl` vhosts)
+#   * enable_tls, cert present             -> listen {{ api_public_port }} ssl
+#   * enable_tls off                       -> listen {{ api_public_port }}
 server {
-    listen {{ api_public_port }}{% if tls_active | bool %} ssl{% endif %};
+    listen {% if tls_active | bool %}{{ api_public_port }} ssl{% elif enable_tls | bool %}80{% else %}{{ api_public_port }}{% endif %};
+
     server_name {{ server_name }};
 {% if tls_active | bool %}
-
     ssl_certificate /etc/letsencrypt/live/{{ server_name }}/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/{{ server_name }}/privkey.pem;
+{% endif %}
+{% if enable_tls | bool %}
+    # ACME HTTP-01 (issuance during bootstrap on :80, renewals via the :80
+    # block below once TLS is active).
+    location /.well-known/acme-challenge/ {
+        root {{ acme_webroot }};
+    }
 {% endif %}
 
     # Lesson-plan / textbook uploads
@@ -18,8 +30,8 @@ server {
 
     # Backend — the /api prefix is STRIPPED by the trailing slash on
     # proxy_pass: /api/auth/me -> 127.0.0.1:{{ backend_port }}/auth/me.
-    # The FastAPI routes themselves carry no /api prefix; the frontend's
-    # VITE_API_BASE_URL ends in /api so URLs keep the same shape everywhere.
+    # The FastAPI routes carry no /api prefix; the frontend's VITE_API_BASE_URL
+    # ends in /api so URLs keep the same shape everywhere.
     location /api/ {
         proxy_pass http://127.0.0.1:{{ backend_port }}/;
         proxy_set_header Host $host;
@@ -35,10 +47,10 @@ server {
         return 404;
     }
 }
-{% if enable_tls | bool %}
+{% if enable_tls | bool and tls_active | bool %}
 
-# Port 80 exists only for ACME — certbot's webroot HTTP-01 challenges hit it
-# on issuance and on every auto-renewal, so it must stay reachable.
+# Once the cert exists, keep :80 for ACME renewals and redirect everything
+# else to https. Name-based, so it only affects {{ server_name }}.
 server {
     listen 80;
     server_name {{ server_name }};
@@ -48,11 +60,7 @@ server {
     }
 
     location / {
-{% if tls_active | bool %}
-        return 301 https://{{ server_name }}:{{ api_public_port }}$request_uri;
-{% else %}
-        return 404;
-{% endif %}
+        return 301 https://{{ server_name }}{% if api_public_port | string != '443' %}:{{ api_public_port }}{% endif %}$request_uri;
     }
 }
 {% endif %}

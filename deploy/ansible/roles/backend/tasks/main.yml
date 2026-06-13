@@ -77,6 +77,27 @@
   register: alembic
   changed_when: "'Running upgrade' in alembic.stderr or 'Running upgrade' in alembic.stdout"
 
+# The seed corpus (curriculum / textbook / AO-linkage JSON) lives under
+# dataset/, which is GITIGNORED — so `deploy_method: git` never ships it.
+# Push it from the control machine before seeding (incremental rsync; only
+# when we're actually going to seed).
+- name: Sync seed dataset (gitignored corpus the seed chain reads)
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../../dataset/"
+    dest: "{{ app_root }}/dataset/"
+    owner: false # control machine's rsync (macOS) can't map owners; chown below
+    group: false
+  when: run_seeds | bool
+
+- name: Dataset owned by the app user
+  ansible.builtin.file:
+    path: "{{ app_root }}/dataset"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_user }}"
+    recurse: true
+  when: run_seeds | bool
+
 # Fresh-DB seed chain; order matters (POs project from AO links, personas
 # bind to the seeded JSS1 class). Each script is idempotent.
 - name: Seed chain (run_seeds = true)

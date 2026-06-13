@@ -3,6 +3,14 @@
 app_user: ptt
 app_root: /opt/plan-to-tutor
 
+# ── Shared-host safety ──────────────────────────────────────────────────────
+# Defaults assume a DEDICATED box. On a host that already runs other apps,
+# override both to false (e.g. in host_vars): the app then runs as an existing
+# user (app_user: www-data) without us touching that user, and the existing
+# default nginx site / other vhosts are left untouched.
+manage_app_user: true
+manage_default_site: true
+
 # ── Code delivery ───────────────────────────────────────────────────────────
 # "git"        — clone/pull repo_url on the server (needs a deploy key or
 #                token for a private repo, and the branch must be pushed).

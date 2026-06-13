@@ -34,12 +34,16 @@
     cmd: curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=/usr/local/bin sh
     creates: /usr/local/bin/uv
 
+# On a shared host the app runs as an EXISTING user (e.g. www-data, like the
+# box's other apps) — set manage_app_user=false so we don't touch its
+# shell/home. On a dedicated box this creates the isolated service user.
 - name: Application user
   ansible.builtin.user:
     name: "{{ app_user }}"
     system: true
     create_home: true # uv + npm caches live under the home dir
     shell: /usr/sbin/nologin
+  when: manage_app_user | bool
 
 - name: Application root
   ansible.builtin.file:

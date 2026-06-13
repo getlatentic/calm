@@ -41,10 +41,13 @@
     state: link
   notify: Reload nginx
 
+# Only on a dedicated box. On a shared host the default site may belong to
+# other apps' fallback — set manage_default_site=false to leave it alone.
 - name: Default site disabled
   ansible.builtin.file:
     path: /etc/nginx/sites-enabled/default
     state: absent
+  when: manage_default_site | bool
   notify: Reload nginx
 
 - name: Nginx running and enabled

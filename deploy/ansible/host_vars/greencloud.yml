@@ -1,0 +1,26 @@
+---
+# greencloud (91.109.118.72) — a SHARED host that also runs blessing,
+# graspy, and review-recommender-agent. The lpcg API coexists with them:
+# it runs as www-data under systemd, behind a name-based nginx vhost, and
+# never touches the other sites.
+#
+# Secrets (db_password, openrouter_api_key, dspy_model) are NOT here — pass
+# them with `-e @greencloud.vault.yml` (gitignored).
+
+app_user: www-data # run as the web user (limits blast radius), like the other apps
+app_root: /opt/lpcg
+manage_app_user: false # www-data already exists — don't touch its shell/home
+manage_default_site: false # leave the existing default + other vhosts alone
+
+backend_port: 8010 # :8000 is taken by review-recommender-agent
+deploy_method: git # clone via the read-only deploy key
+repo_branch: main
+
+server_name: lpcg-api.tosinamuda.com
+api_public_port: 443 # clean public URL + survives school firewalls
+enable_tls: true # certbot --webroot; works through the Cloudflare proxy
+certbot_email: 2178492+tosinamuda@users.noreply.github.com
+cors_allowed_origins: "https://lpcg.tosinamuda.com,https://lpcg.pages.dev"
+
+db_name: lpcg
+db_user: lpcg
