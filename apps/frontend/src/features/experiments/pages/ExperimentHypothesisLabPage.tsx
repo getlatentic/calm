@@ -1,25 +1,24 @@
-"use client";
-
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { Link } from "@/shared/router";
+import { useMemo } from "react";
 
 import { Card } from "@/shared/components/ui/Card";
 
 import { ExperimentConditionGrid } from "../components/ExperimentConditionGrid";
-import { ExperimentCurrentExecutionCard } from "../components/ExperimentCurrentExecutionCard";
-import { ExperimentDetailSummary } from "../components/ExperimentDetailSummary";
 import { ExperimentExecutionHistory } from "../components/ExperimentExecutionHistory";
 import { ExperimentFocalCaseTable } from "../components/ExperimentFocalCaseTable";
 import { ExperimentFocalLearnerPicker } from "../components/ExperimentFocalLearnerPicker";
-import { ExperimentHypothesisLaunchCard } from "../components/ExperimentHypothesisLaunchCard";
+import { ExperimentGenerationPanel } from "../components/ExperimentGenerationPanel";
+import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
 import { ExperimentPacketTable } from "../components/ExperimentPacketTable";
 import {
   useExperiment,
-  useExperimentExecution,
   useExportExperimentPackets,
   useLaunchExperimentExecution,
+  useRetryExperimentCondition,
   useUpdateExperimentFocalLearners,
 } from "../hooks/useExperiments";
+import { useDownloadPackPdf } from "../hooks/useDownloadLessonPlanPdf";
+import { useSyntheticProgress } from "../hooks/useSyntheticProgress";
 import { Hypothesis } from "../lib/experiments";
 
 type ExperimentHypothesisLabPageProps = {
@@ -27,40 +26,60 @@ type ExperimentHypothesisLabPageProps = {
   hypothesis: Hypothesis;
 };
 
-/** Renders one researcher lab lane at a time so H1 and H2 stay conceptually separate. */
+/**
+ * One researcher lab lane (H1 or H2). Reframed around the *generation flow*:
+ * one canonical generation (latest attempt), its teacher-gate state, and the
+ * produced condition packs — not a repeatable "launch" button that piles up
+ * attempts. Prior attempts are demoted to a collapsed history.
+ */
 export function ExperimentHypothesisLabPage({
   experimentId,
   hypothesis,
 }: ExperimentHypothesisLabPageProps) {
   const experimentQuery = useExperiment(experimentId);
   const experiment = experimentQuery.data ?? null;
+
+  // Latest-first so [0] is the canonical "current" generation, deterministically.
   const executions = useMemo(
-    () => (experiment?.executions ?? []).filter((item) => item.hypothesis === hypothesis),
-    [experiment?.executions, hypothesis]
+    () =>
+      (experiment?.executions ?? [])
+        .filter((item) => item.hypothesis === hypothesis)
+        .slice()
+        .sort((a, b) => (b.attempt_number ?? 0) - (a.attempt_number ?? 0)),
+    [experiment?.executions, hypothesis],
   );
-  const [selectedExecutionId, setSelectedExecutionId] = useState<string | null>(null);
-  const selectedExecutionQuery = useExperimentExecution(selectedExecutionId);
-  const selectedExecution =
-    selectedExecutionQuery.data ??
-    executions.find((item) => item.execution_id === selectedExecutionId) ??
-    null;
+  const latest = executions[0] ?? null;
+
+  // Conditions that failed with NO succeeded run for the same code — drives the
+  // partial-vs-full failure messaging on the panel (a partial run is recovered
+  // per condition, not by re-running the whole set). Computed before any early
+  // return so the hook order stays stable.
+  const failedConditions = useMemo(() => {
+    const succeeded = new Set<string>();
+    const failed = new Set<string>();
+    for (const run of latest?.condition_runs ?? []) {
+      if (/succeed|complete|done/i.test(run.status)) succeeded.add(run.condition_code);
+      else if (run.status.toLowerCase().includes("fail")) failed.add(run.condition_code);
+    }
+    return [...failed].filter((code) => !succeeded.has(code)).sort();
+  }, [latest?.condition_runs]);
+
   const launchMutation = useLaunchExperimentExecution(experimentId);
-  const exportMutation = useExportExperimentPackets(selectedExecutionId);
+  const exportMutation = useExportExperimentPackets(latest?.execution_id ?? null);
+  const retryMutation = useRetryExperimentCondition(experimentId);
+  const packDownload = useDownloadPackPdf();
+  // Live per-condition generation progress over the websocket (the same stream
+  // the Live tab uses); also auto-refreshes the experiment when generation ends.
+  const liveProgress = useSyntheticProgress(experimentId).generation;
   const focalMutation = useUpdateExperimentFocalLearners(experimentId);
   const selectedFocalLearnerIds = useMemo(
     () => (experiment?.selected_focal_learners ?? []).map((item) => item.learner_id),
-    [experiment?.selected_focal_learners]
+    [experiment?.selected_focal_learners],
   );
-
-  useEffect(() => {
-    if (!selectedExecutionId && executions.length > 0) {
-      setSelectedExecutionId(executions[0].execution_id);
-    }
-  }, [executions, selectedExecutionId]);
 
   if (experimentQuery.isLoading) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-6 py-10">
+      <main className="w-full py-8">
         <p className="text-sm text-[color:var(--muted)]">Loading {hypothesis} lab…</p>
       </main>
     );
@@ -68,7 +87,7 @@ export function ExperimentHypothesisLabPage({
 
   if (experimentQuery.isError || !experiment) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-6 py-10">
+      <main className="w-full py-8">
         <Card padding="lg">
           <h1 className="text-2xl font-semibold text-[color:var(--ink)]">Experiment not found</h1>
           <p className="mt-2 text-sm text-[color:var(--muted)]">
@@ -85,95 +104,115 @@ export function ExperimentHypothesisLabPage({
     );
   }
 
+  const baseHref = `/research/experiments/${experiment.experiment_id}`;
+  const conditionRuns = latest?.condition_runs ?? [];
+  const packets = latest?.packets ?? [];
+  // The experiment's own plan must be authored + frozen by the teacher before H1
+  // can generate. H2 always follows a frozen plan, so its gate is implicitly met.
+  const planFrozen = Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
+
+  const generate = () => {
+    void launchMutation.mutateAsync({ hypothesis });
+  };
+
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
-      <ExperimentDetailSummary
-        experiment={experiment}
-        executionCount={experiment.executions?.length ?? 0}
-      />
-
-      <Card variant="glass" padding="lg" className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
+    <div className="flex w-full flex-col gap-4 py-2">
+      {/* Compact context strip. */}
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs text-(--muted)">
+        <span className="font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
           {hypothesis} lab
-        </p>
-        <h2 className="text-lg font-semibold text-[color:var(--ink)]">
+        </span>
+        <span className="max-w-[48ch] truncate text-right">
           {hypothesis === "H1"
-            ? "Measure curriculum alignment from the approved baseline."
-            : "Measure personalization quality from learner evidence and focal cases."}
-        </h2>
-        <p className="text-sm text-[color:var(--muted)]">
-          {hypothesis === "H1"
-            ? "This page only shows H1 executions, the C0-C3 condition set, and H1 packet exports."
-            : "This page only shows H2 preparation, P0/P1 executions, focal learners, and H2 packet exports."}
-        </p>
-      </Card>
-
-      <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
-        <ExperimentHypothesisLaunchCard
-          hypothesis={hypothesis}
-          isLaunching={launchMutation.isPending}
-          onLaunch={async (payload) => {
-            const execution = await launchMutation.mutateAsync(payload);
-            setSelectedExecutionId(execution.execution_id);
-          }}
-          readiness={experiment.readiness}
-          selectedFocalLearnerCount={selectedFocalLearnerIds.length}
-        />
-        <ExperimentCurrentExecutionCard
-          execution={selectedExecution}
-          isExporting={exportMutation.isPending}
-          onExport={() => exportMutation.mutate()}
-          refreshHref={`/research/${hypothesis.toLowerCase()}/${experiment.experiment_id}`}
-        />
+            ? "Curriculum alignment — C0–C3 conditions vs the approved baseline; C4 is the teacher-gated class-level pack."
+            : "Personalisation — P0 base vs P1 personalised, per focal learner."}
+        </span>
       </div>
 
-      {hypothesis === "H2" && (
+      {hypothesis === "H1" && !planFrozen ? (
+        <ExperimentPlanGate
+          experimentId={experiment.experiment_id}
+          planVersionId={experiment.plan_version_id}
+          baselineApprovedBy={experiment.baseline_approved_by}
+        />
+      ) : (
+        <ExperimentGenerationPanel
+          hypothesis={hypothesis}
+          readiness={experiment.readiness}
+          latest={latest}
+          baseHref={baseHref}
+          isGenerating={launchMutation.isPending}
+          isExporting={exportMutation.isPending}
+          liveProgress={liveProgress}
+          failedConditions={failedConditions}
+          onGenerate={generate}
+          onExport={() => exportMutation.mutate()}
+        />
+      )}
+
+      {hypothesis === "H2" ? (
         <ExperimentFocalLearnerPicker
           candidates={experiment.focal_learner_candidates ?? []}
           isSaving={focalMutation.isPending}
           onSave={(learnerIds) => focalMutation.mutateAsync(learnerIds).then(() => undefined)}
           selectedLearnerIds={selectedFocalLearnerIds}
         />
-      )}
+      ) : null}
 
-      <ExperimentExecutionHistory
-        backHref={`/research/${hypothesis.toLowerCase()}`}
-        executions={executions}
-        onSelect={setSelectedExecutionId}
-        selectedExecutionId={selectedExecutionId}
-        title={`Previous ${hypothesis} executions`}
-      />
+      {/* Condition packs — full width, no wasted column. */}
+      {conditionRuns.length > 0 ? (
+        <section className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
+            {hypothesis === "H1"
+              ? "Conditions — C0–C3 packs + C4 teacher gate"
+              : "Personalisation packs"}
+          </p>
+          <ExperimentConditionGrid
+            runs={conditionRuns}
+            experimentBaseHref={baseHref}
+            onRetry={
+              hypothesis === "H1" ? (code) => retryMutation.mutate(code) : undefined
+            }
+            retryingCode={retryMutation.isPending ? retryMutation.variables : null}
+            onExportPack={(artefactId) => packDownload.mutate(artefactId)}
+            exportingArtefactId={packDownload.isPending ? packDownload.variables : null}
+          />
+        </section>
+      ) : null}
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <ExperimentConditionGrid runs={selectedExecution?.condition_runs ?? []} />
-        {hypothesis === "H2" ? (
-          <ExperimentFocalCaseTable focalCases={selectedExecution?.focal_cases ?? []} />
-        ) : (
-          <Card padding="lg">
-            <p className="text-sm text-[color:var(--muted)]">
-              H1 does not use focal-case selection. Use the packet table below to review blinded
-              baseline exports instead.
-            </p>
-          </Card>
-        )}
-      </div>
+      {hypothesis === "H2" && (latest?.focal_cases?.length ?? 0) > 0 ? (
+        <ExperimentFocalCaseTable focalCases={latest?.focal_cases ?? []} />
+      ) : null}
 
-      <Card padding="lg" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
+      {packets.length > 0 ? (
+        <Card padding="lg" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-              Evaluation packets
+              {hypothesis} evaluation packets
             </p>
-            <h3 className="text-lg font-semibold text-[color:var(--ink)]">
-              {hypothesis} packet exports
-            </h3>
+            <span className="text-sm text-[color:var(--muted)]">{packets.length} packets</span>
           </div>
-          <span className="text-sm text-[color:var(--muted)]">
-            {selectedExecution?.packets?.length ?? 0} packets
-          </span>
-        </div>
-        <ExperimentPacketTable packets={selectedExecution?.packets ?? []} />
-      </Card>
-    </main>
+          <ExperimentPacketTable packets={packets} experimentBaseHref={baseHref} />
+        </Card>
+      ) : null}
+
+      {/* Prior attempts demoted to a collapsed disclosure (not a prominent list). */}
+      {executions.length > 1 ? (
+        <details className="rounded-none border border-dashed border-(--line) px-4 py-2 text-sm">
+          <summary className="cursor-pointer font-semibold text-(--ink)">
+            Previous attempts ({executions.length - 1})
+          </summary>
+          <p className="mt-1 mb-2 text-xs text-(--muted)">
+            Only the latest attempt is used for results. Older attempts are kept for provenance.
+          </p>
+          <ExperimentExecutionHistory
+            executions={executions.slice(1)}
+            onSelect={() => undefined}
+            selectedExecutionId={null}
+            title="Older attempts"
+          />
+        </details>
+      ) : null}
+    </div>
   );
 }

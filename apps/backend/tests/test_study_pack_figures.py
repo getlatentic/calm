@@ -12,8 +12,10 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
+    sections_to_review_pack_manifest,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.artefact_adapter import sections_to_review_pack_manifest
 from app.domains.experiments.study_pack.generation import _normalise_section
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
@@ -23,6 +25,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.shared.session_plan_view import SessionPlanView
 
 FIGURE_URL = "https://example.org/figures/004.png"
 
@@ -65,7 +68,7 @@ def _figures_for(code: ConditionCode) -> list[StudyPackBlock]:
     request = builder.build_h1_request(
         experiment_id="EXP-1",
         lesson_id="L-1",
-        session_plan=_session_plan_with_figure(),
+        session_plan=SessionPlanView.model_validate(_session_plan_with_figure()),
         profile=profile_for(Hypothesis.H1, code),
     )
     return [figure for unit in request.units for figure in unit.source_figures]

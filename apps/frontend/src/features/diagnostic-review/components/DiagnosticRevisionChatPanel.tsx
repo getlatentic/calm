@@ -1,5 +1,3 @@
-"use client";
-
 import { useForm } from "react-hook-form";
 
 import { Badge } from "@/shared/components/ui/Badge";
@@ -40,7 +38,7 @@ export function DiagnosticRevisionChatPanel({
   });
 
   return (
-    <section className="space-y-4 rounded-2xl border border-(--line) bg-white/85 p-5">
+    <section className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-5">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold text-(--ink)">Revise with feedback</h3>
         <Badge variant="accent">
@@ -49,16 +47,16 @@ export function DiagnosticRevisionChatPanel({
       </div>
 
       {turns.length === 0 ? (
-        <p className="text-xs italic text-gray-400">No revisions yet — this is the generated diagnostic.</p>
+        <p className="text-xs italic text-(--faint)">No revisions yet — this is the generated diagnostic.</p>
       ) : (
         <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
           {turns.map((turn) => (
             <div key={turn.revision_turn_id} className="space-y-1">
-              <div className="rounded-lg bg-accent-soft/40 p-2 text-sm text-gray-800">
+              <div className="rounded-lg bg-accent-soft/40 p-2 text-sm text-(--ink)">
                 {turn.instruction}
               </div>
-              <div className="rounded-lg border border-(--line) p-2 text-xs text-gray-600">
-                <span className="font-semibold text-gray-700">Revised:</span>{" "}
+              <div className="rounded-lg border border-(--line) p-2 text-xs text-(--ink-2)">
+                <span className="font-semibold text-(--ink-2)">Revised:</span>{" "}
                 {turn.summary || "Updated the diagnostic."}
               </div>
             </div>
@@ -74,7 +72,7 @@ export function DiagnosticRevisionChatPanel({
       />
       <div className="flex items-center justify-between">
         {hasError ? (
-          <p className="text-xs text-rose-600">Revision failed — please try again.</p>
+          <p className="text-xs text-(--danger)">Revision failed — please try again.</p>
         ) : (
           <span />
         )}

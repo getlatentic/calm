@@ -1,5 +1,3 @@
-"use client";
-
 import { ContentBlock } from "@/shared/types/lesson-schema";
 import { ExplanationBlock } from "./ExplanationBlock";
 import { VisualBlock } from "./VisualBlock";

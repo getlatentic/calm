@@ -1,5 +1,3 @@
-"use client";
-
 import { useState, useMemo } from "react";
 import { useSchemeOfWork } from "../hooks/useSchemeOfWork";
 import { Card } from "@/shared/components/ui/Card";
@@ -58,7 +56,7 @@ export const SequentialNavigator = ({
       </div>
 
       {/* Topic Display */}
-      <Card className="p-6 bg-white/50 backdrop-blur-sm border-(--line)">
+      <Card className="p-6 bg-(--surface) backdrop-blur-sm border-(--line)">
         {isLoading ? (
           <div className="h-16 flex items-center justify-center text-(--muted)">
             Loading scheme...
@@ -72,7 +70,7 @@ export const SequentialNavigator = ({
               {objectives.slice(0, 3).map((obj, i) => (
                 <span
                   key={i}
-                  className="px-2 py-1 bg-(--accent-soft) text-(--accent-deep) text-xs rounded-full"
+                  className="px-2 py-1 bg-(--accent-soft) text-(--accent-deep) text-xs rounded-none"
                 >
                   {obj.length > 60 ? obj.slice(0, 60) + "..." : obj}
                 </span>
@@ -96,7 +94,7 @@ export const SequentialNavigator = ({
             {[1, 2].map((i) => (
               <div
                 key={i}
-                className="h-16 bg-white/40 rounded-xl animate-pulse"
+                className="h-16 bg-(--surface) rounded-xl animate-pulse"
               />
             ))}
           </div>
@@ -115,11 +113,11 @@ export const SequentialNavigator = ({
                     subtopic_title: day.subtopic_title || "",
                   })
                 }
-                className="group relative flex items-start p-4 text-left bg-white border border-transparent rounded-xl hover:border-(--accent) hover:shadow-lg hover:shadow-orange-500/5 transition-all duration-200"
+                className="group relative flex items-start p-4 text-left bg-white border border-transparent rounded-xl hover:border-(--accent) transition-all duration-200"
               >
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-gray-100 text-gray-600 uppercase">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-(--sunken) text-(--ink-2) uppercase">
                       Period {day.period_number}
                     </span>
                     <span className="text-xs font-medium text-(--accent)">

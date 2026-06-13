@@ -1,5 +1,3 @@
-"use client";
-
 import { Badge } from "@/shared/components/ui/Badge";
 
 import { DiagnosticItem } from "../types";
@@ -8,7 +6,7 @@ import { DiagnosticItem } from "../types";
 export function DiagnosticItemList({ items }: { items: DiagnosticItem[] }) {
   if (items.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-6 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
         No diagnostic items yet for this lesson — generate the assessment to start.
       </p>
     );
@@ -37,7 +35,7 @@ export function DiagnosticItemList({ items }: { items: DiagnosticItem[] }) {
                 <li
                   key={key}
                   className={`flex flex-wrap items-center gap-2 rounded-lg px-2 py-1 text-sm ${
-                    isCorrect ? "bg-emerald-50 text-emerald-800" : "text-(--ink)"
+                    isCorrect ? "bg-(--success-tint) text-(--success-ink)" : "text-(--ink)"
                   }`}
                 >
                   <span className="font-semibold">{key}.</span>

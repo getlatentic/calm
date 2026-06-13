@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from app.domains.artefacts.core.domain.base import ArtefactBuilder
 from app.domains.artefacts.core.domain.types import ArtefactType
 
-ErasedArtefactBuilder = ArtefactBuilder[BaseModel, BaseModel, BaseModel]
+ErasedArtefactBuilder = ArtefactBuilder[BaseModel, BaseModel, BaseModel, BaseModel]
 
 
 @dataclass(frozen=True)

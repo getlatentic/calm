@@ -40,6 +40,10 @@ class SessionPlanView(BaseModel):
     week: int | None = None
     topic: str | None = None
     subtopic: str | None = None
+    # Denormalised lesson-plan title cached inside the session_plan payload by
+    # the drafter. Consumers prefer this over the join on ``LessonPlan.title``
+    # when it's present (consistent with how the LLM emitted it).
+    title: str | None = None
     curriculum_objectives: list[JsonObject] = Field(default_factory=list)
     lesson_plan_objectives: list[LessonPlanObjectiveView] = Field(default_factory=list)
     misconceptions: list[str] = Field(default_factory=list)

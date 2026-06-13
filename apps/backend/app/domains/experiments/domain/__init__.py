@@ -1,24 +1,21 @@
-from app.domains.experiments.domain.profiles import (
-    H1_CONDITION_PROFILES,
-    H2_CONDITION_PROFILES,
-    ConditionProfile,
-)
 from app.domains.experiments.domain.types import (
     ConditionCode,
+    ConditionRunStatus,
     ExecutionStatus,
+    ExperimentLifecycleStatus,
     FocalCaseType,
     Hypothesis,
+    InvestigationStatus,
     PacketStatus,
 )
 
 __all__ = [
     "ConditionCode",
-    "ConditionProfile",
+    "ConditionRunStatus",
     "ExecutionStatus",
+    "ExperimentLifecycleStatus",
     "FocalCaseType",
-    "H1_CONDITION_PROFILES",
-    "H2_CONDITION_PROFILES",
     "Hypothesis",
+    "InvestigationStatus",
     "PacketStatus",
 ]
-

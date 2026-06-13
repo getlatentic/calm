@@ -1,5 +1,3 @@
-"use client";
-
 import { Badge } from "@/shared/components/ui/Badge";
 
 import { durationLabel, eventHadError, kindLabel } from "./replayPresentation";

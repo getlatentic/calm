@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { GenerationTracePlayer } from "@/shared/components/generation-trace/GenerationTracePlayer";
 
@@ -37,7 +35,7 @@ export default function ReplayPage() {
       </header>
 
       {isError ? (
-        <div className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-700">
+        <div className="mb-4 rounded-2xl border border-(--danger-tint) bg-(--danger-tint) px-5 py-4 text-sm text-(--danger-ink)">
           Couldn&apos;t load the replay log. Is the backend running?
         </div>
       ) : null}
@@ -53,7 +51,7 @@ export default function ReplayPage() {
         {activeId ? (
           <GenerationTracePlayer key={activeId} correlationId={activeId} />
         ) : !isLoading ? (
-          <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-10 text-center text-(--muted)">
+          <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-10 text-center text-(--muted)">
             No recorded generations yet.
           </p>
         ) : null}

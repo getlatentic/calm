@@ -1,4 +1,5 @@
 """School-domain subject offering model."""
+
 from __future__ import annotations
 
 import uuid
@@ -39,13 +40,13 @@ class TermClassSubject(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
 
-    weeks: Mapped[list["SchemeOfWork"]] = relationship(
+    weeks: Mapped[list[SchemeOfWork]] = relationship(
         "SchemeOfWork",
         back_populates="term_class_subject",
         order_by="SchemeOfWork.week_number",
     )
-    course: Mapped["Course"] = relationship("Course", back_populates="term_class_subjects")
-    classroom: Mapped["Class"] = relationship("Class", back_populates="term_class_subjects")
+    course: Mapped[Course] = relationship("Course", back_populates="term_class_subjects")
+    classroom: Mapped[Class] = relationship("Class", back_populates="term_class_subjects")
 
 
 __all__ = ["TermClassSubject"]

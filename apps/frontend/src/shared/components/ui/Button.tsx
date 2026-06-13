@@ -21,24 +21,23 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center rounded-full font-semibold transition-all duration-200 focus:outline-hidden focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95";
+      "inline-flex items-center justify-center rounded-none font-medium transition-colors duration-150 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-(--accent) disabled:opacity-60 disabled:cursor-not-allowed";
 
     const variants = {
-      primary:
-        "bg-(--accent) text-white shadow-lg shadow-orange-500/30 hover:bg-(--accent-deep) hover:shadow-orange-600/40 hover:-translate-y-0.5 border border-transparent",
+      primary: "bg-(--accent) text-white hover:bg-(--accent-bright) border border-transparent",
       secondary:
-        "bg-(--accent-soft) text-(--accent-deep) hover:bg-orange-200 border border-transparent",
-      ghost: "bg-transparent text-(--ink) hover:bg-black/5 hover:text-black",
+        "bg-(--accent-soft) text-(--accent) hover:bg-[#f3dcce] border border-transparent",
+      ghost: "bg-transparent text-(--ink-2) hover:text-(--ink)",
       outline:
-        "bg-transparent border border-(--line) text-(--muted) hover:text-(--ink) hover:border-(--ink)",
+        "bg-(--surface) border border-(--line-2) text-(--ink) hover:bg-(--sunken)",
       danger:
-        "bg-rose-100 text-rose-700 hover:bg-rose-200 border border-transparent",
+        "bg-(--surface) text-(--danger) border border-[#e7c9c5] hover:bg-(--danger-tint)",
     };
 
     const sizes = {
       sm: "px-3 py-1.5 text-xs",
-      md: "px-5 py-2.5 text-sm",
-      lg: "px-8 py-3.5 text-base",
+      md: "px-4 py-2 text-sm",
+      lg: "px-5 py-3 text-base",
     };
 
     return (

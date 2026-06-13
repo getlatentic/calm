@@ -107,7 +107,7 @@ export const GeneratorForm = ({
                 </option>
               </Select>
               <Select
-                label="Grade"
+                label="Class"
                 {...form.register("grade")}
                 error={form.formState.errors.grade?.message}
               >
@@ -123,25 +123,25 @@ export const GeneratorForm = ({
 
           {selectedSession ? (
             <div className="min-w-0 flex-1 animate-in fade-in">
-              <div className="rounded-xl border border-orange-100 bg-orange-50/50 px-4 py-3">
+              <div className="rounded-xl border border-(--accent-soft) bg-(--accent-soft)/50 px-4 py-3">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-[10px] mobile-label text-orange-600">
+                  <span className="text-[10px] mobile-label text-(--accent)">
                     SELECTED TOPIC
                   </span>
-                  <span className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
+                  <span className="text-[11px] font-medium uppercase tracking-wide text-(--faint)">
                     Week {selectedSession.week}
                   </span>
                 </div>
-                <p className="mt-1 font-medium text-gray-900 leading-tight">
+                <p className="mt-1 font-medium text-(--ink) leading-tight">
                   {selectedSession.subtopic_title}
                 </p>
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-(--ink-2)">
                   {selectedSession.topic}
                 </p>
               </div>
 
               <input type="hidden" {...form.register("term")} />
-              <input type="hidden" {...form.register("week")} />
+              <input type="hidden" {...form.register("week", { valueAsNumber: true })} />
               <input type="hidden" {...form.register("session_id")} />
             </div>
           ) : (

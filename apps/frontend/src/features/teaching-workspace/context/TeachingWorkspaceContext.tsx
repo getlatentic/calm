@@ -1,5 +1,3 @@
-"use client";
-
 import {
   createContext,
   useContext,
@@ -13,7 +11,7 @@ import { apiFetch } from "@/shared/api/client";
 import {
   getAuthCode,
   TEACHER_AUTH_CHANGED_EVENT,
-} from "@/features/teaching-workspace/lib/auth";
+} from "@/shared/lib/auth";
 import type { TeachingWorkspace } from "@/features/teaching-workspace/types";
 
 interface TeachingWorkspaceContextType {

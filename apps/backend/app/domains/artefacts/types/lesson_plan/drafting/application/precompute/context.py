@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import cast
 
+from pydantic import BaseModel
+
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.types import (
     ObjectiveContext,
     derive_scope_keys,
@@ -17,16 +19,30 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 from app.shared.json_types import JsonObject
 
 
-def _object_list(value: object) -> list[object]:
+def _dict_or_none(value: object) -> JsonObject | None:
+    """Return ``value`` cast to a ``JsonObject`` if it is a dict, else ``None``.
+
+    Local replacement for the retired ``json_coerce.as_object``.
+    """
+    return cast(JsonObject, value) if isinstance(value, dict) else None
+
+
+def _dict_list(value: object) -> list[JsonObject]:
+    """Pass-through list narrowing (keeps non-dict items so the caller can decide).
+
+    Local replacement for the retired ``json_coerce.as_object_list``.
+    """
+    return cast(list[JsonObject], value) if isinstance(value, list) else []
+
+
+def _stripped_str_list(value: object) -> list[str]:
+    """Strip-and-filter narrow on a list of strings; ``[]`` if not a list.
+
+    Local replacement for the retired ``json_coerce.as_str_list``.
+    """
     if not isinstance(value, list):
         return []
-    return cast(list[object], value)
-
-
-def _as_json_object(value: object) -> JsonObject | None:
-    if not isinstance(value, dict):
-        return None
-    return cast(JsonObject, value)
+    return [str(item).strip() for item in value if str(item).strip()]
 
 
 def _json_object_from_mapping(value: Mapping[str, object]) -> JsonObject:
@@ -40,7 +56,7 @@ def _coerce_textbook_record(record: TextbookRecordPayload | Mapping[str, object]
 
 
 def _coerce_objective_list(value: object) -> list[str]:
-    return [str(item).strip() for item in _object_list(value) if str(item).strip()]
+    return [str(item).strip() for item in _dict_list(value) if str(item).strip()]
 
 
 def _optional_int(value: object) -> int | None:
@@ -57,8 +73,17 @@ def _optional_str(value: object) -> str | None:
     return normalized or None
 
 
-def _string_list(value: object) -> list[str]:
-    return [str(item).strip() for item in _object_list(value) if str(item).strip()]
+class _IndexedSubtopic(BaseModel):
+    subtopic_id: str
+    title: str
+    performance_objectives: list[str]
+    entry_behaviour: list[str]
+    position: int
+
+
+class _IndexedTopic(BaseModel):
+    topic_key: str
+    subtopics: list[_IndexedSubtopic]
 
 
 class ObjectiveContextBuilder:
@@ -93,7 +118,7 @@ class ObjectiveContextBuilder:
         ]
         self._topic_key, self._subtopic_id = derive_scope_keys(self._scope_context)
         self._topics_by_key = self._index_topics(topics_enriched or [])
-        self._scheme_index = self._index_scheme(dict(scheme or {}))
+        self._scheme_index = self._index_scheme(_json_object_from_mapping(scheme or {}))
         self._records_by_subtopic: dict[str, list[JsonObject]] = {
             self._subtopic_id: list(self._textbook_records),
         }
@@ -112,32 +137,31 @@ class ObjectiveContextBuilder:
             topic_key = str(topic.get("topic_key") or "").strip() or slugify(
                 str(topic.get("topic") or "topic")
             )
-            subtopics = []
-            subtopic_rows = _object_list(topic.get("subtopics"))
+            subtopics: list[_IndexedSubtopic] = []
+            subtopic_rows = _dict_list(topic.get("subtopics"))
             for position, raw_subtopic in enumerate(subtopic_rows, start=1):
-                subtopic = _as_json_object(raw_subtopic)
+                subtopic = _dict_or_none(raw_subtopic)
                 if subtopic is None:
                     continue
                 subtopic_id = str(subtopic.get("subtopic_id") or "").strip()
                 if not subtopic_id:
                     continue
                 subtopics.append(
-                    {
-                        "subtopic_id": subtopic_id,
-                        "title": str(
+                    _IndexedSubtopic(
+                        subtopic_id=subtopic_id,
+                        title=str(
                             subtopic.get("subtopic_title") or subtopic.get("title") or ""
                         ).strip(),
-                        "performance_objectives": _coerce_objective_list(
+                        performance_objectives=_coerce_objective_list(
                             subtopic.get("performance_objectives")
                         ),
-                        "entry_behaviour": _coerce_objective_list(subtopic.get("entry_behaviour")),
-                        "position": position,
-                    }
+                        entry_behaviour=_coerce_objective_list(subtopic.get("entry_behaviour")),
+                        position=position,
+                    )
                 )
-            indexed[topic_key] = {
-                "topic_key": topic_key,
-                "subtopics": subtopics,
-            }
+            indexed[topic_key] = _IndexedTopic(topic_key=topic_key, subtopics=subtopics).model_dump(
+                mode="json"
+            )
         return indexed
 
     def _index_scheme(self, scheme: JsonObject) -> dict[str, JsonObject]:
@@ -146,14 +170,14 @@ class ObjectiveContextBuilder:
             if not isinstance(weeks, list):
                 continue
             for week in weeks:
-                week_payload = _as_json_object(week)
+                week_payload = _dict_or_none(week)
                 if week_payload is None:
                     continue
                 week_number = _optional_int(week_payload.get("week"))
-                breakdown_rows = _object_list(week_payload.get("breakdown"))
+                breakdown_rows = _dict_list(week_payload.get("breakdown"))
                 breakdown: list[JsonObject] = []
                 for item in breakdown_rows:
-                    item_payload = _as_json_object(item)
+                    item_payload = _dict_or_none(item)
                     if item_payload is None:
                         continue
                     if not str(item_payload.get("subtopic_id") or "").strip():
@@ -182,8 +206,8 @@ class ObjectiveContextBuilder:
             return _coerce_objective_list(self._curriculum_context.get("entry_behaviour"))
 
         prior_objectives: list[str] = []
-        for raw_subtopic in _object_list(topic.get("subtopics")):
-            subtopic = _as_json_object(raw_subtopic)
+        for raw_subtopic in _dict_list(topic.get("subtopics")):
+            subtopic = _dict_or_none(raw_subtopic)
             if subtopic is None:
                 continue
             subtopic_id = str(subtopic.get("subtopic_id") or "").strip()
@@ -206,7 +230,9 @@ class ObjectiveContextBuilder:
         schedule_info = self._scheme_index.get(self._subtopic_id, {})
         scheduled_term = _optional_str(schedule_info.get("term"))
         scheduled_week = _optional_int(schedule_info.get("week"))
-        co_scheduled_subtopic_ids = _string_list(schedule_info.get("co_scheduled_subtopic_ids"))
+        co_scheduled_subtopic_ids = _stripped_str_list(
+            schedule_info.get("co_scheduled_subtopic_ids")
+        )
         primary_records = self._records_by_subtopic.get(self._subtopic_id)
         return ObjectiveContext(
             atomic_objective=atomic_objective,
@@ -216,7 +242,7 @@ class ObjectiveContextBuilder:
             primary_records=list(primary_records or self._textbook_records),
             evaluation_guide=[
                 str(item).strip()
-                for item in _object_list(self._curriculum_context.get("evaluation_guide"))
+                for item in _dict_list(self._curriculum_context.get("evaluation_guide"))
                 if str(item).strip()
             ],
             scheduled_term=scheduled_term,

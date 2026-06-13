@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/shared/components/ui/Button";
 
 import { ContextRow, ObjectivesPanel } from "./PacketMetaPanels";
@@ -39,10 +37,10 @@ export function H1PacketIntro({
   return (
     <PacketIntroFrame
       continueLabel="Start review"
-      criteria={detail.rubric.map((criterion) => criterion.label)}
-      description="Use the lesson context and objectives on the right, then review one take-home student reading note and score how well it stays aligned."
-      headline={`This packet contains a take-home student reading note prepared by a student teacher for a ${detail.reference_sheet.grade} ${detail.reference_sheet.subject} lesson on ${detail.reference_sheet.subtopic}.`}
-      laneLabel="Reading-note review packet"
+      criteria={detail.rubric.map((criterion) => criterion.display_label ?? criterion.label)}
+      description="Use the lesson context and objectives on the right, then review one take-home student revision note and score how well it stays aligned."
+      headline={`This is a take-home student revision note prepared by a teacher for a ${detail.reference_sheet.grade} ${detail.reference_sheet.subject} lesson on ${detail.reference_sheet.subtopic}.`}
+      laneLabel={detail.candidate_label ?? "Student revision note"}
       middleColumn={
         <>
           <div className="space-y-2">
@@ -58,6 +56,7 @@ export function H1PacketIntro({
           <dl className="space-y-4">
             <ContextRow label="Class" value={detail.reference_sheet.grade} />
             <ContextRow label="Subject" value={detail.reference_sheet.subject} />
+            <ContextRow label="Topic" value={detail.reference_sheet.topic} />
             <ContextRow label="Subtopic" value={detail.reference_sheet.subtopic} />
           </dl>
         </>

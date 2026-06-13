@@ -1,54 +1,17 @@
-"use client";
+import { useAuthMe } from "@/shared/hooks/useAuthMe";
 
-import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-
-import { createRaterSession } from "../api";
 import { RaterSession } from "../types";
 
-const STORAGE_KEY = "plan_to_tutor_rater_session";
-
-const readStoredSession = (): RaterSession | null => {
-  if (typeof window === "undefined") {
-    return null;
-  }
-  const rawValue = window.localStorage.getItem(STORAGE_KEY);
-  if (!rawValue) {
-    return null;
-  }
-  try {
-    return JSON.parse(rawValue) as RaterSession;
-  } catch {
-    return null;
-  }
-};
-
-/** Persists the active rater identity locally for the H1/H2 queue flow. */
+/**
+ * The active rater identity — derived from the signed-in access code, exactly
+ * like every other role (teacher / student / researcher). There is no
+ * "type your name" step or "switch rater": each rater has their own code, so the
+ * code IS the identity.
+ */
 export function useRaterSession() {
-  const [session, setSession] = useState<RaterSession | null>(null);
-  const [isHydrated, setIsHydrated] = useState(false);
-
-  useEffect(() => {
-    setSession(readStoredSession());
-    setIsHydrated(true);
-  }, []);
-
-  const mutation = useMutation({
-    mutationFn: (displayName: string) => createRaterSession(displayName),
-    onSuccess: (nextSession) => {
-      setSession(nextSession);
-      if (typeof window !== "undefined") {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSession));
-      }
-    },
-  });
-
-  const clearSession = () => {
-    setSession(null);
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem(STORAGE_KEY);
-    }
-  };
-
-  return { session, isHydrated, createSession: mutation, clearSession };
+  const { data: actor, isLoading } = useAuthMe();
+  const session: RaterSession | null = actor?.rater_id
+    ? { rater_id: actor.rater_id, display_name: actor.full_name ?? "Rater" }
+    : null;
+  return { session, isHydrated: !isLoading };
 }

@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/shared/router";
 import { useMutation } from "@tanstack/react-query";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -16,7 +14,7 @@ export function ReviewBasePackButton({ planVersionId }: { planVersionId: string 
   const router = useRouter();
   const ensure = useMutation({
     mutationFn: () => ensureBasePack(planVersionId),
-    onSuccess: (artefact) => router.push(`/teacher/pack-reviews/${artefact.artefact_id}`),
+    onSuccess: (artefact) => router.push(`/research/teacher/pack-reviews/${artefact.artefact_id}`),
   });
 
   return (
@@ -26,7 +24,7 @@ export function ReviewBasePackButton({ planVersionId }: { planVersionId: string 
       onClick={() => ensure.mutate()}
       isLoading={ensure.isPending}
     >
-      Review base pack
+      Review note
     </Button>
   );
 }

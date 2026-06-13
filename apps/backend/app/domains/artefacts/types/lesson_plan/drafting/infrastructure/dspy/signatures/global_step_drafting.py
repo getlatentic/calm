@@ -37,9 +37,10 @@ class GenerateGlobalStepsSignature(dspy.Signature):
 
     intro_step: PlannerPlanStep = dspy.OutputField(
         desc=(
-            "Return exactly one lesson-wide intro step (step_kind='intro') that activates "
+            "Return exactly one lesson-wide intro step (step_role='intro') that activates "
             "prior knowledge and frames the lesson for the listed objectives. Do NOT set "
-            "lesson_objective_id or kc_type (those are for core steps only). Do NOT invent or "
+            "lesson_objective_id or knowledge_type (those are for core steps "
+            "only). Do NOT invent or "
             "mention ungrounded materials/aids such as 'worksheet', 'answer key', 'attached', "
             "or 'response cards' unless that exact material is listed in the curriculum "
             "instructional_materials."

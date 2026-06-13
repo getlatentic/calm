@@ -1,5 +1,3 @@
-"use client";
-
 import { ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -20,6 +18,7 @@ export function PacketIntroFrame({
   continueLabel,
   criteria,
   description,
+  extraSection,
   headline,
   laneLabel,
   middleColumn,
@@ -32,6 +31,8 @@ export function PacketIntroFrame({
   continueLabel: string;
   criteria: string[];
   description: string;
+  /** Optional full-width section below the 3-column grid (e.g. the H2 per-objective state card). */
+  extraSection?: ReactNode;
   headline: string;
   laneLabel: string;
   middleColumn: ReactNode;
@@ -45,12 +46,12 @@ export function PacketIntroFrame({
 
   return (
     <div className="flex min-h-0 flex-col gap-4 px-4 py-4 min-[1200px]:h-full min-[1200px]:overflow-hidden min-[1200px]:px-6">
-      <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-6 shadow-sm min-[1200px]:flex-1 min-[1200px]:overflow-y-auto">
+      <section className="rounded-none border border-[color:var(--line)] bg-white p-6 min-[1200px]:flex-1 min-[1200px]:overflow-y-auto">
         <div className="flex flex-wrap items-center gap-2 border-b border-[color:var(--line)] pb-4">
           <StatusPill>{laneLabel}</StatusPill>
           {progress.packetPosition !== null && progress.queueLength > 0 ? (
             <StatusPill>
-              Packet {progress.packetPosition} of {progress.queueLength}
+              Revision note {progress.packetPosition} of {progress.queueLength}
             </StatusPill>
           ) : null}
           <StatusPill>
@@ -69,7 +70,7 @@ export function PacketIntroFrame({
             <p className="max-w-xl text-base leading-7 text-[color:var(--muted)]">{headline}</p>
             <p className="max-w-xl text-sm leading-6 text-[color:var(--muted)]">{description}</p>
 
-            <div className="space-y-3 rounded-[1.25rem] border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-4">
+            <div className="space-y-3 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-4 py-4">
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
                 You will rate
               </p>
@@ -77,7 +78,7 @@ export function PacketIntroFrame({
                 {criteria.map((criterion) => (
                   <li
                     key={criterion}
-                    className="rounded-full border border-[color:var(--line)] bg-white px-3 py-2"
+                    className="rounded-none border border-[color:var(--line)] bg-white px-3 py-2"
                   >
                     {criterion}
                   </li>
@@ -94,6 +95,8 @@ export function PacketIntroFrame({
             {objectivesColumn}
           </div>
         </div>
+
+        {extraSection ? <div className="mt-6">{extraSection}</div> : null}
       </section>
 
       <div className="flex flex-wrap justify-end gap-2">
@@ -108,7 +111,7 @@ export function PacketIntroFrame({
 
 function StatusPill({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex rounded-full border border-[color:var(--line)] bg-[color:var(--panel)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)]">
+    <span className="inline-flex rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] px-3 py-1.5 text-xs font-semibold text-[color:var(--ink)]">
       {children}
     </span>
   );

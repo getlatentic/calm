@@ -25,8 +25,8 @@ from app.domains.replay.models.generation_event import GenerationEvent
 logger = logging.getLogger(__name__)
 
 # Tags applied to every LM call made within an active replay_context() block.
-_replay_context: contextvars.ContextVar[dict[str, Any]] = contextvars.ContextVar(
-    "replay_context", default={}
+_replay_context: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar(
+    "replay_context", default=None
 )
 
 _MAX_DEPTH = 6
@@ -42,7 +42,7 @@ def replay_context(**tags: Any) -> Iterator[None]:
     ``lesson_objective_id``, ``condition_code``, ...). ``None`` values are dropped;
     nested blocks merge with the enclosing tags.
     """
-    merged = {**_replay_context.get(), **{k: v for k, v in tags.items() if v is not None}}
+    merged = {**(_replay_context.get() or {}), **{k: v for k, v in tags.items() if v is not None}}
     token = _replay_context.set(merged)
     try:
         yield
@@ -71,9 +71,7 @@ def _extract_request(inputs: dict[str, Any] | None) -> dict[str, Any]:
     if inputs.get("prompt") is not None:
         request["prompt"] = _jsonable(inputs["prompt"])
     params = {
-        key: _jsonable(value)
-        for key, value in inputs.items()
-        if key not in {"messages", "prompt"}
+        key: _jsonable(value) for key, value in inputs.items() if key not in {"messages", "prompt"}
     }
     if params:
         request["params"] = params
@@ -103,11 +101,9 @@ class GenerationReplayRecorder(BaseCallback):
         # call_id -> (started_at, request, model, tags)
         self._calls: dict[str, tuple[float, dict[str, Any], str, dict[str, Any]]] = {}
 
-    def on_lm_start(
-        self, call_id: str, instance: object, inputs: dict[str, object]
-    ) -> None:
+    def on_lm_start(self, call_id: str, instance: object, inputs: dict[str, object]) -> None:
         model = str(getattr(instance, "model", None) or instance.__class__.__name__)
-        tags = dict(_replay_context.get())
+        tags = dict(_replay_context.get() or {})
         self._calls[call_id] = (perf_counter(), _extract_request(inputs), model, tags)
 
     def on_lm_end(
@@ -118,9 +114,11 @@ class GenerationReplayRecorder(BaseCallback):
         )
         duration_ms = round((perf_counter() - started_at) * 1000, 1)
         kind = str(tags.pop("kind", "lm_call"))
-        correlation_id = tags.pop("correlation_id", None) or tags.get(
-            "plan_version_id"
-        ) or tags.get("artefact_plan_id")
+        correlation_id = (
+            tags.pop("correlation_id", None)
+            or tags.get("plan_version_id")
+            or tags.get("artefact_plan_id")
+        )
         response = (
             {"error": str(exception)} if exception is not None else _extract_response(outputs)
         )

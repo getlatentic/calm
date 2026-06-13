@@ -22,9 +22,7 @@ PROJECT_ROOT = BASE_DIR.parents[1]
 if str(BASE_DIR) not in sys.path:
     sys.path.append(str(BASE_DIR))
 
-DEFAULT_LINKAGE_DIR = (
-    PROJECT_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
-)
+DEFAULT_LINKAGE_DIR = PROJECT_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 DEFAULT_OUTPUT_PATH = DEFAULT_LINKAGE_DIR / "review_triage.json"
 
 

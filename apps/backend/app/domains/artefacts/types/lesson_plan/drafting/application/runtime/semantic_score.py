@@ -22,6 +22,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
     LessonCurriculumContext,
     TextbookRecordPayload,
 )
+from app.shared.json_types import JsonObject
 
 from ...schemas.session_plan import CandidateKC, LessonPlanObjective, StepEvidencePlan
 from .semantic_validation import SemanticPlanValidator
@@ -62,7 +63,7 @@ def score_session_plan(
     lesson_plan_objectives: list[LessonPlanObjective],
     resolved_kcs: list[CandidateKC],
     step_evidence_by_objective: dict[str, StepEvidencePlan],
-    global_steps: dict[str, object],
+    global_steps: dict[str, JsonObject],
     textbook_records: list[TextbookRecordPayload],
     curriculum_context: LessonCurriculumContext,
     validator: SemanticPlanValidator | None = None,

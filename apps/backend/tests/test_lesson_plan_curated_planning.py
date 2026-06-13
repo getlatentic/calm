@@ -16,6 +16,9 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.cur
 from app.domains.artefacts.types.lesson_plan.drafting.application.precompute.curated_planning_adapter import (  # noqa: E501
     curated_artifacts_to_kc_planning_result,
 )
+from app.domains.artefacts.types.lesson_plan.drafting.validation.session_plan_rules import (
+    MAX_LESSON_OBJECTIVES,
+)
 
 _SCOPE = {
     "subject": "Mathematics",
@@ -67,9 +70,7 @@ def test_curated_adapter_produces_aligned_kc_planning_result() -> None:
     assert objective_ids == ["lop01", "lop02"]  # re-keyed by build_lesson_structure_from_kcs
     # evidence + assessments re-keyed to match the lesson structure ids
     assert set(kpr.step_evidence_plans) == {"lop01", "lop02"}
-    assert all(
-        plan.lesson_objective_id == key for key, plan in kpr.step_evidence_plans.items()
-    )
+    assert all(plan.lesson_objective_id == key for key, plan in kpr.step_evidence_plans.items())
     # only the objective that carried a curated assessment yields one
     assert set(kpr.assessment_items) == {"lop01"}
     assert kpr.assessment_items["lop01"].lesson_objective_id == "lop01"
@@ -90,6 +91,66 @@ def test_curated_kc_types_and_distinct_modeling() -> None:
     modeling = [tuple(p.modeling_record_ids) for p in kpr.step_evidence_plans.values()]
     non_empty = [m for m in modeling if m]
     assert len(set(non_empty)) == len(non_empty)
+
+
+def _trillions_like_curated_objectives() -> list[dict]:
+    """5 atomic objectives across 2 performance objectives (the real 'Trillions' shape).
+
+    po01 carries 2 distinct skills (count, write); po02 over-decomposes one
+    "apply ... in everyday life" objective into 3. The lesson cap is 4, so po02 must
+    collapse for the request to succeed.
+    """
+
+    def ao(ao_id: str, order: int, co: str, text: str, record_id: str) -> dict:
+        return {
+            "ao_id": ao_id,
+            "ao_order": order,
+            "curriculum_objective_id": co,
+            "objective_text": text,
+            "bloom_level": "apply",
+            "assessment": {"question": f"Q: {text}", "expected_answer": "A"},
+            "record_links": [{"record_id": record_id, "role": "instruction", "link_order": 1}],
+            "practice_record_ids": [],
+        }
+
+    return [
+        ao("trillions-ao-count-trillions", 1, "po01", "Count in trillions.", "r-count"),
+        ao("trillions-ao-write-trillions", 2, "po01", "Write in trillions.", "r-write"),
+        ao("apply-counting", 3, "po02", "Apply counting of large numbers.", "r-apply-count"),
+        ao("apply-writing", 4, "po02", "Apply writing of large numbers.", "r-apply-write"),
+        ao("apply-reading", 5, "po02", "Apply reading of large numbers.", "r-apply-read"),
+    ]
+
+
+def test_curated_planning_caps_objectives_at_four() -> None:
+    artifacts = build_curated_planning(curated_objectives=_trillions_like_curated_objectives())
+
+    # 5 curated AOs (2 under po01, 3 under po02): the over-decomposed po02 group
+    # collapses so the lesson defines at most the cap — no strict-validator 422.
+    assert len(artifacts.resolved_kcs) <= MAX_LESSON_OBJECTIVES
+    ao_ids = [objective.atomic_objective_id for objective in artifacts.atomic_objectives]
+    assert ao_ids == [
+        "trillions-ao-count-trillions",  # po01 stays granular
+        "trillions-ao-write-trillions",
+        "apply-counting",  # po02 collapsed onto its first member's id
+    ]
+
+    # The merged po02 objective unions every apply record (curation is preserved).
+    merged_kc = artifacts.resolved_kcs[2]
+    assert {"r-apply-count", "r-apply-write", "r-apply-read"} <= set(
+        merged_kc.supporting_record_ids
+    )
+    merged_evidence = artifacts.step_evidence_plans["apply-counting"]
+    assert {"r-apply-count", "r-apply-write", "r-apply-read"} <= set(
+        merged_evidence.selected_record_ids
+    )
+
+
+def test_curated_planning_keeps_all_objectives_within_cap() -> None:
+    # At or under the cap nothing is merged — granularity is preserved verbatim.
+    objectives = _trillions_like_curated_objectives()[:MAX_LESSON_OBJECTIVES]
+    artifacts = build_curated_planning(curated_objectives=objectives)
+    assert len(artifacts.resolved_kcs) == MAX_LESSON_OBJECTIVES
 
 
 def test_all_ungrounded_curated_objectives_raise() -> None:

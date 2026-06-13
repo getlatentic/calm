@@ -2,7 +2,7 @@
 
 Thin wrapper over evaluation.application.synthetic_rater.rate_experiment (the same core
 the browser-triggered Celery task uses). Raters are clearly labelled "Synthetic Judge —
-…" and tagged notes_json.synthetic=true; not a substitute for the expert-teacher
+…" and tagged notes.synthetic=true; not a substitute for the expert-teacher
 evaluation in the thesis design.
 
 Usage:  uv run python scripts/synthetic_rate_experiment.py <EXP-id> [persona,persona,...]

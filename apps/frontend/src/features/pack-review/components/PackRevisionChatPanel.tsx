@@ -1,5 +1,3 @@
-"use client";
-
 import { useForm } from "react-hook-form";
 
 import { Badge } from "@/shared/components/ui/Badge";
@@ -37,14 +35,14 @@ export function PackRevisionChatPanel({ artefactId, onRevised }: PackRevisionCha
   });
 
   return (
-    <section className="space-y-4 rounded-2xl border border-(--line) bg-white/85 p-5">
+    <section className="space-y-4 rounded-2xl border border-(--line) bg-(--surface) p-5">
       <div className="flex items-center justify-between">
         <h3 className="text-base font-semibold text-(--ink)">Revise with feedback</h3>
         <Badge variant="accent">
           {turns.length} turn{turns.length === 1 ? "" : "s"}
         </Badge>
       </div>
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-(--ink-2)">
         Tell the model what to change; it rewrites the pack while preserving every objective.
       </p>
 
@@ -58,7 +56,7 @@ export function PackRevisionChatPanel({ artefactId, onRevised }: PackRevisionCha
       />
       <div className="flex items-center justify-between">
         {hasError ? (
-          <p className="text-xs text-rose-600">Revision failed — please try again.</p>
+          <p className="text-xs text-(--danger)">Revision failed — please try again.</p>
         ) : (
           <span />
         )}

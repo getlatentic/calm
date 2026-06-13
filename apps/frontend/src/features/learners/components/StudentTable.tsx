@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/shared/router";
 import { LearnerProfile } from "../types";
 
 type StudentTableProps = {
@@ -37,14 +37,14 @@ export function StudentTable({
   }
 
   return (
-    <div className="w-full bg-surface border border-line rounded-lg overflow-hidden shadow-sm">
+    <div className="w-full bg-surface border border-line rounded-lg overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-sm text-left">
-          <thead className="bg-surface-soft text-ink-light border-b border-line">
+          <thead className="bg-(--sunken) text-(--ink-2) border-b border-line">
             <tr>
               <th className="px-6 py-4 font-medium">ID</th>
               <th className="px-6 py-4 font-medium">Name</th>
-              <th className="px-6 py-4 font-medium">Grade</th>
+              <th className="px-6 py-4 font-medium">Class</th>
               <th className="px-6 py-4 font-medium">Track</th>
               <th className="px-6 py-4 font-medium">Class</th>
               <th className="px-6 py-4 font-medium">Field</th>
@@ -55,7 +55,7 @@ export function StudentTable({
             {students.map((student) => (
               <tr
                 key={student.student_id}
-                className="hover:bg-surface-soft/50 transition-colors"
+                className="hover:bg-(--sunken)/50 transition-colors"
               >
                 <td className="px-6 py-4 font-mono text-xs text-muted-foreground">
                   {student.student_id}
@@ -63,15 +63,15 @@ export function StudentTable({
                 <td className="px-6 py-4 font-medium text-ink">
                   {student.full_name}
                 </td>
-                <td className="px-6 py-4 text-ink-light">{student.grade}</td>
-                <td className="px-6 py-4 text-ink-light">{student.track}</td>
-                <td className="px-6 py-4 text-ink-light">
+                <td className="px-6 py-4 text-(--ink-2)">{student.grade}</td>
+                <td className="px-6 py-4 text-(--ink-2)">{student.track}</td>
+                <td className="px-6 py-4 text-(--ink-2)">
                   {student.class_name ??
                     (student.class_id ? `Class ${student.class_id}` : "-")}
                 </td>
-                <td className="px-6 py-4 text-ink-light">
+                <td className="px-6 py-4 text-(--ink-2)">
                   {student.field_of_study ? (
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-none text-xs font-medium bg-(--accent)/10 text-(--accent)">
                       {student.field_of_study}
                     </span>
                   ) : (
@@ -80,7 +80,7 @@ export function StudentTable({
                 </td>
                 <td className="px-6 py-4 text-right">
                   <Link
-                    href={`/teacher/learners/${student.student_id}`}
+                    href={`/research/teacher/learners/${student.student_id}`}
                     className="btn btn--sm btn--ghost"
                   >
                     View / Edit
@@ -94,7 +94,7 @@ export function StudentTable({
 
       {/* Pagination Footer */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-6 py-4 border-t border-line bg-surface-soft/30">
+        <div className="flex items-center justify-between px-6 py-4 border-t border-line bg-(--sunken)/30">
           <div className="text-sm text-muted-foreground">
             Showing {(page - 1) * pageSize + 1} to{" "}
             {Math.min(page * pageSize, total)} of {total} learners

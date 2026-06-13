@@ -28,6 +28,12 @@ class ReviseLessonPlanSignature(dspy.Signature):
       instruction applies to the plan as a whole.
     - Output the COMPLETE revised plan as a valid SessionPlan (not a diff, not a
       fragment).
+    - Keep every step's blocks complete for its kind: a core step with
+      knowledge_type='concept' needs an 'explanation' block and no 'worked_example'; a
+      core step with knowledge_type='procedure' or 'representation' needs ALL THREE of
+      'explanation', 'worked_example' and 'practice'; an 'evaluation' step holds
+      only 'practice' blocks. If your edit touches a core step, keep all its
+      required blocks present.
     - prior_violations (if non-empty) are schema/context errors from your previous
       attempt — fix every one while still honouring the instruction.
     """
@@ -51,5 +57,13 @@ class ReviseLessonPlanSignature(dspy.Signature):
         desc="The complete revised lesson plan — same schema, focused change applied."
     )
     change_summary: str = dspy.OutputField(
-        desc="One short sentence describing what you changed (for the chat history)."
+        desc=(
+            "One short, plain-language sentence a CLASSROOM TEACHER would understand, "
+            "describing the pedagogical change you made (e.g. 'Simplified the opening "
+            "explanation' or 'Added an objective on checking the order is reasonable'). "
+            "Write ONLY about what changed in the lesson. Never mention any internal "
+            "field name, any internal id code (short tokens like lop04, step04, exp01), "
+            "JSON, schema, formatting, validation, or any technical repair you did to "
+            "satisfy the format — the teacher only cares about the teaching change."
+        )
     )

@@ -9,12 +9,21 @@ from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
 from app.domains.evaluation.application.h1_worksheet_pdf import (
+    _pdf_safe,
     render_h1_packet_worksheet_pdf,
 )
 from app.domains.evaluation.application.service import EvaluationApplicationService
 from app.main import app
+from app.shared import authz
+from app.shared.auth import Actor, get_actor
 
 client = TestClient(app)
+
+_TEST_RATER = Actor(role="rater", auth_id="code|rater-1", full_name="Rater One")
+
+
+async def _noop_enforce(*_args, **_kwargs) -> None:
+    """Allow every call — the Casbin layer has its own tests in ``test_authz.py``."""
 
 
 def _sample_detail() -> dict[str, object]:
@@ -78,8 +87,7 @@ def _sample_detail() -> dict[str, object]:
                 "criterion_id": "objective_coverage",
                 "label": "Objective coverage",
                 "description": (
-                    "Judge how fully the review pack covers the intended lesson "
-                    "objectives."
+                    "Judge how fully the review pack covers the intended lesson objectives."
                 ),
                 "scale_min": 1,
                 "scale_max": 5,
@@ -94,11 +102,9 @@ def test_render_h1_packet_worksheet_pdf_contains_expected_text() -> None:
 
     assert pdf_bytes.startswith(b"%PDF")
     extracted_text = _extract_pdf_text(pdf_bytes)
-    assert "Rater Worksheet to evaluate a Reading-note" in extracted_text
-    assert "Expert rater worksheet" in extracted_text
-    assert "Welcome, expert rater" in extracted_text
-    assert "student teacher" in extracted_text
-    assert "Take-home student reading note" in extracted_text
+    assert "Revision-Note Review Worksheet for Expert Rater" in extracted_text.replace("\n", " ")
+    assert "prepared by a teacher" in extracted_text.replace("\n", " ")
+    assert "Student revision note" in extracted_text
     assert "Objective" in extracted_text
     assert "coverage" in extracted_text
     assert "LCM of whole numbers" in extracted_text
@@ -113,9 +119,13 @@ def test_render_h1_packet_worksheet_pdf_avoids_blank_middle_pages() -> None:
 
     assert len(page_texts) >= 3
     assert all(text.strip() for text in page_texts)
-    assert "Rating worksheet" in page_texts[-1]
-    assert "Objectives in scope" in page_texts[-1]
-    assert "Identify common multiples of two or more whole numbers" in page_texts[-1]
+    # Lesson objectives live on the instruction cover (page 1), not repeated on
+    # the rating sheet.
+    assert "Identify common multiples of two or more whole numbers" in page_texts[0]
+    # The rating sheet is the final section of the booklet.
+    tail = "\n".join(page_texts[-2:])
+    assert "Rating sheet" in tail
+    assert "Flag any problems" in tail
 
 
 def test_download_h1_packet_worksheet_returns_pdf_attachment(monkeypatch) -> None:
@@ -125,6 +135,11 @@ def test_download_h1_packet_worksheet_returns_pdf_attachment(monkeypatch) -> Non
     async def _fake_export(self, *, db, evaluation_packet_id, rater_id):
         return b"%PDF-1.4\n%worksheet", "EPK-TEST-worksheet.pdf"
 
+    # The download route is guarded by ``requires(obj="rating:*", act="read")``;
+    # this is a transport-layer test, so act as a rater and short-circuit the
+    # Casbin enforcer (its own behaviour is covered in test_authz.py).
+    app.dependency_overrides[get_actor] = lambda: _TEST_RATER
+    monkeypatch.setattr(authz, "enforce", _noop_enforce)
     app.dependency_overrides[get_db] = _fake_db
     monkeypatch.setattr(
         EvaluationApplicationService,
@@ -145,6 +160,100 @@ def test_download_h1_packet_worksheet_returns_pdf_attachment(monkeypatch) -> Non
     assert response.content.startswith(b"%PDF")
 
     app.dependency_overrides.clear()
+
+
+def test_evaluation_meta_endpoint_returns_study_identity() -> None:
+    # The rater workspace header reads institution + study title from this
+    # endpoint, keeping the digital home in sync with the printed packs.
+    response = client.get("/evaluation/meta")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["institution_name"] == "University of Lagos"
+    # Blinded: the rater-facing study title must be neutral (no framework/AI hint).
+    assert "research study of revision-note quality" in body["study_title"]
+    assert "Lesson-Plan-Driven" not in body["study_title"]
+    assert body["textbook_name"]
+
+
+def test_pdf_safe_maps_unicode_offenders_to_renderable_ascii() -> None:
+    # Superscripts/subscripts -> caret/underscore notation.
+    assert _pdf_safe("10⁹") == "10^9"
+    assert _pdf_safe("H₂O") == "H_2O"
+    # Non-breaking hyphen, arrow, narrow no-break space -> plain ASCII.
+    assert _pdf_safe("powers‑of‑ten") == "powers-of-ten"
+    assert _pdf_safe("million → billion") == "million -> billion"
+    assert _pdf_safe("ten million") == "ten million"
+    # Exotic bracketed inline citation -> readable, separated [REF-N].
+    assert _pdf_safe("down a column⟦REF-3⟧") == "down a column [REF-3]"
+    # Already-clean citations and the Sources footer are left intact.
+    assert _pdf_safe("a thousand (REF-1).") == "a thousand (REF-1)."
+    assert _pdf_safe("Sources: REF-1, REF-2") == "Sources: REF-1, REF-2"
+    # CP1252-native glyphs survive untouched; nothing maps to a missing-glyph box.
+    safe = _pdf_safe("11½ days, 10×10 chart — “quote”")
+    assert "½" in safe and "×" in safe and "■" not in safe
+
+
+def test_render_has_no_missing_glyph_boxes_for_unicode_content() -> None:
+    detail = _sample_detail()
+    steps = detail["candidate_pack"]["manifest"]["steps"]  # type: ignore[index]
+    steps[0]["blocks"][0]["content"] = (
+        "A billion equals 10⁹. This is the powers‑of‑ten table "
+        "(million → ten million → billion)⟦REF-1⟧.\n\n_Sources: REF-1_"
+    )
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(detail))
+    assert "■" not in extracted_text
+    assert "10^9" in extracted_text
+    assert "powers-of-ten" in extracted_text
+    assert "[REF-1]" in extracted_text
+    # The single-underscore emphasis markers should not leak as literal text.
+    assert "_Sources" not in extracted_text
+
+
+def test_worksheet_has_no_references_row() -> None:
+    # Textbook references were removed from the H1/H2 rater worksheet (Final
+    # Evaluation Protocol) — they belong to the separate source-grounding audit.
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(_sample_detail()))
+    assert "References" not in extracted_text
+
+
+def test_worksheet_renders_major_issue_flag_section() -> None:
+    # The H1 rating worksheet carries the Final Evaluation Protocol §3.4
+    # major-issue checklist — a categorical failure-mode tag captured alongside
+    # the 1-5 scores. Labels are plain (no jargon); markers are drawn, not glyphs.
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(_sample_detail()))
+    assert "Flag any problems" in extracted_text
+    assert "Misses a required objective" in extracted_text
+    assert "Goes beyond this lesson" in extracted_text
+    assert "Wrong or misleading content" in extracted_text
+    assert "Too hard for JSS1 to follow" in extracted_text
+    assert "■" not in extracted_text
+
+
+def test_worksheet_renders_markdown_emphasis_not_literal_markers() -> None:
+    # Reading-note prose uses markdown emphasis; it must render as bold/italic
+    # (Computer Modern faces), never leak as literal * / ** / _ markers.
+    detail = _sample_detail()
+    steps = detail["candidate_pack"]["manifest"]["steps"]  # type: ignore[index]
+    steps[0]["blocks"][0]["content"] = (
+        "The millions digit(s) - *million*; the thousands digit(s) - *thousand*. "
+        "Use **clear examples** when teaching."
+    )
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(detail))
+    assert "million" in extracted_text
+    assert "thousand" in extracted_text
+    assert "clear examples" in extracted_text
+    assert "*million*" not in extracted_text
+    assert "*thousand*" not in extracted_text
+    assert "**clear examples**" not in extracted_text
+    assert "■" not in extracted_text
+
+
+def test_worksheet_renders_institution_band() -> None:
+    # Printed rater packs carry the institution + study title (Computer Modern,
+    # print-safe monochrome) so they match the thesis report.
+    extracted_text = _extract_pdf_text(render_h1_packet_worksheet_pdf(_sample_detail()))
+    assert "UNIVERSITY OF LAGOS" in extracted_text
+    assert "research study of revision-note quality" in extracted_text
 
 
 def _extract_pdf_text(pdf_bytes: bytes) -> str:

@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/shared/components/ui/Button";
 
 import { EvaluationDisclosure } from "./EvaluationDisclosure";
@@ -42,12 +40,11 @@ export function H1DrawerContent({ detail }: { detail: H1PacketDetail }) {
 /** Renders the H2 packet drawer with learner context and reference aids. */
 export function H2DrawerContent({
   detail,
-  onOpenBasePack,
   onOpenCandidatePack,
 }: {
   detail: H2PacketDetail;
-  onOpenBasePack: () => void;
-  onOpenCandidatePack: () => void;
+  /** Opens the full-pack preview for one anonymous candidate. */
+  onOpenCandidatePack: (candidateId: string) => void;
 }) {
   const learnerTraits = getCompactLearnerTraits(detail.focal_learner.preferences);
 
@@ -58,7 +55,7 @@ export function H2DrawerContent({
           {getLearnerSummary(detail.focal_learner)}
         </p>
         <p className="text-sm leading-6 text-[color:var(--muted)]">
-          This learner profile is the context used for the comparison in this packet.
+          This learner profile is the context used for the comparison in this revision note.
         </p>
         {learnerTraits.length ? (
           <dl className="space-y-3">
@@ -88,7 +85,7 @@ export function H2DrawerContent({
                 {detail.focal_learner.mastered_sections.map((section, index) => (
                   <li
                     key={`${formatMasteredSection(section)}-${index}`}
-                    className="rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
+                    className="rounded-none border border-[color:var(--line)] bg-white px-4 py-3 text-sm text-[color:var(--muted)]"
                   >
                     {formatMasteredSection(section)}
                   </li>
@@ -102,12 +99,16 @@ export function H2DrawerContent({
           <div className="space-y-3">
             <p className="text-sm font-semibold text-[color:var(--ink)]">Full-pack references</p>
             <div className="flex flex-col gap-3">
-              <Button onClick={onOpenBasePack} type="button" variant="outline">
-                View full standard pack
-              </Button>
-              <Button onClick={onOpenCandidatePack} type="button" variant="outline">
-                View full learner pack
-              </Button>
+              {detail.candidates.map((candidate) => (
+                <Button
+                  key={candidate.candidate_id}
+                  onClick={() => onOpenCandidatePack(candidate.candidate_id)}
+                  type="button"
+                  variant="outline"
+                >
+                  View full {candidate.label} pack
+                </Button>
+              ))}
             </div>
           </div>
         </div>

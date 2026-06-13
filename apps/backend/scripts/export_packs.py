@@ -15,7 +15,7 @@ def main() -> None:
             .all()
         )
         for pack in packs:
-            refs = store.export_review_pack(pack.artefact_id, pack.manifest_json)
+            refs = store.export_review_pack(pack.artefact_id, pack.manifest)
             pack.artefact_refs = refs
         session.commit()
 

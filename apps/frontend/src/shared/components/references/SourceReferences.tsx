@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
@@ -8,7 +6,7 @@ import { groupReferencesByChapter } from "@/shared/utils/references";
 import { ExplanationBlock } from "@/shared/components/renderer/ExplanationBlock";
 
 /** One source chunk row: click to fetch + reveal its textbook content inline. */
-function SourceRecordRow({ recordId }: { recordId: string }) {
+function SourceRecordRow({ recordId, label }: { recordId: string; label: string }) {
   const [open, setOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement | null>(null);
   const { data, isLoading, isError } = useQuery({
@@ -47,7 +45,9 @@ function SourceRecordRow({ recordId }: { recordId: string }) {
         onClick={() => setOpen((value) => !value)}
         className="flex w-full items-center justify-between gap-2 px-3 py-1.5 text-left"
       >
-        <span className="font-mono text-xs text-(--accent-deep)">{recordId}</span>
+        {/* Show a friendly "Source N" label, not the raw record id — the id is
+            internal provenance, kept on hover for anyone who needs it. */}
+        <span className="text-xs text-(--accent-deep)" title={recordId}>{label}</span>
         <span className="text-[11px] text-(--muted)">{open ? "Hide" : "Read source"}</span>
       </button>
       {open ? (
@@ -56,7 +56,7 @@ function SourceRecordRow({ recordId }: { recordId: string }) {
           className="border-t border-(--line) px-3 py-2 text-xs text-(--ink)"
         >
           {isLoading ? <p className="text-(--muted)">Loading source…</p> : null}
-          {isError ? <p className="text-rose-600">Couldn&apos;t load this source.</p> : null}
+          {isError ? <p className="text-(--danger)">Couldn&apos;t load this source.</p> : null}
           {data ? (
             <div className="space-y-1">
               {data.heading ? (
@@ -86,7 +86,7 @@ export function SourceReferences({ references }: { references: string[] }) {
   return (
     <div className="space-y-2">
       {groups.map((group) => (
-        <details key={group.label} className="rounded-xl border border-(--line) bg-white/60">
+        <details key={group.label} className="rounded-xl border border-(--line) bg-(--surface)">
           <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-(--ink)">
             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{group.label}</span>
             {group.records.length ? (
@@ -97,8 +97,12 @@ export function SourceReferences({ references }: { references: string[] }) {
           </summary>
           {group.records.length ? (
             <ul className="space-y-1 px-3 pb-3">
-              {group.records.map((record) => (
-                <SourceRecordRow key={record.recordId} recordId={record.recordId} />
+              {group.records.map((record, index) => (
+                <SourceRecordRow
+                  key={record.recordId}
+                  recordId={record.recordId}
+                  label={`Source ${index + 1}`}
+                />
               ))}
             </ul>
           ) : null}

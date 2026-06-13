@@ -1,5 +1,4 @@
-"use client";
-
+import { Link } from "@/shared/router";
 import { useEffect, useMemo, useState } from "react";
 
 import { Card } from "@/shared/components/ui/Card";
@@ -24,6 +23,7 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
   const classes = useMemo(() => classesQuery.data ?? [], [classesQuery.data]);
   const learnersQuery = useResearchLearners(selectedClassId || undefined);
   const selectedClass = classes.find((item) => item.id === selectedClassId);
+  const noClasses = !classesQuery.isLoading && classes.length === 0;
 
   useEffect(() => {
     if (!selectedClassId && classes.length > 0) {
@@ -42,55 +42,68 @@ export function SchoolLearnersTab({ schoolId }: SchoolLearnersTabProps) {
         </h2>
       </div>
 
-      <div className="space-y-2">
-        <p className="text-sm font-semibold text-[color:var(--ink)]">Class</p>
-        <select
-          className={researcherSetupFieldClass}
-          value={selectedClassId}
-          onChange={(event) => setSelectedClassId(event.target.value)}
-        >
-          <option value="">Select class</option>
-          {classes.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name} {item.grade ? `· ${item.grade}` : ""}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {selectedClass ? (
-        <SchoolLearnerForm
-          classId={selectedClass.id}
-          grade={selectedClass.grade ?? ""}
-          isLoading={createLearner.isPending}
-          onSubmit={(values) => createLearner.mutateAsync(values).then(() => undefined)}
-        />
+      {noClasses ? (
+        <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center">
+          <p className="text-sm font-semibold text-(--ink)">No classes yet.</p>
+          <p className="mt-1 text-sm text-(--muted)">
+            Add a class workspace first, then come back here to enrol its learners.
+          </p>
+          <Link
+            href={`/research/setup/${schoolId}/classes`}
+            className="mt-3 inline-flex text-sm font-semibold text-(--accent-deep) hover:underline"
+          >
+            Go to Classes →
+          </Link>
+        </div>
       ) : (
-        <p className="text-sm text-[color:var(--muted)]">
-          Create a class workspace first, then select that class to add learners.
-        </p>
-      )}
-
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold text-[color:var(--ink)]">Current learners</h3>
-        {!selectedClassId ? (
-          <p className="text-sm text-[color:var(--muted)]">Select a class to view learners.</p>
-        ) : learnersQuery.data?.data.length ? (
-          learnersQuery.data.data.map((learner) => (
-            <div
-              key={learner.student_id}
-              className="rounded-3xl border border-[color:var(--line)] bg-white/80 p-4 text-sm text-[color:var(--muted)]"
+        <>
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-[color:var(--ink)]">Class</p>
+            <select
+              className={researcherSetupFieldClass}
+              value={selectedClassId}
+              onChange={(event) => setSelectedClassId(event.target.value)}
             >
-              <p className="font-semibold text-[color:var(--ink)]">{learner.full_name}</p>
-              <p className="mt-1">
-                {learner.code ?? learner.student_id} · {learner.track}
-              </p>
-            </div>
-          ))
-        ) : (
-          <p className="text-sm text-[color:var(--muted)]">No learners in this class yet.</p>
-        )}
-      </div>
+              <option value="">Select class</option>
+              {classes.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} {item.grade ? `· ${item.grade}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {selectedClass && (
+            <SchoolLearnerForm
+              classId={selectedClass.id}
+              grade={selectedClass.grade ?? ""}
+              isLoading={createLearner.isPending}
+              onSubmit={(values) => createLearner.mutateAsync(values).then(() => undefined)}
+            />
+          )}
+
+          <div className="space-y-3">
+            <h3 className="text-base font-semibold text-[color:var(--ink)]">Current learners</h3>
+            {!selectedClassId ? (
+              <p className="text-sm text-[color:var(--muted)]">Select a class to view learners.</p>
+            ) : learnersQuery.data?.data.length ? (
+              learnersQuery.data.data.map((learner) => (
+                <div
+                  key={learner.student_id}
+                  className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4 text-sm text-[color:var(--muted)]"
+                >
+                  <p className="font-semibold text-[color:var(--ink)]">{learner.full_name}</p>
+                  <p className="mt-1">
+                    {learner.code ?? learner.student_id} · {learner.track}
+                  </p>
+                </div>
+              ))
+            ) : (
+              <p className="text-sm text-[color:var(--muted)]">No learners in this class yet.</p>
+            )}
+          </div>
+        </>
+      )}
     </Card>
   );
 }

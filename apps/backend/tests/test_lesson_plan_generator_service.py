@@ -21,11 +21,11 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import 
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     normalize_session_plan_payload,
 )
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
+    build_lesson_structure_from_kcs,
+)
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,
-)
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
-    build_lesson_structure_from_kcs,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     AssessmentItem,

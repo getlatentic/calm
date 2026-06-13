@@ -53,11 +53,7 @@ def _print_plan(label: str, plan: dict[str, Any]) -> None:
     print(f"  title:    {session_plan.get('title') or session_plan.get('subtopic') or '-'}")
     print(f"  subject:  {session_plan.get('subject', '-')}   term: {session_plan.get('term', '-')}")
 
-    objectives = (
-        session_plan.get("lesson_plan_objectives")
-        or session_plan.get("objectives")
-        or []
-    )
+    objectives = session_plan.get("lesson_plan_objectives") or session_plan.get("objectives") or []
     print(f"\n  OBJECTIVES ({len(objectives)}):")
     obj_texts = []
     for obj in objectives:

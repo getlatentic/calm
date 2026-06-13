@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/shared/router";
 import { StudentTable } from "@/features/learners/components/StudentTable";
 import { useLearnerList } from "@/features/learners/hooks/useStudentList";
 
@@ -28,7 +28,7 @@ export function LearnerListPage() {
             Manage your learner roster and personalization settings.
           </p>
         </div>
-        <Link href="/teacher/learners/new" className="btn btn--primary">
+        <Link href="/research/teacher/learners/new" className="btn btn--primary">
           Create Learner
         </Link>
       </header>
@@ -36,7 +36,7 @@ export function LearnerListPage() {
       <div className="panel animate-fade-up delay-1 mb-8">
         <div className="field-grid">
           <div className="field">
-            <label>Grade</label>
+            <label>Class</label>
             <input
               value={filterGrade}
               onChange={(e) => setFilterGrade(e.target.value)}

@@ -1,9 +1,9 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 import { useMemo, useState } from "react";
 
+import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
+import { Modal } from "@/shared/components/ui/Modal";
 
 import { ExperimentFilterBar } from "../components/ExperimentFilterBar";
 import { ExperimentTable } from "../components/ExperimentTable";
@@ -16,6 +16,8 @@ type ExperimentsPageProps = {
   hypothesis?: Hypothesis;
   actionLabel?: string;
   actionPathPrefix?: string;
+  /** Appended after the experiment id, e.g. "/results" to open the synthetic harness. */
+  actionPathSuffix?: string;
 };
 
 /** Renders the researcher experiment list with label-driven filters. */
@@ -25,6 +27,7 @@ export function ExperimentsPage({
   hypothesis,
   actionLabel,
   actionPathPrefix,
+  actionPathSuffix = "",
 }: ExperimentsPageProps) {
   const initialFilters = useMemo<ExperimentFilters>(
     () => ({
@@ -38,55 +41,54 @@ export function ExperimentsPage({
     [hypothesis]
   );
   const [filters, setFilters] = useState<ExperimentFilters>(initialFilters);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const experimentsQuery = useExperiments(filters);
   const workspacesQuery = useExperimentWorkspaces();
 
   const experiments = useMemo(() => experimentsQuery.data ?? [], [experimentsQuery.data]);
   const workspaces = useMemo(() => workspacesQuery.data ?? [], [workspacesQuery.data]);
+  // Count active filters (other than the quick search + the lane's locked hypothesis).
+  const activeFilterCount = [
+    filters.schoolId,
+    filters.teacherWorkspaceId,
+    filters.experimentCode,
+    filters.status,
+    hypothesis ? "" : filters.hypothesis,
+  ].filter(Boolean).length;
 
   return (
-    <main className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-6 py-10">
-      <header className="max-w-3xl space-y-3">
-        <div className="inline-flex rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
-          {hypothesis ? `${hypothesis} lane` : "Research workspace"}
-        </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)] md:text-5xl">
-          {title}
+    <main className="flex w-full flex-col gap-4 py-4">
+      <header className="max-w-3xl space-y-1">
+        <h1 className="text-2xl font-semibold tracking-tight text-[color:var(--ink)]">
+          {hypothesis ? `${title} · ${hypothesis} lane` : title}
         </h1>
-        <p className="text-base leading-relaxed text-[color:var(--muted)] md:text-lg">
-          {description}
-        </p>
+        <p className="text-sm text-[color:var(--muted)]">{description}</p>
       </header>
 
-      <ExperimentFilterBar
-        filters={filters}
-        onChange={setFilters}
-        lockedHypothesis={hypothesis}
-        onReset={() => setFilters(initialFilters)}
-        workspaces={workspaces}
-      />
-
-      <Card padding="lg" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-              Experiment list
-            </p>
-            <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-              Current experiment containers
-            </h2>
-          </div>
-          <span className="text-sm text-[color:var(--muted)]">{experiments.length} results</span>
+      <Card padding="md" className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={filters.query ?? ""}
+            onChange={(event) => setFilters({ ...filters, query: event.target.value })}
+            placeholder="Search lesson, school, teacher…"
+            className="min-w-[12rem] flex-1 rounded-none border border-[color:var(--line)] bg-white px-4 py-2 text-sm text-[color:var(--ink)] outline-none focus:border-[color:var(--accent)]"
+          />
+          <Button variant="secondary" size="sm" onClick={() => setFiltersOpen(true)}>
+            Filters{activeFilterCount ? ` (${activeFilterCount})` : ""}
+          </Button>
+          <span className="ml-auto text-sm text-[color:var(--muted)]">
+            {experiments.length} {experiments.length === 1 ? "result" : "results"}
+          </span>
         </div>
 
         {experimentsQuery.isLoading && (
           <p className="text-sm text-[color:var(--muted)]">Loading experiments…</p>
         )}
         {experimentsQuery.isError && (
-          <p className="text-sm text-rose-700">Failed to load experiments.</p>
+          <p className="text-sm text-(--danger-ink)">Failed to load experiments.</p>
         )}
         {!experimentsQuery.isLoading && experiments.length === 0 && (
-          <div className="rounded-3xl border border-dashed border-[color:var(--line)] bg-white/70 p-8 text-center">
+          <div className="rounded-3xl border border-dashed border-[color:var(--line)] bg-(--surface) p-8 text-center">
             <h3 className="text-lg font-semibold text-[color:var(--ink)]">No experiments yet.</h3>
             <p className="mt-2 text-sm text-[color:var(--muted)]">
               Start with school setup, then choose a workspace lesson and an approved baseline.
@@ -114,12 +116,30 @@ export function ExperimentsPage({
             experiments={experiments}
             openHref={
               actionPathPrefix
-                ? (experiment) => `${actionPathPrefix}/${experiment.experiment_id}`
+                ? (experiment) =>
+                    `${actionPathPrefix}/${experiment.experiment_id}${actionPathSuffix}`
                 : undefined
             }
           />
         )}
       </Card>
+
+      <Modal
+        isOpen={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        title="Filter experiments"
+        maxWidthClassName="max-w-2xl"
+      >
+        <div className="p-4">
+          <ExperimentFilterBar
+            filters={filters}
+            onChange={setFilters}
+            lockedHypothesis={hypothesis}
+            onReset={() => setFilters(initialFilters)}
+            workspaces={workspaces}
+          />
+        </div>
+      </Modal>
     </main>
   );
 }

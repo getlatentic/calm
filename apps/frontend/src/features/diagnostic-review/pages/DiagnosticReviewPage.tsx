@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
 
@@ -36,7 +34,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
           <p className="text-sm text-(--muted)">Lesson: {planVersionId}</p>
         </div>
         <div className="flex items-center gap-3">
-          <Link href="/teacher/lesson-preview">
+          <Link href="/research/teacher/lesson-preview">
             <Button variant="ghost">Back to lessons</Button>
           </Link>
           <Button
@@ -51,7 +49,7 @@ export default function DiagnosticReviewPage({ planVersionId }: { planVersionId:
       </header>
 
       {isError ? (
-        <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load the diagnostic.</p>
+        <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load the diagnostic.</p>
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">

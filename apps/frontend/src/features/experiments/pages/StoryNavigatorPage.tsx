@@ -1,7 +1,5 @@
-"use client";
-
 import { useMemo } from "react";
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
@@ -39,9 +37,7 @@ function groupBySchemeOfWork(experiments: ExperimentSummary[]): SchemeGroup[] {
     const label =
       [experiment.subject_name, experiment.grade_level].filter(Boolean).join(" · ") ||
       "Experiments";
-    const subtitle = [experiment.class_name, experiment.term, experiment.school_name]
-      .filter(Boolean)
-      .join(" · ");
+    const subtitle = [experiment.term, experiment.school_name].filter(Boolean).join(" · ");
     const group = groups.get(key) ?? { key, label, subtitle, experiments: [] };
     group.experiments.push(experiment);
     groups.set(key, group);
@@ -76,11 +72,11 @@ export function StoryNavigatorPage() {
         <p className="text-sm text-(--muted)">Loading experiments…</p>
       ) : null}
       {experimentsQuery.isError ? (
-        <p className="text-sm text-rose-700">Couldn&apos;t load experiments.</p>
+        <p className="text-sm text-(--danger-ink)">Couldn&apos;t load experiments.</p>
       ) : null}
 
       {!experimentsQuery.isLoading && experiments.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-(--line) bg-white/70 p-8 text-center">
+        <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
           <h2 className="text-lg font-semibold text-(--ink)">No experiments yet.</h2>
           <p className="mt-2 text-sm text-(--muted)">
             Create one from an approved baseline, then return to walk its story.

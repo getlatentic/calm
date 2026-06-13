@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 from collections import OrderedDict
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -11,19 +12,25 @@ from app.domains.assessments.application.diagnostic_service import (
     DiagnosticGenerationError,
     DiagnosticGenerationService,
 )
-from app.domains.assessments.application.scoring import score_objective_diagnostic
+from app.domains.assessments.application.scoring import (
+    attach_survey_to_results,
+    score_objective_diagnostic,
+)
 from app.domains.assessments.infrastructure.repository import AssessmentRepository
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.assessments.schemas import (
+    AssessmentStatusResponse,
     ExitAssessmentItemResponse,
     ExitAssessmentObjectiveQuestions,
     ExitAssessmentQuestionsResponse,
     ExitAssessmentSubmitRequest,
+    ExitAssessmentSurveyAttachRequest,
     ExitTicketSubmissionCreateRequest,
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
 
 
 @dataclass(frozen=True)
@@ -40,6 +47,15 @@ class AssessmentApplicationService:
     ) -> None:
         self.repository = repository or AssessmentRepository()
         self._diagnostic_service = diagnostic_service
+
+    async def list_student_submissions(
+        self,
+        *,
+        db: AsyncSession,
+        student_id: str,
+    ) -> list[ExitTicketSubmission]:
+        """Every exit-assessment a student has submitted — drives per-lesson status."""
+        return await self.repository.list_submissions_for_student(db, student_id)
 
     async def create_exit_ticket_submission(
         self,
@@ -72,6 +88,38 @@ class AssessmentApplicationService:
         except DiagnosticGenerationError as error:
             raise AssessmentApplicationError(404, str(error)) from error
 
+    async def assessment_status(
+        self,
+        *,
+        db: AsyncSession,
+        plan_version_ids: Sequence[str],
+    ) -> list[AssessmentStatusResponse]:
+        """Per-lesson assessment state (created? released?) for the given lessons."""
+        with_items = await self.repository.plan_versions_with_items(db, plan_version_ids)
+        released = await self.repository.released_plan_versions(db, plan_version_ids)
+        return [
+            AssessmentStatusResponse(
+                plan_version_id=plan_version_id,
+                has_assessment=plan_version_id in with_items,
+                released=plan_version_id in released,
+            )
+            for plan_version_id in plan_version_ids
+        ]
+
+    async def release_assessment(
+        self,
+        *,
+        db: AsyncSession,
+        plan_version_id: str,
+        released_by: str | None,
+    ) -> None:
+        """Release the lesson's assessment to students (teacher action)."""
+        ok = await self.repository.set_assessment_released(
+            db, plan_version_id=plan_version_id, released_by=released_by
+        )
+        if not ok:
+            raise AssessmentApplicationError(404, "plan_version_not_found")
+
     async def get_exit_assessment_questions(
         self,
         *,
@@ -82,13 +130,10 @@ class AssessmentApplicationService:
         plan_version = await self.repository.get_plan_version(db, plan_version_id)
         if plan_version is None:
             raise AssessmentApplicationError(404, "plan_version_not_found")
-        session_plan = (
-            plan_version.session_plan if isinstance(plan_version.session_plan, dict) else {}
-        )
+        session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
         objective_text = {
-            str(obj.get("lesson_objective_id")): obj.get("objective_text")
-            for obj in session_plan.get("lesson_plan_objectives", [])
-            if isinstance(obj, dict) and obj.get("lesson_objective_id")
+            obj.lesson_objective_id: obj.objective_text
+            for obj in session_plan.lesson_plan_objectives
         }
 
         items = await self.repository.get_exit_ticket_items(db, plan_version_id)
@@ -114,9 +159,9 @@ class AssessmentApplicationService:
         ]
         return ExitAssessmentQuestionsResponse(
             plan_version_id=plan_version_id,
-            subject=session_plan.get("subject"),
-            topic=session_plan.get("topic"),
-            subtopic=session_plan.get("subtopic"),
+            subject=session_plan.subject,
+            topic=session_plan.topic,
+            subtopic=session_plan.subtopic,
             objectives=objectives,
         )
 
@@ -126,10 +171,15 @@ class AssessmentApplicationService:
         db: AsyncSession,
         payload: ExitAssessmentSubmitRequest,
     ) -> ExitTicketSubmission:
-        """Grade the student's selected options (correctness + misconception from
-        the chosen distractor), score into the objective-indexed diagnostic, and
-        persist it (the input that drives P1 personalisation)."""
+        """Grade the student's selected options and persist the diagnostic.
+
+        Reads correctness + the misconception from each chosen distractor, scores
+        the result into the objective-indexed diagnostic, and persists it
+        (the input that drives P1 personalisation).
+        """
         await self._require_student_and_plan(db, payload.student_id, payload.plan_version_id)
+        if not await self.repository.is_assessment_released(db, payload.plan_version_id):
+            raise AssessmentApplicationError(403, "assessment_not_released")
         items = await self.repository.get_exit_ticket_items(db, payload.plan_version_id)
         items_by_id = {str(item.id): item for item in items}
 
@@ -148,6 +198,10 @@ class AssessmentApplicationService:
                     item_id=answer.item_id,
                     is_correct=is_correct,
                     misconception_code=misconception,
+                    stem=item.stem,
+                    options=item.options if isinstance(item.options, dict) else None,
+                    correct_option=item.correct_option,
+                    chosen_option=answer.selected_option,
                 )
             )
             db.add(
@@ -162,7 +216,11 @@ class AssessmentApplicationService:
         if not responses:
             raise AssessmentApplicationError(422, "no_gradable_answers")
 
-        results = score_objective_diagnostic(responses, payload.survey)
+        results = score_objective_diagnostic(
+            responses, payload.survey, payload.session_survey
+        ).model_dump(
+            mode="json", exclude_none=True
+        )
         submission = await self._persist_submission(
             db,
             student_id=payload.student_id,
@@ -170,19 +228,61 @@ class AssessmentApplicationService:
             results=results,
             diagnostic_id=payload.diagnostic_id,
         )
-        # Auto-generate the student's personalised pack in the background; it lands
-        # as a pending artefact for the teacher to review + approve before the
-        # student sees it. Best-effort — never block the submission.
-        try:
-            from app.domains.assessments.tasks import generate_student_pack
+        # The pack personalises from the FULL evidence (scores + survey). In the
+        # two-step student flow the survey follows in a separate call, so pack
+        # generation waits for attach_exit_assessment_survey.
+        if not payload.survey_pending:
+            self._enqueue_student_pack(payload.student_id, payload.plan_version_id)
+        return submission
 
-            generate_student_pack.delay(payload.student_id, payload.plan_version_id)
+    async def attach_exit_assessment_survey(
+        self,
+        *,
+        db: AsyncSession,
+        diagnostic_id: str,
+        student_id: str,
+        payload: ExitAssessmentSurveyAttachRequest,
+    ) -> ExitTicketSubmission:
+        """Attach the post-class survey to a graded diagnostic (step 2 of 2).
+
+        Completes the learner evidence (per-objective Confidence/Difficulty +
+        session Interest/Affect) and only then triggers personalised pack
+        generation — P1 must never run on a survey-less state.
+        """
+        submission = await self.repository.get_submission_by_diagnostic_id(db, diagnostic_id)
+        if submission is None:
+            raise AssessmentApplicationError(404, "diagnostic_not_found")
+        if submission.student_id != student_id:
+            raise AssessmentApplicationError(409, "student_identity_mismatch")
+        submission.results = attach_survey_to_results(
+            dict(submission.results or {}), payload.survey, payload.session_survey
+        )
+        await db.commit()
+        await db.refresh(submission)
+        self._enqueue_student_pack(submission.student_id, submission.plan_version_id)
+        return submission
+
+    def _enqueue_student_pack(self, student_id: str, plan_version_id: str) -> None:
+        """Auto-generate the student's personalised pack in the background.
+
+        It lands as a pending artefact for the teacher to review + approve before
+        the student sees it. Best-effort — never block the submission. Enqueued by
+        task name, not by importing the transport module, so the application
+        service stays decoupled from tasks (no service<->tasks cycle).
+        """
+        try:
+            from app.infra.celery_app import celery_app
+
+            celery_app.send_task(
+                "assessments.generate_student_pack",
+                args=[student_id, plan_version_id],
+            )
         except Exception:  # noqa: BLE001 - enqueue failure must not fail the submit
             logging.getLogger(__name__).warning(
-                "failed to enqueue student pack generation for %s", payload.student_id,
+                "failed to enqueue student pack generation for %s",
+                student_id,
                 exc_info=True,
             )
-        return submission
 
     async def _require_student_and_plan(
         self, db: AsyncSession, student_id: str, plan_version_id: str
@@ -208,7 +308,7 @@ class AssessmentApplicationService:
             diagnostic_id=diagnostic_id,
             student_id=student_id,
             plan_version_id=plan_version_id,
-            results_json=results,
+            results=results,
             created_at=datetime.now(timezone.utc),
         )
         return await self.repository.save_submission(db, submission)

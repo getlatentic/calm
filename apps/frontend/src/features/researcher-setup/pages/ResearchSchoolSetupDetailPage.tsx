@@ -1,12 +1,10 @@
-"use client";
-
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
 
 import { SchoolDetailsForm } from "../components/SchoolDetailsForm";
 import { SchoolLearnersTab } from "../components/SchoolLearnersTab";
+import { SchoolSetupProgress } from "../components/SchoolSetupProgress";
 import { SchoolSetupTabs } from "../components/SchoolSetupTabs";
 import { SchoolWorkspacesTab } from "../components/SchoolWorkspacesTab";
 import {
@@ -16,18 +14,19 @@ import {
   useUpdateResearchSchool,
   useCreateSchoolSetupWorkspace,
 } from "../hooks/useSchoolSetup";
-import { resolveSchoolSetupTab } from "../types";
+import type { SchoolSetupTab } from "../types";
 
 type ResearchSchoolSetupDetailPageProps = {
   schoolId: string;
+  section?: SchoolSetupTab;
 };
 
-/** Renders the selected-school setup page with URL-backed tabs. */
+/** Renders one section of the selected-school setup, driven by the path segment. */
 export function ResearchSchoolSetupDetailPage({
   schoolId,
+  section = "details",
 }: ResearchSchoolSetupDetailPageProps) {
-  const searchParams = useSearchParams();
-  const activeTab = resolveSchoolSetupTab(searchParams.get("tab"));
+  const activeTab = section;
   const schoolQuery = useResearchSchool(schoolId);
   const catalogQuery = useSchoolSetupCatalog();
   const workspacesQuery = useSchoolSetupWorkspaces(schoolId);
@@ -37,7 +36,7 @@ export function ResearchSchoolSetupDetailPage({
 
   if (schoolQuery.isLoading) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-6 py-10">
+      <main className="w-full py-8">
         <p className="text-sm text-[color:var(--muted)]">Loading school setup…</p>
       </main>
     );
@@ -45,7 +44,7 @@ export function ResearchSchoolSetupDetailPage({
 
   if (schoolQuery.isError || !school) {
     return (
-      <main className="mx-auto w-full max-w-6xl px-6 py-10">
+      <main className="w-full py-8">
         <Card padding="lg">
           <h1 className="text-2xl font-semibold text-[color:var(--ink)]">School not found</h1>
           <p className="mt-2 text-sm text-[color:var(--muted)]">
@@ -63,10 +62,10 @@ export function ResearchSchoolSetupDetailPage({
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
+    <main className="flex w-full flex-col gap-6 py-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-3">
-          <div className="inline-flex rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
             Selected school
           </div>
           <div>
@@ -81,19 +80,21 @@ export function ResearchSchoolSetupDetailPage({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link
-            className="rounded-full border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)] hover:border-[color:var(--accent)]"
+            className="rounded-none border border-[color:var(--line)] px-4 py-2 text-sm font-semibold text-[color:var(--ink)] hover:border-[color:var(--accent)]"
             href="/research/setup"
           >
             School directory
           </Link>
           <Link
-            className="rounded-full bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+            className="rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
             href={`/research/experiments/new?schoolId=${school.id}`}
           >
             Create experiment
           </Link>
         </div>
       </header>
+
+      <SchoolSetupProgress schoolId={school.id} workspaceCount={school.workspace_count} />
 
       <SchoolSetupTabs activeTab={activeTab} schoolId={school.id} />
 
@@ -122,7 +123,7 @@ export function ResearchSchoolSetupDetailPage({
         </Card>
       )}
 
-      {activeTab === "workspaces" && (
+      {activeTab === "classes" && (
         <SchoolWorkspacesTab
           catalog={catalogQuery.data}
           isLoading={createWorkspace.isPending}

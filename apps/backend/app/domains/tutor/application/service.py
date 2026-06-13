@@ -40,7 +40,7 @@ class TutorApplicationService:
         if review_pack is None:
             raise TutorApplicationError(404, "artefact_not_found")
 
-        manifest = self._manifest(review_pack.manifest_json)
+        manifest = self._manifest(review_pack.manifest)
         step = self._find_step(manifest, step_id)
         if step is None:
             response = TutorQueryResponse(

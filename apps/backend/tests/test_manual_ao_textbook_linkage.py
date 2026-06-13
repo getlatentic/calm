@@ -32,11 +32,7 @@ TEXTBOOK_RECORDS_PATH = (
     REPO_ROOT / "dataset" / "processed" / "textbook" / "jsonl" / "linked" / "records.jsonl"
 )
 PROMPT_TEMPLATE_PATH = (
-    REPO_ROOT
-    / "docs"
-    / "archive"
-    / "version-april-2026"
-    / "manual_ao_textbook_linkage_prompt.md"
+    REPO_ROOT / "docs" / "archive" / "version-april-2026" / "manual_ao_textbook_linkage_prompt.md"
 )
 MANUAL_LINKAGE_DIR = REPO_ROOT / "dataset" / "processed" / "ao_textbook_linkage" / "manual"
 MANIFEST_PATH = MANUAL_LINKAGE_DIR / "manifest.json"
@@ -179,8 +175,7 @@ def test_manual_linkage_review_triage_report_matches_current_rows() -> None:
     assert report["status_counts"] == expected["status_counts"]
     assert report["category_counts"] == expected["category_counts"]
     assert (
-        report["candidate_atomic_objective_rollup"]
-        == expected["candidate_atomic_objective_rollup"]
+        report["candidate_atomic_objective_rollup"] == expected["candidate_atomic_objective_rollup"]
     )
     assert report["rows"] == expected["rows"]
 
@@ -212,14 +207,10 @@ def test_structured_review_audit_has_one_evidence_quote_per_record_subtopic_link
     across all manifest rows.
     """
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    expected_quote_count = sum(
-        entry["source_record_count"] for entry in manifest["rows"]
-    )
+    expected_quote_count = sum(entry["source_record_count"] for entry in manifest["rows"])
     audit_manifest = _review_audit_manifest()
     subtopic_payloads = _review_audit_subtopic_payloads()
-    actual_quote_count = sum(
-        len(payload["records"]) for payload in subtopic_payloads.values()
-    )
+    actual_quote_count = sum(len(payload["records"]) for payload in subtopic_payloads.values())
 
     assert audit_manifest["record_subtopic_link_count"] == expected_quote_count
     assert actual_quote_count == expected_quote_count, (
@@ -250,9 +241,7 @@ def test_ao_rollup_matches_row_payloads() -> None:
     # duplicated in the row JSONs.
     curriculum_ao_count = 0
     for subtopic_id in _all_curriculum_subtopic_ids():
-        atomic_source = load_subtopic_atomic_objective_source(
-            ATOMIC_OBJECTIVES_PATH, subtopic_id
-        )
+        atomic_source = load_subtopic_atomic_objective_source(ATOMIC_OBJECTIVES_PATH, subtopic_id)
         curriculum_ao_count += len(flatten_atomic_objectives(atomic_source))
     assert expected["total_atomic_objectives"] == curriculum_ao_count
 
@@ -263,9 +252,7 @@ def test_ao_rollup_matches_row_payloads() -> None:
     )
 
     # AOs flagged with no_reused_assessment must each have assessment=null.
-    review_no_reused = expected["review_category_counts"].get(
-        "no_reused_assessment", 0
-    )
+    review_no_reused = expected["review_category_counts"].get("no_reused_assessment", 0)
     assert review_no_reused <= expected["atomic_objectives_without_assessment"]
 
 
@@ -292,22 +279,15 @@ def test_candidate_ao_references_are_valid_and_auditable() -> None:
         candidate_review = row.get("candidate_atomic_objective_review")
         categories = set(row.get("review_categories") or [])
         category_reasons = {
-            item["category"]: item["reason"]
-            for item in row.get("category_reasons") or []
+            item["category"]: item["reason"] for item in row.get("category_reasons") or []
         }
-        row_ao_ids = {
-            item["ao_id"] for item in row.get("atomic_objectives") or []
-        }
-        excluded_ids = {
-            item["record_id"] for item in row.get("excluded_records") or []
-        }
+        row_ao_ids = {item["ao_id"] for item in row.get("atomic_objectives") or []}
+        excluded_ids = {item["record_id"] for item in row.get("excluded_records") or []}
         source_records = load_reduced_subtopic_textbook_records(
             TEXTBOOK_RECORDS_PATH,
             str(row["subtopic_id"]),
         )
-        source_record_ids = {
-            str(record["record_id"]) for record in source_records
-        }
+        source_record_ids = {str(record["record_id"]) for record in source_records}
 
         if "candidate_new_atomic_objective" in categories:
             assert candidates, (
@@ -321,9 +301,7 @@ def test_candidate_ao_references_are_valid_and_auditable() -> None:
 
         audit_candidates = {
             item["candidate_ao_id"]: item
-            for item in subtopic_audits[str(row["subtopic_id"])][
-                "candidate_atomic_objectives"
-            ]
+            for item in subtopic_audits[str(row["subtopic_id"])]["candidate_atomic_objectives"]
         }
         for candidate in candidates:
             all_candidate_ids.append(candidate["candidate_ao_id"])
@@ -334,9 +312,7 @@ def test_candidate_ao_references_are_valid_and_auditable() -> None:
             assert set(candidate["closest_existing_ao_ids"]) <= row_ao_ids
             assert candidate["rationale"].strip()
             assert candidate["evidence_quote"].strip()
-            assert candidate["bloom_verb"] == infer_bloom_verb(
-                candidate["proposed_objective_text"]
-            )
+            assert candidate["bloom_verb"] == infer_bloom_verb(candidate["proposed_objective_text"])
             assert candidate["bloom_level"] == infer_bloom_level(
                 candidate["proposed_objective_text"]
             )
@@ -401,9 +377,7 @@ def test_every_manual_linkage_row_validates(subtopic_id: str) -> None:
         atomic_objective_source=atomic_source,
         textbook_records=textbook_records,
     )
-    assert report.valid, (
-        f"Manual linkage row failed validation for {subtopic_id}: {report.errors}"
-    )
+    assert report.valid, f"Manual linkage row failed validation for {subtopic_id}: {report.errors}"
 
 
 def test_manual_linkage_validator_rejects_missing_record_accounting() -> None:
@@ -455,8 +429,7 @@ def test_manual_linkage_validator_rejects_candidate_category_without_candidate()
 
     assert report.valid is False
     assert any(
-        "candidate_new_atomic_objective requires at least one" in error
-        for error in report.errors
+        "candidate_new_atomic_objective requires at least one" in error for error in report.errors
     )
 
 
@@ -499,10 +472,7 @@ def test_manual_linkage_validator_rejects_invalid_candidate_record_references() 
         textbook_records=textbook_records,
     )
     assert unknown_report.valid is False
-    assert any(
-        "contains unknown source_record_ids" in error
-        for error in unknown_report.errors
-    )
+    assert any("contains unknown source_record_ids" in error for error in unknown_report.errors)
 
     excluded_record_id = pilot_row["excluded_records"][0]["record_id"]
     pilot_row["candidate_atomic_objectives"][0]["source_record_ids"] = [
@@ -514,6 +484,4 @@ def test_manual_linkage_validator_rejects_invalid_candidate_record_references() 
         textbook_records=textbook_records,
     )
     assert excluded_report.valid is False
-    assert any(
-        "references excluded record ids" in error for error in excluded_report.errors
-    )
+    assert any("references excluded record ids" in error for error in excluded_report.errors)

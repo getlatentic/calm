@@ -10,11 +10,18 @@ subject/grade/objectives coverage. Each LM call is tagged for the replay log.
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 import dspy
+from dspy.utils.exceptions import AdapterParseError
+from pydantic import BaseModel
+from pydantic import ValidationError as PydanticValidationError
 
 from app.config import CONFIG
+from app.domains.artefacts.types.lesson_plan.application.ports import (
+    SessionPlanValidatorPort,
+)
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     normalize_session_plan_payload,
 )
@@ -61,10 +68,21 @@ def _validation_scope(session_plan: JsonObject) -> JsonObject:
     return {field: session_plan.get(field) for field in _PRESERVED_FIELDS if field != "plan_id"}
 
 
+def _parse_failure_messages(exc: Exception) -> list[str]:
+    """Turn a DSPy/pydantic output-parse failure into human-readable violations.
+
+    These feed the ``prior_violations`` self-correction channel so the next
+    attempt is told exactly what its previous output got wrong.
+    """
+    if isinstance(exc, PydanticValidationError):
+        return [str(error.get("msg", error)) for error in exc.errors()] or [str(exc)]
+    return [str(exc)]
+
+
 class LessonPlanReviser:
     """Produce a new, validated SessionPlan from the current plan + one instruction."""
 
-    def __init__(self, validator: SessionPlanValidatorService | None = None) -> None:
+    def __init__(self, validator: SessionPlanValidatorPort | None = None) -> None:
         self.lm = dspy.LM(model=CONFIG.dspy_model)
         self.revise = dspy.ChainOfThought(ReviseLessonPlanSignature)
         self.validator = validator or SessionPlanValidatorService()
@@ -85,20 +103,36 @@ class LessonPlanReviser:
         attempts = max(1, CONFIG.lesson_plan.max_refine_attempts)
 
         for attempt in range(1, attempts + 1):
-            with replay_context(
-                kind="lesson_plan_revision",
-                correlation_id=plan_id,
-                thread_id=thread_id,
-                attempt=attempt,
-            ):
-                with dspy.settings.context(lm=self.lm):
-                    result = await self.revise.acall(
-                        current_session_plan=current_session_plan,
-                        highlighted_part=highlighted_part or "(none — whole-plan instruction)",
-                        revision_instruction=instruction,
-                        conversation_summary=conversation_summary or "(first turn)",
-                        prior_violations=prior_violations,
-                    )
+            try:
+                with replay_context(
+                    kind="lesson_plan_revision",
+                    correlation_id=plan_id,
+                    thread_id=thread_id,
+                    attempt=attempt,
+                ):
+                    with dspy.settings.context(lm=self.lm):
+                        result = await self.revise.acall(
+                            current_session_plan=current_session_plan,
+                            highlighted_part=highlighted_part
+                            or "(none — whole-plan instruction)",
+                            revision_instruction=instruction,
+                            conversation_summary=conversation_summary or "(first turn)",
+                            prior_violations=prior_violations,
+                        )
+            except (PydanticValidationError, AdapterParseError) as exc:
+                # The model emitted output our SessionPlan schema rejected (DSPy
+                # validates the OutputField against the strict model and raises).
+                # Feed the violations back as the next attempt's prior_violations
+                # and retry, instead of letting a raw 500 escape the refine loop.
+                # NB: rate-limit / network errors are neither of these types, so
+                # they propagate untouched (we never silently retry those).
+                prior_violations = _parse_failure_messages(exc)
+                logger.info(
+                    "revision attempt %s could not parse/validate (%s issue(s)); retrying",
+                    attempt,
+                    len(prior_violations),
+                )
+                continue
             payload = self._coerce(result.revised_session_plan, current_session_plan)
             normalized = normalize_session_plan_payload(payload)
             validation = self.validator.validate(normalized, scope)
@@ -117,18 +151,23 @@ class LessonPlanReviser:
             prior_violations = violations
             logger.info("revision attempt %s had %s issue(s); retrying", attempt, len(violations))
 
-        if last is None:  # pragma: no cover - the loop always runs at least once
-            raise LessonPlanRevisionError("revision_produced_no_plan")
+        if last is None:
+            # Every attempt failed to even parse into a valid plan. Surface the
+            # last set of violations so the caller can render a clear message
+            # ("the assistant couldn't apply that cleanly") instead of a 500.
+            detail = "; ".join(prior_violations) or "revision_produced_no_plan"
+            raise LessonPlanRevisionError(detail)
         # Best-effort: return the last attempt with violations recorded rather than
         # hard-failing the chat (consistent with the generate-path failure policy).
         return last
 
     def _coerce(self, revised: object, original: JsonObject) -> JsonObject:
-        payload = (
-            revised.model_dump(mode="json", exclude_none=True)
-            if hasattr(revised, "model_dump")
-            else dict(revised)  # type: ignore[arg-type]
-        )
+        if isinstance(revised, BaseModel):
+            payload: JsonObject = revised.model_dump(mode="json", exclude_none=True)
+        elif isinstance(revised, Mapping):
+            payload = dict(revised)
+        else:
+            raise LessonPlanRevisionError("revision_payload_invalid")
         for field in _PRESERVED_FIELDS:
             if field in original:
                 payload[field] = original[field]

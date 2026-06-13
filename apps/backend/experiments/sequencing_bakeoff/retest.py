@@ -100,14 +100,18 @@ async def _load_records() -> dict[str, JsonObject]:
     async with AsyncSessionLocal() as db:
         for topic in TOPICS:
             row = (
-                await db.execute(
-                    text(
-                        "SELECT record_id, content_text, asset_refs "
-                        "FROM textbook_records WHERE record_id=:r"
-                    ),
-                    {"r": topic.record_id},
+                (
+                    await db.execute(
+                        text(
+                            "SELECT record_id, content_text, asset_refs "
+                            "FROM textbook_records WHERE record_id=:r"
+                        ),
+                        {"r": topic.record_id},
+                    )
                 )
-            ).mappings().first()
+                .mappings()
+                .first()
+            )
             if row is not None:
                 out[topic.record_id] = dict(row)
     return out
@@ -148,8 +152,11 @@ def phase_generate() -> None:
                 except Exception as exc:  # noqa: BLE001
                     cell["error"] = f"{type(exc).__name__}: {exc}"[:200]
                 runs.append(cell)
-                print(f"  gen {topic.record_id}/{key}/seed{seed}: "
-                      f"{'ok' if cell.get('error') is None else 'ERR'}", flush=True)
+                print(
+                    f"  gen {topic.record_id}/{key}/seed{seed}: "
+                    f"{'ok' if cell.get('error') is None else 'ERR'}",
+                    flush=True,
+                )
     _OUT.mkdir(parents=True, exist_ok=True)
     _RUNS.write_text(json.dumps(runs, indent=2), encoding="utf-8")
     print(f"\nwrote {len(runs)} cells -> {_RUNS}")
@@ -172,11 +179,20 @@ def phase_judge() -> None:
         step = cast(JsonObject, cell["step"])
         score = judge_step(step, objective=str(cell["objective"]), grade=str(cell["grade"]), lm=qlm)
         violations = check_fidelity(step, lm=flm)
-        cell["judges"] = {QUALITY_MODEL: {"seq": score.sequencing, "coh": score.coherence,
-                                          "ped": score.pedagogy, "mean": score.mean}}
+        cell["judges"] = {
+            QUALITY_MODEL: {
+                "seq": score.sequencing,
+                "coh": score.coherence,
+                "ped": score.pedagogy,
+                "mean": score.mean,
+            }
+        }
         cell["fidelity_violations"] = violations
-        print(f"  {cell['topic']}/{cell['variant']}: quality={score.mean} "
-              f"fidelity_violations={len(violations)}", flush=True)
+        print(
+            f"  {cell['topic']}/{cell['variant']}: quality={score.mean} "
+            f"fidelity_violations={len(violations)}",
+            flush=True,
+        )
     _RUNS.write_text(json.dumps(runs, indent=2), encoding="utf-8")
     print("\n" + _aggregate(runs))
 
@@ -204,10 +220,13 @@ def _aggregate(runs: list[JsonObject]) -> str:
             lines.append(f"| {key} | (failed) | | | | |")
             continue
         valid = mean(1.0 if _mbool(c, "latex_valid") else 0.0 for c in cells) * 100
-        clean = mean(
-            0.0 if _mlist(c, "refs_hallucinated") or _mlist(c, "refs_missed") else 1.0
-            for c in cells
-        ) * 100
+        clean = (
+            mean(
+                0.0 if _mlist(c, "refs_hallucinated") or _mlist(c, "refs_missed") else 1.0
+                for c in cells
+            )
+            * 100
+        )
         chars = mean(_mint(c, "llm_authored_chars") for c in cells)
         quality = [q for c in cells if (q := _cell_mean(c, QUALITY_MODEL)) is not None]
         fid = [_fidelity_count(c) for c in cells]

@@ -1,4 +1,5 @@
 """Teaching workspace model."""
+
 from __future__ import annotations
 
 import uuid
@@ -14,7 +15,7 @@ from app.shared.time import utc_now
 
 if TYPE_CHECKING:
     from app.domains.school.models.subject_offerings import TermClassSubject
-    from app.domains.users.models.teacher import Teacher
+    from app.domains.users.models.user import User
 
 
 class TeacherWorkspace(Base):
@@ -23,9 +24,10 @@ class TeacherWorkspace(Base):
     __tablename__ = "teacher_workspaces"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    # FK to the user who teaches this workspace (User with role='teacher').
     teacher_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
-        ForeignKey("teachers.id"),
+        ForeignKey("users.id"),
         index=True,
     )
     term_class_subject_id: Mapped[uuid.UUID] = mapped_column(
@@ -39,5 +41,5 @@ class TeacherWorkspace(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
 
-    teacher: Mapped["Teacher"] = relationship("Teacher", back_populates="workspaces")
-    term_class_subject: Mapped["TermClassSubject"] = relationship("TermClassSubject")
+    teacher: Mapped[User] = relationship("User", back_populates="workspaces")
+    term_class_subject: Mapped[TermClassSubject] = relationship("TermClassSubject")

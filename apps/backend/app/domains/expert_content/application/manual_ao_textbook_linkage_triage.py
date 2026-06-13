@@ -10,9 +10,8 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import asdict, dataclass
-from typing import cast
 
-from app.domains.expert_content.application.manual_ao_textbook_linkage import (
+from app.domains.expert_content.application.linkage_models import (
     AtomicObjectiveLinkage,
     CandidateAtomicObjective,
     JsonObject,
@@ -57,7 +56,7 @@ class AtomicObjectiveReviewTriage:
     evidence_classification: str | None
 
     def as_json(self) -> JsonObject:
-        return cast(JsonObject, asdict(self))
+        return asdict(self)
 
 
 @dataclass(frozen=True)
@@ -72,7 +71,7 @@ class CandidateAtomicObjectiveReviewTriage:
     status: str
 
     def as_json(self) -> JsonObject:
-        return cast(JsonObject, asdict(self))
+        return asdict(self)
 
 
 @dataclass(frozen=True)
@@ -89,18 +88,15 @@ class ManualLinkageRowReviewTriage:
 
     def as_json(self) -> JsonObject:
         payload = asdict(self)
-        payload["atomic_objectives"] = [
-            item.as_json() for item in self.atomic_objectives
-        ]
+        payload["atomic_objectives"] = [item.as_json() for item in self.atomic_objectives]
         payload["candidate_atomic_objectives"] = [
             item.as_json() for item in self.candidate_atomic_objectives
         ]
-        return cast(JsonObject, payload)
+        return payload
 
 
 def triage_manual_linkage_row(row_payload: JsonObject) -> ManualLinkageRowReviewTriage:
     """Read manually authored review metadata from a single linkage row."""
-
     row = ManualSubtopicLinkageRow.model_validate(row_payload)
     category_reasons: dict[ReviewCategory, str] = {
         item.category: item.reason for item in row.category_reasons
@@ -111,8 +107,11 @@ def triage_manual_linkage_row(row_payload: JsonObject) -> ManualLinkageRowReview
         subtopic_id=row.subtopic_id,
         status=row.status,
         categories=categories,
-        category_reasons={category: category_reasons[category] for category in categories
-                          if category in category_reasons},
+        category_reasons={
+            category: category_reasons[category]
+            for category in categories
+            if category in category_reasons
+        },
         review_item_count=len(row.review_items),
         review_item_issue_counts=dict(
             sorted(Counter(item.issue for item in row.review_items).items())
@@ -137,7 +136,6 @@ def build_atomic_objective_rollup(row_payloads: list[JsonObject]) -> JsonObject:
     `atomic_objectives[*]` block (`evidence_classification`, `review_categories`,
     and the presence of an `assessment`). It performs no semantic inference.
     """
-
     total_aos = 0
     evidence_counts: Counter[str] = Counter()
     review_category_counts: Counter[str] = Counter()
@@ -161,7 +159,6 @@ def build_atomic_objective_rollup(row_payloads: list[JsonObject]) -> JsonObject:
 
 def build_candidate_atomic_objective_rollup(row_payloads: list[JsonObject]) -> JsonObject:
     """Aggregate candidate-AO proposal totals from row-authored payloads."""
-
     total_candidates = 0
     kind_counts: Counter[str] = Counter()
     status_counts: Counter[str] = Counter()
@@ -211,7 +208,6 @@ def build_manual_linkage_review_triage_report(
     generated_at: str,
 ) -> JsonObject:
     """Build an auditable review-triage report from validated linkage rows."""
-
     triage_rows = [triage_manual_linkage_row(row_payload) for row_payload in row_payloads]
     status_counts = Counter(row.status for row in triage_rows)
     category_counts: Counter[str] = Counter(
@@ -237,7 +233,7 @@ def _triage_atomic_objective(
     atomic_objective: AtomicObjectiveLinkage,
 ) -> AtomicObjectiveReviewTriage:
     record_links = list(atomic_objective.record_links)
-    linked_roles = [str(link.role) for link in record_links]
+    linked_roles: list[str] = [str(link.role) for link in record_links]
     has_assessment = atomic_objective.assessment is not None
     return AtomicObjectiveReviewTriage(
         ao_id=atomic_objective.ao_id,

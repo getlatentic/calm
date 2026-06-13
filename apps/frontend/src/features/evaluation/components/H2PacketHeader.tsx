@@ -1,5 +1,3 @@
-"use client";
-
 import { ReactNode } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -9,6 +7,13 @@ import { CompactLearnerTrait } from "../services/raterPresentation";
 type H2PacketHeaderProps = {
   activeIndex: number;
   activeObjectiveText: string;
+  /**
+   * The recorded misconception for the active objective (from
+   * `focal_learner.objective_states[*].misconception_description`).
+   * Surfaced so the rater knows when to mark Misconception help N/A — if
+   * `null` / undefined, no misconception is recorded for this objective.
+   */
+  activeObjectiveMisconception?: string | null;
   activeSectionTitle?: string | null;
   learnerSummary: string;
   learnerTraits: CompactLearnerTrait[];
@@ -48,6 +53,7 @@ const ContextCard = ({
 export function H2PacketHeader({
   activeIndex,
   activeObjectiveText,
+  activeObjectiveMisconception,
   activeSectionTitle,
   learnerSummary,
   learnerTraits,
@@ -64,7 +70,7 @@ export function H2PacketHeader({
   const showSecondaryLessonLine = lessonSubtitle && lessonTitle && lessonTitle !== lessonSubtitle;
 
   return (
-    <section className="shrink-0 rounded-[1.25rem] border border-[color:var(--line)] bg-white px-4 py-3 shadow-sm">
+    <section className="shrink-0 rounded-none border border-[color:var(--line)] bg-white px-4 py-3">
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -87,15 +93,15 @@ export function H2PacketHeader({
 
         <div className="min-w-0">
           <h1 className="text-xl font-semibold text-[color:var(--ink)] sm:text-2xl">
-            Compare the standard and learner versions
+            Compare the candidate versions
           </h1>
           <p className="mt-1 text-sm leading-6 text-[color:var(--muted)]">
-            Decide whether the learner version is a better fit for this learner without losing the
-            lesson goal.
+            Decide how well each candidate version fits this learner without losing the lesson
+            goal.
           </p>
         </div>
 
-        <div className="min-w-0 rounded-[1rem] border border-[color:var(--line)] bg-[color:var(--panel)]">
+        <div className="min-w-0 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]">
           <div className="grid gap-0 sm:grid-cols-2 min-[1200px]:grid-cols-4">
             <div className="border-b border-[color:var(--line)] sm:border-r sm:last:border-r-0 min-[1200px]:border-b-0 min-[1200px]:border-r">
               <ContextCard label="Lesson focus">
@@ -109,6 +115,11 @@ export function H2PacketHeader({
             <div className="border-b border-[color:var(--line)] min-[1200px]:border-b-0 min-[1200px]:border-r">
               <ContextCard label="Active objective">
                 <p>{activeObjectiveText}</p>
+                <p className="mt-2 text-xs leading-5 text-[color:var(--muted)]">
+                  {activeObjectiveMisconception?.trim()
+                    ? `Recorded misconception: ${activeObjectiveMisconception.trim()}`
+                    : "No misconception recorded — mark Misconception help N/A."}
+                </p>
               </ContextCard>
             </div>
 

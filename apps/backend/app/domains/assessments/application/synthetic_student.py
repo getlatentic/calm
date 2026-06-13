@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 import dspy
+from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,8 +37,11 @@ ProgressFn = Callable[[JsonObject], None]
 
 
 class StudentAnswer(dspy.Signature):
-    """Answer a multiple-choice question AS the described student (you do NOT know the
-    key). Reason in character, then output only the single option letter you'd pick."""
+    """Answer a multiple-choice question AS the described student.
+
+    You do NOT know the key. Reason in character, then output only the single
+    option letter you'd pick.
+    """
 
     profile: str = dspy.InputField(desc="the student's ability and tendencies")
     question: str = dspy.InputField(desc="the stem followed by options A-D")
@@ -65,6 +69,13 @@ def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
         on_progress(event)
 
 
+class SyntheticStudentBatchResult(BaseModel):
+    """Completion summary for a synthetic-student diagnostic run."""
+
+    created: int
+    students: list[JsonObject]
+
+
 async def answer_diagnostic(
     db: AsyncSession,
     *,
@@ -79,15 +90,27 @@ async def answer_diagnostic(
     assessment = AssessmentApplicationService()
 
     items = (
-        await db.execute(
-            select(ExitTicketItem)
-            .where(ExitTicketItem.plan_version_id == plan_version_id)
-            .where(ExitTicketItem.lesson_objective_id.isnot(None))
+        (
+            await db.execute(
+                select(ExitTicketItem)
+                .where(ExitTicketItem.plan_version_id == plan_version_id)
+                .where(ExitTicketItem.lesson_objective_id.isnot(None))
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     if not items:
-        _emit(on_progress, {"type": "done", "phase": "students", "done": 0, "total": 0,
-                            "message": "No diagnostic items for this lesson."})
+        _emit(
+            on_progress,
+            {
+                "type": "done",
+                "phase": "students",
+                "done": 0,
+                "total": 0,
+                "message": "No diagnostic items for this lesson.",
+            },
+        )
         return {"created": 0, "students": [], "note": "no diagnostic items"}
 
     answered = set(
@@ -97,7 +120,9 @@ async def answer_diagnostic(
                     ExitTicketSubmission.plan_version_id == plan_version_id
                 )
             )
-        ).scalars().all()
+        )
+        .scalars()
+        .all()
     )
     query = select(LearnerProfile)
     if class_id:
@@ -109,8 +134,16 @@ async def answer_diagnostic(
     ][:n_students]
 
     total = len(candidates)
-    _emit(on_progress, {"type": "start", "phase": "students", "done": 0, "total": total,
-                        "message": f"Synthetic class answering the diagnostic ({total})…"})
+    _emit(
+        on_progress,
+        {
+            "type": "start",
+            "phase": "students",
+            "done": 0,
+            "total": total,
+            "message": f"Synthetic class answering the diagnostic ({total})…",
+        },
+    )
 
     summary: list[JsonObject] = []
     for index, learner in enumerate(candidates):
@@ -146,11 +179,27 @@ async def answer_diagnostic(
                 "profile": profile,
             }
         )
-        _emit(on_progress, {"type": "progress", "phase": "students", "done": len(summary),
-                            "total": total,
-                            "message": f"{learner.student_id}: {correct}/{len(items)} correct"})
+        _emit(
+            on_progress,
+            {
+                "type": "progress",
+                "phase": "students",
+                "done": len(summary),
+                "total": total,
+                "message": f"{learner.student_id}: {correct}/{len(items)} correct",
+            },
+        )
 
-    _emit(on_progress, {"type": "done", "phase": "students", "done": len(summary),
-                        "total": total,
-                        "message": f"{len(summary)} synthetic students answered; packs queued"})
-    return {"created": len(summary), "students": summary}
+    _emit(
+        on_progress,
+        {
+            "type": "done",
+            "phase": "students",
+            "done": len(summary),
+            "total": total,
+            "message": f"{len(summary)} synthetic students answered; packs queued",
+        },
+    )
+    return SyntheticStudentBatchResult(created=len(summary), students=summary).model_dump(
+        mode="json"
+    )

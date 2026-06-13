@@ -1,197 +1,124 @@
+"""Rater workflow + packet-detail DTO + interactive ``save_rating``.
+
+The evaluation domain's interactive surface for an expert rater: identify the
+rater, list ready-for-rating packets, render one packet's detail (H1 rubric
+view or H2 paired sections view), persist a rating after validation, and the
+small queue + summary reads. Bulk offline import lives in
+``rating_import_service`` and the score-validation + sections-shape + not-found
+policies live in ``rating_validation``.
+"""
+
 from __future__ import annotations
 
 import hashlib
-from collections import Counter
+import uuid
+from collections import Counter, defaultdict
 from collections.abc import Mapping
-from dataclasses import dataclass
 from typing import cast
 
-from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.config import CONFIG
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
-from app.domains.evaluation.application.h1_worksheet_pdf import (
-    render_h1_packet_worksheet_pdf,
+from app.domains.evaluation.api.schemas import (
+    H1PacketRatingSaveRequest,
+    H2PacketRatingSaveRequest,
+    H2SectionRatingSaveRequest,
 )
-from app.domains.evaluation.infrastructure.models import EvaluationRater, EvaluationRating
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
-from app.domains.experiments.application.service import (
-    ExperimentApplicationService,
-    ExperimentContext,
+from app.domains.evaluation.application.assignment_scope import AssignmentScope
+
+# WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
+# it renders reading-note / excerpt markdown natively and carries full Unicode, so
+# no ``■`` missing-glyph boxes. The reportlab modules (``audit_pack_pdf``,
+# ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
+# still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
+from app.domains.evaluation.application.candidate_blinding import (
+    BlindedCandidate,
+    Candidate,
+    blind_candidates,
 )
-from app.domains.experiments.domain.types import FocalCaseType, Hypothesis
-from app.domains.experiments.infrastructure.models import (
+from app.domains.evaluation.application.constants import H1_RUBRIC, H2_RUBRIC
+from app.domains.evaluation.application.errors import EvaluationApplicationError
+from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
+from app.domains.evaluation.application.h2_blinded_detail import (
+    h2_blind_rating_payload,
+    h2_blinded_candidates,
+    h2_blinded_sections,
+)
+from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
+from app.domains.evaluation.application.packet_runtime import (
+    PacketRuntime,
+    PacketRuntimeContext,
+)
+from app.domains.evaluation.application.ports import EvaluationRepositoryPort
+from app.domains.evaluation.application.rating_validation import (
+    RatingValidationService,
+    mean_score,
+)
+from app.domains.evaluation.application.worksheet_html.h2_renderer import (
+    render_h2_worksheet_html_pdf,
+)
+from app.domains.evaluation.application.worksheet_html.renderer import (
+    render_h1_worksheet_html_pdf,
+)
+from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
-    ExperimentConditionRun,
-    ExperimentExecution,
-    ExperimentFocalCase,
+    EvaluationRater,
+    EvaluationRating,
 )
+from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.experiments.application.experiment_context_service import (
+    ExperimentContextApplicationService,
+)
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.shared.experiment_enums import Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject, JsonValue
-from app.shared.session_plan_view import SessionPlanView
+from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
-H1_RUBRIC = (
-    {
-        "criterion_id": "objective_coverage",
-        "label": "Objective coverage",
-        "description": "Judge how fully the review pack covers the intended lesson objectives.",
-        "scale_min": 1,
-        "scale_max": 5,
-    },
-    {
-        "criterion_id": "scope_compliance",
-        "label": "Scope compliance",
-        "description": "Judge whether the pack stays within the lesson scope without drifting.",
-        "scale_min": 1,
-        "scale_max": 5,
-    },
-    {
-        "criterion_id": "textbook_factual_fidelity",
-        "label": "Textbook factual fidelity",
-        "description": "Judge whether explanations and examples stay faithful to the lesson basis.",
-        "scale_min": 1,
-        "scale_max": 5,
-    },
-    {
-        "criterion_id": "pedagogical_appropriateness",
-        "label": "Pedagogical appropriateness",
-        "description": "Judge whether the pack matches the lesson purpose and cognitive demand.",
-        "scale_min": 1,
-        "scale_max": 5,
-    },
-)
 
-H2_RUBRIC = (
-    {
-        "criterion_id": "learner_state_suitability",
-        "label": "Learner-state suitability",
-        "description": "Judge whether the section fits the learner-state evidence.",
-        "scale_min": 1,
-        "scale_max": 4,
-    },
-    {
-        "criterion_id": "scaffolding_or_didactical_appropriateness",
-        "label": "Scaffolding or didactical appropriateness",
-        "description": "Judge whether the level of support is well calibrated.",
-        "scale_min": 1,
-        "scale_max": 4,
-    },
-    {
-        "criterion_id": "misconception_targeted_support",
-        "label": "Misconception-targeted support",
-        "description": "Score only when misconception repair is applicable for the section.",
-        "scale_min": 1,
-        "scale_max": 4,
-    },
-    {
-        "criterion_id": "objective_preservation",
-        "label": "Objective preservation",
-        "description": "Judge whether the intended objective remains preserved relative to base.",
-        "scale_min": 1,
-        "scale_max": 4,
-    },
-)
+# Rater rubrics per the Final Evaluation Protocol (§6). H1 = 4 pack-level dimensions;
+# H2 = 5 section-level dimensions. All scored 1-5. Textbook factual fidelity / source
+# support are deliberately NOT H1 dimensions — they are checked in the separate
+# source-grounding audit. There is no separate H2 clarity diagnostic.
+def _rubric_for_display(rubric: tuple[Mapping[str, object], ...]) -> list[dict[str, object]]:
+    """Attach a teacher-friendly ``display_label`` (from config) to each criterion.
 
-H2_CLARITY_DIAGNOSTIC = {
-    "criterion_id": "clarity",
-    "label": "Clarity",
-    "description": "Record how clear and usable the packet feels overall.",
-    "scale_min": 1,
-    "scale_max": 4,
-}
-
-
-@dataclass(frozen=True)
-class EvaluationApplicationError(Exception):
-    status_code: int
-    detail: str
-
-
-def _mean_score(scores: list[float]) -> float | None:
-    return round(sum(scores) / len(scores), 3) if scores else None
-
-
-@dataclass(frozen=True)
-class OfflineRatingRow:
-    """One row of an offline (bulk) rating import."""
-
-    packet_code: str
-    rater_name: str
-    overall_score: float
-    rubric_scores: dict[str, float]
-    notes: str | None = None
-
-
-@dataclass(frozen=True)
-class PacketRuntimeContext:
-    execution: ExperimentExecution
-    experiment_context: ExperimentContext
-    session_plan: SessionPlanView
-    condition_runs: list[ExperimentConditionRun]
-    run_by_id: dict[str, ExperimentConditionRun]
-    focal_case_by_id: dict[str, ExperimentFocalCase]
-
-
-def _json_object_or_none(value: object) -> JsonObject | None:
-    if not isinstance(value, dict):
-        return None
-    return cast(JsonObject, value)
-
-
-def _json_object_list(value: JsonValue | None) -> list[JsonObject]:
-    if not isinstance(value, list):
-        return []
-    return [cast(JsonObject, item) for item in value if isinstance(item, dict)]
-
-
-def _text_or_none(value: object) -> str | None:
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    return text or None
-
-
-def _string_list(value: object) -> list[str]:
-    if not isinstance(value, list):
-        return []
-    items: list[str] = []
-    for item in value:
-        text = _text_or_none(item)
-        if text is not None:
-            items.append(text)
-    return items
-
-
-def _first_text(raw: JsonObject, keys: tuple[str, ...]) -> str | None:
-    for key in keys:
-        text = _text_or_none(raw.get(key))
-        if text is not None:
-            return text
-    return None
-
-
-def _mean(values: list[float]) -> float:
-    if not values:
-        raise EvaluationApplicationError(422, "empty_score_set")
-    return sum(values) / len(values)
+    The technical ``label`` stays for the dataset/thesis; ``display_label`` is what
+    raters see on the worksheet/form, sourced from ``CONFIG.rater_term_aliases``.
+    """
+    aliases = CONFIG.rater_term_aliases
+    result: list[dict[str, object]] = []
+    for criterion in rubric:
+        criterion_id = str(criterion["criterion_id"])
+        display_label = aliases.get(criterion_id, str(criterion["label"]))
+        result.append({**criterion, "display_label": display_label})
+    return result
 
 
 class EvaluationApplicationService:
+    """Own the interactive rater workflow + packet detail DTO + ``save_rating``."""
+
     def __init__(
         self,
-        repository: EvaluationRepository | None = None,
-        experiment_repository: ExperimentRepository | None = None,
-        experiment_service: ExperimentApplicationService | None = None,
+        repository: EvaluationRepositoryPort | None = None,
+        experiment_repository: ExperimentRepositoryPort | None = None,
+        experiment_context_service: ExperimentContextApplicationService | None = None,
         artefact_repository: ArtefactRepository | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
         self.experiment_repository = experiment_repository or ExperimentRepository()
-        self.experiment_service = experiment_service or ExperimentApplicationService()
+        self.experiment_context_service = (
+            experiment_context_service or ExperimentContextApplicationService()
+        )
         self.artefact_repository = artefact_repository or ArtefactRepository()
+        self.payloads = PacketDetailPayloads()
+        self.runtime = PacketRuntime(
+            self.repository, self.experiment_repository, self.experiment_context_service
+        )
+        self.validation = RatingValidationService(self.artefact_repository)
+        self.assignment_scope = AssignmentScope(self.repository, self.experiment_repository)
 
     async def identify_rater(
         self,
@@ -199,17 +126,14 @@ class EvaluationApplicationService:
         db: AsyncSession,
         display_name: str,
     ) -> EvaluationRater:
+        """Find-or-create the rater by display name (422 if the name is too short)."""
         normalized_name = display_name.strip()
         if len(normalized_name) < 2:
             raise EvaluationApplicationError(422, "rater_name_too_short")
-        existing = await self.repository.get_rater_by_name(
-            db,
-            display_name=normalized_name,
-        )
+        existing = await self.repository.get_rater_by_name(db, display_name=normalized_name)
         if existing is not None:
             existing.updated_at = utc_now()
             return await self.repository.save_rater(db, existing)
-
         rater = EvaluationRater(
             rater_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
             display_name=normalized_name,
@@ -225,19 +149,43 @@ class EvaluationApplicationService:
         hypothesis: Hypothesis,
         rater_id: str,
     ) -> list[dict[str, object]]:
-        rater = await self._rater_or_error(db=db, rater_id=rater_id)
+        """List this rater's *assigned* ready packets for one hypothesis, sorted per rater.
+
+        The queue is scoped to ``rater_assignments``: a rater sees only the packets
+        whose scope (H1 = lesson period, H2 = focal case) is assigned to them, so an
+        unassigned rater gets an empty queue rather than the open pool.
+        """
+        rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
         packets = await self.repository.list_packets(db, hypothesis=hypothesis.value)
+        assigned_packets = await self.assignment_scope.filter_assigned_packets(
+            db=db, packets=packets, hypothesis=hypothesis, rater_db_id=rater.id
+        )
         ready_packets: list[EvaluationPacket] = []
-        for packet in packets:
+        for packet in assigned_packets:
             if await self._packet_is_rater_ready(db=db, packet=packet):
                 ready_packets.append(packet)
-        ordered_packets = sorted(
-            ready_packets,
-            key=lambda packet: self._packet_sort_key(
-                packet_code=packet.packet_code,
-                rater_id=rater.rater_id,
-            ),
-        )
+        blinded = self._h1_blinded_by_packet(hypothesis, ready_packets, rater_id=rater.rater_id)
+        if blinded:
+            # H1 lesson-block order: lessons shuffle per rater, and within each
+            # lesson the anonymous candidates run A → D so the rater works
+            # through one lesson's candidates consecutively.
+            ordered_packets = sorted(
+                ready_packets,
+                key=lambda packet: (
+                    self._packet_sort_key(
+                        packet_code=str(packet.execution_db_id), rater_id=rater.rater_id
+                    ),
+                    blinded[packet.evaluation_packet_id].display_order,
+                ),
+            )
+        else:
+            ordered_packets = sorted(
+                ready_packets,
+                key=lambda packet: self._packet_sort_key(
+                    packet_code=packet.packet_code,
+                    rater_id=rater.rater_id,
+                ),
+            )
         ratings = {
             rating.evaluation_packet_db_id: rating
             for rating in await self.repository.list_ratings_for_packets(
@@ -251,9 +199,44 @@ class EvaluationApplicationService:
                 packet=packet,
                 rating=ratings.get(packet.id),
                 rater_id=rater.rater_id,
+                blinded=blinded.get(packet.evaluation_packet_id),
             )
             for packet in ordered_packets
         ]
+
+    @staticmethod
+    def _h1_blinded_by_packet(
+        hypothesis: Hypothesis,
+        packets: list[EvaluationPacket],
+        *,
+        rater_id: str,
+    ) -> dict[str, BlindedCandidate]:
+        """Blind H1 packets into anonymous candidates per lesson block.
+
+        Each execution's packets (the lesson's C0–C3 conditions) form one group;
+        the candidate id is the packet's public id and the per-rater randomised
+        label ("Candidate A…D") never reveals the condition. Empty for H2 (its
+        blinding lives inside the paired packet detail).
+        """
+        if hypothesis != Hypothesis.H1:
+            return {}
+        groups: dict[uuid.UUID, list[EvaluationPacket]] = defaultdict(list)
+        for packet in packets:
+            groups[packet.execution_db_id].append(packet)
+        blinded: dict[str, BlindedCandidate] = {}
+        for execution_db_id, group in groups.items():
+            pool = [
+                Candidate(
+                    candidate_id=packet.evaluation_packet_id,
+                    condition_code=str((packet.export_refs or {}).get("condition_code") or ""),
+                )
+                for packet in group
+            ]
+            for entry in blind_candidates(
+                rater_id=rater_id, group_id=str(execution_db_id), candidates=pool
+            ):
+                blinded[entry.candidate_id] = entry
+        return blinded
 
     async def get_packet_detail(
         self,
@@ -263,36 +246,20 @@ class EvaluationApplicationService:
         evaluation_packet_id: str,
         rater_id: str,
     ) -> dict[str, object]:
-        rater = await self._rater_or_error(db=db, rater_id=rater_id)
-        packet = await self._packet_or_error(
-            db=db,
-            evaluation_packet_id=evaluation_packet_id,
+        """Render one packet's detail DTO for the rater (per-hypothesis shape)."""
+        rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
+        packet = await self.runtime.packet_or_error(
+            db=db, evaluation_packet_id=evaluation_packet_id
         )
         if packet.hypothesis != hypothesis.value:
             raise EvaluationApplicationError(409, "packet_hypothesis_mismatch")
-
-        runtime = await self._load_packet_runtime(db=db, packet=packet)
+        runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
         rating = await self.repository.get_rating(
-            db,
-            evaluation_packet_db_id=packet.id,
-            rater_db_id=rater.id,
+            db, evaluation_packet_db_id=packet.id, rater_db_id=rater.id
         )
-
-        if hypothesis == Hypothesis.H1:
-            return await self._build_h1_packet_detail(
-                db=db,
-                packet=packet,
-                runtime=runtime,
-                rating=rating,
-                rater_id=rater.rater_id,
-            )
-
-        return await self._build_h2_packet_detail(
-            db=db,
-            packet=packet,
-            runtime=runtime,
-            rating=rating,
-            rater_id=rater.rater_id,
+        builder = self._DETAIL_BUILDER_BY_HYPOTHESIS[hypothesis]
+        return await builder(
+            self, db=db, packet=packet, runtime=runtime, rating=rating, rater_id=rater.rater_id
         )
 
     async def export_h1_packet_worksheet(
@@ -302,15 +269,34 @@ class EvaluationApplicationService:
         evaluation_packet_id: str,
         rater_id: str,
     ) -> tuple[bytes, str]:
+        """Render the H1 packet detail to a downloadable worksheet PDF."""
         detail = await self.get_packet_detail(
             db=db,
             hypothesis=Hypothesis.H1,
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater_id,
         )
-        pdf_bytes = render_h1_packet_worksheet_pdf(detail)
+        pdf_bytes = render_h1_worksheet_html_pdf(detail)
         packet_code = str(detail.get("packet_code") or evaluation_packet_id)
         return pdf_bytes, f"{packet_code}-worksheet.pdf"
+
+    async def export_h2_packet_worksheet(
+        self,
+        *,
+        db: AsyncSession,
+        evaluation_packet_id: str,
+        rater_id: str,
+    ) -> tuple[bytes, str]:
+        """Render the H2 packet detail to a downloadable worksheet PDF."""
+        detail = await self.get_packet_detail(
+            db=db,
+            hypothesis=Hypothesis.H2,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+        )
+        pdf_bytes = render_h2_worksheet_html_pdf(detail)
+        packet_code = str(detail.get("packet_code") or evaluation_packet_id)
+        return pdf_bytes, f"{packet_code}-h2-worksheet.pdf"
 
     async def save_rating(
         self,
@@ -323,40 +309,55 @@ class EvaluationApplicationService:
         section_scores: list[dict[str, object]] | None,
         diagnostic_scores: JsonObject | None,
         notes: JsonObject | None,
+        base_section_scores: list[dict[str, object]] | None = None,
     ) -> dict[str, object]:
-        rater = await self._rater_or_error(db=db, rater_id=rater_id)
-        packet = await self._packet_or_error(
-            db=db,
-            evaluation_packet_id=evaluation_packet_id,
+        """Validate the submitted scores (via the validator) and persist the rating."""
+        rater = await self.runtime.rater_or_error(db=db, rater_id=rater_id)
+        packet = await self.runtime.packet_or_error(
+            db=db, evaluation_packet_id=evaluation_packet_id
         )
         if packet.hypothesis != hypothesis.value:
             raise EvaluationApplicationError(409, "packet_hypothesis_mismatch")
+        # Defense in depth: the queue already hides unassigned packets, but a
+        # rater must not be able to score a packet they were never assigned by
+        # POSTing its id directly.
+        if not await self.assignment_scope.is_packet_assigned(
+            db=db, packet=packet, hypothesis=hypothesis, rater_db_id=rater.id
+        ):
+            raise EvaluationApplicationError(403, "rater_not_assigned_to_packet")
 
         if hypothesis == Hypothesis.H1:
-            normalized_rubric_scores = self._validate_h1_rubric_scores(rubric_scores)
-            overall_score = _mean(list(normalized_rubric_scores.values()))
-            normalized_section_scores = None
-            normalized_diagnostic_scores = None
+            h1_rubric = self.validation.validate_h1_rubric_scores(rubric_scores)
+            overall_score = mean_score(list(h1_rubric.values()))
+            normalized_rubric_scores: dict[str, float | None] = cast(
+                "dict[str, float | None]", h1_rubric
+            )
+            normalized_section_scores: JsonObject | None = None
+            normalized_diagnostic_scores: JsonObject | None = None
         else:
-            runtime = await self._load_packet_runtime(db=db, packet=packet)
+            runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
             (
                 normalized_rubric_scores,
                 normalized_section_scores,
                 normalized_diagnostic_scores,
                 overall_score,
-            ) = await self._validate_h2_scores(
+            ) = await self.validation.validate_h2_scores(
                 db=db,
                 packet=packet,
                 runtime=runtime,
                 section_scores=section_scores,
+                base_section_scores=base_section_scores,
                 diagnostic_scores=diagnostic_scores,
             )
 
         rating = await self.repository.get_rating(
-            db,
-            evaluation_packet_db_id=packet.id,
-            rater_db_id=rater.id,
+            db, evaluation_packet_db_id=packet.id, rater_db_id=rater.id
         )
+        if rating is not None and hypothesis == Hypothesis.H1:
+            # Lock-per-candidate (Protocol §3): an H1 candidate's score is locked
+            # once submitted, so each anonymous candidate in a lesson block is
+            # rated independently rather than revised against its siblings.
+            raise EvaluationApplicationError(409, "h1_rating_locked")
         if rating is None:
             rating = EvaluationRating(
                 rating_id=new_public_id(PublicIdPrefix.EVALUATION_RATING),
@@ -364,10 +365,10 @@ class EvaluationApplicationService:
                 rater_db_id=rater.id,
                 hypothesis=hypothesis.value,
                 overall_score=overall_score,
-                rubric_scores_json=normalized_rubric_scores,
-                section_scores_json=normalized_section_scores,
-                diagnostic_scores_json=normalized_diagnostic_scores,
-                notes_json=notes,
+                rubric_scores=normalized_rubric_scores,
+                section_scores=normalized_section_scores,
+                diagnostic_scores=normalized_diagnostic_scores,
+                notes=notes,
                 created_at=utc_now(),
                 updated_at=utc_now(),
                 submitted_at=utc_now(),
@@ -375,10 +376,10 @@ class EvaluationApplicationService:
         else:
             rating.hypothesis = hypothesis.value
             rating.overall_score = overall_score
-            rating.rubric_scores_json = normalized_rubric_scores
-            rating.section_scores_json = normalized_section_scores
-            rating.diagnostic_scores_json = normalized_diagnostic_scores
-            rating.notes_json = notes
+            rating.rubric_scores = normalized_rubric_scores
+            rating.section_scores = normalized_section_scores
+            rating.diagnostic_scores = normalized_diagnostic_scores
+            rating.notes = notes
             rating.updated_at = utc_now()
             rating.submitted_at = utc_now()
         persisted = await self.repository.save_rating(db, rating)
@@ -387,12 +388,116 @@ class EvaluationApplicationService:
             raise EvaluationApplicationError(500, "rating_payload_missing")
         return payload
 
+    async def save_h1_rating(
+        self,
+        *,
+        db: AsyncSession,
+        evaluation_packet_id: str,
+        rater_id: str,
+        payload: H1PacketRatingSaveRequest,
+    ) -> dict[str, object]:
+        """Save an H1 packet rating from the typed request — owns the H1 payload contract."""
+        return await self.save_rating(
+            db=db,
+            hypothesis=Hypothesis.H1,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+            rubric_scores=payload.rubric_scores,
+            section_scores=None,
+            diagnostic_scores=None,
+            notes=payload.notes,
+        )
+
+    async def save_h2_rating(
+        self,
+        *,
+        db: AsyncSession,
+        evaluation_packet_id: str,
+        rater_id: str,
+        payload: H2PacketRatingSaveRequest,
+    ) -> dict[str, object]:
+        """Save an H2 rating: blinded candidate-keyed scores, de-anonymised server-side.
+
+        The rater submits scores keyed by anonymous ``candidate_id`` (never P0/P1);
+        this resolves each id back to its condition and persists the existing nested
+        candidate/base shape. The legacy ``section_scores``/``base_section_scores``
+        fields are still accepted for old clients.
+        """
+        section_scores, base_section_scores = await self._h2_save_rows(
+            db=db, evaluation_packet_id=evaluation_packet_id, payload=payload
+        )
+        return await self.save_rating(
+            db=db,
+            hypothesis=Hypothesis.H2,
+            evaluation_packet_id=evaluation_packet_id,
+            rater_id=rater_id,
+            rubric_scores={},
+            section_scores=section_scores,
+            base_section_scores=base_section_scores,
+            diagnostic_scores={},
+            notes=payload.notes,
+        )
+
+    async def _h2_save_rows(
+        self,
+        *,
+        db: AsyncSession,
+        evaluation_packet_id: str,
+        payload: H2PacketRatingSaveRequest,
+    ) -> tuple[list[dict[str, object]] | None, list[dict[str, object]] | None]:
+        """Resolve an H2 save payload to (candidate P1 rows, base P0 rows).
+
+        Blinded path: every expected candidate id must be scored exactly once —
+        unknown or missing candidates are a 422 (``h2_candidate_scores_incomplete``),
+        duplicates ``h2_candidate_duplicate``. Legacy path passes the rows through.
+        """
+
+        def _rows(scores: list[H2SectionRatingSaveRequest]) -> list[dict[str, object]]:
+            return [
+                {
+                    "section_id": score.section_id,
+                    "learner_state_suitability": score.learner_state_suitability,
+                    "scaffolding_appropriateness": score.scaffolding_appropriateness,
+                    "challenge_calibration": score.challenge_calibration,
+                    "misconception_support": score.misconception_support,
+                    "objective_preservation": score.objective_preservation,
+                }
+                for score in scores
+            ]
+
+        if payload.candidate_section_scores:
+            packet = await self.runtime.packet_or_error(
+                db=db, evaluation_packet_id=evaluation_packet_id
+            )
+            runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
+            primary_run = self.validation.primary_run_or_error(runtime=runtime, packet=packet)
+            base_run = self.validation.h2_base_run_or_error(runtime=runtime, packet=packet)
+            p0_run_id = base_run.experiment_condition_run_id
+            p1_run_id = primary_run.experiment_condition_run_id
+            rows_by_candidate: dict[str, list[dict[str, object]]] = {}
+            for entry in payload.candidate_section_scores:
+                if entry.candidate_id in rows_by_candidate:
+                    raise EvaluationApplicationError(422, "h2_candidate_duplicate")
+                rows_by_candidate[entry.candidate_id] = _rows(entry.section_scores)
+            if set(rows_by_candidate) != {p0_run_id, p1_run_id}:
+                raise EvaluationApplicationError(422, "h2_candidate_scores_incomplete")
+            base_rows = rows_by_candidate[p0_run_id] if p0_run_id != p1_run_id else None
+            return rows_by_candidate[p1_run_id], base_rows
+
+        if not payload.section_scores:
+            raise EvaluationApplicationError(422, "h2_section_scores_required")
+        return (
+            _rows(payload.section_scores),
+            _rows(payload.base_section_scores) if payload.base_section_scores else None,
+        )
+
     async def summary(
         self,
         *,
         db: AsyncSession,
         artefact_id: str | None,
     ) -> JsonObject:
+        """Event-type counts for one artefact (drives the dashboard event-rollup)."""
         events = await self.repository.list_events(db, artefact_id=artefact_id)
         counts = Counter(event.event_type for event in events)
         return {
@@ -401,303 +506,7 @@ class EvaluationApplicationService:
             "by_type": dict(counts),
         }
 
-    async def _experiment_packets_and_ratings(
-        self, db: AsyncSession, experiment_id: str
-    ) -> tuple[list[EvaluationPacket], list[EvaluationRating]]:
-        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
-        if experiment is None:
-            raise EvaluationApplicationError(404, "experiment_not_found")
-        executions = await self.experiment_repository.list_executions_for_experiment(
-            db, experiment.id
-        )
-        packets: list[EvaluationPacket] = []
-        for execution in executions:
-            packets.extend(await self.experiment_repository.list_packets(db, execution.id))
-        ratings = await self.repository.list_all_ratings_for_packets(
-            db, evaluation_packet_db_ids=[packet.id for packet in packets]
-        )
-        return packets, ratings
-
-    async def experiment_ratings_summary(
-        self,
-        *,
-        db: AsyncSession,
-        experiment_id: str,
-    ) -> JsonObject:
-        """Rater-rating progress for a study (drives the research results dashboard):
-        how many packets have been rated, by how many raters, and the mean scores."""
-        packets, ratings = await self._experiment_packets_and_ratings(db, experiment_id)
-
-        by_hypothesis: dict[str, JsonObject] = {}
-        for hypothesis in (Hypothesis.H1.value, Hypothesis.H2.value):
-            hyp_scores = [r.overall_score for r in ratings if r.hypothesis == hypothesis]
-            hyp_packets = [p for p in packets if p.hypothesis == hypothesis]
-            by_hypothesis[hypothesis] = {
-                "packet_count": len(hyp_packets),
-                "rating_count": len(hyp_scores),
-                "mean_overall": _mean_score(hyp_scores),
-            }
-
-        return {
-            "experiment_id": experiment_id,
-            "packet_count": len(packets),
-            "rated_packet_count": len({r.evaluation_packet_db_id for r in ratings}),
-            "total_ratings": len(ratings),
-            "distinct_raters": len({r.rater_db_id for r in ratings}),
-            "mean_overall": _mean_score([r.overall_score for r in ratings]),
-            "by_hypothesis": by_hypothesis,
-        }
-
-    async def experiment_statistics(
-        self,
-        *,
-        db: AsyncSession,
-        experiment_id: str,
-    ) -> JsonObject:
-        """H1/H2 hypothesis tests + inter-rater reliability over an experiment's ratings.
-
-        H1 = grounding ablation across C0-C3 (omnibus Kruskal-Wallis + C0-vs-C3 effect);
-        H2 = personalisation P0 vs P1; reliability = Krippendorff's alpha over the
-        rater x packet overall-score matrix. Underpowered until the full corpus is rated.
-        """
-        from collections import defaultdict
-
-        from app.domains.evaluation.application import statistics as st
-
-        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
-        if experiment is None:
-            raise EvaluationApplicationError(404, "experiment_not_found")
-        executions = await self.experiment_repository.list_executions_for_experiment(
-            db, experiment.id
-        )
-        packets: list[EvaluationPacket] = []
-        run_code: dict[str, str] = {}
-        for execution in executions:
-            packets.extend(await self.experiment_repository.list_packets(db, execution.id))
-            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
-                run_code[run.experiment_condition_run_id] = run.condition_code
-        ratings = await self.repository.list_all_ratings_for_packets(
-            db, evaluation_packet_db_ids=[packet.id for packet in packets]
-        )
-        packet_code = {
-            packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets
-        }
-
-        cond_scores: dict[str, list[float]] = defaultdict(list)
-        for rating in ratings:
-            code = packet_code.get(rating.evaluation_packet_db_id)
-            if code:
-                cond_scores[code].append(float(rating.overall_score))
-
-        def contrast(treatment: list[float], baseline: list[float]) -> JsonObject | None:
-            if not treatment or not baseline:
-                return None
-            return {
-                "mean_diff": round(
-                    sum(treatment) / len(treatment) - sum(baseline) / len(baseline), 4
-                ),
-                "mann_whitney_p": st.mann_whitney_p(treatment, baseline),
-                "cliffs_delta": st.cliffs_delta(treatment, baseline),
-                "cohens_d": st.cohens_d(treatment, baseline),
-            }
-
-        h1_codes = ["C0", "C1", "C2", "C3"]
-        h1 = {
-            "conditions": {code: st.summarize(cond_scores.get(code, [])) for code in h1_codes},
-            "kruskal_p": st.kruskal_p([cond_scores.get(code, []) for code in h1_codes]),
-            "c0_vs_c3": contrast(cond_scores.get("C3", []), cond_scores.get("C0", [])),
-            "n_ratings": sum(len(cond_scores.get(code, [])) for code in h1_codes),
-        }
-        h2 = {
-            "conditions": {code: st.summarize(cond_scores.get(code, [])) for code in ("P0", "P1")},
-            "p1_vs_p0": contrast(cond_scores.get("P1", []), cond_scores.get("P0", [])),
-            "n_ratings": len(cond_scores.get("P0", [])) + len(cond_scores.get("P1", [])),
-        }
-
-        rater_ids = sorted({rating.rater_db_id for rating in ratings}, key=str)
-        item_ids = sorted({rating.evaluation_packet_db_id for rating in ratings}, key=str)
-        item_index = {pid: i for i, pid in enumerate(item_ids)}
-        matrix: list[list[float | None]] = [[None] * len(item_ids) for _ in rater_ids]
-        rater_index = {rid: i for i, rid in enumerate(rater_ids)}
-        for rating in ratings:
-            matrix[rater_index[rating.rater_db_id]][item_index[rating.evaluation_packet_db_id]] = (
-                float(rating.overall_score)
-            )
-        inter_rater = {
-            "krippendorff_alpha": st.krippendorff_alpha(matrix),
-            "n_raters": len(rater_ids),
-            "n_items": len(item_ids),
-        }
-
-        notes: list[str] = []
-        if h1["n_ratings"] < 20:
-            notes.append("H1 underpowered — few ratings per condition (pilot data).")
-        if h2["n_ratings"] < 20:
-            notes.append("H2 underpowered — few ratings per condition (pilot data).")
-        if inter_rater["krippendorff_alpha"] is None:
-            notes.append("Inter-rater alpha needs overlapping ratings from >= 2 raters.")
-
-        return {
-            "experiment_id": experiment_id,
-            "h1": h1,
-            "h2": h2,
-            "inter_rater": inter_rater,
-            "notes": notes,
-        }
-
-    async def investigation_results_rollup(
-        self,
-        *,
-        db: AsyncSession,
-        investigation_id: str,
-    ) -> JsonObject:
-        """Roll up rater results across all experiments in an investigation's scope."""
-        from app.domains.experiments.application.investigation_service import (
-            InvestigationApplicationService,
-        )
-
-        investigations = InvestigationApplicationService(experiments=self.experiment_service)
-        investigation = await investigations.get_investigation(
-            db=db, investigation_id=investigation_id
-        )
-        detail = await investigations.build_detail(db=db, investigation=investigation)
-        raw_lessons = detail.get("lessons", [])
-        experiment_ids = [
-            str(lesson["experiment_id"])
-            for lesson in (raw_lessons if isinstance(raw_lessons, list) else [])
-            if isinstance(lesson, dict) and lesson.get("experiment_id")
-        ]
-
-        per_experiment: list[JsonObject] = []
-        packet_count = 0
-        rated_packet_count = 0
-        all_scores: list[float] = []
-        rater_db_ids: set[object] = set()
-        for experiment_id in experiment_ids:
-            packets, ratings = await self._experiment_packets_and_ratings(db, experiment_id)
-            scores = [rating.overall_score for rating in ratings]
-            packet_count += len(packets)
-            rated_packet_count += len({rating.evaluation_packet_db_id for rating in ratings})
-            all_scores.extend(scores)
-            rater_db_ids.update(rating.rater_db_id for rating in ratings)
-            per_experiment.append(
-                {
-                    "experiment_id": experiment_id,
-                    "packet_count": len(packets),
-                    "rated_packet_count": len({r.evaluation_packet_db_id for r in ratings}),
-                    "total_ratings": len(ratings),
-                    "mean_overall": _mean_score(scores),
-                }
-            )
-
-        return {
-            "investigation_id": investigation_id,
-            "experiment_count": len(experiment_ids),
-            "packet_count": packet_count,
-            "rated_packet_count": rated_packet_count,
-            "total_ratings": len(all_scores),
-            "distinct_raters": len(rater_db_ids),
-            "mean_overall": _mean_score(all_scores),
-            "per_experiment": per_experiment,
-        }
-
-    async def import_ratings(
-        self, *, db: AsyncSession, rows: list[OfflineRatingRow]
-    ) -> JsonObject:
-        """Bulk-import offline rater ratings (research-manager action). Each row
-        resolves its packet by code + rater by name and upserts the rating."""
-        imported = 0
-        updated = 0
-        skipped = 0
-        errors: list[str] = []
-        for index, row in enumerate(rows):
-            try:
-                packet = await self.repository.get_packet_by_code(db, packet_code=row.packet_code)
-                if packet is None:
-                    skipped += 1
-                    errors.append(f"row {index + 1}: unknown packet_code {row.packet_code}")
-                    continue
-                rater = await self.identify_rater(db=db, display_name=row.rater_name)
-                notes: JsonObject = {"source": "offline_import"}
-                if row.notes:
-                    notes["notes"] = row.notes
-                existing = await self.repository.get_rating(
-                    db, evaluation_packet_db_id=packet.id, rater_db_id=rater.id
-                )
-                if existing is None:
-                    await self.repository.save_rating(
-                        db,
-                        EvaluationRating(
-                            rating_id=new_public_id(PublicIdPrefix.EVALUATION_RATING),
-                            evaluation_packet_db_id=packet.id,
-                            rater_db_id=rater.id,
-                            hypothesis=packet.hypothesis,
-                            overall_score=float(row.overall_score),
-                            rubric_scores_json=dict(row.rubric_scores),
-                            notes_json=notes,
-                            created_at=utc_now(),
-                            updated_at=utc_now(),
-                            submitted_at=utc_now(),
-                        ),
-                    )
-                    imported += 1
-                else:
-                    existing.overall_score = float(row.overall_score)
-                    existing.rubric_scores_json = dict(row.rubric_scores)
-                    existing.notes_json = notes
-                    existing.updated_at = utc_now()
-                    existing.submitted_at = utc_now()
-                    await self.repository.save_rating(db, existing)
-                    updated += 1
-            except EvaluationApplicationError as error:
-                skipped += 1
-                errors.append(f"row {index + 1}: {error.detail}")
-        return {"imported": imported, "updated": updated, "skipped": skipped, "errors": errors}
-
-    async def _load_packet_runtime(
-        self,
-        *,
-        db: AsyncSession,
-        packet: EvaluationPacket,
-    ) -> PacketRuntimeContext:
-        execution = await self.experiment_repository.get_execution_by_db_id(
-            db,
-            packet.execution_db_id,
-        )
-        if execution is None:
-            raise EvaluationApplicationError(404, "execution_not_found")
-        experiment = await self.experiment_repository.get_experiment_by_db_id(
-            db,
-            execution.experiment_db_id,
-        )
-        if experiment is None:
-            raise EvaluationApplicationError(404, "experiment_not_found")
-        experiment_context = await self.experiment_service.get_experiment_context(
-            db=db,
-            experiment=experiment,
-        )
-        session_plan_payload = (
-            _json_object_or_none(experiment_context.plan_version.session_plan) or {}
-        )
-        session_plan = SessionPlanView.model_validate(session_plan_payload)
-        condition_runs = await self.experiment_repository.list_condition_runs(db, execution.id)
-        focal_cases = await self.experiment_repository.list_focal_cases(db, execution.id)
-        return PacketRuntimeContext(
-            execution=execution,
-            experiment_context=experiment_context,
-            session_plan=session_plan,
-            condition_runs=condition_runs,
-            run_by_id={
-                run.experiment_condition_run_id: run
-                for run in condition_runs
-                if run.experiment_condition_run_id
-            },
-            focal_case_by_id={
-                focal_case.experiment_focal_case_id: focal_case
-                for focal_case in focal_cases
-                if focal_case.experiment_focal_case_id
-            },
-        )
+    # ===== Per-packet DTO builders =====
 
     async def _packet_is_rater_ready(
         self,
@@ -705,20 +514,21 @@ class EvaluationApplicationService:
         db: AsyncSession,
         packet: EvaluationPacket,
     ) -> bool:
+        """Whether the packet's artefacts + manifests + (H2) sections all resolve cleanly."""
         try:
-            runtime = await self._load_packet_runtime(db=db, packet=packet)
-            primary_run = self._primary_run_or_error(runtime=runtime, packet=packet)
-            await self._artefact_for_run(db=db, run=primary_run)
+            runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
+            primary_run = self.validation.primary_run_or_error(runtime=runtime, packet=packet)
+            await self.validation.artefact_for_run(db=db, run=primary_run)
             if packet.hypothesis == Hypothesis.H2.value:
                 focal_case = runtime.focal_case_by_id.get(packet.experiment_focal_case_id or "")
                 if focal_case is None:
                     return False
-                base_run = self._h2_base_run_or_error(runtime=runtime, packet=packet)
-                base_artefact = await self._artefact_for_run(db=db, run=base_run)
-                base_manifest = self._review_pack_or_error(base_artefact)
-                candidate_artefact = await self._artefact_for_run(db=db, run=primary_run)
-                candidate_manifest = self._review_pack_or_error(candidate_artefact)
-                await self._h2_section_payloads(
+                base_run = self.validation.h2_base_run_or_error(runtime=runtime, packet=packet)
+                base_artefact = await self.validation.artefact_for_run(db=db, run=base_run)
+                base_manifest = self.validation.review_pack_or_error(base_artefact)
+                candidate_artefact = await self.validation.artefact_for_run(db=db, run=primary_run)
+                candidate_manifest = self.validation.review_pack_or_error(candidate_artefact)
+                await self.validation.h2_section_payloads(
                     db=db,
                     runtime=runtime,
                     base_artefact=base_artefact,
@@ -739,26 +549,46 @@ class EvaluationApplicationService:
         rating: EvaluationRating | None,
         rater_id: str,
     ) -> dict[str, object]:
-        primary_run = self._primary_run_or_error(runtime=runtime, packet=packet)
-        candidate_artefact = await self._artefact_for_run(db=db, run=primary_run)
-        candidate_manifest = self._review_pack_or_error(candidate_artefact)
+        """Assemble the H1 packet detail DTO (pack-level rubric + candidate pack).
+
+        BLINDED: the packet is presented as one anonymous candidate of its lesson
+        block ("Candidate B · 4 candidates in this lesson") — the rater never sees
+        which condition produced it.
+        """
+        primary_run = self.validation.primary_run_or_error(runtime=runtime, packet=packet)
+        candidate_artefact = await self.validation.artefact_for_run(db=db, run=primary_run)
+        candidate_manifest = self.validation.review_pack_or_error(candidate_artefact)
+        siblings = [
+            sibling
+            for sibling in await self.repository.list_packets(db, hypothesis=Hypothesis.H1.value)
+            if sibling.execution_db_id == packet.execution_db_id
+        ]
+        blinded = self._h1_blinded_by_packet(Hypothesis.H1, siblings, rater_id=rater_id).get(
+            packet.evaluation_packet_id
+        )
         return {
             "evaluation_packet_id": packet.evaluation_packet_id,
             "packet_code": packet.packet_code,
             "hypothesis": Hypothesis.H1,
             "status": packet.status,
+            "candidate_label": blinded.label if blinded else None,
+            "candidate_count": len(siblings),
             "lesson_title": runtime.experiment_context.lesson_title,
             "lesson_subtitle": runtime.experiment_context.lesson_subtitle,
-            "objectives": self._objectives_payload(runtime.session_plan),
-            "reference_sheet": self._reference_sheet_payload(
+            "objectives": self.payloads.objectives_payload(runtime.session_plan),
+            "reference_sheet": self.payloads.reference_sheet_payload(
                 runtime.session_plan,
                 pack_manifest=candidate_manifest,
             ),
-            "candidate_pack": self._review_pack_payload(
+            "candidate_pack": self.payloads.review_pack_payload(
                 artefact=candidate_artefact,
                 manifest=candidate_manifest,
             ),
-            "rubric": list(H1_RUBRIC),
+            "rubric": _rubric_for_display(H1_RUBRIC),
+            "major_issue_flags": [
+                {"key": key, "label": label, "description": gloss}
+                for key, label, gloss in H1_MAJOR_ISSUE_FLAGS
+            ],
             "existing_rating": self._rating_payload(rating, rater_id=rater_id, packet=packet),
         }
 
@@ -771,122 +601,25 @@ class EvaluationApplicationService:
         rating: EvaluationRating | None,
         rater_id: str,
     ) -> dict[str, object]:
-        primary_run = self._primary_run_or_error(runtime=runtime, packet=packet)
-        candidate_artefact = await self._artefact_for_run(db=db, run=primary_run)
-        candidate_manifest = self._review_pack_or_error(candidate_artefact)
+        """Assemble the H2 packet detail DTO as BLINDED candidates (Protocol §4).
 
+        Internally the packs are base (P0) and personalised candidate (P1); the rater
+        sees them as anonymous "Candidate A/B" in a per-rater randomised order, with
+        the candidate -> condition mapping kept server-side. The existing rating is
+        re-keyed by candidate id the same way so prefill stays blinded.
+        """
+        primary_run = self.validation.primary_run_or_error(runtime=runtime, packet=packet)
+        candidate_artefact = await self.validation.artefact_for_run(db=db, run=primary_run)
+        candidate_manifest = self.validation.review_pack_or_error(candidate_artefact)
         focal_case = runtime.focal_case_by_id.get(packet.experiment_focal_case_id or "")
         if focal_case is None:
             raise EvaluationApplicationError(404, "focal_case_not_found")
-
-        base_run = self._h2_base_run_or_error(runtime=runtime, packet=packet)
-        base_artefact = await self._artefact_for_run(db=db, run=base_run)
-        base_manifest = self._review_pack_or_error(base_artefact)
-
-        return {
-            "evaluation_packet_id": packet.evaluation_packet_id,
-            "packet_code": packet.packet_code,
-            "hypothesis": Hypothesis.H2,
-            "status": packet.status,
-            "lesson_title": runtime.experiment_context.lesson_title,
-            "lesson_subtitle": runtime.experiment_context.lesson_subtitle,
-            "objectives": self._objectives_payload(runtime.session_plan),
-            "base_pack": self._review_pack_payload(
-                artefact=base_artefact,
-                manifest=base_manifest,
-            ),
-            "focal_learner": self._learner_state_card_payload(
-                focal_case=focal_case,
-                session_plan=runtime.session_plan,
-            ),
-            "candidate_pack": self._review_pack_payload(
-                artefact=candidate_artefact,
-                manifest=candidate_manifest,
-            ),
-            "sections": await self._h2_section_payloads(
-                db=db,
-                runtime=runtime,
-                base_artefact=base_artefact,
-                base_manifest=base_manifest,
-                candidate_artefact=candidate_artefact,
-                candidate_manifest=candidate_manifest,
-            ),
-            "rubric": list(H2_RUBRIC),
-            "clarity_diagnostic": H2_CLARITY_DIAGNOSTIC,
-            "existing_rating": self._rating_payload(rating, rater_id=rater_id, packet=packet),
-        }
-
-    async def _h2_section_payloads(
-        self,
-        *,
-        db: AsyncSession,
-        runtime: PacketRuntimeContext,
-        base_artefact: Artefact,
-        base_manifest: PostClassReviewPack,
-        candidate_artefact: Artefact,
-        candidate_manifest: PostClassReviewPack,
-    ) -> list[dict[str, object]]:
-        candidate_plan_steps = await self._plan_steps_by_step_id(db=db, artefact=candidate_artefact)
-        base_plan_steps = await self._plan_steps_by_step_id(db=db, artefact=base_artefact)
-        objective_text_by_id = self._objective_text_by_id(runtime.session_plan)
-        base_steps_by_id = {step.step_id: step for step in base_manifest.steps}
-
-        sections: list[dict[str, object]] = []
-        for step in candidate_manifest.steps:
-            plan_step = candidate_plan_steps.get(step.step_id) or base_plan_steps.get(step.step_id)
-            if plan_step is None:
-                continue
-            lesson_objective_id = _text_or_none(plan_step.get("lesson_objective_id"))
-            if lesson_objective_id is None:
-                continue
-            base_step = base_steps_by_id.get(step.step_id)
-            if base_step is None:
-                continue
-            sections.append(
-                {
-                    "section_id": step.step_id,
-                    "step_id": step.step_id,
-                    "title": step.title,
-                    "step_kind": step.step_kind,
-                    "instructional_type": step.instructional_type,
-                    "lesson_objective_id": lesson_objective_id,
-                    "objective_text": objective_text_by_id.get(lesson_objective_id),
-                    "base_step": cast(
-                        JsonObject,
-                        base_step.model_dump(mode="json", exclude_none=True),
-                    ),
-                    "candidate_step": cast(
-                        JsonObject,
-                        step.model_dump(mode="json", exclude_none=True),
-                    ),
-                }
-            )
-        if not sections:
-            raise EvaluationApplicationError(409, "h2_packet_sections_missing")
-        return sections
-
-    async def _validate_h2_scores(
-        self,
-        *,
-        db: AsyncSession,
-        packet: EvaluationPacket,
-        runtime: PacketRuntimeContext,
-        section_scores: list[dict[str, object]] | None,
-        diagnostic_scores: JsonObject | None,
-    ) -> tuple[dict[str, float | None], JsonObject, JsonObject, float]:
-        if not section_scores:
-            raise EvaluationApplicationError(422, "h2_section_scores_required")
-        clarity_raw = None if diagnostic_scores is None else diagnostic_scores.get("clarity")
-        if not isinstance(clarity_raw, int) or clarity_raw < 1 or clarity_raw > 4:
-            raise EvaluationApplicationError(422, "h2_clarity_out_of_range")
-
-        primary_run = self._primary_run_or_error(runtime=runtime, packet=packet)
-        candidate_artefact = await self._artefact_for_run(db=db, run=primary_run)
-        candidate_manifest = self._review_pack_or_error(candidate_artefact)
-        base_run = self._h2_base_run_or_error(runtime=runtime, packet=packet)
-        base_artefact = await self._artefact_for_run(db=db, run=base_run)
-        base_manifest = self._review_pack_or_error(base_artefact)
-        sections = await self._h2_section_payloads(
+        base_run = self.validation.h2_base_run_or_error(runtime=runtime, packet=packet)
+        base_artefact = await self.validation.artefact_for_run(db=db, run=base_run)
+        base_manifest = self.validation.review_pack_or_error(base_artefact)
+        p0_run_id = base_run.experiment_condition_run_id
+        p1_run_id = primary_run.experiment_condition_run_id
+        sections = await self.validation.h2_section_payloads(
             db=db,
             runtime=runtime,
             base_artefact=base_artefact,
@@ -894,346 +627,44 @@ class EvaluationApplicationService:
             candidate_artefact=candidate_artefact,
             candidate_manifest=candidate_manifest,
         )
-        valid_section_ids = {cast(str, section["section_id"]) for section in sections}
-
-        submitted_scores: dict[str, JsonObject] = {}
-        dimension_values: dict[str, list[float]] = {
-            cast(str, criterion["criterion_id"]): [] for criterion in H2_RUBRIC
-        }
-        section_means: list[float] = []
-        for raw_section_score in section_scores:
-            section_id = _text_or_none(raw_section_score.get("section_id"))
-            if section_id is None:
-                raise EvaluationApplicationError(422, "h2_section_id_required")
-            if section_id in submitted_scores:
-                raise EvaluationApplicationError(422, "h2_section_duplicate")
-            if section_id not in valid_section_ids:
-                raise EvaluationApplicationError(422, "h2_section_unknown")
-
-            learner_state_suitability = self._bounded_int(
-                raw_section_score.get("learner_state_suitability"),
-                minimum=1,
-                maximum=4,
-                error_detail="h2_learner_state_out_of_range",
-            )
-            scaffolding = self._bounded_int(
-                raw_section_score.get("scaffolding_or_didactical_appropriateness"),
-                minimum=1,
-                maximum=4,
-                error_detail="h2_scaffolding_out_of_range",
-            )
-            objective_preservation = self._bounded_int(
-                raw_section_score.get("objective_preservation"),
-                minimum=1,
-                maximum=4,
-                error_detail="h2_objective_preservation_out_of_range",
-            )
-            misconception_raw = raw_section_score.get("misconception_targeted_support")
-            misconception = None
-            if misconception_raw is not None:
-                misconception = self._bounded_int(
-                    misconception_raw,
-                    minimum=1,
-                    maximum=4,
-                    error_detail="h2_misconception_out_of_range",
-                )
-
-            applicable_scores = [
-                float(learner_state_suitability),
-                float(scaffolding),
-                float(objective_preservation),
-            ]
-            if misconception is not None:
-                applicable_scores.append(float(misconception))
-                dimension_values["misconception_targeted_support"].append(
-                    float(misconception)
-                )
-            section_score = _mean(applicable_scores)
-            section_means.append(section_score)
-
-            dimension_values["learner_state_suitability"].append(
-                float(learner_state_suitability)
-            )
-            dimension_values["scaffolding_or_didactical_appropriateness"].append(
-                float(scaffolding)
-            )
-            dimension_values["objective_preservation"].append(float(objective_preservation))
-
-            submitted_scores[section_id] = {
-                "learner_state_suitability": learner_state_suitability,
-                "scaffolding_or_didactical_appropriateness": scaffolding,
-                "misconception_targeted_support": misconception,
-                "objective_preservation": objective_preservation,
-                "section_score": section_score,
-            }
-
-        if set(submitted_scores) != valid_section_ids:
-            raise EvaluationApplicationError(422, "h2_section_score_incomplete")
-
-        rubric_scores = {
-            criterion_id: (_mean(values) if values else None)
-            for criterion_id, values in dimension_values.items()
-        }
-        overall_score = _mean(section_means)
-        return (
-            rubric_scores,
-            cast(JsonObject, submitted_scores),
-            {"clarity": clarity_raw},
-            overall_score,
-        )
-
-    def _validate_h1_rubric_scores(
-        self,
-        rubric_scores: Mapping[str, int | float],
-    ) -> dict[str, float]:
-        expected_ids = {criterion["criterion_id"] for criterion in H1_RUBRIC}
-        if set(rubric_scores) != expected_ids:
-            raise EvaluationApplicationError(422, "h1_rubric_dimensions_incomplete")
-
-        normalized: dict[str, float] = {}
-        for criterion in H1_RUBRIC:
-            criterion_id = cast(str, criterion["criterion_id"])
-            normalized[criterion_id] = float(
-                self._bounded_int(
-                    rubric_scores.get(criterion_id),
-                    minimum=1,
-                    maximum=5,
-                    error_detail="h1_rubric_score_out_of_range",
-                )
-            )
-        return normalized
-
-    async def _plan_steps_by_step_id(
-        self,
-        *,
-        db: AsyncSession,
-        artefact: Artefact,
-    ) -> dict[str, JsonObject]:
-        if not artefact.source_artefact_plan_id:
-            return {}
-        plan = await self.artefact_repository.get_plan(
-            db,
-            artefact.source_artefact_plan_id,
-        )
-        if plan is None:
-            return {}
-        payload = _json_object_or_none(plan.plan_json) or {}
-        steps = _json_object_list(payload.get("steps"))
-        indexed_steps: dict[str, JsonObject] = {}
-        for raw_step in steps:
-            step_id = _text_or_none(raw_step.get("step_id"))
-            if step_id is None:
-                continue
-            indexed_steps[step_id] = raw_step
-        return indexed_steps
-
-    def _learner_state_card_payload(
-        self,
-        *,
-        focal_case: ExperimentFocalCase,
-        session_plan: SessionPlanView,
-    ) -> dict[str, object]:
-        snapshot = _json_object_or_none(focal_case.learner_state_snapshot_json) or {}
-        preferences = _json_object_or_none(snapshot.get("preferences"))
-        curriculum_profile = _json_object_or_none(snapshot.get("curriculum_profile"))
-        mastered_step_ids = _string_list(snapshot.get("mastered_step_ids"))
-        step_index = {
-            step.step_id: step
-            for step in session_plan.steps
-            if step.step_id
-        }
-        objective_text_by_id = self._objective_text_by_id(session_plan)
-        mastered_sections: list[JsonObject] = []
-        for mastered_step_id in mastered_step_ids:
-            step = step_index.get(mastered_step_id)
-            if step is None:
-                mastered_sections.append({"step_id": mastered_step_id})
-                continue
-            mastered_sections.append(
-                {
-                    "step_id": step.step_id,
-                    "title": step.title,
-                    "lesson_objective_id": step.lesson_objective_id,
-                    "objective_text": (
-                        objective_text_by_id.get(step.lesson_objective_id or "")
-                        if step.lesson_objective_id
-                        else None
-                    ),
-                }
-            )
         return {
-            "focal_case_type": FocalCaseType(focal_case.focal_case_type),
-            "curriculum_profile": curriculum_profile,
-            "preferences": preferences,
-            "mastered_sections": mastered_sections,
-            "selection_metadata": focal_case.selection_metadata_json,
-        }
-
-    def _objective_text_by_id(self, session_plan: SessionPlanView) -> dict[str, str]:
-        texts: dict[str, str] = {}
-        for objective in session_plan.lesson_plan_objectives:
-            if not objective.lesson_objective_id:
-                continue
-            texts[objective.lesson_objective_id] = (
-                objective.objective_text or objective.lesson_objective_id
-            )
-        return texts
-
-    def _objectives_payload(self, session_plan: SessionPlanView) -> list[dict[str, str | None]]:
-        return [
-            {
-                "lesson_objective_id": objective.lesson_objective_id,
-                "objective_text": objective.objective_text or objective.lesson_objective_id,
-            }
-            for objective in session_plan.lesson_plan_objectives
-            if objective.lesson_objective_id
-        ]
-
-    def _reference_sheet_payload(
-        self,
-        session_plan: SessionPlanView,
-        *,
-        pack_manifest: PostClassReviewPack | None,
-    ) -> dict[str, object]:
-        curriculum_objectives = [
-            text
-            for raw in session_plan.curriculum_objectives
-            if (text := _first_text(raw, ("objective_text", "text", "description", "title")))
-            is not None
-        ]
-        manifest_curriculum_objectives = [
-            text
-            for raw in pack_manifest.curriculum_objectives
-            if (text := _first_text(raw, ("objective_text", "text", "description", "title")))
-            is not None
-        ] if pack_manifest else []
-        return {
-            "subject": session_plan.subject or (pack_manifest.subject if pack_manifest else None),
-            "grade": session_plan.grade or (pack_manifest.grade if pack_manifest else None),
-            "term": session_plan.term or (pack_manifest.term if pack_manifest else None),
-            "week": session_plan.week or (pack_manifest.week if pack_manifest else None),
-            "topic": session_plan.topic or (pack_manifest.topic if pack_manifest else None),
-            "subtopic": (
-                session_plan.subtopic
-                or (pack_manifest.subtopic if pack_manifest else None)
+            "evaluation_packet_id": packet.evaluation_packet_id,
+            "packet_code": packet.packet_code,
+            "hypothesis": Hypothesis.H2,
+            "status": packet.status,
+            "lesson_title": runtime.experiment_context.lesson_title,
+            "lesson_subtitle": runtime.experiment_context.lesson_subtitle,
+            "objectives": self.payloads.objectives_payload(runtime.session_plan),
+            "focal_learner": self.payloads.learner_state_card_payload(
+                focal_case=focal_case,
+                session_plan=runtime.session_plan,
             ),
-            "theme": session_plan.theme or (pack_manifest.theme if pack_manifest else None),
-            "curriculum_objectives": curriculum_objectives or manifest_curriculum_objectives,
-            "instructional_materials": (
-                list(session_plan.instructional_materials)
-                or (list(pack_manifest.instructional_materials) if pack_manifest else [])
+            "candidates": h2_blinded_candidates(
+                rater_id=rater_id,
+                packet_public_id=packet.evaluation_packet_id,
+                p0_run_id=p0_run_id,
+                p1_run_id=p1_run_id,
+                pack_manifest_by_run={
+                    p0_run_id: self.payloads.review_pack_manifest_payload(base_manifest),
+                    p1_run_id: self.payloads.review_pack_manifest_payload(candidate_manifest),
+                },
             ),
-            "references": list(session_plan.references)
-            or (list(pack_manifest.references) if pack_manifest else []),
+            "sections": h2_blinded_sections(
+                sections, p0_run_id=p0_run_id, p1_run_id=p1_run_id
+            ),
+            "rubric": _rubric_for_display(H2_RUBRIC),
+            "existing_rating": h2_blind_rating_payload(
+                self._rating_payload(rating, rater_id=rater_id, packet=packet),
+                p0_run_id=p0_run_id,
+                p1_run_id=p1_run_id,
+            ),
         }
 
-    def _review_pack_payload(
-        self,
-        *,
-        artefact: Artefact,
-        manifest: PostClassReviewPack,
-    ) -> dict[str, object]:
-        return {
-            "scope": artefact.scope,
-            "manifest": self._review_pack_manifest_payload(manifest),
-        }
-
-    def _review_pack_manifest_payload(
-        self,
-        manifest: PostClassReviewPack,
-    ) -> JsonObject:
-        return {
-            "subject": manifest.subject,
-            "track": manifest.track,
-            "grade": manifest.grade,
-            "term": manifest.term,
-            "week": manifest.week,
-            "topic": manifest.topic,
-            "subtopic": manifest.subtopic,
-            "theme": manifest.theme,
-            "misconceptions": list(manifest.misconceptions),
-            "steps": [
-                cast(JsonObject, step.model_dump(mode="json", exclude_none=True))
-                for step in manifest.steps
-            ],
-            "instructional_materials": list(manifest.instructional_materials),
-            "references": list(manifest.references),
-        }
-
-    def _review_pack_or_error(self, artefact: Artefact) -> PostClassReviewPack:
-        try:
-            return PostClassReviewPack.model_validate(artefact.manifest_json)
-        except ValidationError as error:
-            raise EvaluationApplicationError(409, "review_pack_manifest_invalid") from error
-
-    async def _artefact_for_run(
-        self,
-        *,
-        db: AsyncSession,
-        run: ExperimentConditionRun,
-    ) -> Artefact:
-        if not run.artefact_id:
-            raise EvaluationApplicationError(409, "packet_artefact_not_ready")
-        artefact = await self.artefact_repository.get_artefact(db, run.artefact_id)
-        if artefact is None:
-            raise EvaluationApplicationError(404, "packet_artefact_not_found")
-        return artefact
-
-    def _primary_run_or_error(
-        self,
-        *,
-        runtime: PacketRuntimeContext,
-        packet: EvaluationPacket,
-    ) -> ExperimentConditionRun:
-        run = runtime.run_by_id.get(packet.primary_condition_run_id)
-        if run is None:
-            raise EvaluationApplicationError(404, "packet_primary_run_not_found")
-        return run
-
-    def _h2_base_run_or_error(
-        self,
-        *,
-        runtime: PacketRuntimeContext,
-        packet: EvaluationPacket,
-    ) -> ExperimentConditionRun:
-        for condition_run_id in packet.condition_run_ids_json or []:
-            run = runtime.run_by_id.get(condition_run_id)
-            if run is None:
-                continue
-            if run.condition_code == "P0":
-                return run
-        primary_run = self._primary_run_or_error(runtime=runtime, packet=packet)
-        if primary_run.condition_code == "P0":
-            return primary_run
-        raise EvaluationApplicationError(404, "packet_base_run_not_found")
-
-    async def _rater_or_error(
-        self,
-        *,
-        db: AsyncSession,
-        rater_id: str,
-    ) -> EvaluationRater:
-        rater = await self.repository.get_rater(db=db, rater_id=rater_id)
-        if rater is None:
-            raise EvaluationApplicationError(404, "rater_not_found")
-        return rater
-
-    async def _packet_or_error(
-        self,
-        *,
-        db: AsyncSession,
-        evaluation_packet_id: str,
-    ) -> EvaluationPacket:
-        packet = await self.repository.get_packet(
-            db,
-            evaluation_packet_id=evaluation_packet_id,
-        )
-        if packet is None:
-            raise EvaluationApplicationError(404, "evaluation_packet_not_found")
-        return packet
+    # ===== Small payload helpers =====
 
     def _packet_sort_key(self, *, packet_code: str, rater_id: str) -> str:
-        return hashlib.sha256(f"{rater_id}:{packet_code}".encode("utf-8")).hexdigest()
+        """Per-rater deterministic packet order (hash-based, blinding-friendly)."""
+        return hashlib.sha256(f"{rater_id}:{packet_code}".encode()).hexdigest()
 
     def _queue_item_payload(
         self,
@@ -1241,18 +672,27 @@ class EvaluationApplicationService:
         packet: EvaluationPacket,
         rating: EvaluationRating | None,
         rater_id: str,
+        blinded: BlindedCandidate | None = None,
     ) -> dict[str, object]:
+        """One row of the rater queue (packet metadata + their existing rating, if any)."""
+        rating_payload = self._rating_payload(rating, rater_id=rater_id, packet=packet)
+        if rating_payload is not None and packet.hypothesis == Hypothesis.H2.value:
+            # The stored per-section scores carry "candidate"/"base" role keys that
+            # would unblind the H2 packs. Queue rows only need rated-or-not + the
+            # overall score; the detail endpoint serves a blinded re-keyed version.
+            rating_payload["section_scores"] = None
         return {
             "evaluation_packet_id": packet.evaluation_packet_id,
             "packet_code": packet.packet_code,
             "hypothesis": Hypothesis(packet.hypothesis),
             "status": packet.status,
             "created_at": packet.created_at,
-            "rating": self._rating_payload(
-                rating,
-                rater_id=rater_id,
-                packet=packet,
-            ),
+            "rating": rating_payload,
+            # H1 blinding: the anonymous per-lesson label ("Candidate A…D") and an
+            # opaque lesson-group key so the UI can render lesson blocks. H2 rows
+            # carry None — their candidates live inside the packet detail.
+            "candidate_label": blinded.label if blinded else None,
+            "group_key": str(packet.execution_db_id) if blinded else None,
         }
 
     def _rating_payload(
@@ -1262,6 +702,7 @@ class EvaluationApplicationService:
         rater_id: str | None,
         packet: EvaluationPacket,
     ) -> dict[str, object] | None:
+        """Render an ``EvaluationRating`` to the rater-facing DTO (``None`` if no rating)."""
         if rating is None:
             return None
         return {
@@ -1270,23 +711,18 @@ class EvaluationApplicationService:
             "rater_id": rater_id or "",
             "hypothesis": Hypothesis(rating.hypothesis),
             "overall_score": rating.overall_score,
-            "rubric_scores": dict(rating.rubric_scores_json or {}),
-            "section_scores": rating.section_scores_json,
-            "diagnostic_scores": rating.diagnostic_scores_json,
-            "notes": rating.notes_json,
+            "rubric_scores": dict(rating.rubric_scores or {}),
+            "section_scores": rating.section_scores,
+            "diagnostic_scores": rating.diagnostic_scores,
+            "notes": rating.notes,
             "created_at": rating.created_at,
             "updated_at": rating.updated_at,
             "submitted_at": rating.submitted_at,
         }
 
-    def _bounded_int(
-        self,
-        value: object,
-        *,
-        minimum: int,
-        maximum: int,
-        error_detail: str,
-    ) -> int:
-        if not isinstance(value, int) or value < minimum or value > maximum:
-            raise EvaluationApplicationError(422, error_detail)
-        return value
+    # Hypothesis-keyed dispatch for ``get_packet_detail`` — adding a hypothesis
+    # adds one entry, not a new `if hyp == H1` branch.
+    _DETAIL_BUILDER_BY_HYPOTHESIS = {
+        Hypothesis.H1: _build_h1_packet_detail,
+        Hypothesis.H2: _build_h2_packet_detail,
+    }

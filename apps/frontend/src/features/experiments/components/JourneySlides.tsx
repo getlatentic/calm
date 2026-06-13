@@ -1,5 +1,3 @@
-"use client";
-
 import { ReactNode, useEffect, useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -34,7 +32,7 @@ export function JourneySlides({ slides }: { slides: JourneySlide[] }) {
 
   if (!slide) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-8 text-center text-sm text-(--muted)">
+      <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center text-sm text-(--muted)">
         Nothing to walk through yet.
       </p>
     );
@@ -50,7 +48,7 @@ export function JourneySlides({ slides }: { slides: JourneySlide[] }) {
               type="button"
               aria-label={`Go to step ${i + 1}: ${item.title}`}
               onClick={() => setIndex(i)}
-              className={`h-2.5 rounded-full transition-all ${
+              className={`h-2.5 rounded-none transition-all ${
                 i === current ? "w-8 bg-(--accent)" : "w-2.5 bg-(--line) hover:bg-(--accent-soft)"
               }`}
             />
@@ -61,9 +59,9 @@ export function JourneySlides({ slides }: { slides: JourneySlide[] }) {
         </span>
       </div>
 
-      <div className="rounded-2xl border border-(--line) bg-white shadow-sm">
+      <div className="rounded-2xl border border-(--line) bg-white">
         <header className="flex items-center gap-3 border-b border-(--line) p-5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-(--accent) text-sm font-semibold text-white">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none bg-(--accent) text-sm font-semibold text-white">
             {current + 1}
           </span>
           <div>

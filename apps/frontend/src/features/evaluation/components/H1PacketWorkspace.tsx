@@ -1,5 +1,3 @@
-"use client";
-
 import { Button } from "@/shared/components/ui/Button";
 
 import { EvaluationReferenceSheet, H1PacketDetail } from "../types";
@@ -40,11 +38,17 @@ export function H1PacketWorkspace({
 }: H1PacketWorkspaceProps) {
   return (
     <div className="flex min-h-0 flex-col gap-3 px-4 py-4 min-[1200px]:h-full min-[1200px]:overflow-hidden min-[1200px]:px-6">
-      <section className="shrink-0 rounded-[1rem] border border-[color:var(--line)] bg-[color:var(--panel)]/90 px-4 py-3 shadow-sm">
+      <section className="shrink-0 rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]/90 px-4 py-3">
         <div className="flex flex-col gap-4 min-[1200px]:flex-row min-[1200px]:items-start">
           <div className="space-y-2 min-[1200px]:w-[20rem] min-[1200px]:shrink-0">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[color:var(--muted)]">
-              Reading-note evaluation
+              {detail.candidate_label
+                ? `${detail.candidate_label}${
+                    detail.candidate_count
+                      ? ` · ${detail.candidate_count} candidates in this lesson`
+                      : ""
+                  }`
+                : "Reading-note evaluation"}
             </p>
             <p className="text-sm font-semibold text-[color:var(--ink)]">
               {lessonSummary(detail.reference_sheet) || detail.lesson_title || "Lesson reference"}
@@ -92,22 +96,22 @@ export function H1PacketWorkspace({
         </div>
       </section>
 
-      <section className="rounded-[1.5rem] border border-[color:var(--line)] bg-white p-3 shadow-sm min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
+      <section className="rounded-none border border-[color:var(--line)] bg-white p-3 min-[1200px]:flex-1 min-[1200px]:min-h-0 min-[1200px]:overflow-hidden">
         <div className="flex flex-col gap-3 min-[1200px]:h-full min-[1200px]:min-h-0 min-[1200px]:flex-row">
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[1.25rem] border border-[color:var(--line)] bg-[color:var(--panel)]">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-none border border-[color:var(--line)] bg-[color:var(--panel)]">
             <div className="border-b border-[color:var(--line)] px-4 py-3">
               <p className="text-sm font-semibold text-[color:var(--ink)]">
-                Take-home student reading note
+                Take-home student revision note
               </p>
               <p className="mt-1 text-sm text-[color:var(--muted)]">
-                Read the student teacher&apos;s note and keep the lesson brief available
+                Read the teacher&apos;s note and keep the lesson brief available
                 from the header when needed.
               </p>
             </div>
             <div className="min-h-0 p-4 min-[1200px]:overflow-y-auto">
               <ReviewPackPreview
                 anchorPrefix={`candidate-${detail.evaluation_packet_id}`}
-                label="Take-home student reading note"
+                label="Take-home student revision note"
                 pack={detail.candidate_pack}
                 showStepNavigator
                 showLabel={false}
@@ -116,22 +120,19 @@ export function H1PacketWorkspace({
             </div>
           </div>
 
-          <div className="flex min-h-0 shrink-0 flex-col overflow-hidden rounded-[1.25rem] border border-[color:var(--line)] bg-[color:var(--panel)] min-[1200px]:w-[18rem]">
+          <div className="flex min-h-0 shrink-0 flex-col overflow-hidden rounded-none border border-[color:var(--line)] bg-[color:var(--panel)] min-[1200px]:w-[18rem]">
             <div className="border-b border-[color:var(--line)] px-4 py-3">
               <p className="text-sm font-semibold text-[color:var(--ink)]">Rating</p>
               <p className="mt-1 text-xs leading-5 text-[color:var(--muted)]">
                 Score against the lesson objectives and scope while the pack stays in view.
               </p>
             </div>
-            <div className="min-h-0 p-4 min-[1200px]:overflow-y-auto">
-              <H1RubricForm
-                compact
-                detail={detail}
-                isSaving={isSaving}
-                nextPacketHref={nextPacketHref}
-                onSubmit={onSubmit}
-              />
-            </div>
+            <H1RubricForm
+              detail={detail}
+              isSaving={isSaving}
+              nextPacketHref={nextPacketHref}
+              onSubmit={onSubmit}
+            />
           </div>
         </div>
       </section>

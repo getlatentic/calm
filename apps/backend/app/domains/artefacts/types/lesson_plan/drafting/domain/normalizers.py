@@ -4,15 +4,9 @@ import re
 from copy import deepcopy
 from typing import cast
 
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 GroundedImage = dict[str, str]
-
-
-def _object_list(value: object) -> list[object]:
-    if not isinstance(value, list):
-        return []
-    return cast(list[object], value)
 
 
 def clean_latex(text: str) -> str:
@@ -65,10 +59,12 @@ def collect_grounded_image_assets(evidence_bundle: list[JsonObject]) -> list[Gro
         record_id = str(record.get("section_ref") or "").strip()
         source_html_path = str(record.get("source_html_path") or "").strip()
         source_anchor_id = str(record.get("source_anchor_id") or "").strip()
-        for raw_asset in _object_list(record.get("asset_refs")):
+        raw_assets = record.get("asset_refs")
+        asset_refs = raw_assets if isinstance(raw_assets, list) else []
+        for raw_asset in asset_refs:
             if not isinstance(raw_asset, dict):
                 continue
-            asset = cast(JsonObject, raw_asset)
+            asset = raw_asset
             if str(asset.get("asset_type") or "").strip() != "image":
                 continue
             src = str(asset.get("src") or "").strip()
@@ -172,12 +168,12 @@ class ContentBlockNormalizer:
         raw_steps = block.get("steps")
         if not isinstance(raw_steps, list):
             return block
-        normalized_steps: list[object] = []
+        normalized_steps: list[JsonValue] = []
         for raw_step in raw_steps:
             if not isinstance(raw_step, dict):
                 normalized_steps.append(raw_step)
                 continue
-            step_payload = cast(JsonObject, raw_step)
+            step_payload = raw_step
             if isinstance(step_payload.get("content"), str):
                 step_payload["content"] = clean_latex(str(step_payload["content"]))
             normalized_steps.append(step_payload)
@@ -258,7 +254,7 @@ def normalize_step_content(
     for block in blocks:
         if not isinstance(block, dict):
             continue
-        normalized = block_normalizer.normalize(cast(JsonObject, block))
+        normalized = block_normalizer.normalize(block)
         if normalized is not None:
             normalized_blocks.append(normalized)
 
@@ -271,7 +267,9 @@ def normalize_step_content(
                 step_id=str(step.get("step_id") or "step"),
             )
         )
-    step["blocks"] = normalized_blocks
+    # Raw pre-validation blocks: build_grounded_figure_blocks needs list[JsonObject],
+    # but the JSONB slot is JsonValue — an always-safe upcast (every JsonObject is one).
+    step["blocks"] = cast("list[JsonValue]", normalized_blocks)
 
     step_kind = str(step.get("step_kind") or "").strip()
     block_types = {str(block.get("type") or "").strip() for block in normalized_blocks}
@@ -281,17 +279,12 @@ def normalize_step_content(
 
 
 def normalize_session_plan_payload(session_plan: JsonObject) -> JsonObject:
-    if not isinstance(session_plan, dict):
-        return session_plan
-
     normalized = deepcopy(session_plan)
 
     steps = normalized.get("steps")
     if isinstance(steps, list):
         normalized["steps"] = [
-            normalize_step_content(cast(JsonObject, step), grounded_images=None)
-            if isinstance(step, dict)
-            else step
+            normalize_step_content(step, grounded_images=None) if isinstance(step, dict) else step
             for step in steps
         ]
 

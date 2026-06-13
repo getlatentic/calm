@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.shared.json_types import JsonObject
+from app.shared.schema_base import StrictRequest
 
 
 class ArtefactResponse(BaseModel):
@@ -22,11 +23,11 @@ class ArtefactResponse(BaseModel):
     created_at: datetime | None = None
 
 
-class ArtefactApproveRequest(BaseModel):
+class ArtefactApproveRequest(StrictRequest):
     reviewed_by: str | None = Field(default="teacher", min_length=1)
 
 
-class BasePackEnsureRequest(BaseModel):
+class BasePackEnsureRequest(StrictRequest):
     plan_version_id: str = Field(..., min_length=1)
 
 
@@ -35,7 +36,18 @@ class MissingPackStudentResponse(BaseModel):
     full_name: str
 
 
-class RegenerateStudentPackRequest(BaseModel):
+class ReviewPackStatusResponse(BaseModel):
+    """Status-only view of a learner's pack — no manifest.
+
+    Pending pack content is never exposed to the student; this surface only
+    carries whether one is awaiting review or approved.
+    """
+
+    plan_version_id: str
+    review_status: str
+
+
+class RegenerateStudentPackRequest(StrictRequest):
     plan_version_id: str = Field(..., min_length=1)
     # Omit student_id to (re)generate every student that submitted but has no pack.
     student_id: str | None = None

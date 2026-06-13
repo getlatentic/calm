@@ -22,13 +22,13 @@ from pathlib import Path
 from typing import TypedDict, cast
 
 from sqlalchemy import delete, or_, select
+from sqlalchemy import text as text_sql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
 
 from app.db.bootstrap_schema import ensure_runtime_schema
 from app.db.metadata import target_metadata  # noqa: F401
-from app.db.session import engine
 from app.shared.ids import PublicIdPrefix, new_public_id
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
@@ -133,8 +133,8 @@ async def _delete_experiment_rows_for_workspace_ids(
     if not workspace_ids:
         return
 
+    from app.domains.evaluation.infrastructure.models import EvaluationPacket
     from app.domains.experiments.infrastructure.models import (
-        EvaluationPacket,
         Experiment,
         ExperimentConditionRun,
         ExperimentExecution,
@@ -144,9 +144,7 @@ async def _delete_experiment_rows_for_workspace_ids(
     experiment_ids = list(
         (
             await db.execute(
-                select(Experiment.id).where(
-                    Experiment.teacher_workspace_id.in_(workspace_ids)
-                )
+                select(Experiment.id).where(Experiment.teacher_workspace_id.in_(workspace_ids))
             )
         ).scalars()
     )
@@ -164,9 +162,7 @@ async def _delete_experiment_rows_for_workspace_ids(
     )
     if execution_ids:
         await db.execute(
-            delete(EvaluationPacket).where(
-                EvaluationPacket.execution_db_id.in_(execution_ids)
-            )
+            delete(EvaluationPacket).where(EvaluationPacket.execution_db_id.in_(execution_ids))
         )
         await db.execute(
             delete(ExperimentConditionRun).where(
@@ -179,9 +175,7 @@ async def _delete_experiment_rows_for_workspace_ids(
             )
         )
         await db.execute(
-            delete(ExperimentExecution).where(
-                ExperimentExecution.id.in_(execution_ids)
-            )
+            delete(ExperimentExecution).where(ExperimentExecution.id.in_(execution_ids))
         )
 
     await db.execute(delete(Experiment).where(Experiment.id.in_(experiment_ids)))
@@ -235,9 +229,7 @@ async def _purge_noncanonical_ptrs_jss1_teaching_rows(
     period_ids = list(
         (
             await db.execute(
-                select(LessonPeriod.id).where(
-                    LessonPeriod.scheme_of_work_id.in_(scheme_ids)
-                )
+                select(LessonPeriod.id).where(LessonPeriod.scheme_of_work_id.in_(scheme_ids))
             )
         ).scalars()
     )
@@ -253,9 +245,7 @@ async def _purge_noncanonical_ptrs_jss1_teaching_rows(
                 )
             )
         )
-        await db.execute(
-            delete(TeacherWorkspace).where(TeacherWorkspace.id.in_(workspace_ids))
-        )
+        await db.execute(delete(TeacherWorkspace).where(TeacherWorkspace.id.in_(workspace_ids)))
 
     if period_ids:
         await db.execute(
@@ -271,9 +261,7 @@ async def _purge_noncanonical_ptrs_jss1_teaching_rows(
     if scheme_ids:
         await db.execute(delete(SchemeOfWork).where(SchemeOfWork.id.in_(scheme_ids)))
 
-    await db.execute(
-        delete(TermClassSubject).where(TermClassSubject.id.in_(contaminated_tcs_ids))
-    )
+    await db.execute(delete(TermClassSubject).where(TermClassSubject.id.in_(contaminated_tcs_ids)))
 
 
 async def seed_jss1(db: AsyncSession):
@@ -298,7 +286,56 @@ async def seed_jss1(db: AsyncSession):
     )
     from app.domains.school.models.subject_offerings import TermClassSubject
     from app.domains.teaching.models import LessonPeriod, SchemeOfWork, TeacherWorkspace
-    from app.domains.users.models import Teacher
+    from app.domains.users.models import User
+
+    # ── 0. Curriculum catalogs (FK-hardening targets) ──
+    # curriculum_topics/* now carry FKs onto the subject/grade/term catalogs;
+    # on a fresh database those rows must exist BEFORE any topic insert (the
+    # backfill script scripts/seed_curriculum_subject_grade_term_catalogs.py
+    # only derives catalogs from existing data). The "" term is the documented
+    # sentinel for scheme-slot-resolved topics (see module docstring).
+    await db.execute(
+        text_sql(
+            """
+            INSERT INTO curriculum_subjects (id, name)
+            VALUES (gen_random_uuid(), :name)
+            ON CONFLICT (name) DO NOTHING
+            """
+        ),
+        {"name": SUBJECT},
+    )
+    await db.execute(
+        text_sql(
+            """
+            INSERT INTO curriculum_grades (id, name)
+            VALUES (gen_random_uuid(), :name)
+            ON CONFLICT (name) DO NOTHING
+            """
+        ),
+        {"name": GRADE},
+    )
+    await db.execute(
+        text_sql(
+            """
+            INSERT INTO curriculum_tracks (id, name)
+            VALUES (gen_random_uuid(), :name)
+            ON CONFLICT (name) DO NOTHING
+            """
+        ),
+        {"name": TRACK},
+    )
+    for term_name in ("", "First Term", "Second Term", "Third Term"):
+        await db.execute(
+            text_sql(
+                """
+                INSERT INTO curriculum_terms (id, name)
+                VALUES (gen_random_uuid(), :name)
+                ON CONFLICT (name) DO NOTHING
+                """
+            ),
+            {"name": term_name},
+        )
+    await db.flush()
 
     # ── Load JSON data ──
     themes_data = load_json(DATASET / "curriculum" / "jss1_themes.json")
@@ -413,7 +450,7 @@ async def seed_jss1(db: AsyncSession):
         (date(2025, 1, 6), date(2025, 3, 28)),
         (date(2025, 4, 28), date(2025, 7, 18)),
     ]
-    for tname, (tstart, tend) in zip(term_names, term_dates):
+    for tname, (tstart, tend) in zip(term_names, term_dates, strict=False):
         result = await db.execute(
             select(Term).where(
                 Term.name == tname,
@@ -512,9 +549,7 @@ async def seed_jss1(db: AsyncSession):
                 subtopic_row.performance_objectives = st.get("performance_objectives")
                 subtopic_row.teacher_activities = st.get("teacher_activities")
                 subtopic_row.student_activities = st.get("student_activities")
-                subtopic_row.teaching_learning_materials = st.get(
-                    "teaching_learning_materials"
-                )
+                subtopic_row.teaching_learning_materials = st.get("teaching_learning_materials")
                 subtopic_row.evaluation_guide = st.get("evaluation_guide")
     await db.flush()
     logger.info(
@@ -699,16 +734,12 @@ async def seed_jss1(db: AsyncSession):
                 extra_period_ids = [
                     period.id for period in existing_periods[len(deduped_periods) :]
                 ]
-                await db.execute(
-                    delete(LessonPeriod).where(LessonPeriod.id.in_(extra_period_ids))
-                )
+                await db.execute(delete(LessonPeriod).where(LessonPeriod.id.in_(extra_period_ids)))
 
         existing_weeks = list(
             (
                 await db.execute(
-                    select(SchemeOfWork).where(
-                        SchemeOfWork.term_class_subject_id == tcs.id
-                    )
+                    select(SchemeOfWork).where(SchemeOfWork.term_class_subject_id == tcs.id)
                 )
             ).scalars()
         )
@@ -716,9 +747,7 @@ async def seed_jss1(db: AsyncSession):
         if extra_weeks:
             extra_week_ids = [week.id for week in extra_weeks]
             await db.execute(
-                delete(LessonPeriod).where(
-                    LessonPeriod.scheme_of_work_id.in_(extra_week_ids)
-                )
+                delete(LessonPeriod).where(LessonPeriod.scheme_of_work_id.in_(extra_week_ids))
             )
             await db.execute(delete(SchemeOfWork).where(SchemeOfWork.id.in_(extra_week_ids)))
     await db.flush()
@@ -800,16 +829,20 @@ async def seed_jss1(db: AsyncSession):
     )
 
     # ── 15. Seed teacher + workspace ──
-    teacher_auth = "code|uncle-tosin"
-    result = await db.execute(select(Teacher).where(Teacher.auth_id == teacher_auth))
+    # The canonical teacher persona — scripts/seed_minimal_users.py grants the
+    # casbin role for this login (idempotent on the existing user).
+    teacher_auth = "code|teacher-1"
+    result = await db.execute(select(User).where(User.auth_id == teacher_auth))
     teacher = result.scalars().first()
     if not teacher:
-        teacher = Teacher(
+        teacher = User(
             auth_id=teacher_auth,
-            email="uncle-tosin@school.com",
-            full_name="Uncle Tosin",
+            email="teacher-1@seed.local",
+            full_name="Teacher One",
+            role="teacher",
         )
         db.add(teacher)
+        await db.flush()
         await db.flush()
 
     for term_name in ("First Term", "Second Term", "Third Term"):
@@ -884,7 +917,7 @@ async def main():
     from app.db.session import AsyncSessionLocal
 
     async with AsyncSessionLocal() as db:
-        await ensure_runtime_schema(engine=engine, session=db)
+        await ensure_runtime_schema(session=db)
         await seed_jss1(db)
 
 

@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
@@ -21,9 +19,6 @@ export default function TeacherTodoPage() {
     <main className="mx-auto w-full max-w-4xl p-6 md:p-8">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-            Teacher workspace
-          </p>
           <h1 className="text-2xl font-semibold text-(--ink)">Lessons to create</h1>
           <p className="text-sm text-(--muted)">
             {currentWorkspace
@@ -31,17 +26,18 @@ export default function TeacherTodoPage() {
               : "Subtopics that still need a lesson plan."}
           </p>
         </div>
-        <Link href="/teacher/lesson-plan">
+        <Link href="/research/teacher/lesson-plan">
           <Button>Open lesson plan</Button>
         </Link>
       </header>
 
       {!workspaceLoading && !currentWorkspace ? (
-        <p className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-6 text-center text-sm text-(--muted)">
-          No workspace resolved for this teacher — sign in with a real teacher code.
+        <p className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-6 text-center text-sm text-(--muted)">
+          You aren&apos;t assigned to a workspace yet. Ask a researcher to assign your class —
+          subjects, term and the scheme of work are configured under Setup.
         </p>
       ) : null}
-      {isError ? <p className="mb-4 text-sm text-rose-600">Couldn&apos;t load lessons.</p> : null}
+      {isError ? <p className="mb-4 text-sm text-(--danger)">Couldn&apos;t load lessons.</p> : null}
       {isLoading ? <p className="text-sm text-(--muted)">Loading lessons…</p> : null}
 
       {!isLoading && currentWorkspace ? (
@@ -50,7 +46,7 @@ export default function TeacherTodoPage() {
             {todo.length} of {lessons.length} lessons still need a plan.
           </p>
           {todo.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-(--line) bg-white/60 p-8 text-center">
+            <div className="rounded-2xl border border-dashed border-(--line) bg-(--surface) p-8 text-center">
               <h3 className="font-semibold text-(--ink)">All caught up 🎉</h3>
               <p className="mt-1 text-sm text-(--muted)">Every lesson in this class has a plan.</p>
             </div>
@@ -59,7 +55,7 @@ export default function TeacherTodoPage() {
               {todo.map((lesson) => (
                 <li
                   key={lesson.lesson_period_id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-white/85 p-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-(--line) bg-(--surface) p-4"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
@@ -72,7 +68,7 @@ export default function TeacherTodoPage() {
                       Week {lesson.week_number} · Period {lesson.period_number}
                     </p>
                   </div>
-                  <Link href="/teacher/lesson-plan">
+                  <Link href="/research/teacher/lesson-plan">
                     <Button size="sm" variant="secondary">
                       Create plan
                     </Button>

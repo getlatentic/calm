@@ -4,6 +4,27 @@ This document is the baseline for backend organization after the
 artefacts-first refactor. New code should follow these rules unless there is an
 explicit architectural reason not to.
 
+## Vocabulary canon — where each kind of term lives
+
+Two glossaries cover this codebase, and they answer different questions. Use
+the right one:
+
+| Question | Where to look |
+| --- | --- |
+| **"What does this research / domain term mean?"** — H1/H2, C0–C4, P0–P1, condition codes, focal learner, condition run, evaluation packet, exit ticket, plan version, post-class review pack, identifier conventions (`subtopic_id`, `kc_code`, `session_id`), the dual-key pattern, naming divergences vs the current code | [`@../../../docs/source-of-truth/glossary.md`](../../../docs/source-of-truth/glossary.md) — the **canonical** thesis-level glossary (~14 sections, last realigned to the June-5 settled design). |
+| **"What does this code-shape / architecture term mean?"** — `api/` / `application/` / `domain/` / `infrastructure/` / `models/` / `schemas/` / `types.py`, view-service vs write-service, the read/write seam, the seven layer rules, batched `IN(...)` queries, port vs adapter, `ExperimentListFilters`, structural patterns | THIS document. Layer Taxonomy + Naming Taxonomy + [`code-design-rules.md`](./code-design-rules.md) are authoritative. |
+
+If you can't decide which a term belongs to, the heuristic: **does the term
+appear in the thesis or the dashboard the researcher sees?** That's the
+canonical glossary. **Does the term appear only in a file path, a class
+name suffix, or a code review rule?** That's this doc.
+
+[`docs/project/DOMAIN-GLOSSARY.md`](../../../docs/project/DOMAIN-GLOSSARY.md)
+is an older domain glossary, **superseded** by `docs/source-of-truth/glossary.md`
+(the canonical glossary's "Naming divergences" section explicitly notes the
+older one carries stale terms like `TutoringPack`). Do not cite it for new
+work.
+
 ## Design Goals
 
 - Keep HTTP transport separate from business orchestration.
@@ -99,6 +120,123 @@ These names are strict.
 Do not put SQLAlchemy models in `schemas`.
 Do not put Pydantic request/response contracts in `types.py`.
 Do not create duplicate schema classes in multiple packages.
+
+## Canonical Lesson Chain
+
+(Audit-remediation P5.7 — see `audit-remediation-todo.md`.)
+
+There are two parallel hierarchies in the schema that both look like
+"sessions" / "lessons." This is the canonical mapping between them, and the
+canonical attach-point for `lesson_plan` and downstream artefacts.
+
+```text
+curriculum
+  -> theme
+    -> topic                              (curriculum_topics)
+      -> subtopic                         (curriculum_subtopics)
+        -> learning_objective             (planned; today inside
+                                           plan_versions.session_plan JSONB;
+                                           promotion to a real table is P5.6's
+                                           direction. See that entry.)
+        -> class_session                  (curriculum reference data only —
+                                           NERDC-published "in week N day M of
+                                           subject X, do this subtopic with
+                                           this duration". NOT the execution
+                                           entity. Could be renamed
+                                           `curriculum_session` in a follow-up
+                                           for clarity.)
+
+school + teaching (execution side)
+  -> teacher_workspace                    (teacher × class)
+    -> term_class_subject                 (workspace × term × class × subject)
+      -> scheme_of_work                   (the teacher's per-term plan for that
+                                           term_class_subject — distribution
+                                           layer)
+        -> lesson_period                  (the executable teaching unit produced
+                                           from the scheme of work; references
+                                           subtopic_id; period_number orders
+                                           them within the scheme. THIS is
+                                           where lesson_plan attaches.)
+          -> lesson_plan                  (lesson_plan.session_id ->
+                                           lesson_period.id — see P5.7 below)
+            -> plan_version               (a draft + revisions of the plan)
+              -> artefact (Post-class
+                 review pack, etc.)
+          -> lesson_delivery              (workspace × lesson_period × actual
+                                           date — the event when the lesson
+                                           was actually taught)
+```
+
+Key points:
+
+- `lesson_period` is the **executable teaching unit** produced from
+  `scheme_of_work`, not just a generic timetable slot. It is the canonical
+  attach-point for `lesson_plan` and everything downstream.
+- `class_session` is **curriculum reference data**. The spec pipeline may
+  consult it (e.g., the recommended subtopic for week N day M) but
+  `lesson_plan.session_id` does NOT FK to it.
+- Subject / grade / term are deliberately modelled **twice — on different
+  sides, for different purposes**:
+  - **School side** (`subjects`, `classes`, `terms`, `term_class_subjects`)
+    encodes what a school *offers* in a given academic year (institutional
+    choice). Standard relational catalogs with surrogate-PK FKs.
+  - **Curriculum side** (`curriculum_subjects`, `curriculum_tracks`,
+    `curriculum_grades`, `curriculum_terms`, all owned by the curriculum
+    domain — P5.7 step b) encodes what the *NERDC-published curriculum
+    carries* (curriculum identity). The denormalised `subject`/`track`/
+    `grade`/`term` columns on `curriculum_topics`, `class_sessions`, and
+    `reference_materials` FK into these catalogs via the catalogs' `name`
+    UNIQUE column (canonical-key rule): existing `WHERE subject = 'Mathematics'`
+    queries keep working unchanged; the FK just enforces every value is a
+    catalog row.
+  - The two sides are **not joined**. Curriculum's `track` dimension and
+    its track-qualified `Mathematics (Further)` / `Mathematics (General)`
+    subjects have no school-side counterparts; the school's per-year offering
+    decisions don't constrain what curriculum cells exist. Cross-side joins
+    still go through `subtopic_id` (which IS FK'd) plus matching strings.
+
+### P5.7 FK: `lesson_plan.session_id -> lesson_period.id`
+
+Today `lesson_plans.session_id` is `String(64)` and polymorphically holds
+either a `class_sessions.session_id` (5/19 rows in current data) or a
+stringified `lesson_periods.id` (14/19 rows). The canonical column will
+hold the `lesson_period.id` UUID and FK to it. The 5 outlier rows are
+migrated by creating (or finding) the matching `lesson_period` for the
+class_session's subtopic in the teacher's scheme_of_work, then re-pointing
+the `lesson_plan`.
+
+## Canonical Identity / Key Rules
+
+(Audit-remediation P5.3 + P5.4 — see `audit-remediation-todo.md`.)
+
+### Student identity is `student_id`
+
+The `learners` domain owns student identity. The canonical column name across
+every other domain is **`student_id`**, referring to `student_profiles.student_id`.
+`learner_id` is **not** a valid column name for the student identity (it was a
+legacy artefact from the experiments domain and was renamed to `student_id` in
+P5.3). New tables that reference a student MUST use `student_id`; new FKs MUST
+target `student_profiles.student_id`.
+
+External (HTTP / serialised) contracts MAY keep a `learner_id` field name where
+backwards compatibility matters. The mapping happens at the view-builder seam:
+`response.learner_id = orm.student_id`.
+
+### Canonical-key rule for FKs
+
+Every persisted entity carries two identifiers:
+
+- a UUID primary key (`id: Mapped[uuid.UUID]`) — internal surrogate
+- a `String(64)` business key (`artefact_id`, `experiment_condition_run_id`,
+  `student_id`, etc.) — the external/serialised contract
+
+Within-table FKs are unambiguous (they target the PK by default). Cross-table
+FKs SHOULD target the business key on the parent — the existing pattern in this
+codebase — and the parent must keep a UNIQUE index on that column. P5.2's
+phase-1+2 FKs follow this rule (12 FKs across the student / artefact /
+condition-run / evaluation graph). New FKs that introduce a new reference column
+SHOULD follow the same shape (`<entity>_<business_key>`) and name the
+constraint `fk_<source_table>_<source_column>` for grep-ability.
 
 ## Canonical Shared Contracts
 

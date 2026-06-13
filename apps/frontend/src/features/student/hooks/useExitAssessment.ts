@@ -4,15 +4,19 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm, useWatch } from "react-hook-form";
 
 import {
-  type SignalLevel,
+  attachExitAssessmentSurvey,
   generateDiagnostic,
   getExitAssessmentQuestions,
   listLessons,
   submitExitAssessment,
+  SurveyScale,
 } from "@/features/student/api/exitAssessment";
 
 /** Wizard step for the exit-assessment flow. */
 export type ExitAssessmentStep = "select" | "assess";
+
+/** Sub-phase within "assess": test first, survey only after the score is in. */
+export type ExitAssessmentPhase = "questions" | "survey" | "done";
 
 /** Per-item selected option (react-hook-form field). */
 export type AssessmentAnswerField = {
@@ -21,17 +25,19 @@ export type AssessmentAnswerField = {
   selected_option: string;
 };
 
-/** Per-objective survey (react-hook-form field). */
+/** Per-objective survey (react-hook-form field): 1-5 per the learner-model spec. */
 export type AssessmentSurveyField = {
   lesson_objective_id: string;
-  confidence: SignalLevel;
-  perceived_difficulty: SignalLevel;
+  confidence: SurveyScale;
+  perceived_difficulty: SurveyScale;
 };
 
 /** The full react-hook-form value shape. */
 export type AssessmentFormValues = {
   answers: AssessmentAnswerField[];
   survey: AssessmentSurveyField[];
+  /** Session-level Interest + Affect (asked once for the whole session). */
+  session: { interest: SurveyScale; affect: SurveyScale };
 };
 
 /**
@@ -40,14 +46,23 @@ export type AssessmentFormValues = {
  * the lesson has no items yet), submission (graded server-side), and pack
  * generation. UI/wizard state uses local state; form inputs use react-hook-form.
  */
-export const useExitAssessment = (studentId: string | null, grade?: string) => {
-  const [step, setStep] = useState<ExitAssessmentStep>("select");
-  const [planVersionId, setPlanVersionId] = useState<string | null>(null);
+export const useExitAssessment = (
+  studentId: string | null,
+  grade?: string,
+  initialPlanVersionId?: string | null
+) => {
+  const [step, setStep] = useState<ExitAssessmentStep>(
+    initialPlanVersionId ? "assess" : "select"
+  );
+  const [planVersionId, setPlanVersionId] = useState<string | null>(
+    initialPlanVersionId ?? null
+  );
   const [diagnosticId, setDiagnosticId] = useState<string | null>(null);
+  const [surveyDone, setSurveyDone] = useState(false);
 
   const lessonsQuery = useQuery({
     queryKey: ["exitAssessmentLessons", grade],
-    queryFn: () => listLessons(grade, "Mathematics"),
+    queryFn: () => listLessons(grade),
     enabled: Boolean(studentId) && step === "select",
   });
 
@@ -74,9 +89,10 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
       ),
       survey: objectives.map((objective) => ({
         lesson_objective_id: objective.lesson_objective_id,
-        confidence: "medium" as SignalLevel,
-        perceived_difficulty: "medium" as SignalLevel,
+        confidence: 3 as SurveyScale,
+        perceived_difficulty: 3 as SurveyScale,
       })),
+      session: { interest: 3 as SurveyScale, affect: 3 as SurveyScale },
     }),
     [objectives]
   );
@@ -110,6 +126,8 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
     onSuccess: () => questionsQuery.refetch(),
   });
 
+  // Step 1: answers only — graded immediately; the survey screen follows.
+  // survey_pending defers pack generation until the survey is attached.
   const submitMutation = useMutation({
     mutationFn: () => {
       const values = form.getValues();
@@ -117,16 +135,37 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
         student_id: studentId as string,
         plan_version_id: planVersionId as string,
         answers: values.answers.filter((answer) => answer.selected_option),
-        survey: values.survey,
+        survey: [],
+        survey_pending: true,
       });
     },
-    // On submit the backend auto-generates the student's pack as a pending
-    // artefact for the teacher to review; the student just sees "submitted".
     onSuccess: (data) => setDiagnosticId(data.diagnostic_id),
   });
 
+  // Step 2: the post-class survey — completes the evidence; the backend then
+  // generates the student's pack as a pending artefact for teacher review.
+  const surveyMutation = useMutation({
+    mutationFn: () => {
+      const values = form.getValues();
+      return attachExitAssessmentSurvey(diagnosticId as string, {
+        survey: values.survey,
+        session_survey: values.session,
+      });
+    },
+    onSuccess: () => setSurveyDone(true),
+  });
+
+  // questions -> (answers graded) -> survey -> done. The survey only appears
+  // AFTER the score is submitted so it can't colour how students answer.
+  const phase: ExitAssessmentPhase = !diagnosticId
+    ? "questions"
+    : surveyDone
+      ? "done"
+      : "survey";
+
   return {
     step,
+    phase,
     objectives,
     hasItems,
     itemOffsets,
@@ -143,6 +182,11 @@ export const useExitAssessment = (studentId: string | null, grade?: string) => {
     isPreparing: generateDiagnosticMutation.isPending,
     submit: submitMutation.mutate,
     isSubmitting: submitMutation.isPending,
-    hasError: submitMutation.isError || generateDiagnosticMutation.isError,
+    submitSurvey: surveyMutation.mutate,
+    isSubmittingSurvey: surveyMutation.isPending,
+    hasError:
+      submitMutation.isError ||
+      surveyMutation.isError ||
+      generateDiagnosticMutation.isError,
   };
 };

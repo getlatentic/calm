@@ -44,12 +44,16 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.generation_inputs i
     prepare_generation_inputs,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.domain.textbook import textbook_record_id
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.evidence_plan import (
+    build_supported_evidence_plan,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.kc_compression import (
+    build_lesson_structure_from_kcs,
+)
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.pipeline_support import (
-    build_lesson_structure_from_kcs,
-    build_supported_evidence_plan,
+from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.textbook_support import (
     normalize_candidate_kcs_for_support,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (

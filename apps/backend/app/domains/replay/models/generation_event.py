@@ -23,9 +23,7 @@ class GenerationEvent(Base):
 
     __tablename__ = "generation_events"
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
-    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     # Monotonic global ordering, so a replay plays back in the order it happened.
     seq: Mapped[int] = mapped_column(BigInteger, Identity(), index=True)
     # lesson_plan | diagnostic | personalise_section | experiment_condition | lm_call.

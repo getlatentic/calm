@@ -19,16 +19,32 @@ dependencies = [
     "reportlab>=4.4.10",
     "scipy>=1.15.3",
     "krippendorff>=0.8.2",
+    "weasyprint>=69.0",
+    "jinja2>=3.1.6",
+    "markdown>=3.10.2",
+    "pydantic-settings>=2.14.1",
+    "pymdown-extensions>=10.0",
+    "casbin>=1.43.0",
+    "casbin-async-sqlalchemy-adapter>=1.17.0",
+    "matplotlib>=3.10.9",
 ]
 
 [dependency-groups]
 dev = [
+    "bandit>=1.9.4",
+    "coverage>=7.13.5",
     "httpx>=0.28.1",
+    "import-linter>=2.0",
+    "mypy>=2.1.0",
+    "pylint>=4.0.5",
     "pytest>=9.0.2",
     "pytest-asyncio>=1.3.0",
     "pytest-cov>=7.0.0",
+    "radon>=6.0.1",
     "ruff>=0.14.10",
     "ty>=0.0.7",
+    "vulture>=2.16",
+    "xenon>=0.9.3",
 ]
 
 [tool.ruff]
@@ -36,5 +52,283 @@ line-length = 100
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W"]
-ignore = []
+select = [
+    "E",       # pycodestyle errors
+    "F",       # pyflakes
+    "I",       # isort (import ordering)
+    "N",       # pep8-naming
+    "W",       # pycodestyle warnings
+    "B",       # flake8-bugbear: mutable defaults, etc.
+    "BLE",     # blind-except: a broad `except` must be deliberate (carry a noqa)
+    "UP",      # pyupgrade: keep modern py310+ idioms
+    "ANN",     # flake8-annotations: new code must be typed (complements `ty`)
+    "C901",    # mccabe cyclomatic complexity
+    "PLR0912", # too-many-branches
+    "PLR0915", # too-many-statements
+    "D",       # pydocstyle: google-style docstring quality (NOT coverage — see below)
+]
+ignore = [
+    "ANN401",  # `Any` is permitted where justified (e.g. cast(Any, litellm) monkeypatches)
+    # --- D: enable docstring QUALITY, not docstring COVERAGE. The audit (now in
+    # docs/audit-remediation-todo.md, was §6) suggested D scoped via per-file-
+    # ignores; we scope by rule instead (cleaner). Docstring COVERAGE is a separate
+    # initiative (~880 findings across the tree) — out of scope for P0.6.
+    "D100", "D101", "D102", "D103", "D104", "D107",  # must-have-docstring (coverage)
+    "D203", "D213",   # incompatible with D211/D212 (ruff conflict)
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency-injection markers are "function call in default argument"
+# by design; whitelist them so B008 doesn't fire on every route.
+extend-immutable-calls = [
+    "fastapi.Depends",
+    "fastapi.Query",
+    "fastapi.Path",
+    "fastapi.Header",
+    "fastapi.Body",
+    "fastapi.Cookie",
+    "fastapi.Form",
+    # ``requires(obj=..., act=...)`` is the same shape: a factory that returns the
+    # FastAPI dep callable. Always safe in a default; the result is immutable.
+    "app.shared.authz.requires",
+    "fastapi.File",
+    "fastapi.Security",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests + one-off research/maintenance scripts: don't require full annotation
+# coverage, deliberate broad-except, or the complexity gate. The typing and
+# complexity gates target product code under app/.
+"tests/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
+"scripts/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
+"experiments/**" = ["ANN", "BLE", "C901", "D", "PLR0912", "PLR0915"]
+"data_migrations/**" = ["C901", "D", "PLR0912", "PLR0915"]
+"alembic/**" = ["C901", "D", "PLR0912", "PLR0915"]
+# --- Existing complexity debt in product code: BURN DOWN per docs/audit.md. ---
+# The gate stays enabled repo-wide so new/other functions are caught; these
+# specific files house the known-complex functions pending refactor.
+"app/domains/experiments/application/service.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/artefacts/types/lesson_plan/infrastructure/repository.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/artefacts/types/lesson_plan/drafting/application/runtime/diagnostics.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/artefacts/types/lesson_plan/drafting/schemas/session_plan.py" = ["C901", "PLR0912", "PLR0915"]
+"app/domains/learners/application/service.py" = ["C901", "PLR0912", "PLR0915"]
+
+# --- mypy: gradual. dspy/litellm/weasyprint ship no stubs; start lenient on
+# untyped defs and tighten per-module as the burn-down proceeds. (ty is also
+# wired via `npm run type-check`; mypy is the deeper second opinion.) ---
+[tool.mypy]
+python_version = "3.10"
+files = ["app"]
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_optional = true
+# Not yet: disallow_untyped_defs / strict — enable per-module as we go.
+
+[[tool.mypy.overrides]]
+module = ["dspy.*", "litellm.*", "weasyprint.*", "reportlab.*", "krippendorff.*"]
+ignore_missing_imports = true
+
+# --- ty: Astral's pre-release type checker. Scoped to `app/` to match mypy's
+# `files = ["app"]` so the two checkers look at the same world. ty is run
+# advisorily via `npm run type-check`; the load-bearing gate is mypy through
+# `make quality`. Revisit scope when ty hits GA.
+[tool.ty.src]
+include = ["app"]
+
+# --- coverage.py with branch coverage (line coverage alone lies on branchy code) ---
+[tool.coverage.run]
+branch = true
+source = ["app"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+# fail_under = <TBD>  # set once the baseline is measured; ratchet upward.
+
+# --- bandit: scan product code only; annotate true findings with `# nosec <id>` ---
+[tool.bandit]
+exclude_dirs = ["tests", "scripts", "experiments", ".venv", "alembic"]
+# B311: `random` is used for synthetic research data, never crypto.
+# B406: `xml.sax.saxutils.escape` escapes text for the reportlab PDF fallback; it does
+# not parse untrusted XML.
+skips = ["B311", "B406"]
+
+# --- vulture: dead-code finder. Dynamic frameworks (FastAPI routes, Celery
+# tasks, Pydantic validators, SQLAlchemy) cause false positives, so keep the
+# confidence high and curate an allowlist (vulture_allowlist.py) over time. ---
+[tool.vulture]
+paths = ["app"]
+min_confidence = 80
+ignore_decorators = ["@app.*", "@router.*", "@*.task", "@field_validator", "@model_validator", "@celery_app.task", "@abstractmethod"]
+ignore_names = ["settings_cls", "env_settings", "dotenv_settings", "file_secret_settings",
+                "class_level_plan", "artefact_scope", "job_id"]
+
+# --- pylint: COMPLEMENTARY to ruff, not a replacement. ruff already owns style,
+# bugs, imports, naming, annotations, line-length and the PLR complexity codes
+# (too-many-args/branches/statements). pylint earns its keep only on the things
+# ruff structurally cannot do: whole-program *inference* (the E11xx "this call /
+# attribute / subscript is wrong" checks, which need a type/object model) and
+# cross-file *design smells* (duplicate-code, cyclic-import). Pylint is very noisy
+# by default and overlaps ruff heavily, so rather than disable hundreds of
+# overlapping messages one-by-one we flip the model: `disable=all`, then `enable`
+# a small curated set of pylint-unique, high-signal checks. Anything ruff already
+# reports is intentionally NOT enabled here, so findings never double up. ---
+[tool.pylint.main]
+py-version = "3.10"
+jobs = 0                      # parallelise across all CPUs
+# Product code only. Tests / one-off scripts / generated migrations / experiments
+# are exempt from the typing+complexity+design gates elsewhere too (see ruff
+# per-file-ignores + bandit/vulture excludes), so keep pylint off them as well.
+ignore-paths = [
+    "^tests/.*$",
+    "^scripts/.*$",
+    "^experiments/.*$",
+    "^alembic/.*$",
+    "^data_migrations/.*$",
+]
+# C-extension / dynamic-attribute libraries: pylint can't introspect their
+# runtime-built objects from source, so without this every `dspy.X`, `litellm.Y`,
+# `weasyprint.Z` access would raise a false no-member / import-error. Treat them
+# as opaque so the E11xx inference checks fire only on OUR code.
+ignored-modules = ["dspy", "litellm", "weasyprint", "reportlab", "scipy", "krippendorff"]
+extension-pkg-allow-list = ["pydantic", "scipy", "weasyprint", "reportlab"]
+
+[tool.pylint.format]
+max-line-length = 100         # match ruff (only relevant for the few enabled checks)
+
+[tool.pylint.messages_control]
+# Flip to deny-by-default, then opt IN to the complementary set only.
+disable = ["all"]
+# KEPT — each is something ruff does NOT provide:
+#   Inference (E11xx / E01xx / E06xx) — need a whole-program object model ruff lacks:
+#     no-value-for-parameter, too-many-function-args, unexpected-keyword-arg,
+#     unsubscriptable-object, invalid-unary-operand-type, used-before-assignment,
+#     undefined-variable, return-in-init, no-self-argument
+#     (no-member / not-callable dropped — they FP on SQLAlchemy func() and
+#     Pydantic FieldInfo descriptors, and mypy's attr-defined covers the real cases.)
+#   Cross-file design smells ruff can't compute:
+#     duplicate-code (R0801), cyclic-import (R0401)
+#   Control-flow / refactor smells ruff doesn't flag:
+#     inconsistent-return-statements, useless-return, useless-else-on-loop,
+#     unreachable, using-constant-test, comparison-with-itself,
+#     useless-object-inheritance
+# NOT enabled (ruff already owns them): missing-*-docstring, invalid-name,
+#   line-too-long, unused-import/argument, wrong-import-* , import-outside-toplevel,
+#   broad-exception-caught, too-many-args/branches/statements/locals/positional,
+#   too-few/many-public-methods, protected-access, trailing-newlines.
+enable = [
+    "no-value-for-parameter",
+    "too-many-function-args",
+    "unexpected-keyword-arg",
+    "unsubscriptable-object",
+    "invalid-unary-operand-type",
+    "used-before-assignment",
+    "possibly-used-before-assignment",
+    "undefined-variable",
+    "return-in-init",
+    "no-self-argument",
+    "duplicate-code",
+    "cyclic-import",
+    "inconsistent-return-statements",
+    "useless-return",
+    "useless-else-on-loop",
+    "unreachable",
+    "using-constant-test",
+    "comparison-with-itself",
+    "useless-object-inheritance",
+]
+
+[tool.pylint.similarities]
+# duplicate-code (R0801) tuning: ignore boilerplate so only real logic clones fire.
+# Bumped from 6 → 12 after the audit added missing ``__init__.py`` files (so
+# pylint could see ``app.domains.artefacts.types.*`` as part of the package
+# tree). At min=6 the new visibility surfaced 8 pre-existing Pydantic
+# field-list shape duplicates (~10 lines each) that aren't logic clones — they're
+# the same value object being declared at multiple layers. At min=12 the only
+# duplicate that survives is the genuine kind, and the one that motivated this
+# bump (BLOOM_VERB_MAP at 18 lines) was real and is now fixed.
+min-similarity-lines = 12
+ignore-comments = true
+ignore-docstrings = true
+ignore-imports = true
+ignore-signatures = true
+
+# --- import-linter: enforce dependency DIRECTION (pylint catches cycles, not
+# direction). Only contracts that pass today are active; aspirational ones that
+# need the boundary fixes (P3.10/P4.3) land are noted in docs/audit-remediation-todo.md. ---
+[tool.importlinter]
+root_package = "app"
+
+[[tool.importlinter.contracts]]
+name = "evaluation transport+persistence do not DIRECTLY import experiments (PR-1 win)"
+type = "forbidden"
+source_modules = ["app.domains.evaluation.api", "app.domains.evaluation.infrastructure"]
+forbidden_modules = ["app.domains.experiments"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "leaf/reference domains import no peer domain"
+type = "forbidden"
+source_modules = [
+    "app.domains.curriculum", "app.domains.events", "app.domains.expert_content",
+    "app.domains.learner_state", "app.domains.replay",
+]
+forbidden_modules = [
+    "app.domains.artefacts", "app.domains.artefact_revision", "app.domains.assessments",
+    "app.domains.evaluation", "app.domains.experiments", "app.domains.learners",
+    "app.domains.school", "app.domains.teaching", "app.domains.tutor", "app.domains.users",
+]
+
+# api/ transport never imports peer-domain code DIRECTLY. Cross-domain interaction
+# goes through application services (per AGENTS.md). The audit found ONE pre-existing
+# violation (school/api/routes.py → curriculum.domain.subject_offerings) which was
+# lifted into SchoolApplicationService.subject_offering_catalog; this contract pins
+# the cleanup. ``allow_indirect_imports = true`` mirrors the "evaluation transport"
+# contract — indirect via application services is exactly what we want; direct from
+# the route is the smell.
+[[tool.importlinter.contracts]]
+name = "api transport does not directly import peer-domain code"
+type = "forbidden"
+source_modules = [
+    "app.domains.artefact_revision.api", "app.domains.artefacts.core.api",
+    "app.domains.artefacts.types.lesson_plan.api",
+    "app.domains.artefacts.types.post_class_review_pack.api",
+    "app.domains.assessments.api", "app.domains.curriculum.api",
+    "app.domains.evaluation.api", "app.domains.events.api",
+    "app.domains.experiments.api", "app.domains.expert_content.api",
+    "app.domains.learners.api", "app.domains.replay.api",
+    "app.domains.school.api", "app.domains.teaching.api",
+    "app.domains.tutor.api", "app.domains.users.api",
+]
+forbidden_modules = [
+    "app.domains.curriculum.domain",  # historical: school/api → curriculum.domain, now lifted
+]
+allow_indirect_imports = true
+
+# api/ transport never imports ORM models AT RUNTIME. Enforced by
+# ``tests/test_api_does_not_import_models.py`` rather than import-linter —
+# import-linter parses AST-level imports and would flag legitimate
+# ``if TYPE_CHECKING:`` blocks where the type annotation IS the only use of
+# the ORM class. The test walks each api/ file's AST and only counts
+# top-level imports, ignoring TYPE_CHECKING-gated ones.
+
+# Aspirational contracts — ENABLE as the blocking remediation lands (keep make quality green):
+#   experiments ↛ evaluation  — blocked: experiments imports evaluation's EvaluationPacket/
+#     EvaluationRating ORM (P3.10 / lift to a shared kernel). Then:
+#       [[tool.importlinter.contracts]]
+#       name = "experiments does not import evaluation"
+#       type = "forbidden"
+#       source_modules = ["app.domains.experiments"]
+#       forbidden_modules = ["app.domains.evaluation"]
+#   domain-layer independence — blocked by P4.3 (artefacts core domain → learner_state).
+#     Note: artefacts/core/domain has no __init__.py; reference concrete modules
+#     (e.g. app.domains.artefacts.core.domain.base) once the peer import is removed.

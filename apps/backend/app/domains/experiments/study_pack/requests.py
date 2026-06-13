@@ -12,9 +12,6 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.profiles import PersonalisationMode
-
 BlockType = Literal["explanation", "worked_example", "practice", "reflection", "visual"]
 LearnerStatus = Literal["remediate", "reinforce", "extend"]
 SignalLevel = Literal["low", "medium", "high"]
@@ -26,12 +23,18 @@ class StudyPackBlock(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     block_id: str
-    block_type: BlockType
+    block_type: BlockType = Field(
+        description=(
+            "Do not author 'visual' blocks — figure blocks are attached "
+            "automatically from the lesson plan and any you write are discarded."
+        )
+    )
     text: str = ""
     lesson_objective_id: str
     source_refs: list[str] = Field(default_factory=list)
     # Visual (figure) blocks — carried from the lesson plan's grounded figures.
-    # Present only in textbook-grounded conditions (C2/C3/P1); empty text.
+    # Present only in textbook-grounded conditions; empty text. This is an
+    # OUTPUT model too, so Field descriptions here DO render (output JSON schema).
     variant: Literal["image"] | None = None
     url: str | None = None
     caption: str | None = None
@@ -63,18 +66,69 @@ class SourceEvidenceItem(BaseModel):
     curriculum_objective_id: str | None = None
 
 
+# Boundary translation: the canonical assessment vocabulary (stem /
+# chosen_option / misconception_code) stays in the domain models; these field
+# names are chosen for the LM.
+class AnswerEvidenceItem(BaseModel):
+    """One diagnostic question the learner got wrong, with the chosen distractor."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: str
+    options: dict[str, str] = Field(default_factory=dict)
+    correct_option: str = ""
+    student_choice: str = ""
+    chosen_option_misconception: str | None = Field(
+        default=None,
+        description="The misconception the chosen distractor was authored to reveal.",
+    )
+
+
+# Shape chosen by the prompt-evidence experiment (experiments/p1_evidence_prompt):
+# raw answer evidence beat the distilled label card decisively on remediation.
+#
+# Field names ARE prompt text (they serialize with the values). Pydantic Field
+# descriptions on this INPUT model are NOT — verified by rendering the real
+# ChatAdapter prompt — so every semantic (band meanings, 1-5 scale anchors,
+# small-denominator caveat) lives in the personalise signature docstring, the
+# one channel that provably reaches the model.
 class ObjectiveLearnerState(BaseModel):
-    """Objective-indexed learner state card for one objective (H2/P1)."""
+    """One objective's learner state as the personalisation model receives it.
+
+    Survey values are rendered as SELF-DESCRIBING phrases ("a little sure
+    (2/5)") rather than bare numbers: three differently-scaled "scores" with
+    opposite polarities in one object invite misreading, and a phrase carries
+    its own anchor wherever the model reads it. The mapper owns the rendering.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     lesson_objective_id: str
-    status: LearnerStatus
-    mastery_score: float | None = None
-    confidence: SignalLevel | None = None
-    difficulty: SignalLevel | None = None
-    misconceptions: list[str] = Field(default_factory=list)
-    evidence_refs: list[str] = Field(default_factory=list)
+    # remediate / reinforce / extend — what each band prescribes is spelled out
+    # in the signature docstring.
+    mastery_band: LearnerStatus
+    # e.g. "1 of 2 diagnostic questions correct" — counts over a bare fraction,
+    # so thin evidence reads as thin.
+    mastery: str | None = None
+    # The learner's own survey answers, e.g. "a little sure (2/5)",
+    # "very difficult (5/5)".
+    confidence: str | None = None
+    perceived_difficulty: str | None = None
+    misconception: str | None = None
+    evidence_items: list[AnswerEvidenceItem] = Field(default_factory=list)
+
+
+class SessionSignals(BaseModel):
+    """Session-level survey answers, asked once for the whole lesson (tone/depth).
+
+    Same self-describing rendering as the per-objective survey answers,
+    e.g. "very interested (5/5)", "confused (2/5)".
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    interest: str | None = None
+    end_of_lesson_feeling: str | None = None
 
 
 class LessonContextForGeneration(BaseModel):
@@ -86,22 +140,27 @@ class LessonContextForGeneration(BaseModel):
     grade_level: str
     topic: str
     subtopic: str | None = None
+    term: str | None = None
+    week: int | None = None
     curriculum_scope: str | None = None
     lesson_objectives: list[str]
 
 
 class GenerationPolicyContext(BaseModel):
-    """The condition-derived rules the generator must follow, in-band."""
+    """The condition-derived rules the generator must follow, in-band.
+
+    LM-facing: this model serializes INTO the prompt, so it carries only rules
+    the model can act on — no study bookkeeping. Which hypothesis/condition a
+    run belongs to lives on the request's ``profile`` and the persisted
+    condition-run row, never in the prompt (H2/P1/C0… are internal labels the
+    LM cannot interpret).
+    """
 
     model_config = ConfigDict(extra="forbid")
-
-    hypothesis: Hypothesis
-    condition_code: ConditionCode
 
     require_source_refs: bool
     use_only_provided_sources: bool
     preserve_lesson_objective: bool
-    personalisation_mode: PersonalisationMode
 
     instruction_summary: str
 
@@ -140,7 +199,7 @@ class StudyPackGenerationRequest(BaseModel):
 
     experiment_id: str
     lesson_id: str
-    profile: "ConditionProfile"
+    profile: ConditionProfile
 
     policy: GenerationPolicyContext
     lesson_context: LessonContextForGeneration
@@ -148,6 +207,8 @@ class StudyPackGenerationRequest(BaseModel):
 
     base_pack_id: str | None = None
     focal_learner_id: str | None = None
+    # Focal learner's session-level survey (H2/P1 only; tone/depth modifiers).
+    session_signals: SessionSignals | None = None
 
 
 # Resolve the forward reference to the rich profile model.

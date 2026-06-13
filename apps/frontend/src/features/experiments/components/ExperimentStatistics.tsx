@@ -1,5 +1,3 @@
-"use client";
-
 import {
   ExperimentStatistics as ExperimentStatisticsData,
   GroupStat,
@@ -55,32 +53,45 @@ export function ExperimentStatistics({
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <div className="rounded-2xl border border-(--line) bg-white/70 p-4">
+      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
         <h3 className="text-sm font-semibold text-(--ink)">H1 · Curriculum grounding (C0→C3)</h3>
         <div className="mt-2 divide-y divide-(--line)">
-          {["C0", "C1", "C2", "C3"].map((code) => (
+          {Object.keys(h1.conditions).map((code) => (
             <ConditionRow key={code} code={code} stat={h1.conditions[code] ?? { n: 0, mean: null, std: null }} />
           ))}
         </div>
         <div className="mt-2 space-y-1 border-t border-(--line) pt-2">
-          <p className="text-xs text-(--muted)">Kruskal-Wallis p: {fmt(h1.kruskal_p)}</p>
-          <ContrastLine label="C3 vs C0" contrast={h1.c0_vs_c3} />
+          <p className="text-xs text-(--muted)">Omnibus p: {fmt(h1.kruskal_p)}</p>
+          <ContrastLine label="Strongest vs C0" contrast={h1.c0_vs_strongest} />
         </div>
       </div>
 
-      <div className="rounded-2xl border border-(--line) bg-white/70 p-4">
+      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4">
         <h3 className="text-sm font-semibold text-(--ink)">H2 · Personalisation (P0→P1)</h3>
+        <p className="mt-0.5 text-xs text-(--muted)">
+          Paired: each rater scored the base (P0) and personalised (P1) pack for the same learner.
+        </p>
         <div className="mt-2 divide-y divide-(--line)">
-          {["P0", "P1"].map((code) => (
-            <ConditionRow key={code} code={code} stat={h2.conditions[code] ?? { n: 0, mean: null, std: null }} />
-          ))}
+          <ConditionRow code="P0 · base/class" stat={h2.paired_p0_p1.p0} />
+          <ConditionRow code="P1 · personalised" stat={h2.paired_p0_p1.p1} />
         </div>
         <div className="mt-2 space-y-1 border-t border-(--line) pt-2">
-          <ContrastLine label="P1 vs P0" contrast={h2.p1_vs_p0} />
+          {h2.paired_p0_p1.n_pairs > 0 ? (
+            <p className="text-xs text-(--muted)">
+              P1 vs P0 (paired): Δ{" "}
+              <span className="font-semibold text-(--ink)">{fmt(h2.paired_p0_p1.mean_diff)}</span> ·
+              Wilcoxon p {fmt(h2.paired_p0_p1.wilcoxon_p)} · Cliff&apos;s δ{" "}
+              {fmt(h2.paired_p0_p1.cliffs_delta)} · {h2.paired_p0_p1.n_pairs} paired ratings
+            </p>
+          ) : (
+            <p className="text-xs italic text-(--muted)">
+              P1 vs P0 (paired): no ratings yet that scored both packs.
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="rounded-2xl border border-(--line) bg-white/70 p-4 md:col-span-2">
+      <div className="rounded-2xl border border-(--line) bg-(--surface) p-4 md:col-span-2">
         <h3 className="text-sm font-semibold text-(--ink)">Inter-rater reliability</h3>
         <p className="mt-1 text-sm text-(--muted)">
           Krippendorff&apos;s α (ordinal):{" "}

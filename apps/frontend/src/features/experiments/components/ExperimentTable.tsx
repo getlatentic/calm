@@ -1,12 +1,6 @@
-"use client";
+import { Link } from "@/shared/router";
 
-import Link from "next/link";
-
-import {
-  ExperimentSummary,
-  experimentSubtitle,
-  experimentTitle,
-} from "../lib/experiments";
+import { ExperimentSummary, experimentTitle } from "../lib/experiments";
 
 type ExperimentTableProps = {
   experiments: ExperimentSummary[];
@@ -16,13 +10,24 @@ type ExperimentTableProps = {
 
 const toneClass = (status?: string | null) => {
   const value = (status ?? "").toLowerCase();
-  if (value.includes("fail")) return "bg-rose-100 text-rose-700";
-  if (value.includes("run") || value.includes("queue")) return "bg-amber-100 text-amber-800";
+  if (value.includes("fail")) return "bg-(--danger-tint) text-(--danger-ink)";
+  if (value.includes("run") || value.includes("queue")) return "bg-(--warning-tint) text-(--warning-ink)";
   if (value.includes("succeed") || value.includes("complete")) {
-    return "bg-emerald-100 text-emerald-700";
+    return "bg-(--success-tint) text-(--success-ink)";
   }
-  return "bg-slate-100 text-slate-700";
+  return "bg-(--sunken) text-(--ink-2)";
 };
+
+// Provenance of an experiment's ratings: synthetic = dry-run proxy only (not really
+// evaluated); live = scored by expert raters; mixed = both (expert numbers reported).
+const MODE_BADGE: Record<string, { label: string; className: string }> = {
+  synthetic: { label: "Rehearsed", className: "bg-(--warning-tint) text-(--warning-ink)" },
+  live: { label: "Evaluated", className: "bg-(--success-tint) text-(--success-ink)" },
+  mixed: { label: "Evaluated + proxy", className: "bg-(--info-tint) text-(--info-ink)" },
+};
+
+const join = (parts: (string | null | undefined)[]) =>
+  parts.map((p) => p?.trim()).filter(Boolean).join(" · ") || "—";
 
 /** Renders the researcher experiment table with human-readable metadata. */
 export function ExperimentTable({
@@ -37,7 +42,6 @@ export function ExperimentTable({
           <tr>
             <th className="px-4 py-2">Experiment</th>
             <th className="px-4 py-2">Workspace</th>
-            <th className="px-4 py-2">Baseline</th>
             <th className="px-4 py-2">Ready</th>
             <th className="px-4 py-2">Status</th>
             <th className="px-4 py-2">Action</th>
@@ -47,44 +51,41 @@ export function ExperimentTable({
           {experiments.map((experiment) => (
             <tr
               key={experiment.experiment_id}
-              className="rounded-2xl bg-white/90 shadow-[0_10px_24px_rgba(18,16,22,0.05)]"
+              className="rounded-2xl bg-(--surface)"
             >
-              <td className="px-4 py-4">
-                <div className="font-semibold text-[color:var(--ink)]">
+              <td className="px-4 py-4 align-top">
+                <div className="line-clamp-2 max-w-[18rem] font-semibold text-[color:var(--ink)]">
                   {experimentTitle(experiment)}
                 </div>
-                <div className="text-xs text-[color:var(--muted)]">
-                  {experiment.experiment_code}
-                </div>
-                <div className="mt-1 text-xs text-[color:var(--muted)]">
-                  {experimentSubtitle(experiment)}
-                </div>
+                {experiment.evaluation_mode && MODE_BADGE[experiment.evaluation_mode] ? (
+                  <span
+                    className={`mt-1 inline-block rounded-none px-2 py-0.5 text-[10px] font-semibold ${
+                      MODE_BADGE[experiment.evaluation_mode].className
+                    }`}
+                  >
+                    {MODE_BADGE[experiment.evaluation_mode].label}
+                  </span>
+                ) : null}
               </td>
-              <td className="px-4 py-4 text-[color:var(--muted)]">
-                <div>{experiment.workspace_name ?? "—"}</div>
+              <td className="px-4 py-4 align-top text-[color:var(--muted)]">
+                <div className="text-[color:var(--ink)]">{experiment.school_name ?? "—"}</div>
                 <div className="text-xs">
-                  {experiment.term ? `${experiment.term} · ${experiment.academic_year}` : "—"}
+                  {join([experiment.grade_level, experiment.subject_name, experiment.term])}
                 </div>
               </td>
-              <td className="px-4 py-4 text-[color:var(--muted)]">
-                <div>{experiment.baseline_version_label ?? "—"}</div>
-                <div className="text-xs">
-                  {experiment.diagnostic_count}/{experiment.learner_count} learner evidence
-                </div>
-              </td>
-              <td className="px-4 py-4">
+              <td className="px-4 py-4 align-top">
                 <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                  <span className="rounded-none bg-(--sunken) px-3 py-1 text-xs font-semibold text-(--ink-2)">
                     H1 {experiment.readiness.h1_ready ? "ready" : "blocked"}
                   </span>
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
+                  <span className="rounded-none bg-(--sunken) px-3 py-1 text-xs font-semibold text-(--ink-2)">
                     H2 {experiment.readiness.h2_ready ? "ready" : "blocked"}
                   </span>
                 </div>
               </td>
               <td className="px-4 py-4">
                 <span
-                  className={`rounded-full px-3 py-1 text-xs font-semibold ${toneClass(
+                  className={`rounded-none px-3 py-1 text-xs font-semibold ${toneClass(
                     experiment.status
                   )}`}
                 >

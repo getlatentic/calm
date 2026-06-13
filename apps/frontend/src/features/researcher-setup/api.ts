@@ -9,6 +9,7 @@ import {
   SchoolClass,
   SchoolSetupCatalog,
   SchoolSetupWorkspace,
+  TeacherOption,
   UpdateSchoolRequest,
 } from "./types";
 
@@ -52,6 +53,17 @@ export const createSchoolSetupWorkspace = async (
   payload: CreateSchoolWorkspaceRequest
 ) =>
   apiFetch<SchoolSetupWorkspace>("/school/setup/workspaces", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+/** Onboards a teacher so they can be assigned a workspace. */
+export const createTeacher = async (payload: {
+  full_name: string;
+  email: string;
+  code: string;
+}) =>
+  apiFetch<TeacherOption>("/school/teachers", {
     method: "POST",
     body: JSON.stringify(payload),
   });

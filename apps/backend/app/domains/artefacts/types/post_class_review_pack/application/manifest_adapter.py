@@ -1,0 +1,186 @@
+"""Render conditioned sections as a PostClassReviewPack manifest.
+
+The rater UI loads a packet's pack from ``artefacts.manifest`` (a
+``PostClassReviewPack``) via the condition run's ``artefact_id``. Materialising
+the spec-pipeline output into that shape lets the entire existing evaluation flow
+display the conditioned packs unchanged — raters see C0-C3/P0-P1 packs exactly
+where they already look.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+
+from pydantic import TypeAdapter
+
+from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+    ContentBlock,
+    ExplanationBlock,
+    VisualBlock,
+)
+from app.domains.artefacts.types.post_class_review_pack.schemas import (
+    PostClassReviewPack,
+    ReviewPackStep,
+)
+from app.domains.experiments.study_pack.requests import (
+    LessonContextForGeneration,
+    StudyPackBlock,
+    StudyPackSectionOutput,
+)
+from app.shared.json_types import JsonObject
+
+
+def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPackSectionOutput]:
+    """Recover spec sections from a stored PostClassReviewPack manifest.
+
+    Inverse of ``sections_to_review_pack_manifest`` — e.g. to reuse a cached
+    C3 base for P1. Takes a typed ``PostClassReviewPack`` so the caller owns
+    validation at the boundary (one ``model_validate`` per read, not per
+    consumer); the body just walks the typed models — no per-field
+    ``dict.get()``/cast guessing.
+    """
+    sections: list[StudyPackSectionOutput] = []
+    for step in pack.steps:
+        objective_id = step.lesson_objective_id or step.step_id or ""
+        blocks: list[StudyPackBlock] = []
+        for index, block in enumerate(step.blocks):
+            block_id = block.id or f"{step.step_id}:b{index}"
+            if isinstance(block, VisualBlock):
+                blocks.append(
+                    StudyPackBlock(
+                        block_id=block_id,
+                        block_type="visual",
+                        lesson_objective_id=objective_id,
+                        variant="image",
+                        url=((block.url or "").strip() or None),
+                        caption=((block.caption or "").strip() or None),
+                        source_record_id=((block.source_record_id or "").strip() or None),
+                    )
+                )
+            else:
+                text = block.content if isinstance(block, ExplanationBlock) else ""
+                blocks.append(
+                    StudyPackBlock(
+                        block_id=block_id,
+                        block_type="explanation",
+                        text=text,
+                        lesson_objective_id=objective_id,
+                    )
+                )
+        sections.append(
+            StudyPackSectionOutput(
+                section_id=step.step_id or objective_id,
+                title=step.title or "",
+                lesson_objective_id=objective_id,
+                blocks=blocks,
+            )
+        )
+    return sections
+
+
+_BLOCK_LABELS = {
+    "worked_example": "**Worked example**\n\n",
+    "practice": "**Practice**\n\n",
+    "reflection": "**Reflection**\n\n",
+}
+
+
+def _block_markdown(block: StudyPackBlock) -> str:
+    # The generated text often already opens with its own heading
+    # (``**Worked Example**`` / ``### …``). Only prepend the generic kind label
+    # when it doesn't, so the two don't stack into a duplicate header.
+    stripped = block.text.lstrip()
+    has_own_heading = stripped.startswith(("#", "**"))
+    label = "" if has_own_heading else _BLOCK_LABELS.get(block.block_type, "")
+    text = f"{label}{block.text}"
+    if block.source_refs:
+        text += f"\n\n_Sources: {', '.join(block.source_refs)}_"
+    return text
+
+
+def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
+    # Map every text spec block to an ExplanationBlock (always valid + renderable);
+    # the original block_type is preserved as a markdown label and in the raw
+    # generated_pack for research.
+    return {
+        "id": block.block_id or f"{section_id}:b{index}",
+        "type": "explanation",
+        "content": _block_markdown(block),
+    }
+
+
+def _visual_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
+    # Grounded figure carried from the lesson plan — emit the published VisualBlock shape
+    # the shared frontend renderer dispatches on (type="visual", variant="image"), which
+    # ReviewPackStep validates via the ContentBlock union.
+    return {
+        "id": block.block_id or f"{section_id}:b{index}",
+        "type": "visual",
+        "variant": block.variant or "image",
+        "url": block.url,
+        "caption": block.caption,
+        "source_record_id": block.source_record_id,
+    }
+
+
+_CONTENT_BLOCK: TypeAdapter[ContentBlock] = TypeAdapter(ContentBlock)
+
+
+def _manifest_block(block: StudyPackBlock, section_id: str, index: int) -> ContentBlock:
+    raw = (
+        _visual_block(block, section_id, index)
+        if block.block_type == "visual"
+        else _explanation_block(block, section_id, index)
+    )
+    return _CONTENT_BLOCK.validate_python(raw)
+
+
+def sections_to_review_pack_manifest(
+    *,
+    sections: list[StudyPackSectionOutput],
+    artefact_id: str,
+    plan_version_id: str,
+    scope: ArtefactScope,
+    lesson_context: LessonContextForGeneration,
+    created_at: datetime,
+    lesson_plan_objectives: list[JsonObject] | None = None,
+    student_id: str | None = None,
+    personalisation_bands: dict[str, str] | None = None,
+) -> JsonObject:
+    """Build a validated PostClassReviewPack manifest dict from spec sections."""
+    bands = personalisation_bands or {}
+    steps = [
+        ReviewPackStep(
+            step_id=section.section_id,
+            step_kind="core",
+            type="review",
+            title=section.title,
+            blocks=[
+                _manifest_block(block, section.section_id, index)
+                for index, block in enumerate(section.blocks)
+            ],
+            status="generated",
+            lesson_objective_id=section.lesson_objective_id,
+            personalisation_band=bands.get(section.lesson_objective_id),
+        )
+        for section in sections
+    ]
+    pack = PostClassReviewPack(
+        artefact_id=artefact_id,
+        artefact_type=ArtefactType.POST_CLASS_REVIEW_PACK,
+        scope=scope,
+        plan_version_id=plan_version_id,
+        created_at=created_at,
+        subject=lesson_context.subject or None,
+        grade=lesson_context.grade_level or None,
+        topic=lesson_context.topic or None,
+        subtopic=lesson_context.subtopic,
+        term=lesson_context.term,
+        week=lesson_context.week,
+        theme=lesson_context.curriculum_scope,
+        lesson_plan_objectives=lesson_plan_objectives or [],
+        steps=steps,
+        student_id=student_id,
+    )
+    return pack.to_json_object()

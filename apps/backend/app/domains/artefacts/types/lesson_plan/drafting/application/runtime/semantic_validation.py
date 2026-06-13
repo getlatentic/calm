@@ -15,6 +15,9 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     LessonPlanObjective,
     StepEvidencePlan,
 )
+from app.domains.artefacts.types.lesson_plan.drafting.validation.session_plan_rules import (
+    MAX_LESSON_OBJECTIVES,
+)
 from app.shared.json_types import JsonObject
 
 
@@ -32,12 +35,6 @@ def _record_type_lookup(textbook_records: list[TextbookRecordPayload]) -> dict[s
 
 def _as_list(value: object) -> list[object]:
     return cast(list[object], value) if isinstance(value, list) else []
-
-
-def _as_dict(value: object) -> JsonObject | None:
-    if not isinstance(value, dict):
-        return None
-    return cast(JsonObject, value)
 
 
 def _as_strings(value: object) -> list[str]:
@@ -73,6 +70,24 @@ class SemanticPlanValidator:
             )
         }
         return objective_by_id, kc_by_objective_id
+
+    def _collect_objective_count_issues(
+        self,
+        *,
+        lesson_plan_objectives: list[LessonPlanObjective],
+    ) -> list[str]:
+        if len(lesson_plan_objectives) <= MAX_LESSON_OBJECTIVES:
+            return []
+        # Refinable, actionable feedback: the monolithic no-linkage drafter can emit
+        # more than the cap. Tell the next attempt exactly how to fix it (merge, not
+        # truncate) so it reduces the count instead of the request hard-failing 422.
+        return [
+            "too_many_objectives: the plan defines "
+            f"{len(lesson_plan_objectives)} core lesson objectives but at most "
+            f"{MAX_LESSON_OBJECTIVES} are allowed. Merge the most closely related "
+            "objectives (folding their KCs, evidence plans and core steps together) "
+            f"so no more than {MAX_LESSON_OBJECTIVES} core lesson objectives remain."
+        ]
 
     def _collect_duplicate_focus_issues(
         self,
@@ -166,12 +181,13 @@ class SemanticPlanValidator:
     ) -> tuple[list[str], JsonObject]:
         issues: list[str] = []
         evaluation_step: JsonObject = global_steps.get("evaluation_step") or {}
-        evaluation_blocks = [
-            block_payload
-            for raw_block in _as_list(evaluation_step.get("blocks"))
-            for block_payload in [_as_dict(raw_block)]
-            if block_payload is not None and block_payload.get("type") == "practice"
-        ]
+        evaluation_blocks: list[JsonObject] = []
+        for raw_block in _as_list(evaluation_step.get("blocks")):
+            if not isinstance(raw_block, dict):
+                continue
+            block_payload = cast(JsonObject, raw_block)
+            if block_payload.get("type") == "practice":
+                evaluation_blocks.append(block_payload)
         covered_objectives = {
             str(block.get("lesson_objective_id") or "").strip()
             for block in evaluation_blocks
@@ -225,6 +241,11 @@ class SemanticPlanValidator:
         curriculum_context: LessonCurriculumContext,
     ) -> list[str]:
         issues: list[str] = []
+        issues.extend(
+            self._collect_objective_count_issues(
+                lesson_plan_objectives=lesson_plan_objectives,
+            )
+        )
         if len(lesson_plan_objectives) != len(resolved_kcs):
             issues.append(
                 "objective_kc_count_mismatch: "

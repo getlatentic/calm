@@ -88,9 +88,7 @@ class DiagnosticRevisionResult:
 
 def _well_formed(item: DiagnosticItemForRevision) -> bool:
     return (
-        bool(item.stem.strip())
-        and len(item.options) >= 2
-        and item.correct_option in item.options
+        bool(item.stem.strip()) and len(item.options) >= 2 and item.correct_option in item.options
     )
 
 
@@ -109,8 +107,10 @@ def _preserve_coverage(
     original: list[DiagnosticItemForRevision],
     revised: list[DiagnosticItemForRevision],
 ) -> list[DiagnosticItemForRevision]:
-    """Drop malformed revised items; restore an objective's originals if the model
-    dropped every item for it, so a turn can never lose objective coverage."""
+    """Drop malformed revised items; restore an objective's originals if the model.
+
+    dropped every item for it, so a turn can never lose objective coverage.
+    """
     kept = [_clean(item) for item in revised if _well_formed(item)]
     covered = {item.lesson_objective_id for item in kept}
     originals_by_objective: dict[str, list[DiagnosticItemForRevision]] = {}

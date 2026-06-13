@@ -1,13 +1,11 @@
-"use client";
-
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
 
 import { useResearchLearnerDirectory } from "../hooks/useResearchLearnerDirectory";
 
 const fieldClass =
-  "rounded-full border border-[color:var(--line)] bg-white/80 px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
+  "rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
 
 /** Renders the researcher-facing study roster separate from the teacher roster UI. */
 export function ResearchLearnerDirectoryPage() {
@@ -36,7 +34,7 @@ export function ResearchLearnerDirectoryPage() {
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
       <header className="max-w-3xl space-y-3">
-        <div className="inline-flex rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
+        <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
           Learners
         </div>
         <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
@@ -102,7 +100,7 @@ export function ResearchLearnerDirectoryPage() {
           </select>
           <input
             className={fieldClass}
-            placeholder="Grade"
+            placeholder="Class"
             value={grade}
             onChange={(e) => setGrade(e.target.value)}
           />
@@ -135,7 +133,7 @@ export function ResearchLearnerDirectoryPage() {
             {learnersQuery.data.data.map((learner) => (
               <div
                 key={learner.student_id}
-                className="rounded-3xl border border-[color:var(--line)] bg-white/80 p-4"
+                className="rounded-3xl border border-[color:var(--line)] bg-(--surface) p-4"
               >
                 <p className="font-semibold text-[color:var(--ink)]">{learner.full_name}</p>
                 <p className="mt-1 text-sm text-[color:var(--muted)]">

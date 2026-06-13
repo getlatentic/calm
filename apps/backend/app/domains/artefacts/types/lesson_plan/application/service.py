@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+import uuid
+from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,11 +12,13 @@ from app.domains.artefacts.types.lesson_plan.api.schemas import (
     PlanGenerateResponse,
     PlanVersionSummary,
 )
+from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
+    SessionContextPayloadBuilder,
+)
 from app.domains.artefacts.types.lesson_plan.application.ports import (
     LessonPlanGeneratorPort,
     SessionPlanValidatorPort,
 )
-from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     normalize_session_plan_payload,
 )
@@ -28,6 +31,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     latest_compiled_artefact_ids,
     list_plan_version_rows,
     persist_plan_version,
+    persist_revised_plan_version,
 )
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
@@ -48,173 +52,16 @@ class PlanVersionNotFoundError(Exception):
     pass
 
 
+class PlanNotOwnedByTeacherError(Exception):
+    """The approving teacher does not teach this plan's class + subject + term."""
+
+
 class PlanLookupNotFoundError(Exception):
     pass
 
 
 class GenerationFailedError(Exception):
     pass
-
-
-@dataclass(frozen=True)
-class PlanGenerationPayloads:
-    session_scope: JsonObject
-    curriculum_scope: JsonObject
-    reference_context: list[JsonObject]
-    validation_scope: JsonObject
-    grounding_mode: str = "manual_linkage"
-    curated_objectives: list[JsonObject] = field(default_factory=list)
-
-
-class SessionContextPayloadBuilder:
-    @staticmethod
-    def _curriculum_objective_refs(session_context: SessionContext) -> list[JsonObject]:
-        # The curated linkage carries the AUTHORITATIVE curriculum_objective_id. Expose
-        # those same ids on the plan's curriculum_objectives so the lesson objectives
-        # (which reference them) match by construction — no synthetic cur_objNN id and
-        # no heuristic text/order remap. Dedupe by id, keep first-seen order, and pair
-        # each with its performance-objective text when available.
-        performance = [
-            text.strip()
-            for text in session_context.performance_objectives
-            if isinstance(text, str) and text.strip()
-        ]
-        curated_refs: list[JsonObject] = []
-        seen: set[str] = set()
-        for objective in session_context.curated_objectives:
-            curriculum_objective_id = str(objective.get("curriculum_objective_id") or "").strip()
-            if not curriculum_objective_id or curriculum_objective_id in seen:
-                continue
-            seen.add(curriculum_objective_id)
-            order = len(curated_refs)
-            objective_text = (
-                performance[order]
-                if order < len(performance)
-                else str(objective.get("objective_text") or "").strip()
-            )
-            curated_refs.append(
-                {
-                    "curriculum_objective_id": curriculum_objective_id,
-                    "objective_text": objective_text,
-                    "objective_order": order + 1,
-                }
-            )
-        if curated_refs:
-            return curated_refs
-
-        # Fallback (no curated linkage, e.g. curriculum_only): synthesise ids from the
-        # performance/session objectives, which carry no canonical id of their own.
-        source_objectives = performance or [
-            text.strip()
-            for text in session_context.session_objectives
-            if isinstance(text, str) and text.strip()
-        ]
-        return [
-            {
-                "curriculum_objective_id": f"cur_obj{index:02d}",
-                "objective_text": objective,
-                "objective_order": index,
-            }
-            for index, objective in enumerate(source_objectives, start=1)
-        ]
-
-    @staticmethod
-    def _reference_context(session_context: SessionContext) -> list[JsonObject]:
-        reference_context = list(session_context.reference_materials)
-        for textbook_ref in session_context.textbook_references:
-            reference_context.append(
-                {
-                    "type": "textbook_record",
-                    "record_id": textbook_ref.get("record_id")
-                    or textbook_ref.get("section_ref", ""),
-                    "title": textbook_ref.get("title", ""),
-                    "section_ref": textbook_ref.get("section_ref", ""),
-                    "content": textbook_ref.get("content", ""),
-                    "prompt_text": textbook_ref.get("prompt_text", ""),
-                    "answer_text": textbook_ref.get("answer_text", ""),
-                    "retrieval_text": textbook_ref.get("retrieval_text", ""),
-                    "record_type": textbook_ref.get("record_type"),
-                    "primary_subtopic_id": textbook_ref.get("primary_subtopic_id"),
-                    "matched_subtopic_id": textbook_ref.get("matched_subtopic_id"),
-                    "source_html_path": textbook_ref.get("source_html_path"),
-                    "source_anchor_id": textbook_ref.get("source_anchor_id"),
-                    "asset_refs": textbook_ref.get("asset_refs"),
-                }
-            )
-        return reference_context
-
-    @staticmethod
-    def _session_scope(session_context: SessionContext) -> JsonObject:
-        return {
-            "session_id": session_context.session_id,
-            "subject": session_context.subject,
-            "track": session_context.track,
-            "grade": session_context.grade,
-            "term": session_context.term,
-            "week": session_context.week,
-            "day_index": session_context.day_index,
-            "topic": session_context.topic,
-            "subtopic": session_context.subtopic,
-            "duration_minutes": session_context.duration_minutes,
-            "session_objectives": session_context.session_objectives,
-            "theme": session_context.theme,
-            "performance_objectives": session_context.performance_objectives,
-            "entry_behaviour": session_context.entry_behaviour,
-            "instructional_materials": session_context.instructional_materials,
-            "average_age": session_context.average_age,
-        }
-
-    @staticmethod
-    def _curriculum_scope(
-        session_context: SessionContext,
-        curriculum_objectives: list[JsonObject],
-    ) -> JsonObject:
-        return {
-            "subject": session_context.subject,
-            "track": session_context.track,
-            "grade": session_context.grade,
-            "term": session_context.term,
-            "week": session_context.week,
-            "theme": session_context.theme,
-            "topic": session_context.topic,
-            "subtopic": session_context.subtopic,
-            "curriculum_objectives": curriculum_objectives,
-            "general_objectives": session_context.general_objectives,
-            "session_objectives": session_context.session_objectives,
-            "performance_objectives": session_context.performance_objectives,
-            "teacher_activities": session_context.teacher_activities,
-            "student_activities": session_context.student_activities,
-            "instructional_materials": session_context.instructional_materials,
-            "evaluation_guide": session_context.evaluation_guide,
-            "entry_behaviour": session_context.entry_behaviour,
-        }
-
-    @staticmethod
-    def _validation_scope(session_context: SessionContext) -> JsonObject:
-        return {
-            "session_id": session_context.session_id,
-            "subject": session_context.subject,
-            "track": session_context.track,
-            "grade": session_context.grade,
-            "term": session_context.term,
-            "week": session_context.week,
-            "topic": session_context.topic,
-            "subtopic": session_context.subtopic,
-        }
-
-    def build(self, session_context: SessionContext) -> PlanGenerationPayloads:
-        curriculum_objectives = self._curriculum_objective_refs(session_context)
-        return PlanGenerationPayloads(
-            session_scope=self._session_scope(session_context),
-            curriculum_scope=self._curriculum_scope(
-                session_context,
-                curriculum_objectives,
-            ),
-            reference_context=self._reference_context(session_context),
-            validation_scope=self._validation_scope(session_context),
-            grounding_mode=session_context.grounding_mode,
-            curated_objectives=list(session_context.curated_objectives),
-        )
 
 
 class LessonPlanApplicationService:
@@ -235,7 +82,28 @@ class LessonPlanApplicationService:
         *,
         version_id: str,
         approved_by: str | None,
+        owner_teacher_id: uuid.UUID | None = None,
+        auto_generate_diagnostic: bool = True,
     ) -> PlanApproveResponse:
+        """Freeze a plan version.
+
+        If ``owner_teacher_id`` is given (the caller is a teacher) they must own
+        the plan's class + subject + term; a research-manager passes None.
+
+        ``auto_generate_diagnostic`` (default True for production) best-effort
+        generates the exit assessment on approval. The experiment lesson-prep
+        flow passes False so "Create the assessment" is an explicit teacher step.
+        """
+        if owner_teacher_id is not None:
+            from app.domains.artefacts.types.lesson_plan.application.ownership import (
+                teacher_owns_plan_version,
+            )
+
+            owns = await teacher_owns_plan_version(
+                self._db, teacher_id=owner_teacher_id, plan_version_id=version_id
+            )
+            if not owns:
+                raise PlanNotOwnedByTeacherError(version_id)
         plan_version = await approve_plan_version(
             self._db,
             version_id=version_id,
@@ -243,7 +111,8 @@ class LessonPlanApplicationService:
         )
         if plan_version is None:
             raise PlanVersionNotFoundError(version_id)
-        await self._auto_generate_diagnostic(plan_version.version_id)
+        if auto_generate_diagnostic:
+            await self._auto_generate_diagnostic(plan_version.version_id)
         return PlanApproveResponse(
             plan_id=plan_version.plan_id,
             version_id=plan_version.version_id,
@@ -253,8 +122,10 @@ class LessonPlanApplicationService:
         )
 
     async def _auto_generate_diagnostic(self, plan_version_id: str) -> None:
-        """Best-effort: generate the MCQ diagnostic on approval so it exists
-        before students take the exit assessment. Never blocks approval."""
+        """Best-effort: generate the MCQ diagnostic on approval so it exists.
+
+        before students take the exit assessment. Never blocks approval.
+        """
         # Local import keeps the lesson_plan -> assessments coupling out of module load.
         from app.domains.assessments.application.diagnostic_service import (
             DiagnosticGenerationService,
@@ -269,7 +140,9 @@ class LessonPlanApplicationService:
                 "diagnostic auto-generation failed for %s", plan_version_id, exc_info=True
             )
 
-    async def generate(self, payload: PlanGenerateRequest) -> PlanGenerateResponse:
+    async def generate(
+        self, payload: PlanGenerateRequest, *, source_type: str = "generated"
+    ) -> PlanGenerateResponse:
         session_context = await build_session_context(self._db, payload.session_id)
         if session_context is None:
             raise SessionNotFoundError(payload.session_id)
@@ -286,8 +159,8 @@ class LessonPlanApplicationService:
                 grounding_mode=generation_payloads.grounding_mode,
             ):
                 generation = await self._generator.generate(
-                    session_context=generation_payloads.session_scope,
-                    curriculum_context=generation_payloads.curriculum_scope,
+                    session_context=generation_payloads.session_scope.model_dump(mode="json"),
+                    curriculum_context=generation_payloads.curriculum_scope.model_dump(mode="json"),
                     reference_context=generation_payloads.reference_context,
                     evidence_selection_strategy=payload.evidence_selection_strategy,
                     grounding_mode=generation_payloads.grounding_mode,
@@ -308,7 +181,7 @@ class LessonPlanApplicationService:
 
         validation_result = self._validator.validate(
             generation.session_plan,
-            generation_payloads.validation_scope,
+            generation_payloads.validation_scope.model_dump(mode="json"),
         )
         if validation_result.schema_errors:
             raise PlanValidationError({"errors": validation_result.schema_errors})
@@ -320,6 +193,7 @@ class LessonPlanApplicationService:
             session_context,
             generation,
             created_by=payload.teacher_id,
+            source_type=source_type,
         )
         return PlanGenerateResponse(
             plan_id=plan_version.plan_id,
@@ -374,7 +248,7 @@ class LessonPlanApplicationService:
                 PlanVersionSummary(
                     plan_id=plan.plan_id,
                     version_id=plan_version.version_id,
-                    session_id=plan.session_id,
+                    session_id=str(plan.lesson_period_id),
                     subject=session_plan.get("subject") or plan.subject,
                     track=session_plan.get("track") or plan.track,
                     grade=session_plan.get("grade") or plan.grade,
@@ -392,6 +266,74 @@ class LessonPlanApplicationService:
             )
         return summaries
 
+    async def manual_edit(
+        self,
+        *,
+        plan_or_version_id: str,
+        edited_session_plan: JsonObject,
+        owner_teacher_id: uuid.UUID | None = None,
+    ) -> PlanGenerateResponse:
+        """Persist a teacher's hand-edit as a new chained draft version.
+
+        Mirrors a revision turn but with teacher-supplied content instead of an
+        LLM turn. Identity + scope fields (subject / grade / term / lesson) are
+        forced from the current version so an edit can only change *content*,
+        never which lesson this plan is for. The full edited plan is validated
+        against ``SessionPlan`` (via ``persist_revised_plan_version``); a
+        structural break raises ``PlanValidationError`` (422), never a 500.
+        """
+        from pydantic import ValidationError
+
+        row = await get_plan_row(self._db, plan_or_version_id=plan_or_version_id)
+        if row is None:
+            raise PlanLookupNotFoundError(plan_or_version_id)
+        plan_version, plan = row
+
+        if owner_teacher_id is not None:
+            from app.domains.artefacts.types.lesson_plan.application.ownership import (
+                teacher_owns_plan_version,
+            )
+
+            owns = await teacher_owns_plan_version(
+                self._db,
+                teacher_id=owner_teacher_id,
+                plan_version_id=plan_version.version_id,
+            )
+            if not owns:
+                raise PlanNotOwnedByTeacherError(plan_version.version_id)
+
+        # Force identity/scope from the current version — a content edit can never
+        # silently re-target the lesson.
+        current = plan_version.session_plan or {}
+        forced = dict(edited_session_plan)
+        for field in (
+            "plan_id",
+            "session_id",
+            "subject",
+            "track",
+            "grade",
+            "term",
+            "week",
+            "topic",
+            "subtopic",
+        ):
+            if field in current:
+                forced[field] = current[field]
+
+        try:
+            new_version = await persist_revised_plan_version(
+                self._db,
+                plan_id=plan.plan_id,
+                revised_session_plan=forced,
+                parent_version_id=plan_version.version_id,
+                run_metadata={"source": "manual_edit"},
+            )
+        except ValidationError as error:
+            messages = [str(err.get("msg", err)) for err in error.errors()]
+            raise PlanValidationError("; ".join(messages) or "invalid plan") from None
+
+        return await self.get_plan(plan_id=new_version.version_id)
+
     async def get_plan(self, *, plan_id: str) -> PlanGenerateResponse:
         row = await get_plan_row(self._db, plan_or_version_id=plan_id)
         if row is None:
@@ -407,7 +349,7 @@ class LessonPlanApplicationService:
             plan_id=plan_version.plan_id,
             version_id=plan_version.version_id,
             session_plan=SessionPlan.model_validate(normalized),
-            session_id=plan.session_id,
+            session_id=str(plan.lesson_period_id),
             version_status=plan_version.status,
             compiled_artefact_id=compiled_artefact_id,
         )

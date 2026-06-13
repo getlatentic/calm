@@ -1,3 +1,3 @@
-from app.domains.users.models.teacher import Teacher
+from app.domains.users.models.user import User
 
-__all__ = ["Teacher"]
+__all__ = ["User"]

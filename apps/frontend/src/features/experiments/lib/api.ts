@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiFetch } from "@/shared/api/client";
+import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
 
 import {
   ExperimentApprovedVersion,
@@ -26,6 +26,7 @@ import {
   InvestigationSummary,
   RatingImportResult,
   RatingImportRow,
+  ResearchDefaults,
   buildExperimentQuery,
 } from "./experiments";
 
@@ -155,11 +156,30 @@ export const listExperiments = async (filters: ExperimentFilters) => {
   return apiFetch<ExperimentSummary[]>(`/experiments${query ? `?${query}` : ""}`);
 };
 
-/** Creates a new lesson-scoped experiment container. */
+/** Creates a new lesson-scoped experiment container (researcher; no plan yet). */
 export const createExperiment = async (payload: ExperimentCreateRequest) =>
   apiFetch<ExperimentSummary>("/experiments", {
     method: "POST",
     body: JSON.stringify(payload),
+  });
+
+/** Author the experiment's OWN plan (the assigned teacher; mints a fresh plan). */
+export const authorExperimentPlan = async (experimentId: string) =>
+  apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/plan`, {
+    method: "POST",
+  });
+
+/** Freeze the experiment's plan (the teacher's acceptance) — triggers generation.
+ *  ``acceptedVersionId`` re-binds to a revised head version from the feedback loop. */
+export const freezeExperimentPlan = async (
+  experimentId: string,
+  acceptedVersionId?: string | null
+) =>
+  apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/plan/freeze`, {
+    method: "POST",
+    body: JSON.stringify(
+      acceptedVersionId ? { accepted_version_id: acceptedVersionId } : {}
+    ),
   });
 
 /** Fetches a single experiment detail payload. */
@@ -250,6 +270,20 @@ export const endExperiment = async (experimentId: string, endedBy = "researcher"
     body: JSON.stringify({ ended_by: endedBy }),
   });
 
+/** Marks/unmarks an experiment as a throwaway sandbox (never counts as real). */
+export const setExperimentSandbox = async (experimentId: string, isSandbox: boolean) =>
+  apiFetch<ExperimentSummary>(`/experiments/${experimentId}/sandbox`, {
+    method: "POST",
+    body: JSON.stringify({ is_sandbox: isSandbox }),
+  });
+
+/** Retries one FAILED H1 condition (research-admin) — regenerates just that pack. */
+export const retryExperimentCondition = async (experimentId: string, conditionCode: string) =>
+  apiFetch<ExperimentExecution>(
+    `/experiments/${experimentId}/conditions/${encodeURIComponent(conditionCode)}/retry`,
+    { method: "POST" }
+  );
+
 /** Fetches rater-rating progress for a study (results dashboard). */
 export const getExperimentRatings = async (experimentId: string) =>
   apiFetch<ExperimentRatingsSummary>(
@@ -260,6 +294,12 @@ export const getExperimentRatings = async (experimentId: string) =>
 export const getExperimentStatistics = async (experimentId: string) =>
   apiFetch<ExperimentStatistics>(
     `/evaluation/experiments/${experimentId}/statistics`
+  );
+
+/** Fetches the 7-phase / 18-row workflow snapshot (the Overview read model). */
+export const getExperimentWorkflow = async (experimentId: string) =>
+  apiFetch<import("./workflow").WorkflowSnapshot>(
+    `/experiments/${experimentId}/workflow`
   );
 
 /** Queues N synthetic LLM students to answer the lesson's diagnostic (seeds H2). */
@@ -275,38 +315,38 @@ export const triggerSyntheticRate = async (experimentId: string) =>
     method: "POST",
   });
 
+/** The configured default lesson context for the synthetic harness (a 3rd-term subtopic). */
+export const getResearchDefaults = async () =>
+  apiFetch<ResearchDefaults>("/experiments/research-defaults");
+
+/** Queues the synthetic teacher to review/approve every pending pack (clears the C4 gate). */
+export const triggerSyntheticTeacher = async (experimentId: string) =>
+  apiFetch<{ status: string }>(`/experiments/${experimentId}/synthetic-teacher`, {
+    method: "POST",
+  });
+
+/** Queues the full synthetic evaluation loop: teacher-review → export packets → rate. */
+export const triggerSyntheticLoop = async (experimentId: string) =>
+  apiFetch<{ status: string }>(`/experiments/${experimentId}/synthetic-loop`, {
+    method: "POST",
+  });
+
 /** WebSocket URL for an experiment's live synthetic-test progress stream. */
 export const syntheticProgressWsUrl = (experimentId: string) => {
   const base = API_BASE_URL.replace(/^http/, "ws");
   return `${base}/experiments/${experimentId}/synthetic/ws`;
 };
 
-/** Research testing: generate (+ approve) a lesson plan for every lesson in the
- * workspace that has no approved plan yet — seeds a whole term's corpus. */
-export const triggerGenerateTermPlans = (workspaceId: string, approve = true) =>
-  apiFetch<{ status: string; workspace_id: string; approve: boolean }>(
-    `/experiments/workspaces/${workspaceId}/generate-plans?approve=${approve}`,
-    { method: "POST" }
-  );
-
-/** WebSocket URL for a workspace's live term-plan generation progress. */
-export const termPlansWsUrl = (workspaceId: string) => {
-  const base = API_BASE_URL.replace(/^http/, "ws");
-  return `${base}/experiments/workspaces/${workspaceId}/plans/ws`;
-};
-
-/** Creates an investigation (study scoping a workspace + multiple lessons). */
+/** Creates an investigation (an empty study; experiments are added afterwards). */
 export const createInvestigation = async (payload: InvestigationCreateRequest) =>
   apiFetch<InvestigationDetail>("/experiments/investigations", {
     method: "POST",
     body: JSON.stringify(payload),
   });
 
-/** Lists investigations, optionally scoped to a workspace. */
-export const listInvestigations = async (workspaceId?: string) =>
-  apiFetch<InvestigationSummary[]>(
-    `/experiments/investigations${workspaceId ? `?teacher_workspace_id=${workspaceId}` : ""}`
-  );
+/** Lists all investigations (studies). */
+export const listInvestigations = async () =>
+  apiFetch<InvestigationSummary[]>("/experiments/investigations");
 
 /** Fetches one investigation with its scope lessons resolved. */
 export const getInvestigation = async (investigationId: string) =>
@@ -350,8 +390,95 @@ export const getDiagnosticQuestions = async (
     `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/questions`
   );
 
+/** Downloads the lesson plan as a WeasyPrint-rendered PDF (researcher export). */
+export const downloadLessonPlanPdf = async (
+  planVersionId: string
+): Promise<{ blob: Blob; filename: string }> => {
+  const { blob, response } = await apiFetchBlob(
+    `/artefacts/lesson-plans/${encodeURIComponent(planVersionId)}/lesson-plan.pdf`
+  );
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^"]+)"?/.exec(disposition);
+  return { blob, filename: match?.[1] ?? `${planVersionId}-lesson-plan.pdf` };
+};
+
+/** Downloads one review pack (C0–C4 / P0–P1) as a WeasyPrint-rendered PDF. */
+export const downloadPackPdf = async (
+  artefactId: string
+): Promise<{ blob: Blob; filename: string }> => {
+  const { blob, response } = await apiFetchBlob(
+    `/artefacts/post-class-review-packs/${encodeURIComponent(artefactId)}/pack.pdf`
+  );
+  const disposition = response.headers.get("content-disposition") ?? "";
+  const match = /filename="?([^"]+)"?/.exec(disposition);
+  return { blob, filename: match?.[1] ?? `${artefactId}-pack.pdf` };
+};
+
 /** Fetches an experiment's pipeline as an ordered, log-traceable story. */
 export const getExperimentStory = async (
   experimentId: string
 ): Promise<ExperimentStory> =>
   apiFetch<ExperimentStory>(`/experiments/${encodeURIComponent(experimentId)}/story`);
+
+/**
+ * Teacher action: generate the class review note for an accepted lesson (kicks
+ * off the background build). Returns the refreshed experiment view.
+ */
+export const createReviewNote = async (experimentId: string): Promise<ExperimentSummary> =>
+  apiFetch<ExperimentSummary>(
+    `/experiments/${encodeURIComponent(experimentId)}/review-note`,
+    { method: "POST" },
+  );
+
+/**
+ * Teacher action: create the exit assessment for an accepted lesson (generates
+ * the diagnostic items). Returns the count of items written.
+ */
+export const createAssessment = async (planVersionId: string): Promise<{ items_written: number }> =>
+  apiFetch<{ items_written: number }>(
+    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/generate`,
+    { method: "POST" },
+  );
+
+/** Per-lesson assessment state for the lesson-prep queue. */
+export type AssessmentStatus = {
+  plan_version_id: string;
+  has_assessment: boolean;
+  released: boolean;
+};
+
+/**
+ * Per-lesson assessment state (created? sent to students?) — one batched call,
+ * so the lesson-prep queue can drive the create + send steps.
+ */
+export const listAssessmentStatus = async (
+  planVersionIds: string[],
+): Promise<AssessmentStatus[]> => {
+  if (planVersionIds.length === 0) return [];
+  const params = new URLSearchParams();
+  for (const id of planVersionIds) params.append("plan_version_ids", id);
+  return apiFetch<AssessmentStatus[]>(`/assessments/exit-assessment/status?${params.toString()}`);
+};
+
+/** Teacher action: release (send) the lesson's assessment to students. */
+export const sendAssessment = async (planVersionId: string): Promise<AssessmentStatus> =>
+  apiFetch<AssessmentStatus>(
+    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/release`,
+    { method: "POST" },
+  );
+
+/** One per-student review note awaiting the teacher's approval (queue-count shape). */
+export type PendingStudentNote = {
+  artefact_id: string;
+  plan_version_id: string;
+  learner_id?: string | null;
+};
+
+/**
+ * The teacher's pending per-student review notes across all their lessons,
+ * scoped server-side to the classes they teach. Used to light up the per-student
+ * review steps on the lesson-prep queue (grouped by plan_version_id).
+ */
+export const listPendingStudentNotes = async (): Promise<PendingStudentNote[]> =>
+  apiFetch<PendingStudentNote[]>("/artefacts/post-class-review-packs/pending");
+

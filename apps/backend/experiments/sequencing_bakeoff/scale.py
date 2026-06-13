@@ -16,6 +16,7 @@ import dataclasses
 import json
 import os
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean, pstdev
 from typing import cast
@@ -95,14 +96,18 @@ async def _load_records(record_ids: list[str]) -> dict[str, JsonObject]:
     async with AsyncSessionLocal() as db:
         for rid in record_ids:
             row = (
-                await db.execute(
-                    text(
-                        "SELECT record_id, content_text, asset_refs "
-                        "FROM textbook_records WHERE record_id=:r"
-                    ),
-                    {"r": rid},
+                (
+                    await db.execute(
+                        text(
+                            "SELECT record_id, content_text, asset_refs "
+                            "FROM textbook_records WHERE record_id=:r"
+                        ),
+                        {"r": rid},
+                    )
                 )
-            ).mappings().first()
+                .mappings()
+                .first()
+            )
             if row is not None:
                 out[rid] = dict(row)
     return out
@@ -199,9 +204,9 @@ def _mlist(cell: JsonObject, key: str) -> list[object]:
     return value if isinstance(value, list) else []
 
 
-def _aggregate(runs: list[JsonObject]) -> str:
+def _aggregate(runs: list[JsonObject], stamp: str) -> str:
     variants = [key for key, _ in VARIANT_GENS]
-    lines: list[str] = ["# Sequencing bake-off — scaled findings", ""]
+    lines: list[str] = [f"## Run {stamp}", ""]
     lines.append(
         f"Design: {len(TOPICS)} topics x {len(variants)} variants x {len(SEEDS)} seeds "
         f"({len(TOPICS) * len(variants) * len(SEEDS)} cells), "
@@ -213,8 +218,11 @@ def _aggregate(runs: list[JsonObject]) -> str:
 
     # Per-variant deterministic + judge aggregates
     lines.append("## Per-variant aggregates\n")
-    lines.append("| variant | valid% | refs clean% | mean llm_chars | "
-                 + " | ".join(f"{m.split('/')[-1]} mean±sd" for m in JUDGE_MODELS) + " |")
+    lines.append(
+        "| variant | valid% | refs clean% | mean llm_chars | "
+        + " | ".join(f"{m.split('/')[-1]} mean±sd" for m in JUDGE_MODELS)
+        + " |"
+    )
     lines.append("|---|---|---|---|" + "---|" * len(JUDGE_MODELS))
     for key in variants:
         cells = [c for c in runs if c["variant"] == key and not c.get("error")]
@@ -222,10 +230,13 @@ def _aggregate(runs: list[JsonObject]) -> str:
             lines.append(f"| {key} | (all failed) | | | |")
             continue
         valid = mean(1.0 if _mbool(c, "latex_valid") else 0.0 for c in cells) * 100
-        clean = mean(
-            0.0 if _mlist(c, "refs_hallucinated") or _mlist(c, "refs_missed") else 1.0
-            for c in cells
-        ) * 100
+        clean = (
+            mean(
+                0.0 if _mlist(c, "refs_hallucinated") or _mlist(c, "refs_missed") else 1.0
+                for c in cells
+            )
+            * 100
+        )
         chars = mean(_mint(c, "llm_authored_chars") for c in cells)
         judge_cols = []
         for jm in JUDGE_MODELS:
@@ -249,10 +260,26 @@ def _aggregate(runs: list[JsonObject]) -> str:
             wins = ties = losses = 0
             for topic in TOPICS:
                 for seed in SEEDS:
-                    fcell = next((c for c in runs if c["variant"] == FOCAL
-                                  and c["topic"] == topic.record_id and c["seed"] == seed), None)
-                    ocell = next((c for c in runs if c["variant"] == other
-                                  and c["topic"] == topic.record_id and c["seed"] == seed), None)
+                    fcell = next(
+                        (
+                            c
+                            for c in runs
+                            if c["variant"] == FOCAL
+                            and c["topic"] == topic.record_id
+                            and c["seed"] == seed
+                        ),
+                        None,
+                    )
+                    ocell = next(
+                        (
+                            c
+                            for c in runs
+                            if c["variant"] == other
+                            and c["topic"] == topic.record_id
+                            and c["seed"] == seed
+                        ),
+                        None,
+                    )
                     if not fcell or not ocell:
                         continue
                     fv, ov = _cell_mean(fcell, jm), _cell_mean(ocell, jm)
@@ -288,8 +315,12 @@ def main() -> None:
 
     _OUT.mkdir(parents=True, exist_ok=True)
     _RAW.write_text(json.dumps(runs, indent=2), encoding="utf-8")
-    report = _aggregate(runs)
-    _FINDINGS.write_text(report, encoding="utf-8")
+    # Append-only historical log: never overwrite prior runs — each run is a dated section.
+    stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    report = _aggregate(runs, stamp)
+    log_header = "# Sequencing bake-off — findings log (append-only)\n"
+    existing = _FINDINGS.read_text(encoding="utf-8") if _FINDINGS.exists() else log_header
+    _FINDINGS.write_text(existing.rstrip() + "\n\n---\n\n" + report, encoding="utf-8")
     print("\n" + report)
     print(f"raw -> {_RAW}\nfindings -> {_FINDINGS}")
 

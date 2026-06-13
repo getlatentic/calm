@@ -1,8 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
+  authorExperimentPlan,
+  createAssessment,
   createExperiment,
+  createReviewNote,
   exportExperimentPackets,
+  freezeExperimentPlan,
   getExperiment,
   getExperimentExecution,
   launchExperimentExecution,
@@ -10,6 +14,9 @@ import {
   listExperimentWorkspaceLessons,
   listExperimentWorkspaces,
   listExperiments,
+  retryExperimentCondition,
+  sendAssessment,
+  setExperimentSandbox,
   updateExperimentFocalLearners,
 } from "../lib/api";
 import {
@@ -96,6 +103,81 @@ export const useCreateExperiment = () => {
   });
 };
 
+/** The assigned teacher authors the experiment's own plan (mints a fresh plan). */
+export const useAuthorExperimentPlan = (experimentId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => authorExperimentPlan(experimentId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+    },
+  });
+};
+
+/** The teacher accepts (freezes) the experiment's plan — triggers generation.
+ *  Pass the revised head ``acceptedVersionId`` so feedback-loop edits aren't lost. */
+export const useFreezeExperimentPlan = (experimentId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (acceptedVersionId?: string | null) =>
+      freezeExperimentPlan(experimentId, acceptedVersionId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+    },
+  });
+};
+
+/**
+ * Teacher action: generate the class review note (runs the background build).
+ * Invalidates the experiment + list + pending-notes queries so the lesson-prep
+ * checklist advances once generation is queued.
+ */
+export const useCreateReviewNote = (experimentId: string) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => createReviewNote(experimentId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      void queryClient.invalidateQueries({ queryKey: ["pendingStudentNotes"] });
+    },
+  });
+};
+
+/**
+ * Teacher action: create the exit assessment for a lesson. Invalidates the
+ * experiment + list + assessment-status queries so the checklist advances.
+ */
+export const useCreateAssessment = (experimentId: string, planVersionId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => createAssessment(planVersionId ?? ""),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
+    },
+  });
+};
+
+/**
+ * Teacher action: send (release) the lesson's assessment to students. Invalidates
+ * the experiment + list + assessment-status queries so the checklist advances.
+ */
+export const useSendAssessment = (experimentId: string, planVersionId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => sendAssessment(planVersionId ?? ""),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
+    },
+  });
+};
+
 /** Launches an execution for the current experiment. */
 export const useLaunchExperimentExecution = (experimentId: string | null) => {
   const queryClient = useQueryClient();
@@ -112,6 +194,43 @@ export const useLaunchExperimentExecution = (experimentId: string | null) => {
         void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
       }
       void queryClient.setQueryData(executionKey(data.execution_id), data);
+    },
+  });
+};
+
+/** Marks/unmarks an experiment as a throwaway sandbox + refreshes caches. */
+export const useSetExperimentSandbox = (experimentId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (isSandbox: boolean) => {
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
+      return setExperimentSandbox(experimentId, isSandbox);
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+      if (experimentId) {
+        void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      }
+    },
+  });
+};
+
+/** Retries one FAILED H1 condition + refreshes the experiment detail cache. */
+export const useRetryExperimentCondition = (experimentId: string | null) => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (conditionCode: string) => {
+      if (!experimentId) {
+        throw new Error("experiment_not_selected");
+      }
+      return retryExperimentCondition(experimentId, conditionCode);
+    },
+    onSuccess: () => {
+      if (experimentId) {
+        void queryClient.invalidateQueries({ queryKey: experimentKey(experimentId) });
+      }
     },
   });
 };

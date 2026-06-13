@@ -11,23 +11,30 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 from statistics import mean
+from typing import TYPE_CHECKING, cast
 
 import dspy
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.evaluation.infrastructure.models import EvaluationRater, EvaluationRating
-from app.domains.experiments.infrastructure.models import (
-    EvaluationPacket,
-    Experiment,
-    ExperimentConditionRun,
-    ExperimentExecution,
+from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.evaluation.application.synthetic_support import (
+    get_or_create_rater,
+    load_experiment_executions,
 )
+from app.domains.evaluation.infrastructure.models import (
+    EvaluationPacket,
+    EvaluationRating,
+)
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
+
+if TYPE_CHECKING:
+    from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 
 PERSONAS: dict[str, str] = {
     "veteran_examiner": (
@@ -49,17 +56,24 @@ PERSONAS: dict[str, str] = {
 }
 
 H1_RUBRIC = (
-    ("objective_coverage", "Objective coverage", 1, 5),
-    ("scope_compliance", "Scope compliance", 1, 5),
-    ("textbook_factual_fidelity", "Textbook factual fidelity", 1, 5),
-    ("pedagogical_appropriateness", "Pedagogical appropriateness", 1, 5),
+    ("objective_curriculum_alignment", "Objective and curriculum alignment", 1, 5),
+    ("taught_lesson_alignment", "Taught-lesson alignment", 1, 5),
+    ("scope_conceptual_correctness", "Scope and conceptual correctness", 1, 5),
+    ("clarity_usefulness", "Student-facing clarity and usefulness", 1, 5),
 )
 H2_RUBRIC = (
-    ("learner_state_suitability", "Learner-state suitability", 1, 4),
-    ("scaffolding_or_didactical_appropriateness", "Scaffolding appropriateness", 1, 4),
-    ("misconception_targeted_support", "Misconception-targeted support", 1, 4),
-    ("objective_preservation", "Objective preservation", 1, 4),
+    ("learner_state_suitability", "Learner-state suitability", 1, 5),
+    ("scaffolding_appropriateness", "Scaffolding appropriateness", 1, 5),
+    ("challenge_calibration", "Challenge calibration", 1, 5),
+    ("misconception_support", "Misconception support", 1, 5),
+    ("objective_preservation", "Objective preservation", 1, 5),
 )
+
+# Hypothesis-keyed registry — replaces ``H1_RUBRIC if hyp == "H1" else H2_RUBRIC``.
+_RUBRIC_BY_HYPOTHESIS: dict[str, tuple[tuple[str, str, int, int], ...]] = {
+    "H1": H1_RUBRIC,
+    "H2": H2_RUBRIC,
+}
 
 ProgressFn = Callable[[JsonObject], None]
 
@@ -71,7 +85,9 @@ def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
 
 class PackJudge(dspy.Signature):
     """Score a student review pack against a rubric as the described expert teacher-rater.
-    Return ONLY a JSON object mapping each criterion_id to an integer within its scale."""
+
+    Return ONLY a JSON object mapping each criterion_id to an integer within its scale.
+    """
 
     persona: str = dspy.InputField(desc="the rater's disposition")
     rubric: str = dspy.InputField(desc="criteria: id, label, scale")
@@ -82,14 +98,26 @@ class PackJudge(dspy.Signature):
 def _pack_text(manifest: object) -> str:
     if not isinstance(manifest, dict):
         return ""
+    manifest_obj = cast(JsonObject, manifest)
     parts: list[str] = []
-    for step in manifest.get("steps") or []:
-        if isinstance(step, dict):
-            if step.get("title"):
-                parts.append(str(step["title"]))
-            for block in step.get("blocks") or []:
-                if isinstance(block, dict) and block.get("content"):
-                    parts.append(str(block["content"]))
+    steps = manifest_obj.get("steps")
+    if not isinstance(steps, list):
+        return ""
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        title = step.get("title")
+        if title:
+            parts.append(str(title))
+        blocks = step.get("blocks")
+        if not isinstance(blocks, list):
+            continue
+        for block in blocks:
+            if not isinstance(block, dict):
+                continue
+            content = block.get("content")
+            if content:
+                parts.append(str(content))
     return "\n\n".join(parts)[:6000]
 
 
@@ -100,34 +128,27 @@ def _rubric_text(rubric: tuple) -> str:
 def _parse_scores(raw: str, rubric: tuple) -> dict[str, float]:
     try:
         parsed = json.loads(raw[raw.find("{") : raw.rfind("}") + 1])
-    except Exception:
+    except json.JSONDecodeError:
         parsed = {}
     scores: dict[str, float] = {}
     for cid, _label, lo, hi in rubric:
+        raw_score = parsed.get(cid)
         try:
-            num = float(parsed.get(cid))
+            if raw_score is None:
+                raise TypeError("missing score")
+            num = float(raw_score)
         except (TypeError, ValueError):
             num = (lo + hi) / 2
         scores[cid] = float(max(lo, min(hi, round(num))))
     return scores
 
 
-async def _rater(db: AsyncSession, persona: str) -> EvaluationRater:
-    name = f"Synthetic Judge — {persona}"
-    found = (
-        await db.execute(select(EvaluationRater).where(EvaluationRater.display_name == name))
-    ).scalar_one_or_none()
-    if found is not None:
-        return found
-    rater = EvaluationRater(
-        rater_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
-        display_name=name,
-        created_at=utc_now(),
-        updated_at=utc_now(),
-    )
-    db.add(rater)
-    await db.flush()
-    return rater
+class SyntheticRatingResult(BaseModel):
+    """Completion summary for a synthetic packet-rating run."""
+
+    created: int
+    packets: int
+    personas: list[str]
 
 
 async def rate_experiment(
@@ -142,51 +163,55 @@ async def rate_experiment(
     lm = dspy.LM(model=CONFIG.dspy_model)
     chosen = [p for p in (personas or list(PERSONAS)) if p in PERSONAS]
 
-    experiment = (
-        await db.execute(select(Experiment).where(Experiment.experiment_id == experiment_id))
-    ).scalar_one_or_none()
-    if experiment is None:
+    repository = ExperimentRepository()
+    executions = await load_experiment_executions(db, experiment_id, repository=repository)
+    if executions is None:
         return {"created": 0, "note": "experiment not found"}
-    executions = (
-        await db.execute(
-            select(ExperimentExecution).where(ExperimentExecution.experiment_db_id == experiment.id)
-        )
-    ).scalars().all()
     run_by_id: dict[str, ExperimentConditionRun] = {}
     packets: list[EvaluationPacket] = []
     for execution in executions:
-        for run in (
-            await db.execute(
-                select(ExperimentConditionRun).where(
-                    ExperimentConditionRun.execution_db_id == execution.id
-                )
-            )
-        ).scalars().all():
+        for run in await repository.list_condition_runs(db, execution.id):
             run_by_id[run.experiment_condition_run_id] = run
         packets += (
-            await db.execute(
-                select(EvaluationPacket).where(EvaluationPacket.execution_db_id == execution.id)
+            (
+                await db.execute(
+                    select(EvaluationPacket).where(EvaluationPacket.execution_db_id == execution.id)
+                )
             )
-        ).scalars().all()
+            .scalars()
+            .all()
+        )
 
-    raters = {persona: await _rater(db, persona) for persona in chosen}
+    raters = {
+        persona: await get_or_create_rater(db, f"Synthetic Judge — {persona}") for persona in chosen
+    }
     total = len(packets) * len(chosen)
-    _emit(on_progress, {"type": "start", "phase": "ratings", "done": 0, "total": total,
-                        "message": f"Expert raters scoring {len(packets)} packs "
-                                   f"× {len(chosen)} personas…"})
+    _emit(
+        on_progress,
+        {
+            "type": "start",
+            "phase": "ratings",
+            "done": 0,
+            "total": total,
+            "message": f"Expert raters scoring {len(packets)} packs × {len(chosen)} personas…",
+        },
+    )
     created = 0
     done = 0
+    artefact_repository = ArtefactRepository()
     for packet in packets:
-        run = run_by_id.get(packet.primary_condition_run_id)
-        if run is None or not run.artefact_id:
+        condition_run = run_by_id.get(packet.primary_condition_run_id)
+        if condition_run is None:
             continue
-        artefact = (
-            await db.execute(select(Artefact).where(Artefact.artefact_id == run.artefact_id))
-        ).scalar_one_or_none()
+        # Resolve the run's current pack via the back-pointer (a run's output
+        # points back at the run), not a stored forward id on the run.
+        artefact = await artefact_repository.current_artefact_for_condition_run(
+            db, condition_run.experiment_condition_run_id
+        )
         if artefact is None:
             continue
-        text = _pack_text(artefact.manifest_json)
-        rubric = H1_RUBRIC if packet.hypothesis == "H1" else H2_RUBRIC
+        text = _pack_text(artefact.manifest)
+        rubric = _RUBRIC_BY_HYPOTHESIS[packet.hypothesis]
         spec = _rubric_text(rubric)
         for persona, rater in raters.items():
             done += 1
@@ -199,9 +224,16 @@ async def rate_experiment(
                 )
             ).scalar_one_or_none()
             if exists is not None:
-                _emit(on_progress, {"type": "progress", "phase": "ratings", "done": done,
-                                    "total": total,
-                                    "message": f"{packet.hypothesis} · {persona} (cached)"})
+                _emit(
+                    on_progress,
+                    {
+                        "type": "progress",
+                        "phase": "ratings",
+                        "done": done,
+                        "total": total,
+                        "message": f"{packet.hypothesis} · {persona} (cached)",
+                    },
+                )
                 continue
             with dspy.settings.context(lm=lm):
                 out = judge(persona=PERSONAS[persona], rubric=spec, pack_text=text)
@@ -213,19 +245,36 @@ async def rate_experiment(
                     rater_db_id=rater.id,
                     hypothesis=packet.hypothesis,
                     overall_score=round(mean(scores.values()), 3),
-                    rubric_scores_json=scores,
-                    notes_json={"synthetic": True, "persona": persona},
+                    rubric_scores=scores,
+                    notes={"synthetic": True, "persona": persona},
                     created_at=utc_now(),
                     updated_at=utc_now(),
                     submitted_at=utc_now(),
                 )
             )
             created += 1
-            _emit(on_progress, {"type": "progress", "phase": "ratings", "done": done,
-                                "total": total,
-                                "message": f"{packet.hypothesis} · {persona}: "
-                                           f"{round(mean(scores.values()), 2)}"})
+            _emit(
+                on_progress,
+                {
+                    "type": "progress",
+                    "phase": "ratings",
+                    "done": done,
+                    "total": total,
+                    "message": f"{packet.hypothesis} · {persona}: "
+                    f"{round(mean(scores.values()), 2)}",
+                },
+            )
     await db.commit()
-    _emit(on_progress, {"type": "done", "phase": "ratings", "done": done, "total": total,
-                        "message": f"{created} synthetic ratings across {len(packets)} packs"})
-    return {"created": created, "packets": len(packets), "personas": chosen}
+    _emit(
+        on_progress,
+        {
+            "type": "done",
+            "phase": "ratings",
+            "done": done,
+            "total": total,
+            "message": f"{created} synthetic ratings across {len(packets)} packs",
+        },
+    )
+    return SyntheticRatingResult(created=created, packets=len(packets), personas=chosen).model_dump(
+        mode="json"
+    )

@@ -4,6 +4,7 @@ Stores the manual atomic-objective -> textbook-record linkage (roles, step
 blueprints, reused assessments) so the lesson-plan pipeline can ground on
 expert-validated links instead of BM25 retrieval.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -25,16 +26,19 @@ from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.enums import status_enum
+from app.db.mixins import TimestampMixin
+from app.domains.expert_content.domain.types import (
+    AoTextbookLinkageSeedRunStatus,
+    AoTextbookLinkageStatus,
+)
 from app.shared.time import utc_now
 
 
-class AoTextbookLinkage(Base):
+class AoTextbookLinkage(TimestampMixin, Base):
     __tablename__ = "ao_textbook_linkages"
     __table_args__ = (
-        CheckConstraint(
-            "status IN ('mapped', 'needs_review', 'no_records')",
-            name="ck_ao_textbook_linkages_status",
-        ),
+        # status is now enforced by the ``ao_textbook_linkage_status`` PG enum.
         UniqueConstraint("subtopic_id", name="uq_ao_textbook_linkages_subtopic_id"),
     )
 
@@ -44,20 +48,13 @@ class AoTextbookLinkage(Base):
         ForeignKey("curriculum_subtopics.subtopic_id", ondelete="RESTRICT"),
     )
     subtopic_title: Mapped[str] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(String(32))
+    status: Mapped[AoTextbookLinkageStatus] = mapped_column(
+        status_enum(AoTextbookLinkageStatus, name="ao_textbook_linkage_status"),
+    )
     status_reasons: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
     review_categories: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
     shared_foundation_record_ids: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
     source_set: Mapped[str] = mapped_column(String(64))
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime,
-        default=utc_now,
-        server_default=text("now()"),
-        onupdate=utc_now,
-    )
 
 
 class AoTextbookObjectiveLink(Base):
@@ -139,12 +136,7 @@ class AoTextbookRecordLink(Base):
 
 class AoTextbookLinkageSeedRun(Base):
     __tablename__ = "ao_textbook_linkage_seed_runs"
-    __table_args__ = (
-        CheckConstraint(
-            "status IN ('started', 'failed', 'completed')",
-            name="ck_ao_textbook_linkage_seed_runs_status",
-        ),
-    )
+    # status is now enforced by the ``ao_textbook_linkage_seed_run_status`` PG enum.
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     seed_name: Mapped[str] = mapped_column(String(128))
@@ -160,7 +152,9 @@ class AoTextbookLinkageSeedRun(Base):
         Integer, default=0, server_default=text("0")
     )
     skipped_row_count: Mapped[int] = mapped_column(Integer, default=0, server_default=text("0"))
-    status: Mapped[str] = mapped_column(String(32))
+    status: Mapped[AoTextbookLinkageSeedRunStatus] = mapped_column(
+        status_enum(AoTextbookLinkageSeedRunStatus, name="ao_textbook_linkage_seed_run_status"),
+    )
     started_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

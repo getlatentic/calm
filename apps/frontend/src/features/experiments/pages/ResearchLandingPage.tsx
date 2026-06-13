@@ -1,89 +1,131 @@
-"use client";
+import { Link } from "@/shared/router";
 
-import Link from "next/link";
+import { Badge } from "@/shared/components/ui/Badge";
 
-import { Card } from "@/shared/components/ui/Card";
+import { useInvestigations } from "../hooks/useInvestigations";
+import { InvestigationSummary } from "../lib/experiments";
 
-const cards = [
-  {
-    href: "/research/h1",
-    eyebrow: "H1",
-    title: "Curriculum-alignment experiments",
-    body: "Inspect baseline experiments and launch or review the C0-C3 condition set.",
-  },
-  {
-    href: "/research/h2",
-    eyebrow: "H2",
-    title: "Personalization experiments",
-    body: "Track learner evidence, focal selections, and P0/P1 personalization runs.",
-  },
-  {
-    href: "/research/setup",
-    eyebrow: "Setup",
-    title: "School onboarding",
-    body: "Create schools, configure workspaces, and assign learners before running studies.",
-  },
-  {
-    href: "/research/learners",
-    eyebrow: "Learners",
-    title: "Study roster",
-    body: "Review learner cohorts and evidence context without entering the teacher roster flow.",
-  },
+/** Secondary entry points that aren't a study (global research utilities). */
+const utilities = [
+  { href: "/research/experiments", label: "All experiments", body: "Every experiment across studies." },
+  { href: "/research/setup", label: "School setup", body: "Schools, workspaces, and learners." },
+  { href: "/research/learners", label: "Study roster", body: "Learner cohorts and evidence context." },
 ];
 
-/** Renders the top-level landing page for research operations. */
-export function ResearchLandingPage() {
+/** One study row: title, status, description, and its experiment count. */
+function StudyRow({ study }: { study: InvestigationSummary }) {
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
-      <header className="max-w-3xl space-y-3">
-        <div className="inline-flex rounded-full bg-[color:var(--accent-soft)] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent-deep)]">
-          Research
+    <Link
+      href={`/research/investigations/${study.investigation_id}`}
+      className="flex items-start justify-between gap-4 border border-(--line) bg-(--surface) p-4 transition hover:border-[color:var(--accent)]"
+    >
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold text-(--ink)">{study.title}</span>
+          <Badge variant={study.status === "ended" ? "outline" : "accent"}>{study.status}</Badge>
         </div>
-        <h1 className="text-4xl font-semibold tracking-tight text-[color:var(--ink)]">
-          Run the study by role, not by internal IDs.
-        </h1>
-        <p className="text-base leading-relaxed text-[color:var(--muted)]">
-          Create the experiment baseline first, then move into H1 or H2 depending on what you are
-          measuring. School onboarding and learner evidence stay available as separate tools.
+        {study.description ? (
+          <p className="line-clamp-2 max-w-2xl text-sm text-(--muted)">{study.description}</p>
+        ) : null}
+        <p className="text-xs text-(--muted)">
+          <span className="font-mono">{study.investigation_code}</span> ·{" "}
+          {study.experiment_count} experiment{study.experiment_count === 1 ? "" : "s"}
         </p>
+      </div>
+      <span className="shrink-0 text-sm text-(--accent-deep)">Open →</span>
+    </Link>
+  );
+}
+
+/** Research home: the portfolio of studies. A study is the unit you open and work in. */
+export function ResearchLandingPage() {
+  const investigationsQuery = useInvestigations();
+  const studies = investigationsQuery.data ?? [];
+  const active = studies.filter((study) => study.status !== "ended");
+  const ended = studies.filter((study) => study.status === "ended");
+
+  return (
+    <main className="flex w-full flex-col gap-8 py-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl space-y-2">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
+            Research
+          </div>
+          <h1 className="text-3xl font-semibold tracking-tight text-(--ink)">Studies</h1>
+          <p className="text-sm leading-relaxed text-(--muted)">
+            Every study you&apos;re running. A study groups experiments under a shared hypothesis and
+            can span schools — open one to work in it, or start a new study.
+          </p>
+        </div>
+        <Link
+          href="/research/investigations/new"
+          className="inline-flex shrink-0 rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
+        >
+          New study
+        </Link>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {cards.map((card) => (
-          <Link key={card.href} href={card.href}>
-            <Card
-              variant="glass"
-              padding="lg"
-              className="h-full space-y-3 border transition hover:border-[color:var(--accent)]"
+      <section className="space-y-3">
+        {investigationsQuery.isLoading ? (
+          <p className="text-sm text-(--muted)">Loading studies…</p>
+        ) : investigationsQuery.isError ? (
+          <p className="text-sm text-(--danger)">Couldn&apos;t load studies.</p>
+        ) : studies.length === 0 ? (
+          <div className="border border-dashed border-(--line) bg-(--surface) p-10 text-center">
+            <h2 className="font-semibold text-(--ink)">No studies yet</h2>
+            <p className="mt-1 text-sm text-(--muted)">
+              Create a study to group experiments under a shared hypothesis.
+            </p>
+            <Link
+              href="/research/investigations/new"
+              className="mt-4 inline-flex rounded-none bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
             >
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-                {card.eyebrow}
-              </p>
-              <h2 className="text-xl font-semibold text-[color:var(--ink)]">{card.title}</h2>
-              <p className="text-sm leading-relaxed text-[color:var(--muted)]">{card.body}</p>
-            </Card>
-          </Link>
-        ))}
-      </div>
+              New study
+            </Link>
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {active.map((study) => (
+              <li key={study.investigation_id}>
+                <StudyRow study={study} />
+              </li>
+            ))}
+          </ul>
+        )}
 
-      <Card variant="glass" padding="lg" className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[color:var(--muted)]">
-          Start here
+        {ended.length > 0 ? (
+          <details className="pt-2">
+            <summary className="cursor-pointer text-sm font-semibold text-(--muted) hover:text-(--ink)">
+              Ended studies ({ended.length})
+            </summary>
+            <ul className="mt-3 space-y-3">
+              {ended.map((study) => (
+                <li key={study.investigation_id}>
+                  <StudyRow study={study} />
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </section>
+
+      <section className="space-y-3 border-t border-(--line) pt-6">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
+          Elsewhere
         </p>
-        <h2 className="text-lg font-semibold text-[color:var(--ink)]">
-          Create a research baseline before choosing a hypothesis lane.
-        </h2>
-        <p className="text-sm text-[color:var(--muted)]">
-          Baseline creation is hypothesis-neutral: select school, workspace, lesson, and approved
-          version once, then branch into H1 or H2 from the overview page.
-        </p>
-        <Link
-          href="/research/experiments/new"
-          className="inline-flex rounded-full bg-[color:var(--accent)] px-4 py-2 text-sm font-semibold text-white hover:bg-[color:var(--accent-deep)]"
-        >
-          Create experiment baseline
-        </Link>
-      </Card>
+        <div className="grid gap-3 md:grid-cols-3">
+          {utilities.map((utility) => (
+            <Link
+              key={utility.href}
+              href={utility.href}
+              className="border border-(--line) bg-(--surface) p-4 transition hover:border-[color:var(--accent)]"
+            >
+              <p className="text-sm font-semibold text-(--ink)">{utility.label}</p>
+              <p className="mt-1 text-xs text-(--muted)">{utility.body}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

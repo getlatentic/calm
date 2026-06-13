@@ -1,5 +1,3 @@
-"use client";
-
 import type { LessonVersionSummary } from "@/features/student/api/exitAssessment";
 
 type Props = {

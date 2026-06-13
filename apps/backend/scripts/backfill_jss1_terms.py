@@ -51,9 +51,7 @@ async def main() -> int:
     async with AsyncSessionLocal() as db:
         # subtopic_id -> topic_key
         rows = (
-            await db.execute(
-                text("select subtopic_id, topic_key from curriculum_subtopics")
-            )
+            await db.execute(text("select subtopic_id, topic_key from curriculum_subtopics"))
         ).fetchall()
         sub_to_topic = {r[0]: r[1] for r in rows}
 
@@ -88,9 +86,7 @@ async def main() -> int:
         # verify
         chk = (
             await db.execute(
-                text(
-                    "select count(*) from curriculum_topics where grade='JSS1' and term <> ''"
-                )
+                text("select count(*) from curriculum_topics where grade='JSS1' and term <> ''")
             )
         ).scalar()
         print(f"JSS1 topics with non-empty term now: {chk}")

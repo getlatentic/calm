@@ -1,0 +1,106 @@
+import { useEffect, useRef, useState } from "react";
+
+import type { AuthMe } from "@/shared/api/auth";
+
+type UserMenuProps = {
+  actor: AuthMe;
+  onSignOut: () => void;
+};
+
+/** First letter of each word in the source name, max two, uppercased. */
+function initialsFrom(actor: AuthMe): string {
+  const source = actor.full_name ?? actor.email ?? actor.auth_id;
+  const letters = source
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((segment) => segment[0]?.toUpperCase() ?? "")
+    .join("");
+  return letters || "?";
+}
+
+/**
+ * Account menu: a circular avatar with the actor's initials, opened to reveal
+ * full name, email, role badge and Sign out. Closes on outside click or
+ * Escape. The same shape any productised app uses for the identity strip —
+ * preserves header space for navigation rather than spelling identity inline.
+ */
+export function UserMenu({ actor, onSignOut }: UserMenuProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onMouseDown = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  const initials = initialsFrom(actor);
+  const displayName = actor.full_name ?? actor.email ?? actor.auth_id;
+  const subline = actor.full_name ? actor.email : null;
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`Account menu — ${displayName}`}
+        onClick={() => setOpen((value) => !value)}
+        className={`flex h-9 w-9 items-center justify-center border bg-(--surface) text-xs font-semibold uppercase tracking-[0.06em] transition ${
+          open
+            ? "border-(--accent) text-(--accent)"
+            : "border-(--line-2) text-(--ink-2) hover:border-(--accent) hover:text-(--ink)"
+        }`}
+      >
+        {initials}
+      </button>
+      {open ? (
+        <div
+          role="menu"
+          className="absolute right-0 top-[calc(100%+8px)] z-30 w-72 border border-(--line) bg-(--surface)"
+        >
+          <div className="space-y-1.5 border-b border-(--line) p-4">
+            <p className="text-sm font-semibold text-(--ink)" title={displayName}>
+              {displayName}
+            </p>
+            {subline ? (
+              <p
+                className="truncate text-xs text-(--muted)"
+                title={subline ?? undefined}
+              >
+                {subline}
+              </p>
+            ) : null}
+            <span className="inline-flex border border-(--line-2) bg-(--surface) px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-(--ink)">
+              {actor.role}
+            </span>
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onSignOut();
+              setOpen(false);
+            }}
+            className="block w-full p-3 text-left text-sm text-(--ink-2) transition hover:bg-(--sunken) hover:text-(--ink)"
+          >
+            Sign out
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}

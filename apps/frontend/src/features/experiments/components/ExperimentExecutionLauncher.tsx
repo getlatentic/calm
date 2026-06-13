@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
@@ -20,7 +18,7 @@ type ExperimentExecutionLauncherProps = {
 };
 
 const fieldClass =
-  "rounded-full border border-[color:var(--line)] bg-white/80 px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
+  "rounded-none border border-[color:var(--line)] bg-(--surface) px-4 py-2 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]";
 
 /** Launches H1 or H2 while reflecting the current readiness gates. */
 export function ExperimentExecutionLauncher({
@@ -79,7 +77,7 @@ export function ExperimentExecutionLauncher({
           Runtime note
         </span>
         <textarea
-          className="min-h-28 w-full rounded-2xl border border-[color:var(--line)] bg-white/80 px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
+          className="min-h-28 w-full rounded-2xl border border-[color:var(--line)] bg-(--surface) px-4 py-3 text-sm text-[color:var(--ink)] outline-none transition focus:border-[color:var(--accent)]"
           placeholder="Optional snapshot or launch note."
           value={runtimeNote}
           onChange={(event) => setRuntimeNote(event.target.value)}

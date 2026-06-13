@@ -3,8 +3,12 @@ import { ContentBlock, LessonStepStructured } from "@/shared/types/lesson-schema
 /** Supported experiment hypotheses. */
 export const EXPERIMENT_HYPOTHESES = ["H1", "H2"] as const;
 
-/** Supported condition codes across H1 and H2. */
-export const CONDITION_CODES = ["C0", "C1", "C2", "C3", "P0", "P1"] as const;
+/**
+ * Supported condition codes across H1 and H2 — the single frontend source of truth.
+ * H1 conditions are the `C*` codes; H2 conditions are the `P*` codes. Adding/removing a
+ * condition is a one-line edit here (everything that lists conditions derives from this).
+ */
+export const CONDITION_CODES = ["C0", "C1", "C2", "C3", "C4", "P0", "P1"] as const;
 
 /** Known execution status values. */
 export const EXECUTION_STATUSES = [
@@ -42,6 +46,9 @@ export type ExperimentReadiness = {
   h1_ready: boolean;
   base_pack_ready: boolean;
   base_pack_approved?: boolean;
+  /** The class base-pack artefact the teacher reviews + accepts (null before it
+   *  has been generated). The teacher's review page links to this id. */
+  base_pack_artefact_id?: string | null;
   learner_evidence_ready: boolean;
   h2_ready: boolean;
 };
@@ -49,7 +56,7 @@ export type ExperimentReadiness = {
 /** One live progress event streamed over the synthetic-test WebSocket. */
 export type SyntheticProgressEvent = {
   type: "start" | "progress" | "done" | "error";
-  flow: "students" | "ratings";
+  flow: string;
   phase: string;
   done?: number;
   total?: number;
@@ -68,6 +75,7 @@ export type ExperimentHypothesisSummary = {
 /** Filter values used by the experiment list page. */
 export type ExperimentFilters = {
   schoolId?: string;
+  teacherId?: string;
   teacherWorkspaceId?: string;
   experimentCode?: string;
   query?: string;
@@ -77,8 +85,11 @@ export type ExperimentFilters = {
 
 /** Payload used when creating an experiment container. */
 export type ExperimentCreateRequest = {
+  /** The parent study — every experiment belongs to one. */
+  investigation_id: string;
   teacher_workspace_id: string;
-  plan_version_id: string;
+  /** The experiment is created against a lesson; its own plan is authored after. */
+  lesson_period_id: string;
 };
 
 /** Selector option for researcher-facing workspace picking. */
@@ -135,6 +146,14 @@ export type ExperimentFocalLearnerOption = {
 };
 
 /** Summary row shown in the experiments list. */
+/** Configured default lesson context for the synthetic harness (a 3rd-term subtopic). */
+export type ResearchDefaults = {
+  grade: string;
+  subject: string;
+  term: string;
+  subtopic: string;
+};
+
 export type ExperimentSummary = {
   experiment_id: string;
   experiment_code: string;
@@ -152,8 +171,10 @@ export type ExperimentSummary = {
   grade_level?: string | null;
   term?: string | null;
   academic_year?: string | null;
-  plan_version_id: string;
+  // Null while the experiment awaits its own teacher-authored plan.
+  plan_version_id: string | null;
   baseline_version_label?: string | null;
+  baseline_approved_by?: string | null;
   lesson_period_id?: string | null;
   lesson_title?: string | null;
   lesson_subtitle?: string | null;
@@ -168,9 +189,15 @@ export type ExperimentSummary = {
   lifecycle_status?: string;
   ended_at?: string | null;
   ended_by?: string | null;
+  is_sandbox?: boolean;
   execution_count?: number | null;
   latest_execution_status?: string | null;
   created_at?: string | null;
+  /** Derived from ratings: synthetic, live, mixed, or null (not yet evaluated). */
+  evaluation_mode?: "synthetic" | "live" | "mixed" | null;
+  /** Parent study (containment breadcrumb); null when the lesson is in no investigation. */
+  investigation_id?: string | null;
+  investigation_code?: string | null;
 };
 
 /** Per-hypothesis rater-rating progress for a study. */
@@ -180,7 +207,20 @@ export type RatingsHypothesisSummary = {
   mean_overall: number | null;
 };
 
-/** Rater-rating progress for a study (research results dashboard). */
+/** Synthetic dry-run (proxy) ratings — excluded from the reported expert numbers. */
+export type SyntheticRatingsSummary = {
+  rating_count: number;
+  rated_packet_count: number;
+  distinct_raters: number;
+  mean_overall: number | null;
+  /** Mean overall per condition code (C0–C4 / P0–P1). */
+  by_condition: Record<string, number | null>;
+};
+
+/**
+ * Rater-rating progress for a study (research results dashboard). Top-level fields are
+ * expert-only (the reported numbers); `synthetic` carries the dry-run proxy separately.
+ */
 export type ExperimentRatingsSummary = {
   experiment_id: string;
   packet_count: number;
@@ -189,45 +229,51 @@ export type ExperimentRatingsSummary = {
   distinct_raters: number;
   mean_overall: number | null;
   by_hypothesis: Record<string, RatingsHypothesisSummary>;
+  synthetic: SyntheticRatingsSummary | null;
 };
 
-/** One lesson in an investigation's scope + its plan/experiment resolution state. */
-export type InvestigationLesson = {
-  lesson_period_id: string;
-  lesson_title: string;
+/** One member experiment of a study, projected for the study dashboard. */
+export type InvestigationExperimentRow = {
+  experiment_id: string;
+  experiment_code: string;
+  lesson_period_id?: string | null;
+  lesson_title?: string | null;
   lesson_subtitle?: string | null;
   week_number?: number | null;
   period_number?: number | null;
-  approved_version_count: number;
-  latest_approved_version_id?: string | null;
-  experiment_id?: string | null;
-  status: "needs_plan" | "plan_ready" | "experiment_ready" | "missing" | string;
+  school_name?: string | null;
+  class_name?: string | null;
+  subject_name?: string | null;
+  grade_level?: string | null;
+  term?: string | null;
+  plan_version_id?: string | null;
+  status: string;
+  lifecycle_status?: string;
+  is_sandbox?: boolean;
 };
 
-/** An investigation (study) row in the list. */
+/** An investigation (study) row in the list — the explicit parent of its experiments. */
 export type InvestigationSummary = {
   investigation_id: string;
   investigation_code: string;
   title: string;
-  teacher_workspace_id: string;
+  description?: string | null;
   status: string;
-  lesson_count: number;
+  experiment_count: number;
   ended_at?: string | null;
   ended_by?: string | null;
   created_at?: string | null;
 };
 
-/** Full investigation detail: scope lessons resolved to their state. */
+/** Full investigation detail: its member experiments. */
 export type InvestigationDetail = InvestigationSummary & {
-  experiment_count: number;
-  lessons: InvestigationLesson[];
+  experiments: InvestigationExperimentRow[];
 };
 
-/** Create-investigation payload. */
+/** Create-investigation payload (the study is created empty; experiments are added after). */
 export type InvestigationCreateRequest = {
-  teacher_workspace_id: string;
   title: string;
-  lesson_period_ids: string[];
+  description?: string | null;
 };
 
 /** One experiment's rating result within an investigation rollup. */
@@ -287,7 +333,7 @@ export type ComparePackManifest = {
   steps: ComparePackStep[];
 };
 
-/** One H1 condition (C0-C3) and its rendered base pack. */
+/** One H1 condition (C0–C4) and its rendered base pack. */
 export type CompareConditionPack = {
   condition_code: string;
   artefact_id: string | null;
@@ -380,6 +426,9 @@ export type EvaluationPacket = {
   artefact_ids?: string[] | null;
 };
 
+/** Structured failure category set by the backend worker (null unless failed). */
+export type ExecutionErrorCategory = "inputs_missing" | "persistence" | "generation";
+
 /** Execution detail shown in the experiment page. */
 export type ExperimentExecution = {
   execution_id: string;
@@ -391,6 +440,8 @@ export type ExperimentExecution = {
   started_at?: string | null;
   finished_at?: string | null;
   error_message?: string | null;
+  /** Why it failed, classified server-side by exception type. */
+  error_category?: ExecutionErrorCategory | string | null;
   runtime_snapshot?: Record<string, unknown> | null;
   condition_runs?: ExperimentConditionRun[];
   focal_cases?: ExperimentFocalCase[];
@@ -416,6 +467,7 @@ export type ExperimentPacketExportResponse = {
 export const buildExperimentQuery = (filters: ExperimentFilters) => {
   const params = new URLSearchParams();
   if (filters.schoolId) params.set("school_id", filters.schoolId);
+  if (filters.teacherId) params.set("teacher_id", filters.teacherId);
   if (filters.teacherWorkspaceId) {
     params.set("teacher_workspace_id", filters.teacherWorkspaceId);
   }
@@ -455,9 +507,11 @@ export const executionStatusTone = (status: string) => {
   return "muted";
 };
 
-/** Returns the expected condition set for a hypothesis. */
-export const conditionCodesForHypothesis = (hypothesis: Hypothesis) =>
-  hypothesis === "H1" ? ["C0", "C1", "C2", "C3"] : ["P0", "P1"];
+/** Returns the expected condition set for a hypothesis, derived from CONDITION_CODES. */
+export const conditionCodesForHypothesis = (hypothesis: Hypothesis): ConditionCode[] =>
+  CONDITION_CODES.filter((code) =>
+    hypothesis === "H1" ? code.startsWith("C") : code.startsWith("P"),
+  );
 
 /** One pipeline step of an experiment, with its generation-log trace (if any). */
 export type ExperimentStoryStage = {
@@ -505,7 +559,7 @@ export type ExperimentStory = {
 };
 
 /** Summary stats for one condition group (n / mean / sample SD). */
-export type GroupStat = { n: number; mean: number | null; std: number | null };
+export type GroupStat = { n: number; mean: number | null; std: number | null; ci?: number };
 
 /** A two-group contrast: mean difference + significance + effect sizes. */
 export type StatContrast = {
@@ -515,20 +569,57 @@ export type StatContrast = {
   cohens_d: number | null;
 };
 
-/** H1/H2 hypothesis tests + inter-rater reliability over an experiment's ratings. */
+/** An adjacent-condition contrast (e.g. C2 vs C1) for the pairwise effect plot. */
+export type ContrastRow = StatContrast & { from: string; to: string };
+
+/** Pass/partial/fail counts per source-grounding criterion + mean composite. */
+export type SourceAuditDescriptives = {
+  n_items: number;
+  n_ratings: number;
+  mean_score: number | null;
+  criteria: Record<string, { fail: number; partial: number; pass: number }>;
+};
+
+/** One lesson/focal-learner P0->P1 paired score for the H2 paired plot. */
+export type H2Pair = { label: string; p0: number | null; p1: number | null };
+
+/**
+ * Within-rating paired P0 (base/class) vs P1 (candidate/personalised) comparison —
+ * each rating scored both packs for the same focal learner, so the contrast is
+ * paired (Wilcoxon signed-rank). `by_focal` holds per-focal-learner paired means.
+ */
+export type H2PairedComparison = {
+  n_pairs: number;
+  p0: GroupStat;
+  p1: GroupStat;
+  mean_diff: number | null;
+  wilcoxon_p: number | null;
+  cliffs_delta: number | null;
+  by_focal: H2Pair[];
+};
+
+/** H1/H2 hypothesis tests + chart aggregations over an experiment's ratings. */
 export type ExperimentStatistics = {
   experiment_id: string;
+  /** True when the figures are computed from synthetic dry-run ratings (no expert data yet). */
+  synthetic?: boolean;
   h1: {
     conditions: Record<string, GroupStat>;
+    dimensions: Record<string, Record<string, number | null>>;
+    contrasts: ContrastRow[];
     kruskal_p: number | null;
-    c0_vs_c3: StatContrast | null;
+    c0_vs_strongest: StatContrast | null;
     n_ratings: number;
   };
   h2: {
     conditions: Record<string, GroupStat>;
+    pairs: H2Pair[];
     p1_vs_p0: StatContrast | null;
+    /** Within-rating paired base-vs-personalised contrast (the personalisation test). */
+    paired_p0_p1: H2PairedComparison;
     n_ratings: number;
   };
+  source_audit: SourceAuditDescriptives;
   inter_rater: { krippendorff_alpha: number | null; n_raters: number; n_items: number };
   notes: string[];
 };

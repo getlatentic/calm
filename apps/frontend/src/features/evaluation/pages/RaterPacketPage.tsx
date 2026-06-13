@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import { Modal } from "@/shared/components/ui/Modal";
 
@@ -7,12 +5,12 @@ import { H1PacketIntro } from "../components/H1PacketIntro";
 import { H1PacketWorkspace } from "../components/H1PacketWorkspace";
 import { H2PacketIntro } from "../components/H2PacketIntro";
 import { H2RubricForm } from "../components/H2RubricForm";
-import { RaterIdentityForm } from "../components/RaterIdentityForm";
 import { H1DrawerContent, H2DrawerContent } from "../components/RaterPacketDrawerContent";
 import { RaterPacketShell } from "../components/RaterPacketShell";
 import { ReviewPackPreview } from "../components/ReviewPackPreview";
 import {
   useDownloadH1Worksheet,
+  useDownloadH2Worksheet,
   useEvaluationPacket,
   useEvaluationQueue,
   useSaveEvaluationRating,
@@ -27,7 +25,7 @@ type RaterPacketPageProps = {
 
 /** Renders one blinded H1 or H2 packet inside the dedicated packet app shell. */
 export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) {
-  const { session, isHydrated, createSession, clearSession } = useRaterSession();
+  const { session, isHydrated } = useRaterSession();
   const packetQuery = useEvaluationPacket(hypothesis, packetId, session?.rater_id);
   const queueQuery = useEvaluationQueue(hypothesis, session?.rater_id);
   const saveMutation = useSaveEvaluationRating(hypothesis, packetId, session?.rater_id);
@@ -35,9 +33,13 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
     hypothesis === "H1" ? packetId : undefined,
     hypothesis === "H1" ? session?.rater_id : undefined
   );
+  const h2WorksheetDownload = useDownloadH2Worksheet(
+    hypothesis === "H2" ? packetId : undefined,
+    hypothesis === "H2" ? session?.rater_id : undefined
+  );
   const [isIntroVisible, setIsIntroVisible] = useState(true);
-  const [isBasePackOpen, setIsBasePackOpen] = useState(false);
-  const [isCandidatePackOpen, setIsCandidatePackOpen] = useState(false);
+  // The candidate_id whose full pack is open in the preview modal (H2 only).
+  const [openCandidatePackId, setOpenCandidatePackId] = useState<string | null>(null);
 
   const detail = packetQuery.data;
   const queue = queueQuery.data ?? [];
@@ -48,7 +50,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   const packetIndex = queue.findIndex((packet) => packet.evaluation_packet_id === packetId);
   const packetPosition = packetIndex >= 0 ? packetIndex + 1 : null;
   const queueCompletedCount = queue.filter((packet) => Boolean(packet.rating)).length;
-  const backHref = `/rater/${hypothesis.toLowerCase()}`;
+  const backHref = `/research/rater/${hypothesis.toLowerCase()}`;
 
   useEffect(() => {
     setIsIntroVisible(true);
@@ -65,10 +67,9 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   if (!session) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">
-        <RaterIdentityForm
-          isLoading={createSession.isPending}
-          onSubmit={(displayName) => createSession.mutateAsync(displayName).then(() => undefined)}
-        />
+        <p className="text-sm text-[color:var(--muted)]">
+          You need a rater access code to review this note.
+        </p>
       </main>
     );
   }
@@ -76,13 +77,13 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
   if (!detail) {
     return (
       <main className="mx-auto flex min-h-screen w-full max-w-3xl items-center justify-center px-6 py-10">
-        <p className="text-sm text-[color:var(--muted)]">Loading packet…</p>
+        <p className="text-sm text-[color:var(--muted)]">Loading revision note…</p>
       </main>
     );
   }
 
   const nextPacketHref = nextPacket
-    ? `/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`
+    ? `/research/rater/${hypothesis.toLowerCase()}/${nextPacket.evaluation_packet_id}`
     : undefined;
   const completedCount =
     Boolean(detail.existing_rating) && !currentQueuePacket?.rating
@@ -96,8 +97,7 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
     ) : (
       <H2DrawerContent
         detail={detail}
-        onOpenBasePack={() => setIsBasePackOpen(true)}
-        onOpenCandidatePack={() => setIsCandidatePackOpen(true)}
+        onOpenCandidatePack={(candidateId) => setOpenCandidatePackId(candidateId)}
       />
     );
 
@@ -107,11 +107,9 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
         backHref={backHref}
         drawerContent={drawerContent}
         hypothesis={hypothesis}
-        onSwitchRater={clearSession}
         packetCode={detail.packet_code}
         packetPosition={packetPosition}
         queueLength={queue.length}
-        sessionName={session.display_name}
       >
         {isIntroVisible ? (
           detail.hypothesis === "H1" ? (
@@ -130,6 +128,10 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
             <H2PacketIntro
               completedCount={completedCount}
               detail={detail}
+              isDownloadingWorksheet={h2WorksheetDownload.isPending}
+              onDownloadWorksheet={() =>
+                h2WorksheetDownload.mutateAsync().then(() => undefined)
+              }
               onContinue={() => setIsIntroVisible(false)}
               packetPosition={packetPosition}
               queueLength={queue.length}
@@ -158,38 +160,25 @@ export function RaterPacketPage({ hypothesis, packetId }: RaterPacketPageProps) 
         )}
       </RaterPacketShell>
 
-      {detail.hypothesis === "H2" ? (
-        <>
-          <Modal
-            isOpen={isBasePackOpen}
-            maxWidthClassName="max-w-5xl"
-            onClose={() => setIsBasePackOpen(false)}
-            title="Full standard pack"
-          >
-            <ReviewPackPreview
-              anchorPrefix={`base-${detail.evaluation_packet_id}`}
-              label="Standard pack"
-              pack={detail.base_pack}
-              showStepNavigator
-              tone="base"
-            />
-          </Modal>
-          <Modal
-            isOpen={isCandidatePackOpen}
-            maxWidthClassName="max-w-5xl"
-            onClose={() => setIsCandidatePackOpen(false)}
-            title="Full learner pack"
-          >
-            <ReviewPackPreview
-              anchorPrefix={`candidate-${detail.evaluation_packet_id}`}
-              label="Learner pack"
-              pack={detail.candidate_pack}
-              showStepNavigator
-              tone="candidate"
-            />
-          </Modal>
-        </>
-      ) : null}
+      {detail.hypothesis === "H2"
+        ? detail.candidates.map((candidate) => (
+            <Modal
+              key={candidate.candidate_id}
+              isOpen={openCandidatePackId === candidate.candidate_id}
+              maxWidthClassName="max-w-5xl"
+              onClose={() => setOpenCandidatePackId(null)}
+              title={`Full ${candidate.label} pack`}
+            >
+              <ReviewPackPreview
+                anchorPrefix={`${candidate.candidate_id}-${detail.evaluation_packet_id}`}
+                label={`${candidate.label} pack`}
+                pack={candidate.pack}
+                showStepNavigator
+                tone="candidate"
+              />
+            </Modal>
+          ))
+        : null}
     </>
   );
 }

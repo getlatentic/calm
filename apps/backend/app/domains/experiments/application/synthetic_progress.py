@@ -23,5 +23,5 @@ def publish_synthetic_progress(experiment_id: str, event: JsonObject) -> None:
     try:
         client = get_redis_client()
         client.publish(synthetic_channel(experiment_id), json.dumps(event))
-    except Exception:
-        return
+    except Exception:  # noqa: BLE001  (best-effort progress publish; never fail the job)
+        pass

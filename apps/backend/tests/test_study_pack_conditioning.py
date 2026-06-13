@@ -23,8 +23,9 @@ from app.domains.experiments.study_pack.study_design import (
     PUBLICATION_CONFIG,
 )
 from app.domains.experiments.study_pack.validator import StudyPackValidator
+from app.shared.session_plan_view import SessionPlanView
 
-SESSION_PLAN = {
+SESSION_PLAN_DICT = {
     "subject": "Mathematics",
     "grade": "JSS1",
     "topic": "Area of plane shapes",
@@ -63,6 +64,8 @@ SESSION_PLAN = {
     ],
 }
 
+SESSION_PLAN = SessionPlanView.model_validate(SESSION_PLAN_DICT)
+
 BUILDER = StudyPackConditionRequestBuilder()
 
 
@@ -76,6 +79,8 @@ def _h1_request(condition: ConditionCode):
 
 
 def test_study_design_packet_counts() -> None:
+    # H1 = lessons x main C-conditions (4: C0-C3; C4 is teacher-governance evidence,
+    # not a rater packet — June-5 settled design); H2 = lessons x focal learners x P.
     assert PILOT_ONE_LESSON_CONFIG.expected_h1_packets() == 4
     assert PILOT_ONE_LESSON_CONFIG.expected_h2_packets() == 8
     assert PUBLICATION_CONFIG.expected_h1_packets() == 48
@@ -114,6 +119,15 @@ def test_c3_differs_from_c2_only_by_validation() -> None:
     assert c3.validation.enabled is True
     assert c3.validation.retry_on_failure is True
     assert c2.context == c3.context and c2.retrieval == c3.retrieval
+
+
+def test_c4_forks_c3_rather_than_regenerating() -> None:
+    # C4 is a teacher-validation gate over C3's pack, not a fresh generation: it reuses
+    # C3's generation result. C0-C3 each own their generation (no reuse).
+    c4 = profile_for(Hypothesis.H1, ConditionCode.C4)
+    assert c4.reuses_generation_from == ConditionCode.C3
+    for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
+        assert profile_for(Hypothesis.H1, code).reuses_generation_from is None
 
 
 def test_h2_p0_reuse_p1_personalises() -> None:
@@ -200,23 +214,29 @@ def test_validator_objective_preservation_for_p1() -> None:
     assert preservation.passed is False and "lop02" in preservation.details["dropped"]
 
 
-def test_all_h1_conditions_have_profiles() -> None:
-    assert set(H1_CONDITION_PROFILES) == {
-        ConditionCode.C0,
-        ConditionCode.C1,
-        ConditionCode.C2,
-        ConditionCode.C3,
-    }
+def test_h1_registry_is_consistent_and_includes_c4() -> None:
+    # The registry is the single source of truth: each entry is keyed by its own
+    # condition_code, so consumers can derive the set without hardcoding it. C4 adds the
+    # teacher-validation gate over C3 — assert it's wired rather than pinning the full set,
+    # so adding a future condition does not break this test.
+    for code, profile in H1_CONDITION_PROFILES.items():
+        assert profile.condition_code == code
+    assert ConditionCode.C4 in H1_CONDITION_PROFILES
+    assert H1_CONDITION_PROFILES[ConditionCode.C4].teacher_validation.enabled is True
+    # Only C4 carries the teacher-validation gate; the runner lands C4 artefacts as
+    # "pending" (teacher review queue) and C0-C3 as "approved" based on exactly this flag.
+    for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3):
+        assert H1_CONDITION_PROFILES[code].teacher_validation.enabled is False
 
 
 def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
     from datetime import datetime, timezone
 
     from app.domains.artefacts.core.domain.types import ArtefactScope
-    from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
-    from app.domains.experiments.study_pack.artefact_adapter import (
+    from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
         sections_to_review_pack_manifest,
     )
+    from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
     from app.domains.experiments.study_pack.requests import LessonContextForGeneration
 
     manifest = sections_to_review_pack_manifest(

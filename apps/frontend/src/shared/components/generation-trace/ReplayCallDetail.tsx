@@ -1,5 +1,3 @@
-"use client";
-
 import { Badge } from "@/shared/components/ui/Badge";
 
 import {
@@ -35,7 +33,7 @@ export function ReplayCallDetail({ event, index, total }: ReplayCallDetailProps)
   const duration = durationLabel(event);
 
   return (
-    <article className="space-y-4 rounded-2xl border border-(--line) bg-white p-5 shadow-sm">
+    <article className="space-y-4 rounded-2xl border border-(--line) bg-white p-5">
       <header className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-(--muted)">
@@ -53,7 +51,7 @@ export function ReplayCallDetail({ event, index, total }: ReplayCallDetailProps)
             {chips.map((chip) => (
               <span
                 key={chip.key}
-                className="rounded-full border border-(--line) px-2 py-0.5 text-[11px] text-(--muted)"
+                className="rounded-none border border-(--line) px-2 py-0.5 text-[11px] text-(--muted)"
               >
                 {chip.key}: {chip.value}
               </span>
@@ -93,7 +91,7 @@ export function ReplayCallDetail({ event, index, total }: ReplayCallDetailProps)
         <summary className="cursor-pointer text-[11px] font-medium text-(--muted)">
           View raw model output
         </summary>
-        <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-2 text-[11px] text-gray-600">
+        <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-(--sunken) p-2 text-[11px] text-(--ink-2)">
           {eventCompletionText(event) || "(empty)"}
         </pre>
       </details>

@@ -19,15 +19,15 @@ export function SessionHistoryCard({
   if (!latestVersion) return null;
 
   return (
-    <div className="animate-fade-in rounded-2xl border border-gray-200 bg-white p-5 shadow-sm lg:p-6">
+    <div className="animate-fade-in rounded-2xl border border-(--line) bg-white p-5 lg:p-6">
       <div className="flex items-start justify-between mb-4">
         <div>
-          <h3 className="text-lg font-semibold text-gray-900">
+          <h3 className="text-lg font-semibold text-(--ink)">
             Existing Lesson Plan Versions
           </h3>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-(--ink-2)">
             Versions created for{" "}
-            <span className="font-medium text-gray-700">
+            <span className="font-medium text-(--ink-2)">
               {latestVersion.subtopic || "this session"}
             </span>
             .
@@ -45,15 +45,15 @@ export function SessionHistoryCard({
           return (
             <div
               key={version.version_id}
-              className="flex items-center justify-between border-t border-gray-100 pt-3 first:border-0 first:pt-0"
+              className="flex items-center justify-between border-t border-(--line) pt-3 first:border-0 first:pt-0"
             >
               <div className="flex flex-col">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-gray-500 font-mono">
+                  <span className="text-xs text-(--ink-2) font-mono">
                     {version.version_id.slice(0, 8)}...
                   </span>
                   <span
-                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] uppercase font-bold tracking-wide ${
+                    className={`inline-flex items-center rounded-none px-2 py-0.5 text-[10px] uppercase font-bold tracking-wide ${
                       isApproved
                         ? "bg-green-100 text-green-800"
                         : "bg-yellow-100 text-yellow-800"
@@ -62,7 +62,7 @@ export function SessionHistoryCard({
                     {version.status}
                   </span>
                 </div>
-                <div className="text-xs text-gray-400 mt-1">
+                <div className="text-xs text-(--faint) mt-1">
                   {formatDistanceToNow(new Date(version.created_at), {
                     addSuffix: true,
                   })}

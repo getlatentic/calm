@@ -100,13 +100,12 @@ export const usePlanGenerator = (initialPlanId?: string) => {
   });
 
   const approveMutation = useMutation({
+    // approved_by is derived server-side from the signed-in teacher's identity
+    // (the approve endpoint is gated to a teacher/research-manager) — no free text.
     mutationFn: (versionId: string) =>
       apiFetch<PlanApproveResponse>(
         `/artefacts/lesson-plans/versions/${versionId}/approve`,
-        {
-          method: "POST",
-          body: JSON.stringify({ approved_by: "teacher" }),
-        }
+        { method: "POST" }
       ),
     onSuccess: (data) => {
       // Update the *current* query data (we assume we are viewing the plan we approved)
