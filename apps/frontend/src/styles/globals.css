@@ -809,3 +809,32 @@ body {
 .prose li {
   margin: 0.25rem 0;
 }
+
+/* Narrow-screen overflow guards for rendered content (review notes, packs,
+   lesson plans). The page can't scroll sideways (body{overflow-x:hidden}), so a
+   long KaTeX display equation, a wide GFM table or a code block would be CLIPPED
+   and unreadable on a phone. Let each scroll within its own box instead, and
+   break long unbreakable tokens (URLs, citation labels) so prose wraps. The
+   MathJax (`mjx-container`) path above already does this for the lesson-plan view. */
+.prose {
+  overflow-wrap: break-word;
+}
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 0.25rem;
+}
+.prose table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.prose pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.prose img {
+  max-width: 100%;
+  height: auto;
+}

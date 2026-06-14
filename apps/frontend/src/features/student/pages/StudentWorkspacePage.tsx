@@ -33,7 +33,7 @@ export default function StudentWorkspacePage() {
   const workspaceLabel = student?.grade ? `${student.grade} Student workspace` : "Student workspace";
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] px-6 pb-16 pt-10">
+    <main className="mx-auto w-full max-w-[1200px] px-4 pb-12 pt-6 sm:px-6 sm:pb-16 sm:pt-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">

@@ -76,7 +76,7 @@ export function StudentReviewNotePage() {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex items-center justify-between gap-3">
         <Link href={lessonHref} className="text-sm text-(--accent-deep) hover:underline">
           ← Back to lesson

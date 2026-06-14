@@ -60,7 +60,7 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-(--bg)">
-      <div className="mx-auto flex min-h-screen w-full max-w-[1120px] flex-col px-7">
+      <div className="mx-auto flex min-h-screen w-full max-w-[1120px] flex-col px-5 sm:px-7">
         {/* Brand bar — thin, no actions; the page IS the front door.
             Deliberately omits the thesis framing — visiting raters and students
             should not learn the study's hypothesis from the sign-in page. */}
@@ -70,7 +70,7 @@ export default function HomePage() {
           </p>
         </header>
 
-        <section className="grid flex-1 grid-cols-1 items-start gap-12 py-[clamp(40px,8vw,96px)] md:grid-cols-[1fr_360px] md:gap-16">
+        <section className="grid flex-1 grid-cols-1 items-start gap-8 py-[clamp(28px,8vw,96px)] md:grid-cols-[1fr_360px] md:gap-16">
           {/* Head — design-system "page-head": eyebrow → d1 → lede + a serif accent.
               Says enough about WHAT the platform does for a participant to orient
               themselves, but deliberately stops short of naming the study
@@ -90,7 +90,7 @@ export default function HomePage() {
               notes, route them to expert teachers for rating, and learn what makes
               a review note useful.
             </p>
-            <dl className="grid max-w-[60ch] gap-x-6 gap-y-3 border-t border-(--line) pt-5 text-sm leading-relaxed text-(--ink-2) sm:grid-cols-2">
+            <dl className="hidden max-w-[60ch] gap-x-6 gap-y-3 border-t border-(--line) pt-5 text-sm leading-relaxed text-(--ink-2) sm:grid sm:grid-cols-2">
               <div>
                 <dt className="text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)">
                   Teachers

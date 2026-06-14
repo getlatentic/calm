@@ -60,7 +60,7 @@ export default function StudentExitAssessmentPage() {
   } = assessment;
 
   return (
-    <main className="mx-auto max-w-[52rem] p-6 md:p-8">
+    <main className="mx-auto max-w-[52rem] p-4 sm:p-6 md:p-8">
       <header className="mb-6">
         <p className="text-sm uppercase tracking-wide text-(--accent-deep)">Post-class check</p>
         <h1 className="text-2xl font-semibold text-(--ink)">Exit assessment &amp; survey</h1>
