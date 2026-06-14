@@ -28,21 +28,32 @@ VITE_API_BASE_URL="http://<server_name>:8085/api" npm run build:frontend
 # then publish apps/frontend/dist/ (e.g. wrangler pages deploy apps/frontend/dist)
 ```
 
-Because the SPA now calls the API **cross-origin**, set
-`cors_allowed_origins` (group_vars / vault) to the frontend's origin(s),
-e.g. `"https://plan-to-tutor.pages.dev"` — the playbook writes it into the
-backend's `.env` (`CORS_ALLOWED_ORIGINS`) and the backend allows it.
-Localhost dev servers are always allowed.
+Because the SPA now calls the API **cross-origin**, set `cors_allowed_origins`
+to the origin pattern(s) the API should allow — a **comma/whitespace-separated**
+list (an origin never contains either, so they never clash). The playbook writes
+it into the backend's `.env` (`CORS_ALLOWED_ORIGINS`); `app/cors.py` compiles it.
+Localhost on any port is always allowed.
 
-Cloudflare Pages also serves every **preview/branch deploy** on its own
-subdomain (`<hash>.<project>.pages.dev`), which a fixed list can't enumerate.
-Set `cors_allowed_origin_regex` to allow a whole project's previews, e.g.
-`'https://([a-z0-9-]+\.)?lpcg\.pages\.dev'` — written into the `.env` as
-`CORS_ALLOWED_ORIGIN_REGEX` and OR'd with the list above. Leave it empty to
-allow only the explicit origins. NB: the preview build must also point at the
-API, so set `VITE_API_BASE_URL` for the Pages **Preview** environment (not just
-Production), or previews fall back to `http://localhost:8000` and can't reach
-the backend at all.
+Each entry is an exact origin or a `*` **wildcard** — `*` matches one or more
+non-slash characters (a port, a label, or several dotted labels), and a
+scheme-less entry matches both http and https:
+
+```yaml
+cors_allowed_origins: "https://app.example.com, https://*.example.pages.dev, http://localhost:*"
+```
+
+`https://*.example.pages.dev` is what covers every Cloudflare Pages
+**preview/branch deploy** (`<hash>.<project>.pages.dev`) without listing each
+one. Matching is anchored (`re.fullmatch`), so a wildcard can't be suffix-
+attacked (`https://*.example.com` never matches `https://x.example.com.evil.com`).
+
+Keep the real value in the **(gitignored) vault** rather than committed
+`host_vars`, so the project's origins aren't in the repo — it's passed via
+`-e @<host>.vault.yml`, which overrides the empty `group_vars` default.
+
+NB: the preview build must also point at the API, so set `VITE_API_BASE_URL`
+for the Pages **Preview** environment (not just Production), or previews fall
+back to `http://localhost:8000` and can't reach the backend at all.
 
 ## One-time setup (control machine)
 

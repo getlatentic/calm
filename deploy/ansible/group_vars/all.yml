@@ -40,16 +40,14 @@ certbot_email: "{{ lookup('env', 'PTT_CERTBOT_EMAIL') | default('CHANGE_ME', tru
 acme_webroot: /var/www/letsencrypt
 
 # ── CORS ────────────────────────────────────────────────────────────────────
-# The SPA calls the API cross-origin, so the backend must name the frontend's
-# origin(s) here — comma-separated, no trailing slash, e.g.
-# "https://plan-to-tutor.pages.dev,https://app.plan-to-tutor.example.com".
-# Localhost dev servers are always allowed (app/main.py).
+# Comma/whitespace-separated origin PATTERNS the API allows (app/cors.py).
+# Each is an exact origin or a `*` wildcard, e.g.
+#   "https://app.example.com, https://*.example.pages.dev, http://localhost:*"
+# `*` matches one or more non-slash chars; a scheme-less pattern matches http
+# and https. Localhost (any port) is always allowed. Empty default — set the
+# real origins per host, ideally in the (gitignored) vault so they aren't
+# committed.
 cors_allowed_origins: ""
-# Optional regex for origins a fixed list can't enumerate — e.g. Cloudflare
-# Pages preview/branch deploys at "<hash>.<project>.pages.dev". OR'd with the
-# list above. Empty by default; set per-host. Example for project "lpcg":
-#   cors_allowed_origin_regex: 'https://([a-z0-9-]+\.)?lpcg\.pages\.dev'
-cors_allowed_origin_regex: ""
 
 # ── Service ports (localhost-only; nginx is the sole public listener) ───────
 backend_port: 8000
