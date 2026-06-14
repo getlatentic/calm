@@ -19,7 +19,9 @@ server_name: lpcg-api.tosinamuda.com
 api_public_port: 443 # clean public URL + survives school firewalls
 enable_tls: true # certbot --webroot; works through the Cloudflare proxy
 certbot_email: 2178492+tosinamuda@users.noreply.github.com
-cors_allowed_origins: "https://lpcg.tosinamuda.com,https://lpcg.pages.dev"
+# cors_allowed_origins is set in the (gitignored) vault so the project's
+# origins aren't committed — passed via -e @greencloud.vault.yml, which
+# overrides the empty group_vars default. See deploy/ansible/README.md.
 
 db_name: lpcg
 db_user: lpcg

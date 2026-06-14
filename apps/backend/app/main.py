@@ -29,6 +29,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from app.config import CONFIG  # noqa: E402
+from app.cors import build_cors_origin_regex  # noqa: E402
 from app.db.bootstrap_schema import ensure_runtime_schema  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: F401,E402
 from app.db.session import AsyncSessionLocal  # noqa: E402
@@ -98,18 +99,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Backend API", version="0.1.0", lifespan=lifespan)
 
 # The deployed frontend is a separate origin (static SPA on Cloudflare
-# Pages/Workers), so production must name it in CORS_ALLOWED_ORIGINS
-# (comma-separated). Localhost dev servers stay allowed by default.
-_cors_extra_origins = [
-    origin.strip()
-    for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",")
-    if origin.strip()
-]
-
+# Pages/Workers). CORS_ALLOWED_ORIGINS is a comma/whitespace-separated list of
+# origin patterns the deploy supplies (see app/cors.py) — exact origins or `*`
+# wildcards, e.g. `https://*.example.com`. No origins are hardcoded here;
+# localhost on any port is always allowed for dev.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", *_cors_extra_origins],
-    allow_origin_regex=r"http://localhost:\d+",
+    allow_origin_regex=build_cors_origin_regex(os.environ.get("CORS_ALLOWED_ORIGINS", "")),
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
