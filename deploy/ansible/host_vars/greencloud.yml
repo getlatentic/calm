@@ -20,6 +20,9 @@ api_public_port: 443 # clean public URL + survives school firewalls
 enable_tls: true # certbot --webroot; works through the Cloudflare proxy
 certbot_email: 2178492+tosinamuda@users.noreply.github.com
 cors_allowed_origins: "https://lpcg.tosinamuda.com,https://lpcg.pages.dev"
+# Allow every Cloudflare Pages preview/branch deploy (<hash>.lpcg.pages.dev)
+# without listing each one. Scoped to the lpcg project only.
+cors_allowed_origin_regex: 'https://([a-z0-9-]+\.)?lpcg\.pages\.dev'
 
 db_name: lpcg
 db_user: lpcg

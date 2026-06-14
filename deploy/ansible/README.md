@@ -34,6 +34,16 @@ e.g. `"https://plan-to-tutor.pages.dev"` — the playbook writes it into the
 backend's `.env` (`CORS_ALLOWED_ORIGINS`) and the backend allows it.
 Localhost dev servers are always allowed.
 
+Cloudflare Pages also serves every **preview/branch deploy** on its own
+subdomain (`<hash>.<project>.pages.dev`), which a fixed list can't enumerate.
+Set `cors_allowed_origin_regex` to allow a whole project's previews, e.g.
+`'https://([a-z0-9-]+\.)?lpcg\.pages\.dev'` — written into the `.env` as
+`CORS_ALLOWED_ORIGIN_REGEX` and OR'd with the list above. Leave it empty to
+allow only the explicit origins. NB: the preview build must also point at the
+API, so set `VITE_API_BASE_URL` for the Pages **Preview** environment (not just
+Production), or previews fall back to `http://localhost:8000` and can't reach
+the backend at all.
+
 ## One-time setup (control machine)
 
 Needs: ansible (Node is only needed if you build the frontend locally).

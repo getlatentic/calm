@@ -45,6 +45,11 @@ acme_webroot: /var/www/letsencrypt
 # "https://plan-to-tutor.pages.dev,https://app.plan-to-tutor.example.com".
 # Localhost dev servers are always allowed (app/main.py).
 cors_allowed_origins: ""
+# Optional regex for origins a fixed list can't enumerate — e.g. Cloudflare
+# Pages preview/branch deploys at "<hash>.<project>.pages.dev". OR'd with the
+# list above. Empty by default; set per-host. Example for project "lpcg":
+#   cors_allowed_origin_regex: 'https://([a-z0-9-]+\.)?lpcg\.pages\.dev'
+cors_allowed_origin_regex: ""
 
 # ── Service ports (localhost-only; nginx is the sole public listener) ───────
 backend_port: 8000

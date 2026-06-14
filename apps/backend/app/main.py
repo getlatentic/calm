@@ -29,6 +29,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from app.config import CONFIG  # noqa: E402
+from app.cors import build_cors_origin_regex  # noqa: E402
 from app.db.bootstrap_schema import ensure_runtime_schema  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: F401,E402
 from app.db.session import AsyncSessionLocal  # noqa: E402
@@ -106,10 +107,17 @@ _cors_extra_origins = [
     if origin.strip()
 ]
 
+# Cloudflare Pages serves every preview/branch deploy on its own subdomain
+# (`<hash>.<project>.pages.dev`), which a fixed origin list can't enumerate.
+# CORS_ALLOWED_ORIGIN_REGEX lets the deploy allow a whole project's previews
+# (e.g. `https://([a-z0-9-]+\.)?lpcg\.pages\.dev`) without listing each hash.
+# Localhost (any port) is always allowed for dev; the deploy regex is OR'd in.
+_cors_origin_regex = build_cors_origin_regex(os.environ.get("CORS_ALLOWED_ORIGIN_REGEX", ""))
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000", "http://127.0.0.1:3000", *_cors_extra_origins],
-    allow_origin_regex=r"http://localhost:\d+",
+    allow_origin_regex=_cors_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
