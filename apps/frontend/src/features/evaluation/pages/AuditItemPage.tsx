@@ -30,7 +30,7 @@ export function AuditItemPage({ auditItemId }: { auditItemId: string }) {
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-6 py-8">
+    <main className="mx-auto flex w-full max-w-5xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <div className="flex items-center justify-between">
         <Link
           className="text-sm font-semibold text-[color:var(--accent-deep)] hover:underline"

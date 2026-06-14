@@ -72,7 +72,7 @@ export function ResearchShell({ children }: ResearchShellProps) {
 
   return (
     <div className="min-h-screen bg-(--bg)">
-      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-6 py-4">
+      <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-4 sm:px-6">
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-(--line) pb-3">
           <Link
             href="/research"

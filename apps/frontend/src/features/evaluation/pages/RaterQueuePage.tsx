@@ -18,7 +18,7 @@ export function RaterQueuePage({ hypothesis }: RaterQueuePageProps) {
   const nextPacket = queueQuery.data?.find((packet) => !packet.rating);
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
       <header className="max-w-3xl space-y-3">
         <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[color:var(--accent)]">
           {hypothesis === "H1" ? "Reading-note queue" : "Comparison queue"}

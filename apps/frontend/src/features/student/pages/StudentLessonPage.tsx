@@ -73,7 +73,7 @@ export function StudentLessonPage({ planVersionId }: { planVersionId: string }) 
   const lesson = subjects.flatMap((s) => s.lessons).find((l) => l.versionId === planVersionId);
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-6 py-8">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6 sm:py-8">
       <Link href="/research/student" className="text-sm text-(--accent-deep) hover:underline">
         ← All my lessons
       </Link>
