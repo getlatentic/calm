@@ -21,6 +21,10 @@ class DatabaseSettings(BaseSettings):
     db_name: str = "plan_to_tutor"
     db_user: str = "plan_to_tutor"
     db_password: str = "plan_to_tutor"
+    # The app's tables live in a dedicated (private) schema, never ``public``.
+    # Alembic creates it; every connection's search_path points here so
+    # unqualified DDL/queries resolve to it. Same value in local + prod.
+    db_schema: str = "lpcg"
 
     @property
     def url(self) -> str:
@@ -34,3 +38,7 @@ class DatabaseSettings(BaseSettings):
 
 def get_database_url() -> str:
     return DatabaseSettings().url
+
+
+def get_db_schema() -> str:
+    return DatabaseSettings().db_schema

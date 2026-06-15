@@ -59,6 +59,9 @@ db_name: plan_to_tutor
 db_user: plan_to_tutor
 db_password: CHANGE_ME # put the real value in an ansible-vault file
 db_port: 5432
+# The app's tables live in this private schema, never public (alembic creates
+# it; every connection's search_path points here). Same value local + prod.
+db_schema: lpcg
 
 # ── Redis / Celery ──────────────────────────────────────────────────────────
 redis_url: redis://localhost:6379/0
