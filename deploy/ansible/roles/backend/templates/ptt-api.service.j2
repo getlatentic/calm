@@ -1,7 +1,7 @@
 [Unit]
 Description=Plan-to-Tutor FastAPI (uvicorn)
-After=network.target postgresql.service redis-server.service
-Wants=postgresql.service redis-server.service
+After=network.target mysql.service redis-server.service
+Wants=mysql.service redis-server.service
 
 [Service]
 User={{ app_user }}

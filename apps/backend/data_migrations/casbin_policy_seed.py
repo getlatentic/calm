@@ -18,6 +18,7 @@ missing grants) or after editing capabilities (adds new rows; never deletes).
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 
 import sqlalchemy as sa
@@ -169,11 +170,18 @@ def seed_casbin_policies(conn: sa.Connection) -> _SeedReport:
             capabilities_added += 1
 
     grants_added = 0
-    user_rows = conn.execute(sa.text("SELECT id::text, role FROM users")).all()
-    for user_id, user_role in user_rows:
+    # Read ``id`` without a SQL-level cast and normalise it in Python. A raw
+    # ``id::text`` is Postgres-only, and the two backends disagree on the wire
+    # form (Postgres → dashed 36-char text; MySQL ``CHAR(32)`` → bare 32-hex).
+    # Round-tripping through ``uuid.UUID`` accepts either and emits the canonical
+    # dashed form that enforcement keys on (``enforce`` uses
+    # ``str(actor.teacher_id)``), so the grant matches on every dialect.
+    user_rows = conn.execute(sa.text("SELECT id, role FROM users")).all()
+    for raw_id, user_role in user_rows:
         casbin_role = _USER_ROLE_TO_CASBIN.get(user_role)
         if casbin_role is None:
             continue
+        user_id = str(uuid.UUID(str(raw_id)))
         if _insert_grant(conn, user_id=user_id, casbin_role=casbin_role):
             grants_added += 1
 

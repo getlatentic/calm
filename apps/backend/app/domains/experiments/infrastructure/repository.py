@@ -792,9 +792,10 @@ class ExperimentRepository:
     ) -> dict[str, ExitTicketSubmission]:
         """Batch variant: one query returns the LATEST diagnostic per student.
 
-        Uses ``DISTINCT ON (student_id) ... ORDER BY student_id, created_at DESC``
-        — Postgres-specific but the existing migration target. Retires the
-        per-learner loop in ``list_focal_learner_candidates``. Returns a
+        One ``ORDER BY created_at DESC`` query feeds a newest-first dedupe in
+        Python — portable across Postgres and MySQL (no ``DISTINCT ON``, which
+        MySQL lacks). Retires the per-learner loop in
+        ``list_focal_learner_candidates``. Returns a
         ``{student_id: ExitTicketSubmission}`` map so callers can do a single
         dict lookup per learner.
         """
@@ -806,13 +807,14 @@ class ExperimentRepository:
                 ExitTicketSubmission.student_id.in_(student_ids),
                 ExitTicketSubmission.plan_version_id == plan_version_id,
             )
-            .order_by(
-                ExitTicketSubmission.student_id,
-                ExitTicketSubmission.created_at.desc(),
-            )
-            .distinct(ExitTicketSubmission.student_id)
+            .order_by(ExitTicketSubmission.created_at.desc())
         )
-        return {row.student_id: row for row in result.scalars().all()}
+        latest: dict[str, ExitTicketSubmission] = {}
+        for row in result.scalars().all():
+            # Rows arrive newest-first, so the first sighting of each student is
+            # that student's latest submission.
+            latest.setdefault(row.student_id, row)
+        return latest
 
     async def get_artefact(
         self,

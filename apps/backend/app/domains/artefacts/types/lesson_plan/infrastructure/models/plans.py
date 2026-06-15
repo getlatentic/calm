@@ -4,10 +4,10 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.coltypes import JSONB, UUID
 from app.db.enums import status_enum
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.shared.time import utc_now
@@ -118,5 +118,6 @@ class PlanVersionObjective(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=utc_now,
+        onupdate=utc_now,
         server_default=text("now()"),
     )

@@ -22,7 +22,7 @@ from app.domains.curriculum.models.curriculum import (
     ReferenceMaterial,
 )
 
-load_dotenv(override=True)
+load_dotenv(override=False)
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 

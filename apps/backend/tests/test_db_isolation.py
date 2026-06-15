@@ -2,9 +2,9 @@
 
 Proves two invariants:
 
-1. The ``db`` fixture binds to the test DB (``plan_to_tutor_test``), NOT
-   the dev DB. Writing into the dev DB from a test run would be a critical
-   incident; this assertion is the canary.
+1. The ``db`` fixture binds to the configured *test* DB, NOT the dev DB.
+   Writing into the dev DB from a test run would be a critical incident;
+   this assertion is the canary.
 2. Per-test SAVEPOINT rollback works: a row inserted in one test is
    gone by the next test. Without isolation, suite state would compound
    and ordering would matter.
@@ -18,8 +18,10 @@ import uuid
 
 import pytest
 from sqlalchemy import select, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.config import get_database_url, get_db_dialect
 from app.domains.users.models.user import User
 
 
@@ -28,12 +30,18 @@ async def test_db_fixture_targets_test_database(db: AsyncSession) -> None:
     """The ``db`` fixture must NEVER bind to the dev DB.
 
     If this assertion ever flips, every other DB-backed test in the suite
-    has been mutating the dev DB.
+    has been mutating the dev DB. Dialect-agnostic: the live connection's
+    database is read via the backend's "current database" function and
+    compared to the database named in the configured test URL.
     """
-    result = await db.execute(text("SELECT current_database()"))
+    # ``DATABASE_URL`` was pinned to the test URL by conftest before any app
+    # import, so this is the test DB name on whichever backend is in use.
+    expected = make_url(get_database_url()).database
+    current_db_fn = "current_database()" if get_db_dialect() == "postgresql" else "DATABASE()"
+    result = await db.execute(text(f"SELECT {current_db_fn}"))
     name = result.scalar_one()
-    assert name == "plan_to_tutor_test", (
-        f"db fixture is bound to {name!r} — must be 'plan_to_tutor_test'. "
+    assert name == expected, (
+        f"db fixture is bound to {name!r} — must be {expected!r}. "
         "Check TEST_DATABASE_URL + conftest.py."
     )
 

@@ -21,7 +21,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     build_session_context,
 )
 
-load_dotenv(override=True)
+load_dotenv(override=False)
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 

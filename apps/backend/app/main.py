@@ -2,7 +2,7 @@
 
 from dotenv import load_dotenv
 
-load_dotenv(override=True)
+load_dotenv(override=False)
 
 # Disable background logging/telemetry to prevent Uvicorn hang on shutdown
 import logging  # noqa: E402

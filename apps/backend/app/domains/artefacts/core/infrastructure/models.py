@@ -4,10 +4,10 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import DateTime, ForeignKey, Index, String, Text, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.coltypes import JSONB, UUID
 from app.db.enums import status_enum
 from app.domains.artefacts.core.domain.types import ArtefactPlanStatus, ArtefactReviewStatus
 

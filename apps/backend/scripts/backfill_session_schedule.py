@@ -18,7 +18,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv(override=True)
+load_dotenv(override=False)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # apps/backend root
 

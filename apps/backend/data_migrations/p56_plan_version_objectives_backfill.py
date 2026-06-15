@@ -57,36 +57,50 @@ def backfill_plan_version_objectives(conn: sa.Connection) -> _BackfillReport:
             if not lesson_objective_id:
                 continue
             payload = _entry_payload(entry, ordinal_default=ordinal)
-            conn.execute(
+            key_params = {
+                "plan_version_id": version_id,
+                "lesson_objective_id": lesson_objective_id,
+            }
+            # Portable upsert on the ``(plan_version_id, lesson_objective_id)``
+            # natural key (select-then-insert/update instead of Postgres-only
+            # ``ON CONFLICT``). ``plan_version_id`` is a string FK; only the
+            # uuid PK needs ``.hex`` for MySQL's CHAR(32).
+            already = conn.execute(
                 sa.text(
-                    """
-                    INSERT INTO plan_version_objectives (
-                        id, plan_version_id, lesson_objective_id, objective_text,
-                        objective_order, kc_type, kc_focus,
-                        curriculum_objective_id, curriculum_objective_text
-                    )
-                    VALUES (
-                        :id, :plan_version_id, :lesson_objective_id, :objective_text,
-                        :objective_order, :kc_type, :kc_focus,
-                        :curriculum_objective_id, :curriculum_objective_text
-                    )
-                    ON CONFLICT (plan_version_id, lesson_objective_id) DO UPDATE SET
-                        objective_text = EXCLUDED.objective_text,
-                        objective_order = EXCLUDED.objective_order,
-                        kc_type = EXCLUDED.kc_type,
-                        kc_focus = EXCLUDED.kc_focus,
-                        curriculum_objective_id = EXCLUDED.curriculum_objective_id,
-                        curriculum_objective_text = EXCLUDED.curriculum_objective_text,
-                        updated_at = now()
-                    """
+                    "SELECT 1 FROM plan_version_objectives "
+                    "WHERE plan_version_id = :plan_version_id "
+                    "AND lesson_objective_id = :lesson_objective_id"
                 ),
-                {
-                    "id": uuid.uuid4(),
-                    "plan_version_id": version_id,
-                    "lesson_objective_id": lesson_objective_id,
-                    **payload,
-                },
-            )
+                key_params,
+            ).first()
+            if already is None:
+                conn.execute(
+                    sa.text(
+                        "INSERT INTO plan_version_objectives ("
+                        "id, plan_version_id, lesson_objective_id, objective_text, "
+                        "objective_order, kc_type, kc_focus, "
+                        "curriculum_objective_id, curriculum_objective_text) "
+                        "VALUES (:id, :plan_version_id, :lesson_objective_id, :objective_text, "
+                        ":objective_order, :kc_type, :kc_focus, "
+                        ":curriculum_objective_id, :curriculum_objective_text)"
+                    ),
+                    {"id": uuid.uuid4().hex, **key_params, **payload},
+                )
+            else:
+                conn.execute(
+                    sa.text(
+                        "UPDATE plan_version_objectives SET "
+                        "objective_text = :objective_text, "
+                        "objective_order = :objective_order, "
+                        "kc_type = :kc_type, kc_focus = :kc_focus, "
+                        "curriculum_objective_id = :curriculum_objective_id, "
+                        "curriculum_objective_text = :curriculum_objective_text, "
+                        "updated_at = now() "
+                        "WHERE plan_version_id = :plan_version_id "
+                        "AND lesson_objective_id = :lesson_objective_id"
+                    ),
+                    {**key_params, **payload},
+                )
             written += 1
 
     orphans_row = conn.execute(

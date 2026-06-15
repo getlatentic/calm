@@ -12,10 +12,10 @@ from sqlalchemy import (
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.coltypes import JSONB, UUID
 from app.db.enums import status_enum
 from app.domains.experiments.domain.types import (
     ConditionRunStatus,

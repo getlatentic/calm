@@ -399,7 +399,10 @@ def test_persist_plan_version_stores_strict_session_plan(monkeypatch: pytest.Mon
         )
     )
 
-    stored_version = cast(Any, fake_db.added[-1])
+    # persist_plan_version adds the PlanVersion plus the derived
+    # PlanVersionObjective rows; pick the PlanVersion (the only added object
+    # carrying a session_plan).
+    stored_version = next(cast(Any, o) for o in fake_db.added if hasattr(o, "session_plan"))
     expected_session_plan = SessionPlan.model_validate(_valid_session_plan()).model_dump(
         mode="json",
         exclude_none=True,

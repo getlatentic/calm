@@ -14,10 +14,10 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.coltypes import JSONB, UUID
 from app.db.enums import status_enum
 from app.domains.evaluation.domain.types import AuditItemStatus
 from app.shared.experiment_enums import PacketStatus
@@ -251,7 +251,7 @@ class RaterAssignment(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
-        server_default=text("gen_random_uuid()"),
+        default=uuid.uuid4,
     )
     assignment_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     experiment_db_id: Mapped[uuid.UUID] = mapped_column(

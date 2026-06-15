@@ -1,0 +1,39 @@
+---
+# MySQL 8 (Ubuntu 22.04/24.04 default) mirrors the dev/local stack. The app
+# database uses utf8mb4 / utf8mb4_0900_as_cs — case-sensitive, matching the
+# Postgres collation the app was validated against (SQLAlchemy's .ilike() keeps
+# case-insensitive lookups case-insensitive regardless).
+- name: MySQL server + client + Python connector
+  ansible.builtin.apt:
+    name:
+      - mysql-server
+      - mysql-client
+      - python3-pymysql # for the ansible community.mysql modules below
+    state: present
+    update_cache: true
+
+- name: MySQL running and enabled
+  ansible.builtin.service:
+    name: mysql
+    state: started
+    enabled: true
+
+# root@localhost authenticates via the auth_socket plugin on Ubuntu, so these
+# privileged management tasks connect over the unix socket as root (become:
+# true) with no password.
+- name: Application database
+  community.mysql.mysql_db:
+    name: "{{ db_name }}"
+    encoding: utf8mb4
+    collation: utf8mb4_0900_as_cs
+    state: present
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+
+- name: Application database user (localhost only)
+  community.mysql.mysql_user:
+    name: "{{ db_user }}"
+    password: "{{ db_password }}"
+    host: localhost
+    priv: "{{ db_name }}.*:ALL"
+    state: present
+    login_unix_socket: /var/run/mysqld/mysqld.sock

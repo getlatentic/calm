@@ -80,6 +80,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import NullPool
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 if str(BASE_DIR) not in sys.path:
@@ -99,7 +100,7 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 # pre-existing experiments<->artefacts circular import; importing metadata first
 # (which the running app also does, via celery_app) establishes the safe order.
 import app.db.metadata  # noqa: E402,F401
-from app.db.config import get_db_schema  # noqa: E402
+from app.db.config import get_db_dialect, get_db_schema  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: E402
 
 
@@ -113,15 +114,29 @@ async def _test_engine() -> AsyncGenerator[AsyncEngine, None]:
     ``plan_to_tutor_test`` DB manually when adding new ORM tables to
     force a fresh schema.
     """
-    schema = get_db_schema()
-    # Mirror prod/dev: the app lives in a private schema (never public). Pin the
-    # search_path so unqualified create_all + queries resolve there.
-    engine = create_async_engine(
-        TEST_DATABASE_URL, connect_args={"options": f"-csearch_path={schema}"}
-    )
-    async with engine.begin() as conn:
-        await conn.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
-        await conn.run_sync(target_metadata.create_all)
+    # Mirror prod/dev: on Postgres the app lives in a private schema (never
+    # public) reached via search_path; on MySQL the dedicated database is the
+    # namespace, so neither schema nor search_path applies.
+    # NullPool: the engine is session-scoped but pytest-asyncio runs each test in
+    # its own event loop. A pooled async connection is bound to the loop that
+    # opened it, so reusing it from a later test's loop raises "Future attached to
+    # a different loop" (psycopg tolerates it; aiomysql does not). NullPool opens a
+    # fresh connection per ``connect()`` in the caller's current loop, sidestepping
+    # cross-loop reuse on both backends.
+    if get_db_dialect() == "postgresql":
+        schema = get_db_schema()
+        engine = create_async_engine(
+            TEST_DATABASE_URL,
+            connect_args={"options": f"-csearch_path={schema}"},
+            poolclass=NullPool,
+        )
+        async with engine.begin() as conn:
+            await conn.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
+            await conn.run_sync(target_metadata.create_all)
+    else:
+        engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
+        async with engine.begin() as conn:
+            await conn.run_sync(target_metadata.create_all)
     yield engine
     await engine.dispose()
 

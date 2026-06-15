@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 
 from app.infra.redis_client import get_redis_url
 
-load_dotenv(override=True)
+load_dotenv(override=False)
 
 
 @worker_process_init.connect

@@ -4,7 +4,8 @@ Invocation::
 
     uv run python -m scripts.seed_plan_version_objectives
 
-Idempotent (``ON CONFLICT DO UPDATE``): re-running mirrors any JSONB drift back
+Idempotent (select-then-insert/update on the ``(plan_version_id,
+lesson_objective_id)`` natural key): re-running mirrors any JSONB drift back
 into the table. Run this AFTER the Alembic migration creates the table and
 BEFORE the composite FK is enforced (the FK addition would fail otherwise).
 Prints the scan/write count and confirms 0 exit_ticket orphans.

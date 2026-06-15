@@ -22,10 +22,10 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.coltypes import JSONB, UUID
 from app.db.enums import status_enum
 from app.db.mixins import TimestampMixin
 from app.domains.expert_content.domain.types import (
