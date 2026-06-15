@@ -23,9 +23,16 @@ class GenerationEvent(Base):
 
     __tablename__ = "generation_events"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    # Monotonic global ordering, so a replay plays back in the order it happened.
-    seq: Mapped[int] = mapped_column(BigInteger, Identity(), index=True)
+    # Monotonic global ordering AND the primary key, so a replay plays back in
+    # the order it happened. The auto-generated column must be the PK: MySQL only
+    # AUTO_INCREMENTs a key column, and SQLAlchemy emits it (Identity ->
+    # AUTO_INCREMENT on MySQL / GENERATED AS IDENTITY on Postgres) only for the
+    # autoincrement PK.
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    # Stable surrogate id set by the recorder; unique, but not the PK.
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), default=uuid.uuid4, unique=True, index=True
+    )
     # lesson_plan | diagnostic | personalise_section | experiment_condition | lm_call.
     kind: Mapped[str] = mapped_column(String(64), default="lm_call", index=True)
     model: Mapped[str] = mapped_column(String(200))
