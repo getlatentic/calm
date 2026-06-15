@@ -5,7 +5,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from typing import cast
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import and_, case, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -387,14 +387,17 @@ class ExperimentRepository:
         """
         if not experiment_db_ids:
             return {}
-        synth_marker = EvaluationRating.notes["synthetic"].astext == "true"
+        # ``as_string()`` is the dialect-agnostic JSON-scalar accessor (Postgres
+        # ``->>`` / MySQL ``JSON_UNQUOTE(JSON_EXTRACT(...))``); ``.astext`` is
+        # Postgres-JSONB-only. ``max(case(... 1 else 0))`` replaces the
+        # Postgres-only ``bool_or`` aggregate — 1 if any row matches, else 0.
+        synth_marker = EvaluationRating.notes["synthetic"].as_string() == "true"
+        live_marker = EvaluationRating.notes["synthetic"].as_string().is_distinct_from("true")
         rows = await db.execute(
             select(
                 ExperimentExecution.experiment_db_id,
-                func.bool_or(synth_marker).label("has_synth"),
-                func.bool_or(
-                    EvaluationRating.notes["synthetic"].astext.is_distinct_from("true")
-                ).label("has_live"),
+                func.max(case((synth_marker, 1), else_=0)).label("has_synth"),
+                func.max(case((live_marker, 1), else_=0)).label("has_live"),
             )
             .select_from(EvaluationRating)
             .join(EvaluationPacket, EvaluationRating.evaluation_packet_db_id == EvaluationPacket.id)
