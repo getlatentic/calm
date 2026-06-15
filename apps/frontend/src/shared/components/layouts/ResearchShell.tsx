@@ -70,6 +70,22 @@ export function ResearchShell({ children }: ResearchShellProps) {
     router.push("/research");
   };
 
+  // The H1/H2 rater packet workspace is a deliberately immersive, full-screen
+  // tool — its own sidebar, slide-in drawer and h-screen layout live in
+  // RaterPacketShell. Render it edge-to-edge (still gated) rather than boxing it
+  // into the centred max-w-[1200px] research column, which on a wide monitor
+  // leaves the rating workspace cramped between large empty gutters.
+  const isImmersivePacket = /^\/research\/rater\/(?:h1|h2)\/.+/.test(pathname);
+  if (isImmersivePacket) {
+    return (
+      <div className="min-h-screen bg-(--bg)">
+        <ResearchManagerGate>
+          <ResearchRoleGuard>{children}</ResearchRoleGuard>
+        </ResearchManagerGate>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-(--bg)">
       <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-4 px-4 py-4 sm:px-6">
