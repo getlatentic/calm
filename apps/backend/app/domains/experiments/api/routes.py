@@ -426,6 +426,38 @@ async def get_experiment(
         _raise_http_error(error)
 
 
+@router.get("/{experiment_id}/summary", response_model=ExperimentResponse)
+async def get_experiment_summary(
+    experiment_id: str,
+    actor: Actor = Depends(get_actor),
+    db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+) -> ExperimentResponse:
+    """Return just the experiment header — the teacher's lesson-prep view.
+
+    The teacher-accessible counterpart to ``get_experiment``: same per-id
+    row-level isolation (``load_and_authorize_experiment``), but guarded by
+    ``lesson_plan:* / author_plan`` (teacher + researcher) instead of
+    ``experiment:* / read``, and returning ONLY the ``ExperimentResponse``
+    header — no executions / focal candidates / result summary, which are the
+    researcher surfaces the ``experiment:*`` gate protects. Drives the teacher's
+    experiment-plan / lesson-prep page, which reads header fields only. The gate
+    mirrors ``list_experiments`` so the teacher can reach a single experiment in
+    their own plan queue without reopening the broader experiment-read surface.
+    """
+    service = ExperimentApplicationService()
+    try:
+        experiment = await ExperimentAuthorization(
+            service.repository
+        ).load_and_authorize_experiment(db=db, actor=actor, experiment_id=experiment_id)
+        response, _selected = await ExperimentViewBuilder(
+            service.repository
+        ).build_experiment_view(db=db, experiment=experiment)
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    return response
+
+
 @router.get("/{experiment_id}/workflow", response_model=WorkflowSnapshotResponse)
 async def get_experiment_workflow(
     experiment_id: str,

@@ -15,7 +15,7 @@ import { apiFetch } from "@/shared/api/client";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 
-import { useExperiment, useFreezeExperimentPlan } from "../hooks/useExperiments";
+import { useExperimentSummary, useFreezeExperimentPlan } from "../hooks/useExperiments";
 import { experimentTitle } from "../lib/experiments";
 
 /**
@@ -38,7 +38,7 @@ export function TeacherExperimentPlanReviewPage({
 }: {
   experimentId: string;
 }) {
-  const experimentQuery = useExperiment(experimentId);
+  const experimentQuery = useExperimentSummary(experimentId);
   const experiment = experimentQuery.data;
   const planVersionId = experiment?.plan_version_id ?? null;
   const isAccepted = Boolean(experiment?.baseline_approved_by);

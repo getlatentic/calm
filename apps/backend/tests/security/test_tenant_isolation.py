@@ -109,6 +109,42 @@ def test_experiment_byid_rejects_non_owner_teacher(target_experiment_id: str) ->
     )
 
 
+def test_experiment_summary_allows_owner_teacher(target_experiment_id: str) -> None:
+    """GET /experiments/{id}/summary IS the teacher's experiment-plan read.
+
+    The teacher-accessible counterpart to the (denied) detail route: it rides the
+    ``lesson_plan:* author_plan`` gate, so the owning teacher gets 200. This is the
+    route the lesson-prep page now calls instead of the researcher detail endpoint.
+    """
+    resp = httpx.get(
+        f"{BASE_URL}/experiments/{target_experiment_id}/summary",
+        headers=_hdr(TEACHER_CODE),
+        timeout=TIMEOUT_S,
+    )
+    assert resp.status_code == 200, (
+        f"GET /experiments/{{id}}/summary returned {resp.status_code} to the owning "
+        f"teacher — the teacher experiment-plan page can't load its lesson."
+    )
+    body = resp.json()
+    assert body["experiment_id"] == target_experiment_id
+    # Header only — none of the researcher-surface detail keys leak through here.
+    for researcher_key in ("executions", "focal_learner_candidates", "latest_summary"):
+        assert researcher_key not in body, (
+            f"/summary leaked researcher-only key {researcher_key!r} to a teacher."
+        )
+
+
+def test_experiment_summary_rejects_anonymous(target_experiment_id: str) -> None:
+    """The teacher read still requires auth — anonymous callers get nothing."""
+    resp = httpx.get(
+        f"{BASE_URL}/experiments/{target_experiment_id}/summary",
+        timeout=TIMEOUT_S,
+    )
+    assert resp.status_code in (401, 403, 404), (
+        f"GET /experiments/{{id}}/summary is open to anonymous callers — got {resp.status_code}."
+    )
+
+
 def test_experiment_story_rejects_anonymous(target_experiment_id: str) -> None:
     """Sibling per-id route: /story has the same gap and must close together."""
     resp = httpx.get(

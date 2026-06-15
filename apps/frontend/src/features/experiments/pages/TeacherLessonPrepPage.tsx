@@ -7,7 +7,7 @@ import { ExperimentBasePackGate } from "../components/ExperimentBasePackGate";
 import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
 import { LessonPrepChecklist } from "../components/LessonPrepChecklist";
 import { useAssessmentStatus } from "../hooks/useAssessmentStatus";
-import { useExperiment } from "../hooks/useExperiments";
+import { useExperimentSummary } from "../hooks/useExperiments";
 import { usePendingStudentNotes } from "../hooks/usePendingStudentNotes";
 import { experimentTitle } from "../lib/experiments";
 
@@ -18,7 +18,7 @@ import { experimentTitle } from "../lib/experiments";
  * list. The research conditions run in the background and never surface here.
  */
 export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }) {
-  const experimentQuery = useExperiment(experimentId);
+  const experimentQuery = useExperimentSummary(experimentId);
   const pendingNotesQuery = usePendingStudentNotes(true);
   const experiment = experimentQuery.data;
   const planVersionId = experiment?.plan_version_id ?? null;
