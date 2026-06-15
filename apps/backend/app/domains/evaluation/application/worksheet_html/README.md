@@ -91,7 +91,7 @@ needed (`_ensure_native_lib_path()` is a no-op off macOS).
 ### Docker (when the backend is containerized)
 
 There is **no backend Dockerfile yet** (only `docker-compose.yml` for
-postgres/redis). When you containerize the backend, add this to the image before
+mysql/redis). When you containerize the backend, add this to the image before
 `uv sync` (Debian/Ubuntu `*-slim` base):
 
 ```dockerfile

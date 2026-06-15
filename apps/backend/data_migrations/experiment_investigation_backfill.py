@@ -33,12 +33,11 @@ UNFILED_DESCRIPTION = "Experiments not yet filed into a study."
 
 
 def _uuid_hex(value: object) -> str:
-    """Normalise a raw-SQL uuid value to 32-char hex (dialect-agnostic).
+    """Normalise a raw-SQL uuid value to 32-char hex.
 
-    Raw ``sa.text`` reads bypass the ORM ``Uuid`` type, whose wire form differs
-    by backend (Postgres → dashed text; MySQL ``CHAR(32)`` → bare hex). ``.hex``
-    is the canonical form that fits the MySQL column and that Postgres accepts as
-    a ``uuid`` literal, so the value round-trips on both.
+    Raw ``sa.text`` reads bypass the ORM ``Uuid`` type, so the value comes back as
+    the bare ``CHAR(32)`` hex MySQL stores. ``.hex`` is the canonical form to bind
+    back into the column.
     """
     return uuid.UUID(str(value)).hex
 
@@ -73,8 +72,8 @@ def backfill_experiment_investigation(conn: sa.Connection) -> _BackfillReport:
     ).scalar()
     unfiled_created = False
     if unfiled_id_raw is None:
-        # Mint the id in Python (dialect-agnostic) instead of ``gen_random_uuid()``
-        # + ``RETURNING`` (both Postgres-only); ``.hex`` fits MySQL's CHAR(32).
+        # Mint the id in Python (no DB-side default / ``RETURNING``); ``.hex``
+        # fits the ``CHAR(32)`` column.
         new_unfiled = uuid.uuid4()
         conn.execute(
             sa.text(
@@ -101,8 +100,7 @@ def backfill_experiment_investigation(conn: sa.Connection) -> _BackfillReport:
     # Keep the demo study's members: experiments whose lesson was in its scope.
     # Skipped if the join table is already gone (re-run after part B, and always
     # under the squashed baseline which never creates it). ``has_table`` is the
-    # dialect-agnostic existence check (Postgres ``to_regclass`` has no MySQL
-    # equivalent).
+    # existence check.
     filed_into_demo = 0
     join_table_exists = sa.inspect(conn).has_table("investigation_lessons")
     if demo_id is not None and join_table_exists:

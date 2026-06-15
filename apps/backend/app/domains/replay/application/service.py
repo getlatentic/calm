@@ -33,10 +33,9 @@ class ReplayApplicationService:
             .limit(limit)
         )
         rows = (await self._db.execute(stmt)).all()
-        # Distinct kinds per session, fetched separately so the aggregate above
-        # stays dialect-agnostic — Postgres ``array_agg`` and MySQL
-        # ``group_concat`` share no spelling. ``kind`` is a small fixed enum, so
-        # the distinct (correlation_id, kind) set is tiny.
+        # Distinct kinds per session, fetched separately rather than aggregated
+        # in SQL. ``kind`` is a small fixed enum, so the distinct
+        # (correlation_id, kind) set is tiny.
         kinds_by_correlation: dict[str | None, set[str]] = {}
         kind_rows = (
             await self._db.execute(
@@ -88,9 +87,7 @@ class ReplayApplicationService:
         and the lesson-plan generation is keyed by ``session_id`` (it predates the
         plan version). Matching all three stitches the full pipeline into one story.
         """
-        # ``as_string()`` is the dialect-agnostic JSON-scalar accessor (Postgres
-        # ``->>`` / MySQL ``JSON_UNQUOTE(JSON_EXTRACT(...))``); ``.astext`` is
-        # Postgres-JSONB-only.
+        # ``as_string()`` reads a JSON scalar (MySQL ``JSON_UNQUOTE(JSON_EXTRACT(...))``).
         match: list = [GenerationEvent.context["experiment_id"].as_string() == experiment_id]
         if plan_version_id:
             match.append(GenerationEvent.context["plan_version_id"].as_string() == plan_version_id)

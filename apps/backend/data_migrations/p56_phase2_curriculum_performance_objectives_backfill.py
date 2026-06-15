@@ -1,6 +1,6 @@
 """P5.6 Phase 2 — backfill ``curriculum_performance_objectives`` from the AO-link rows.
 
-The legacy ``CurriculumSubtopic.performance_objectives`` JSONB stores plain
+The legacy ``CurriculumSubtopic.performance_objectives`` JSON stores plain
 strings (the human-readable objective text) and is NOT the source of the
 structured ``curriculum_objective_id`` strings. Those ids
 (``jss1-math-...-po01`` style) live today in ``ao_textbook_objective_links``,
@@ -61,11 +61,9 @@ def backfill_curriculum_performance_objectives(conn: sa.Connection) -> _Backfill
             "curriculum_objective_id": str(curriculum_objective_id),
             "curriculum_objective_text": str(curriculum_objective_text or ""),
         }
-        # Portable upsert on the ``curriculum_objective_id`` natural key:
-        # select-then-insert/update instead of Postgres-only ``ON CONFLICT``.
-        # The id is bound as ``uuid4().hex`` (32-char) so it fits the MySQL
-        # ``CHAR(32)`` storage the ``Uuid`` type uses; Postgres accepts the
-        # dashless hex for its native ``uuid`` too.
+        # Idempotent upsert on the ``curriculum_objective_id`` natural key:
+        # select-then-insert/update. The id is bound as ``uuid4().hex`` (32-char)
+        # so it fits the ``CHAR(32)`` storage the ``Uuid`` type uses.
         already = conn.execute(
             sa.text(
                 "SELECT 1 FROM curriculum_performance_objectives "

@@ -387,10 +387,8 @@ class ExperimentRepository:
         """
         if not experiment_db_ids:
             return {}
-        # ``as_string()`` is the dialect-agnostic JSON-scalar accessor (Postgres
-        # ``->>`` / MySQL ``JSON_UNQUOTE(JSON_EXTRACT(...))``); ``.astext`` is
-        # Postgres-JSONB-only. ``max(case(... 1 else 0))`` replaces the
-        # Postgres-only ``bool_or`` aggregate — 1 if any row matches, else 0.
+        # ``as_string()`` reads a JSON scalar (MySQL ``JSON_UNQUOTE(JSON_EXTRACT(...))``).
+        # ``max(case(... 1 else 0))`` collapses to 1 if any row matches, else 0.
         synth_marker = EvaluationRating.notes["synthetic"].as_string() == "true"
         live_marker = EvaluationRating.notes["synthetic"].as_string().is_distinct_from("true")
         rows = await db.execute(
@@ -741,8 +739,7 @@ class ExperimentRepository:
         Implementation pre-filters by the union of class_ids and
         plan_version_ids (loose superset that the planner reduces via the
         single-col indexes), groups, then post-filters to the requested
-        pairs in Python. Avoids ``(col1, col2) IN (...)`` syntax for
-        SQLAlchemy/Postgres compatibility.
+        pairs in Python. Avoids ``(col1, col2) IN (...)`` tuple-IN syntax.
         """
         if not pairs:
             return {}
@@ -796,9 +793,8 @@ class ExperimentRepository:
         """Batch variant: one query returns the LATEST diagnostic per student.
 
         One ``ORDER BY created_at DESC`` query feeds a newest-first dedupe in
-        Python — portable across Postgres and MySQL (no ``DISTINCT ON``, which
-        MySQL lacks). Retires the per-learner loop in
-        ``list_focal_learner_candidates``. Returns a
+        Python (no ``DISTINCT ON``, which MySQL lacks). Retires the per-learner
+        loop in ``list_focal_learner_candidates``. Returns a
         ``{student_id: ExitTicketSubmission}`` map so callers can do a single
         dict lookup per learner.
         """

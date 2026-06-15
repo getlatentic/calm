@@ -513,7 +513,7 @@ async def _sync_plan_version_objectives(
 ) -> None:
     """Mirror ``session_plan.lesson_plan_objectives`` into the derived table.
 
-    P5.6 Phase 1: the JSONB stays canonical at write time. This helper UPSERTs
+    P5.6 Phase 1: the JSON stays canonical at write time. This helper UPSERTs
     one row per ``(plan_version_id, lesson_objective_id)`` pair using the
     ``uq_plan_version_objectives_pv_lop`` constraint so re-runs against an
     existing version_id repair drift rather than duplicating rows.
@@ -535,10 +535,8 @@ async def _sync_plan_version_objectives(
         else:
             objective_order = ordinal
         # Upsert on the ``uq_plan_version_objectives_pv_lop`` natural key via the
-        # ORM (get-then-update-or-insert) rather than a Postgres-only
-        # ``INSERT ... ON CONFLICT DO UPDATE``; this is portable across Postgres
-        # and MySQL and the seeding loop is single-threaded, so a select-first is
-        # safe. ``updated_at`` carries an onupdate trigger on the model.
+        # ORM (get-then-update-or-insert). The sync loop is single-threaded, so a
+        # select-first is safe. ``updated_at`` carries an onupdate on the model.
         existing = (
             (
                 await db.execute(

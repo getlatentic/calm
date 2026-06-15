@@ -136,10 +136,9 @@ def _distinct_values(conn: sa.Connection, column: str) -> list[str]:
 def _seed(conn: sa.Connection, table: str, names: Iterable[str]) -> int:
     inserted = 0
     for name in names:
-        # Portable get-or-create on the unique ``name`` (select-then-insert
-        # instead of Postgres-only ``ON CONFLICT``); the id is bound as
-        # ``uuid4().hex`` so it fits MySQL's CHAR(32) (Postgres accepts the
-        # dashless hex as a uuid too). ``table`` is an internal constant.
+        # Get-or-create on the unique ``name`` (select-then-insert); the id is
+        # bound as ``uuid4().hex`` so it fits the ``CHAR(32)`` column. ``table``
+        # is an internal constant.
         already = conn.execute(
             sa.text(f"SELECT 1 FROM {table} WHERE name = :name"),  # noqa: S608
             {"name": name},

@@ -107,7 +107,7 @@ def candidate_audit_items(
     """One candidate audit item per (explanation block, distinct cited ``REF-N``).
 
     Walks the typed ``PostClassReviewPack`` directly — the caller validates the
-    JSONB manifest once at the boundary, this function never does ``dict.get()``
+    JSON manifest once at the boundary, this function never does ``dict.get()``
     or isinstance-narrowing. Only ``ExplanationBlock`` instances carry textual
     content that cites sources; the other block variants
     (visual / worked_example / practice) are skipped by ``isinstance``-on-type,

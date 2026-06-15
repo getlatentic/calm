@@ -20,7 +20,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.db.coltypes import JSONB, UUID
+from app.db.coltypes import JSON, UUID
 from app.db.enums import status_enum
 from app.db.mixins import TimestampMixin
 from app.domains.expert_content.domain.types import (
@@ -62,7 +62,7 @@ class TextbookRecord(TimestampMixin, Base):
     parent_block_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     chapter_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     chapter_title: Mapped[str | None] = mapped_column(Text, nullable=True)
-    heading_path: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
+    heading_path: Mapped[list | dict | None] = mapped_column(JSON, nullable=True)
     source_html_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_anchor_id: Mapped[str | None] = mapped_column(String(128), nullable=True)
     source_type_guess: Mapped[str | None] = mapped_column(String(64), nullable=True)
@@ -72,9 +72,9 @@ class TextbookRecord(TimestampMixin, Base):
     content_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     retrieval_text: Mapped[str] = mapped_column(Text)
     visibility_default: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    asset_refs: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
+    asset_refs: Mapped[list | dict | None] = mapped_column(JSON, nullable=True)
     llm_review_status: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    llm_review_notes: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
+    llm_review_notes: Mapped[list | dict | None] = mapped_column(JSON, nullable=True)
     primary_subtopic_id: Mapped[str] = mapped_column(
         String(200),
         ForeignKey("curriculum_subtopics.subtopic_id", ondelete="RESTRICT"),
@@ -83,7 +83,7 @@ class TextbookRecord(TimestampMixin, Base):
     link_status: Mapped[TextbookRecordLinkStatus] = mapped_column(
         status_enum(TextbookRecordLinkStatus, name="textbook_record_link_status"),
     )
-    link_notes: Mapped[list | dict | None] = mapped_column(JSONB, nullable=True)
+    link_notes: Mapped[list | dict | None] = mapped_column(JSON, nullable=True)
 
 
 class TextbookRecordSubtopic(Base):
@@ -120,7 +120,7 @@ class TextbookRecordSubtopic(Base):
 
 class TextbookSeedRun(Base):
     __tablename__ = "textbook_seed_runs"
-    # status is now enforced by the ``textbook_seed_run_status`` PG enum on the
+    # status is now enforced by the ``textbook_seed_run_status`` enum on the
     # column itself — no CHECK needed.
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

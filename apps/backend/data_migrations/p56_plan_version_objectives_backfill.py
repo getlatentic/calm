@@ -1,8 +1,8 @@
-"""P5.6 Phase 1 — backfill ``plan_version_objectives`` from the JSONB source.
+"""P5.6 Phase 1 — backfill ``plan_version_objectives`` from the JSON source.
 
 The new ``plan_version_objectives`` table is a derived projection of the
-``plan_versions.session_plan -> lesson_plan_objectives`` JSONB array. The
-JSONB stays as the LLM's natural output shape (canonical at write time); the
+``plan_versions.session_plan -> lesson_plan_objectives`` JSON array. The
+JSON stays as the LLM's natural output shape (canonical at write time); the
 table mirrors it so ``exit_ticket_items(plan_version_id, lesson_objective_id)``
 can hold a composite foreign key into it.
 
@@ -10,7 +10,7 @@ This function:
 
 1. Reads every ``plan_versions`` row whose ``session_plan`` is a dict with a
    non-empty ``lesson_plan_objectives`` array.
-2. For each ``(plan_version_id, lesson_objective_id)`` pair found in the JSONB,
+2. For each ``(plan_version_id, lesson_objective_id)`` pair found in the JSON,
    ``UPSERT``s a row into ``plan_version_objectives`` (idempotent via the
    ``uq_plan_version_objectives_pv_lop`` unique constraint).
 3. Reports the count of rows written and re-confirms 0 orphans for the
@@ -61,10 +61,9 @@ def backfill_plan_version_objectives(conn: sa.Connection) -> _BackfillReport:
                 "plan_version_id": version_id,
                 "lesson_objective_id": lesson_objective_id,
             }
-            # Portable upsert on the ``(plan_version_id, lesson_objective_id)``
-            # natural key (select-then-insert/update instead of Postgres-only
-            # ``ON CONFLICT``). ``plan_version_id`` is a string FK; only the
-            # uuid PK needs ``.hex`` for MySQL's CHAR(32).
+            # Idempotent upsert on the ``(plan_version_id, lesson_objective_id)``
+            # natural key (select-then-insert/update). ``plan_version_id`` is a
+            # string FK; only the uuid PK needs ``.hex`` for the ``CHAR(32)`` column.
             already = conn.execute(
                 sa.text(
                     "SELECT 1 FROM plan_version_objectives "

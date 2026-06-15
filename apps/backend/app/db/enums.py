@@ -1,10 +1,10 @@
-"""Helper for declaring PG-native enum columns from Python ``str, Enum`` classes.
+"""Helper for declaring native enum columns from Python ``str, Enum`` classes.
 
 ``Enum(MyEnum, name=...)`` defaults to using each member's *Python attribute name*
-(uppercase) as the PG enum label, which mismatches the lowercase values stored in
-existing rows. ``status_enum_column`` forces the labels to come from each
-member's ``.value`` instead — the canonical string form used everywhere in code
-and in the DB today.
+(uppercase) as the enum label, which mismatches the lowercase values stored in
+existing rows. ``status_enum`` forces the labels to come from each member's
+``.value`` instead — the canonical string form used everywhere in code and in
+the DB today.
 """
 
 from __future__ import annotations

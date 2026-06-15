@@ -7,7 +7,7 @@ from sqlalchemy import DateTime, ForeignKey, Index, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
-from app.db.coltypes import JSONB, UUID
+from app.db.coltypes import JSON, UUID
 from app.db.enums import status_enum
 from app.domains.artefacts.core.domain.types import ArtefactPlanStatus, ArtefactReviewStatus
 
@@ -55,8 +55,8 @@ class ArtefactPlan(Base):
         index=True,
         nullable=True,
     )
-    payload: Mapped[dict] = mapped_column(JSONB)
-    learner_state_snapshot: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    payload: Mapped[dict] = mapped_column(JSON)
+    learner_state_snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     status: Mapped[ArtefactPlanStatus] = mapped_column(
         status_enum(ArtefactPlanStatus, name="artefact_plan_status"),
         default=ArtefactPlanStatus.DRAFT,
@@ -128,8 +128,8 @@ class Artefact(Base):
         index=True,
         nullable=True,
     )
-    manifest: Mapped[dict] = mapped_column(JSONB)
-    artefact_refs: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    manifest: Mapped[dict] = mapped_column(JSON)
+    artefact_refs: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # Teacher approval gate for auto-generated learner packs: a per-student pack is
     # "pending" until a teacher approves it, and only approved packs are shown to
     # the student. Defaults to "approved" so existing/non-student artefacts stay

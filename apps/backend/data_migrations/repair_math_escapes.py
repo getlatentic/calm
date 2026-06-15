@@ -93,7 +93,7 @@ def apply_artefact_manifest_repair(connection: sa.Connection) -> dict[str, int]:
         if blocks_changed == 0:
             continue
         connection.execute(
-            sa.text("UPDATE artefacts SET manifest = CAST(:m AS jsonb) WHERE id = :id"),
+            sa.text("UPDATE artefacts SET manifest = CAST(:m AS JSON) WHERE id = :id"),
             {"m": json.dumps(cleaned), "id": row.id},
         )
         updated += 1

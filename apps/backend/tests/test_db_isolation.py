@@ -21,7 +21,7 @@ from sqlalchemy import select, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.config import get_database_url, get_db_dialect
+from app.db.config import get_database_url
 from app.domains.users.models.user import User
 
 
@@ -30,15 +30,13 @@ async def test_db_fixture_targets_test_database(db: AsyncSession) -> None:
     """The ``db`` fixture must NEVER bind to the dev DB.
 
     If this assertion ever flips, every other DB-backed test in the suite
-    has been mutating the dev DB. Dialect-agnostic: the live connection's
-    database is read via the backend's "current database" function and
-    compared to the database named in the configured test URL.
+    has been mutating the dev DB. The live connection's database is read via
+    ``DATABASE()`` and compared to the database named in the configured test URL.
     """
     # ``DATABASE_URL`` was pinned to the test URL by conftest before any app
-    # import, so this is the test DB name on whichever backend is in use.
+    # import, so this is the test DB name.
     expected = make_url(get_database_url()).database
-    current_db_fn = "current_database()" if get_db_dialect() == "postgresql" else "DATABASE()"
-    result = await db.execute(text(f"SELECT {current_db_fn}"))
+    result = await db.execute(text("SELECT DATABASE()"))
     name = result.scalar_one()
     assert name == expected, (
         f"db fixture is bound to {name!r} — must be {expected!r}. "

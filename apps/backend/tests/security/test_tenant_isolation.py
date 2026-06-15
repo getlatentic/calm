@@ -25,7 +25,7 @@ statistics / export are researcher surfaces. Teachers as a ROLE are denied,
 which subsumes the original per-workspace concern for these routes.
 
 The tests are read-only (no DB writes) so they are safe to run against the
-dev Postgres without test-DB isolation.
+dev DB without test-DB isolation.
 
 Operational notes
 =================

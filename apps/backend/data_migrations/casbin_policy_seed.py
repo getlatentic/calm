@@ -170,12 +170,10 @@ def seed_casbin_policies(conn: sa.Connection) -> _SeedReport:
             capabilities_added += 1
 
     grants_added = 0
-    # Read ``id`` without a SQL-level cast and normalise it in Python. A raw
-    # ``id::text`` is Postgres-only, and the two backends disagree on the wire
-    # form (Postgres → dashed 36-char text; MySQL ``CHAR(32)`` → bare 32-hex).
-    # Round-tripping through ``uuid.UUID`` accepts either and emits the canonical
-    # dashed form that enforcement keys on (``enforce`` uses
-    # ``str(actor.teacher_id)``), so the grant matches on every dialect.
+    # Read ``id`` raw and normalise it in Python. A raw read returns MySQL's bare
+    # ``CHAR(32)`` hex; round-tripping through ``uuid.UUID`` then ``str(...)``
+    # yields the canonical dashed form enforcement keys on (``enforce`` uses
+    # ``str(actor.teacher_id)``), so the grant matches.
     user_rows = conn.execute(sa.text("SELECT id, role FROM users")).all()
     for raw_id, user_role in user_rows:
         casbin_role = _USER_ROLE_TO_CASBIN.get(user_role)

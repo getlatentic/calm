@@ -22,11 +22,9 @@ import sqlalchemy as sa
 def _uuid_hex(value: object) -> str:
     """Normalise a raw-SQL uuid value to 32-char hex (no dashes).
 
-    Reading a uuid via raw ``sa.text`` bypasses the ORM ``Uuid`` type, so the
-    wire form differs by backend (Postgres → ``uuid``/dashed text; MySQL
-    ``CHAR(32)`` → bare hex). ``uuid.UUID`` accepts either and ``.hex`` is the
-    canonical 32-char form that fits the MySQL column and that Postgres also
-    accepts as a ``uuid`` literal — so the same value round-trips on both.
+    Reading a uuid via raw ``sa.text`` bypasses the ORM ``Uuid`` type, so it
+    comes back as the bare ``CHAR(32)`` hex MySQL stores. ``uuid.UUID`` parses it
+    and ``.hex`` is the canonical 32-char form to bind back into the column.
     """
     return uuid.UUID(str(value)).hex
 
@@ -60,8 +58,8 @@ def _ensure_user_row(
     ).scalar()
     if existing is not None:
         return _uuid_hex(existing), False
-    # Mint the id in Python (dialect-agnostic) instead of ``gen_random_uuid()``
-    # + ``RETURNING`` (both Postgres-only).
+    # Mint the id in Python (no DB-side default / ``RETURNING``); ``.hex`` fits
+    # the ``CHAR(32)`` column.
     new_id = uuid.uuid4()
     conn.execute(
         sa.text(

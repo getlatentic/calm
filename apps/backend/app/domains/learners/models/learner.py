@@ -7,7 +7,7 @@ from sqlalchemy import DateTime, ForeignKey, Integer, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.db.coltypes import JSONB, UUID
+from app.db.coltypes import JSON, UUID
 from app.shared.time import utc_now
 
 
@@ -25,7 +25,7 @@ class LearnerProfile(Base):
     )
     field_of_study: Mapped[str | None] = mapped_column(String(32), nullable=True)
     trade_subject: Mapped[str | None] = mapped_column(String(128), nullable=True)
-    field_core_subjects: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    field_core_subjects: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     language_level: Mapped[str | None] = mapped_column(String(32), nullable=True)
     pace_preference: Mapped[str | None] = mapped_column(String(32), nullable=True)
     time_budget_minutes: Mapped[int | None] = mapped_column(Integer, nullable=True)

@@ -7,7 +7,7 @@ from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Te
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.db.coltypes import JSONB, UUID
+from app.db.coltypes import JSON, UUID
 from app.shared.time import utc_now
 
 
@@ -52,7 +52,7 @@ class RevisionTurn(Base):
     turn_number: Mapped[int] = mapped_column(Integer)
     instruction: Mapped[str] = mapped_column(Text)
     # Anchor: {step_id?, block_id?, lesson_objective_id?, selected_text}. Null = whole-plan.
-    highlight: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    highlight: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # The version revised (input) and the version produced (output).
     base_version_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     result_version_id: Mapped[str | None] = mapped_column(String(64), nullable=True)

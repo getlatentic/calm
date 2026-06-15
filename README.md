@@ -18,9 +18,7 @@ grounded in real textbook excerpts → blinded expert rating → results
 - **Frontend** — Vite + React (react-router) SPA, TypeScript, Tailwind. Static
   build, deployed to Cloudflare Pages.
 - **Backend** — FastAPI + DSPy (LLM pipeline) + Celery, MySQL, Redis,
-  Casbin RBAC. `uv` for Python deps. (The data layer is dialect-agnostic —
-  Postgres also works by setting `DB_DIALECT=postgresql` / a `postgresql://`
-  `DATABASE_URL`.)
+  Casbin RBAC. `uv` for Python deps.
 
 ## Repo layout
 
@@ -62,10 +60,8 @@ cd apps/backend
 PYTHONPATH=. uv run python scripts/seed_all.py
 ```
 
-On MySQL the dedicated database (`lpcg`) is the namespace — there is no
-schema-within-a-database. (On Postgres the app instead lives in a private
-schema set by `DB_SCHEMA`, default `lpcg`, never `public`; Alembic creates it
-and every connection's `search_path` points there.)
+The dedicated database (`lpcg`) is the namespace — there is no
+schema-within-a-database to manage.
 
 ## Deployment
 

@@ -7,7 +7,7 @@ from sqlalchemy import DateTime, String, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
-from app.db.coltypes import JSONB, UUID
+from app.db.coltypes import JSON, UUID
 from app.shared.time import utc_now
 
 
@@ -24,7 +24,7 @@ class Event(Base):
         nullable=True,
     )
     event_type: Mapped[str] = mapped_column(String(64), index=True)
-    payload: Mapped[dict] = mapped_column(JSONB)
+    payload: Mapped[dict] = mapped_column(JSON)
     event_timestamp: Mapped[datetime] = mapped_column(DateTime, default=utc_now)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")

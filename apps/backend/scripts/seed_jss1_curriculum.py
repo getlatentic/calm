@@ -298,9 +298,8 @@ async def seed_jss1(db: AsyncSession):
     # only derives catalogs from existing data). The "" term is the documented
     # sentinel for scheme-slot-resolved topics (see module docstring).
     # Get-or-create each catalog row via the ORM (the ``name`` column is unique).
-    # Dialect-agnostic: the model's ``default=uuid.uuid4`` mints the id and the
-    # ``Uuid`` type stores it correctly on both Postgres and MySQL — unlike a raw
-    # ``gen_random_uuid()`` / ``ON CONFLICT`` insert, which is Postgres-only.
+    # The model's ``default=uuid.uuid4`` mints the id and the ``Uuid`` type stores
+    # it as ``CHAR(32)``.
     catalog_seeds: list[tuple[type, str]] = [
         (CurriculumSubject, SUBJECT),
         (CurriculumGrade, GRADE),
