@@ -32,27 +32,26 @@ deploy/ansible/     One-command server provisioning + deploy (see its README)
 
 ## Local development
 
-Prerequisites: Node 20+, `uv`, and Postgres + Redis (the backend's `npm run db`
-starts them via Docker). Then:
+Prerequisites: Node 20+, `uv`, and Postgres + Redis. Bring those two up either
+**natively** (`brew install postgresql@17 redis && brew services start
+postgresql@17 redis`, then `createdb plan_to_tutor`) or via **Docker**
+(`npm run db`). Then:
 
 ```bash
 npm install
-npm run db            # Postgres + Redis (Docker)
-npm run dev           # frontend (:3000) + backend (:8000)
+npm run dev           # frontend (:3000) + backend (:8000) + worker
 ```
 
-First run on a fresh DB also needs the schema + seed data:
+First run on a fresh DB needs the schema + seed data — one command does the
+whole setup (migrate + the full seed chain):
 
 ```bash
 cd apps/backend
-uv run alembic upgrade head
-PYTHONPATH=. uv run python scripts/seed_casbin_policies.py
-PYTHONPATH=. uv run python scripts/seed_jss1_curriculum.py
-PYTHONPATH=. uv run python scripts/seed_textbook_records.py
-PYTHONPATH=. uv run python scripts/seed_ao_textbook_linkage.py
-PYTHONPATH=. uv run python scripts/seed_curriculum_performance_objectives.py
-PYTHONPATH=. uv run python scripts/seed_minimal_users.py
+PYTHONPATH=. uv run python scripts/seed_all.py
 ```
+
+The app's tables live in a private schema (`DB_SCHEMA`, default `lpcg`), never
+`public` — Alembic creates it and every connection's `search_path` points there.
 
 ## Deployment
 

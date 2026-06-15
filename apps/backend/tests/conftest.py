@@ -90,7 +90,7 @@ if str(BASE_DIR) not in sys.path:
 # safe time to redirect it. Tests that don't touch the DB are unaffected.
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5433/plan_to_tutor_test",
+    "postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5432/plan_to_tutor_test",
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
@@ -99,6 +99,7 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 # pre-existing experiments<->artefacts circular import; importing metadata first
 # (which the running app also does, via celery_app) establishes the safe order.
 import app.db.metadata  # noqa: E402,F401
+from app.db.config import get_db_schema  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: E402
 
 
@@ -112,8 +113,14 @@ async def _test_engine() -> AsyncGenerator[AsyncEngine, None]:
     ``plan_to_tutor_test`` DB manually when adding new ORM tables to
     force a fresh schema.
     """
-    engine = create_async_engine(TEST_DATABASE_URL)
+    schema = get_db_schema()
+    # Mirror prod/dev: the app lives in a private schema (never public). Pin the
+    # search_path so unqualified create_all + queries resolve there.
+    engine = create_async_engine(
+        TEST_DATABASE_URL, connect_args={"options": f"-csearch_path={schema}"}
+    )
     async with engine.begin() as conn:
+        await conn.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
         await conn.run_sync(target_metadata.create_all)
     yield engine
     await engine.dispose()
