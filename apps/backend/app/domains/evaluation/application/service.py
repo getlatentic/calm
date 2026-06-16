@@ -16,6 +16,7 @@ from collections import Counter, defaultdict
 from collections.abc import Mapping
 from typing import cast
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
@@ -382,7 +383,19 @@ class EvaluationApplicationService:
             rating.notes = notes
             rating.updated_at = utc_now()
             rating.submitted_at = utc_now()
-        persisted = await self.repository.save_rating(db, rating)
+        try:
+            persisted = await self.repository.save_rating(db, rating)
+        except IntegrityError as exc:
+            # Concurrent first-submit by the same rater on this packet won the
+            # (packet, rater) unique race. H1 is score-locked; for H2 the rater can
+            # re-submit (a later sequential save updates the winner's row).
+            await db.rollback()
+            detail = (
+                "h1_rating_locked"
+                if hypothesis == Hypothesis.H1
+                else "rating_already_submitted"
+            )
+            raise EvaluationApplicationError(409, detail) from exc
         payload = self._rating_payload(persisted, rater_id=rater.rater_id, packet=packet)
         if payload is None:
             raise EvaluationApplicationError(500, "rating_payload_missing")

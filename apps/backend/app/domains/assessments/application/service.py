@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.assessments.application.diagnostic_service import (
@@ -328,4 +329,10 @@ class AssessmentApplicationService:
             results=results,
             created_at=datetime.now(timezone.utc),
         )
-        return await self.repository.save_submission(db, submission)
+        try:
+            return await self.repository.save_submission(db, submission)
+        except IntegrityError as exc:
+            # Concurrent submit reused the same diagnostic_id (unique) between the
+            # check and the insert — surface the intended 409.
+            await db.rollback()
+            raise AssessmentApplicationError(409, "diagnostic_exists") from exc

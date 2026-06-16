@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, cast
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
@@ -404,7 +405,13 @@ class AuditApplicationService:
             existing.notes = payload.notes
             existing.updated_at = utc_now()
             existing.submitted_at = utc_now()
-        saved = await self.repository.save_audit_rating(db, existing)
+        try:
+            saved = await self.repository.save_audit_rating(db, existing)
+        except IntegrityError as exc:
+            # Concurrent first-submit by the same rater on this item won the
+            # (audit_item, rater) unique race — surface a clean 409.
+            await db.rollback()
+            raise EvaluationApplicationError(409, "audit_rating_already_submitted") from exc
         # ``_audit_rating_payload`` never returns None for a fresh save; assert
         # at the type seam so the route's response stays narrow.
         payload_dict = self._audit_rating_payload(saved)

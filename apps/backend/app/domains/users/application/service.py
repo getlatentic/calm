@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.users.infrastructure.repository import UserRepository
@@ -43,10 +44,16 @@ class UserApplicationService:
         auth_id = f"code|{normalized_code}"
         if await self.repository.get_user_by_auth_id(db, auth_id) is not None:
             raise UserAlreadyExistsError(f"login code '{normalized_code}' is taken")
-        return await self.repository.create_user(
-            db,
-            auth_id=auth_id,
-            email=email.strip(),
-            full_name=(full_name or "").strip() or None,
-            role=role,
-        )
+        try:
+            return await self.repository.create_user(
+                db,
+                auth_id=auth_id,
+                email=email.strip(),
+                full_name=(full_name or "").strip() or None,
+                role=role,
+            )
+        except IntegrityError as exc:
+            # Concurrent onboard took the same code/email (unique auth_id/email)
+            # between our check and insert — surface the intended 409.
+            await db.rollback()
+            raise UserAlreadyExistsError(f"login code '{normalized_code}' is taken") from exc
