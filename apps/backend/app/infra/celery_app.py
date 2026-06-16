@@ -24,13 +24,14 @@ def _configure_dspy_runtime(**_kwargs: object) -> None:
 
     from app.config import CONFIG
     from app.domains.replay.application import GenerationReplayRecorder
+    from app.infra.dspy_lm import build_dspy_lm
 
     callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
     if CONFIG.replay_logging and not any(
         isinstance(cb, GenerationReplayRecorder) for cb in callbacks
     ):
         callbacks.append(GenerationReplayRecorder())
-    dspy.configure(lm=dspy.LM(model=CONFIG.dspy_model), callbacks=callbacks)
+    dspy.configure(lm=build_dspy_lm(), callbacks=callbacks)
 
 
 def _celery_url(env_key: str) -> str:

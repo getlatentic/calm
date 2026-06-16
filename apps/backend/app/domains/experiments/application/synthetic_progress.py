@@ -22,6 +22,9 @@ def publish_synthetic_progress(experiment_id: str, event: JsonObject) -> None:
     """Best-effort publish of one progress event (never raises — progress is non-critical)."""
     try:
         client = get_redis_client()
-        client.publish(synthetic_channel(experiment_id), json.dumps(event))
+        try:
+            client.publish(synthetic_channel(experiment_id), json.dumps(event))
+        finally:
+            client.close()  # a fresh client per event would otherwise leak a pool
     except Exception:  # noqa: BLE001  (best-effort progress publish; never fail the job)
         pass

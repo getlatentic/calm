@@ -112,7 +112,7 @@ class ExperimentExecution(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
+        DateTime, default=utc_now, onupdate=utc_now, server_default=text("now()")
     )
 
 
@@ -192,7 +192,7 @@ class ExperimentConditionRun(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
+        DateTime, default=utc_now, onupdate=utc_now, server_default=text("now()")
     )
 
 
@@ -266,5 +266,5 @@ class C4GovernanceDecision(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
+        DateTime, default=utc_now, onupdate=utc_now, server_default=text("now()")
     )
