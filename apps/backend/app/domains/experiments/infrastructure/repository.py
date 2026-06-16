@@ -179,7 +179,8 @@ class ExperimentRepository:
                 PlanVersion.status == PlanVersionStatus.APPROVED,
             )
             .order_by(
-                PlanVersion.approved_at.desc().nullslast(),
+                case((PlanVersion.approved_at.is_(None), 1), else_=0),
+                PlanVersion.approved_at.desc(),
                 PlanVersion.created_at.desc(),
             )
         )
@@ -207,7 +208,8 @@ class ExperimentRepository:
                 PlanVersion.status == PlanVersionStatus.APPROVED,
             )
             .order_by(
-                PlanVersion.approved_at.desc().nullslast(),
+                case((PlanVersion.approved_at.is_(None), 1), else_=0),
+                PlanVersion.approved_at.desc(),
                 PlanVersion.created_at.desc(),
             )
         )
