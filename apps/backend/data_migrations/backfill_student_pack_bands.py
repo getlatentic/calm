@@ -25,7 +25,7 @@ from typing import Any, cast
 
 import sqlalchemy as sa
 
-from app.db.config import get_database_url
+from app.db.config import get_sync_database_url
 from app.domains.learner_state.application.service import _band_for_mastery
 from app.shared.json_types import JsonObject
 
@@ -116,7 +116,7 @@ def apply_band_backfill(connection: sa.Connection) -> dict[str, int]:
 
 def run(database_url: str | None = None) -> dict[str, int]:
     """Apply the band back-fill to a database and return summary stats."""
-    url = database_url or get_database_url()
+    url = database_url or get_sync_database_url()
     engine = sa.create_engine(url, future=True)
     with engine.begin() as conn:
         return apply_band_backfill(conn)

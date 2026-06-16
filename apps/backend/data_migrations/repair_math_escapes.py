@@ -24,7 +24,7 @@ from typing import Any, cast
 
 import sqlalchemy as sa
 
-from app.db.config import get_database_url
+from app.db.config import get_sync_database_url
 from app.shared.json_types import JsonObject
 from app.shared.llm_text import repair_math_control_chars
 
@@ -138,7 +138,7 @@ def apply_audit_item_repair(connection: sa.Connection) -> dict[str, int]:
 
 def run(database_url: str | None = None) -> dict[str, dict[str, int]]:
     """Apply both repair passes to a database and return summary stats."""
-    url = database_url or get_database_url()
+    url = database_url or get_sync_database_url()
     engine = sa.create_engine(url, future=True)
     with engine.begin() as conn:
         artefact_stats = apply_artefact_manifest_repair(conn)

@@ -31,7 +31,7 @@ Operational notes
 =================
 
 Requires the backend running at ``PTT_TEST_BACKEND_URL`` (defaults to
-``http://localhost:8000``) with the seeded personas + experiments. The
+``http://localhost:8010``) with the seeded personas + experiments. The
 research-manager (``researcher``) is used only to *discover* an experiment
 id to attack — every actual assertion is run from the teacher's perspective.
 """
@@ -43,7 +43,7 @@ import os
 import httpx
 import pytest
 
-BASE_URL: str = os.environ.get("PTT_TEST_BACKEND_URL", "http://localhost:8000")
+BASE_URL: str = os.environ.get("PTT_TEST_BACKEND_URL", "http://localhost:8010")
 TIMEOUT_S: float = 10.0
 
 # Minimal personas seeded by ``scripts/seed_minimal_users.py`` (2026-06-11).

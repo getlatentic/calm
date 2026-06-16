@@ -12,7 +12,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.config import get_database_url
+from app.db.config import get_sync_database_url
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
@@ -43,7 +43,7 @@ def _json_rows(value: object) -> list[JsonObject]:
 
 
 def _load_live_snapshots() -> list[PlanVersionPayloadSnapshot]:
-    engine = create_engine(get_database_url())
+    engine = create_engine(get_sync_database_url())
     snapshots: list[PlanVersionPayloadSnapshot] = []
     with engine.begin() as connection:
         result = connection.execute(

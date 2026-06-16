@@ -5,15 +5,13 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.db.config import get_database_url
+from app.db.config import get_database_url, get_sync_database_url
 
 DATABASE_URL = get_database_url()
+SYNC_DATABASE_URL = get_sync_database_url()
 
-# aiomysql for async (FastAPI), pymysql for sync (Celery/scripts). The driver is
-# set on the configured URL rather than string-substituted.
 _BASE_URL = make_url(DATABASE_URL)
 ASYNC_DATABASE_URL = _BASE_URL.set(drivername="mysql+aiomysql")
-SYNC_DATABASE_URL = _BASE_URL.set(drivername="mysql+pymysql")
 
 # Async engine and session for FastAPI routes
 # expire_on_commit=False prevents MissingGreenlet errors when accessing attributes after commit

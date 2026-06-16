@@ -33,3 +33,18 @@ class DatabaseSettings(BaseSettings):
 
 def get_database_url() -> str:
     return DatabaseSettings().url
+
+
+def get_sync_database_url() -> str:
+    """Return a sync-driver URL suitable for ``sqlalchemy.create_engine``.
+
+    When ``DATABASE_URL`` is set to an async driver (``mysql+aiomysql``),
+    callers that need a sync engine (data-migrations, Celery, tests) would
+    fail.  This normalises to ``mysql+pymysql``.
+    """
+    from sqlalchemy.engine import make_url
+
+    url = make_url(get_database_url())
+    if url.drivername == "mysql+aiomysql":
+        url = url.set(drivername="mysql+pymysql")
+    return url.render_as_string(hide_password=False)

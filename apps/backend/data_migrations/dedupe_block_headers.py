@@ -29,7 +29,7 @@ from typing import cast
 
 import sqlalchemy as sa
 
-from app.db.config import get_database_url
+from app.db.config import get_sync_database_url
 from app.shared.json_types import JsonObject
 
 _GENERIC_LABELS = (
@@ -103,7 +103,7 @@ def apply_header_dedupe(connection: sa.Connection) -> dict[str, int]:
 
 def run(database_url: str | None = None) -> dict[str, int]:
     """Apply the header-dedupe pass to a database and return summary stats."""
-    url = database_url or get_database_url()
+    url = database_url or get_sync_database_url()
     engine = sa.create_engine(url, future=True)
     with engine.begin() as conn:
         return apply_header_dedupe(conn)
