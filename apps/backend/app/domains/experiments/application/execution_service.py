@@ -18,6 +18,7 @@ from __future__ import annotations
 from uuid import UUID
 
 from pydantic import ValidationError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
@@ -123,24 +124,32 @@ class ExecutionApplicationService:
             # recovered via the per-condition retry, not a fresh full execution.
             raise ExperimentApplicationError(409, "h1_conditions_frozen")
 
-        execution = await self.repository.save_execution(
-            db,
-            ExperimentExecution(
-                execution_id=new_public_id(PublicIdPrefix.EXPERIMENT_EXECUTION),
-                experiment_db_id=experiment.id,
-                hypothesis=hypothesis.value,
-                attempt_number=await self.repository.next_attempt_number(
-                    db,
+        try:
+            execution = await self.repository.save_execution(
+                db,
+                ExperimentExecution(
+                    execution_id=new_public_id(PublicIdPrefix.EXPERIMENT_EXECUTION),
                     experiment_db_id=experiment.id,
-                    hypothesis=hypothesis,
+                    hypothesis=hypothesis.value,
+                    attempt_number=await self.repository.next_attempt_number(
+                        db,
+                        experiment_db_id=experiment.id,
+                        hypothesis=hypothesis,
+                    ),
+                    status=ExecutionStatus.CREATED,
+                    runtime_snapshot=runtime_snapshot,
+                    error_message=None,
+                    created_at=utc_now(),
+                    updated_at=utc_now(),
                 ),
-                status=ExecutionStatus.CREATED,
-                runtime_snapshot=runtime_snapshot,
-                error_message=None,
-                created_at=utc_now(),
-                updated_at=utc_now(),
-            ),
-        )
+            )
+        except IntegrityError as exc:
+            # A concurrent create won the (experiment, hypothesis, attempt) race —
+            # the in-flight check above and the unique constraint disagree only
+            # under that race. Treat the loser as "already in progress" (its 409),
+            # not a duplicate attempt or a 500.
+            await db.rollback()
+            raise ExperimentApplicationError(409, "generation_already_in_progress") from exc
 
         # H1 and H2 both run through the same conditioned-generation worker;
         # the worker reads the execution's hypothesis to pick C0-C3 vs P0/P1.

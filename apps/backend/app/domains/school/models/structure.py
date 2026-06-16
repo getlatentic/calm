@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, Text, text
+from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -37,6 +37,9 @@ class Class(Base):
     """A specific group/arm of students (e.g., SS1A)."""
 
     __tablename__ = "classes"
+    # One class per (school, name): provisioning is get-or-create by this key, so
+    # concurrent setup must not mint two "JSS1" rows for the same school.
+    __table_args__ = (UniqueConstraint("school_id", "name", name="uq_classes_school_name"),)
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(32), index=True)  # "SS1A"
@@ -66,6 +69,10 @@ class Course(Base):
     """
 
     __tablename__ = "courses_curriculum"  # Renamed to avoid alias conflict during migration
+    # One course per (subject, grade): get-or-create key for provisioning.
+    __table_args__ = (
+        UniqueConstraint("subject_id", "grade_level_id", name="uq_courses_subject_grade"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name: Mapped[str] = mapped_column(String(128))  # "SS1 Mathematics"

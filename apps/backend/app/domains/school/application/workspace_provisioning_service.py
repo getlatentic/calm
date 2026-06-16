@@ -6,6 +6,13 @@ exists and return the resolved workspace. The five get-or-create steps each own
 a separate identity policy (and a separate persistence commit), so the cascade
 is a real orchestration, not a delegating wrapper.
 
+Concurrency: each natural key has a composite unique constraint, so two callers
+provisioning the same graph at once can't duplicate it — the loser's insert fails
+at commit. The whole cascade is retried (``create_workspace``): a fresh attempt
+re-loads its rows and finds the winner's, so it converges instead of 500ing. The
+retry re-loads from scratch deliberately — a mid-cascade ``rollback`` expires every
+ORM object in the session, so reusing them would raise ``MissingGreenlet``.
+
 Distinct from the read/CRUD/setup-catalog surface (kept in
 ``SchoolApplicationService``). Depends on ``SchoolRepository`` for all SQL —
 no raw ``select()``/``db.execute()`` in this layer.
@@ -13,6 +20,7 @@ no raw ``select()``/``db.execute()`` in this layer.
 
 from __future__ import annotations
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.school.application.errors import SchoolApplicationError
@@ -28,6 +36,8 @@ from app.domains.school.schemas import (
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.users.models import User
 
+_MAX_PROVISION_ATTEMPTS = 4
+
 
 class WorkspaceProvisioningApplicationService:
     """Own the get-or-create cascade from a payload to a resolved teacher workspace."""
@@ -41,7 +51,28 @@ class WorkspaceProvisioningApplicationService:
         db: AsyncSession,
         payload: SchoolWorkspaceCreateRequest,
     ) -> SchoolWorkspaceResponse:
-        """Idempotently provision the school -> class -> course -> TCS -> workspace graph."""
+        """Provision the school -> class -> course -> TCS -> workspace graph, idempotently.
+
+        Retries the whole cascade on a concurrent insert race: the loser's commit
+        trips a unique constraint, we roll back, and a fresh attempt finds the
+        winner's rows. Re-loading from scratch each attempt is required because the
+        rollback expires the session's ORM objects.
+        """
+        for attempt in range(1, _MAX_PROVISION_ATTEMPTS + 1):
+            try:
+                return await self._provision(db=db, payload=payload)
+            except IntegrityError:
+                await db.rollback()
+                if attempt == _MAX_PROVISION_ATTEMPTS:
+                    raise
+        raise AssertionError("unreachable: loop returns or raises")
+
+    async def _provision(
+        self,
+        *,
+        db: AsyncSession,
+        payload: SchoolWorkspaceCreateRequest,
+    ) -> SchoolWorkspaceResponse:
         school = await self.repository.get_school(db, payload.school_id)
         if school is None:
             raise SchoolApplicationError(404, "school_not_found")

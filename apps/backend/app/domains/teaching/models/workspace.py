@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -22,6 +22,12 @@ class TeacherWorkspace(Base):
     """Intersection of teacher identity and a class-term subject offering."""
 
     __tablename__ = "teacher_workspaces"
+    # One workspace per (teacher, offering): get-or-create key for provisioning.
+    __table_args__ = (
+        UniqueConstraint(
+            "teacher_id", "term_class_subject_id", name="uq_workspace_teacher_tcs"
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     # FK to the user who teaches this workspace (User with role='teacher').
