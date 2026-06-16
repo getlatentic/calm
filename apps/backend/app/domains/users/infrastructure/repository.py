@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import select
+import uuid
+
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.users.models import User
@@ -33,3 +35,8 @@ class UserRepository:
         await db.commit()
         await db.refresh(user)
         return user
+
+    async def delete_user(self, db: AsyncSession, user_id: uuid.UUID) -> None:
+        """Delete a user row — onboarding compensation when a later step fails."""
+        await db.execute(delete(User).where(User.id == user_id))
+        await db.commit()

@@ -127,6 +127,21 @@ async def grant_role_to_user(*, user_id: uuid.UUID, user_role: str) -> None:
     await e.add_grouping_policy(str(user_id), casbin_role)
 
 
+async def revoke_role_from_user(*, user_id: uuid.UUID, user_role: str) -> None:
+    """Remove the Casbin ``g, <user_id>, <role>`` grant — onboarding compensation.
+
+    The inverse of ``grant_role_to_user``, used to undo a grant when a later
+    onboarding step fails (the grant is out-of-band from the request's DB
+    transaction, so it can't roll back with it). Idempotent: a missing grant is a
+    no-op.
+    """
+    casbin_role = _USER_ROLE_TO_CASBIN.get(user_role)
+    if casbin_role is None:
+        return
+    e = await get_enforcer()
+    await e.remove_grouping_policy(str(user_id), casbin_role)
+
+
 # ---------- Scope (data-driven) ----------
 
 

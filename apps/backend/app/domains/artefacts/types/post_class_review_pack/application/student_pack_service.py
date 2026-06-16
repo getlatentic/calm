@@ -21,6 +21,7 @@ from app.domains.artefacts.core.domain.types import (
     ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     review_pack_manifest_to_sections,
@@ -221,6 +222,20 @@ class StudentPackGenerationService:
         )
         return artefact, base.sections
 
+    async def _lock_plan_version(self, db: AsyncSession, plan_version_id: str) -> None:
+        """Row-lock the plan version to serialize base-pack creation across workers.
+
+        Concurrent per-student generations would otherwise each find no base and
+        each generate one (duplicate C3 base). The lock makes the winner generate
+        + commit while the rest wait, then find it — held only for the brief base
+        creation, not for the student-pack generation that follows.
+        """
+        await db.execute(
+            select(PlanVersion.version_id)
+            .where(PlanVersion.version_id == plan_version_id)
+            .with_for_update()
+        )
+
     async def _ensure_base(
         self,
         *,
@@ -235,6 +250,13 @@ class StudentPackGenerationService:
             return review_pack_manifest_to_sections(
                 PostClassReviewPack.model_validate(existing.manifest)
             )
+        await self._lock_plan_version(db, plan_version_id)
+        # Re-check under the lock — a concurrent worker may have created it while we waited.
+        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
+        if existing is not None:
+            return review_pack_manifest_to_sections(
+                PostClassReviewPack.model_validate(existing.manifest)
+            )
         _artefact, sections = await self._generate_base_artefact(
             db=db,
             plan_id=plan_id,
@@ -242,6 +264,9 @@ class StudentPackGenerationService:
             session_plan=session_plan,
             source_excerpts=source_excerpts,
         )
+        # Commit the base now, releasing the lock before the (slow) student-pack
+        # generation continues. Nothing student-specific is written before this.
+        await db.commit()
         return sections
 
     async def ensure_base_artefact(self, *, db: AsyncSession, plan_version_id: str) -> Artefact:
@@ -256,6 +281,11 @@ class StudentPackGenerationService:
         if row is None:
             raise StudentPackGenerationError("plan_version_not_found")
         plan_version, plan = row
+        await self._lock_plan_version(db, plan_version_id)
+        # Re-check under the lock — a concurrent caller may have created it meanwhile.
+        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
+        if existing is not None:
+            return existing
         with replay_context(
             kind="study_pack_base",
             correlation_id=plan_version_id,

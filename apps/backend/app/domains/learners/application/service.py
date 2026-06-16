@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.curriculum.domain.subject_offerings import validate_student_subject_profile
@@ -54,7 +55,13 @@ class LearnerApplicationService:
             pace_preference=payload.pace_preference,
             time_budget_minutes=payload.time_budget_minutes,
         )
-        return await self.repository.save_learner(db, learner)
+        try:
+            return await self.repository.save_learner(db, learner)
+        except IntegrityError as exc:
+            # Concurrent create took the same code (unique) between check and
+            # insert — surface the intended 409.
+            await db.rollback()
+            raise LearnerApplicationError(409, "learner_code_exists") from exc
 
     async def list_learners(
         self,

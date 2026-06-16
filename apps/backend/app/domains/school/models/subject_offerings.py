@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, ForeignKey, String, text
+from sqlalchemy import DateTime, ForeignKey, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -22,6 +22,12 @@ class TermClassSubject(Base):
     """Subject offered in a class for a specific term."""
 
     __tablename__ = "term_class_subjects"
+    # One offering per (class, course, term, year): the provisioning get-or-create key.
+    __table_args__ = (
+        UniqueConstraint(
+            "class_id", "course_id", "term", "year", name="uq_tcs_class_course_term_year"
+        ),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     course_id: Mapped[uuid.UUID] = mapped_column(

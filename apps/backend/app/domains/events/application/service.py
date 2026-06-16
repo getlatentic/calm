@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.events.infrastructure.repository import EventRepository
@@ -42,5 +43,11 @@ class EventApplicationService:
             payload=payload.payload,
             event_timestamp=event_timestamp,
         )
-        await self.repository.save_event(db, event)
+        try:
+            await self.repository.save_event(db, event)
+        except IntegrityError as exc:
+            # Concurrent caller inserted the same event_id between our check and
+            # insert — the unique index caught it; surface the intended 409.
+            await db.rollback()
+            raise EventApplicationError(409, "event_id already exists") from exc
         return event_id

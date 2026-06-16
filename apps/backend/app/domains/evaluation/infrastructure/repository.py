@@ -326,10 +326,18 @@ class EvaluationRepository:
 
         ``exclude_adjudicators`` and ``adjudicators_only`` are mutually
         exclusive partitions — exactly one slot or all rows.
-        """
-        from sqlalchemy import func
 
-        stmt = select(func.count(RaterAssignment.id)).where(
+        This count gates a cap and runs inside the serialized assignment path
+        (the caller holds the experiment-row ``FOR UPDATE`` lock), so it MUST be
+        a **locking read**. Under MySQL's default REPEATABLE READ a plain
+        ``COUNT`` reads the transaction's snapshot — fixed at the caller's first
+        read, *before* a rival's assignment committed — so every racer would see
+        "under cap" and overflow it even while serialized. ``FOR UPDATE`` reads
+        the latest committed rows instead. We count rows in Python rather than
+        ``COUNT(*) ... FOR UPDATE`` because aggregate locking reads are an
+        ambiguous corner; selecting the ids to lock is unambiguous.
+        """
+        stmt = select(RaterAssignment.id).where(
             RaterAssignment.experiment_db_id == experiment_db_id,
             RaterAssignment.hypothesis == hypothesis,
             RaterAssignment.scope_id == scope_id,
@@ -338,7 +346,7 @@ class EvaluationRepository:
             stmt = stmt.where(RaterAssignment.is_adjudicator.is_(False))
         elif adjudicators_only:
             stmt = stmt.where(RaterAssignment.is_adjudicator.is_(True))
-        return int((await db.execute(stmt)).scalar_one())
+        return len((await db.execute(stmt.with_for_update())).scalars().all())
 
     async def save_assignment(
         self, db: AsyncSession, assignment: RaterAssignment

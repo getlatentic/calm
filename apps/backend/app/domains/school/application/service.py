@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import uuid
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.curriculum.domain.subject_offerings import SubjectCatalog
@@ -109,15 +110,21 @@ class SchoolApplicationService:
             is not None
         ):
             raise SchoolApplicationError(409, "school_exists")
-        saved = await self.repository.save_school(
-            db,
-            School(
-                name=name,
-                code=school_code,
-                default_academic_year=_strip_or_none(payload.default_academic_year),
-                current_term=_strip_or_none(payload.current_term),
-            ),
-        )
+        try:
+            saved = await self.repository.save_school(
+                db,
+                School(
+                    name=name,
+                    code=school_code,
+                    default_academic_year=_strip_or_none(payload.default_academic_year),
+                    current_term=_strip_or_none(payload.current_term),
+                ),
+            )
+        except IntegrityError as exc:
+            # Concurrent create took the same name/code (unique) between the
+            # conflict check and the insert — surface the intended 409.
+            await db.rollback()
+            raise SchoolApplicationError(409, "school_exists") from exc
         return school_response(saved, class_count=0, workspace_count=0)
 
     async def get_school(

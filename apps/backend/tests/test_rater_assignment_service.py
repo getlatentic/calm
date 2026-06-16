@@ -128,7 +128,7 @@ async def test_h1_assignment_succeeds_under_cap() -> None:
     exp_repo = _FakeExperimentRepository(experiments={"EXP-1": experiment})
 
     result = await _service_with(eval_repo, exp_repo).assign_h1(
-        db=None,
+        db=_FakeSession(),
         experiment_id="EXP-1",
         rater_public_id="EVR-1",
         lesson_period_id=lesson_id,
@@ -150,14 +150,14 @@ async def test_h1_assignment_is_idempotent() -> None:
     svc = _service_with(eval_repo, exp_repo)
 
     first = await svc.assign_h1(
-        db=None,
+        db=_FakeSession(),
         experiment_id="EXP-1",
         rater_public_id="EVR-1",
         lesson_period_id=lesson_id,
         assigned_by="researcher",
     )
     second = await svc.assign_h1(
-        db=None,
+        db=_FakeSession(),
         experiment_id="EXP-1",
         rater_public_id="EVR-1",
         lesson_period_id=lesson_id,
@@ -180,7 +180,7 @@ async def test_h1_refuses_fourth_rater_per_lesson() -> None:
 
     for rid in rater_ids[:3]:
         await svc.assign_h1(
-            db=None,
+            db=_FakeSession(),
             experiment_id="EXP-1",
             rater_public_id=rid,
             lesson_period_id=lesson_id,
@@ -190,7 +190,7 @@ async def test_h1_refuses_fourth_rater_per_lesson() -> None:
 
     with pytest.raises(EvaluationApplicationError) as info:
         await svc.assign_h1(
-            db=None,
+            db=_FakeSession(),
             experiment_id="EXP-1",
             rater_public_id=rater_ids[3],
             lesson_period_id=lesson_id,
@@ -212,7 +212,7 @@ async def test_h1_refuses_lesson_not_in_experiment() -> None:
     # before the "doesn't belong" check (LessonPeriod table isn't populated).
     with pytest.raises(EvaluationApplicationError) as info:
         await _service_with(eval_repo, exp_repo).assign_h1(
-            db=_FakeNoLookupDB(),
+            db=_FakeSession(),
             experiment_id="EXP-1",
             rater_public_id="EVR-1",
             lesson_period_id=different_lesson,
@@ -238,7 +238,7 @@ async def test_h2_refuses_fourth_rater_per_focal_case() -> None:
 
     for rid in rater_ids[:3]:
         await svc.assign_h2(
-            db=None,
+            db=_FakeSession(),
             experiment_id="EXP-1",
             rater_public_id=rid,
             focal_case_id="EFC-1",
@@ -248,7 +248,7 @@ async def test_h2_refuses_fourth_rater_per_focal_case() -> None:
 
     with pytest.raises(EvaluationApplicationError) as info:
         await svc.assign_h2(
-            db=None,
+            db=_FakeSession(),
             experiment_id="EXP-1",
             rater_public_id=rater_ids[3],
             focal_case_id="EFC-1",
@@ -277,14 +277,14 @@ async def test_audit_allows_2_primary_raters_then_refuses_3rd() -> None:
     svc = _service_with(eval_repo, exp_repo)
 
     await svc.assign_audit(
-        db=None,
+        db=_FakeSession(),
         audit_item_id="SGA-1",
         rater_public_id="EVR-1",
         is_adjudicator=False,
         assigned_by="researcher",
     )
     await svc.assign_audit(
-        db=None,
+        db=_FakeSession(),
         audit_item_id="SGA-1",
         rater_public_id="EVR-2",
         is_adjudicator=False,
@@ -292,7 +292,7 @@ async def test_audit_allows_2_primary_raters_then_refuses_3rd() -> None:
     )
     with pytest.raises(EvaluationApplicationError) as info:
         await svc.assign_audit(
-            db=None,
+            db=_FakeSession(),
             audit_item_id="SGA-1",
             rater_public_id="EVR-3",
             is_adjudicator=False,
@@ -319,21 +319,21 @@ async def test_audit_adjudicator_slot_is_independent_of_primary_slots() -> None:
     svc = _service_with(eval_repo, exp_repo)
 
     await svc.assign_audit(
-        db=None,
+        db=_FakeSession(),
         audit_item_id="SGA-1",
         rater_public_id="EVR-1",
         is_adjudicator=False,
         assigned_by="researcher",
     )
     await svc.assign_audit(
-        db=None,
+        db=_FakeSession(),
         audit_item_id="SGA-1",
         rater_public_id="EVR-2",
         is_adjudicator=False,
         assigned_by="researcher",
     )
     adjudicator = await svc.assign_audit(
-        db=None,
+        db=_FakeSession(),
         audit_item_id="SGA-1",
         rater_public_id="EVR-3",
         is_adjudicator=True,
@@ -345,7 +345,7 @@ async def test_audit_adjudicator_slot_is_independent_of_primary_slots() -> None:
     # A second adjudicator is refused.
     with pytest.raises(EvaluationApplicationError) as info:
         await svc.assign_audit(
-            db=None,
+            db=_FakeSession(),
             audit_item_id="SGA-1",
             rater_public_id="EVR-4",
             is_adjudicator=True,
@@ -391,7 +391,7 @@ async def test_my_queue_groups_by_hypothesis() -> None:
         ]
     )
     exp_repo = _FakeExperimentRepository()
-    queue = await _service_with(eval_repo, exp_repo).my_queue(db=None, rater=rater)
+    queue = await _service_with(eval_repo, exp_repo).my_queue(db=_FakeSession(), rater=rater)
     assert queue.rater_id == "EVR-1"
     assert [line.assignment_id for line in queue.h1] == ["RAS-1"]
     assert [line.assignment_id for line in queue.h2] == ["RAS-2"]
@@ -402,15 +402,26 @@ async def test_my_queue_groups_by_hypothesis() -> None:
 # ===== Helpers =====
 
 
-class _FakeNoLookupDB:
-    """Stand-in for the AsyncSession just for the ``_assert_lesson_in_experiment``.
+class _FakeSession:
+    """Minimal in-memory stand-in for AsyncSession used by the cap-logic tests.
 
-    Path that runs a SELECT against LessonPeriod when the lesson doesn't match.
-    Returns an empty result so the service raises ``lesson_period_not_found``.
+    Everything else flows through the faked repositories; only two service paths
+    touch the session directly, and both are satisfied by an empty result:
+
+    * the ``SELECT ... FOR UPDATE`` row-lock in ``_create_or_get`` (result is
+      discarded — the call just needs to not blow up), and
+    * the ``LessonPeriod`` existence probe in ``_assert_lesson_in_experiment``
+      (``scalar_one_or_none() is None`` drives the ``lesson_period_not_found`` 404).
+
+    The real lock + unique-constraint behaviour under concurrency is covered by
+    the DB-backed tests in ``test_concurrency_*`` — these stay fast, pure fakes.
     """
 
     async def execute(self, statement):
-        return SimpleNamespace(scalar_one_or_none=lambda: None)
+        return SimpleNamespace(
+            scalar_one_or_none=lambda: None,
+            scalars=lambda: SimpleNamespace(first=lambda: None),
+        )
 
 
 class _RaterAssignmentServiceWithStubbedFocal(RaterAssignmentService):

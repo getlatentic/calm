@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.diagnostic_executor import (
@@ -76,7 +77,26 @@ class ArtefactRevisionService:
             created_at=utc_now(),
         )
         db.add(thread)
-        await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError:
+            # Concurrent "open revision chat" created the thread first — return
+            # the winner's so both callers converge on one thread.
+            await db.rollback()
+            existing = (
+                (
+                    await db.execute(
+                        select(RevisionThread)
+                        .where(RevisionThread.artefact_type == artefact_type)
+                        .where(RevisionThread.subject_id == subject_id)
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if existing is None:
+                raise
+            return existing
         await db.refresh(thread)
         return thread
 
@@ -132,7 +152,13 @@ class ArtefactRevisionService:
             created_at=utc_now(),
         )
         db.add(turn)
-        await db.commit()
+        try:
+            await db.commit()
+        except IntegrityError as exc:
+            # Concurrent turn on this thread took the same turn_number — surface a
+            # clean 409 so the caller retries (sequentially it gets the next number).
+            await db.rollback()
+            raise ArtefactRevisionError(409, "revision_turn_conflict") from exc
         await db.refresh(turn)
         return turn, outcome
 

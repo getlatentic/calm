@@ -103,14 +103,40 @@ import app.db.metadata  # noqa: E402,F401
 from app.db.metadata import target_metadata  # noqa: E402
 
 
+async def _rebuild_schema(engine: AsyncEngine) -> None:
+    """Drop every table in the test DB, then recreate it from the ORM metadata.
+
+    ``create_all`` only CREATES missing tables — it never ALTERS an existing one.
+    So a ``lpcg_test`` left over from an older schema would silently lack
+    newly-added columns/constraints, and tests (e.g. the concurrency suite's
+    constraint checks) would pass against a stale shape. Dropping first
+    guarantees the schema always matches the current models, with no manual
+    "drop the test DB" step.
+
+    Dropping with FK checks off means dependency order doesn't matter, and it
+    clears non-ORM tables too (``casbin_rule``, ``alembic_version``) so nothing
+    stale survives.
+    """
+    async with engine.connect() as conn:
+        await conn.exec_driver_sql("SET FOREIGN_KEY_CHECKS=0")
+        result = await conn.exec_driver_sql(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"
+        )
+        for row in result.fetchall():
+            await conn.exec_driver_sql(f"DROP TABLE IF EXISTS `{row[0]}`")
+        await conn.exec_driver_sql("SET FOREIGN_KEY_CHECKS=1")
+        await conn.commit()
+    async with engine.begin() as conn:
+        await conn.run_sync(target_metadata.create_all)
+
+
 @pytest_asyncio.fixture(scope="session")
 async def _test_engine() -> AsyncGenerator[AsyncEngine, None]:
-    """One engine per test session, schema applied once.
+    """One engine per test session against a freshly-rebuilt schema.
 
-    ``create_all`` is idempotent — re-running against an existing schema is
-    a no-op — so successive ``pytest`` invocations against the same test
-    DB pick up where they left off without a teardown step. Drop the
-    ``lpcg_test`` DB manually when adding new ORM tables to force a fresh schema.
+    The schema is dropped and recreated from the ORM metadata once per session
+    (see ``_rebuild_schema``), so successive runs never inherit a stale shape.
     """
     # NullPool: the engine is session-scoped but pytest-asyncio runs each test in
     # its own event loop. A pooled aiomysql connection is bound to the loop that
@@ -118,8 +144,7 @@ async def _test_engine() -> AsyncGenerator[AsyncEngine, None]:
     # a different loop". NullPool opens a fresh connection per ``connect()`` in the
     # caller's current loop, sidestepping cross-loop reuse.
     engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
-    async with engine.begin() as conn:
-        await conn.run_sync(target_metadata.create_all)
+    await _rebuild_schema(engine)
     yield engine
     await engine.dispose()
 
