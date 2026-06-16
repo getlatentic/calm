@@ -24,9 +24,7 @@ class TeacherWorkspace(Base):
     __tablename__ = "teacher_workspaces"
     # One workspace per (teacher, offering): get-or-create key for provisioning.
     __table_args__ = (
-        UniqueConstraint(
-            "teacher_id", "term_class_subject_id", name="uq_workspace_teacher_tcs"
-        ),
+        UniqueConstraint("teacher_id", "term_class_subject_id", name="uq_workspace_teacher_tcs"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

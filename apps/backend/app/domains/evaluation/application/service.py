@@ -391,9 +391,7 @@ class EvaluationApplicationService:
             # re-submit (a later sequential save updates the winner's row).
             await db.rollback()
             detail = (
-                "h1_rating_locked"
-                if hypothesis == Hypothesis.H1
-                else "rating_already_submitted"
+                "h1_rating_locked" if hypothesis == Hypothesis.H1 else "rating_already_submitted"
             )
             raise EvaluationApplicationError(409, detail) from exc
         payload = self._rating_payload(persisted, rater_id=rater.rater_id, packet=packet)
