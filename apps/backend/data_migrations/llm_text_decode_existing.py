@@ -100,6 +100,8 @@ def apply_artefact_manifest_decoding(connection: sa.Connection) -> dict[str, int
     for row in rows:
         scanned += 1
         manifest_raw = row.manifest
+        if isinstance(manifest_raw, str):
+            manifest_raw = json.loads(manifest_raw)
         if not isinstance(manifest_raw, dict):
             continue
         cleaned, blocks_changed = _decode_manifest(cast(JsonObject, manifest_raw))

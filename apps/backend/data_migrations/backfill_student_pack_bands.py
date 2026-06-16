@@ -33,6 +33,8 @@ from app.shared.json_types import JsonObject
 def _bands_from_results(results: Any) -> dict[str, str]:
     """Per-objective band from an exit-ticket ``results`` payload (score / max)."""
     bands: dict[str, str] = {}
+    if isinstance(results, str):
+        results = json.loads(results)
     objectives = results.get("objectives") if isinstance(results, dict) else None
     if not isinstance(objectives, list):
         return bands
@@ -85,6 +87,8 @@ def apply_band_backfill(connection: sa.Connection) -> dict[str, int]:
     for row in rows:
         scanned += 1
         manifest_raw = row.manifest
+        if isinstance(manifest_raw, str):
+            manifest_raw = json.loads(manifest_raw)
         if not isinstance(manifest_raw, dict):
             continue
         results_raw = connection.execute(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 
 from pydantic import ValidationError
@@ -54,6 +55,8 @@ class DiagnosticGenerationService:
         subtopic_id, raw_session_plan = row[0], row[1]
         if not subtopic_id:
             raise DiagnosticGenerationError("subtopic_not_resolved")
+        if isinstance(raw_session_plan, str):
+            raw_session_plan = json.loads(raw_session_plan)
         try:
             session_plan = SessionPlanView.model_validate(raw_session_plan)
         except ValidationError as exc:

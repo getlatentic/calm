@@ -21,6 +21,7 @@ Invocation: see ``scripts/seed_plan_version_objectives.py``.
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -44,6 +45,8 @@ def backfill_plan_version_objectives(conn: sa.Connection) -> _BackfillReport:
     scanned = 0
     written = 0
     for version_id, session_plan in plan_version_rows:
+        if isinstance(session_plan, str):
+            session_plan = json.loads(session_plan)
         if not isinstance(session_plan, Mapping):
             continue
         objectives = session_plan.get("lesson_plan_objectives")
