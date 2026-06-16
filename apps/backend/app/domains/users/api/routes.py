@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import contextlib
 from datetime import datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -20,7 +20,6 @@ from app.domains.users.application.service import (
     UserApplicationService,
 )
 from app.domains.users.infrastructure.repository import UserRepository
-from app.domains.users.models import User
 from app.shared.auth import (
     ROLE_ADMIN,
     ROLE_RATER,
@@ -33,6 +32,14 @@ from app.shared.auth import (
 from app.shared.authz import grant_role_to_user, requires, revoke_role_from_user
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.schema_base import StrictRequest
+
+if TYPE_CHECKING:
+    # Used only as a type annotation in ``_compensate_failed_onboard``. The api
+    # layer must not take a RUNTIME dependency on ORM models (enforced by
+    # tests/test_api_does_not_import_models.py); ``from __future__ import
+    # annotations`` turns the annotation into a string, so a type-only import is
+    # all that's needed.
+    from app.domains.users.models import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
