@@ -22,7 +22,6 @@ from pathlib import Path
 from typing import TypedDict, cast
 
 from sqlalchemy import delete, or_, select
-from sqlalchemy import text as text_sql
 from sqlalchemy.ext.asyncio import AsyncSession
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
@@ -268,8 +267,12 @@ async def seed_jss1(db: AsyncSession):
     """Seed JSS1 Mathematics curriculum and supporting data."""
     from app.domains.curriculum.models.curriculum import (
         ClassSession,
+        CurriculumGrade,
+        CurriculumSubject,
         CurriculumSubtopic,
+        CurriculumTerm,
         CurriculumTopic,
+        CurriculumTrack,
         ReferenceMaterial,
     )
     from app.domains.curriculum.models.themes import CurriculumTheme
@@ -294,47 +297,22 @@ async def seed_jss1(db: AsyncSession):
     # backfill script scripts/seed_curriculum_subject_grade_term_catalogs.py
     # only derives catalogs from existing data). The "" term is the documented
     # sentinel for scheme-slot-resolved topics (see module docstring).
-    await db.execute(
-        text_sql(
-            """
-            INSERT INTO curriculum_subjects (id, name)
-            VALUES (gen_random_uuid(), :name)
-            ON CONFLICT (name) DO NOTHING
-            """
-        ),
-        {"name": SUBJECT},
-    )
-    await db.execute(
-        text_sql(
-            """
-            INSERT INTO curriculum_grades (id, name)
-            VALUES (gen_random_uuid(), :name)
-            ON CONFLICT (name) DO NOTHING
-            """
-        ),
-        {"name": GRADE},
-    )
-    await db.execute(
-        text_sql(
-            """
-            INSERT INTO curriculum_tracks (id, name)
-            VALUES (gen_random_uuid(), :name)
-            ON CONFLICT (name) DO NOTHING
-            """
-        ),
-        {"name": TRACK},
-    )
-    for term_name in ("", "First Term", "Second Term", "Third Term"):
-        await db.execute(
-            text_sql(
-                """
-                INSERT INTO curriculum_terms (id, name)
-                VALUES (gen_random_uuid(), :name)
-                ON CONFLICT (name) DO NOTHING
-                """
-            ),
-            {"name": term_name},
-        )
+    # Get-or-create each catalog row via the ORM (the ``name`` column is unique).
+    # The model's ``default=uuid.uuid4`` mints the id and the ``Uuid`` type stores
+    # it as ``CHAR(32)``.
+    catalog_seeds: list[tuple[type, str]] = [
+        (CurriculumSubject, SUBJECT),
+        (CurriculumGrade, GRADE),
+        (CurriculumTrack, TRACK),
+    ]
+    catalog_seeds += [
+        (CurriculumTerm, term_name)
+        for term_name in ("", "First Term", "Second Term", "Third Term")
+    ]
+    for model, name in catalog_seeds:
+        existing = await db.scalar(select(model).where(model.name == name))
+        if existing is None:
+            db.add(model(name=name))
     await db.flush()
 
     # ── Load JSON data ──

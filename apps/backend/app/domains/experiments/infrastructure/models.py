@@ -12,10 +12,10 @@ from sqlalchemy import (
     Text,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.coltypes import JSON, UUID
 from app.db.enums import status_enum
 from app.domains.experiments.domain.types import (
     ConditionRunStatus,
@@ -64,7 +64,7 @@ class Experiment(Base):
         index=True,
         nullable=True,
     )
-    focal_learner_ids: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
+    focal_learner_ids: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     # Study lifecycle (distinct from per-execution status): "active" until a
     # researcher ends the study, then "ended".
     lifecycle_status: Mapped[ExperimentLifecycleStatus] = mapped_column(
@@ -102,7 +102,7 @@ class ExperimentExecution(Base):
         status_enum(ExecutionStatus, name="execution_status"),
         index=True,
     )
-    runtime_snapshot: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    runtime_snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Structured failure category set by the worker at the catch site
     # (inputs_missing / persistence / generation). Null unless status == failed.
@@ -112,7 +112,7 @@ class ExperimentExecution(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
+        DateTime, default=utc_now, onupdate=utc_now, server_default=text("now()")
     )
 
 
@@ -132,8 +132,8 @@ class ExperimentFocalCase(Base):
         index=True,
     )
     focal_case_type: Mapped[str] = mapped_column(String(32), index=True)
-    learner_state_snapshot: Mapped[dict] = mapped_column(JSONB)
-    selection_metadata: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    learner_state_snapshot: Mapped[dict] = mapped_column(JSON)
+    selection_metadata: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
@@ -183,16 +183,16 @@ class ExperimentConditionRun(Base):
     # Reproducibility (eval-plan §23): the exact condition profile used, the
     # deterministic validation outcome, the generated pack, and model/prompt
     # provenance — so C0-C3 are demonstrably real executable differences.
-    condition_profile: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    validation_result: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    generated_pack: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    condition_profile: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    validation_result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    generated_pack: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     model_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
     prompt_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
+        DateTime, default=utc_now, onupdate=utc_now, server_default=text("now()")
     )
 
 
@@ -266,5 +266,5 @@ class C4GovernanceDecision(Base):
         DateTime, default=utc_now, server_default=text("now()")
     )
     updated_at: Mapped[datetime] = mapped_column(
-        DateTime, default=utc_now, server_default=text("now()")
+        DateTime, default=utc_now, onupdate=utc_now, server_default=text("now()")
     )

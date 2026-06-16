@@ -1,8 +1,8 @@
-"""P5.6 Phase 1 — backfill ``plan_version_objectives`` from the JSONB source.
+"""P5.6 Phase 1 — backfill ``plan_version_objectives`` from the JSON source.
 
 The new ``plan_version_objectives`` table is a derived projection of the
-``plan_versions.session_plan -> lesson_plan_objectives`` JSONB array. The
-JSONB stays as the LLM's natural output shape (canonical at write time); the
+``plan_versions.session_plan -> lesson_plan_objectives`` JSON array. The
+JSON stays as the LLM's natural output shape (canonical at write time); the
 table mirrors it so ``exit_ticket_items(plan_version_id, lesson_objective_id)``
 can hold a composite foreign key into it.
 
@@ -10,7 +10,7 @@ This function:
 
 1. Reads every ``plan_versions`` row whose ``session_plan`` is a dict with a
    non-empty ``lesson_plan_objectives`` array.
-2. For each ``(plan_version_id, lesson_objective_id)`` pair found in the JSONB,
+2. For each ``(plan_version_id, lesson_objective_id)`` pair found in the JSON,
    ``UPSERT``s a row into ``plan_version_objectives`` (idempotent via the
    ``uq_plan_version_objectives_pv_lop`` unique constraint).
 3. Reports the count of rows written and re-confirms 0 orphans for the
@@ -21,6 +21,7 @@ Invocation: see ``scripts/seed_plan_version_objectives.py``.
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -44,6 +45,8 @@ def backfill_plan_version_objectives(conn: sa.Connection) -> _BackfillReport:
     scanned = 0
     written = 0
     for version_id, session_plan in plan_version_rows:
+        if isinstance(session_plan, str):
+            session_plan = json.loads(session_plan)
         if not isinstance(session_plan, Mapping):
             continue
         objectives = session_plan.get("lesson_plan_objectives")
@@ -57,36 +60,49 @@ def backfill_plan_version_objectives(conn: sa.Connection) -> _BackfillReport:
             if not lesson_objective_id:
                 continue
             payload = _entry_payload(entry, ordinal_default=ordinal)
-            conn.execute(
+            key_params = {
+                "plan_version_id": version_id,
+                "lesson_objective_id": lesson_objective_id,
+            }
+            # Idempotent upsert on the ``(plan_version_id, lesson_objective_id)``
+            # natural key (select-then-insert/update). ``plan_version_id`` is a
+            # string FK; only the uuid PK needs ``.hex`` for the ``CHAR(32)`` column.
+            already = conn.execute(
                 sa.text(
-                    """
-                    INSERT INTO plan_version_objectives (
-                        id, plan_version_id, lesson_objective_id, objective_text,
-                        objective_order, kc_type, kc_focus,
-                        curriculum_objective_id, curriculum_objective_text
-                    )
-                    VALUES (
-                        :id, :plan_version_id, :lesson_objective_id, :objective_text,
-                        :objective_order, :kc_type, :kc_focus,
-                        :curriculum_objective_id, :curriculum_objective_text
-                    )
-                    ON CONFLICT (plan_version_id, lesson_objective_id) DO UPDATE SET
-                        objective_text = EXCLUDED.objective_text,
-                        objective_order = EXCLUDED.objective_order,
-                        kc_type = EXCLUDED.kc_type,
-                        kc_focus = EXCLUDED.kc_focus,
-                        curriculum_objective_id = EXCLUDED.curriculum_objective_id,
-                        curriculum_objective_text = EXCLUDED.curriculum_objective_text,
-                        updated_at = now()
-                    """
+                    "SELECT 1 FROM plan_version_objectives "
+                    "WHERE plan_version_id = :plan_version_id "
+                    "AND lesson_objective_id = :lesson_objective_id"
                 ),
-                {
-                    "id": uuid.uuid4(),
-                    "plan_version_id": version_id,
-                    "lesson_objective_id": lesson_objective_id,
-                    **payload,
-                },
-            )
+                key_params,
+            ).first()
+            if already is None:
+                conn.execute(
+                    sa.text(
+                        "INSERT INTO plan_version_objectives ("
+                        "id, plan_version_id, lesson_objective_id, objective_text, "
+                        "objective_order, kc_type, kc_focus, "
+                        "curriculum_objective_id, curriculum_objective_text) "
+                        "VALUES (:id, :plan_version_id, :lesson_objective_id, :objective_text, "
+                        ":objective_order, :kc_type, :kc_focus, "
+                        ":curriculum_objective_id, :curriculum_objective_text)"
+                    ),
+                    {"id": uuid.uuid4().hex, **key_params, **payload},
+                )
+            else:
+                conn.execute(
+                    sa.text(
+                        "UPDATE plan_version_objectives SET "
+                        "objective_text = :objective_text, "
+                        "objective_order = :objective_order, "
+                        "kc_type = :kc_type, kc_focus = :kc_focus, "
+                        "curriculum_objective_id = :curriculum_objective_id, "
+                        "curriculum_objective_text = :curriculum_objective_text, "
+                        "updated_at = now() "
+                        "WHERE plan_version_id = :plan_version_id "
+                        "AND lesson_objective_id = :lesson_objective_id"
+                    ),
+                    {**key_params, **payload},
+                )
             written += 1
 
     orphans_row = conn.execute(

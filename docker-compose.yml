@@ -1,18 +1,21 @@
 services:
-  postgres:
-    image: postgres:16-alpine
+  mysql:
+    image: mysql:8
     container_name: plan_to_tutor_db
     restart: unless-stopped
+    # Case-sensitive utf8mb4 collation, matching the app + the native/prod setup.
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_as_cs
     environment:
-      POSTGRES_DB: plan_to_tutor
-      POSTGRES_USER: plan_to_tutor
-      POSTGRES_PASSWORD: plan_to_tutor
+      MYSQL_DATABASE: lpcg
+      MYSQL_USER: lpcg
+      MYSQL_PASSWORD: lpcg
+      MYSQL_ROOT_PASSWORD: root
     ports:
-      - "5433:5432"
+      - "3306:3306"
     volumes:
-      - plan_to_tutor_pgdata:/var/lib/postgresql/data
+      - plan_to_tutor_mysqldata:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U plan_to_tutor -d plan_to_tutor"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-ulpcg", "-plpcg"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -25,4 +28,4 @@ services:
       - "6379:6379"
 
 volumes:
-  plan_to_tutor_pgdata:
+  plan_to_tutor_mysqldata:

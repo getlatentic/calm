@@ -5,11 +5,11 @@ Test-DB isolation
 
 Tests that touch SQLAlchemy use the ``db`` fixture (defined below). It:
 
-- runs against a SEPARATE Postgres database (default
-  ``plan_to_tutor_test``) — never the dev DB,
+- runs against a SEPARATE database (default ``lpcg_test``) — never the
+  dev DB,
 - has its schema applied via ``target_metadata.create_all()`` once per
-  session (Postgres parity: same engine, same ORM definitions, no
-  in-memory SQLite trickery),
+  session (same engine, same ORM definitions, no in-memory SQLite
+  trickery),
 - wraps every test in a SAVEPOINT that is rolled back when the test
   exits, so writes never leak between tests.
 
@@ -20,7 +20,7 @@ Configuration
 -------------
 
 The test DB URL is read from ``TEST_DATABASE_URL`` (defaults to
-``postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5433/plan_to_tutor_test``).
+``mysql+aiomysql://lpcg:lpcg@localhost:3306/lpcg_test``).
 Before importing any app module, this conftest also sets
 ``DATABASE_URL`` to the same value so any code that resolves the DSN at
 import time (Celery worker boot, ``app.db.session.create_async_engine``)
@@ -44,9 +44,9 @@ fresh-deploy bugs surfaced while wiring this up:
    chain so ``alembic upgrade head`` succeeds against a fresh DB.)
 
 ``create_all()`` against the live ORM metadata is functionally
-equivalent for tests (same tables, same columns, same types — including
-the PG-native enums and FK constraints we care about), and side-steps
-the broken history. The ``alembic upgrade head`` path remains the
+equivalent for tests (same tables, same columns, same types and FK
+constraints we care about), and side-steps the broken history. The
+``alembic upgrade head`` path remains the
 authoritative production path; tests are the documentation-by-example
 for the schema, not its source of truth.
 
@@ -80,6 +80,7 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
+from sqlalchemy.pool import NullPool
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 if str(BASE_DIR) not in sys.path:
@@ -90,7 +91,7 @@ if str(BASE_DIR) not in sys.path:
 # safe time to redirect it. Tests that don't touch the DB are unaffected.
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL",
-    "postgresql+psycopg://plan_to_tutor:plan_to_tutor@localhost:5432/plan_to_tutor_test",
+    "mysql+aiomysql://lpcg:lpcg@localhost:3306/lpcg_test",
 )
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
@@ -99,7 +100,6 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 # pre-existing experiments<->artefacts circular import; importing metadata first
 # (which the running app also does, via celery_app) establishes the safe order.
 import app.db.metadata  # noqa: E402,F401
-from app.db.config import get_db_schema  # noqa: E402
 from app.db.metadata import target_metadata  # noqa: E402
 
 
@@ -110,17 +110,15 @@ async def _test_engine() -> AsyncGenerator[AsyncEngine, None]:
     ``create_all`` is idempotent — re-running against an existing schema is
     a no-op — so successive ``pytest`` invocations against the same test
     DB pick up where they left off without a teardown step. Drop the
-    ``plan_to_tutor_test`` DB manually when adding new ORM tables to
-    force a fresh schema.
+    ``lpcg_test`` DB manually when adding new ORM tables to force a fresh schema.
     """
-    schema = get_db_schema()
-    # Mirror prod/dev: the app lives in a private schema (never public). Pin the
-    # search_path so unqualified create_all + queries resolve there.
-    engine = create_async_engine(
-        TEST_DATABASE_URL, connect_args={"options": f"-csearch_path={schema}"}
-    )
+    # NullPool: the engine is session-scoped but pytest-asyncio runs each test in
+    # its own event loop. A pooled aiomysql connection is bound to the loop that
+    # opened it, so reusing it from a later test's loop raises "Future attached to
+    # a different loop". NullPool opens a fresh connection per ``connect()`` in the
+    # caller's current loop, sidestepping cross-loop reuse.
+    engine = create_async_engine(TEST_DATABASE_URL, poolclass=NullPool)
     async with engine.begin() as conn:
-        await conn.exec_driver_sql(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')
         await conn.run_sync(target_metadata.create_all)
     yield engine
     await engine.dispose()

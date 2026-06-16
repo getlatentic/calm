@@ -6,7 +6,7 @@ Pages/Workers:
 
 | Component  | What                                              | Listens on                |
 | ---------- | ------------------------------------------------- | ------------------------- |
-| PostgreSQL | 16 (PGDG repo, matches dev's `postgres:16`)       | localhost:5432            |
+| MySQL      | 8 (utf8mb4_0900_as_cs, matches the dev stack)     | localhost:3306            |
 | Redis      | 7 (Celery broker + result backend)                | localhost:6379            |
 | Backend    | FastAPI via uvicorn (`ptt-api.service`)           | localhost:8000            |
 | Worker     | Celery `-Q compiler,artefacts` (`ptt-worker`)     | —                         |
@@ -249,9 +249,9 @@ ssh -L 5555:127.0.0.1:5555 <server>   # then open http://localhost:5555
 
 ## Notes
 
-- Ports: dev maps Postgres to 5433 via Docker; the native prod install uses
-  the standard 5432. The backend keeps 8000 but binds 127.0.0.1 — only nginx
-  (`api_public_port`, default 8085) is public.
+- Ports: MySQL listens on the standard 3306 (local + prod). The backend keeps
+  8000 but binds 127.0.0.1 — only nginx (`api_public_port`, default 8085) is
+  public.
 - WeasyPrint's native libraries (pango/cairo/gdk-pixbuf/harfbuzz/fontconfig)
   are installed by the `common` role — rater worksheet and audit-pack PDF
   downloads fail without them.

@@ -7,10 +7,10 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.coltypes import JSON, UUID
 from app.shared.time import utc_now
 
 if TYPE_CHECKING:
@@ -36,7 +36,7 @@ class TeacherWorkspace(Base):
         index=True,
     )
     is_primary: Mapped[bool] = mapped_column(Boolean, default=False)
-    settings: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    settings: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

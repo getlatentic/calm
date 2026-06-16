@@ -109,7 +109,11 @@ async def _load_records(record_ids: list[str]) -> dict[str, JsonObject]:
                 .first()
             )
             if row is not None:
-                out[rid] = dict(row)
+                rec = dict(row)
+                asset_refs = rec.get("asset_refs")
+                if isinstance(asset_refs, str):
+                    rec["asset_refs"] = json.loads(asset_refs)
+                out[rid] = rec
     return out
 
 

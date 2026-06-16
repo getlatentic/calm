@@ -5,6 +5,8 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.retry import commit_with_unique_retry
+
 if TYPE_CHECKING:
     pass
 
@@ -75,20 +77,37 @@ class ExperimentApplicationService:
         self._ensure_lesson_matches_workspace(workspace=workspace, lesson_period=lesson_period)
 
         code_prefix = experiment_naming.experiment_code_prefix(workspace)
-        sequence = await self.repository.next_experiment_code_sequence(
-            db,
-            code_prefix=code_prefix,
+        # Capture scalar FK values BEFORE the retry loop. commit_with_unique_retry
+        # rolls back on a code collision, which expires every ORM object in the
+        # session; re-reading ``investigation.id`` inside the retried closure would
+        # trigger an implicit lazy-load and raise MissingGreenlet under async.
+        investigation_db_id = investigation.id
+
+        async def _build() -> Experiment:
+            # Re-derive the sequence on every attempt: under concurrency two
+            # callers read the same MAX and mint the same experiment_code; the
+            # loser hits the unique index and retries against the now-committed
+            # max (commit_with_unique_retry owns the rollback + retry).
+            sequence = await self.repository.next_experiment_code_sequence(
+                db, code_prefix=code_prefix
+            )
+            experiment = Experiment(
+                experiment_id=new_public_id(PublicIdPrefix.EXPERIMENT),
+                experiment_code=f"{code_prefix}-{sequence:03d}",
+                investigation_db_id=investigation_db_id,
+                teacher_workspace_id=teacher_workspace_id,
+                lesson_period_id=lesson_period_id,
+                plan_version_id=None,
+                focal_learner_ids=[],
+            )
+            db.add(experiment)
+            return experiment
+
+        experiment = await commit_with_unique_retry(
+            db, _build, conflict_token="experiment_code"
         )
-        experiment = Experiment(
-            experiment_id=new_public_id(PublicIdPrefix.EXPERIMENT),
-            experiment_code=f"{code_prefix}-{sequence:03d}",
-            investigation_db_id=investigation.id,
-            teacher_workspace_id=teacher_workspace_id,
-            lesson_period_id=lesson_period_id,
-            plan_version_id=None,
-            focal_learner_ids=[],
-        )
-        return await self.repository.save_experiment(db, experiment)
+        await db.refresh(experiment)
+        return experiment
 
     async def author_experiment_plan(
         self,

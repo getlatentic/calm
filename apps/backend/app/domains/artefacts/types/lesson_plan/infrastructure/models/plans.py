@@ -4,10 +4,10 @@ import uuid
 from datetime import datetime, timezone
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.coltypes import JSON, UUID
 from app.db.enums import status_enum
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.shared.time import utc_now
@@ -43,8 +43,8 @@ class PlanVersion(Base):
     plan_id: Mapped[str] = mapped_column(String(64), ForeignKey("lesson_plans.plan_id"), index=True)
     source_type: Mapped[str] = mapped_column(String(32))
     parent_version_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    session_plan: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    run_metadata: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    session_plan: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    run_metadata: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     status: Mapped[PlanVersionStatus] = mapped_column(
         status_enum(PlanVersionStatus, name="plan_version_status"),
         default=PlanVersionStatus.DRAFT,
@@ -64,12 +64,12 @@ class PlanVersion(Base):
 
 
 class PlanVersionObjective(Base):
-    """A single ``lesson_objective`` row derived from a plan_version's session_plan JSONB.
+    """A single ``lesson_objective`` row derived from a plan_version's session_plan JSON.
 
     P5.6 promotes the per-plan-version ``lesson_plan_objectives`` array out of
     ``plan_versions.session_plan`` into a real table so ``exit_ticket_items
     .lesson_objective_id`` can be FK-enforced (composite FK on
-    ``(plan_version_id, lesson_objective_id)``). The JSONB stays as the LLM's
+    ``(plan_version_id, lesson_objective_id)``). The JSON stays as the LLM's
     natural output shape; this table is **derived** — kept in sync on every
     ``persist_plan_version`` / ``persist_revised_plan_version`` write.
 
@@ -118,5 +118,6 @@ class PlanVersionObjective(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=utc_now,
+        onupdate=utc_now,
         server_default=text("now()"),
     )

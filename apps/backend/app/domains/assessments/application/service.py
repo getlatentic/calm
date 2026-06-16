@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.assessments.application.diagnostic_service import (
@@ -28,6 +29,7 @@ from app.domains.assessments.schemas import (
     ExitAssessmentSurveyAttachRequest,
     ExitTicketSubmissionCreateRequest,
 )
+from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
@@ -79,7 +81,14 @@ class AssessmentApplicationService:
         plan_version_id: str,
         item_count: int = 2,
     ) -> int:
-        """Generate + persist the MCQ diagnostic (tagged distractors) for a lesson."""
+        """Generate + persist the MCQ diagnostic (tagged distractors) for a lesson.
+
+        Refuses to regenerate once any student has answered: the new items would
+        replace the very rows their responses reference (FK), silently invalidating
+        their evidence. Surfaces a clean 409 instead of a deep IntegrityError (1451).
+        """
+        if await self._has_student_responses(db, plan_version_id):
+            raise AssessmentApplicationError(409, "assessment_has_responses")
         service = self._diagnostic_service or DiagnosticGenerationService()
         try:
             return await service.generate_for_plan(
@@ -87,6 +96,16 @@ class AssessmentApplicationService:
             )
         except DiagnosticGenerationError as error:
             raise AssessmentApplicationError(404, str(error)) from error
+
+    async def _has_student_responses(self, db: AsyncSession, plan_version_id: str) -> bool:
+        """True if any student has answered this plan's diagnostic (blocks regeneration)."""
+        count = await db.scalar(
+            select(func.count())
+            .select_from(StudentItemResponse)
+            .join(ExitTicketItem, ExitTicketItem.id == StudentItemResponse.item_id)
+            .where(ExitTicketItem.plan_version_id == plan_version_id)
+        )
+        return bool(count)
 
     async def assessment_status(
         self,

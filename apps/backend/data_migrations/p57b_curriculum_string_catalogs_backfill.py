@@ -18,9 +18,9 @@ is clearly Second Term week 4 (every sibling base-2 topic is there). After
 the repair, every row has a non-empty term and the new
 ``curriculum_terms`` constraint can be added safely.
 
-Idempotent: every INSERT is ``ON CONFLICT (name) DO NOTHING`` so re-running
-against a populated catalog is a no-op. The data-repair UPDATE is gated on
-the exact original sentinel (`term = ''`).
+Idempotent: each catalog row is a get-or-create on the unique ``name``
+(select-then-insert), so re-running against a populated catalog is a no-op. The
+data-repair UPDATE is gated on the exact original sentinel (`term = ''`).
 
 Invocation: see ``scripts/seed_curriculum_subject_grade_term_catalogs.py``.
 """
@@ -136,15 +136,17 @@ def _distinct_values(conn: sa.Connection, column: str) -> list[str]:
 def _seed(conn: sa.Connection, table: str, names: Iterable[str]) -> int:
     inserted = 0
     for name in names:
-        result = conn.execute(
-            sa.text(
-                f"""
-                INSERT INTO {table} (id, name)
-                VALUES (:id, :name)
-                ON CONFLICT (name) DO NOTHING
-                """
-            ),
-            {"id": uuid.uuid4(), "name": name},
-        )
-        inserted += result.rowcount or 0
+        # Get-or-create on the unique ``name`` (select-then-insert); the id is
+        # bound as ``uuid4().hex`` so it fits the ``CHAR(32)`` column. ``table``
+        # is an internal constant.
+        already = conn.execute(
+            sa.text(f"SELECT 1 FROM {table} WHERE name = :name"),  # noqa: S608
+            {"name": name},
+        ).first()
+        if already is None:
+            conn.execute(
+                sa.text(f"INSERT INTO {table} (id, name) VALUES (:id, :name)"),  # noqa: S608
+                {"id": uuid.uuid4().hex, "name": name},
+            )
+            inserted += 1
     return inserted

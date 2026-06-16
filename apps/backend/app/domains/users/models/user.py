@@ -13,10 +13,10 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, String, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.coltypes import JSON, UUID
 from app.shared.time import utc_now
 
 if TYPE_CHECKING:
@@ -33,7 +33,7 @@ class User(Base):
     role: Mapped[str] = mapped_column(
         String(32), default="teacher", server_default=text("'teacher'")
     )
-    preferences: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    preferences: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

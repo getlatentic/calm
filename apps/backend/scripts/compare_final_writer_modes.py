@@ -69,7 +69,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
 )
 from app.domains.curriculum.models.curriculum import ClassSession
 
-load_dotenv(override=True)
+load_dotenv(override=False)
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 

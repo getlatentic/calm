@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 
 from app.infra.redis_client import get_redis_url
 
-load_dotenv(override=True)
+load_dotenv(override=False)
 
 
 @worker_process_init.connect
@@ -24,13 +24,14 @@ def _configure_dspy_runtime(**_kwargs: object) -> None:
 
     from app.config import CONFIG
     from app.domains.replay.application import GenerationReplayRecorder
+    from app.infra.dspy_lm import build_dspy_lm
 
     callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
     if CONFIG.replay_logging and not any(
         isinstance(cb, GenerationReplayRecorder) for cb in callbacks
     ):
         callbacks.append(GenerationReplayRecorder())
-    dspy.configure(lm=dspy.LM(model=CONFIG.dspy_model), callbacks=callbacks)
+    dspy.configure(lm=build_dspy_lm(), callbacks=callbacks)
 
 
 def _celery_url(env_key: str) -> str:
@@ -43,8 +44,16 @@ celery_app = Celery(
     backend=_celery_url("CELERY_RESULT_BACKEND"),
 )
 celery_app.conf.task_track_started = True
+# The worker consumes only `compiler,artefacts`. Celery's built-in default queue
+# is `celery`, which nothing consumes — so any task without an explicit route is
+# published into a black hole and silently lost (a condition retry stuck there
+# stranded an execution in `queued`, 2026-06-16). Make `artefacts` the default so
+# an un-routed task is at worst processed (or visibly logged as unregistered),
+# never dropped.
+celery_app.conf.task_default_queue = "artefacts"
 celery_app.conf.task_routes = {
     "experiments.run_conditioned_execution": {"queue": "artefacts"},
+    "experiments.retry_condition_run": {"queue": "artefacts"},
     "assessments.generate_student_pack": {"queue": "artefacts"},
     "assessments.synthetic_students": {"queue": "artefacts"},
     "evaluation.synthetic_rate": {"queue": "artefacts"},

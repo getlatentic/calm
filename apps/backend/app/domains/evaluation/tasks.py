@@ -6,7 +6,6 @@ background on the artefacts queue. The async core is a plain function for direct
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 from typing import Any, cast
@@ -21,6 +20,7 @@ cast(Any, litellm).failure_callback = []
 from app.db.session import AsyncSessionLocal  # noqa: E402
 from app.infra.celery_app import celery_app  # noqa: E402
 from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
+from app.infra.worker_async import run_in_worker  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +48,7 @@ async def synthetic_rate_async(experiment_id: str, personas: list[str] | None) -
 def synthetic_rate(experiment_id: str, personas: list[str] | None = None) -> None:
     """Browser-triggered: synthetically rate every packet of an experiment."""
     reset_litellm_logging_worker()
-    asyncio.run(synthetic_rate_async(experiment_id, personas))
+    run_in_worker(synthetic_rate_async(experiment_id, personas))
 
 
 async def synthetic_teacher_async(experiment_id: str, max_rounds: int) -> None:
@@ -76,7 +76,7 @@ async def synthetic_teacher_async(experiment_id: str, max_rounds: int) -> None:
 def synthetic_teacher(experiment_id: str, max_rounds: int = 2) -> None:
     """Browser-triggered: synthetically teacher-review every pending pack of an experiment."""
     reset_litellm_logging_worker()
-    asyncio.run(synthetic_teacher_async(experiment_id, max_rounds))
+    run_in_worker(synthetic_teacher_async(experiment_id, max_rounds))
 
 
 async def synthetic_loop_async(
@@ -110,4 +110,4 @@ def synthetic_loop(
 ) -> None:
     """Browser-triggered: run the full synthetic evaluation loop (review -> export -> rate)."""
     reset_litellm_logging_worker()
-    asyncio.run(synthetic_loop_async(experiment_id, max_rounds, personas))
+    run_in_worker(synthetic_loop_async(experiment_id, max_rounds, personas))

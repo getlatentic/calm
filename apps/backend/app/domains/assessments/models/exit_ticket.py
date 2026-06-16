@@ -4,10 +4,10 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Index, String, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.coltypes import JSON, UUID
 from app.shared.time import utc_now
 
 
@@ -17,9 +17,9 @@ class ExitTicketSubmission(Base):
     __tablename__ = "exit_ticket_submissions"
     __table_args__ = (
         # Hot read path: latest_diagnostic_for_learner and the
-        # DISTINCT ON (student_id) ... ORDER BY student_id, created_at DESC
-        # batch in experiments/infrastructure/repository.py. See migration
-        # 20260607_index_audit_round1_fk_and_composites.
+        # latest_diagnostic_per_student batch (ORDER BY created_at DESC +
+        # newest-first dedupe) in experiments/infrastructure/repository.py. See
+        # migration 20260607_index_audit_round1_fk_and_composites.
         Index(
             "ix_exit_ticket_submissions_student_plan_version_created_at",
             "student_id",
@@ -38,7 +38,7 @@ class ExitTicketSubmission(Base):
     plan_version_id: Mapped[str] = mapped_column(
         String(64), ForeignKey("plan_versions.version_id"), index=True
     )
-    results: Mapped[dict] = mapped_column(JSONB)
+    results: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

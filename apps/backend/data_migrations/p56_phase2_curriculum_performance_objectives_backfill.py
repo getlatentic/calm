@@ -1,6 +1,6 @@
 """P5.6 Phase 2 — backfill ``curriculum_performance_objectives`` from the AO-link rows.
 
-The legacy ``CurriculumSubtopic.performance_objectives`` JSONB stores plain
+The legacy ``CurriculumSubtopic.performance_objectives`` JSON stores plain
 strings (the human-readable objective text) and is NOT the source of the
 structured ``curriculum_objective_id`` strings. Those ids
 (``jss1-math-...-po01`` style) live today in ``ao_textbook_objective_links``,
@@ -56,26 +56,42 @@ def backfill_curriculum_performance_objectives(conn: sa.Connection) -> _Backfill
         if not subtopic_id or not curriculum_objective_id:
             continue
         subtopic_set.add(str(subtopic_id))
-        conn.execute(
+        params = {
+            "subtopic_id": str(subtopic_id),
+            "curriculum_objective_id": str(curriculum_objective_id),
+            "curriculum_objective_text": str(curriculum_objective_text or ""),
+        }
+        # Idempotent upsert on the ``curriculum_objective_id`` natural key:
+        # select-then-insert/update. The id is bound as ``uuid4().hex`` (32-char)
+        # so it fits the ``CHAR(32)`` storage the ``Uuid`` type uses.
+        already = conn.execute(
             sa.text(
-                """
-                INSERT INTO curriculum_performance_objectives (
-                    id, subtopic_id, curriculum_objective_id, curriculum_objective_text
-                )
-                VALUES (:id, :subtopic_id, :curriculum_objective_id, :curriculum_objective_text)
-                ON CONFLICT (curriculum_objective_id) DO UPDATE SET
-                    subtopic_id = EXCLUDED.subtopic_id,
-                    curriculum_objective_text = EXCLUDED.curriculum_objective_text,
-                    updated_at = now()
-                """
+                "SELECT 1 FROM curriculum_performance_objectives "
+                "WHERE curriculum_objective_id = :curriculum_objective_id"
             ),
-            {
-                "id": uuid.uuid4(),
-                "subtopic_id": str(subtopic_id),
-                "curriculum_objective_id": str(curriculum_objective_id),
-                "curriculum_objective_text": str(curriculum_objective_text or ""),
-            },
-        )
+            {"curriculum_objective_id": params["curriculum_objective_id"]},
+        ).first()
+        if already is None:
+            conn.execute(
+                sa.text(
+                    "INSERT INTO curriculum_performance_objectives "
+                    "(id, subtopic_id, curriculum_objective_id, curriculum_objective_text) "
+                    "VALUES (:id, :subtopic_id, :curriculum_objective_id, "
+                    ":curriculum_objective_text)"
+                ),
+                {"id": uuid.uuid4().hex, **params},
+            )
+        else:
+            conn.execute(
+                sa.text(
+                    "UPDATE curriculum_performance_objectives SET "
+                    "subtopic_id = :subtopic_id, "
+                    "curriculum_objective_text = :curriculum_objective_text, "
+                    "updated_at = now() "
+                    "WHERE curriculum_objective_id = :curriculum_objective_id"
+                ),
+                params,
+            )
         written += 1
 
     orphan_row = conn.execute(

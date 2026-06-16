@@ -21,6 +21,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
+    PlanVersionObjective,
 )
 from app.domains.curriculum.models.curriculum import (
     ClassSession,
@@ -512,7 +513,7 @@ async def _sync_plan_version_objectives(
 ) -> None:
     """Mirror ``session_plan.lesson_plan_objectives`` into the derived table.
 
-    P5.6 Phase 1: the JSONB stays canonical at write time. This helper UPSERTs
+    P5.6 Phase 1: the JSON stays canonical at write time. This helper UPSERTs
     one row per ``(plan_version_id, lesson_objective_id)`` pair using the
     ``uq_plan_version_objectives_pv_lop`` constraint so re-runs against an
     existing version_id repair drift rather than duplicating rows.
@@ -533,41 +534,40 @@ async def _sync_plan_version_objectives(
             objective_order = int(objective_order_raw)
         else:
             objective_order = ordinal
-        await db.execute(
-            sa.text(
-                """
-                INSERT INTO plan_version_objectives (
-                    id, plan_version_id, lesson_objective_id, objective_text,
-                    objective_order, kc_type, kc_focus,
-                    curriculum_objective_id, curriculum_objective_text
+        # Upsert on the ``uq_plan_version_objectives_pv_lop`` natural key via the
+        # ORM (get-then-update-or-insert). The sync loop is single-threaded, so a
+        # select-first is safe. ``updated_at`` carries an onupdate on the model.
+        existing = (
+            (
+                await db.execute(
+                    select(PlanVersionObjective).where(
+                        PlanVersionObjective.plan_version_id == plan_version_id,
+                        PlanVersionObjective.lesson_objective_id == lesson_objective_id,
+                    )
                 )
-                VALUES (
-                    :id, :plan_version_id, :lesson_objective_id, :objective_text,
-                    :objective_order, :kc_type, :kc_focus,
-                    :curriculum_objective_id, :curriculum_objective_text
-                )
-                ON CONFLICT (plan_version_id, lesson_objective_id) DO UPDATE SET
-                    objective_text = EXCLUDED.objective_text,
-                    objective_order = EXCLUDED.objective_order,
-                    kc_type = EXCLUDED.kc_type,
-                    kc_focus = EXCLUDED.kc_focus,
-                    curriculum_objective_id = EXCLUDED.curriculum_objective_id,
-                    curriculum_objective_text = EXCLUDED.curriculum_objective_text,
-                    updated_at = now()
-                """
-            ),
-            {
-                "id": uuid.uuid4(),
-                "plan_version_id": plan_version_id,
-                "lesson_objective_id": lesson_objective_id,
-                "objective_text": str(entry.get("objective_text") or "").strip(),
-                "objective_order": objective_order,
-                "kc_type": _opt_str(entry.get("kc_type")),
-                "kc_focus": _opt_str(entry.get("kc_focus")),
-                "curriculum_objective_id": _opt_str(entry.get("curriculum_objective_id")),
-                "curriculum_objective_text": _opt_str(entry.get("curriculum_objective_text")),
-            },
+            )
+            .scalars()
+            .first()
         )
+        fields = {
+            "objective_text": str(entry.get("objective_text") or "").strip(),
+            "objective_order": objective_order,
+            "kc_type": _opt_str(entry.get("kc_type")),
+            "kc_focus": _opt_str(entry.get("kc_focus")),
+            "curriculum_objective_id": _opt_str(entry.get("curriculum_objective_id")),
+            "curriculum_objective_text": _opt_str(entry.get("curriculum_objective_text")),
+        }
+        if existing is None:
+            db.add(
+                PlanVersionObjective(
+                    plan_version_id=plan_version_id,
+                    lesson_objective_id=lesson_objective_id,
+                    **fields,
+                )
+            )
+        else:
+            for key, value in fields.items():
+                setattr(existing, key, value)
 
 
 def _opt_str(value: object) -> str | None:

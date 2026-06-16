@@ -20,6 +20,7 @@ Invocation: see ``scripts/seed_experiment_investigation.py``.
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
 
 import sqlalchemy as sa
@@ -29,6 +30,16 @@ from app.shared.ids import PublicIdPrefix, new_public_id
 UNFILED_CODE = "INV-UNFILED"
 UNFILED_TITLE = "Unfiled experiments"
 UNFILED_DESCRIPTION = "Experiments not yet filed into a study."
+
+
+def _uuid_hex(value: object) -> str:
+    """Normalise a raw-SQL uuid value to 32-char hex.
+
+    Raw ``sa.text`` reads bypass the ORM ``Uuid`` type, so the value comes back as
+    the bare ``CHAR(32)`` hex MySQL stores. ``.hex`` is the canonical form to bind
+    back into the column.
+    """
+    return uuid.UUID(str(value)).hex
 
 
 @dataclass(frozen=True)
@@ -55,38 +66,43 @@ def backfill_experiment_investigation(conn: sa.Connection) -> _BackfillReport:
     ).scalar()
 
     # Ensure the global Unfiled study exists (keyed by its code for idempotency).
-    unfiled_id = conn.execute(
+    unfiled_id_raw = conn.execute(
         sa.text("SELECT id FROM investigations WHERE investigation_code = :code"),
         {"code": UNFILED_CODE},
     ).scalar()
     unfiled_created = False
-    if unfiled_id is None:
-        unfiled_id = conn.execute(
+    if unfiled_id_raw is None:
+        # Mint the id in Python (no DB-side default / ``RETURNING``); ``.hex``
+        # fits the ``CHAR(32)`` column.
+        new_unfiled = uuid.uuid4()
+        conn.execute(
             sa.text(
                 """
                 INSERT INTO investigations
                     (id, investigation_id, investigation_code, title, description, status)
                 VALUES
-                    (gen_random_uuid(), :pub, :code, :title, :description, 'active')
-                RETURNING id
+                    (:id, :pub, :code, :title, :description, 'active')
                 """
             ),
             {
+                "id": new_unfiled.hex,
                 "pub": new_public_id(PublicIdPrefix.INVESTIGATION),
                 "code": UNFILED_CODE,
                 "title": UNFILED_TITLE,
                 "description": UNFILED_DESCRIPTION,
             },
-        ).scalar_one()
+        )
+        unfiled_id = new_unfiled.hex
         unfiled_created = True
+    else:
+        unfiled_id = _uuid_hex(unfiled_id_raw)
 
     # Keep the demo study's members: experiments whose lesson was in its scope.
-    # Skipped if the join table is already gone (re-run after part B).
+    # Skipped if the join table is already gone (re-run after part B, and always
+    # under the squashed baseline which never creates it). ``has_table`` is the
+    # existence check.
     filed_into_demo = 0
-    join_table_exists = (
-        conn.execute(sa.text("SELECT to_regclass('public.investigation_lessons')")).scalar()
-        is not None
-    )
+    join_table_exists = sa.inspect(conn).has_table("investigation_lessons")
     if demo_id is not None and join_table_exists:
         filed_into_demo = conn.execute(
             sa.text(

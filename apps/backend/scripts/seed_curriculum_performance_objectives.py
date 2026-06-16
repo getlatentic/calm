@@ -4,8 +4,8 @@ Invocation::
 
     uv run python -m scripts.seed_curriculum_performance_objectives
 
-Idempotent (``ON CONFLICT DO UPDATE``). Source: the existing
-``ao_textbook_objective_links`` rows in the expert_content domain, projected
+Idempotent (select-then-insert/update on ``curriculum_objective_id``). Source:
+the existing ``ao_textbook_objective_links`` rows in the expert_content domain, projected
 to the canonical one-row-per-objective grain.
 
 Runs AFTER the Alembic migration that creates the table and BEFORE the

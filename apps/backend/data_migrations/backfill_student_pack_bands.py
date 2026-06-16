@@ -25,7 +25,7 @@ from typing import Any, cast
 
 import sqlalchemy as sa
 
-from app.db.config import get_database_url
+from app.db.config import get_sync_database_url
 from app.domains.learner_state.application.service import _band_for_mastery
 from app.shared.json_types import JsonObject
 
@@ -33,6 +33,8 @@ from app.shared.json_types import JsonObject
 def _bands_from_results(results: Any) -> dict[str, str]:
     """Per-objective band from an exit-ticket ``results`` payload (score / max)."""
     bands: dict[str, str] = {}
+    if isinstance(results, str):
+        results = json.loads(results)
     objectives = results.get("objectives") if isinstance(results, dict) else None
     if not isinstance(objectives, list):
         return bands
@@ -85,6 +87,8 @@ def apply_band_backfill(connection: sa.Connection) -> dict[str, int]:
     for row in rows:
         scanned += 1
         manifest_raw = row.manifest
+        if isinstance(manifest_raw, str):
+            manifest_raw = json.loads(manifest_raw)
         if not isinstance(manifest_raw, dict):
             continue
         results_raw = connection.execute(
@@ -102,7 +106,7 @@ def apply_band_backfill(connection: sa.Connection) -> dict[str, int]:
         if steps_changed == 0:
             continue
         connection.execute(
-            sa.text("UPDATE artefacts SET manifest = CAST(:m AS jsonb) WHERE id = :id"),
+            sa.text("UPDATE artefacts SET manifest = CAST(:m AS JSON) WHERE id = :id"),
             {"m": json.dumps(cleaned), "id": row.id},
         )
         updated += 1
@@ -112,7 +116,7 @@ def apply_band_backfill(connection: sa.Connection) -> dict[str, int]:
 
 def run(database_url: str | None = None) -> dict[str, int]:
     """Apply the band back-fill to a database and return summary stats."""
-    url = database_url or get_database_url()
+    url = database_url or get_sync_database_url()
     engine = sa.create_engine(url, future=True)
     with engine.begin() as conn:
         return apply_band_backfill(conn)

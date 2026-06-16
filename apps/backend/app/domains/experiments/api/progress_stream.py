@@ -90,3 +90,7 @@ async def stream_channel_to_websocket(websocket: WebSocket, channel: str) -> Non
             await pubsub.unsubscribe(channel)
         with contextlib.suppress(Exception):
             await pubsub.close()
+        # Close the client too — closing only the pubsub leaks the underlying
+        # connection pool, one per WebSocket lifecycle.
+        with contextlib.suppress(Exception):
+            await client.aclose()

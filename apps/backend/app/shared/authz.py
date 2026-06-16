@@ -71,15 +71,25 @@ _enforcer_lock = asyncio.Lock()
 
 
 async def get_enforcer() -> casbin.AsyncEnforcer:
-    """Return the process-wide enforcer, building it on first call."""
+    """Return the process-wide enforcer, building it on first call.
+
+    The enforcer is published to ``_enforcer`` only AFTER its policies finish
+    loading. Assigning the half-built enforcer first (then ``await``-ing
+    ``load_policy`` inside the lock) let concurrent requests read it through the
+    pre-lock fast path during that ``await`` and enforce against an EMPTY policy
+    set — every authorization denied with a spurious 403 on a freshly started
+    server's first concurrent burst. Building into a local and publishing last
+    closes that window.
+    """
     global _enforcer
     if _enforcer is not None:
         return _enforcer
     async with _enforcer_lock:
         if _enforcer is None:
             adapter = Adapter(engine)
-            _enforcer = casbin.AsyncEnforcer(MODEL_PATH, adapter)
-            await _enforcer.load_policy()
+            enforcer = casbin.AsyncEnforcer(MODEL_PATH, adapter)
+            await enforcer.load_policy()
+            _enforcer = enforcer
     return _enforcer
 
 

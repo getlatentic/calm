@@ -9,6 +9,7 @@ import {
   freezeExperimentPlan,
   getExperiment,
   getExperimentExecution,
+  getExperimentSummary,
   launchExperimentExecution,
   listExperimentApprovedVersions,
   listExperimentWorkspaceLessons,
@@ -49,6 +50,24 @@ export const useExperiment = (experimentId: string | null) =>
   useQuery({
     queryKey: experimentId ? experimentKey(experimentId) : ["experiment", "empty"],
     queryFn: () => getExperiment(experimentId ?? ""),
+    enabled: Boolean(experimentId),
+  });
+
+/**
+ * Fetches one experiment's header only — the teacher-accessible read used by the
+ * lesson-prep + plan-review pages (the teacher role can't call the researcher
+ * detail endpoint behind {@link useExperiment}).
+ *
+ * Shares the ``experimentKey`` cache key with {@link useExperiment} on purpose:
+ * the teacher gate mutations (author / freeze / create-note / assessment) all
+ * invalidate that key, so the lesson-prep checklist still advances after each
+ * action. The two are never mounted together (teacher vs researcher routes), and
+ * the header is a strict subset of the detail, so the shared cache is safe.
+ */
+export const useExperimentSummary = (experimentId: string | null) =>
+  useQuery({
+    queryKey: experimentId ? experimentKey(experimentId) : ["experiment", "empty"],
+    queryFn: () => getExperimentSummary(experimentId ?? ""),
     enabled: Boolean(experimentId),
   });
 

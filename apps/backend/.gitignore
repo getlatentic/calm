@@ -15,3 +15,6 @@ wheels/
 # Lesson-plan diagnostic logs + DSPy cache (local dev / run artifacts)
 .diagnostics/
 .cache/
+
+# Local DB dumps taken before one-off data migrations (local dev only)
+.backups/

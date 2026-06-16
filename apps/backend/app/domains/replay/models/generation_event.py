@@ -4,10 +4,10 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import BigInteger, DateTime, Float, Identity, String, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.coltypes import JSON, UUID
 from app.shared.time import utc_now
 
 
@@ -23,9 +23,14 @@ class GenerationEvent(Base):
 
     __tablename__ = "generation_events"
 
-    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    # Monotonic global ordering, so a replay plays back in the order it happened.
-    seq: Mapped[int] = mapped_column(BigInteger, Identity(), index=True)
+    # Monotonic global ordering AND the primary key, so a replay plays back in
+    # the order it happened. It is the PK because MySQL only AUTO_INCREMENTs a key
+    # column.
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    # Stable surrogate id set by the recorder; unique, but not the PK.
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), default=uuid.uuid4, unique=True, index=True
+    )
     # lesson_plan | diagnostic | personalise_section | experiment_condition | lm_call.
     kind: Mapped[str] = mapped_column(String(64), default="lm_call", index=True)
     model: Mapped[str] = mapped_column(String(200))
@@ -34,13 +39,13 @@ class GenerationEvent(Base):
     correlation_id: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     # Free-form tags set by the app (plan_version_id, student_id, lesson_objective_id,
     # condition_code, ...). Drives grouping/labelling in the replay UI.
-    context: Mapped[dict] = mapped_column(JSONB, default=dict)
+    context: Mapped[dict] = mapped_column(JSON, default=dict)
     # The LM request: {messages: [...], prompt?: str, params?: {...}} (JSON-safe).
-    request: Mapped[dict] = mapped_column(JSONB, default=dict)
+    request: Mapped[dict] = mapped_column(JSON, default=dict)
     # The LM response: {completions: [...]} or {error: str} (JSON-safe).
-    response: Mapped[dict] = mapped_column(JSONB, default=dict)
+    response: Mapped[dict] = mapped_column(JSON, default=dict)
     duration_ms: Mapped[float | None] = mapped_column(Float, nullable=True)
-    token_usage: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    token_usage: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

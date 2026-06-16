@@ -193,6 +193,18 @@ export const getExperiment = async (experimentId: string) => {
   } satisfies ExperimentDetail;
 };
 
+/**
+ * Fetches one experiment's header only — the teacher-accessible read.
+ *
+ * The teacher role holds no ``experiment:* read`` verb (experiment detail is a
+ * researcher surface), so the teacher lesson-prep + plan-review pages use this
+ * header endpoint instead of {@link getExperiment}. It is guarded by the same
+ * ``lesson_plan:* author_plan`` gate as the experiments list and carries none of
+ * the researcher-only detail (executions / focal candidates / result summary).
+ */
+export const getExperimentSummary = async (experimentId: string) =>
+  apiFetch<ExperimentSummary>(`/experiments/${encodeURIComponent(experimentId)}/summary`);
+
 /** Launches an experiment execution. */
 export const launchExperimentExecution = async (
   experimentId: string,

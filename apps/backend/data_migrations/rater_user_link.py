@@ -13,9 +13,20 @@ an existing rater-role user with that auth_id if one is already present.
 from __future__ import annotations
 
 import re
+import uuid
 from dataclasses import dataclass
 
 import sqlalchemy as sa
+
+
+def _uuid_hex(value: object) -> str:
+    """Normalise a raw-SQL uuid value to 32-char hex (no dashes).
+
+    Reading a uuid via raw ``sa.text`` bypasses the ORM ``Uuid`` type, so it
+    comes back as the bare ``CHAR(32)`` hex MySQL stores. ``uuid.UUID`` parses it
+    and ``.hex`` is the canonical 32-char form to bind back into the column.
+    """
+    return uuid.UUID(str(value)).hex
 
 # Names that pattern as programmatic identities, not human logins. ``Synthetic
 # Judge`` is the dominant pattern; ``Synthetic Source Auditor`` exists too.
@@ -42,27 +53,29 @@ def _ensure_user_row(
 ) -> tuple[str, bool]:
     """Return ``(users.id, created)`` — find or insert the rater-role user row."""
     existing = conn.execute(
-        sa.text("SELECT id::text FROM users WHERE auth_id = :aid"),
+        sa.text("SELECT id FROM users WHERE auth_id = :aid"),
         {"aid": auth_id},
     ).scalar()
     if existing is not None:
-        return str(existing), False
-    new_id = conn.execute(
+        return _uuid_hex(existing), False
+    # Mint the id in Python (no DB-side default / ``RETURNING``); ``.hex`` fits
+    # the ``CHAR(32)`` column.
+    new_id = uuid.uuid4()
+    conn.execute(
         sa.text(
             "INSERT INTO users (id, auth_id, email, full_name, role) "
-            "VALUES (gen_random_uuid(), :aid, :email, :name, 'rater') "
-            "RETURNING id::text"
+            "VALUES (:id, :aid, :email, :name, 'rater')"
         ),
-        {"aid": auth_id, "email": email, "name": full_name},
-    ).scalar_one()
-    return str(new_id), True
+        {"id": new_id.hex, "aid": auth_id, "email": email, "name": full_name},
+    )
+    return new_id.hex, True
 
 
 def link_raters_to_users(conn: sa.Connection) -> _LinkReport:
     """Link every human rater to a users row; skip synthetic judges."""
     rater_rows = conn.execute(
         sa.text(
-            "SELECT id::text, rater_id, display_name, user_id::text "
+            "SELECT id, rater_id, display_name, user_id "
             "FROM evaluation_raters ORDER BY created_at"
         )
     ).all()
@@ -77,12 +90,13 @@ def link_raters_to_users(conn: sa.Connection) -> _LinkReport:
     # Track which user rows are already taken in this pass so we don't try to
     # bind two raters to the same login (would hit the UNIQUE(user_id) FK).
     bound_user_ids: set[str] = {
-        str(uid) for (uid,) in conn.execute(
+        _uuid_hex(uid)
+        for (uid,) in conn.execute(
             sa.text("SELECT user_id FROM evaluation_raters WHERE user_id IS NOT NULL")
         ).all()
     }
 
-    for rater_pk, _rater_pub_id, display_name, current_user_id in rater_rows:
+    for rater_pk_raw, _rater_pub_id, display_name, current_user_id in rater_rows:
         if current_user_id is not None:
             raters_already_linked += 1
             continue
@@ -106,7 +120,7 @@ def link_raters_to_users(conn: sa.Connection) -> _LinkReport:
             users_created += 1
         conn.execute(
             sa.text("UPDATE evaluation_raters SET user_id = :uid WHERE id = :pk"),
-            {"uid": user_id, "pk": rater_pk},
+            {"uid": user_id, "pk": _uuid_hex(rater_pk_raw)},
         )
         bound_user_ids.add(user_id)
         raters_linked += 1

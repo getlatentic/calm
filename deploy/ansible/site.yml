@@ -4,7 +4,7 @@
   become: true
   roles:
     - common # base packages, app user, uv, WeasyPrint libs
-    - postgres # PostgreSQL 16 + app database/user
+    - mysql # MySQL 8 + app database/user (utf8mb4_0900_as_cs)
     - redis # Redis 7 (Celery broker + result backend)
     - backend # FastAPI + Celery worker (+ Flower) under systemd
     - nginx # public listener on api_public_port: /api/ -> backend (API only)

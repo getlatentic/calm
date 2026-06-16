@@ -268,7 +268,7 @@ def normalize_step_content(
             )
         )
     # Raw pre-validation blocks: build_grounded_figure_blocks needs list[JsonObject],
-    # but the JSONB slot is JsonValue — an always-safe upcast (every JsonObject is one).
+    # but the JSON slot is JsonValue — an always-safe upcast (every JsonObject is one).
     step["blocks"] = cast("list[JsonValue]", normalized_blocks)
 
     step_kind = str(step.get("step_kind") or "").strip()

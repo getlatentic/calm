@@ -12,7 +12,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.config import get_database_url
+from app.db.config import get_sync_database_url
 from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
@@ -43,7 +43,7 @@ def _json_rows(value: object) -> list[JsonObject]:
 
 
 def _load_live_snapshots() -> list[PlanVersionPayloadSnapshot]:
-    engine = create_engine(get_database_url())
+    engine = create_engine(get_sync_database_url())
     snapshots: list[PlanVersionPayloadSnapshot] = []
     with engine.begin() as connection:
         result = connection.execute(
@@ -56,11 +56,14 @@ def _load_live_snapshots() -> list[PlanVersionPayloadSnapshot]:
             )
         )
         for row in result:
+            session_plan = row.session_plan
+            if isinstance(session_plan, str):
+                session_plan = json.loads(session_plan)
             snapshots.append(
                 PlanVersionPayloadSnapshot(
                     version_id=str(row.version_id),
                     plan_id=str(row.plan_id),
-                    session_plan=row.session_plan or {},
+                    session_plan=session_plan or {},
                 )
             )
     return snapshots
@@ -399,7 +402,10 @@ def test_persist_plan_version_stores_strict_session_plan(monkeypatch: pytest.Mon
         )
     )
 
-    stored_version = cast(Any, fake_db.added[-1])
+    # persist_plan_version adds the PlanVersion plus the derived
+    # PlanVersionObjective rows; pick the PlanVersion (the only added object
+    # carrying a session_plan).
+    stored_version = next(cast(Any, o) for o in fake_db.added if hasattr(o, "session_plan"))
     expected_session_plan = SessionPlan.model_validate(_valid_session_plan()).model_dump(
         mode="json",
         exclude_none=True,

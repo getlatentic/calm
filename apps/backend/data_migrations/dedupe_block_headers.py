@@ -29,7 +29,7 @@ from typing import cast
 
 import sqlalchemy as sa
 
-from app.db.config import get_database_url
+from app.db.config import get_sync_database_url
 from app.shared.json_types import JsonObject
 
 _GENERIC_LABELS = (
@@ -85,13 +85,15 @@ def apply_header_dedupe(connection: sa.Connection) -> dict[str, int]:
     for row in rows:
         scanned += 1
         manifest_raw = row.manifest
+        if isinstance(manifest_raw, str):
+            manifest_raw = json.loads(manifest_raw)
         if not isinstance(manifest_raw, dict):
             continue
         cleaned, blocks_changed = _repair_manifest(cast(JsonObject, manifest_raw))
         if blocks_changed == 0:
             continue
         connection.execute(
-            sa.text("UPDATE artefacts SET manifest = CAST(:m AS jsonb) WHERE id = :id"),
+            sa.text("UPDATE artefacts SET manifest = CAST(:m AS JSON) WHERE id = :id"),
             {"m": json.dumps(cleaned), "id": row.id},
         )
         updated += 1
@@ -101,7 +103,7 @@ def apply_header_dedupe(connection: sa.Connection) -> dict[str, int]:
 
 def run(database_url: str | None = None) -> dict[str, int]:
     """Apply the header-dedupe pass to a database and return summary stats."""
-    url = database_url or get_database_url()
+    url = database_url or get_sync_database_url()
     engine = sa.create_engine(url, future=True)
     with engine.begin() as conn:
         return apply_header_dedupe(conn)

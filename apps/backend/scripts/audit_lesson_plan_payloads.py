@@ -53,11 +53,14 @@ def _load_snapshots(database_url: str):
             )
         )
         for row in result:
+            session_plan = row.session_plan
+            if isinstance(session_plan, str):
+                session_plan = json.loads(session_plan)
             snapshots.append(
                 PlanVersionPayloadSnapshot(
                     version_id=str(row.version_id),
                     plan_id=str(row.plan_id),
-                    session_plan=row.session_plan or {},
+                    session_plan=session_plan or {},
                 )
             )
     return snapshots

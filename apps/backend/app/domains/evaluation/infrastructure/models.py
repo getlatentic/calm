@@ -14,10 +14,10 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
+from app.db.coltypes import JSON, UUID
 from app.db.enums import status_enum
 from app.domains.evaluation.domain.types import AuditItemStatus
 from app.shared.experiment_enums import PacketStatus
@@ -71,10 +71,10 @@ class EvaluationRating(Base):
     )
     hypothesis: Mapped[str] = mapped_column(String(8), index=True)
     overall_score: Mapped[float] = mapped_column(Float)
-    rubric_scores: Mapped[dict] = mapped_column(JSONB)
-    section_scores: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    diagnostic_scores: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    notes: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    rubric_scores: Mapped[dict] = mapped_column(JSON)
+    section_scores: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    diagnostic_scores: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    notes: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
@@ -160,7 +160,7 @@ class EvaluationAuditRating(Base):
     faithfulness: Mapped[int] = mapped_column(SmallInteger)
     scope_correctness: Mapped[int] = mapped_column(SmallInteger)
     source_grounding_score: Mapped[float] = mapped_column(Float)
-    notes: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    notes: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
@@ -208,8 +208,8 @@ class EvaluationPacket(Base):
         index=True,
         nullable=True,
     )
-    export_refs: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
-    condition_run_ids: Mapped[list[str]] = mapped_column(JSONB)
+    export_refs: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    condition_run_ids: Mapped[list[str]] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
@@ -251,7 +251,7 @@ class RaterAssignment(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
-        server_default=text("gen_random_uuid()"),
+        default=uuid.uuid4,
     )
     assignment_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     experiment_db_id: Mapped[uuid.UUID] = mapped_column(

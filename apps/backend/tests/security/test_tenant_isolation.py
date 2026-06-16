@@ -25,13 +25,13 @@ statistics / export are researcher surfaces. Teachers as a ROLE are denied,
 which subsumes the original per-workspace concern for these routes.
 
 The tests are read-only (no DB writes) so they are safe to run against the
-dev Postgres without test-DB isolation.
+dev DB without test-DB isolation.
 
 Operational notes
 =================
 
 Requires the backend running at ``PTT_TEST_BACKEND_URL`` (defaults to
-``http://localhost:8000``) with the seeded personas + experiments. The
+``http://localhost:8010``) with the seeded personas + experiments. The
 research-manager (``researcher``) is used only to *discover* an experiment
 id to attack — every actual assertion is run from the teacher's perspective.
 """
@@ -43,7 +43,7 @@ import os
 import httpx
 import pytest
 
-BASE_URL: str = os.environ.get("PTT_TEST_BACKEND_URL", "http://localhost:8000")
+BASE_URL: str = os.environ.get("PTT_TEST_BACKEND_URL", "http://localhost:8010")
 TIMEOUT_S: float = 10.0
 
 # Minimal personas seeded by ``scripts/seed_minimal_users.py`` (2026-06-11).
@@ -106,6 +106,42 @@ def test_experiment_byid_rejects_non_owner_teacher(target_experiment_id: str) ->
     assert resp.status_code in (403, 404), (
         f"GET /experiments/{{id}} returned {resp.status_code} to a teacher. "
         f"Experiment detail is a researcher surface."
+    )
+
+
+def test_experiment_summary_allows_owner_teacher(target_experiment_id: str) -> None:
+    """GET /experiments/{id}/summary IS the teacher's experiment-plan read.
+
+    The teacher-accessible counterpart to the (denied) detail route: it rides the
+    ``lesson_plan:* author_plan`` gate, so the owning teacher gets 200. This is the
+    route the lesson-prep page now calls instead of the researcher detail endpoint.
+    """
+    resp = httpx.get(
+        f"{BASE_URL}/experiments/{target_experiment_id}/summary",
+        headers=_hdr(TEACHER_CODE),
+        timeout=TIMEOUT_S,
+    )
+    assert resp.status_code == 200, (
+        f"GET /experiments/{{id}}/summary returned {resp.status_code} to the owning "
+        f"teacher — the teacher experiment-plan page can't load its lesson."
+    )
+    body = resp.json()
+    assert body["experiment_id"] == target_experiment_id
+    # Header only — none of the researcher-surface detail keys leak through here.
+    for researcher_key in ("executions", "focal_learner_candidates", "latest_summary"):
+        assert researcher_key not in body, (
+            f"/summary leaked researcher-only key {researcher_key!r} to a teacher."
+        )
+
+
+def test_experiment_summary_rejects_anonymous(target_experiment_id: str) -> None:
+    """The teacher read still requires auth — anonymous callers get nothing."""
+    resp = httpx.get(
+        f"{BASE_URL}/experiments/{target_experiment_id}/summary",
+        timeout=TIMEOUT_S,
+    )
+    assert resp.status_code in (401, 403, 404), (
+        f"GET /experiments/{{id}}/summary is open to anonymous callers — got {resp.status_code}."
     )
 
 

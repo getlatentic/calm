@@ -1,7 +1,7 @@
 [Unit]
 Description=Plan-to-Tutor Celery worker (compiler + artefacts queues)
-After=network.target redis-server.service postgresql.service
-Wants=redis-server.service postgresql.service
+After=network.target redis-server.service mysql.service
+Wants=redis-server.service mysql.service
 
 [Service]
 User={{ app_user }}

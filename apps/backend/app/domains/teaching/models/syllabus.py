@@ -8,10 +8,10 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.coltypes import JSON, UUID
 from app.db.enums import status_enum
 from app.domains.teaching.domain.types import LessonDeliveryStatus
 from app.shared.time import utc_now
@@ -34,7 +34,7 @@ class SchemeOfWork(Base):
     )
     week_number: Mapped[int] = mapped_column(Integer)
     title: Mapped[str] = mapped_column(String(255))
-    objectives: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    objectives: Mapped[dict | None] = mapped_column(JSON, nullable=True)
 
     term_class_subject: Mapped[TermClassSubject] = relationship(
         "TermClassSubject",

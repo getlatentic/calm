@@ -6,10 +6,10 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, text
-from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
+from app.db.coltypes import JSON, UUID
 from app.shared.time import utc_now
 
 
@@ -96,7 +96,7 @@ class CurriculumTopic(Base):
     )
     week: Mapped[int] = mapped_column(Integer, index=True)
     topic: Mapped[str] = mapped_column(String(256))
-    general_objectives: Mapped[list] = mapped_column(JSONB)
+    general_objectives: Mapped[list] = mapped_column(JSON)
     theme_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("curriculum_themes.id"), nullable=True
     )
@@ -121,11 +121,11 @@ class CurriculumSubtopic(Base):
         String(128), ForeignKey("curriculum_topics.topic_key"), index=True
     )
     title: Mapped[str] = mapped_column(String(256))
-    performance_objectives: Mapped[list] = mapped_column(JSONB)
-    teacher_activities: Mapped[list | None] = mapped_column(JSONB, nullable=True)
-    student_activities: Mapped[list | None] = mapped_column(JSONB, nullable=True)
-    teaching_learning_materials: Mapped[list | None] = mapped_column(JSONB, nullable=True)
-    evaluation_guide: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    performance_objectives: Mapped[list] = mapped_column(JSON)
+    teacher_activities: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    student_activities: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    teaching_learning_materials: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    evaluation_guide: Mapped[list | None] = mapped_column(JSON, nullable=True)
 
     topic: Mapped[CurriculumTopic] = relationship("CurriculumTopic", back_populates="subtopics")
 
@@ -148,7 +148,7 @@ class CurriculumPerformanceObjective(Base):
     this table is sourced from the existing rows in
     ``ao_textbook_objective_links`` (the only place the structured po-id +
     text data lives today; the legacy ``CurriculumSubtopic.performance_objectives``
-    JSONB is a plain string array and isn't the source of truth for ids).
+    JSON is a plain string array and isn't the source of truth for ids).
     """
 
     __tablename__ = "curriculum_performance_objectives"
@@ -211,7 +211,7 @@ class ClassSession(Base):
     day_index: Mapped[int] = mapped_column(Integer)
     sequence_in_topic: Mapped[int] = mapped_column(Integer)
     duration_minutes: Mapped[int] = mapped_column(Integer)
-    session_objectives: Mapped[list] = mapped_column(JSONB)
+    session_objectives: Mapped[list] = mapped_column(JSON)
 
     topic: Mapped[CurriculumTopic] = relationship("CurriculumTopic", back_populates="sessions")
 
@@ -239,5 +239,5 @@ class ReferenceMaterial(Base):
         index=True,
     )
     license: Mapped[str] = mapped_column(String(64))
-    topics: Mapped[list] = mapped_column(JSONB)
-    chunk_refs: Mapped[list] = mapped_column(JSONB)
+    topics: Mapped[list] = mapped_column(JSON)
+    chunk_refs: Mapped[list] = mapped_column(JSON)

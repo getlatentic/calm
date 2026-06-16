@@ -39,17 +39,23 @@ RATER_RHEA_ID = uuid.UUID(int=4)
 WORKSPACE_JANE_ID = uuid.UUID(int=10)
 WORKSPACE_BOB_ID = uuid.UUID(int=11)
 
-# Mirrors the rater capabilities in ``casbin_policy_seed._CAPABILITY_POLICIES``.
+# Mirrors the researcher / teacher / rater capabilities in
+# ``casbin_policy_seed._CAPABILITY_POLICIES``. Keep in lock-step with that seed:
+# the teacher deliberately holds NO ``experiment:*`` verb (detail/story/stats are
+# researcher surfaces) and NO ``c4_decision:*`` verb (C4 is now ``pack:* approve``).
 POLICY_TEXT = f"""
 p, researcher, *, *, allow
-p, teacher, experiment:*, read, allow
 p, teacher, lesson_plan:*, author_plan, allow
 p, teacher, lesson_plan:*, freeze_plan, allow
-p, teacher, c4_decision:*, create, allow
 p, teacher, learner:*, read, allow
+p, teacher, workspace:*, read, allow
 p, teacher, pack:*, read, allow
+p, teacher, pack:*, create, allow
+p, teacher, pack:*, regenerate, allow
+p, teacher, pack:*, approve, allow
 p, rater, rater_session:*, create, allow
 p, rater, pack:*, read, allow
+p, rater, rating:*, read, allow
 p, rater, rating:*, create, allow
 p, rater, rating:*, update, allow
 p, rater, assignment:*, read, allow
@@ -125,12 +131,17 @@ async def test_researcher_allowed_globally(obj: str, act: str) -> None:
 @pytest.mark.parametrize(
     ("obj", "act"),
     [
-        ("experiment:EXP-1", "read"),
         ("lesson_plan:LPV-1", "author_plan"),
         ("lesson_plan:LPV-1", "freeze_plan"),
-        ("c4_decision:any", "create"),
         ("learner:any", "read"),
+        ("workspace:any", "read"),
         ("pack:any", "read"),
+        ("pack:any", "create"),
+        ("pack:any", "regenerate"),
+        # C4 base-pack validation is the teacher's pack approval (no separate
+        # ``c4_decision`` verb any more). Also gates GET /experiments/{id}/summary
+        # — the teacher reaches it via author_plan (mirrors the experiments list).
+        ("pack:any", "approve"),
     ],
 )
 async def test_teacher_allowed_for_declared_capabilities(obj: str, act: str) -> None:
@@ -142,8 +153,14 @@ async def test_teacher_allowed_for_declared_capabilities(obj: str, act: str) -> 
 @pytest.mark.parametrize(
     ("obj", "act", "reason"),
     [
+        # The boundary this whole bug turns on: experiment detail/story/stats are
+        # researcher surfaces, so the teacher role holds no ``experiment:*`` verb.
+        # Their experiment-plan page rides ``lesson_plan:*`` / ``pack:*`` instead
+        # (e.g. GET /experiments/{id}/summary, gated by author_plan).
+        ("experiment:EXP-1", "read", "experiment detail is a researcher surface"),
         ("experiment:EXP-1", "create", "teachers don't create experiments"),
         ("experiment:EXP-1", "end", "teachers don't end studies"),
+        ("c4_decision:any", "create", "no c4_decision verb — C4 is pack:* approve now"),
         ("study:INV-1", "read", "study object is researcher-only"),
         ("lesson_plan:LPV-1", "delete", "teachers don't delete plans"),
         ("school:S-1", "read", "schools are admin-only"),
@@ -178,7 +195,7 @@ async def test_researcher_bypasses_scope_check() -> None:
 async def test_unscoped_request_skips_scope_check_for_teacher() -> None:
     """``dom`` omitted means the route didn't care about scope; teacher still gets the verb."""
     actor = _actor(role=ROLE_TEACHER, user_id=TEACHER_JANE_ID)
-    await authz.enforce(actor, obj="experiment:any", act="read", db=_NO_DB)
+    await authz.enforce(actor, obj="pack:any", act="read", db=_NO_DB)
 
 
 @pytest.mark.asyncio

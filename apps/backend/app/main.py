@@ -2,7 +2,7 @@
 
 from dotenv import load_dotenv
 
-load_dotenv(override=True)
+load_dotenv(override=False)
 
 # Disable background logging/telemetry to prevent Uvicorn hang on shutdown
 import logging  # noqa: E402
@@ -59,6 +59,7 @@ from app.domains.school.api.routes import router as school_router  # noqa: E402
 from app.domains.teaching.api.routes import router as teaching_router  # noqa: E402
 from app.domains.tutor.api.routes import router as tutor_router  # noqa: E402
 from app.domains.users.api.routes import router as auth_router  # noqa: E402
+from app.infra.dspy_lm import build_dspy_lm  # noqa: E402
 
 lesson_plan_callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
 if CONFIG.lesson_plan.dspy_status_logging and not any(
@@ -80,7 +81,7 @@ if CONFIG.replay_logging and not any(
     lesson_plan_callbacks.append(GenerationReplayRecorder())
 
 dspy.configure(
-    lm=dspy.LM(model=CONFIG.dspy_model),
+    lm=build_dspy_lm(),
     callbacks=lesson_plan_callbacks,
 )
 
