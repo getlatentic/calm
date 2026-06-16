@@ -15,6 +15,7 @@ can be INVALID; transclusion is VALID by construction and faithful by definition
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from pathlib import Path
 
@@ -102,6 +103,11 @@ async def _load() -> tuple[JsonObject, str]:
 
     if record is None:
         raise RuntimeError(f"source record {_RECORD_ID} not found")
+    asset_refs = record.get("asset_refs")
+    if isinstance(asset_refs, str):
+        record["asset_refs"] = json.loads(asset_refs)
+    if isinstance(plan, str):
+        plan = json.loads(plan)
     steps = (plan or {}).get("steps") if isinstance(plan, dict) else []
     stored_table = ""
     for step in steps or []:

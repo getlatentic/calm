@@ -91,6 +91,11 @@ async def _load() -> tuple[JsonObject, JsonObject]:
         ).scalar()
     if record is None:
         raise RuntimeError(f"record {_RECORD_ID} not found")
+    asset_refs = record.get("asset_refs")
+    if isinstance(asset_refs, str):
+        record["asset_refs"] = json.loads(asset_refs)
+    if isinstance(plan, str):
+        plan = json.loads(plan)
     steps = plan.get("steps") if isinstance(plan, dict) else None
     stored_step: JsonObject = {"step_id": "v0", "blocks": []}
     for step in steps if isinstance(steps, list) else []:
