@@ -11,6 +11,7 @@ from __future__ import annotations
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.retry import commit_with_unique_retry
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain.types import InvestigationStatus
@@ -44,16 +45,25 @@ class InvestigationApplicationService:
         title: str,
         description: str | None = None,
     ) -> Investigation:
-        sequence = await self.repository.next_investigation_code_sequence(db)
-        investigation = Investigation(
-            investigation_id=new_public_id(PublicIdPrefix.INVESTIGATION),
-            investigation_code=f"INV-{sequence:04d}",
-            title=title.strip() or f"Investigation {sequence:04d}",
-            description=(description.strip() or None) if description else None,
-            status=InvestigationStatus.ACTIVE,
-            created_at=utc_now(),
+        async def _build() -> Investigation:
+            # Re-derive the sequence on every attempt so concurrent creators that
+            # collide on investigation_code each take the next number rather than
+            # surfacing a duplicate-key 500 (commit_with_unique_retry).
+            sequence = await self.repository.next_investigation_code_sequence(db)
+            investigation = Investigation(
+                investigation_id=new_public_id(PublicIdPrefix.INVESTIGATION),
+                investigation_code=f"INV-{sequence:04d}",
+                title=title.strip() or f"Investigation {sequence:04d}",
+                description=(description.strip() or None) if description else None,
+                status=InvestigationStatus.ACTIVE,
+                created_at=utc_now(),
+            )
+            db.add(investigation)
+            return investigation
+
+        return await commit_with_unique_retry(
+            db, _build, conflict_token="investigation_code"
         )
-        return await self.repository.save_investigation(db, investigation)
 
     async def get_investigation(self, *, db: AsyncSession, investigation_id: str) -> Investigation:
         investigation = await self.repository.get_investigation(db, investigation_id)

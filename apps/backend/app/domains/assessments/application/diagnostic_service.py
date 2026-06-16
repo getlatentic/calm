@@ -9,6 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.retry import run_with_deadlock_retry
 from app.domains.assessments.application.diagnostic_generator import DiagnosticItemGenerator
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
@@ -48,6 +49,14 @@ class DiagnosticGenerationService:
 
         Idempotent per plan version: existing items for the plan are replaced.
         Returns the number of items written.
+
+        Concurrency: the MCQ generation (slow per-objective LLM calls) runs with
+        NO write transaction open; only then does a single short transaction
+        replace the prior items and insert the new ones. Holding the DELETE's
+        index locks across the LLM calls is what deadlocked concurrent generates
+        (MySQL 1213); the short transaction + ``run_with_deadlock_retry`` closes
+        that window. Deleting only after generation succeeds also means a failed
+        generation leaves the previous diagnostic intact.
         """
         row = (await db.execute(_SUBTOPIC_SQL, {"version_id": plan_version_id})).first()
         if row is None:
@@ -69,20 +78,15 @@ class DiagnosticGenerationService:
         if not objectives:
             raise DiagnosticGenerationError("no_objectives")
 
-        # Replace any prior diagnostic for this plan version.
-        await db.execute(
-            delete(ExitTicketItem).where(ExitTicketItem.plan_version_id == plan_version_id)
-        )
-
-        written = 0
+        # 1) Generate every item in memory — no write transaction is held, so the
+        #    slow LLM calls cannot block (or deadlock against) a concurrent generate.
         with replay_context(
             kind="diagnostic",
             correlation_id=plan_version_id,
             plan_version_id=plan_version_id,
             subtopic_id=subtopic_id,
         ):
-            written = await self._generate_objectives(
-                db=db,
+            item_payloads = await self._build_item_payloads(
                 objectives=objectives,
                 subtopic_id=subtopic_id,
                 plan_version_id=plan_version_id,
@@ -91,13 +95,22 @@ class DiagnosticGenerationService:
                 topic=topic,
                 item_count=item_count,
             )
-        await db.commit()
-        return written
 
-    async def _generate_objectives(
+        # 2) Replace prior items + insert new ones in ONE short transaction,
+        #    retried if a concurrent generate trips an InnoDB lock conflict.
+        async def _persist() -> int:
+            await db.execute(
+                delete(ExitTicketItem).where(ExitTicketItem.plan_version_id == plan_version_id)
+            )
+            db.add_all([ExitTicketItem(**payload) for payload in item_payloads])
+            await db.commit()
+            return len(item_payloads)
+
+        return await run_with_deadlock_retry(db, _persist)
+
+    async def _build_item_payloads(
         self,
         *,
-        db: AsyncSession,
         objectives: list[LessonPlanObjectiveView],
         subtopic_id: str,
         plan_version_id: str,
@@ -105,8 +118,13 @@ class DiagnosticGenerationService:
         grade: str,
         topic: str,
         item_count: int,
-    ) -> int:
-        written = 0
+    ) -> list[dict[str, object]]:
+        """Generate the MCQ items (LLM) and return them as insert payloads.
+
+        Pure generation — no DB writes — so the caller can run it outside any
+        write transaction and persist the result in one short, lock-safe commit.
+        """
+        payloads: list[dict[str, object]] = []
         for objective in objectives:
             with replay_context(lesson_objective_id=objective.lesson_objective_id):
                 items = await self.generator.generate(
@@ -124,17 +142,16 @@ class DiagnosticGenerationService:
                     for key, code in item.distractor_misconceptions.items()
                     if key in item.options and key != item.correct_option
                 }
-                db.add(
-                    ExitTicketItem(
-                        subtopic_id=subtopic_id,
-                        plan_version_id=plan_version_id,
-                        lesson_objective_id=objective.lesson_objective_id,
-                        stem=item.stem,
-                        correct_option=item.correct_option,
-                        options=item.options,
-                        option_misconceptions=distractors or None,
-                        difficulty=item.difficulty,
-                    )
+                payloads.append(
+                    {
+                        "subtopic_id": subtopic_id,
+                        "plan_version_id": plan_version_id,
+                        "lesson_objective_id": objective.lesson_objective_id,
+                        "stem": item.stem,
+                        "correct_option": item.correct_option,
+                        "options": item.options,
+                        "option_misconceptions": distractors or None,
+                        "difficulty": item.difficulty,
+                    }
                 )
-                written += 1
-        return written
+        return payloads
