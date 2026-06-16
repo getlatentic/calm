@@ -60,6 +60,11 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_ADMIN, "learner:*", "*"),
     (CASBIN_ROLE_ADMIN, "auth/user:*", "*"),
     (CASBIN_ROLE_ADMIN, "experiment:*", "read"),
+    # Ops panel: worker/queue health, in-flight tasks, and execution recovery
+    # (re-dispatch a stranded queued run, cancel a runaway one). ``read`` drives
+    # the dashboard; ``manage`` gates the terminate / re-dispatch / cancel actions.
+    (CASBIN_ROLE_ADMIN, "ops:*", "read"),
+    (CASBIN_ROLE_ADMIN, "ops:*", "manage"),
     # Admin runs the "Assign raters" picker on each experiment — explicit
     # create + read so the verbs aren't reliant on a wildcard pattern match.
     (CASBIN_ROLE_ADMIN, "assignment:*", "read"),

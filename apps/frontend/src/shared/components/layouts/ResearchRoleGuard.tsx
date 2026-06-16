@@ -21,6 +21,7 @@ const AREA_RULES: { prefix: string; allowed: readonly string[] }[] = [
   { prefix: "/research/rater", allowed: ["rater", "research_manager"] },
   { prefix: "/research/setup", allowed: ["admin", "research_manager"] },
   { prefix: "/research/learners", allowed: ["admin", "research_manager"] },
+  { prefix: "/research/ops", allowed: ["admin", "research_manager"] },
 ];
 
 /** Everything under `/research` not claimed above (experiments, h1, h2,
