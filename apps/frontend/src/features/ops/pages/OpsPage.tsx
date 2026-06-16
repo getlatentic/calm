@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
+import { Link } from "@/shared/router";
 
 import type { ExecutionRow } from "../api";
 import { useOpsActions, useOpsExecutions, useOpsHealth, useOpsTasks } from "../hooks/useOps";
@@ -176,7 +177,12 @@ export function OpsPage() {
                 {execRows.map((e: ExecutionRow) => (
                   <tr key={e.execution_id} className="border-t border-(--line) align-top">
                     <td className="py-2 pr-4">
-                      <div className="font-medium text-(--ink)">{e.experiment_code}</div>
+                      <Link
+                        href={`/research/experiments/${e.experiment_id}/results`}
+                        className="font-medium text-(--accent) hover:underline"
+                      >
+                        {e.experiment_code}
+                      </Link>
                       <div className="font-mono text-xs text-(--muted)">{e.execution_id}</div>
                     </td>
                     <td className="py-2 pr-4">{e.hypothesis}</td>
