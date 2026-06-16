@@ -7,7 +7,6 @@ plain function so it can also be invoked directly in tests without a worker.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 from collections.abc import Callable
@@ -46,6 +45,7 @@ from app.domains.experiments.study_pack.study_design import (  # noqa: E402
 )
 from app.infra.celery_app import celery_app  # noqa: E402
 from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
+from app.infra.worker_async import run_in_worker  # noqa: E402
 from app.shared.session_plan_view import SessionPlanView  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -267,11 +267,11 @@ async def retry_condition_async(execution_id: str, condition_code: str) -> None:
 def retry_condition_run(execution_id: str, condition_code: str) -> None:
     """Celery entrypoint for a single-condition retry."""
     reset_litellm_logging_worker()
-    asyncio.run(retry_condition_async(execution_id, condition_code))
+    run_in_worker(retry_condition_async(execution_id, condition_code))
 
 
 @celery_app.task(name="experiments.run_conditioned_execution")
 def run_conditioned_execution(execution_id: str) -> None:
     """Celery entrypoint — runs the async core in the worker."""
     reset_litellm_logging_worker()
-    asyncio.run(run_conditioned_execution_async(execution_id))
+    run_in_worker(run_conditioned_execution_async(execution_id))

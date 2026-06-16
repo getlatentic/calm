@@ -7,7 +7,6 @@ review. The async core is a plain function so it can be invoked directly in test
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 from typing import Any, cast
@@ -25,6 +24,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.student_pack
 )
 from app.infra.celery_app import celery_app  # noqa: E402
 from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
+from app.infra.worker_async import run_in_worker  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +47,7 @@ async def generate_student_pack_async(student_id: str, plan_version_id: str) -> 
 def generate_student_pack(student_id: str, plan_version_id: str) -> None:
     """Celery entrypoint — run the async generation in the worker."""
     reset_litellm_logging_worker()
-    asyncio.run(generate_student_pack_async(student_id, plan_version_id))
+    run_in_worker(generate_student_pack_async(student_id, plan_version_id))
 
 
 async def synthetic_students_async(
@@ -85,4 +85,4 @@ def synthetic_students(
 ) -> None:
     """Browser-triggered: N synthetic students answer the lesson's diagnostic."""
     reset_litellm_logging_worker()
-    asyncio.run(synthetic_students_async(plan_version_id, n_students, class_id, experiment_id))
+    run_in_worker(synthetic_students_async(plan_version_id, n_students, class_id, experiment_id))
