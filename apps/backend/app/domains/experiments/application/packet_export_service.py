@@ -264,10 +264,7 @@ class PacketExportApplicationService:
         p1_run_ids: set[str] = set()
         focal_case_runs: dict[uuid.UUID, set[str]] = {}
         for run in condition_runs:
-            if (
-                run.focal_case_db_id is None
-                or run.experiment_condition_run_id not in pack_ids
-            ):
+            if run.focal_case_db_id is None or run.experiment_condition_run_id not in pack_ids:
                 continue
             focal_case_runs.setdefault(run.focal_case_db_id, set()).add(run.condition_code)
             if run.condition_code == ConditionCode.P1.value:

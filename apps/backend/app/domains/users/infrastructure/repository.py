@@ -16,9 +16,7 @@ class UserRepository:
         return result.scalars().first()
 
     async def list_users(self, db: AsyncSession) -> list[User]:
-        result = await db.execute(
-            select(User).order_by(User.full_name.asc(), User.email.asc())
-        )
+        result = await db.execute(select(User).order_by(User.full_name.asc(), User.email.asc()))
         return list(result.scalars().all())
 
     async def create_user(

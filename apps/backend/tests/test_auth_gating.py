@@ -13,8 +13,9 @@ from app.shared.auth import Actor, require_teacher_or_manager
 
 def test_display_name_prefers_full_name_then_email_then_code() -> None:
     assert (
-        Actor(role="teacher", auth_id="code|ab", full_name="Aunty Blessing", email="a@b.com")
-        .display_name
+        Actor(
+            role="teacher", auth_id="code|ab", full_name="Aunty Blessing", email="a@b.com"
+        ).display_name
         == "Aunty Blessing"
     )
     assert Actor(role="teacher", auth_id="code|ab", email="a@b.com").display_name == "a@b.com"

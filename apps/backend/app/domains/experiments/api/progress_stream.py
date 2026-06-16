@@ -73,9 +73,7 @@ async def stream_channel_to_websocket(websocket: WebSocket, channel: str) -> Non
     forward = asyncio.ensure_future(_forward_pubsub(websocket, pubsub))
     watch = asyncio.ensure_future(_wait_for_disconnect(websocket))
     try:
-        done, _pending = await asyncio.wait(
-            {forward, watch}, return_when=asyncio.FIRST_COMPLETED
-        )
+        done, _pending = await asyncio.wait({forward, watch}, return_when=asyncio.FIRST_COMPLETED)
         # Surface a genuine forwarder error (not a normal disconnect) to the
         # log so a broken stream isn't swallowed by the teardown below.
         for task in done:

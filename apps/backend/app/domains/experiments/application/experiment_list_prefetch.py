@@ -225,9 +225,7 @@ async def prefetch_for_list(
         for run in condition_runs
         if run.condition_code == ConditionCode.C4.value
     ]
-    artefacts_by_condition_run = await repository.current_artefacts_by_condition_run(
-        db, c4_run_ids
-    )
+    artefacts_by_condition_run = await repository.current_artefacts_by_condition_run(db, c4_run_ids)
 
     learners_by_class, diagnostic_by_student_plan = await _prefetch_focal_learner_state(
         repository=repository,

@@ -63,9 +63,7 @@ async def load_answer_evidence(
                 options=dict(item.options or {}),
                 correct_option=item.correct_option,
                 student_choice=response.choice,
-                chosen_option_misconception=(
-                    humanise_misconception_code(code) if code else None
-                ),
+                chosen_option_misconception=(humanise_misconception_code(code) if code else None),
             )
         )
     return by_objective
@@ -77,9 +75,7 @@ def to_evidence_state(
 ) -> ObjectiveLearnerEvidence:
     """One objective's v2 LM input from the production state + raw evidence."""
     misconception = state.misconception_description or (
-        humanise_misconception_code(state.misconception_code)
-        if state.misconception_code
-        else None
+        humanise_misconception_code(state.misconception_code) if state.misconception_code else None
     )
     return ObjectiveLearnerEvidence(
         lesson_objective_id=state.lesson_objective_id,

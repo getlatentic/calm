@@ -85,8 +85,9 @@ def test_provenance_attribution_of_generated_items_fails() -> None:
         "This mirrors the textbook exercise (REF-3).",
         "All items are drawn from the textbook exercise set (REF-3).",
     ):
-        check = _validate(f"Practice: 1. LCM of 8 and 20. {claim}",
-                          "Practice: find the LCM of 4 and 6.")
+        check = _validate(
+            f"Practice: 1. LCM of 8 and 20. {claim}", "Practice: find the LCM of 4 and 6."
+        )
         assert not check.passed, claim
 
 
@@ -127,9 +128,7 @@ def test_scrub_removes_claim_sentence_only() -> None:
     assert "Arrange the fractions in descending order." in text
 
     # Inherited claims (base made them) are left alone.
-    claiming_base = _section(
-        "lop01", "Check answers with the solutions provided in the textbook."
-    )
+    claiming_base = _section("lop01", "Check answers with the solutions provided in the textbook.")
     untouched = scrub_invented_source_claims([candidate], [claiming_base])
     assert "mirrors the textbook" in untouched[0].blocks[0].text
 

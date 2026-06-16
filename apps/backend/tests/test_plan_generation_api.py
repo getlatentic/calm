@@ -19,9 +19,7 @@ from app.shared.auth import Actor, get_actor
 
 client = TestClient(app)
 
-_TEST_MANAGER = Actor(
-    role="research_manager", auth_id="code|uncle-tosin", full_name="Uncle Tosin"
-)
+_TEST_MANAGER = Actor(role="research_manager", auth_id="code|uncle-tosin", full_name="Uncle Tosin")
 
 
 async def _noop_enforce(*_args, **_kwargs) -> None:

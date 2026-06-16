@@ -35,9 +35,7 @@ def test_candidate_label_sequence() -> None:
 def test_blinding_is_deterministic_for_same_rater_and_group() -> None:
     first = blind_candidates(rater_id="r1", group_id="g1", candidates=_h1())
     second = blind_candidates(rater_id="r1", group_id="g1", candidates=_h1())
-    assert [(b.candidate_id, b.label) for b in first] == [
-        (b.candidate_id, b.label) for b in second
-    ]
+    assert [(b.candidate_id, b.label) for b in first] == [(b.candidate_id, b.label) for b in second]
 
 
 def test_blinding_covers_all_candidates_with_sequential_labels() -> None:
@@ -63,9 +61,7 @@ def test_order_varies_across_raters() -> None:
     # otherwise the blinding would carry a fixed position bias.
     p0_first = 0
     for index in range(40):
-        blinded = blind_candidates(
-            rater_id=f"rater-{index}", group_id="focal-1", candidates=_h2()
-        )
+        blinded = blind_candidates(rater_id=f"rater-{index}", group_id="focal-1", candidates=_h2())
         if blinded[0].candidate_id == "run-p0":
             p0_first += 1
     assert 0 < p0_first < 40  # both orders occur

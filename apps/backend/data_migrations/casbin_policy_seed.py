@@ -148,10 +148,7 @@ def _insert_policy(
     if _row_exists(conn, ptype="p", v0=sub, v1=obj, v2=act, v3=eft):
         return False
     conn.execute(
-        sa.text(
-            "INSERT INTO casbin_rule (ptype, v0, v1, v2, v3) "
-            "VALUES ('p', :v0, :v1, :v2, :v3)"
-        ),
+        sa.text("INSERT INTO casbin_rule (ptype, v0, v1, v2, v3) VALUES ('p', :v0, :v1, :v2, :v3)"),
         {"v0": sub, "v1": obj, "v2": act, "v3": eft},
     )
     return True

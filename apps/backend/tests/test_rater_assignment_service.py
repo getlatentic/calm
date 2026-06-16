@@ -30,9 +30,7 @@ class _FakeEvaluationRepository:
     raters: dict[str, Any] = field(default_factory=dict)
     audit_items: dict[str, Any] = field(default_factory=dict)
 
-    async def find_assignment(
-        self, db, *, experiment_db_id, rater_db_id, hypothesis, scope_id
-    ):
+    async def find_assignment(self, db, *, experiment_db_id, rater_db_id, hypothesis, scope_id):
         for row in self.assignments:
             if (
                 row.experiment_db_id == experiment_db_id
@@ -152,12 +150,18 @@ async def test_h1_assignment_is_idempotent() -> None:
     svc = _service_with(eval_repo, exp_repo)
 
     first = await svc.assign_h1(
-        db=None, experiment_id="EXP-1", rater_public_id="EVR-1",
-        lesson_period_id=lesson_id, assigned_by="researcher",
+        db=None,
+        experiment_id="EXP-1",
+        rater_public_id="EVR-1",
+        lesson_period_id=lesson_id,
+        assigned_by="researcher",
     )
     second = await svc.assign_h1(
-        db=None, experiment_id="EXP-1", rater_public_id="EVR-1",
-        lesson_period_id=lesson_id, assigned_by="researcher",
+        db=None,
+        experiment_id="EXP-1",
+        rater_public_id="EVR-1",
+        lesson_period_id=lesson_id,
+        assigned_by="researcher",
     )
     assert first.assignment_id == second.assignment_id
     assert len(eval_repo.assignments) == 1
@@ -176,15 +180,21 @@ async def test_h1_refuses_fourth_rater_per_lesson() -> None:
 
     for rid in rater_ids[:3]:
         await svc.assign_h1(
-            db=None, experiment_id="EXP-1", rater_public_id=rid,
-            lesson_period_id=lesson_id, assigned_by="researcher",
+            db=None,
+            experiment_id="EXP-1",
+            rater_public_id=rid,
+            lesson_period_id=lesson_id,
+            assigned_by="researcher",
         )
     assert len(eval_repo.assignments) == 3
 
     with pytest.raises(EvaluationApplicationError) as info:
         await svc.assign_h1(
-            db=None, experiment_id="EXP-1", rater_public_id=rater_ids[3],
-            lesson_period_id=lesson_id, assigned_by="researcher",
+            db=None,
+            experiment_id="EXP-1",
+            rater_public_id=rater_ids[3],
+            lesson_period_id=lesson_id,
+            assigned_by="researcher",
         )
     assert info.value.status_code == 409
     assert "3 raters" in info.value.detail
@@ -228,15 +238,21 @@ async def test_h2_refuses_fourth_rater_per_focal_case() -> None:
 
     for rid in rater_ids[:3]:
         await svc.assign_h2(
-            db=None, experiment_id="EXP-1", rater_public_id=rid,
-            focal_case_id="EFC-1", assigned_by="researcher",
+            db=None,
+            experiment_id="EXP-1",
+            rater_public_id=rid,
+            focal_case_id="EFC-1",
+            assigned_by="researcher",
         )
     assert len(eval_repo.assignments) == 3
 
     with pytest.raises(EvaluationApplicationError) as info:
         await svc.assign_h2(
-            db=None, experiment_id="EXP-1", rater_public_id=rater_ids[3],
-            focal_case_id="EFC-1", assigned_by="researcher",
+            db=None,
+            experiment_id="EXP-1",
+            rater_public_id=rater_ids[3],
+            focal_case_id="EFC-1",
+            assigned_by="researcher",
         )
     assert info.value.status_code == 409
     assert "focal case" in info.value.detail
@@ -256,24 +272,31 @@ async def test_audit_allows_2_primary_raters_then_refuses_3rd() -> None:
     exp_repo = _FakeExperimentRepository(
         experiments={"EXP-1": experiment},
         experiments_by_db_id={experiment.id: experiment},
-        executions_by_db_id={
-            uuid.UUID(int=42): SimpleNamespace(experiment_db_id=experiment.id)
-        },
+        executions_by_db_id={uuid.UUID(int=42): SimpleNamespace(experiment_db_id=experiment.id)},
     )
     svc = _service_with(eval_repo, exp_repo)
 
     await svc.assign_audit(
-        db=None, audit_item_id="SGA-1", rater_public_id="EVR-1",
-        is_adjudicator=False, assigned_by="researcher",
+        db=None,
+        audit_item_id="SGA-1",
+        rater_public_id="EVR-1",
+        is_adjudicator=False,
+        assigned_by="researcher",
     )
     await svc.assign_audit(
-        db=None, audit_item_id="SGA-1", rater_public_id="EVR-2",
-        is_adjudicator=False, assigned_by="researcher",
+        db=None,
+        audit_item_id="SGA-1",
+        rater_public_id="EVR-2",
+        is_adjudicator=False,
+        assigned_by="researcher",
     )
     with pytest.raises(EvaluationApplicationError) as info:
         await svc.assign_audit(
-            db=None, audit_item_id="SGA-1", rater_public_id="EVR-3",
-            is_adjudicator=False, assigned_by="researcher",
+            db=None,
+            audit_item_id="SGA-1",
+            rater_public_id="EVR-3",
+            is_adjudicator=False,
+            assigned_by="researcher",
         )
     assert info.value.status_code == 409
     assert "exactly 2" in info.value.detail
@@ -291,23 +314,30 @@ async def test_audit_adjudicator_slot_is_independent_of_primary_slots() -> None:
     exp_repo = _FakeExperimentRepository(
         experiments={"EXP-1": experiment},
         experiments_by_db_id={experiment.id: experiment},
-        executions_by_db_id={
-            uuid.UUID(int=42): SimpleNamespace(experiment_db_id=experiment.id)
-        },
+        executions_by_db_id={uuid.UUID(int=42): SimpleNamespace(experiment_db_id=experiment.id)},
     )
     svc = _service_with(eval_repo, exp_repo)
 
     await svc.assign_audit(
-        db=None, audit_item_id="SGA-1", rater_public_id="EVR-1",
-        is_adjudicator=False, assigned_by="researcher",
+        db=None,
+        audit_item_id="SGA-1",
+        rater_public_id="EVR-1",
+        is_adjudicator=False,
+        assigned_by="researcher",
     )
     await svc.assign_audit(
-        db=None, audit_item_id="SGA-1", rater_public_id="EVR-2",
-        is_adjudicator=False, assigned_by="researcher",
+        db=None,
+        audit_item_id="SGA-1",
+        rater_public_id="EVR-2",
+        is_adjudicator=False,
+        assigned_by="researcher",
     )
     adjudicator = await svc.assign_audit(
-        db=None, audit_item_id="SGA-1", rater_public_id="EVR-3",
-        is_adjudicator=True, assigned_by="researcher",
+        db=None,
+        audit_item_id="SGA-1",
+        rater_public_id="EVR-3",
+        is_adjudicator=True,
+        assigned_by="researcher",
     )
     assert adjudicator.is_adjudicator is True
     assert len(eval_repo.assignments) == 3
@@ -315,8 +345,11 @@ async def test_audit_adjudicator_slot_is_independent_of_primary_slots() -> None:
     # A second adjudicator is refused.
     with pytest.raises(EvaluationApplicationError) as info:
         await svc.assign_audit(
-            db=None, audit_item_id="SGA-1", rater_public_id="EVR-4",
-            is_adjudicator=True, assigned_by="researcher",
+            db=None,
+            audit_item_id="SGA-1",
+            rater_public_id="EVR-4",
+            is_adjudicator=True,
+            assigned_by="researcher",
         )
     assert info.value.status_code == 409
     assert "adjudicator" in info.value.detail
@@ -332,18 +365,27 @@ async def test_my_queue_groups_by_hypothesis() -> None:
     eval_repo = _FakeEvaluationRepository(
         assignments=[
             RaterAssignment(
-                assignment_id="RAS-1", experiment_db_id=experiment.id,
-                rater_db_id=rater.id, hypothesis="H1", scope_id="LESSON-1",
+                assignment_id="RAS-1",
+                experiment_db_id=experiment.id,
+                rater_db_id=rater.id,
+                hypothesis="H1",
+                scope_id="LESSON-1",
                 is_adjudicator=False,
             ),
             RaterAssignment(
-                assignment_id="RAS-2", experiment_db_id=experiment.id,
-                rater_db_id=rater.id, hypothesis="H2", scope_id="EFC-1",
+                assignment_id="RAS-2",
+                experiment_db_id=experiment.id,
+                rater_db_id=rater.id,
+                hypothesis="H2",
+                scope_id="EFC-1",
                 is_adjudicator=False,
             ),
             RaterAssignment(
-                assignment_id="RAS-3", experiment_db_id=experiment.id,
-                rater_db_id=rater.id, hypothesis="audit", scope_id="SGA-1",
+                assignment_id="RAS-3",
+                experiment_db_id=experiment.id,
+                rater_db_id=rater.id,
+                hypothesis="audit",
+                scope_id="SGA-1",
                 is_adjudicator=True,
             ),
         ]

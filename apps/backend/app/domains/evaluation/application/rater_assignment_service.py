@@ -204,11 +204,7 @@ class RaterAssignmentService:
         audit_item = await self._audit_item_or_error(db, audit_item_id=audit_item_id)
         experiment = await self._experiment_for_audit_item(db, audit_item=audit_item)
         rater = await self._rater_or_error(db, rater_public_id=rater_public_id)
-        cap = (
-            _AUDIT_MAX_ADJUDICATORS_PER_ITEM
-            if is_adjudicator
-            else _AUDIT_MAX_RATERS_PER_ITEM
-        )
+        cap = _AUDIT_MAX_ADJUDICATORS_PER_ITEM if is_adjudicator else _AUDIT_MAX_RATERS_PER_ITEM
         # Counts are partitioned by adjudicator-vs-primary, so each role-slot has
         # its own cap and the two don't crowd each other out.
         return await self._create_or_get(
@@ -322,9 +318,7 @@ class RaterAssignmentService:
             db, experiment_db_id=experiment.id
         )
         # Cheap rater hydration — pull all raters once, dict by id.
-        raters_by_db_id = {
-            rater.id: rater for rater in await self.repository.list_raters(db)
-        }
+        raters_by_db_id = {rater.id: rater for rater in await self.repository.list_raters(db)}
 
         def _hydrate(row: RaterAssignment) -> AssignedRater:
             rater = raters_by_db_id.get(row.rater_db_id)
@@ -393,9 +387,7 @@ class RaterAssignmentService:
             audit=audit_slots,
         )
 
-    async def _lesson_title(
-        self, db: AsyncSession, lesson_period_id: uuid.UUID
-    ) -> str | None:
+    async def _lesson_title(self, db: AsyncSession, lesson_period_id: uuid.UUID) -> str | None:
         """The lesson's display title, or ``None`` when the period has none."""
         result = await db.execute(
             select(LessonPeriod.title).where(LessonPeriod.id == lesson_period_id)
@@ -484,9 +476,7 @@ class RaterAssignmentService:
         rater = await self._rater_or_error(db, rater_public_id=rater_public_id)
         return experiment, rater
 
-    async def _rater_or_error(
-        self, db: AsyncSession, *, rater_public_id: str
-    ) -> EvaluationRater:
+    async def _rater_or_error(self, db: AsyncSession, *, rater_public_id: str) -> EvaluationRater:
         rater = await self.repository.get_rater(db, rater_id=rater_public_id)
         if rater is None:
             raise EvaluationApplicationError(404, "rater_not_found")
@@ -530,9 +520,7 @@ class RaterAssignmentService:
             ).scalar_one_or_none()
             if exists is None:
                 raise EvaluationApplicationError(404, "lesson_period_not_found")
-            raise EvaluationApplicationError(
-                409, "lesson_does_not_belong_to_experiment"
-            )
+            raise EvaluationApplicationError(409, "lesson_does_not_belong_to_experiment")
 
     async def _assert_focal_case_in_experiment(
         self,
@@ -554,6 +542,4 @@ class RaterAssignmentService:
             .where(ExperimentExecution.experiment_db_id == experiment.id)
         )
         if result.scalars().first() is None:
-            raise EvaluationApplicationError(
-                404, "focal_case_not_found_for_experiment"
-            )
+            raise EvaluationApplicationError(404, "focal_case_not_found_for_experiment")

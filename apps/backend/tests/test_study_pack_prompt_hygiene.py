@@ -39,8 +39,15 @@ from app.domains.learner_state.domain.models import (
 from app.shared.experiment_enums import Hypothesis
 
 FORBIDDEN = (
-    '"C0"', '"C1"', '"C2"', '"C3"', '"C4"',
-    '"H1"', '"H2"', '"P0"', '"P1"',
+    '"C0"',
+    '"C1"',
+    '"C2"',
+    '"C3"',
+    '"C4"',
+    '"H1"',
+    '"H2"',
+    '"P0"',
+    '"P1"',
     "Empty for C0",
     "experimental condition",
     "condition_code",
@@ -105,9 +112,7 @@ def _assert_clean(prompt: str) -> None:
 
 @pytest.mark.parametrize("condition", [ConditionCode.C0, ConditionCode.C2])
 def test_generate_prompt_is_jargon_free(condition: ConditionCode) -> None:
-    policy = StudyPackConditionRequestBuilder()._build_policy(
-        profile_for(Hypothesis.H1, condition)
-    )
+    policy = StudyPackConditionRequestBuilder()._build_policy(profile_for(Hypothesis.H1, condition))
     prompt = _render(
         GenerateStudyPackSectionSignature,
         {
@@ -149,9 +154,7 @@ def test_personalise_prompt_is_jargon_free_and_carries_evidence() -> None:
             )
         ],
     )
-    learner = LearnerState(
-        student_id="s1", session_survey=SessionSurvey(interest=4, affect=2)
-    )
+    learner = LearnerState(student_id="s1", session_survey=SessionSurvey(interest=4, affect=2))
     prompt = _render(
         PersonaliseStudyPackSectionSignature,
         {

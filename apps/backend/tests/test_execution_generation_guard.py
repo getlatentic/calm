@@ -42,9 +42,7 @@ class _FakeRepo:
     ) -> list[Any]:
         return self._executions
 
-    async def list_condition_runs_for_executions(
-        self, db: Any, execution_db_ids: Any
-    ) -> list[Any]:
+    async def list_condition_runs_for_executions(self, db: Any, execution_db_ids: Any) -> list[Any]:
         # No partial/succeeded condition runs in these guard fixtures.
         return []
 

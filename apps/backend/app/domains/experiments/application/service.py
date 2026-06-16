@@ -103,9 +103,7 @@ class ExperimentApplicationService:
             db.add(experiment)
             return experiment
 
-        experiment = await commit_with_unique_retry(
-            db, _build, conflict_token="experiment_code"
-        )
+        experiment = await commit_with_unique_retry(db, _build, conflict_token="experiment_code")
         await db.refresh(experiment)
         return experiment
 

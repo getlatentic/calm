@@ -85,7 +85,5 @@ async def test_unique_retry_reraises_unrelated_constraint() -> None:
     build = AsyncMock(return_value="entity")
 
     with pytest.raises(IntegrityError):
-        await commit_with_unique_retry(
-            db, build, conflict_token="experiment_code", base_delay=0
-        )
+        await commit_with_unique_retry(db, build, conflict_token="experiment_code", base_delay=0)
     assert build.await_count == 1  # not retried — different constraint

@@ -92,8 +92,10 @@ async def _replace_roster_with(
     profiles: dict[str, LearnerProfile] = {}
     for index, code in enumerate(student_codes, start=1):
         existing = (
-            await db.execute(select(LearnerProfile).where(LearnerProfile.code == code))
-        ).scalars().first()
+            (await db.execute(select(LearnerProfile).where(LearnerProfile.code == code)))
+            .scalars()
+            .first()
+        )
         if existing is not None:
             profiles[code] = existing
             continue

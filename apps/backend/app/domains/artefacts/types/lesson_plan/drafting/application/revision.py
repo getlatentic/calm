@@ -113,8 +113,7 @@ class LessonPlanReviser:
                     with dspy.settings.context(lm=self.lm):
                         result = await self.revise.acall(
                             current_session_plan=current_session_plan,
-                            highlighted_part=highlighted_part
-                            or "(none — whole-plan instruction)",
+                            highlighted_part=highlighted_part or "(none — whole-plan instruction)",
                             revision_instruction=instruction,
                             conversation_summary=conversation_summary or "(first turn)",
                             prior_violations=prior_violations,

@@ -104,9 +104,7 @@ class SyntheticDataSeeder:
 
             # Only teaching roles get a demo workspace; admin teaches nothing.
             if role in _WORKSPACE_SEED_ROLES and teacher_seed.get("subject"):
-                await self._seed_workspaces(
-                    teacher=teacher, subject_name=teacher_seed["subject"]
-                )
+                await self._seed_workspaces(teacher=teacher, subject_name=teacher_seed["subject"])
             seeded_teachers.append(teacher)
 
         return seeded_teachers

@@ -61,9 +61,7 @@ class InvestigationApplicationService:
             db.add(investigation)
             return investigation
 
-        return await commit_with_unique_retry(
-            db, _build, conflict_token="investigation_code"
-        )
+        return await commit_with_unique_retry(db, _build, conflict_token="investigation_code")
 
     async def get_investigation(self, *, db: AsyncSession, investigation_id: str) -> Investigation:
         investigation = await self.repository.get_investigation(db, investigation_id)
@@ -71,9 +69,7 @@ class InvestigationApplicationService:
             raise ExperimentApplicationError(404, "investigation_not_found")
         return investigation
 
-    async def list_investigations(
-        self, *, db: AsyncSession
-    ) -> list[tuple[Investigation, int]]:
+    async def list_investigations(self, *, db: AsyncSession) -> list[tuple[Investigation, int]]:
         investigations = await self.repository.list_investigations(db)
         out: list[tuple[Investigation, int]] = []
         for investigation in investigations:

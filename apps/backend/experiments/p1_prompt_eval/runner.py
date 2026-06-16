@@ -82,9 +82,7 @@ def _prompts_since(lm: dspy.LM, start: int) -> list[str]:
     rendered = []
     for entry in lm.history[start:]:
         messages = entry.get("messages") or []
-        rendered.append(
-            "\n\n".join(f"[{m.get('role')}]\n{m.get('content')}" for m in messages)
-        )
+        rendered.append("\n\n".join(f"[{m.get('role')}]\n{m.get('content')}" for m in messages))
     return rendered
 
 
@@ -113,8 +111,7 @@ def _section_markdown(section: dict) -> str:
 async def run_case(service: ConditionedStudyPackService, case: dict) -> dict:
     learner_state = LearnerState.model_validate(case["learner_state"])
     spec_states = {
-        s.lesson_objective_id: to_spec_objective_state(s)
-        for s in learner_state.objective_states
+        s.lesson_objective_id: to_spec_objective_state(s) for s in learner_state.objective_states
     }
     base_sections = [
         StudyPackSectionOutput.model_validate(section) for section in case["base_sections"]
@@ -140,9 +137,7 @@ async def run_case(service: ConditionedStudyPackService, case: dict) -> dict:
             for objective_id, state in spec_states.items()
         },
         "sections": [section.model_dump(mode="json") for section in result.sections],
-        "validation": (
-            result.validation.model_dump(mode="json") if result.validation else None
-        ),
+        "validation": (result.validation.model_dump(mode="json") if result.validation else None),
         "repaired": result.repaired,
         "scrubbed": result.scrubbed,
         "prompts": _prompts_since(service.personaliser.lm, prompt_start),
@@ -200,9 +195,7 @@ async def run(label: str, variant: object | None = None) -> Path:
             f"  {outcome['case_id']}: {len(outcome['sections'])} sections, "
             f"validation passed={passed}"
         )
-    (run_dir / "run.json").write_text(
-        json.dumps({"label": label, "cases": outcomes}, indent=2)
-    )
+    (run_dir / "run.json").write_text(json.dumps({"label": label, "cases": outcomes}, indent=2))
     return run_dir
 
 

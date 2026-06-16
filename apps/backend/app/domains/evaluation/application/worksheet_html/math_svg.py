@@ -111,8 +111,7 @@ def _svg_from_path(path: MplPath, extents: Bbox, *, display: bool) -> str:
     else:
         css_class = "math-svg math-svg--inline"
         style = (
-            f"height:{height_em:.3f}em;width:{width_em:.3f}em;"
-            f"vertical-align:{baseline_em:.3f}em"
+            f"height:{height_em:.3f}em;width:{width_em:.3f}em;vertical-align:{baseline_em:.3f}em"
         )
 
     return (

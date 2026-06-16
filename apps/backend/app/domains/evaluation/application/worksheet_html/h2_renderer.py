@@ -420,9 +420,7 @@ def _sections(
         for candidate_id in candidate_ids:
             raw_step = steps_by_candidate.get(candidate_id) if candidate_id else None
             if isinstance(raw_step, Mapping):
-                columns.append(
-                    {"missing": False, "blocks": _step(_as_mapping(raw_step))["blocks"]}
-                )
+                columns.append({"missing": False, "blocks": _step(_as_mapping(raw_step))["blocks"]})
             else:
                 columns.append({"missing": True, "blocks": []})
         objective_id = _text_or_none(section.get("lesson_objective_id"))

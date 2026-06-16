@@ -48,9 +48,7 @@ def h2_blinded_candidates(
         Candidate(candidate_id=run_id, condition_code=code)
         for run_id, code in condition_by_run.items()
     ]
-    blinded = blind_candidates(
-        rater_id=rater_id, group_id=packet_public_id, candidates=pool
-    )
+    blinded = blind_candidates(rater_id=rater_id, group_id=packet_public_id, candidates=pool)
     return [
         {
             "candidate_id": candidate.candidate_id,

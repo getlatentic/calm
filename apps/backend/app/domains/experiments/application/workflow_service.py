@@ -121,9 +121,7 @@ def _latest_timestamp(
     return max(candidates) if candidates else None
 
 
-def _condition_row(
-    executions: list[ExperimentExecutionResponse], code: str
-) -> _WorkflowItem:
+def _condition_row(executions: list[ExperimentExecutionResponse], code: str) -> _WorkflowItem:
     """Status row for one H1 condition (C0-C3)."""
     runs = _condition_runs(executions, "H1", code)
     if not runs:
@@ -146,9 +144,7 @@ def _condition_row(
         )
     in_flight = next((r for r in runs if _IN_FLIGHT_STATUSES.search(r.status)), None)
     if in_flight:
-        return _WorkflowItem(
-            id=f"cond-{code}", label=f"{code} generated", status="in_progress"
-        )
+        return _WorkflowItem(id=f"cond-{code}", label=f"{code} generated", status="in_progress")
     return _WorkflowItem(id=f"cond-{code}", label=f"{code} generated", status="pending")
 
 
@@ -403,9 +399,7 @@ def _h2_gen_phase(
     )
 
 
-def _rating_row(
-    item_id: str, label: str, packet_count: int, rating_count: int
-) -> _WorkflowItem:
+def _rating_row(item_id: str, label: str, packet_count: int, rating_count: int) -> _WorkflowItem:
     if packet_count == 0:
         status: WorkflowStatusKind = "pending"
     elif rating_count == 0:
@@ -439,9 +433,7 @@ def _rating_phase(
         audit_status = "ready"
     else:
         audit_status = "in_progress"
-    audit_count = (
-        f"{audit.n_ratings} ratings on {audit.n_items} items" if audit.n_items else None
-    )
+    audit_count = f"{audit.n_ratings} ratings on {audit.n_items} items" if audit.n_items else None
     return _WorkflowPhase(
         id="phase-rating",
         title="Rating",
@@ -466,9 +458,7 @@ def _rating_phase(
 
 
 def _outputs_phase(stats: ExperimentStatistics) -> _WorkflowPhase:
-    has_ratings = (
-        _hypothesis_rating_count(stats.h1) + _hypothesis_rating_count(stats.h2) > 0
-    )
+    has_ratings = _hypothesis_rating_count(stats.h1) + _hypothesis_rating_count(stats.h2) > 0
     return _WorkflowPhase(
         id="phase-outputs",
         title="Outputs",

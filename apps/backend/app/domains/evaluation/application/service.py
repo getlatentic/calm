@@ -649,9 +649,7 @@ class EvaluationApplicationService:
                     p1_run_id: self.payloads.review_pack_manifest_payload(candidate_manifest),
                 },
             ),
-            "sections": h2_blinded_sections(
-                sections, p0_run_id=p0_run_id, p1_run_id=p1_run_id
-            ),
+            "sections": h2_blinded_sections(sections, p0_run_id=p0_run_id, p1_run_id=p1_run_id),
             "rubric": _rubric_for_display(H2_RUBRIC),
             "existing_rating": h2_blind_rating_payload(
                 self._rating_payload(rating, rater_id=rater_id, packet=packet),

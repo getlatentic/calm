@@ -147,9 +147,7 @@ def score_objective_diagnostic(
                 confidence_score=confidence_score,
                 difficulty_score=difficulty_score,
                 misconception_code=(
-                    _modal_misconception(agg["misconceptions"])
-                    if surfaces_misconception
-                    else None
+                    _modal_misconception(agg["misconceptions"]) if surfaces_misconception else None
                 ),
                 evidence=agg["evidence"],
             )

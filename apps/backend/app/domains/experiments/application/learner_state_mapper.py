@@ -102,9 +102,7 @@ def _to_evidence_item(evidence: AnswerEvidence) -> AnswerEvidenceItem:
 def to_spec_objective_state(state: ObjectiveLearnerState) -> SpecObjectiveLearnerState:
     """Map a production objective-indexed learner state to the spec H2 contract."""
     misconception = state.misconception_description or (
-        humanise_misconception_code(state.misconception_code)
-        if state.misconception_code
-        else None
+        humanise_misconception_code(state.misconception_code) if state.misconception_code else None
     )
     confidence = state.confidence_score or _bucket_to_score(state.confidence)
     difficulty = state.difficulty_score or _bucket_to_score(state.perceived_difficulty)

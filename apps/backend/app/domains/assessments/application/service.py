@@ -237,9 +237,7 @@ class AssessmentApplicationService:
 
         results = score_objective_diagnostic(
             responses, payload.survey, payload.session_survey
-        ).model_dump(
-            mode="json", exclude_none=True
-        )
+        ).model_dump(mode="json", exclude_none=True)
         submission = await self._persist_submission(
             db,
             student_id=payload.student_id,

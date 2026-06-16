@@ -450,9 +450,9 @@ async def get_experiment_summary(
         experiment = await ExperimentAuthorization(
             service.repository
         ).load_and_authorize_experiment(db=db, actor=actor, experiment_id=experiment_id)
-        response, _selected = await ExperimentViewBuilder(
-            service.repository
-        ).build_experiment_view(db=db, experiment=experiment)
+        response, _selected = await ExperimentViewBuilder(service.repository).build_experiment_view(
+            db=db, experiment=experiment
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return response

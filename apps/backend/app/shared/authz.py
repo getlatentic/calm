@@ -174,9 +174,7 @@ async def check_scope(
             workspace_id = uuid.UUID(ident)
         except ValueError:
             return False
-        return await user_owns_workspace(
-            user_id=actor.teacher_id, workspace_id=workspace_id, db=db
-        )
+        return await user_owns_workspace(user_id=actor.teacher_id, workspace_id=workspace_id, db=db)
     return False
 
 
