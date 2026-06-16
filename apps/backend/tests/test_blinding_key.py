@@ -56,8 +56,7 @@ def test_blinding_key_matches_the_rater_facing_h1_order() -> None:
         rater_id="EVR-1",
         group_id=str(execution),
         candidates=[
-            Candidate(p.evaluation_packet_id, run_code[p.primary_condition_run_id])
-            for p in packets
+            Candidate(p.evaluation_packet_id, run_code[p.primary_condition_run_id]) for p in packets
         ],
     )
     expected_label_by_packet = {entry.candidate_id: entry.label for entry in expected}
@@ -98,9 +97,7 @@ def test_blinding_key_matches_the_rater_facing_h2_order() -> None:
         group_id="EPK-pair",
         candidates=[Candidate("run-p0", "P0"), Candidate("run-p1", "P1")],
     )
-    expected_condition_by_label = {
-        entry.label: run_code[entry.candidate_id] for entry in expected
-    }
+    expected_condition_by_label = {entry.label: run_code[entry.candidate_id] for entry in expected}
     assert {row.candidate_label: row.condition_code for row in rows} == (
         expected_condition_by_label
     )

@@ -28,6 +28,7 @@ def _uuid_hex(value: object) -> str:
     """
     return uuid.UUID(str(value)).hex
 
+
 # Names that pattern as programmatic identities, not human logins. ``Synthetic
 # Judge`` is the dominant pattern; ``Synthetic Source Auditor`` exists too.
 _SYNTHETIC_PREFIX = "Synthetic"
@@ -75,8 +76,7 @@ def link_raters_to_users(conn: sa.Connection) -> _LinkReport:
     """Link every human rater to a users row; skip synthetic judges."""
     rater_rows = conn.execute(
         sa.text(
-            "SELECT id, rater_id, display_name, user_id "
-            "FROM evaluation_raters ORDER BY created_at"
+            "SELECT id, rater_id, display_name, user_id FROM evaluation_raters ORDER BY created_at"
         )
     ).all()
 

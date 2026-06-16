@@ -159,9 +159,7 @@ class LessonDraftWriter(dspy.Module):
             "step_evidence_plan": evidence_plan.model_dump(by_alias=True),
             "evidence_bundle": {"evidence": evidence_bundle},
             "target_assessment": (
-                target_assessment.model_dump(by_alias=True)
-                if target_assessment is not None
-                else {}
+                target_assessment.model_dump(by_alias=True) if target_assessment is not None else {}
             ),
         }
 
@@ -180,9 +178,7 @@ class LessonDraftWriter(dspy.Module):
             "lesson_objectives": [
                 item.model_dump(by_alias=True) for item in lesson_structure.objectives
             ],
-            "core_steps": {
-                "core_steps": [item.model_dump(by_alias=True) for item in core_steps]
-            },
+            "core_steps": {"core_steps": [item.model_dump(by_alias=True) for item in core_steps]},
             "evidence_summaries": {"evidence_summaries": evidence_summaries},
             "prior_violations": prior_violations or [],
         }

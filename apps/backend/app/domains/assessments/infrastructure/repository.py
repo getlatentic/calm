@@ -67,9 +67,7 @@ class AssessmentRepository:
     ) -> bool:
         """Mark the assessment released. Returns False if the plan version is unknown."""
         plan_version = (
-            await db.execute(
-                select(PlanVersion).where(PlanVersion.version_id == plan_version_id)
-            )
+            await db.execute(select(PlanVersion).where(PlanVersion.version_id == plan_version_id))
         ).scalar_one_or_none()
         if plan_version is None:
             return False

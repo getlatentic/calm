@@ -246,8 +246,7 @@ class StudyPackValidator:
             if base_claims.get(section.lesson_objective_id, False):
                 continue
             snippets = [
-                match.group(0)
-                for match in _SOURCE_SOLUTION_CLAIM.finditer(_section_text(section))
+                match.group(0) for match in _SOURCE_SOLUTION_CLAIM.finditer(_section_text(section))
             ]
             if snippets:
                 invented[section.lesson_objective_id] = snippets

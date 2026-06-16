@@ -54,9 +54,7 @@ class EvaluationRepository:
         user_id: uuid.UUID,
     ) -> EvaluationRater | None:
         """The human rater profile bound to this login user (None for synthetic)."""
-        result = await db.execute(
-            select(EvaluationRater).where(EvaluationRater.user_id == user_id)
-        )
+        result = await db.execute(select(EvaluationRater).where(EvaluationRater.user_id == user_id))
         return result.scalars().first()
 
     async def save_rater(

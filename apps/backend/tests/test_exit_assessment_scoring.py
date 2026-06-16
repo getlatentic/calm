@@ -82,8 +82,7 @@ def test_numeric_survey_scores_bucket_and_session_block_persists() -> None:
     by_id = {o["lesson_objective_id"]: o for o in results["objectives"]}
     assert by_id["lop01"]["confidence"] == "low" and by_id["lop01"]["confidence_score"] == 1
     assert (
-        by_id["lop01"]["perceived_difficulty"] == "high"
-        and by_id["lop01"]["difficulty_score"] == 5
+        by_id["lop01"]["perceived_difficulty"] == "high" and by_id["lop01"]["difficulty_score"] == 5
     )
     assert by_id["lop02"]["confidence"] == "high"
     assert by_id["lop02"]["perceived_difficulty"] == "medium"
@@ -146,9 +145,7 @@ def test_misconception_is_the_mode_of_chosen_distractors() -> None:
 def test_attach_survey_merges_into_graded_results() -> None:
     # Two-step flow: grade first (no survey), attach the survey after. Scores and
     # misconceptions stay untouched; survey fields + session block fill in.
-    graded = score_objective_diagnostic(_responses()).model_dump(
-        mode="json", exclude_none=True
-    )
+    graded = score_objective_diagnostic(_responses()).model_dump(mode="json", exclude_none=True)
     assert "confidence_score" not in graded["objectives"][0]
 
     merged = attach_survey_to_results(

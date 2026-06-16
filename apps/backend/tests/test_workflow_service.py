@@ -175,9 +175,7 @@ def test_fully_finished_experiment_collapses_to_all_done_rows() -> None:
         audit_ratings=5,
     )
     snapshot = build_snapshot(detail, stats)
-    statuses = {
-        item.id: item.status for phase in snapshot.phases for item in phase.items
-    }
+    statuses = {item.id: item.status for phase in snapshot.phases for item in phase.items}
     assert statuses["plan-created"] == "done"
     assert statuses["plan-approved"] == "done"
     for code in ("C0", "C1", "C2", "C3"):
@@ -209,9 +207,7 @@ def test_missing_condition_run_stays_pending_until_attempted() -> None:
         ]
     )
     snapshot = build_snapshot(detail, _stats())
-    items_by_id = {
-        item.id: item for phase in snapshot.phases for item in phase.items
-    }
+    items_by_id = {item.id: item for phase in snapshot.phases for item in phase.items}
     assert items_by_id["cond-C0"].status == "done"
     assert items_by_id["cond-C1"].status == "done"
     assert items_by_id["cond-C2"].status == "pending"
@@ -233,9 +229,7 @@ def test_done_condition_row_points_at_preview_route_not_test_tab() -> None:
     """A succeeded condition row gets href=/c0 (preview) instead of /run."""
     detail = _detail(executions=[_execution("H1", [_condition_run("C0")])])
     snapshot = build_snapshot(detail, _stats())
-    items_by_id = {
-        item.id: item for phase in snapshot.phases for item in phase.items
-    }
+    items_by_id = {item.id: item for phase in snapshot.phases for item in phase.items}
     assert items_by_id["cond-C0"].status == "done"
     assert items_by_id["cond-C0"].href == "/c0"
     assert items_by_id["cond-C0"].action_label == "Preview C0 pack"

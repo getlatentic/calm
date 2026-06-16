@@ -93,9 +93,7 @@ def link_students_to_users(conn: sa.Connection) -> _LinkReport:
             continue
         auth_id = f"code|student-{code}"
         email = f"student-{code}@school.com"
-        user_id, created = _ensure_user_row(
-            conn, auth_id=auth_id, email=email, full_name=full_name
-        )
+        user_id, created = _ensure_user_row(conn, auth_id=auth_id, email=email, full_name=full_name)
         if user_id in bound_user_ids:
             students_collision_skipped += 1
             continue

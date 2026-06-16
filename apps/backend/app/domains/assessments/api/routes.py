@@ -52,9 +52,7 @@ async def _student_id_for_actor(actor: Actor, db: AsyncSession) -> str:
         raise HTTPException(status_code=401, detail="not_authenticated")
     learner = await LearnerRepository().get_learner_by_user_id(db, actor.teacher_id)
     if learner is None:
-        raise HTTPException(
-            status_code=403, detail="no_student_identity_bound_to_this_user"
-        )
+        raise HTTPException(status_code=403, detail="no_student_identity_bound_to_this_user")
     return learner.student_id
 
 

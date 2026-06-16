@@ -212,9 +212,7 @@ class BlindingKeyService:
         return build_blinding_key_rows(
             packets=packets,
             run_code=run_code,
-            execution_public_ids={
-                execution.id: execution.execution_id for execution in executions
-            },
+            execution_public_ids={execution.id: execution.execution_id for execution in executions},
             assignments=assignments,
             raters_by_db_id=raters_by_db_id,
         )

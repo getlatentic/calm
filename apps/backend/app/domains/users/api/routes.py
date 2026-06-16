@@ -63,14 +63,10 @@ async def get_me(
     student_id: str | None = None
     if actor.teacher_id is not None:
         if actor.role == ROLE_RATER:
-            rater = await EvaluationRepository().get_rater_by_user_id(
-                db, user_id=actor.teacher_id
-            )
+            rater = await EvaluationRepository().get_rater_by_user_id(db, user_id=actor.teacher_id)
             rater_id = rater.rater_id if rater is not None else None
         elif actor.role == ROLE_STUDENT:
-            learner = await LearnerRepository().get_learner_by_user_id(
-                db, actor.teacher_id
-            )
+            learner = await LearnerRepository().get_learner_by_user_id(db, actor.teacher_id)
             student_id = learner.student_id if learner is not None else None
     return AuthMeResponse(
         role=actor.role,
@@ -152,9 +148,7 @@ async def list_users(
         student_ids = await ExperimentRepository().list_student_ids_for_experiment(
             db, experiment_id
         )
-        allowed_user_ids = await LearnerRepository().list_user_ids_for_student_ids(
-            db, student_ids
-        )
+        allowed_user_ids = await LearnerRepository().list_user_ids_for_student_ids(db, student_ids)
         users = [u for u in users if u.id in allowed_user_ids]
     # Batched lookups for the role-linked public ids — keeps it one trip per
     # role family instead of N round trips through the user list.
@@ -209,9 +203,7 @@ async def create_user(
         # doesn't leave an orphaned login behind.
         if not payload.student_id:
             raise HTTPException(status_code=422, detail="student_id_required_for_student")
-        learner_row = await LearnerRepository().get_learner_by_id_or_code(
-            db, payload.student_id
-        )
+        learner_row = await LearnerRepository().get_learner_by_id_or_code(db, payload.student_id)
         if learner_row is None:
             raise HTTPException(status_code=404, detail="student_profile_not_found")
         learner = learner_row[0]

@@ -118,9 +118,7 @@ class StudentPackGenerationService:
             for objective in learner_state.objective_states
         }
 
-        source_excerpts = await resolve_reference_excerpts(
-            db, list(session_plan.references or [])
-        )
+        source_excerpts = await resolve_reference_excerpts(db, list(session_plan.references or []))
         with replay_context(
             kind="student_pack",
             correlation_id=f"{plan_version_id}:{student_id}",

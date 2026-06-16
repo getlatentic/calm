@@ -141,9 +141,7 @@ class PacketRuntime:
             raise EvaluationApplicationError(401, "not_authenticated")
         rater = await self.repository.get_rater_by_user_id(db=db, user_id=actor.teacher_id)
         if rater is None:
-            raise EvaluationApplicationError(
-                403, "no_rater_identity_bound_to_this_user"
-            )
+            raise EvaluationApplicationError(403, "no_rater_identity_bound_to_this_user")
         return rater
 
     async def packet_or_error(

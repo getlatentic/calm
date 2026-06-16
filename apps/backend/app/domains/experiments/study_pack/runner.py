@@ -157,9 +157,7 @@ class ConditionedExperimentRunner:
 
         # Real textbook passages for the plan's reference citations — resolved
         # once per execution so evidence excerpts carry content, not labels.
-        source_excerpts = await resolve_reference_excerpts(
-            db, list(session_plan.references or [])
-        )
+        source_excerpts = await resolve_reference_excerpts(db, list(session_plan.references or []))
 
         # Pass 1 — generate only the conditions that own a generation (C0-C3).
         generating = [

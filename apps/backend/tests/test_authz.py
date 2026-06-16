@@ -166,9 +166,7 @@ async def test_teacher_allowed_for_declared_capabilities(obj: str, act: str) -> 
         ("school:S-1", "read", "schools are admin-only"),
     ],
 )
-async def test_teacher_denied_for_undeclared_capabilities(
-    obj: str, act: str, reason: str
-) -> None:
+async def test_teacher_denied_for_undeclared_capabilities(obj: str, act: str, reason: str) -> None:
     actor = _actor(role=ROLE_TEACHER, user_id=TEACHER_JANE_ID)
     with pytest.raises(authz._Forbidden):
         await authz.enforce(actor, obj=obj, act=act, db=_NO_DB)

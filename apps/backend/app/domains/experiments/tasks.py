@@ -167,11 +167,7 @@ async def _load_h1_context(
         raise ConditionedInputsMissingError("conditioned_execution_inputs_missing")
     plan_version_id = experiment.plan_version_id
     plan_version = (
-        (
-            await db.execute(
-                select(PlanVersion).where(PlanVersion.version_id == plan_version_id)
-            )
-        )
+        (await db.execute(select(PlanVersion).where(PlanVersion.version_id == plan_version_id)))
         .scalars()
         .first()
     )

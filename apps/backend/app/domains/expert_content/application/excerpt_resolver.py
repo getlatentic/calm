@@ -26,9 +26,7 @@ def reference_record_id(reference: str) -> str | None:
     return match.group(1) if match else None
 
 
-async def resolve_reference_excerpts(
-    db: AsyncSession, references: list[str]
-) -> dict[str, str]:
+async def resolve_reference_excerpts(db: AsyncSession, references: list[str]) -> dict[str, str]:
     """record_id -> the record's passage text, for every resolvable reference.
 
     ``prompt_text`` is the LM-ready rendering of a record; falls back to
@@ -36,16 +34,12 @@ async def resolve_reference_excerpts(
     simply don't appear in the map (callers keep the citation string).
     """
     record_ids = {
-        record_id
-        for record_id in (reference_record_id(ref) for ref in references)
-        if record_id
+        record_id for record_id in (reference_record_id(ref) for ref in references) if record_id
     }
     if not record_ids:
         return {}
     rows = (
-        await db.execute(
-            select(TextbookRecord).where(TextbookRecord.record_id.in_(record_ids))
-        )
+        await db.execute(select(TextbookRecord).where(TextbookRecord.record_id.in_(record_ids)))
     ).scalars()
     excerpts: dict[str, str] = {}
     for record in rows:

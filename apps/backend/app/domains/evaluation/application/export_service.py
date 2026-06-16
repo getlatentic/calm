@@ -112,8 +112,12 @@ def _h2_rows(
                 base_scaffolding_appropriateness=_float_or_none(
                     base_section.get("scaffolding_appropriateness")
                 ),
-                base_challenge_calibration=_float_or_none(base_section.get("challenge_calibration")),
-                base_misconception_support=_float_or_none(base_section.get("misconception_support")),
+                base_challenge_calibration=_float_or_none(
+                    base_section.get("challenge_calibration")
+                ),
+                base_misconception_support=_float_or_none(
+                    base_section.get("misconception_support")
+                ),
                 base_objective_preservation=_float_or_none(
                     base_section.get("objective_preservation")
                 ),

@@ -34,6 +34,7 @@ def _is_math_run(part: str) -> bool:
     """Whether a split part is a math run (passed through the decode verbatim)."""
     return part.startswith(("$", "\\(", "\\["))
 
+
 # Standard JSON / Python string-escape sequences. ``\u`` reads a 4-digit hex
 # codepoint; the simple single-character escapes map to their corresponding
 # control characters. A trailing backslash with no follow-on is left alone so

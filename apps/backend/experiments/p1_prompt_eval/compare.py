@@ -46,12 +46,8 @@ def compare(label_a: str, label_b: str) -> Path:
             "```",
             "",
         ]
-        sections_a = {
-            s["lesson_objective_id"]: s for s in runs[first][case_id]["sections"]
-        }
-        sections_b = {
-            s["lesson_objective_id"]: s for s in runs[second][case_id]["sections"]
-        }
+        sections_a = {s["lesson_objective_id"]: s for s in runs[first][case_id]["sections"]}
+        sections_b = {s["lesson_objective_id"]: s for s in runs[second][case_id]["sections"]}
         for objective_id in sections_a:
             lines += [
                 f"## Objective {objective_id}",

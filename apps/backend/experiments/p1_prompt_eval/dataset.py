@@ -92,17 +92,17 @@ async def _learner_state_for_case(
     if submission is None:
         return None
     profile = (
-        await db.execute(select(LearnerProfile).where(LearnerProfile.student_id == student_id))
-    ).scalars().first()
+        (await db.execute(select(LearnerProfile).where(LearnerProfile.student_id == student_id)))
+        .scalars()
+        .first()
+    )
     state = LearnerStateService().build(
         student_id=student_id,
         student_profile=profile,
         diagnostic_id=submission.diagnostic_id,
         diagnostic_results=submission.results,
     )
-    evidence = await _answer_evidence(
-        db, student_id=student_id, plan_version_id=plan_version_id
-    )
+    evidence = await _answer_evidence(db, student_id=student_id, plan_version_id=plan_version_id)
     for objective in state.objective_states:
         if not objective.evidence:
             objective.evidence = evidence.get(objective.lesson_objective_id, [])
@@ -115,14 +115,18 @@ async def build() -> Path:
         focal_cases = (await db.execute(select(ExperimentFocalCase))).scalars().all()
         for focal_case in focal_cases:
             p0_run = (
-                await db.execute(
-                    select(ExperimentConditionRun).where(
-                        ExperimentConditionRun.focal_case_db_id == focal_case.id,
-                        ExperimentConditionRun.condition_code == ConditionCode.P0.value,
-                        ExperimentConditionRun.status == "succeeded",
+                (
+                    await db.execute(
+                        select(ExperimentConditionRun).where(
+                            ExperimentConditionRun.focal_case_db_id == focal_case.id,
+                            ExperimentConditionRun.condition_code == ConditionCode.P0.value,
+                            ExperimentConditionRun.status == "succeeded",
+                        )
                     )
                 )
-            ).scalars().first()
+                .scalars()
+                .first()
+            )
             if p0_run is None or not (p0_run.generated_pack or {}).get("sections"):
                 continue
             execution = (
@@ -139,9 +143,7 @@ async def build() -> Path:
             ).scalar_one()
             plan_version = (
                 await db.execute(
-                    select(PlanVersion).where(
-                        PlanVersion.version_id == experiment.plan_version_id
-                    )
+                    select(PlanVersion).where(PlanVersion.version_id == experiment.plan_version_id)
                 )
             ).scalar_one()
             snapshot = focal_case.learner_state_snapshot or {}

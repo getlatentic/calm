@@ -84,9 +84,7 @@ async def _load_case(db, focal_case_id: str):
         )
     ).scalar_one()
     experiment = (
-        await db.execute(
-            select(Experiment).where(Experiment.id == execution.experiment_db_id)
-        )
+        await db.execute(select(Experiment).where(Experiment.id == execution.experiment_db_id))
     ).scalar_one()
     p0_run = (
         await db.execute(
@@ -127,8 +125,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
         )
 
     spec_states = {
-        s.lesson_objective_id: to_spec_objective_state(s)
-        for s in learner_state.objective_states
+        s.lesson_objective_id: to_spec_objective_state(s) for s in learner_state.objective_states
     }
     v2_states = evidence_states_for_learner(learner_state, answer_evidence)
     request = builder.build_h2_request(
@@ -141,9 +138,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
         profile=profile,
     )
     units_by_objective = {u.lesson_objective_id: u for u in request.units}
-    session_signals = SessionSignals(
-        interest_score=session[0], end_of_lesson_feeling=session[1]
-    )
+    session_signals = SessionSignals(interest_score=session[0], end_of_lesson_feeling=session[1])
 
     # v1 — the exact production personaliser.
     v1 = ExperimentStudyPackPersonaliser()

@@ -306,8 +306,7 @@ async def seed_jss1(db: AsyncSession):
         (CurriculumTrack, TRACK),
     ]
     catalog_seeds += [
-        (CurriculumTerm, term_name)
-        for term_name in ("", "First Term", "Second Term", "Third Term")
+        (CurriculumTerm, term_name) for term_name in ("", "First Term", "Second Term", "Third Term")
     ]
     for model, name in catalog_seeds:
         existing = await db.scalar(select(model).where(model.name == name))

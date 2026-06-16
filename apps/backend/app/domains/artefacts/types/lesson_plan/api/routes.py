@@ -182,11 +182,7 @@ async def download_lesson_plan_pdf(
     except PlanLookupNotFoundError:
         raise HTTPException(status_code=404, detail="plan not found") from None
     session_plan = plan.session_plan.model_dump(mode="json")
-    label = (
-        session_plan.get("subtopic")
-        or session_plan.get("topic")
-        or "lesson-plan"
-    )
+    label = session_plan.get("subtopic") or session_plan.get("topic") or "lesson-plan"
     pdf_bytes = render_lesson_plan_pdf(session_plan, plan_label=f"v{plan_id}")
     slug = re.sub(r"[^a-z0-9]+", "-", str(label).lower()).strip("-") or "lesson-plan"
     return Response(

@@ -71,9 +71,7 @@ class ReActPersonaliser(ExperimentStudyPackPersonaliser):
         learner_state: ObjectiveLearnerState,
     ) -> StudyPackSectionOutput:
         _CURRENT_EVIDENCE.clear()
-        _CURRENT_EVIDENCE.update(
-            {item.source_ref: item.excerpt for item in unit.source_evidence}
-        )
+        _CURRENT_EVIDENCE.update({item.source_ref: item.excerpt for item in unit.source_evidence})
         with dspy.settings.context(lm=self.lm):
             result = await self.personalise.acall(
                 personalisation_policy=request.policy,

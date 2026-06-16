@@ -922,9 +922,7 @@ class ExperimentRepository:
         return result.scalars().first()
 
     async def list_investigations(self, db: AsyncSession) -> Sequence[Investigation]:
-        result = await db.execute(
-            select(Investigation).order_by(Investigation.created_at.desc())
-        )
+        result = await db.execute(select(Investigation).order_by(Investigation.created_at.desc()))
         return result.scalars().all()
 
     async def next_investigation_code_sequence(self, db: AsyncSession) -> int:

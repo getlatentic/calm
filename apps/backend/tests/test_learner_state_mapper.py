@@ -68,9 +68,7 @@ def test_bucket_era_snapshot_falls_back_to_legacy_coercion() -> None:
     )
     spec = to_spec_objective_state(state)
     assert spec.mastery_band == "reinforce"
-    assert spec.mastery == (
-        "about 50% of diagnostic questions correct (exact counts not recorded)"
-    )
+    assert spec.mastery == ("about 50% of diagnostic questions correct (exact counts not recorded)")
     assert spec.confidence == "a little sure (2/5)"
     assert spec.perceived_difficulty == "difficult (4/5)"
     assert spec.misconception is None

@@ -65,9 +65,7 @@ async def _get(db: AsyncSession, execution_id: str) -> ExperimentExecution | Non
     return (
         (
             await db.execute(
-                select(ExperimentExecution).where(
-                    ExperimentExecution.execution_id == execution_id
-                )
+                select(ExperimentExecution).where(ExperimentExecution.execution_id == execution_id)
             )
         )
         .scalars()
@@ -95,16 +93,12 @@ async def _clear_generation(db: AsyncSession, execution: ExperimentExecution) ->
         .all()
     )
     if run_ids:
-        await db.execute(
-            delete(Artefact).where(Artefact.experiment_condition_run_id.in_(run_ids))
-        )
+        await db.execute(delete(Artefact).where(Artefact.experiment_condition_run_id.in_(run_ids)))
     await db.execute(
         delete(ExperimentFocalCase).where(ExperimentFocalCase.execution_db_id == execution.id)
     )
     await db.execute(
-        delete(ExperimentConditionRun).where(
-            ExperimentConditionRun.execution_db_id == execution.id
-        )
+        delete(ExperimentConditionRun).where(ExperimentConditionRun.execution_db_id == execution.id)
     )
 
 
