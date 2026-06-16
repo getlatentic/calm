@@ -444,6 +444,12 @@ class RaterAssignmentService:
         )
         if existing is not None:
             return existing  # idempotent
+        # A unique constraint can't express a count cap, so serialize cap
+        # enforcement per experiment: lock the experiment row before count+insert
+        # so concurrent assignments can't all read "under cap" and overflow it.
+        await db.execute(
+            select(Experiment.id).where(Experiment.id == experiment_db_id).with_for_update()
+        )
         # For audit we partition the cap by adjudicator-vs-primary slots; for
         # H1/H2 the cap covers all assignments on that scope (no adjudicators).
         current = await self.repository.count_assignments_for_scope(

@@ -145,24 +145,40 @@ async def answer_diagnostic(
         },
     )
 
+    # Snapshot the ORM rows to plain values BEFORE the loop: a per-student failure
+    # rolls back, which expires every ORM object in the session; reading an expired
+    # `item`/`learner` on the next iteration would raise MissingGreenlet (async) and
+    # detonate the rest of the batch the `continue` is meant to isolate.
+    item_views = [
+        {
+            "id": str(item.id),
+            "options": item.options if isinstance(item.options, dict) else {},
+            "correct_option": item.correct_option,
+            "question": _question_text(item),
+        }
+        for item in items
+    ]
+    learner_ids = [learner.student_id for learner in candidates]
+    total_items = len(item_views)
+
     summary: list[JsonObject] = []
-    for index, learner in enumerate(candidates):
+    for index, student_id in enumerate(learner_ids):
         profile = PROFILES[index % len(PROFILES)]
         answers: list[ExitAssessmentAnswer] = []
         correct = 0
-        for item in items:
-            options = item.options if isinstance(item.options, dict) else {}
+        for view in item_views:
+            options = view["options"]
             with dspy.settings.context(lm=lm):
-                out = student(profile=profile, question=_question_text(item))
+                out = student(profile=profile, question=view["question"])
             choice = _clean_letter(out.option_letter, options)
-            answers.append(ExitAssessmentAnswer(item_id=str(item.id), selected_option=choice))
-            if choice == item.correct_option:
+            answers.append(ExitAssessmentAnswer(item_id=view["id"], selected_option=choice))
+            if choice == view["correct_option"]:
                 correct += 1
         try:
             await assessment.submit_exit_assessment(
                 db=db,
                 payload=ExitAssessmentSubmitRequest(
-                    student_id=learner.student_id,
+                    student_id=student_id,
                     plan_version_id=plan_version_id,
                     answers=answers,
                     survey=[],
@@ -173,9 +189,9 @@ async def answer_diagnostic(
             continue
         summary.append(
             {
-                "student_id": learner.student_id,
+                "student_id": student_id,
                 "correct": correct,
-                "total": len(items),
+                "total": total_items,
                 "profile": profile,
             }
         )
@@ -186,7 +202,7 @@ async def answer_diagnostic(
                 "phase": "students",
                 "done": len(summary),
                 "total": total,
-                "message": f"{learner.student_id}: {correct}/{len(items)} correct",
+                "message": f"{student_id}: {correct}/{total_items} correct",
             },
         )
 
