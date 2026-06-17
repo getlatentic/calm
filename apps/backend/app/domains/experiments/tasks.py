@@ -90,19 +90,26 @@ async def _finalize_execution(
 ) -> None:
     """Write the terminal status under the lock — only if this run still owns it.
 
-    If a cancel or redispatch changed the status away from RUNNING while we generated,
-    our result is stale: roll back (discarding any pending condition runs) rather than
-    clobber the new state. The locked read uses ``populate_existing`` so we see the DB's
-    current status, not the worker's cached RUNNING.
+    If a cancel or redispatch changed the status away from RUNNING while we generated, our
+    result is stale and must be discarded. ``run_h1``/``run_h2`` COMMIT this run's condition
+    runs incrementally during generation, so a plain rollback would leave them orphaned under
+    the new (FAILED/QUEUED) status — instead we ``clear_execution_generation`` to actually
+    remove them. The locked read uses ``populate_existing`` so we see the DB's current status,
+    not the worker's cached RUNNING.
     """
-    execution = await ExperimentRepository().get_execution_for_update(db, execution_id)
+    repo = ExperimentRepository()
+    execution = await repo.get_execution_for_update(db, execution_id)
     if execution is None or execution.status != ExecutionStatus.RUNNING:
-        # A cancel/redispatch took the run. Snapshot the status BEFORE the rollback (which
-        # expires the ORM object — reading it after would MissingGreenlet), then discard.
         current_status = execution.status if execution is not None else None
-        await db.rollback()
+        if execution is not None:
+            # Snapshot id before any rollback-expiry risk, then delete this run's now-orphaned
+            # committed output and commit the cleanup, leaving the winner's status intact.
+            await repo.clear_execution_generation(db, execution.id)
+            await db.commit()
+        else:
+            await db.rollback()
         logger.info(
-            "execution %s no longer RUNNING (now %s); discarding generated result",
+            "execution %s no longer RUNNING (now %s); discarded this run's generated output",
             execution_id,
             current_status,
         )
@@ -250,17 +257,12 @@ async def retry_condition_async(execution_id: str, condition_code: str) -> None:
     from app.domains.experiments.domain.types import ConditionCode
 
     async with AsyncSessionLocal() as db:
-        execution = (
-            (
-                await db.execute(
-                    select(ExperimentExecution).where(
-                        ExperimentExecution.execution_id == execution_id
-                    )
-                )
-            )
-            .scalars()
-            .first()
-        )
+        # Lock the execution FOR UPDATE for the duration of regenerate_condition's
+        # delete+reinsert (held until its commit). Without it the retry's per-condition
+        # delete/reinsert races a concurrent ops redispatch's clear + full re-run on the
+        # same execution → duplicate (execution, condition_code) rows (there's no DB unique
+        # on that pair; the lock is the only serializer, same as the worker/ops paths use).
+        execution = await ExperimentRepository().get_execution_for_update(db, execution_id)
         if execution is None:
             logger.warning("retry: execution not found: %s", execution_id)
             return

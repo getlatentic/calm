@@ -576,6 +576,10 @@ class ExperimentRepository:
         re-dispatching or redelivering without clearing would duplicate them. The caller
         holds the execution ``FOR UPDATE`` lock, so this can't race a concurrent insert.
         Does not commit — composes into the caller's transaction.
+
+        Delete order follows the FK chain (no ``ON DELETE`` cascades): artefacts →
+        condition runs → focal cases. An H2 condition run carries ``focal_case_db_id``, so
+        the focal cases MUST go last; deleting them first FK-violates (errno 1451).
         """
         run_ids = (
             (
@@ -593,13 +597,13 @@ class ExperimentRepository:
                 delete(Artefact).where(Artefact.experiment_condition_run_id.in_(run_ids))
             )
         await db.execute(
-            delete(ExperimentFocalCase).where(
-                ExperimentFocalCase.execution_db_id == execution_db_id
+            delete(ExperimentConditionRun).where(
+                ExperimentConditionRun.execution_db_id == execution_db_id
             )
         )
         await db.execute(
-            delete(ExperimentConditionRun).where(
-                ExperimentConditionRun.execution_db_id == execution_db_id
+            delete(ExperimentFocalCase).where(
+                ExperimentFocalCase.execution_db_id == execution_db_id
             )
         )
 

@@ -60,6 +60,24 @@ celery_app.conf.task_routes = {
     "evaluation.synthetic_teacher": {"queue": "artefacts"},
     "evaluation.synthetic_loop": {"queue": "artefacts"},
 }
+# ``acks_late`` (on the experiment tasks) acks a message only AFTER the task finishes, so the
+# Redis broker re-delivers any message not acked within ``visibility_timeout`` — kombu's default
+# is just 3600s, and a long LLM generation (no task time-limit; litellm's per-call default is
+# 6000s) can exceed it. Today that redelivery is harmless: the single ``--pool=solo`` worker runs
+# the copy AFTER the original, and ``_claim_execution`` skips the now-terminal execution. But under
+# ANY >1-worker topology (the deploy guide invites "scale by running more worker units") the two
+# copies run concurrently — duplicate generation racing the claim/clear. Set it well above the
+# worst-case task wall-time on BOTH the broker and the result backend (both use Redis), so
+# correctness no longer depends on the one-solo-worker invariant.
+_VISIBILITY_TIMEOUT_SECONDS = 6 * 60 * 60  # 6h, comfortably above any single generation
+celery_app.conf.broker_transport_options = {"visibility_timeout": _VISIBILITY_TIMEOUT_SECONDS}
+celery_app.conf.result_backend_transport_options = {
+    "visibility_timeout": _VISIBILITY_TIMEOUT_SECONDS
+}
+# One reserved message at a time: a single solo worker running long LLM tasks gains nothing from
+# prefetching, and a prefetched-but-unstarted message sits unacked under ``acks_late`` — it could
+# itself hit ``visibility_timeout`` and be redelivered as a duplicate reservation.
+celery_app.conf.worker_prefetch_multiplier = 1
 celery_app.autodiscover_tasks(
     [
         "app.domains.experiments",

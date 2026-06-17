@@ -102,8 +102,13 @@ async def test_claim_flips_queued_to_running_and_clears_partial(
 # --- worker terminal-write guard ---
 
 
-async def test_finalize_discards_when_no_longer_running(session_factory) -> None:
-    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING)
+async def test_finalize_discards_committed_runs_when_no_longer_running(
+    session_factory, count_rows
+) -> None:
+    # run_h1/run_h2 COMMIT condition runs DURING generation, so a stale finalize must actually
+    # CLEAR them — not just roll back the status flip — or they orphan under the cancelled
+    # execution and stay visible/exportable. Seed a committed condition run to prove the clear.
+    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING, with_partial=True)
     # A concurrent cancel committed FAILED while the worker was generating.
     async with session_factory() as s:
         await s.execute(
@@ -120,6 +125,55 @@ async def test_finalize_discards_when_no_longer_running(session_factory) -> None
     assert (
         await _status(session_factory, execution_id) == ExecutionStatus.FAILED
     )  # cancel preserved
+    assert await _partial_count(session_factory, count_rows, execution_id) == 0  # orphans cleared
+
+
+async def test_clear_execution_generation_handles_h2_focal_case_fk(
+    session_factory, count_rows
+) -> None:
+    # An H2 condition run carries focal_case_db_id → experiment_focal_cases.id (no ON DELETE
+    # cascade). clear MUST delete the condition run before the focal case it references, or it
+    # FK-violates (errno 1451). Runs with FK checks ON (a fresh session), so a wrong order crashes.
+    execution_id = await _seed(session_factory, ExecutionStatus.FAILED)
+    async with session_factory() as s:
+        db_id = await s.scalar(
+            text("SELECT experiment_db_id FROM experiment_executions WHERE execution_id=:e"),
+            {"e": execution_id},
+        )
+        await s.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        focal_id = uuid.uuid4().hex
+        await s.execute(
+            text(
+                "INSERT INTO experiment_focal_cases "
+                "(id, experiment_focal_case_id, execution_db_id, student_id, focal_case_type, "
+                "learner_state_snapshot, created_at) "
+                "VALUES (:id, :fid, :exec, 'ST-X', 'median', '{}', NOW())"
+            ),
+            {"id": focal_id, "fid": f"FC-{focal_id[:8]}", "exec": db_id},
+        )
+        s.add(
+            ExperimentConditionRun(
+                experiment_condition_run_id=f"RUN-{focal_id[:8]}",
+                execution_db_id=uuid.UUID(db_id),
+                hypothesis=Hypothesis.H2.value,
+                condition_code="P1",
+                status="succeeded",
+                focal_case_db_id=uuid.UUID(focal_id),
+            )
+        )
+        await s.commit()
+
+    async with session_factory() as s:
+        await ExperimentRepository().clear_execution_generation(s, uuid.UUID(db_id))
+        await s.commit()
+
+    assert await _partial_count(session_factory, count_rows, execution_id) == 0  # run gone
+    async with session_factory() as s:
+        focal_left = await s.scalar(
+            text("SELECT COUNT(*) FROM experiment_focal_cases WHERE execution_db_id=:e"),
+            {"e": db_id},
+        )
+    assert focal_left == 0  # focal case gone, no FK crash
 
 
 async def test_finalize_writes_terminal_when_still_running(session_factory) -> None:
