@@ -361,6 +361,11 @@ class _FakeAsyncSession:
     def add(self, instance: object) -> None:
         self.added.append(instance)
 
+    async def flush(self) -> None:
+        # persist_plan_version flushes the version row (for the objectives' FK) before
+        # the single terminal commit; this unit test only inspects added/committed.
+        return None
+
     async def commit(self) -> None:
         self.committed = True
 
