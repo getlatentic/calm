@@ -541,6 +541,68 @@ class ExperimentRepository:
         )
         return result.scalars().first()
 
+    async def get_execution_for_update(
+        self,
+        db: AsyncSession,
+        execution_id: str,
+    ) -> ExperimentExecution | None:
+        """Row-lock + return the execution, to serialize status transitions.
+
+        The ops panel (redispatch/cancel) and the worker (claim + terminal write) all
+        mutate ``status`` on this row from DIFFERENT processes; taking ``FOR UPDATE``
+        first makes those transitions serialize instead of racing to last-writer-wins
+        (a cancel clobbered by the worker's SUCCEEDED, a redispatch's clear racing the
+        worker's inserts, etc.).
+        """
+        result = await db.execute(
+            select(ExperimentExecution)
+            .where(ExperimentExecution.execution_id == execution_id)
+            .with_for_update()
+            # Refresh the in-memory row from the locked read: the worker holds a cached
+            # copy from its claim, and the terminal-write guard must see the DB's CURRENT
+            # status (a concurrent cancel/redispatch), not the stale cached RUNNING.
+            .execution_options(populate_existing=True)
+        )
+        return result.scalars().first()
+
+    async def clear_execution_generation(
+        self,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+    ) -> None:
+        """Delete a prior attempt's partial output so a re-run is idempotent.
+
+        The conditioned runner appends condition runs (+ their artefacts) per attempt, so
+        re-dispatching or redelivering without clearing would duplicate them. The caller
+        holds the execution ``FOR UPDATE`` lock, so this can't race a concurrent insert.
+        Does not commit — composes into the caller's transaction.
+        """
+        run_ids = (
+            (
+                await db.execute(
+                    select(ExperimentConditionRun.experiment_condition_run_id).where(
+                        ExperimentConditionRun.execution_db_id == execution_db_id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if run_ids:
+            await db.execute(
+                delete(Artefact).where(Artefact.experiment_condition_run_id.in_(run_ids))
+            )
+        await db.execute(
+            delete(ExperimentFocalCase).where(
+                ExperimentFocalCase.execution_db_id == execution_db_id
+            )
+        )
+        await db.execute(
+            delete(ExperimentConditionRun).where(
+                ExperimentConditionRun.execution_db_id == execution_db_id
+            )
+        )
+
     async def get_execution_by_db_id(
         self,
         db: AsyncSession,

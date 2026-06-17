@@ -10,21 +10,18 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.experiments.domain.types import ExecutionStatus
-from app.domains.experiments.infrastructure.models import (
-    Experiment,
-    ExperimentConditionRun,
-    ExperimentExecution,
-    ExperimentFocalCase,
-)
+from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.ops.application import celery_ops
 from app.infra.celery_app import celery_app
 
 _CONDITIONED_TASK = "experiments.run_conditioned_execution"
+# Past these an execution is done: cancel is then an idempotent no-op, not a clobber.
+_TERMINAL_STATUSES = frozenset({ExecutionStatus.SUCCEEDED, ExecutionStatus.FAILED})
 
 
 def _row(
@@ -61,57 +58,24 @@ async def recent_executions(
     return [_row(execution, exp_id, exp_code) for execution, exp_id, exp_code in rows]
 
 
-async def _get(db: AsyncSession, execution_id: str) -> ExperimentExecution | None:
-    return (
-        (
-            await db.execute(
-                select(ExperimentExecution).where(ExperimentExecution.execution_id == execution_id)
-            )
-        )
-        .scalars()
-        .first()
-    )
-
-
-async def _clear_generation(db: AsyncSession, execution: ExperimentExecution) -> None:
-    """Drop any partial output of a prior attempt so a re-run is idempotent.
-
-    The conditioned runner appends condition runs (and their artefacts) on each
-    run, so re-dispatching a partially-run execution without clearing would
-    duplicate them. A stranded ``queued`` execution has none of this, so the
-    deletes are no-ops there — the common recovery case stays clean either way.
-    """
-    run_ids = (
-        (
-            await db.execute(
-                select(ExperimentConditionRun.experiment_condition_run_id).where(
-                    ExperimentConditionRun.execution_db_id == execution.id
-                )
-            )
-        )
-        .scalars()
-        .all()
-    )
-    if run_ids:
-        await db.execute(delete(Artefact).where(Artefact.experiment_condition_run_id.in_(run_ids)))
-    await db.execute(
-        delete(ExperimentFocalCase).where(ExperimentFocalCase.execution_db_id == execution.id)
-    )
-    await db.execute(
-        delete(ExperimentConditionRun).where(ExperimentConditionRun.execution_db_id == execution.id)
-    )
-
-
 async def redispatch(db: AsyncSession, execution_id: str) -> dict[str, Any]:
-    """Re-queue an execution (recovers a stranded ``queued`` / ``failed`` one).
+    """Re-queue an execution (recovers a stranded queued / failed / crashed-running one).
 
-    Idempotent: any partial output from a prior attempt is cleared first, so a
-    re-run never duplicates condition runs.
+    Locks the execution ``FOR UPDATE`` first so it can't race the worker: revokes any
+    in-flight task, clears the prior attempt's partial output (idempotent re-run), flips
+    to QUEUED, commits, then dispatches a fresh task. A worker still finishing the old
+    attempt finds the status is no longer RUNNING at its terminal write and discards its
+    result, so this safely recovers even a genuinely-running (or crashed-running) one.
     """
-    execution = await _get(db, execution_id)
+    repo = ExperimentRepository()
+    execution = await repo.get_execution_for_update(db, execution_id)
     if execution is None:
         return {"ok": False, "detail": "execution_not_found"}
-    await _clear_generation(db, execution)
+    # Kill any in-flight task for the old attempt before clearing its output.
+    task_id = await asyncio.to_thread(celery_ops.find_task_for_execution, execution_id)
+    if task_id:
+        await asyncio.to_thread(celery_ops.revoke_task, task_id)
+    await repo.clear_execution_generation(db, execution.id)
     execution.status = ExecutionStatus.QUEUED
     execution.error_message = None
     execution.error_category = None
@@ -121,10 +85,25 @@ async def redispatch(db: AsyncSession, execution_id: str) -> dict[str, Any]:
 
 
 async def cancel(db: AsyncSession, execution_id: str) -> dict[str, Any]:
-    """Revoke the running task (if any) and mark the execution failed."""
-    execution = await _get(db, execution_id)
+    """Revoke the running task (if any) and mark the execution failed/cancelled.
+
+    Locks the execution ``FOR UPDATE`` and only transitions from a NON-terminal status,
+    so a cancel arriving as the worker finishes is neither silently lost nor a clobber of
+    the worker's terminal write — whichever takes the lock first wins deterministically,
+    and an already-terminal execution is an idempotent no-op.
+    """
+    repo = ExperimentRepository()
+    execution = await repo.get_execution_for_update(db, execution_id)
     if execution is None:
         return {"ok": False, "detail": "execution_not_found"}
+    status = execution.status
+    if status in _TERMINAL_STATUSES:
+        return {
+            "ok": True,
+            "execution_id": execution_id,
+            "status": status.value if hasattr(status, "value") else str(status),
+            "revoked_task_id": None,
+        }
     task_id = await asyncio.to_thread(celery_ops.find_task_for_execution, execution_id)
     if task_id:
         await asyncio.to_thread(celery_ops.revoke_task, task_id)

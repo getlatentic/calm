@@ -38,6 +38,7 @@ from app.domains.experiments.infrastructure.models import (  # noqa: E402
     Experiment,
     ExperimentExecution,
 )
+from app.domains.experiments.infrastructure.repository import ExperimentRepository  # noqa: E402
 from app.domains.experiments.study_pack.runner import ConditionedExperimentRunner  # noqa: E402
 from app.domains.experiments.study_pack.study_design import (  # noqa: E402
     PILOT_ONE_LESSON_CONFIG,
@@ -47,8 +48,70 @@ from app.infra.celery_app import celery_app  # noqa: E402
 from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
 from app.infra.worker_async import run_in_worker  # noqa: E402
 from app.shared.session_plan_view import SessionPlanView  # noqa: E402
+from app.shared.time import utc_now  # noqa: E402
 
 logger = logging.getLogger(__name__)
+
+_TERMINAL_STATUSES = (ExecutionStatus.SUCCEEDED, ExecutionStatus.FAILED)
+
+
+async def _claim_execution(db: AsyncSession, execution_id: str) -> ExperimentExecution | None:
+    """Lock + claim the execution for this worker run; ``None`` if it should be skipped.
+
+    Returns the execution (flipped to RUNNING and committed) when this run should proceed;
+    ``None`` when a terminal status means it's already done or was cancelled. A stale
+    RUNNING (a crashed predecessor redelivered under ``acks_late``) is taken over. Clears
+    any partial output of a prior attempt first, so the run is idempotent on re-entry.
+    The RUNNING claim is what lets a concurrent redispatch/cancel detect this run — and
+    lets this run's terminal write detect theirs.
+    """
+    repo = ExperimentRepository()
+    execution = await repo.get_execution_for_update(db, execution_id)
+    if execution is None:
+        logger.warning("conditioned execution not found: %s", execution_id)
+        return None
+    if execution.status in _TERMINAL_STATUSES:
+        logger.info("execution %s already %s; skipping run", execution_id, execution.status)
+        return None
+    await repo.clear_execution_generation(db, execution.id)
+    execution.status = ExecutionStatus.RUNNING
+    execution.updated_at = utc_now()
+    await db.commit()
+    return execution
+
+
+async def _finalize_execution(
+    db: AsyncSession,
+    execution_id: str,
+    *,
+    status: ExecutionStatus,
+    error: str | None = None,
+    error_category: str | None = None,
+) -> None:
+    """Write the terminal status under the lock — only if this run still owns it.
+
+    If a cancel or redispatch changed the status away from RUNNING while we generated,
+    our result is stale: roll back (discarding any pending condition runs) rather than
+    clobber the new state. The locked read uses ``populate_existing`` so we see the DB's
+    current status, not the worker's cached RUNNING.
+    """
+    execution = await ExperimentRepository().get_execution_for_update(db, execution_id)
+    if execution is None or execution.status != ExecutionStatus.RUNNING:
+        # A cancel/redispatch took the run. Snapshot the status BEFORE the rollback (which
+        # expires the ORM object — reading it after would MissingGreenlet), then discard.
+        current_status = execution.status if execution is not None else None
+        await db.rollback()
+        logger.info(
+            "execution %s no longer RUNNING (now %s); discarding generated result",
+            execution_id,
+            current_status,
+        )
+        return
+    execution.status = status
+    execution.error_message = error
+    execution.error_category = error_category
+    execution.updated_at = utc_now()
+    await db.commit()
 
 
 async def run_conditioned_execution_async(
@@ -62,19 +125,11 @@ async def run_conditioned_execution_async(
     """
     config = study_config or PILOT_ONE_LESSON_CONFIG
     async with AsyncSessionLocal() as db:
-        execution = (
-            (
-                await db.execute(
-                    select(ExperimentExecution).where(
-                        ExperimentExecution.execution_id == execution_id
-                    )
-                )
-            )
-            .scalars()
-            .first()
-        )
+        # Claim under the execution lock: flips QUEUED/CREATED (or a crashed RUNNING) to
+        # RUNNING after clearing any partial prior attempt. None = not found, or already
+        # terminal (a redelivery after completion, or a cancel landed first) → don't run.
+        execution = await _claim_execution(db, execution_id)
         if execution is None:
-            logger.warning("conditioned execution not found: %s", execution_id)
             return
 
         from app.domains.experiments.application.synthetic_progress import (
@@ -117,41 +172,27 @@ async def run_conditioned_execution_async(
                 )
             else:
                 return
-            execution.status = ExecutionStatus.SUCCEEDED
-            execution.error_message = None
-            execution.error_category = None
-            await db.commit()
         except Exception as exc:  # noqa: BLE001 - record failure on the execution
             logger.exception("conditioned execution failed: %s", execution_id)
-            # CRITICAL: roll back the poisoned session before recording the
-            # failure. After an IntegrityError (or any DB-level exception) the
-            # session is in an autobegin-rolled-back state — flushing further
-            # changes either no-ops or fails. Without this rollback the FAILED
-            # status writes silently get dropped and the row stays in whatever
-            # state it had when the exception fired (often `running`), which
-            # masquerades as a "task succeeded" outcome to anyone watching the
-            # row. Re-fetch the execution because rollback expunges identity-
-            # map state for the inner failure.
+            # Roll back the poisoned session, then write FAILED under the lock — but only
+            # if this run still owns RUNNING (a cancel/redispatch may have taken over while
+            # we generated). Re-fetching inside _finalize also avoids the rollback-expiry
+            # hazard (it never touches the now-expired claimed object).
             await db.rollback()
-            failed_execution = (
-                (
-                    await db.execute(
-                        select(ExperimentExecution).where(
-                            ExperimentExecution.execution_id == execution_id
-                        )
-                    )
-                )
-                .scalars()
-                .first()
+            await _finalize_execution(
+                db,
+                execution_id,
+                status=ExecutionStatus.FAILED,
+                error=str(exc),
+                # Classify by exception type at the catch site, so the UI reads a
+                # structured category rather than matching the raw message.
+                error_category=classify_execution_error(exc).value,
             )
-            if failed_execution is not None:
-                failed_execution.status = ExecutionStatus.FAILED
-                failed_execution.error_message = str(exc)
-                # Classify by exception type at the catch site, so the UI reads
-                # a structured category rather than matching the raw message.
-                failed_execution.error_category = classify_execution_error(exc).value
-                await db.commit()
             on_progress({"type": "error", "phase": "generation", "message": "generation failed"})
+            return
+        # Commit the generated condition runs + SUCCEEDED together, under the lock, iff
+        # this run still owns RUNNING; otherwise discard (a concurrent cancel/redispatch won).
+        await _finalize_execution(db, execution_id, status=ExecutionStatus.SUCCEEDED)
 
 
 async def _load_h1_context(
@@ -259,14 +300,24 @@ async def retry_condition_async(execution_id: str, condition_code: str) -> None:
                 await db.commit()
 
 
-@celery_app.task(name="experiments.retry_condition_run")
+# acks_late + reject_on_worker_lost: ack only AFTER the task finishes, and requeue if the
+# worker dies mid-run, so a crash/deploy redelivers the task instead of stranding the
+# execution at RUNNING forever. Safe because both are re-entrant: run_conditioned_execution
+# clears + re-claims at start (_claim_execution), and retry_condition_run's regenerate_condition
+# deletes+reinserts the condition idempotently. (Per-task, NOT global: the synthetic tasks
+# append non-idempotent ratings and must not blindly redeliver.)
+@celery_app.task(
+    name="experiments.retry_condition_run", acks_late=True, reject_on_worker_lost=True
+)
 def retry_condition_run(execution_id: str, condition_code: str) -> None:
     """Celery entrypoint for a single-condition retry."""
     reset_litellm_logging_worker()
     run_in_worker(retry_condition_async(execution_id, condition_code))
 
 
-@celery_app.task(name="experiments.run_conditioned_execution")
+@celery_app.task(
+    name="experiments.run_conditioned_execution", acks_late=True, reject_on_worker_lost=True
+)
 def run_conditioned_execution(execution_id: str) -> None:
     """Celery entrypoint — runs the async core in the worker."""
     reset_litellm_logging_worker()
