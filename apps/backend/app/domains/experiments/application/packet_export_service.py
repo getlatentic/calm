@@ -65,6 +65,11 @@ class PacketExportApplicationService:
         execution_id: str,
     ) -> list[EvaluationPacket]:
         """Return the rater packets for the execution — re-use if fresh, else rebuild."""
+        # Serialize concurrent exports for this execution. The lock is the FIRST
+        # statement so the transaction's read view forms after it (and after any
+        # rival export has committed); otherwise two exports both read "stale" and
+        # double-delete each other's freshly-inserted packets.
+        await self.repository.lock_execution_by_public_id(db, execution_id)
         execution = await self.repository.get_execution(db, execution_id)
         if execution is None:
             raise ExperimentApplicationError(404, "execution_not_found")
@@ -85,6 +90,14 @@ class PacketExportApplicationService:
         ):
             return sorted(existing_packets, key=lambda packet: packet.created_at)
         if existing_packets:
+            # Never silently destroy real expert ratings on re-export. Synthetic
+            # dry-run ratings (rater.user_id IS NULL) are disposable and get cleared;
+            # a real rating blocks the rebuild so the researcher decides explicitly.
+            real_ratings = await self.repository.count_real_ratings_for_packets(
+                db, packet_ids=[packet.id for packet in existing_packets]
+            )
+            if real_ratings:
+                raise ExperimentApplicationError(409, "reexport_blocked_expert_ratings_exist")
             await self.repository.delete_packets(
                 db, packet_ids=[packet.id for packet in existing_packets]
             )
