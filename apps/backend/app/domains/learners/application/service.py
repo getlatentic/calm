@@ -78,7 +78,10 @@ class LearnerApplicationService:
             db,
             grade=grade,
             track=track,
-            class_id=class_id,
+            # Coerce str → uuid.UUID before it reaches the UUID-column filter: a bare
+            # str crashes on MySQL ('str' object has no attribute 'hex'), same class as
+            # the create/update paths which already use _optional_uuid. 422 on bad input.
+            class_id=self._optional_uuid(class_id),
             field_of_study=field_of_study,
             page=page,
             page_size=page_size,

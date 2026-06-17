@@ -77,15 +77,19 @@ async def list_learners(
     db: AsyncSession = Depends(get_db),
 ) -> PaginatedLearnerResponse:
     service = LearnerApplicationService()
-    rows, total = await service.list_learners(
-        db=db,
-        grade=grade,
-        track=track,
-        class_id=class_id,
-        field_of_study=field_of_study,
-        page=page,
-        page_size=page_size,
-    )
+    try:
+        rows, total = await service.list_learners(
+            db=db,
+            grade=grade,
+            track=track,
+            class_id=class_id,
+            field_of_study=field_of_study,
+            page=page,
+            page_size=page_size,
+        )
+    except LearnerApplicationError as error:
+        # e.g. a malformed ?class_id= → 422 (was an unhandled 500 before).
+        _raise_http_error(error)
     return PaginatedLearnerResponse(
         data=[_learner_response(learner, class_name=class_name) for learner, class_name in rows],
         total=total,
