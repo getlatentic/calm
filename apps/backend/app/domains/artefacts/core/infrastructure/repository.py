@@ -82,6 +82,25 @@ class ArtefactRepository:
         result = await db.execute(select(Artefact).filter(Artefact.artefact_id == artefact_id))
         return result.scalars().first()
 
+    async def get_artefact_for_update(
+        self, db: AsyncSession, artefact_id: str
+    ) -> Artefact | None:
+        """Row-lock + return the artefact, to serialize approve vs in-place revise.
+
+        Both the teacher-approve path and a revision turn do a read-modify-write on the same
+        row's ``review_status``/``manifest``. Taking ``FOR UPDATE`` (+ ``populate_existing`` so a
+        caller's already-loaded snapshot refreshes to the locked DB state) makes those
+        transitions serialize, instead of last-writer-wins clobbering a manifest or stamping
+        an approval onto content the approver never saw / silently undoing an approval.
+        """
+        result = await db.execute(
+            select(Artefact)
+            .filter(Artefact.artefact_id == artefact_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalars().first()
+
     async def current_artefacts_by_condition_run(
         self, db: AsyncSession, run_ids: Sequence[str]
     ) -> dict[str, Artefact]:

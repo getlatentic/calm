@@ -996,8 +996,24 @@ class ExperimentRepository:
         review_status: ArtefactReviewStatus,
         reviewed_by: str | None,
     ) -> Artefact | None:
-        """Drive a C4 artefact through its teacher gate from a governance decision."""
-        artefact = await self.get_artefact(db, artefact_id)
+        """Drive a C4 artefact through its teacher gate from a governance decision.
+
+        Locks the row FOR UPDATE so the C4 gate flip serializes against a concurrent in-place
+        revise of the same base pack (a blind read-modify-write on both sides otherwise lets a
+        revise silently undo the approval, de-gating H2 — or vice-versa).
+        """
+        artefact = (
+            (
+                await db.execute(
+                    select(Artefact)
+                    .where(Artefact.artefact_id == artefact_id)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            )
+            .scalars()
+            .first()
+        )
         if artefact is None:
             return None
         artefact.review_status = review_status

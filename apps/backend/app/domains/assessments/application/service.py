@@ -97,6 +97,14 @@ class AssessmentApplicationService:
             )
         except DiagnosticGenerationError as error:
             raise AssessmentApplicationError(404, str(error)) from error
+        except IntegrityError as error:
+            # Race: a student submitted responses AFTER the _has_student_responses gate above
+            # but before the regenerate's DELETE of exit_ticket_items, so the DELETE FK-violates
+            # (1451). Resolve to the same intended 409 instead of a raw 500. The FK is RESTRICT
+            # (not CASCADE), so the student's evidence + the old items survive — the would-be new
+            # items roll back.
+            await db.rollback()
+            raise AssessmentApplicationError(409, "assessment_has_responses") from error
 
     async def _has_student_responses(self, db: AsyncSession, plan_version_id: str) -> bool:
         """True if any student has answered this plan's diagnostic (blocks regeneration)."""

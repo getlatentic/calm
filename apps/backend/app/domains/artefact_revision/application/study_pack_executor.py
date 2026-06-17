@@ -171,8 +171,14 @@ class StudyPackRevisionExecutor:
         )
         # Revise in place; a revised pack still needs teacher approval before the
         # student sees it (the service commits this mutation alongside the turn).
-        artefact.manifest = new_manifest
-        artefact.review_status = ArtefactReviewStatus.PENDING
+        # Re-read the row FOR UPDATE right before mutating (NOT during the slow generation
+        # above) so the manifest+status rewrite serializes against a concurrent teacher
+        # approve — otherwise the two blind read-modify-writes race (lost manifest / an
+        # approval silently undone). populate_existing refreshes this loaded object.
+        locked = await self.repository.get_artefact_for_update(db, artefact.artefact_id)
+        target = locked if locked is not None else artefact
+        target.manifest = new_manifest
+        target.review_status = ArtefactReviewStatus.PENDING
 
         return RevisionExecutionOutcome(
             base_version_id=artefact.artefact_id,

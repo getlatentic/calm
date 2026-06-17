@@ -114,12 +114,16 @@ class ArtefactApplicationService:
         artefact: Artefact,
         reviewed_by: str | None,
     ) -> Artefact:
-        artefact.review_status = ArtefactReviewStatus.APPROVED
-        artefact.reviewed_at = utc_now()
-        artefact.reviewed_by = reviewed_by
+        # Re-read the row FOR UPDATE before mutating so the approval serializes against a
+        # concurrent in-place revise: otherwise approve mutated a (possibly stale) snapshot and
+        # could clobber a just-revised manifest or stamp APPROVED on content it never saw.
+        target = await self.repository.get_artefact_for_update(db, artefact.artefact_id) or artefact
+        target.review_status = ArtefactReviewStatus.APPROVED
+        target.reviewed_at = utc_now()
+        target.reviewed_by = reviewed_by
         await db.commit()
-        await db.refresh(artefact)
-        return artefact
+        await db.refresh(target)
+        return target
 
     async def get_latest_class_level_artefact(
         self,
