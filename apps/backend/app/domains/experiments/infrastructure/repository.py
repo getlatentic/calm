@@ -19,7 +19,11 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     PlanVersion,
 )
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
+from app.domains.evaluation.infrastructure.models import (
+    EvaluationPacket,
+    EvaluationRater,
+    EvaluationRating,
+)
 from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.models import (
@@ -478,7 +482,49 @@ class ExperimentRepository:
         )
         for packet in result.scalars().all():
             await db.delete(packet)
-        await db.commit()
+        # Flush, don't commit: the caller (export_packets) re-inserts the new packet
+        # set in the SAME transaction, so the replace is atomic — no window where the
+        # execution has zero packets, and a failure before the re-insert rolls the
+        # delete back too.
+        await db.flush()
+
+    async def lock_execution_by_public_id(self, db: AsyncSession, execution_id: str) -> None:
+        """Row-lock the execution to serialize packet export (``FOR UPDATE``).
+
+        Called as export's FIRST statement on purpose: a locking read does not open
+        the REPEATABLE READ snapshot, so the snapshot forms on the NEXT read — after
+        we hold the lock and after any rival export has committed. A plain snapshot
+        read taken first would miss the rival's packets and double-delete them (the
+        same trap fixed in the rater-cap count).
+        """
+        await db.execute(
+            select(ExperimentExecution.id)
+            .where(ExperimentExecution.execution_id == execution_id)
+            .with_for_update()
+        )
+
+    async def count_real_ratings_for_packets(
+        self, db: AsyncSession, *, packet_ids: list[uuid.UUID]
+    ) -> int:
+        """Count ratings on these packets that come from REAL (onboarded) raters.
+
+        Synthetic dry-run raters have ``user_id IS NULL`` and their ratings are
+        disposable; real expert ratings (``user_id`` set) must never be silently
+        destroyed by a re-export, so export refuses to replace a packet set carrying
+        any.
+        """
+        if not packet_ids:
+            return 0
+        stmt = (
+            select(func.count(EvaluationRating.id))
+            .select_from(EvaluationRating)
+            .join(EvaluationRater, EvaluationRater.id == EvaluationRating.rater_db_id)
+            .where(
+                EvaluationRating.evaluation_packet_db_id.in_(packet_ids),
+                EvaluationRater.user_id.isnot(None),
+            )
+        )
+        return int((await db.execute(stmt)).scalar_one())
 
     async def update_execution(self, db: AsyncSession, execution: ExperimentExecution) -> None:
         db.add(execution)
