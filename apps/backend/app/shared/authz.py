@@ -33,8 +33,6 @@ from app.db.session import engine
 from app.domains.teaching.models import TeacherWorkspace
 from app.shared.auth import (
     ROLE_ANONYMOUS,
-    ROLE_RESEARCH_MANAGER,
-    ROLE_TEACHER,
     Actor,
     get_actor,
 )
@@ -49,10 +47,16 @@ CASBIN_ROLE_ADMIN = "admin"
 CASBIN_ROLE_RATER = "rater"
 CASBIN_ROLE_STUDENT = "student"
 
+# Maps a ``users.role`` storage value to its Casbin policy role. The single source
+# for both ``casbin_role_for`` (request-time translation) and ``grant_role_to_user``
+# (the per-user grant on onboarding); mirrors
+# ``data_migrations/casbin_policy_seed._USER_ROLE_TO_CASBIN`` (the bulk re-seed).
 _USER_ROLE_TO_CASBIN: dict[str, str] = {
-    ROLE_RESEARCH_MANAGER: CASBIN_ROLE_RESEARCHER,
-    ROLE_TEACHER: CASBIN_ROLE_TEACHER,
-    # admin / rater / student map 1:1 once those roles exist (Phases D/E/F).
+    "research_manager": CASBIN_ROLE_RESEARCHER,
+    "teacher": CASBIN_ROLE_TEACHER,
+    "admin": CASBIN_ROLE_ADMIN,
+    "rater": CASBIN_ROLE_RATER,
+    "student": CASBIN_ROLE_STUDENT,
 }
 
 # Roles that bypass the data-driven scope check (global access).
@@ -97,19 +101,6 @@ async def reload_policy() -> None:
     """Re-read the policy DB into the enforcer (after seeding or admin edits)."""
     e = await get_enforcer()
     await e.load_policy()
-
-
-# Maps a ``users.role`` value to the Casbin role name used by policies.
-# Mirrors ``data_migrations/casbin_policy_seed._USER_ROLE_TO_CASBIN`` — the
-# two sources are intentionally aligned (one is the bulk re-seed, this is the
-# per-user grant on creation).
-_USER_ROLE_TO_CASBIN: dict[str, str] = {
-    "research_manager": "researcher",
-    "teacher": "teacher",
-    "admin": "admin",
-    "rater": "rater",
-    "student": "student",
-}
 
 
 async def grant_role_to_user(*, user_id: uuid.UUID, user_role: str) -> None:
