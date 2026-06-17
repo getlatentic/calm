@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
@@ -58,6 +59,15 @@ class RatingImportApplicationService:
                 skipped += 1
                 errors.append(f"row {index + 1}: {error.detail}")
                 continue
+            except IntegrityError:
+                # Safety net: a concurrent writer won a unique key for this row and
+                # _upsert_row's own conflict handling didn't absorb it. Roll back so
+                # the session is usable for the next row — never let one row poison
+                # the whole batch (the loop must complete + report).
+                await db.rollback()
+                skipped += 1
+                errors.append(f"row {index + 1}: concurrent write conflict")
+                continue
             if outcome is None:
                 skipped += 1
                 errors.append(f"row {index + 1}: unknown packet_code {row.packet_code}")
@@ -84,28 +94,45 @@ class RatingImportApplicationService:
         packet = await self.repository.get_packet_by_code(db, packet_code=row.packet_code)
         if packet is None:
             return None
-        rater = await self._identify_rater(db=db, display_name=row.rater_name)
+        # Snapshot packet fields to plain values BEFORE any rollback. _identify_rater
+        # and the rating insert both roll back on a unique-key race, which expires
+        # every ORM object in the session — a later ``packet.hypothesis`` read would
+        # then trigger a refresh (async I/O under sync attribute access = MissingGreenlet).
+        packet_id = packet.id
+        packet_hypothesis = packet.hypothesis
+        rater_id = (await self._identify_rater(db=db, display_name=row.rater_name)).id
         notes = self._build_notes(row.notes)
         existing = await self.repository.get_rating(
-            db, evaluation_packet_db_id=packet.id, rater_db_id=rater.id
+            db, evaluation_packet_db_id=packet_id, rater_db_id=rater_id
         )
         if existing is None:
-            await self.repository.save_rating(
-                db,
-                EvaluationRating(
-                    rating_id=new_public_id(PublicIdPrefix.EVALUATION_RATING),
-                    evaluation_packet_db_id=packet.id,
-                    rater_db_id=rater.id,
-                    hypothesis=packet.hypothesis,
-                    overall_score=float(row.overall_score),
-                    rubric_scores=dict(row.rubric_scores),
-                    notes=notes,
-                    created_at=utc_now(),
-                    updated_at=utc_now(),
-                    submitted_at=utc_now(),
-                ),
-            )
-            return "imported"
+            try:
+                await self.repository.save_rating(
+                    db,
+                    EvaluationRating(
+                        rating_id=new_public_id(PublicIdPrefix.EVALUATION_RATING),
+                        evaluation_packet_db_id=packet_id,
+                        rater_db_id=rater_id,
+                        hypothesis=packet_hypothesis,
+                        overall_score=float(row.overall_score),
+                        rubric_scores=dict(row.rubric_scores),
+                        notes=notes,
+                        created_at=utc_now(),
+                        updated_at=utc_now(),
+                        submitted_at=utc_now(),
+                    ),
+                )
+                return "imported"
+            except IntegrityError:
+                # Concurrent writer inserted this (packet, rater) rating first
+                # (uq_evaluation_ratings_packet_rater) — roll back and fall through to
+                # update the winner's row instead of failing the import.
+                await db.rollback()
+                existing = await self.repository.get_rating(
+                    db, evaluation_packet_db_id=packet_id, rater_db_id=rater_id
+                )
+                if existing is None:
+                    raise
         existing.overall_score = float(row.overall_score)
         existing.rubric_scores = dict(row.rubric_scores)
         existing.notes = notes
@@ -134,7 +161,16 @@ class RatingImportApplicationService:
             created_at=utc_now(),
             updated_at=utc_now(),
         )
-        return await self.repository.save_rater(db, rater)
+        try:
+            return await self.repository.save_rater(db, rater)
+        except IntegrityError:
+            # Concurrent import created the same-named rater first (display_name is
+            # unique) — roll back and return the winner so both converge on one rater.
+            await db.rollback()
+            existing = await self.repository.get_rater_by_name(db, display_name=normalized)
+            if existing is None:
+                raise
+            return existing
 
     @staticmethod
     def _build_notes(raw_notes: str | None) -> JsonObject:
