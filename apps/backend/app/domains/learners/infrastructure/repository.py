@@ -44,7 +44,7 @@ class LearnerRepository:
         *,
         grade: str | None,
         track: str | None,
-        class_id: str | None,
+        class_id: uuid.UUID | None,
         field_of_study: str | None,
         page: int,
         page_size: int,
