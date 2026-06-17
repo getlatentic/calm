@@ -11,11 +11,14 @@ Clearly synthetic — the profile drives correctness; it's a pre-test, not real 
 
 from __future__ import annotations
 
+import logging
+import random
+import uuid
 from collections.abc import Callable
 
 import dspy
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
@@ -25,6 +28,8 @@ from app.domains.assessments.schemas import ExitAssessmentAnswer, ExitAssessment
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.learners.models.learner import LearnerProfile
 from app.shared.json_types import JsonObject
+
+logger = logging.getLogger(__name__)
 
 PROFILES: list[str] = [
     "a strong, confident student who reasons carefully and is usually correct",
@@ -126,12 +131,23 @@ async def answer_diagnostic(
     )
     query = select(LearnerProfile)
     if class_id:
-        query = query.where(LearnerProfile.class_id == class_id)
-    candidates = [
+        # ``class_id`` arrives as a str (Celery args / HTTP). The column is a UUID
+        # (CHAR(32) on MySQL) whose bind processor calls ``.hex`` — a bare str
+        # raised "'str' object has no attribute 'hex'" on MySQL (Postgres' driver
+        # coerced it for us). Coerce explicitly so the filter is dialect-agnostic.
+        class_uuid = uuid.UUID(class_id) if isinstance(class_id, str) else class_id
+        query = query.where(LearnerProfile.class_id == class_uuid)
+    # Pick N unanswered learners at random. Shuffle in Python rather than
+    # ``ORDER BY random()``: the rows are all materialised here anyway, and
+    # ``func.random()`` compiles to ``random()`` — which MySQL doesn't have (it's
+    # ``RAND()``), so the PG-ism would 500 on MySQL.
+    pool = [
         learner
-        for learner in (await db.execute(query.order_by(func.random()))).scalars().all()
+        for learner in (await db.execute(query)).scalars().all()
         if learner.student_id not in answered
-    ][:n_students]
+    ]
+    random.shuffle(pool)
+    candidates = pool[:n_students]
 
     total = len(candidates)
     _emit(
@@ -185,6 +201,14 @@ async def answer_diagnostic(
                 ),
             )
         except Exception:  # noqa: BLE001 - one student's failure shouldn't abort the batch
+            # Isolate this student from the batch, but never swallow silently — an
+            # unlogged continue turned a real submit failure into "0 created, task
+            # succeeded" (invisible in the worker log).
+            logger.exception(
+                "synthetic student submit failed: student=%s plan=%s",
+                student_id,
+                plan_version_id,
+            )
             await db.rollback()
             continue
         summary.append(
