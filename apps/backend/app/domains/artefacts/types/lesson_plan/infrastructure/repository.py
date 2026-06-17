@@ -631,8 +631,11 @@ async def persist_plan_version(
         run_metadata=generation.run_metadata,
     )
     db.add(plan_version)
-    await db.commit()
-
+    # Flush (not commit) so the version row exists for the objectives' FK, then sync the
+    # derived objectives and commit ONCE — parent + children land atomically. Two commits
+    # previously left a committed version with zero objective rows if the process died
+    # between them, silently drifting the derived table from the canonical JSON.
+    await db.flush()
     await _sync_plan_version_objectives(
         db, plan_version_id=version_id, session_plan=strict_session_plan
     )
@@ -675,7 +678,9 @@ async def persist_revised_plan_version(
         run_metadata=run_metadata or {},
     )
     db.add(plan_version)
-    await db.commit()
+    # One transaction: flush the version row for the objectives' FK, sync, then commit
+    # both together (was two commits — a crash between left an objective-less version).
+    await db.flush()
     await _sync_plan_version_objectives(
         db, plan_version_id=version_id, session_plan=strict_session_plan
     )

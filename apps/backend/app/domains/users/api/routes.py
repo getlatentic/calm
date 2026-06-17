@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import contextlib
+import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING, Literal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -32,14 +33,6 @@ from app.shared.auth import (
 from app.shared.authz import grant_role_to_user, requires, revoke_role_from_user
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.schema_base import StrictRequest
-
-if TYPE_CHECKING:
-    # Used only as a type annotation in ``_compensate_failed_onboard``. The api
-    # layer must not take a RUNTIME dependency on ORM models (enforced by
-    # tests/test_api_does_not_import_models.py); ``from __future__ import
-    # annotations`` turns the annotation into a string, so a type-only import is
-    # all that's needed.
-    from app.domains.users.models import User
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -192,17 +185,43 @@ async def list_users(
     ]
 
 
-async def _compensate_failed_onboard(db: AsyncSession, user: User) -> None:
+async def _compensate_failed_onboard(db: AsyncSession, user_id: uuid.UUID, user_role: str) -> None:
     """Undo a partial onboard (saga compensation): revoke the grant + delete the user.
+
+    Takes plain id/role values, NEVER the ORM ``User``: compensation runs after a
+    rollback (the student-bind / rater-name races below), and a rollback expires every
+    ORM object regardless of ``expire_on_commit``. Reading an expired attribute in this
+    sync context triggers an async refresh → ``MissingGreenlet`` — a 500 that ALSO skips
+    the cleanup, leaving an orphaned, fully-granted login with no profile.
 
     Best-effort — each step is suppressed so compensation never masks the original
     failure. Roles are exclusive and the role-specific row is the last step, so the
     only persisted artefact to undo is the user (+ its out-of-band Casbin grant).
     """
     with contextlib.suppress(Exception):
-        await revoke_role_from_user(user_id=user.id, user_role=user.role)
+        await revoke_role_from_user(user_id=user_id, user_role=user_role)
     with contextlib.suppress(Exception):
-        await UserRepository().delete_user(db, user.id)
+        await UserRepository().delete_user(db, user_id)
+
+
+async def _create_rater_row(db: AsyncSession, *, user_id: uuid.UUID, display_name: str) -> str:
+    """Create the rater profile for a freshly-onboarded rater login; return its id.
+
+    ``display_name`` is unique (the offline-import path identifies raters by it), so two
+    people sharing a name clash here. Surface a clean 409 — not the 500 the onboard's
+    generic compensation handler would raise after deleting this otherwise-valid user.
+    """
+    try:
+        rater = await EvaluationRepository().create_rater_for_user(
+            db,
+            rater_public_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
+            display_name=display_name,
+            user_id=user_id,
+        )
+    except IntegrityError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="rater_display_name_taken") from exc
+    return rater.rater_id
 
 
 @router.post("/users", response_model=UserSummaryResponse)
@@ -246,6 +265,12 @@ async def create_user(
     except UserAlreadyExistsError as error:
         raise HTTPException(status_code=409, detail=str(error)) from None
 
+    # Snapshot identity to plain values up front: the compensation path below runs
+    # after a rollback (the student-bind / rater-name races), which expires the ORM
+    # ``user`` — compensation must use these locals, not the expired object.
+    user_id = user.id
+    user_role = user.role
+
     # The user row is now committed. The Casbin grant (out-of-band adapter) and the
     # role-specific row (rater/learner) are separate writes that CANNOT share the
     # user's DB transaction, so atomicity is achieved by COMPENSATION: if any step
@@ -258,19 +283,15 @@ async def create_user(
         # Grant first — a granted-less login 403s on every check until the next
         # re-seed (a granted-less student fails their first submission; found the
         # hard way in the 2026-06-10 dress rehearsal). Idempotent on the enforcer.
-        await grant_role_to_user(user_id=user.id, user_role=user.role)
+        await grant_role_to_user(user_id=user_id, user_role=user_role)
 
         if payload.role == ROLE_RATER:
-            rater = await EvaluationRepository().create_rater_for_user(
-                db,
-                rater_public_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
-                display_name=user.full_name or user.email,
-                user_id=user.id,
+            rater_id = await _create_rater_row(
+                db, user_id=user_id, display_name=user.full_name or user.email
             )
-            rater_id = rater.rater_id
 
         if learner is not None:
-            learner.user_id = user.id
+            learner.user_id = user_id
             learner.code = payload.code
             try:
                 await LearnerRepository().save_learner(db, learner)
@@ -283,7 +304,7 @@ async def create_user(
                 ) from exc
             student_id = learner.student_id
     except Exception:
-        await _compensate_failed_onboard(db, user)
+        await _compensate_failed_onboard(db, user_id, user_role)
         raise
 
     return UserSummaryResponse(

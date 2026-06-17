@@ -63,8 +63,41 @@ async def test_onboard_compensation_deletes_user_even_when_revoke_fails(
     monkeypatch.setattr(routes, "revoke_role_from_user", _revoke_explodes)
 
     async with session_factory() as session:
-        user = await session.get(User, orphan_id)
-        await routes._compensate_failed_onboard(session, user)
+        await routes._compensate_failed_onboard(session, orphan_id, "teacher")
+
+    assert await count_rows(User, id=orphan_id) == 0
+
+
+async def test_onboard_compensation_survives_rollback_expiry(
+    session_factory, count_rows, monkeypatch
+) -> None:
+    # The #5 race: a concurrent onboard's student-bind / rater-name step fails and rolls
+    # back, which EXPIRES the ORM ``user``. Compensation then runs — it must use the
+    # snapshotted id/role (plain values), never the expired object, or it 500s with
+    # MissingGreenlet AND skips the delete, orphaning a fully-granted login with no profile.
+
+    # Stub the out-of-band Casbin revoke: this test asserts the DELETE works post-rollback,
+    # and calling the real enforcer would init its async engine on this test's loop and
+    # leak it into later tests (cross-loop AsyncSession.close errors).
+    async def _revoke_noop(**_kwargs):
+        return None
+
+    monkeypatch.setattr(routes, "revoke_role_from_user", _revoke_noop)
+
+    async with session_factory() as seed:
+        orphan = User(auth_id="code|ROLLBACK-ORPHAN", email="rollback@x.test", role="rater")
+        seed.add(orphan)
+        await seed.commit()
+        orphan_id = orphan.id
+
+    async with session_factory() as session:
+        # Put the user in the identity map, then roll back to expire it — exactly the
+        # session state compensation is invoked from in the onboarding route.
+        loaded = await session.get(User, orphan_id)
+        assert loaded is not None
+        await session.rollback()
+        # The plain-value signature means compensation never touches the expired object.
+        await routes._compensate_failed_onboard(session, orphan_id, "rater")
 
     assert await count_rows(User, id=orphan_id) == 0
 
