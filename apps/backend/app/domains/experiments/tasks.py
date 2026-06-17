@@ -44,7 +44,7 @@ from app.domains.experiments.study_pack.study_design import (  # noqa: E402
     PILOT_ONE_LESSON_CONFIG,
     StudyDesignConfig,
 )
-from app.infra.celery_app import celery_app  # noqa: E402
+from app.infra.celery_app import MAX_TASK_DELIVERIES, celery_app  # noqa: E402
 from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
 from app.infra.worker_async import run_in_worker  # noqa: E402
 from app.shared.session_plan_view import SessionPlanView  # noqa: E402
@@ -72,6 +72,21 @@ async def _claim_execution(db: AsyncSession, execution_id: str) -> ExperimentExe
         return None
     if execution.status in _TERMINAL_STATUSES:
         logger.info("execution %s already %s; skipping run", execution_id, execution.status)
+        return None
+    execution.delivery_count = (execution.delivery_count or 0) + 1
+    if execution.delivery_count > MAX_TASK_DELIVERIES:
+        # Poison message: this task has crashed the worker MAX_TASK_DELIVERIES times and keeps
+        # being redelivered. Stop the loop — mark FAILED so it stops wedging the solo worker.
+        execution.status = ExecutionStatus.FAILED
+        execution.error_message = f"exceeded {MAX_TASK_DELIVERIES} deliveries (poison message)"
+        execution.error_category = "poison"
+        execution.updated_at = utc_now()
+        await db.commit()
+        logger.error(
+            "execution %s poison-bounded after %s deliveries; marked FAILED",
+            execution_id,
+            execution.delivery_count,
+        )
         return None
     await repo.clear_execution_generation(db, execution.id)
     execution.status = ExecutionStatus.RUNNING
@@ -308,9 +323,7 @@ async def retry_condition_async(execution_id: str, condition_code: str) -> None:
 # clears + re-claims at start (_claim_execution), and retry_condition_run's regenerate_condition
 # deletes+reinserts the condition idempotently. (Per-task, NOT global: the synthetic tasks
 # append non-idempotent ratings and must not blindly redeliver.)
-@celery_app.task(
-    name="experiments.retry_condition_run", acks_late=True, reject_on_worker_lost=True
-)
+@celery_app.task(name="experiments.retry_condition_run", acks_late=True, reject_on_worker_lost=True)
 def retry_condition_run(execution_id: str, condition_code: str) -> None:
     """Celery entrypoint for a single-condition retry."""
     reset_litellm_logging_worker()

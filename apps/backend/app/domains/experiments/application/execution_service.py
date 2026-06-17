@@ -189,9 +189,13 @@ class ExecutionApplicationService:
         if execution.status in _IN_FLIGHT_STATUSES:
             raise ExperimentApplicationError(409, "generation_already_in_progress")
 
-        from app.domains.experiments.tasks import retry_condition_run
+        from app.infra.celery_dispatch import enqueue_task
 
-        retry_condition_run.delay(execution.execution_id, condition_code)
+        # Broker down → BrokerUnavailableError propagates to the route as 503 (nothing to undo:
+        # the execution is unchanged until the worker claims it).
+        enqueue_task(
+            "experiments.retry_condition_run", args=[execution.execution_id, condition_code]
+        )
         return execution
 
     async def _h1_conditions_frozen(
@@ -337,10 +341,21 @@ class ExecutionApplicationService:
         the plan version, so no payload is sent. Enqueued by task NAME (not by
         importing the task module) so application -> tasks stays acyclic.
         """
-        from app.infra.celery_app import celery_app
+        from app.infra.celery_dispatch import BrokerUnavailableError, enqueue_task
 
         await db.commit()  # make the execution row visible to the worker
-        celery_app.send_task("experiments.run_conditioned_execution", args=[execution.execution_id])
+        try:
+            enqueue_task("experiments.run_conditioned_execution", args=[execution.execution_id])
+        except BrokerUnavailableError:
+            # Broker down: mark the execution FAILED rather than strand it at QUEUED (there is
+            # no reconcile sweep), then re-raise so the route returns 503. A retry mints a fresh
+            # attempt once the broker is back.
+            execution.status = ExecutionStatus.FAILED
+            execution.error_message = "broker unavailable; generation not dispatched"
+            execution.error_category = "dispatch"
+            execution.updated_at = utc_now()
+            await db.commit()
+            raise
 
     async def _selected_focal_learners(
         self,

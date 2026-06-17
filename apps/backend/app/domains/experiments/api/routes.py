@@ -47,6 +47,7 @@ from app.domains.experiments.application.workflow_service import (
     WorkflowApplicationService,
 )
 from app.domains.experiments.domain.types import Hypothesis
+from app.infra.celery_dispatch import enqueue_task
 from app.shared.auth import (
     ROLE_ADMIN,
     Actor,
@@ -561,9 +562,9 @@ async def trigger_synthetic_students(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
-    from app.domains.assessments.tasks import synthetic_students
-
-    synthetic_students.delay(plan_version_id, n, class_id, experiment_id)
+    enqueue_task(
+        "assessments.synthetic_students", args=[plan_version_id, n, class_id, experiment_id]
+    )
     return {"status": "queued", "plan_version_id": plan_version_id, "n": n}
 
 
@@ -580,9 +581,7 @@ async def trigger_synthetic_rate(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
-    from app.domains.evaluation.tasks import synthetic_rate
-
-    synthetic_rate.delay(experiment_id)
+    enqueue_task("evaluation.synthetic_rate", args=[experiment_id])
     return {"status": "queued"}
 
 
@@ -600,9 +599,7 @@ async def trigger_synthetic_teacher(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
-    from app.domains.evaluation.tasks import synthetic_teacher
-
-    synthetic_teacher.delay(experiment_id, max_rounds)
+    enqueue_task("evaluation.synthetic_teacher", args=[experiment_id, max_rounds])
     return {"status": "queued"}
 
 
@@ -620,9 +617,7 @@ async def trigger_synthetic_loop(
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
-    from app.domains.evaluation.tasks import synthetic_loop
-
-    synthetic_loop.delay(experiment_id, max_rounds)
+    enqueue_task("evaluation.synthetic_loop", args=[experiment_id, max_rounds])
     return {"status": "queued"}
 
 

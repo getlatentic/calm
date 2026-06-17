@@ -223,8 +223,9 @@ async def test_ops_redispatch_clears_and_requeues(session_factory, count_rows, m
 
     monkeypatch.setattr(execution_ops.celery_ops, "find_task_for_execution", lambda _id: None)
     sent: list[list[str]] = []
+    # Redispatch now publishes via the central enqueue_task seam (broker-down → 503); patch it.
     monkeypatch.setattr(
-        execution_ops.celery_app, "send_task", lambda name, args, queue=None: sent.append(args)
+        execution_ops, "enqueue_task", lambda name, args=None, queue=None: sent.append(args)
     )
     execution_id = await _seed(session_factory, ExecutionStatus.FAILED, with_partial=True)
     async with session_factory() as s:
