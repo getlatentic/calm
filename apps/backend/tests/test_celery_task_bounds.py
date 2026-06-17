@@ -9,6 +9,7 @@ config — as a drift guard (no DB, no network; pure construction + conf reads).
 
 from __future__ import annotations
 
+import app.domains.assessments.tasks  # noqa: F401  # registers generate_student_pack
 import app.domains.experiments.tasks  # noqa: F401  # registers the @celery_app.task entries
 from app.infra.celery_app import celery_app
 from app.infra.dspy_lm import LLM_REQUEST_TIMEOUT_SECONDS, build_dspy_lm
@@ -16,7 +17,12 @@ from app.infra.dspy_lm import LLM_REQUEST_TIMEOUT_SECONDS, build_dspy_lm
 # A single H1/H2 generation makes a bounded number of LLM calls (H1 ≤ ~5 conditions, H2 ≤ ~4
 # focal learners × P0/P1, each with a validation retry). 16 is a generous ceiling.
 _GENEROUS_LLM_CALL_CEILING = 16
-_DURABLE_TASKS = ("experiments.run_conditioned_execution", "experiments.retry_condition_run")
+# Re-entrant generation tasks: claim/finalize under a row lock, so a redelivery is safe.
+_DURABLE_TASKS = (
+    "experiments.run_conditioned_execution",
+    "experiments.retry_condition_run",
+    "assessments.generate_student_pack",
+)
 
 
 def test_dspy_lm_has_a_bounded_per_call_timeout() -> None:

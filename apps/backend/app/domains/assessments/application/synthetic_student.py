@@ -187,7 +187,7 @@ async def answer_diagnostic(
             with dspy.settings.context(lm=lm):
                 out = student(profile=profile, question=view["question"])
             choice = _clean_letter(out.option_letter, options)
-            answers.append(ExitAssessmentAnswer(item_id=view["id"], selected_option=choice))
+            answers.append(ExitAssessmentAnswer(item_id=str(view["id"]), selected_option=choice))
             if choice == view["correct_option"]:
                 correct += 1
         try:

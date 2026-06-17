@@ -25,6 +25,7 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
     isApproving,
     isApproved,
     approveError,
+    approveConflict,
     applyRevisedManifest,
   } = usePackReview(artefactId);
   const [comparing, setComparing] = useState(false);
@@ -78,7 +79,12 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
         </div>
       </header>
 
-      {approveError ? (
+      {approveConflict ? (
+        <p className="mb-4 text-sm text-(--danger)">
+          This pack was revised since you opened it — the latest version is now shown. Please
+          re-review and approve again.
+        </p>
+      ) : approveError ? (
         <p className="mb-4 text-sm text-(--danger)">Approval failed — please try again.</p>
       ) : null}
 

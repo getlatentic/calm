@@ -82,9 +82,7 @@ class ArtefactRepository:
         result = await db.execute(select(Artefact).filter(Artefact.artefact_id == artefact_id))
         return result.scalars().first()
 
-    async def get_artefact_for_update(
-        self, db: AsyncSession, artefact_id: str
-    ) -> Artefact | None:
+    async def get_artefact_for_update(self, db: AsyncSession, artefact_id: str) -> Artefact | None:
         """Row-lock + return the artefact, to serialize approve vs in-place revise.
 
         Both the teacher-approve path and a revision turn do a read-modify-write on the same

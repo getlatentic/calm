@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +13,26 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 class ArtefactLifecycleError(Exception):
     status_code: int
     detail: str
+
+
+def _current_version_per(
+    artefacts: list[Artefact], *, key: Callable[[Artefact], Hashable]
+) -> list[Artefact]:
+    """Keep only the newest artefact per ``key`` — the "keep versions" current-pack view.
+
+    A (student, lesson) may have several pack rows (each regeneration is a new version
+    kept for provenance); the teacher/student UI shows only the current = latest one.
+    The input MUST be ``created_at``-descending, so the first row seen per key is newest.
+    """
+    seen: set[Hashable] = set()
+    current: list[Artefact] = []
+    for artefact in artefacts:
+        artefact_key = key(artefact)
+        if artefact_key in seen:
+            continue
+        seen.add(artefact_key)
+        current.append(artefact)
+    return current
 
 
 class ArtefactLifecycleManager:
@@ -50,12 +70,14 @@ class ArtefactLifecycleManager:
         review_status: str | None = None,
     ) -> list[Artefact]:
         if learner_id:
-            return await self.artefact_service.list_artefacts_for_student(
+            rows = await self.artefact_service.list_artefacts_for_student(
                 db=db,
                 student_id=learner_id,
                 limit=limit,
                 review_status=review_status,
             )
+            # Keep-versions: show one current pack per lesson, newest wins.
+            return _current_version_per(rows, key=lambda a: a.plan_version_id)
         if plan_version_id:
             artefact = await self.artefact_service.get_latest_class_level_artefact(
                 db=db,
@@ -72,12 +94,15 @@ class ArtefactLifecycleManager:
         limit: int,
         owned_plan_version_ids: Sequence[str] | None = None,
     ) -> list[Artefact]:
-        return await self.artefact_service.list_pending_learner_artefacts(
+        rows = await self.artefact_service.list_pending_learner_artefacts(
             db=db,
             plan_version_id=plan_version_id,
             limit=limit,
             owned_plan_version_ids=owned_plan_version_ids,
         )
+        # Keep-versions: the teacher reviews the current (latest) pending pack per
+        # (student, lesson); older superseded pending versions don't clutter the queue.
+        return _current_version_per(rows, key=lambda a: (a.student_id, a.plan_version_id))
 
     async def approve_artefact(
         self,
@@ -85,10 +110,14 @@ class ArtefactLifecycleManager:
         db: AsyncSession,
         artefact_id: str,
         reviewed_by: str | None,
+        expected_version: int | None = None,
     ) -> Artefact:
         artefact = await self.get_artefact(db=db, artefact_id=artefact_id)
         return await self.artefact_service.approve_artefact(
-            db=db, artefact=artefact, reviewed_by=reviewed_by
+            db=db,
+            artefact=artefact,
+            reviewed_by=reviewed_by,
+            expected_version=expected_version,
         )
 
     async def export_artefact(

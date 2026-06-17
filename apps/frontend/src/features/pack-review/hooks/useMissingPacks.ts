@@ -24,6 +24,11 @@ export const useMissingPacks = (planVersionId: string | null) => {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: key });
       void queryClient.invalidateQueries({ queryKey: ["pendingPacks"] });
+      // Refresh the generation-status badges so the just-queued attempt shows as
+      // "generating…" immediately (polling only runs while something is in flight).
+      void queryClient.invalidateQueries({
+        queryKey: ["generationStatuses", planVersionId ?? "none"],
+      });
     },
   });
 
