@@ -166,15 +166,25 @@ class StudentPackGenerationService:
         return artefact
 
     async def _find_base_artefact(
-        self, *, db: AsyncSession, plan_version_id: str
+        self, *, db: AsyncSession, plan_version_id: str, lock: bool = False
     ) -> Artefact | None:
-        """Return the lesson's cached C3 base pack, preferring the teacher-approved one."""
-        rows = await db.execute(
+        """Return the lesson's cached C3 base pack, preferring the teacher-approved one.
+
+        ``lock=True`` makes it a CURRENT (``FOR UPDATE``) read, used for the re-check
+        inside ``_ensure_base`` / ``ensure_base_artefact`` after the plan-version lock
+        is held: a plain snapshot read would still miss a base a rival committed while
+        we waited (REPEATABLE READ), so the loser would generate a duplicate. A locking
+        read sees the latest committed rows. Same trap fixed in the rater-cap count.
+        """
+        stmt = (
             select(Artefact)
             .where(Artefact.plan_version_id == plan_version_id)
             .where(Artefact.scope == ArtefactScope.CLASS_LEVEL.value)
             .order_by(Artefact.created_at.desc())
         )
+        if lock:
+            stmt = stmt.with_for_update()
+        rows = await db.execute(stmt)
         bases = [
             artefact
             for artefact in rows.scalars()
@@ -251,8 +261,10 @@ class StudentPackGenerationService:
                 PostClassReviewPack.model_validate(existing.manifest)
             )
         await self._lock_plan_version(db, plan_version_id)
-        # Re-check under the lock — a concurrent worker may have created it while we waited.
-        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
+        # Re-check under the lock with a CURRENT (locking) read — a plain snapshot read
+        # would still miss the base a rival committed while we waited (REPEATABLE READ),
+        # and we'd generate a duplicate C3 base.
+        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id, lock=True)
         if existing is not None:
             return review_pack_manifest_to_sections(
                 PostClassReviewPack.model_validate(existing.manifest)
@@ -282,8 +294,9 @@ class StudentPackGenerationService:
             raise StudentPackGenerationError("plan_version_not_found")
         plan_version, plan = row
         await self._lock_plan_version(db, plan_version_id)
-        # Re-check under the lock — a concurrent caller may have created it meanwhile.
-        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
+        # Re-check under the lock with a CURRENT (locking) read — see _ensure_base: a
+        # snapshot read would miss a rival's just-committed base and duplicate it.
+        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id, lock=True)
         if existing is not None:
             return existing
         with replay_context(
