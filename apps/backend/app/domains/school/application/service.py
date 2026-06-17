@@ -160,7 +160,14 @@ class SchoolApplicationService:
         school.code = school_code
         school.default_academic_year = _strip_or_none(payload.default_academic_year)
         school.current_term = _strip_or_none(payload.current_term)
-        saved = await self.repository.save_school(db, school)
+        try:
+            saved = await self.repository.save_school(db, school)
+        except IntegrityError as exc:
+            # A concurrent rename to the same code/name slipped past the find_school_conflict
+            # check above (TOCTOU) and hit the unique at commit — surface the intended 409, not
+            # a raw 500 (the create_school path already converges this way).
+            await db.rollback()
+            raise SchoolApplicationError(409, "school_exists") from exc
         class_total, workspace_total = await self.repository.school_counts(db, school_id=saved.id)
         return school_response(saved, class_count=class_total, workspace_count=workspace_total)
 

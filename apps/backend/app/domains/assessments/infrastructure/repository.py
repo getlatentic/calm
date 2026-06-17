@@ -108,6 +108,26 @@ class AssessmentRepository:
         )
         return result.scalars().first()
 
+    async def get_submission_by_diagnostic_id_for_update(
+        self,
+        db: AsyncSession,
+        diagnostic_id: str,
+    ) -> ExitTicketSubmission | None:
+        """Row-lock + return the submission, to serialize survey-attach writes to results JSON.
+
+        attach_exit_assessment_survey does a read-modify-write on the ``results`` JSON; two
+        concurrent attaches off the same snapshot would lose one survey. FOR UPDATE (+
+        populate_existing to refresh a cached row) makes the second attach build on the first's
+        committed survey rather than clobber it.
+        """
+        result = await db.execute(
+            select(ExitTicketSubmission)
+            .filter(ExitTicketSubmission.diagnostic_id == diagnostic_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        return result.scalars().first()
+
     async def submission_exists_for_student_plan(
         self,
         db: AsyncSession,

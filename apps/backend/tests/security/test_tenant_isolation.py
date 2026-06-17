@@ -62,11 +62,17 @@ def _discover_experiment_id() -> str:
 
     This is the *attack target* — never the actor performing the assertion.
     """
-    resp = httpx.get(
-        f"{BASE_URL}/experiments",
-        headers=_hdr(RESEARCH_MANAGER_CODE),
-        timeout=TIMEOUT_S,
-    )
+    try:
+        resp = httpx.get(
+            f"{BASE_URL}/experiments",
+            headers=_hdr(RESEARCH_MANAGER_CODE),
+            timeout=TIMEOUT_S,
+        )
+    except httpx.RequestError as exc:
+        # No live backend at PTT_TEST_BACKEND_URL — this is an integration check that
+        # needs the running stack (see module docstring). Skip cleanly when the server
+        # is absent rather than erroring the whole suite for everyone running unit tests.
+        pytest.skip(f"backend not reachable at {BASE_URL} ({exc!r}); start the stack to run this")
     resp.raise_for_status()
     rows = resp.json()
     if not rows:

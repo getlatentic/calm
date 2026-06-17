@@ -282,7 +282,12 @@ class AssessmentApplicationService:
         session Interest/Affect) and only then triggers personalised pack
         generation — P1 must never run on a survey-less state.
         """
-        submission = await self.repository.get_submission_by_diagnostic_id(db, diagnostic_id)
+        # Lock the submission: the survey merge below is a read-modify-write on the results
+        # JSON, so two concurrent attaches off the same snapshot would lose one survey. Under
+        # the lock the second attach builds on the first's committed survey instead.
+        submission = await self.repository.get_submission_by_diagnostic_id_for_update(
+            db, diagnostic_id
+        )
         if submission is None:
             raise AssessmentApplicationError(404, "diagnostic_not_found")
         if submission.student_id != student_id:

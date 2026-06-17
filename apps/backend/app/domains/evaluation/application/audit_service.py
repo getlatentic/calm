@@ -144,6 +144,12 @@ class AuditApplicationService:
         dropped = 0
         skipped_executions = 0
         for execution in executions:
+            # Lock the execution FIRST so the idempotency count below is serialized: two
+            # concurrent builds for the same execution (a synthetic loop racing an admin build)
+            # otherwise both read "0 existing" off their own snapshots and double-insert the
+            # audit items (there's no unique on EvaluationAuditItem). The FOR UPDATE lock taken
+            # before the count makes the second builder wait, then see the first's committed rows.
+            await self.experiment_repository.lock_execution_by_public_id(db, execution.execution_id)
             existing = await self.repository.count_audit_items_for_execution(
                 db, execution_db_id=execution.id
             )
