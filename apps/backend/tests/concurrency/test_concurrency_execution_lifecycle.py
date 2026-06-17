@@ -12,6 +12,7 @@ LLM/generation itself is never invoked (we drive _claim/_finalize + ops directly
 
 from __future__ import annotations
 
+import asyncio
 import uuid
 from typing import Any
 
@@ -19,7 +20,11 @@ import pytest
 from sqlalchemy import text
 
 from app.domains.experiments import tasks
-from app.domains.experiments.domain.types import ExecutionStatus, Hypothesis
+from app.domains.experiments.domain.types import (
+    ConditionedInputsMissingError,
+    ExecutionStatus,
+    Hypothesis,
+)
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 
@@ -196,15 +201,21 @@ async def test_ops_cancel_is_noop_on_terminal_execution(session_factory) -> None
     assert await _status(session_factory, execution_id) == ExecutionStatus.SUCCEEDED  # not flipped
 
 
-async def test_ops_cancel_fails_a_running_execution(session_factory, monkeypatch) -> None:
+async def test_ops_cancel_fails_a_running_execution_and_clears_its_runs(
+    session_factory, count_rows, monkeypatch
+) -> None:
     from app.domains.ops.application import execution_ops
 
     monkeypatch.setattr(execution_ops.celery_ops, "find_task_for_execution", lambda _id: None)
-    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING)
+    # A RUNNING execution whose generation already committed condition runs (the real shape:
+    # run_h1/run_h2 commit incrementally). cancel must flip to FAILED AND clear the committed
+    # runs, so a cancelled execution leaves no orphans (not just the status).
+    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING, with_partial=True)
     async with session_factory() as s:
         result = await execution_ops.cancel(s, execution_id)
     assert result["status"] == ExecutionStatus.FAILED.value
     assert await _status(session_factory, execution_id) == ExecutionStatus.FAILED
+    assert await _partial_count(session_factory, count_rows, execution_id) == 0  # runs cleared
 
 
 async def test_ops_redispatch_clears_and_requeues(session_factory, count_rows, monkeypatch) -> None:
@@ -241,3 +252,38 @@ async def test_get_execution_for_update_returns_fresh_status(session_factory) ->
             await rival.commit()
         refreshed = await repo.get_execution_for_update(worker, execution_id)
         assert refreshed is not None and refreshed.status == ExecutionStatus.FAILED
+
+
+# --- retry path serializes on the execution lock (vs ops redispatch) ---
+
+
+async def test_retry_serializes_against_a_concurrent_lock_holder(session_factory) -> None:
+    # DEFECT 3: retry_condition_async must take the execution FOR UPDATE lock so its
+    # delete+reinsert can't interleave with an ops redispatch's clear + re-run on the SAME
+    # execution (which would duplicate (execution_db_id, condition_code) rows — there's no DB
+    # unique on that pair). Prove retry takes the lock: while a rival (the redispatch / the
+    # worker) holds it, retry can't proceed; once released it does — then fails on the unseeded
+    # experiment, which proves it got PAST the lock rather than skipping it (the old plain-read
+    # retry would NOT have blocked).
+    # retry_condition_async opens the APP engine (AsyncSessionLocal) on this loop; dispose its
+    # pool afterwards so a pooled connection can't leak into a later test's own event loop (the
+    # run_in_worker loop-safety test), mirroring run_in_worker's per-task dispose.
+    from app.db.session import engine
+
+    execution_id = await _seed(session_factory, ExecutionStatus.FAILED)
+    try:
+        async with session_factory() as holder:
+            locked = await ExperimentRepository().get_execution_for_update(holder, execution_id)
+            assert locked is not None  # rival holds the row lock in an open transaction
+
+            task = asyncio.create_task(tasks.retry_condition_async(execution_id, "C0"))
+            await asyncio.sleep(1.0)
+            assert not task.done()  # blocked on the lock (the fix); a plain read would not block
+
+            await holder.rollback()  # release the lock
+
+        # Past the lock now → fails on the unseeded experiment/plan (got past the lock).
+        with pytest.raises(ConditionedInputsMissingError):
+            await asyncio.wait_for(task, timeout=15)
+    finally:
+        await engine.dispose()

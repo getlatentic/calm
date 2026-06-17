@@ -91,6 +91,10 @@ async def cancel(db: AsyncSession, execution_id: str) -> dict[str, Any]:
     so a cancel arriving as the worker finishes is neither silently lost nor a clobber of
     the worker's terminal write — whichever takes the lock first wins deterministically,
     and an already-terminal execution is an idempotent no-op.
+
+    Also clears any output the run already COMMITTED (the generation commits condition runs
+    incrementally), so a cancelled execution carries no leftover/orphaned rows — the same
+    discard the worker's finalize performs, done here under the same lock.
     """
     repo = ExperimentRepository()
     execution = await repo.get_execution_for_update(db, execution_id)
@@ -107,6 +111,11 @@ async def cancel(db: AsyncSession, execution_id: str) -> dict[str, Any]:
     task_id = await asyncio.to_thread(celery_ops.find_task_for_execution, execution_id)
     if task_id:
         await asyncio.to_thread(celery_ops.revoke_task, task_id)
+    # Discard anything the (possibly still-running) worker already committed for this run,
+    # under the lock — downstream reads condition runs with no status filter, and a committed
+    # SUCCEEDED H1 run would otherwise re-freeze H1 (409 h1_conditions_frozen). Runs the worker
+    # commits AFTER this are cleared by its own finalize (it sees status != RUNNING).
+    await repo.clear_execution_generation(db, execution.id)
     execution.status = ExecutionStatus.FAILED
     execution.error_category = "cancelled"
     execution.error_message = "Cancelled by admin from the ops panel."
