@@ -108,6 +108,24 @@ class AssessmentRepository:
         )
         return result.scalars().first()
 
+    async def submission_exists_for_student_plan(
+        self,
+        db: AsyncSession,
+        *,
+        student_id: str,
+        plan_version_id: str,
+    ) -> bool:
+        """True if this learner already has a submission for this lesson (one per pair)."""
+        result = await db.execute(
+            select(ExitTicketSubmission.id)
+            .filter(
+                ExitTicketSubmission.student_id == student_id,
+                ExitTicketSubmission.plan_version_id == plan_version_id,
+            )
+            .limit(1)
+        )
+        return result.scalars().first() is not None
+
     async def list_submissions_for_student(
         self,
         db: AsyncSession,

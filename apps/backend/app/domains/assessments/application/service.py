@@ -200,6 +200,13 @@ class AssessmentApplicationService:
         await self._require_student_and_plan(db, payload.student_id, payload.plan_version_id)
         if not await self.repository.is_assessment_released(db, payload.plan_version_id):
             raise AssessmentApplicationError(403, "assessment_not_released")
+        # One submission per (student, lesson): first wins. This early check returns a
+        # friendly 409 without grading; the DB unique (uq_exit_ticket_submission_student_plan)
+        # is the race backstop, converged below.
+        if await self.repository.submission_exists_for_student_plan(
+            db, student_id=payload.student_id, plan_version_id=payload.plan_version_id
+        ):
+            raise AssessmentApplicationError(409, "already_submitted")
         items = await self.repository.get_exit_ticket_items(db, payload.plan_version_id)
         items_by_id = {str(item.id): item for item in items}
 
@@ -332,7 +339,13 @@ class AssessmentApplicationService:
         try:
             return await self.repository.save_submission(db, submission)
         except IntegrityError as exc:
-            # Concurrent submit reused the same diagnostic_id (unique) between the
-            # check and the insert — surface the intended 409.
+            # Lost a concurrent race on one of two uniques: (student, plan) — a second
+            # submission for this lesson racing the early check above — or diagnostic_id.
+            # Roll back the poisoned session, then surface the precise 409 (re-query with
+            # plain values AFTER the rollback, never the now-expired ORM object).
             await db.rollback()
+            if await self.repository.submission_exists_for_student_plan(
+                db, student_id=student_id, plan_version_id=plan_version_id
+            ):
+                raise AssessmentApplicationError(409, "already_submitted") from exc
             raise AssessmentApplicationError(409, "diagnostic_exists") from exc

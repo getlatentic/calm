@@ -40,6 +40,7 @@ _PR79_UNIQUE_CONSTRAINTS = frozenset(
         "uq_revision_turn_thread_number",
         "uq_evaluation_ratings_packet_rater",
         "uq_evaluation_audit_ratings_item_rater",
+        "uq_exit_ticket_submission_student_plan",
     }
 )
 
