@@ -151,13 +151,16 @@ class ExecutionApplicationService:
             await db.rollback()
             raise ExperimentApplicationError(409, "generation_already_in_progress") from exc
 
-        # H1 and H2 both run through the same conditioned-generation worker;
-        # the worker reads the execution's hypothesis to pick C0-C3 vs P0/P1.
-        await self._dispatch_conditioned(db=db, execution=execution)
-
+        # Mark QUEUED and let the dispatch's own commit persist it BEFORE send_task, so
+        # the row the worker reads is already QUEUED and the worker is the SOLE writer of
+        # the execution status afterwards. Previously QUEUED was written AFTER dispatch (a
+        # second commit): if the worker was fast, that write could land on top of the
+        # worker's terminal SUCCEEDED/FAILED and strand the execution at QUEUED forever.
         execution.status = ExecutionStatus.QUEUED
         execution.updated_at = utc_now()
-        await self.repository.update_execution(db, execution)
+        # H1 and H2 both run through the same conditioned-generation worker; the worker
+        # reads the execution's hypothesis to pick C0-C3 vs P0/P1.
+        await self._dispatch_conditioned(db=db, execution=execution)
         return execution
 
     async def retry_condition(
