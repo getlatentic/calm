@@ -26,6 +26,7 @@ import casbin
 from casbin_async_sqlalchemy_adapter import Adapter
 from fastapi import Depends, HTTPException, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
@@ -110,12 +111,20 @@ async def grant_role_to_user(*, user_id: uuid.UUID, user_role: str) -> None:
     exists; we don't care either way. Writes through the SQLAlchemy adapter so
     the in-memory enforcer + the ``casbin_rule`` table stay in sync without a
     server restart or a re-seed.
+
+    A concurrent grant that slips past the in-memory check is now caught by the
+    ``casbin_rule`` unique index (migration 0004): the loser's commit raises
+    ``IntegrityError``, which we absorb — the grant existing is the desired end
+    state — and reload the policy so in-memory matches the DB.
     """
     casbin_role = _USER_ROLE_TO_CASBIN.get(user_role)
     if casbin_role is None:
         return
     e = await get_enforcer()
-    await e.add_grouping_policy(str(user_id), casbin_role)
+    try:
+        await e.add_grouping_policy(str(user_id), casbin_role)
+    except IntegrityError:
+        await reload_policy()
 
 
 async def revoke_role_from_user(*, user_id: uuid.UUID, user_role: str) -> None:
