@@ -35,12 +35,20 @@ async def generate_student_pack_async(student_id: str, plan_version_id: str) -> 
             await StudentPackGenerationService().generate_for_student(
                 db=db, student_id=student_id, plan_version_id=plan_version_id
             )
-        except Exception:  # noqa: BLE001 - best-effort; never crash the worker
+        except Exception:
+            # Surface the failure instead of swallowing it. Swallowing left the Celery task
+            # recorded as SUCCESS for a pack that was never produced — a failed generation was
+            # indistinguishable from a never-run one and invisible in flower/ops. Re-raising
+            # records a FAILURE (run_in_worker propagates; its finally still disposes the pool,
+            # so the worker survives) and the teacher's existing per-student regenerate recovers
+            # it. A persisted failed-vs-pending status for the teacher UI + safe auto-retry are a
+            # follow-up: they need a generation-status row and the per-(student,plan) dup-guard.
             logger.exception(
                 "student pack generation failed: student=%s plan=%s",
                 student_id,
                 plan_version_id,
             )
+            raise
 
 
 @celery_app.task(name="assessments.generate_student_pack")
