@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.retry import commit_with_unique_retry
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.domain.types import InvestigationStatus
+from app.domains.experiments.domain.types import ExperimentLifecycleStatus, InvestigationStatus
 from app.domains.experiments.infrastructure.models import Investigation
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -80,10 +80,26 @@ class InvestigationApplicationService:
     async def end_investigation(
         self, *, db: AsyncSession, investigation_id: str, ended_by: str | None
     ) -> Investigation:
+        """End a study AND cascade to its member experiments.
+
+        Ending a study ends every experiment under it: each still-active member is
+        stamped ENDED with the same who/when. Previously only the investigation row was
+        updated, leaving member experiments ``active``. The member experiments are
+        session-tracked (loaded via the repo), so mutating them and committing once via
+        ``save_investigation`` persists the whole cascade atomically.
+        """
         investigation = await self.get_investigation(db=db, investigation_id=investigation_id)
+        ended_at = utc_now()
+        experiments = await self.repository.list_experiments_for_investigation(db, investigation.id)
+        for experiment in experiments:
+            if experiment.lifecycle_status != ExperimentLifecycleStatus.ENDED:
+                experiment.lifecycle_status = ExperimentLifecycleStatus.ENDED
+                experiment.ended_at = ended_at
+                experiment.ended_by = ended_by
         investigation.status = InvestigationStatus.ENDED
-        investigation.ended_at = utc_now()
+        investigation.ended_at = ended_at
         investigation.ended_by = ended_by
+        # Commits the investigation AND the mutated member experiments in one transaction.
         return await self.repository.save_investigation(db, investigation)
 
     async def build_detail(self, *, db: AsyncSession, investigation: Investigation) -> JsonObject:
