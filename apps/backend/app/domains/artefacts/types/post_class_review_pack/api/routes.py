@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.artefacts.core.api.schemas import (
+    ApprovePackRequest,
     ArtefactExportResponse,
     ArtefactResponse,
     BasePackEnsureRequest,
@@ -15,6 +16,7 @@ from app.domains.artefacts.core.api.schemas import (
     RegenerateStudentPackRequest,
     RegenerateStudentPackResponse,
     ReviewPackStatusResponse,
+    StudentPackGenerationStatusResponse,
 )
 from app.domains.artefacts.core.application.build_jobs import (
     ArtefactLifecycleError,
@@ -88,6 +90,7 @@ def _artefact_response(artefact: Artefact) -> ArtefactResponse:
         review_status=artefact.review_status,
         reviewed_at=artefact.reviewed_at,
         created_at=artefact.created_at,
+        version=artefact.version,
     )
 
 
@@ -205,6 +208,37 @@ async def list_review_pack_statuses(
     ]
 
 
+@router.get("/generation-statuses", response_model=list[StudentPackGenerationStatusResponse])
+async def list_generation_statuses(
+    plan_version_id: str,
+    actor: Actor = Depends(requires(obj="pack:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[StudentPackGenerationStatusResponse]:
+    """The teacher's generation queue: each student's current attempt for this lesson.
+
+    Shows queued / running / succeeded / failed per student (the async-generation
+    lifecycle), so the teacher sees "generating…" / "failed → retry" rather than only
+    the binary has-pack / no-pack of the ``/missing`` list. Scoped to the teacher's
+    own classes.
+    """
+    await _assert_owns_plan(actor, db, plan_version_id)
+    rows = await ReviewPackWorkflowService().generation_statuses(
+        db=db, plan_version_id=plan_version_id
+    )
+    return [
+        StudentPackGenerationStatusResponse(
+            student_id=job.student_id,
+            full_name=full_name,
+            status=job.status.value if hasattr(job.status, "value") else str(job.status),
+            attempt_number=job.attempt_number,
+            error_category=job.error_category,
+            produced_artefact_id=job.produced_artefact_id,
+            updated_at=job.updated_at,
+        )
+        for job, full_name in rows
+    ]
+
+
 @router.get("/{artefact_id}", response_model=ArtefactResponse)
 async def get_review_pack(
     artefact_id: str,
@@ -221,6 +255,7 @@ async def get_review_pack(
 @router.post("/{artefact_id}/approve", response_model=ArtefactResponse)
 async def approve_review_pack(
     artefact_id: str,
+    payload: ApprovePackRequest | None = None,
     actor: Actor = Depends(requires(obj="pack:*", act="approve")),
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
@@ -228,7 +263,10 @@ async def approve_review_pack(
 
     Gated to a signed-in teacher or research-manager; a teacher may only approve a
     pack for a class they teach. The approver is recorded from the authenticated
-    actor, never a client-supplied string.
+    actor, never a client-supplied string. If ``expected_version`` is supplied and the
+    pack has since been revised (or re-approved), the approval is rejected with 409 so
+    the teacher re-reviews the current content rather than blessing a manifest they
+    never saw.
     """
     manager = ArtefactLifecycleManager()
     try:
@@ -238,9 +276,12 @@ async def approve_review_pack(
     await _assert_owns_plan(actor, db, artefact.plan_version_id)
     try:
         artefact = await manager.approve_artefact(
-            db=db, artefact_id=artefact_id, reviewed_by=actor.display_name
+            db=db,
+            artefact_id=artefact_id,
+            reviewed_by=actor.display_name,
+            expected_version=payload.expected_version if payload else None,
         )
-    except ArtefactLifecycleError as error:
+    except (ArtefactLifecycleError, ArtefactApplicationError) as error:
         _raise_http_error(error)
     return _artefact_response(artefact)
 

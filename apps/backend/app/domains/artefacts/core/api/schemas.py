@@ -21,10 +21,23 @@ class ArtefactResponse(BaseModel):
     review_status: str | None = None
     reviewed_at: datetime | None = None
     created_at: datetime | None = None
+    # Optimistic-concurrency token: the client echoes this back on approve so a stale
+    # approve (the pack was revised under the teacher) is rejected with 409.
+    version: int | None = None
 
 
 class ArtefactApproveRequest(StrictRequest):
     reviewed_by: str | None = Field(default="teacher", min_length=1)
+
+
+class ApprovePackRequest(StrictRequest):
+    """Approve body — the version the teacher reviewed, for the optimistic-concurrency gate.
+
+    Optional so non-UI callers can approve without it; the teacher UI always sends the
+    version it loaded so a concurrent revise can't slip an unseen manifest past approval.
+    """
+
+    expected_version: int | None = None
 
 
 class BasePackEnsureRequest(StrictRequest):
@@ -45,6 +58,23 @@ class ReviewPackStatusResponse(BaseModel):
 
     plan_version_id: str
     review_status: str
+
+
+class StudentPackGenerationStatusResponse(BaseModel):
+    """One student's current generation attempt for a lesson (teacher queue).
+
+    Distinct from ``review_status``: this is the async-generation lifecycle
+    (queued / running / succeeded / failed), so the teacher can see "generating…"
+    or "failed → retry" before any pack exists.
+    """
+
+    student_id: str
+    full_name: str
+    status: str
+    attempt_number: int
+    error_category: str | None = None
+    produced_artefact_id: str | None = None
+    updated_at: datetime | None = None
 
 
 class RegenerateStudentPackRequest(StrictRequest):

@@ -4,6 +4,7 @@ import {
   MissingPackStudent,
   PackArtefact,
   PackRevisionThread,
+  StudentPackGenerationStatusRow,
   SubmitPackTurnResult,
 } from "../types";
 
@@ -27,6 +28,14 @@ export const regenerateStudentPack = (
     method: "POST",
     body: JSON.stringify({ plan_version_id: planVersionId, student_id: studentId ?? null }),
   });
+
+/** The teacher's generation queue: each student's current attempt (queued/running/failed). */
+export const listGenerationStatuses = (
+  planVersionId: string
+): Promise<StudentPackGenerationStatusRow[]> =>
+  apiFetch<StudentPackGenerationStatusRow[]>(
+    `${REVIEW_PACK}/generation-statuses?plan_version_id=${encodeURIComponent(planVersionId)}`
+  );
 
 /** List per-student packs awaiting teacher approval (optionally scoped to a lesson). */
 export const listPendingPacks = (planVersionId?: string): Promise<PackArtefact[]> => {
@@ -53,11 +62,17 @@ export const ensureBasePack = (planVersionId: string): Promise<PackArtefact> =>
 /**
  * Approve a pending pack so the student can see it (the teacher HITL gate).
  * The approver is taken from the signed-in actor server-side (x-teacher-code),
- * never sent from the client, so no body is needed.
+ * never sent from the client. ``expectedVersion`` is the version the teacher
+ * reviewed; if the pack was revised since, the server rejects the approve with
+ * 409 (``artefact_changed``) so they re-review rather than bless unseen content.
  */
-export const approvePack = (artefactId: string): Promise<PackArtefact> =>
+export const approvePack = (
+  artefactId: string,
+  expectedVersion?: number | null
+): Promise<PackArtefact> =>
   apiFetch<PackArtefact>(`${REVIEW_PACK}/${encodeURIComponent(artefactId)}/approve`, {
     method: "POST",
+    body: JSON.stringify({ expected_version: expectedVersion ?? null }),
   });
 
 /** Get or create the revision thread for a pack, with its turns + manifest seed. */

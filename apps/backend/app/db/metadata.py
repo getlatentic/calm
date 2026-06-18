@@ -14,6 +14,9 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     LessonPlan,
     PlanVersion,
 )
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (
+    StudentPackGeneration,
+)
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.curriculum.models.curriculum import (
@@ -108,6 +111,7 @@ __all__ = [
     "RevisionTurn",
     "SchemeOfWork",
     "StudentItemResponse",
+    "StudentPackGeneration",
     "Subject",
     "SubtopicMasteryState",
     "User",

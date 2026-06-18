@@ -265,7 +265,7 @@ class AssessmentApplicationService:
         # two-step student flow the survey follows in a separate call, so pack
         # generation waits for attach_exit_assessment_survey.
         if not payload.survey_pending:
-            self._enqueue_student_pack(payload.student_id, payload.plan_version_id)
+            await self._enqueue_student_pack(db, payload.student_id, payload.plan_version_id)
         return submission
 
     async def attach_exit_assessment_survey(
@@ -297,23 +297,27 @@ class AssessmentApplicationService:
         )
         await db.commit()
         await db.refresh(submission)
-        self._enqueue_student_pack(submission.student_id, submission.plan_version_id)
+        await self._enqueue_student_pack(db, submission.student_id, submission.plan_version_id)
         return submission
 
-    def _enqueue_student_pack(self, student_id: str, plan_version_id: str) -> None:
+    async def _enqueue_student_pack(
+        self, db: AsyncSession, student_id: str, plan_version_id: str
+    ) -> None:
         """Auto-generate the student's personalised pack in the background.
 
-        It lands as a pending artefact for the teacher to review + approve before
-        the student sees it. Best-effort — never block the submission. Enqueued by
-        task name, not by importing the transport module, so the application
-        service stays decoupled from tasks (no service<->tasks cycle).
+        Creates a tracked generation job (queued/running/failed visible to the teacher)
+        and dispatches the worker; the produced pack lands as a pending artefact for the
+        teacher to review + approve before the student sees it. Best-effort — never block
+        the submission. The job service is imported lazily so the assessments service
+        stays decoupled from the pack-generation module (no cross-domain import cycle).
         """
         try:
-            from app.infra.celery_app import celery_app
+            from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (  # noqa: E501
+                StudentPackGenerationJobService,
+            )
 
-            celery_app.send_task(
-                "assessments.generate_student_pack",
-                args=[student_id, plan_version_id],
+            await StudentPackGenerationJobService().enqueue(
+                db, student_id=student_id, plan_version_id=plan_version_id
             )
         except Exception:  # noqa: BLE001 - enqueue failure must not fail the submit
             logging.getLogger(__name__).warning(

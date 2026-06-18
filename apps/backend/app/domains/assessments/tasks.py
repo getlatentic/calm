@@ -19,8 +19,15 @@ cast(Any, litellm).success_callback = []
 cast(Any, litellm).failure_callback = []
 
 from app.db.session import AsyncSessionLocal  # noqa: E402
+from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (  # noqa: E501,E402
+    StudentPackGenerationJobService,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501,E402
+    StudentPackGenerationError,
     StudentPackGenerationService,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.types import (  # noqa: E402
+    StudentPackGenerationStatus,
 )
 from app.infra.celery_app import celery_app  # noqa: E402
 from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
@@ -29,33 +36,67 @@ from app.infra.worker_async import run_in_worker  # noqa: E402
 logger = logging.getLogger(__name__)
 
 
-async def generate_student_pack_async(student_id: str, plan_version_id: str) -> None:
+async def generate_student_pack_async(generation_id: str) -> None:
+    """Claim the generation job, produce the pack, and record the terminal status.
+
+    Mirrors the experiment-execution worker: claim under a row lock (skip if terminal,
+    take over a crashed RUNNING), generate, then finalize SUCCEEDED (+ the produced pack
+    id) or FAILED (+ error). A failure is now a persisted FAILED job — visible to the
+    teacher — instead of an opaque "no pack appeared", and it still re-raises so Celery
+    records the failure too.
+    """
     async with AsyncSessionLocal() as db:
+        jobs = StudentPackGenerationJobService()
+        claimed = await jobs.claim(db, generation_id)
+        if claimed is None:
+            return
+        # Snapshot the inputs before any rollback can expire the ORM row.
+        student_id = claimed.student_id
+        plan_version_id = claimed.plan_version_id
         try:
-            await StudentPackGenerationService().generate_for_student(
+            artefact = await StudentPackGenerationService().generate_for_student(
                 db=db, student_id=student_id, plan_version_id=plan_version_id
             )
-        except Exception:
-            # Surface the failure instead of swallowing it. Swallowing left the Celery task
-            # recorded as SUCCESS for a pack that was never produced — a failed generation was
-            # indistinguishable from a never-run one and invisible in flower/ops. Re-raising
-            # records a FAILURE (run_in_worker propagates; its finally still disposes the pool,
-            # so the worker survives) and the teacher's existing per-student regenerate recovers
-            # it. A persisted failed-vs-pending status for the teacher UI + safe auto-retry are a
-            # follow-up: they need a generation-status row and the per-(student,plan) dup-guard.
+        except Exception as exc:
+            # Discard any partial generation (and clear a failed-flush state) before the
+            # finalize re-reads the job, so its terminal write lands on a clean session.
+            await db.rollback()
+            category = (
+                "inputs_missing" if isinstance(exc, StudentPackGenerationError) else "generation"
+            )
+            await jobs.finalize(
+                db,
+                generation_id,
+                status=StudentPackGenerationStatus.FAILED,
+                error=str(exc)[:500],
+                error_category=category,
+            )
             logger.exception(
-                "student pack generation failed: student=%s plan=%s",
+                "student pack generation failed: generation=%s student=%s plan=%s",
+                generation_id,
                 student_id,
                 plan_version_id,
             )
             raise
+        await jobs.finalize(
+            db,
+            generation_id,
+            status=StudentPackGenerationStatus.SUCCEEDED,
+            produced_artefact_id=artefact.artefact_id,
+        )
 
 
-@celery_app.task(name="assessments.generate_student_pack")
-def generate_student_pack(student_id: str, plan_version_id: str) -> None:
+@celery_app.task(
+    name="assessments.generate_student_pack",
+    # acks_late + reject_on_worker_lost: a generation killed mid-flight (OOM, deploy)
+    # is redelivered rather than lost; the claim then takes over the stale RUNNING job.
+    acks_late=True,
+    reject_on_worker_lost=True,
+)
+def generate_student_pack(generation_id: str) -> None:
     """Celery entrypoint — run the async generation in the worker."""
     reset_litellm_logging_worker()
-    run_in_worker(generate_student_pack_async(student_id, plan_version_id))
+    run_in_worker(generate_student_pack_async(generation_id))
 
 
 async def synthetic_students_async(

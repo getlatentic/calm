@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, text
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -130,6 +130,14 @@ class Artefact(Base):
     )
     manifest: Mapped[dict] = mapped_column(JSON)
     artefact_refs: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Optimistic-concurrency token for the teacher review gate. Bumped on every
+    # content/status mutation (an in-place revise, and each approve), so an approve
+    # that carries the version the teacher reviewed can be rejected (409) if the
+    # row changed underneath them — the lock prevents a torn write, this prevents a
+    # blind approve of a manifest the teacher never saw / a silently-undone approval.
+    version: Mapped[int] = mapped_column(
+        Integer, default=1, server_default=text("1"), nullable=False
+    )
     # Teacher approval gate for auto-generated learner packs: a per-student pack is
     # "pending" until a teacher approves it, and only approved packs are shown to
     # the student. Defaults to "approved" so existing/non-student artefacts stay

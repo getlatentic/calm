@@ -34,12 +34,25 @@ export type PackArtefact = {
   review_status?: string | null;
   reviewed_at?: string | null;
   created_at?: string | null;
+  // Optimistic-concurrency token echoed back on approve; a stale value yields a 409.
+  version?: number | null;
 };
 
 /** A student who submitted a lesson's exit assessment but has no pack yet. */
 export type MissingPackStudent = {
   student_id: string;
   full_name: string;
+};
+
+/** One student's current generation attempt for a lesson (the teacher's generation queue). */
+export type StudentPackGenerationStatusRow = {
+  student_id: string;
+  full_name: string;
+  status: "queued" | "running" | "succeeded" | "failed" | string;
+  attempt_number: number;
+  error_category?: string | null;
+  produced_artefact_id?: string | null;
+  updated_at?: string | null;
 };
 
 /** One persisted revision turn on a pack (instruction + what changed). */

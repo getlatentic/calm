@@ -113,14 +113,22 @@ class ArtefactApplicationService:
         db: AsyncSession,
         artefact: Artefact,
         reviewed_by: str | None,
+        expected_version: int | None = None,
     ) -> Artefact:
         # Re-read the row FOR UPDATE before mutating so the approval serializes against a
         # concurrent in-place revise: otherwise approve mutated a (possibly stale) snapshot and
         # could clobber a just-revised manifest or stamp APPROVED on content it never saw.
         target = await self.repository.get_artefact_for_update(db, artefact.artefact_id) or artefact
+        # Optimistic concurrency: if the caller says which version it reviewed and the row has
+        # moved on (a revise, or another approve, landed since they loaded it), refuse — the lock
+        # alone only stops a torn write, not a blind approve of content the teacher never saw.
+        if expected_version is not None and target.version != expected_version:
+            await db.rollback()
+            raise ArtefactApplicationError(409, "artefact_changed")
         target.review_status = ArtefactReviewStatus.APPROVED
         target.reviewed_at = utc_now()
         target.reviewed_by = reviewed_by
+        target.version = target.version + 1
         await db.commit()
         await db.refresh(target)
         return target

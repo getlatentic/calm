@@ -179,6 +179,10 @@ class StudyPackRevisionExecutor:
         target = locked if locked is not None else artefact
         target.manifest = new_manifest
         target.review_status = ArtefactReviewStatus.PENDING
+        # Bump the optimistic-concurrency token: a teacher approve that carries the
+        # pre-revise version is now rejected (409) instead of blessing this new manifest
+        # they never reviewed.
+        target.version = target.version + 1
 
         return RevisionExecutionOutcome(
             base_version_id=artefact.artefact_id,
