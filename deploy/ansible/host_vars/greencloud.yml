@@ -25,3 +25,9 @@ certbot_email: 2178492+tosinamuda@users.noreply.github.com
 
 db_name: lpcg
 db_user: lpcg
+
+# Nightly MySQL backup (roles/db_backup): local dumps are always taken. To ALSO
+# push off-host, set db_backup_git_repo to a PRIVATE repo's SSH URL (dumps contain
+# real DB rows) and put the write deploy key in the vault as `db_backup_deploy_key`
+# (-e @greencloud.vault.yml). Leave commented for local-only backups.
+# db_backup_git_repo: git@github.com:tosinamuda/lpcg-db-backups.git

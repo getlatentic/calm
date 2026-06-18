@@ -168,6 +168,33 @@ Quick health check from anywhere:
 curl http://<server_name>:8085/api/auth/me -H "x-teacher-code: <code>"
 ```
 
+## Database backups
+
+The `db_backup` role installs a nightly systemd timer (`db-backup.timer`, default
+02:30) that runs a consistent `mysqldump` (`--single-transaction`), gzips it to
+`{{ app_root }}/backups/mysql/<db>-<UTC>.sql.gz`, and prunes dumps older than
+`db_backup_retention_days` (14). Local backups need no configuration.
+
+```bash
+sudo systemctl list-timers db-backup.timer    # next run
+sudo systemctl start db-backup.service        # run a backup now
+sudo journalctl -u db-backup.service -e        # last run's log
+ls -lh /opt/lpcg/backups/mysql                 # the dumps
+```
+
+**Off-host copy to a private GitHub repo (optional).** Each dump is also committed
++ pushed to a Git repo so a lost VPS doesn't lose the backups. To enable:
+
+1. Create a **private** GitHub repo (the dumps contain real DB rows — never public),
+   e.g. `lpcg-db-backups`. It can be empty.
+2. Generate a keypair (`ssh-keygen -t ed25519 -f db_backup_key -N ""`) and add the
+   **public** key as a **deploy key with write access** on that repo.
+3. Put the **private** key in the vault as `db_backup_deploy_key` (a literal block)
+   and set `db_backup_git_repo` (the repo's `git@github.com:…` SSH URL) in
+   `host_vars/greencloud.yml`. Re-run the playbook.
+
+Restore: `gunzip < <dump>.sql.gz | mysql <db>` (into an empty DB).
+
 ## Local testing with Lima
 
 [Lima](https://lima-vm.io/) creates a real Ubuntu VM on macOS using QEMU — no Docker needed.
