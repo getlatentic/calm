@@ -43,8 +43,12 @@ _CONSTRAINTS: list[tuple[str, str, list[str]]] = [
 
 
 def upgrade() -> None:
+    from app.db.migration_utils import has_unique_constraint
+
+    # Idempotent: 0001's create_all already builds these on a fresh DB (see migration_utils).
     for name, table, columns in _CONSTRAINTS:
-        op.create_unique_constraint(name, table, columns)
+        if not has_unique_constraint(table, name):
+            op.create_unique_constraint(name, table, columns)
 
 
 def downgrade() -> None:

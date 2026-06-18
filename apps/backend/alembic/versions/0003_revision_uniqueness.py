@@ -22,18 +22,25 @@ depends_on = None
 
 
 def upgrade() -> None:
-    # Replace the non-unique (artefact_type, subject_id) index with a unique one.
-    op.drop_index("ix_revision_threads_type_subject", table_name="revision_threads")
-    op.create_unique_constraint(
-        "uq_revision_thread_type_subject",
-        "revision_threads",
-        ["artefact_type", "subject_id"],
-    )
-    op.create_unique_constraint(
-        "uq_revision_turn_thread_number",
-        "revision_turns",
-        ["thread_db_id", "turn_number"],
-    )
+    from app.db.migration_utils import has_index, has_unique_constraint
+
+    # Replace the non-unique (artefact_type, subject_id) index with a unique one. On a fresh
+    # DB 0001's create_all already builds the model's CURRENT shape (the unique constraint, no
+    # old index), so the drop/creates are guarded to be idempotent (see migration_utils).
+    if has_index("revision_threads", "ix_revision_threads_type_subject"):
+        op.drop_index("ix_revision_threads_type_subject", table_name="revision_threads")
+    if not has_unique_constraint("revision_threads", "uq_revision_thread_type_subject"):
+        op.create_unique_constraint(
+            "uq_revision_thread_type_subject",
+            "revision_threads",
+            ["artefact_type", "subject_id"],
+        )
+    if not has_unique_constraint("revision_turns", "uq_revision_turn_thread_number"):
+        op.create_unique_constraint(
+            "uq_revision_turn_thread_number",
+            "revision_turns",
+            ["thread_db_id", "turn_number"],
+        )
 
 
 def downgrade() -> None:
