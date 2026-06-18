@@ -13,10 +13,14 @@ DUMP_LOCAL="${BACKUP_DIR}/${DUMP_NAME}"
 mkdir -p "$BACKUP_DIR"
 
 # Consistent InnoDB snapshot (no global lock); --no-tablespaces avoids needing the
-# PROCESS privilege on MySQL 8. pipefail makes a mysqldump failure fail the script
-# even though it's piped into gzip.
+# PROCESS privilege. --set-gtid-purged=OFF drops the SET @@GLOBAL.GTID_PURGED block
+# (silences the GTID warning + keeps the dump restorable onto any server). pipefail makes
+# a mysqldump failure fail the script even though it's piped into gzip. (A benign
+# "column_masking_policy" SELECT-denied line may print on MySQL 9 — we don't use data
+# masking, so the data dump is still complete.)
 mysqldump --defaults-extra-file="{{ db_backup_cnf }}" \
-  --single-transaction --no-tablespaces --routines --triggers --events \
+  --single-transaction --no-tablespaces --set-gtid-purged=OFF \
+  --routines --triggers --events \
   "$DB_NAME" | gzip -c > "$DUMP_LOCAL"
 
 # Guard against a "succeeded but empty" dump (e.g. an auth failure that still left a

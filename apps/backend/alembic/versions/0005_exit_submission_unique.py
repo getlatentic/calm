@@ -37,11 +37,18 @@ def upgrade() -> None:
               OR (newer.created_at = older.created_at AND newer.id > older.id))
         """
     )
-    op.create_unique_constraint(
-        "uq_exit_ticket_submission_student_plan",
-        "exit_ticket_submissions",
-        ["student_id", "plan_version_id"],
-    )
+    from app.db.migration_utils import has_unique_constraint
+
+    # Idempotent: 0001's create_all already builds this on a fresh DB (see migration_utils).
+    # (The de-dup DELETE above is a harmless no-op on the empty fresh DB.)
+    if not has_unique_constraint(
+        "exit_ticket_submissions", "uq_exit_ticket_submission_student_plan"
+    ):
+        op.create_unique_constraint(
+            "uq_exit_ticket_submission_student_plan",
+            "exit_ticket_submissions",
+            ["student_id", "plan_version_id"],
+        )
 
 
 def downgrade() -> None:

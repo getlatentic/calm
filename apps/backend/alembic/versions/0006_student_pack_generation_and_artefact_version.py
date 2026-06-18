@@ -32,16 +32,20 @@ def upgrade() -> None:
     # Build the new table from the ORM model so columns/constraints/indexes match
     # create_all exactly (same approach as the baseline). Imported lazily so the
     # module still imports under offline alembic tooling.
+    from app.db.migration_utils import has_column, has_table
     from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (
         StudentPackGeneration,
     )
 
-    StudentPackGeneration.__table__.create(bind=op.get_bind())
+    # Idempotent: 0001's create_all already builds both on a fresh DB (see migration_utils).
+    if not has_table("student_pack_generations"):
+        StudentPackGeneration.__table__.create(bind=op.get_bind())
 
-    op.add_column(
-        "artefacts",
-        sa.Column("version", sa.Integer(), nullable=False, server_default="1"),
-    )
+    if not has_column("artefacts", "version"):
+        op.add_column(
+            "artefacts",
+            sa.Column("version", sa.Integer(), nullable=False, server_default="1"),
+        )
 
 
 def downgrade() -> None:

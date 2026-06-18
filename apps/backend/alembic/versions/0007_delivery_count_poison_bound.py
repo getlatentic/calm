@@ -25,11 +25,15 @@ _TABLES = ("experiment_executions", "student_pack_generations")
 
 
 def upgrade() -> None:
+    from app.db.migration_utils import has_column
+
+    # Idempotent: 0001's create_all already builds these on a fresh DB (see migration_utils).
     for table in _TABLES:
-        op.add_column(
-            table,
-            sa.Column("delivery_count", sa.Integer(), nullable=False, server_default="0"),
-        )
+        if not has_column(table, "delivery_count"):
+            op.add_column(
+                table,
+                sa.Column("delivery_count", sa.Integer(), nullable=False, server_default="0"),
+            )
 
 
 def downgrade() -> None:
