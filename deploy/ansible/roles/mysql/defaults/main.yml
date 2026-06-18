@@ -8,11 +8,10 @@
 # scratch box). A wrong value fails `apt update`/install loudly — nothing is
 # silently mis-installed — and on a fresh box that's a cheap retry.
 #
-#   mysql_apt_config_version : current mysql-apt-config .deb version on the repo page
-#   mysql_apt_select_server  : the debconf track. Documented values include
-#                              mysql-8.0, mysql-8.4-lts, mysql-innovation. The 9-series
-#                              LTS is the prod-appropriate "MySQL 9"; confirm its exact
-#                              token (likely `mysql-9.7-lts`) before deploy.
-mysql_apt_config_version: "0.8.34-1"
+#   mysql_apt_config_version : current mysql-apt-config .deb version on the repo
+#   mysql_apt_select_server  : the debconf track. Both VERIFIED 2026-06-18 against
+#                              repo.mysql.com for noble: the 9-series LTS component is
+#                              `mysql-9.7-lts` and the current config deb is 0.8.39-1.
+mysql_apt_config_version: "0.8.39-1"
 mysql_apt_config_deb_url: "https://repo.mysql.com/mysql-apt-config_{{ mysql_apt_config_version }}_all.deb"
 mysql_apt_select_server: "mysql-9.7-lts"
