@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import os
 import re
+import threading
+import time
 from typing import Any, cast
 
 from app.infra.celery_app import celery_app
@@ -28,17 +30,51 @@ _TERMINATE_ON_REVOKE = os.getenv("CELERY_WORKER_TERMINATE_ON_REVOKE", "false").s
 # surfacing its depth makes the "unconsumed black hole" failure mode visible at a
 # glance (a non-zero ``celery`` depth means something is mis-routed).
 KNOWN_QUEUES: tuple[str, ...] = ("artefacts", "compiler", "celery")
-_INSPECT_TIMEOUT = 1.5
+# Each ``inspector.X()`` is a broadcast that blocks for the WHOLE timeout (it can't
+# know how many workers to expect, so it waits out stragglers). Keep it modest — the
+# worker is local, so replies are sub-100ms — and amortise the cost with the shared
+# snapshot below.
+_INSPECT_TIMEOUT = 1.0
 _EXECUTION_ID_RE = re.compile(r"EXE-[0-9a-fA-F]+")
+
+# The ops panel polls /health and /tasks every ~5s and BOTH need active+reserved —
+# previously 4 + 2 = 6 broadcasts every 5s, with the active/reserved work duplicated.
+# Take ONE inspect pass, cache it briefly, and let both views read from it: the
+# duplicate work collapses and rapid re-polls (plus the paired /health+/tasks calls)
+# hit the cache. Admin-only data a few seconds stale is fine; action lookups pass
+# ``fresh=True`` to bypass it.
+_SNAPSHOT_TTL = 3.0
+_snapshot_lock = threading.Lock()
+_snapshot_cache: tuple[float, dict[str, dict[str, Any]]] | None = None
+
+
+def _inspect_snapshot(*, fresh: bool = False) -> dict[str, dict[str, Any]]:
+    """One ping/active/reserved/active_queues broadcast pass, cached for ``_SNAPSHOT_TTL``."""
+    global _snapshot_cache
+    if not fresh:
+        with _snapshot_lock:
+            cached = _snapshot_cache
+        if cached is not None and time.monotonic() - cached[0] < _SNAPSHOT_TTL:
+            return cached[1]
+    inspector = celery_app.control.inspect(timeout=_INSPECT_TIMEOUT)
+    snapshot = {
+        "ping": inspector.ping() or {},
+        "active": inspector.active() or {},
+        "reserved": inspector.reserved() or {},
+        "queues": inspector.active_queues() or {},
+    }
+    with _snapshot_lock:
+        _snapshot_cache = (time.monotonic(), snapshot)
+    return snapshot
 
 
 def worker_health() -> list[dict[str, Any]]:
     """One row per worker: online state, consumed queues, and in-flight counts."""
-    inspector = celery_app.control.inspect(timeout=_INSPECT_TIMEOUT)
-    ping = inspector.ping() or {}
-    active = inspector.active() or {}
-    reserved = inspector.reserved() or {}
-    queues = inspector.active_queues() or {}
+    snapshot = _inspect_snapshot()
+    ping = snapshot["ping"]
+    active = snapshot["active"]
+    reserved = snapshot["reserved"]
+    queues = snapshot["queues"]
     names = set(ping) | set(active) | set(reserved) | set(queues)
     return [
         {
@@ -92,15 +128,19 @@ def _flatten(tasks_by_worker: dict[str, list[dict]] | None, state: str) -> list[
     return rows
 
 
-def list_tasks() -> list[dict[str, Any]]:
+def list_tasks(*, fresh: bool = False) -> list[dict[str, Any]]:
     """Every in-flight task across workers: running (active) + prefetched (reserved)."""
-    inspector = celery_app.control.inspect(timeout=_INSPECT_TIMEOUT)
-    return _flatten(inspector.active(), "active") + _flatten(inspector.reserved(), "reserved")
+    snapshot = _inspect_snapshot(fresh=fresh)
+    return _flatten(snapshot["active"], "active") + _flatten(snapshot["reserved"], "reserved")
 
 
 def find_task_for_execution(execution_id: str) -> str | None:
-    """The in-flight task id whose args carry this execution_id, if any."""
-    for task in list_tasks():
+    """The in-flight task id whose args carry this execution_id, if any.
+
+    Bypasses the snapshot cache (``fresh=True``): cancel/redispatch act on the
+    CURRENT task, so a few-seconds-stale view could miss a just-started one.
+    """
+    for task in list_tasks(fresh=True):
         if task.get("execution_id") == execution_id:
             return task.get("task_id")
     return None
