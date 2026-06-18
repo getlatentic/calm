@@ -7,11 +7,22 @@ invoke these via ``asyncio.to_thread`` to keep the event loop free.
 
 from __future__ import annotations
 
+import os
 import re
 from typing import Any, cast
 
 from app.infra.celery_app import celery_app
 from app.infra.redis_client import get_redis_client
+
+# Whether revoking a RUNNING task should also TERMINATE it. Safe only under the prefork pool,
+# where terminate kills just the child running that task. Under the solo pool (dev) terminate
+# would SIGTERM the WHOLE worker, so this defaults OFF and prod sets it true (its worker runs
+# --pool=prefork). The ops process can't see the worker's pool, hence an explicit flag.
+_TERMINATE_ON_REVOKE = os.getenv("CELERY_WORKER_TERMINATE_ON_REVOKE", "false").strip().lower() in (
+    "1",
+    "true",
+    "yes",
+)
 
 # Queues the worker is expected to consume, plus the default ``celery`` queue —
 # surfacing its depth makes the "unconsumed black hole" failure mode visible at a
@@ -96,12 +107,16 @@ def find_task_for_execution(execution_id: str) -> str | None:
 
 
 def revoke_task(task_id: str) -> None:
-    """Drop the task if it's still queued; if it's already running, let it finish.
+    """Drop the task if it's still queued; running-task termination is pool-dependent.
 
-    ``terminate=False`` on purpose: the worker runs ``--pool=solo`` (no child process), so
-    ``terminate=True`` would SIGTERM the WHOLE worker — bouncing every other reserved task and,
-    under ``acks_late``, redelivering the killed one. A running generation is instead neutralised
-    by the execution-status guard: cancel/redispatch flips the status first, and the worker's
-    terminal write sees it's no longer RUNNING and discards (and clears) its result.
+    Whether a RUNNING task is also terminated is gated by ``CELERY_WORKER_TERMINATE_ON_REVOKE``:
+
+    * solo pool (dev, flag off) — ``terminate=False``: ``terminate=True`` would SIGTERM the WHOLE
+      worker (solo has no child), bouncing every reserved task and redelivering them under
+      ``acks_late``. A running generation is instead neutralised by the execution-status guard —
+      cancel/redispatch flips the status first and the worker's terminal write discards its result.
+    * prefork pool (prod, flag on) — ``terminate=True``: this SIGTERMs only the CHILD running the
+      task, freeing the slot immediately; the status guard still discards any partial output, and
+      the redelivered message is skipped because the status is already terminal.
     """
-    celery_app.control.revoke(task_id, terminate=False)
+    celery_app.control.revoke(task_id, terminate=_TERMINATE_ON_REVOKE)

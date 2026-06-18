@@ -8,9 +8,13 @@ User={{ app_user }}
 Group={{ app_user }}
 WorkingDirectory={{ app_root }}/apps/backend
 EnvironmentFile={{ app_root }}/apps/backend/.env
-# Mirrors apps/backend/package.json "worker" — including --pool=solo, which
-# the artefact pipeline is tested with (one task at a time).
-ExecStart=/usr/local/bin/uv run celery -A app.infra.celery_app.celery_app worker -Q compiler,artefacts -l info --pool=solo
+# Production uses the prefork pool (Linux): it enforces task_time_limit (a hung generation
+# is SIGKILLed, then redelivered + poison-bounded) and runs --concurrency tasks at once for
+# multi-persona throughput. Local dev (apps/backend/package.json) stays --pool=solo because
+# prefork SIGSEGVs on macOS. The execution lock + claim/finalize + poison-bound are
+# concurrency-safe, so >1 child is supported; CELERY_WORKER_TERMINATE_ON_REVOKE=true (.env)
+# lets a cancel terminate just the running child.
+ExecStart=/usr/local/bin/uv run celery -A app.infra.celery_app.celery_app worker -Q compiler,artefacts -l info --pool=prefork --concurrency=4
 Restart=always
 RestartSec=3
 

@@ -255,5 +255,11 @@ ssh -L 5555:127.0.0.1:5555 <server>   # then open http://localhost:5555
 - WeasyPrint's native libraries (pango/cairo/gdk-pixbuf/harfbuzz/fontconfig)
   are installed by the `common` role — rater worksheet and audit-pack PDF
   downloads fail without them.
-- The worker runs `--pool=solo` exactly as `apps/backend/package.json` does;
-  scale by running more worker units, not by switching pools untested.
+- The worker runs `--pool=prefork --concurrency=4` (see `ptt-worker.service.j2`):
+  prefork enforces `task_time_limit` (a hung generation is SIGKILLed → redelivered →
+  poison-bounded) and runs 4 tasks at once. Local dev (`apps/backend/package.json`)
+  stays `--pool=solo` because prefork SIGSEGVs on macOS. The execution lock +
+  claim/finalize + poison-bound are concurrency-safe, so >1 child is sound;
+  `CELERY_WORKER_TERMINATE_ON_REVOKE=true` (set in `backend.env.j2`) lets a cancel
+  terminate just the running child. Raising `--concurrency` costs ~linear RAM (each
+  child loads the full litellm/dspy stack), so mind the shared VPS.
