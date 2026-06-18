@@ -24,8 +24,9 @@ from collections.abc import AsyncIterator  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 from pathlib import Path  # noqa: E402
 
-from fastapi import FastAPI  # noqa: E402
+from fastapi import FastAPI, Request  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from app.config import CONFIG  # noqa: E402
@@ -60,6 +61,7 @@ from app.domains.school.api.routes import router as school_router  # noqa: E402
 from app.domains.teaching.api.routes import router as teaching_router  # noqa: E402
 from app.domains.tutor.api.routes import router as tutor_router  # noqa: E402
 from app.domains.users.api.routes import router as auth_router  # noqa: E402
+from app.infra.celery_dispatch import BrokerUnavailableError  # noqa: E402
 from app.infra.dspy_lm import build_dspy_lm  # noqa: E402
 
 lesson_plan_callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
@@ -118,6 +120,16 @@ app.add_middleware(
 # this mount, falling back to the original URL if a local copy is missing.
 _STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+
+
+@app.exception_handler(BrokerUnavailableError)
+async def _broker_unavailable_handler(
+    _request: Request, exc: BrokerUnavailableError
+) -> JSONResponse:
+    """A task couldn't be enqueued because the broker is down → 503 (try again)."""
+    logging.getLogger(__name__).warning("broker unavailable enqueuing %s", exc.task_name)
+    return JSONResponse(status_code=503, content={"detail": "broker_unavailable"})
+
 
 app.include_router(auth_router)
 app.include_router(assessments_router)

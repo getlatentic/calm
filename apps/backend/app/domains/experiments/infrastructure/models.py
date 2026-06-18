@@ -110,6 +110,12 @@ class ExperimentExecution(Base):
         status_enum(ExecutionStatus, name="execution_status"),
         index=True,
     )
+    # Times the worker has claimed this row. Under acks_late + reject_on_worker_lost a task
+    # that crashes the worker is redelivered and re-claimed; bounding this stops a poison
+    # message (a task that crashes every time) from looping forever on the shared solo worker.
+    delivery_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default=text("0"), nullable=False
+    )
     runtime_snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Structured failure category set by the worker at the catch site

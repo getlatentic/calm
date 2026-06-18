@@ -17,7 +17,7 @@ from app.domains.experiments.domain.types import ExecutionStatus
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.ops.application import celery_ops
-from app.infra.celery_app import celery_app
+from app.infra.celery_dispatch import BrokerUnavailableError, enqueue_task
 
 _CONDITIONED_TASK = "experiments.run_conditioned_execution"
 # Past these an execution is done: cancel is then an idempotent no-op, not a clobber.
@@ -80,7 +80,12 @@ async def redispatch(db: AsyncSession, execution_id: str) -> dict[str, Any]:
     execution.error_message = None
     execution.error_category = None
     await db.commit()
-    celery_app.send_task(_CONDITIONED_TASK, args=[execution_id], queue="artefacts")
+    try:
+        enqueue_task(_CONDITIONED_TASK, args=[execution_id], queue="artefacts")
+    except BrokerUnavailableError:
+        # Broker down: the row is QUEUED and recoverable by re-running redispatch once the
+        # broker is back; report it rather than 500. (Ops returns a status dict, not HTTP.)
+        return {"ok": False, "execution_id": execution_id, "detail": "broker_unavailable"}
     return {"ok": True, "execution_id": execution_id, "status": ExecutionStatus.QUEUED.value}
 
 

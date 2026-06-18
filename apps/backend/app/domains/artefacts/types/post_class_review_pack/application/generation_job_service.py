@@ -30,6 +30,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.repository import (
     StudentPackGenerationRepository,
 )
+from app.infra.celery_app import MAX_TASK_DELIVERIES
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
 
@@ -122,6 +123,20 @@ class StudentPackGenerationJobService:
             return None
         if self.repository.is_terminal(job.status):
             logger.info("generation %s already %s; skipping run", generation_id, job.status)
+            return None
+        job.delivery_count = (job.delivery_count or 0) + 1
+        if job.delivery_count > MAX_TASK_DELIVERIES:
+            # Poison message: keeps crashing the worker on redelivery. Stop the loop.
+            job.status = StudentPackGenerationStatus.FAILED
+            job.error_message = f"exceeded {MAX_TASK_DELIVERIES} deliveries (poison message)"
+            job.error_category = "poison"
+            job.updated_at = utc_now()
+            await db.commit()
+            logger.error(
+                "generation %s poison-bounded after %s deliveries; marked FAILED",
+                generation_id,
+                job.delivery_count,
+            )
             return None
         job.status = StudentPackGenerationStatus.RUNNING
         job.updated_at = utc_now()

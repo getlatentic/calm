@@ -43,7 +43,23 @@ celery_app = Celery(
     broker=_celery_url("CELERY_BROKER_URL"),
     backend=_celery_url("CELERY_RESULT_BACKEND"),
 )
+# Poison-message bound: how many times a durable task may be claimed (delivered) before the
+# claim declares it poison and marks the row FAILED instead of re-running. acks_late redelivers
+# a worker-crashing task forever otherwise — one bad task would wedge the single solo worker for
+# everyone. 3 tolerates a transient crash/deploy mid-task while still bounding a true poison loop.
+MAX_TASK_DELIVERIES = 3
+
 celery_app.conf.task_track_started = True
+# Fail FAST when publishing to a down broker so an API enqueue becomes a quick 503
+# (via enqueue_task -> BrokerUnavailableError) rather than hanging the request: a short
+# connect timeout + a couple of brief publish retries (~<1s total) instead of the default
+# long retry loop.
+celery_app.conf.task_publish_retry_policy = {
+    "max_retries": 2,
+    "interval_start": 0,
+    "interval_step": 0.2,
+    "interval_max": 0.2,
+}
 # The worker consumes only `compiler,artefacts`. Celery's built-in default queue
 # is `celery`, which nothing consumes — so any task without an explicit route is
 # published into a black hole and silently lost (a condition retry stuck there
@@ -70,7 +86,13 @@ celery_app.conf.task_routes = {
 # worst-case task wall-time on BOTH the broker and the result backend (both use Redis), so
 # correctness no longer depends on the one-solo-worker invariant.
 _VISIBILITY_TIMEOUT_SECONDS = 6 * 60 * 60  # 6h, comfortably above any single generation
-celery_app.conf.broker_transport_options = {"visibility_timeout": _VISIBILITY_TIMEOUT_SECONDS}
+celery_app.conf.broker_transport_options = {
+    "visibility_timeout": _VISIBILITY_TIMEOUT_SECONDS,
+    # Bound how long a publish waits to OPEN a broker connection, so a down broker fails the
+    # enqueue in ~2s (→ 503) instead of hanging. Connection-open only — not the worker's
+    # long blocking BLPOP, which uses the transport's own polling.
+    "socket_connect_timeout": 2,
+}
 celery_app.conf.result_backend_transport_options = {
     "visibility_timeout": _VISIBILITY_TIMEOUT_SECONDS
 }

@@ -68,6 +68,11 @@ class StudentPackGeneration(Base):
         status_enum(StudentPackGenerationStatus, name="student_pack_generation_status"),
         index=True,
     )
+    # Times the worker has claimed this job. acks_late redelivers a generation that crashed
+    # the worker; bounding the claim count stops a poison job from looping on the solo worker.
+    delivery_count: Mapped[int] = mapped_column(
+        Integer, default=0, server_default=text("0"), nullable=False
+    )
     # The pack version this attempt produced (set on success). Plain public id, not an
     # FK: the artefact is created + committed inside generation, then stamped here at
     # finalize — a loose reference keeps the job decoupled from artefact insert ordering.
