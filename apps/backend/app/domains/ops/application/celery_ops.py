@@ -8,7 +8,7 @@ invoke these via ``asyncio.to_thread`` to keep the event loop free.
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, cast
 
 from app.infra.celery_app import celery_app
 from app.infra.redis_client import get_redis_client
@@ -45,7 +45,9 @@ def queue_depths() -> list[dict[str, Any]]:
     """Backlog depth per known queue, read straight from Redis."""
     client = get_redis_client()
     try:
-        return [{"queue": q, "depth": int(client.llen(q) or 0)} for q in KNOWN_QUEUES]
+        # llen is sync here (sync Redis client), but its stub types the return as a
+        # sync/async union; cast so the int() coercion type-checks.
+        return [{"queue": q, "depth": int(cast(int, client.llen(q)) or 0)} for q in KNOWN_QUEUES]
     finally:
         client.close()
 
@@ -94,5 +96,12 @@ def find_task_for_execution(execution_id: str) -> str | None:
 
 
 def revoke_task(task_id: str) -> None:
-    """Terminate a running task (SIGTERM) and drop it if still queued."""
-    celery_app.control.revoke(task_id, terminate=True, signal="SIGTERM")
+    """Drop the task if it's still queued; if it's already running, let it finish.
+
+    ``terminate=False`` on purpose: the worker runs ``--pool=solo`` (no child process), so
+    ``terminate=True`` would SIGTERM the WHOLE worker — bouncing every other reserved task and,
+    under ``acks_late``, redelivering the killed one. A running generation is instead neutralised
+    by the execution-status guard: cancel/redispatch flips the status first, and the worker's
+    terminal write sees it's no longer RUNNING and discards (and clears) its result.
+    """
+    celery_app.control.revoke(task_id, terminate=False)

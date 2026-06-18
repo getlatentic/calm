@@ -97,6 +97,14 @@ class AssessmentApplicationService:
             )
         except DiagnosticGenerationError as error:
             raise AssessmentApplicationError(404, str(error)) from error
+        except IntegrityError as error:
+            # Race: a student submitted responses AFTER the _has_student_responses gate above
+            # but before the regenerate's DELETE of exit_ticket_items, so the DELETE FK-violates
+            # (1451). Resolve to the same intended 409 instead of a raw 500. The FK is RESTRICT
+            # (not CASCADE), so the student's evidence + the old items survive — the would-be new
+            # items roll back.
+            await db.rollback()
+            raise AssessmentApplicationError(409, "assessment_has_responses") from error
 
     async def _has_student_responses(self, db: AsyncSession, plan_version_id: str) -> bool:
         """True if any student has answered this plan's diagnostic (blocks regeneration)."""
@@ -200,6 +208,13 @@ class AssessmentApplicationService:
         await self._require_student_and_plan(db, payload.student_id, payload.plan_version_id)
         if not await self.repository.is_assessment_released(db, payload.plan_version_id):
             raise AssessmentApplicationError(403, "assessment_not_released")
+        # One submission per (student, lesson): first wins. This early check returns a
+        # friendly 409 without grading; the DB unique (uq_exit_ticket_submission_student_plan)
+        # is the race backstop, converged below.
+        if await self.repository.submission_exists_for_student_plan(
+            db, student_id=payload.student_id, plan_version_id=payload.plan_version_id
+        ):
+            raise AssessmentApplicationError(409, "already_submitted")
         items = await self.repository.get_exit_ticket_items(db, payload.plan_version_id)
         items_by_id = {str(item.id): item for item in items}
 
@@ -267,7 +282,12 @@ class AssessmentApplicationService:
         session Interest/Affect) and only then triggers personalised pack
         generation — P1 must never run on a survey-less state.
         """
-        submission = await self.repository.get_submission_by_diagnostic_id(db, diagnostic_id)
+        # Lock the submission: the survey merge below is a read-modify-write on the results
+        # JSON, so two concurrent attaches off the same snapshot would lose one survey. Under
+        # the lock the second attach builds on the first's committed survey instead.
+        submission = await self.repository.get_submission_by_diagnostic_id_for_update(
+            db, diagnostic_id
+        )
         if submission is None:
             raise AssessmentApplicationError(404, "diagnostic_not_found")
         if submission.student_id != student_id:
@@ -332,7 +352,13 @@ class AssessmentApplicationService:
         try:
             return await self.repository.save_submission(db, submission)
         except IntegrityError as exc:
-            # Concurrent submit reused the same diagnostic_id (unique) between the
-            # check and the insert — surface the intended 409.
+            # Lost a concurrent race on one of two uniques: (student, plan) — a second
+            # submission for this lesson racing the early check above — or diagnostic_id.
+            # Roll back the poisoned session, then surface the precise 409 (re-query with
+            # plain values AFTER the rollback, never the now-expired ORM object).
             await db.rollback()
+            if await self.repository.submission_exists_for_student_plan(
+                db, student_id=student_id, plan_version_id=plan_version_id
+            ):
+                raise AssessmentApplicationError(409, "already_submitted") from exc
             raise AssessmentApplicationError(409, "diagnostic_exists") from exc

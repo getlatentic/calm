@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, text
+from sqlalchemy import DateTime, ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -25,6 +25,12 @@ class ExitTicketSubmission(Base):
             "student_id",
             "plan_version_id",
             text("created_at DESC"),
+        ),
+        # One submission per (student, lesson): a re-submit (double-click or retake)
+        # is rejected with a 409 rather than appending a second submission + a second
+        # set of item-responses (which double-counted mastery + learner-evidence).
+        UniqueConstraint(
+            "student_id", "plan_version_id", name="uq_exit_ticket_submission_student_plan"
         ),
     )
 

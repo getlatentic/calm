@@ -21,6 +21,7 @@ import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
@@ -471,7 +472,25 @@ class RaterAssignmentService:
             is_adjudicator=is_adjudicator,
             assigned_by=assigned_by,
         )
-        return await self.repository.save_assignment(db, assignment)
+        try:
+            return await self.repository.save_assignment(db, assignment)
+        except IntegrityError:
+            # A concurrent assign of the SAME (experiment, rater, hypothesis, scope) won the
+            # uq_rater_assignments_unique race between find_assignment above and this insert
+            # (e.g. a double-click, or two overlapping bundle assignments for one rater).
+            # Converge to the documented idempotent behaviour: roll back, re-fetch the winner's
+            # row with plain values, return it — not a 500.
+            await db.rollback()
+            existing = await self.repository.find_assignment(
+                db,
+                experiment_db_id=experiment_db_id,
+                rater_db_id=rater_db_id,
+                hypothesis=hypothesis,
+                scope_id=scope_id,
+            )
+            if existing is not None:
+                return existing
+            raise
 
     async def _resolve_experiment_and_rater(
         self, db: AsyncSession, *, experiment_id: str, rater_public_id: str

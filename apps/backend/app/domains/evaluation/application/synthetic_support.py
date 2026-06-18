@@ -11,6 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.infrastructure.models import EvaluationRater
@@ -23,7 +24,16 @@ if TYPE_CHECKING:
 
 
 async def get_or_create_rater(db: AsyncSession, display_name: str) -> EvaluationRater:
-    """Fetch the synthetic rater with this display name, creating it if absent."""
+    """Ensure the synthetic rater with this display name exists, and return it.
+
+    Each rater is its own atomic unit of work (a committed get-or-create on reference data),
+    NOT part of the caller's batch transaction. That matters because ``synthetic_rater`` builds
+    several raters in a dict comprehension: if they shared one transaction, a unique-conflict on
+    a later persona would force a rollback that also discarded the raters already added for
+    earlier personas. Committing each one independently makes that impossible — and is safe for
+    the callers, which both resolve their raters *before* doing any of their own writes
+    (``expire_on_commit=False`` keeps their already-loaded rows usable across the commit).
+    """
     found = (
         await db.execute(
             select(EvaluationRater).where(EvaluationRater.display_name == display_name)
@@ -31,15 +41,29 @@ async def get_or_create_rater(db: AsyncSession, display_name: str) -> Evaluation
     ).scalar_one_or_none()
     if found is not None:
         return found
-    rater = EvaluationRater(
-        rater_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
-        display_name=display_name,
-        created_at=utc_now(),
-        updated_at=utc_now(),
+    db.add(
+        EvaluationRater(
+            rater_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
+            display_name=display_name,
+            created_at=utc_now(),
+            updated_at=utc_now(),
+        )
     )
-    db.add(rater)
-    await db.flush()
-    return rater
+    try:
+        await db.commit()
+    except IntegrityError:
+        # A concurrent synthetic run committed the same-named rater between the select above and
+        # this commit (display_name is unique). Converge to the winner — the documented
+        # get-or-create behaviour, not a batch-aborting 500 — by discarding our failed insert.
+        await db.rollback()
+    # Return the canonical row (ours or the rival's) from a clean read. Running after the
+    # commit/rollback, it gets a fresh REPEATABLE READ snapshot that sees the winner, and yields
+    # an attached, fully-loaded object.
+    return (
+        await db.execute(
+            select(EvaluationRater).where(EvaluationRater.display_name == display_name)
+        )
+    ).scalar_one()
 
 
 async def load_experiment_executions(

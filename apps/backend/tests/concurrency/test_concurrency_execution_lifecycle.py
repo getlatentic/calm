@@ -1,0 +1,289 @@
+"""Item 1: the execution-row lock serializes ops-vs-worker status transitions.
+
+The ops panel (redispatch/cancel) and the worker (claim + terminal write) mutate the same
+execution row from DIFFERENT processes. Without a FOR UPDATE lock + a status guard, a
+cancel could be lost to (or clobbered by) the worker's terminal SUCCEEDED, a redispatch
+could race the worker, and a crashed RUNNING was unrecoverable.
+
+Uses independent committing sessions (one per "process": seeder, worker, ops, rival) so
+the commits + rollbacks the production code performs behave exactly as they do live; the
+LLM/generation itself is never invoked (we drive _claim/_finalize + ops directly).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+from typing import Any
+
+import pytest
+from sqlalchemy import text
+
+from app.domains.experiments import tasks
+from app.domains.experiments.domain.types import (
+    ConditionedInputsMissingError,
+    ExecutionStatus,
+    Hypothesis,
+)
+from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
+
+pytestmark = pytest.mark.asyncio
+
+
+async def _seed(
+    session_factory: Any, status: ExecutionStatus, *, with_partial: bool = False
+) -> str:
+    execution_id = f"EXE-{uuid.uuid4().hex[:8]}"
+    execution_db_id = uuid.uuid4()
+    async with session_factory() as s:
+        await s.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        await s.execute(
+            text(
+                "INSERT INTO experiment_executions "
+                "(id, execution_id, experiment_db_id, hypothesis, attempt_number, status) "
+                "VALUES (:id, :eid, :exp, :hyp, 1, :st)"
+            ),
+            {
+                "id": execution_db_id.hex,
+                "eid": execution_id,
+                "exp": execution_db_id.hex,  # FK off; value is irrelevant to these tests
+                "hyp": Hypothesis.H1.value,
+                "st": status.value,
+            },
+        )
+        if with_partial:
+            s.add(
+                ExperimentConditionRun(
+                    experiment_condition_run_id=f"RUN-{uuid.uuid4().hex[:8]}",
+                    execution_db_id=execution_db_id,
+                    hypothesis=Hypothesis.H1.value,
+                    condition_code="C0",
+                    status="failed",
+                )
+            )
+        await s.commit()
+    return execution_id
+
+
+async def _status(session_factory: Any, execution_id: str) -> ExecutionStatus | None:
+    async with session_factory() as s:
+        execution = await ExperimentRepository().get_execution(s, execution_id)
+        return execution.status if execution is not None else None
+
+
+async def _partial_count(session_factory: Any, count_rows: Any, execution_id: str) -> int:
+    # Resolve the db id, then count its condition runs.
+    async with session_factory() as s:
+        db_id = await s.scalar(
+            text("SELECT experiment_db_id FROM experiment_executions WHERE execution_id=:e"),
+            {"e": execution_id},
+        )
+    return await count_rows(ExperimentConditionRun, execution_db_id=uuid.UUID(db_id))
+
+
+# --- worker claim (re-entrancy + double-dispatch guard) ---
+
+
+async def test_claim_skips_terminal_execution(session_factory) -> None:
+    execution_id = await _seed(session_factory, ExecutionStatus.SUCCEEDED)
+    async with session_factory() as s:
+        assert await tasks._claim_execution(s, execution_id) is None  # don't re-run a finished one
+    assert await _status(session_factory, execution_id) == ExecutionStatus.SUCCEEDED
+
+
+async def test_claim_flips_queued_to_running_and_clears_partial(
+    session_factory, count_rows
+) -> None:
+    execution_id = await _seed(session_factory, ExecutionStatus.QUEUED, with_partial=True)
+    async with session_factory() as s:
+        claimed = await tasks._claim_execution(s, execution_id)
+        assert claimed is not None and claimed.status == ExecutionStatus.RUNNING
+    assert await _status(session_factory, execution_id) == ExecutionStatus.RUNNING
+    # The stale condition run was cleared at claim so the re-run can't duplicate it.
+    assert await _partial_count(session_factory, count_rows, execution_id) == 0
+
+
+# --- worker terminal-write guard ---
+
+
+async def test_finalize_discards_committed_runs_when_no_longer_running(
+    session_factory, count_rows
+) -> None:
+    # run_h1/run_h2 COMMIT condition runs DURING generation, so a stale finalize must actually
+    # CLEAR them — not just roll back the status flip — or they orphan under the cancelled
+    # execution and stay visible/exportable. Seed a committed condition run to prove the clear.
+    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING, with_partial=True)
+    # A concurrent cancel committed FAILED while the worker was generating.
+    async with session_factory() as s:
+        await s.execute(
+            text(
+                "UPDATE experiment_executions SET status='failed', error_category='cancelled' "
+                "WHERE execution_id=:e"
+            ),
+            {"e": execution_id},
+        )
+        await s.commit()
+    # The worker tries to write SUCCEEDED — must detect status != RUNNING and discard.
+    async with session_factory() as s:
+        await tasks._finalize_execution(s, execution_id, status=ExecutionStatus.SUCCEEDED)
+    assert (
+        await _status(session_factory, execution_id) == ExecutionStatus.FAILED
+    )  # cancel preserved
+    assert await _partial_count(session_factory, count_rows, execution_id) == 0  # orphans cleared
+
+
+async def test_clear_execution_generation_handles_h2_focal_case_fk(
+    session_factory, count_rows
+) -> None:
+    # An H2 condition run carries focal_case_db_id → experiment_focal_cases.id (no ON DELETE
+    # cascade). clear MUST delete the condition run before the focal case it references, or it
+    # FK-violates (errno 1451). Runs with FK checks ON (a fresh session), so a wrong order crashes.
+    execution_id = await _seed(session_factory, ExecutionStatus.FAILED)
+    async with session_factory() as s:
+        db_id = await s.scalar(
+            text("SELECT experiment_db_id FROM experiment_executions WHERE execution_id=:e"),
+            {"e": execution_id},
+        )
+        await s.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        focal_id = uuid.uuid4().hex
+        await s.execute(
+            text(
+                "INSERT INTO experiment_focal_cases "
+                "(id, experiment_focal_case_id, execution_db_id, student_id, focal_case_type, "
+                "learner_state_snapshot, created_at) "
+                "VALUES (:id, :fid, :exec, 'ST-X', 'median', '{}', NOW())"
+            ),
+            {"id": focal_id, "fid": f"FC-{focal_id[:8]}", "exec": db_id},
+        )
+        s.add(
+            ExperimentConditionRun(
+                experiment_condition_run_id=f"RUN-{focal_id[:8]}",
+                execution_db_id=uuid.UUID(db_id),
+                hypothesis=Hypothesis.H2.value,
+                condition_code="P1",
+                status="succeeded",
+                focal_case_db_id=uuid.UUID(focal_id),
+            )
+        )
+        await s.commit()
+
+    async with session_factory() as s:
+        await ExperimentRepository().clear_execution_generation(s, uuid.UUID(db_id))
+        await s.commit()
+
+    assert await _partial_count(session_factory, count_rows, execution_id) == 0  # run gone
+    async with session_factory() as s:
+        focal_left = await s.scalar(
+            text("SELECT COUNT(*) FROM experiment_focal_cases WHERE execution_db_id=:e"),
+            {"e": db_id},
+        )
+    assert focal_left == 0  # focal case gone, no FK crash
+
+
+async def test_finalize_writes_terminal_when_still_running(session_factory) -> None:
+    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING)
+    async with session_factory() as s:
+        await tasks._finalize_execution(s, execution_id, status=ExecutionStatus.SUCCEEDED)
+    assert await _status(session_factory, execution_id) == ExecutionStatus.SUCCEEDED
+
+
+# --- ops cancel / redispatch status guard ---
+
+
+async def test_ops_cancel_is_noop_on_terminal_execution(session_factory) -> None:
+    from app.domains.ops.application import execution_ops
+
+    execution_id = await _seed(session_factory, ExecutionStatus.SUCCEEDED)
+    async with session_factory() as s:
+        result = await execution_ops.cancel(s, execution_id)
+    assert result["ok"] is True and result["status"] == ExecutionStatus.SUCCEEDED.value
+    assert await _status(session_factory, execution_id) == ExecutionStatus.SUCCEEDED  # not flipped
+
+
+async def test_ops_cancel_fails_a_running_execution_and_clears_its_runs(
+    session_factory, count_rows, monkeypatch
+) -> None:
+    from app.domains.ops.application import execution_ops
+
+    monkeypatch.setattr(execution_ops.celery_ops, "find_task_for_execution", lambda _id: None)
+    # A RUNNING execution whose generation already committed condition runs (the real shape:
+    # run_h1/run_h2 commit incrementally). cancel must flip to FAILED AND clear the committed
+    # runs, so a cancelled execution leaves no orphans (not just the status).
+    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING, with_partial=True)
+    async with session_factory() as s:
+        result = await execution_ops.cancel(s, execution_id)
+    assert result["status"] == ExecutionStatus.FAILED.value
+    assert await _status(session_factory, execution_id) == ExecutionStatus.FAILED
+    assert await _partial_count(session_factory, count_rows, execution_id) == 0  # runs cleared
+
+
+async def test_ops_redispatch_clears_and_requeues(session_factory, count_rows, monkeypatch) -> None:
+    from app.domains.ops.application import execution_ops
+
+    monkeypatch.setattr(execution_ops.celery_ops, "find_task_for_execution", lambda _id: None)
+    sent: list[list[str]] = []
+    monkeypatch.setattr(
+        execution_ops.celery_app, "send_task", lambda name, args, queue=None: sent.append(args)
+    )
+    execution_id = await _seed(session_factory, ExecutionStatus.FAILED, with_partial=True)
+    async with session_factory() as s:
+        result = await execution_ops.redispatch(s, execution_id)
+    assert result["status"] == ExecutionStatus.QUEUED.value
+    assert sent and sent[0] == [execution_id]  # a fresh task was dispatched
+    assert await _status(session_factory, execution_id) == ExecutionStatus.QUEUED
+    assert await _partial_count(session_factory, count_rows, execution_id) == 0  # cleared
+
+
+async def test_get_execution_for_update_returns_fresh_status(session_factory) -> None:
+    # populate_existing: a cached RUNNING object must reflect the DB's current status on the
+    # next locked read in the SAME session (the worker's finalize guard relies on this).
+    repo = ExperimentRepository()
+    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING)
+    async with session_factory() as worker:
+        cached = await repo.get_execution_for_update(worker, execution_id)
+        assert cached is not None and cached.status == ExecutionStatus.RUNNING
+        await worker.commit()  # release the lock so the rival can update
+        async with session_factory() as rival:
+            await rival.execute(
+                text("UPDATE experiment_executions SET status='failed' WHERE execution_id=:e"),
+                {"e": execution_id},
+            )
+            await rival.commit()
+        refreshed = await repo.get_execution_for_update(worker, execution_id)
+        assert refreshed is not None and refreshed.status == ExecutionStatus.FAILED
+
+
+# --- retry path serializes on the execution lock (vs ops redispatch) ---
+
+
+async def test_retry_serializes_against_a_concurrent_lock_holder(session_factory) -> None:
+    # DEFECT 3: retry_condition_async must take the execution FOR UPDATE lock so its
+    # delete+reinsert can't interleave with an ops redispatch's clear + re-run on the SAME
+    # execution (which would duplicate (execution_db_id, condition_code) rows — there's no DB
+    # unique on that pair). Prove retry takes the lock: while a rival (the redispatch / the
+    # worker) holds it, retry can't proceed; once released it does — then fails on the unseeded
+    # experiment, which proves it got PAST the lock rather than skipping it (the old plain-read
+    # retry would NOT have blocked).
+    # retry_condition_async opens the APP engine (AsyncSessionLocal) on this loop; dispose its
+    # pool afterwards so a pooled connection can't leak into a later test's own event loop (the
+    # run_in_worker loop-safety test), mirroring run_in_worker's per-task dispose.
+    from app.db.session import engine
+
+    execution_id = await _seed(session_factory, ExecutionStatus.FAILED)
+    try:
+        async with session_factory() as holder:
+            locked = await ExperimentRepository().get_execution_for_update(holder, execution_id)
+            assert locked is not None  # rival holds the row lock in an open transaction
+
+            task = asyncio.create_task(tasks.retry_condition_async(execution_id, "C0"))
+            await asyncio.sleep(1.0)
+            assert not task.done()  # blocked on the lock (the fix); a plain read would not block
+
+            await holder.rollback()  # release the lock
+
+        # Past the lock now → fails on the unseeded experiment/plan (got past the lock).
+        with pytest.raises(ConditionedInputsMissingError):
+            await asyncio.wait_for(task, timeout=15)
+    finally:
+        await engine.dispose()
