@@ -20,27 +20,39 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   const readiness = experiment.readiness;
   const planFrozen = Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
   const buildStarted = experiment.h1_summary.execution_count > 0;
+  // A failed last attempt is NOT "preparing" — surface a re-run here. The
+  // teacher's "Create the class review note" is the only way to (re)start the H1
+  // build, so a failed run must offer it again rather than spin forever.
+  const buildFailed = /fail/i.test(experiment.h1_summary.latest_execution_status ?? "");
   const create = useCreateReviewNote(experiment.experiment_id);
 
   // Only relevant after the plan is accepted; nothing to do once it's accepted.
   if (!planFrozen || readiness.base_pack_approved) return null;
 
-  // Not generated yet, and no build running → the teacher's explicit create step.
-  if (!readiness.base_pack_ready && !buildStarted) {
+  // Not generated yet (or the last attempt failed) and nothing in flight → the
+  // teacher's explicit create / re-create step.
+  if (!readiness.base_pack_ready && (!buildStarted || buildFailed)) {
     return (
       <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
-          Class review note · ready to create
+          Class review note · {buildFailed ? "needs another try" : "ready to create"}
         </p>
-        <p className="text-sm text-(--ink)">
-          Create the class review note from your accepted lesson. You&apos;ll review and
-          accept it next, before your students&apos; personalised notes are built from it.
-        </p>
+        {buildFailed ? (
+          <p className="text-sm text-(--ink)">
+            The last attempt to build the class review note didn&apos;t finish. Run it again to
+            regenerate it from your accepted lesson.
+          </p>
+        ) : (
+          <p className="text-sm text-(--ink)">
+            Create the class review note from your accepted lesson. You&apos;ll review and
+            accept it next, before your students&apos; personalised notes are built from it.
+          </p>
+        )}
         {create.isError ? (
           <p className="text-sm text-(--danger-ink)">Couldn&apos;t start it — please try again.</p>
         ) : null}
         <Button isLoading={create.isPending} onClick={() => create.mutate()}>
-          Create the class review note
+          {buildFailed ? "Try again" : "Create the class review note"}
         </Button>
       </Card>
     );

@@ -46,12 +46,13 @@ function blockedReason(
 }
 
 /**
- * State-aware generation control. H1's C0–C4 generate *automatically* once the
- * lesson plan is frozen — the researcher never presses a button in the happy
- * path; a manual trigger only appears as a fallback if auto-generation didn't
- * fire, or as "Try again" after a technical failure. H2 (personalisation) is
- * researcher-triggered. Once generated, C0–C3 are frozen (only C4 re-iterates,
- * via the teacher gate); H2 keeps a guarded re-generate.
+ * State-aware generation control. H1's C0–C3 are NOT researcher-triggered here:
+ * they generate together with the class review note when the *teacher* runs
+ * "Create the class review note" on their lesson-prep page (create_review_note →
+ * the H1 build), so this researcher lab only *reports* H1 state — it offers no
+ * launch or retry. H2 (personalisation) IS researcher-triggered. Once generated,
+ * C0–C3 are frozen (only C4 re-iterates, via the teacher gate); H2 keeps a
+ * guarded re-generate.
  */
 export function ExperimentGenerationPanel({
   hypothesis,
@@ -67,8 +68,8 @@ export function ExperimentGenerationPanel({
 }: ExperimentGenerationPanelProps) {
   const [confirmRerun, setConfirmRerun] = useState(false);
   const blocked = blockedReason(hypothesis, readiness);
-  // H1 auto-generates C0–C3 only; C4 is NOT a 5th generation — it's C3's pack
-  // put in front of the teacher to review/approve (the C4 gate), shown below.
+  // H1 produces C0–C3; C4 is NOT a 5th generation — it's C3's pack put in front
+  // of the teacher to review/approve (the C4 gate), shown below.
   const conditionLabel = hypothesis === "H1" ? "C0–C3" : "P0 / P1";
 
   const status = latest?.status ?? null;
@@ -89,32 +90,24 @@ export function ExperimentGenerationPanel({
 
   // --- Not generated yet ---
   if (latest == null) {
-    const autoH1 = hypothesis === "H1";
+    // H1 is teacher-owned: this lab observes it but never launches it — the
+    // teacher's "Create the class review note" step runs the H1 build. Only H2
+    // (personalisation) is researcher-triggered here.
+    const teacherOwned = hypothesis === "H1";
     return (
       <Card padding="lg" className="space-y-3">
         <Header
           hypothesis={hypothesis}
-          state={autoH1 ? "Starting automatically…" : "Not generated yet"}
+          state={teacherOwned ? "Awaiting the teacher" : "Not generated yet"}
         />
         <p className="text-sm text-(--muted)">
-          {autoH1
-            ? "C0–C3 generate automatically once the lesson plan is frozen — no action needed. C3 then goes to the teacher to review/approve; that approval is the C4 gate."
+          {teacherOwned
+            ? "C0–C3 generate together with the class review note when the teacher runs “Create the class review note.” C3’s pack then goes to the teacher to review/approve — that approval is the C4 gate."
             : `Generate ${conditionLabel} for each focal learner.`}
         </p>
         {blocked ? (
           <p className="text-sm text-(--danger-ink)">{blocked}</p>
-        ) : autoH1 ? (
-          // Fallback only: auto-generation should have started this at experiment
-          // creation. Demoted to a link in case it didn't fire (a technical hiccup).
-          <button
-            type="button"
-            className="text-xs text-(--muted) underline hover:text-(--ink)"
-            onClick={onGenerate}
-            disabled={isGenerating}
-          >
-            {isGenerating ? "Starting…" : "Generation hasn’t started — start it manually"}
-          </button>
-        ) : (
+        ) : teacherOwned ? null : (
           <Button onClick={onGenerate} isLoading={isGenerating}>
             Generate {conditionLabel}
           </Button>
@@ -174,9 +167,17 @@ export function ExperimentGenerationPanel({
       ) : failed && !succeeded ? (
         <div className="space-y-2">
           <p className="text-sm text-(--danger-ink)">{executionErrorMessage(latest)}</p>
-          <Button onClick={onGenerate} isLoading={isGenerating} variant="secondary" size="sm">
-            Try again
-          </Button>
+          {hypothesis === "H1" ? (
+            // H1 is teacher-owned — recovery is the teacher re-running "Create the
+            // class review note", not a researcher relaunch from this lab.
+            <p className="text-xs text-(--muted)">
+              Ask the teacher to re-run “Create the class review note” to regenerate C0–C3.
+            </p>
+          ) : (
+            <Button onClick={onGenerate} isLoading={isGenerating} variant="secondary" size="sm">
+              Try again
+            </Button>
+          )}
         </div>
       ) : null}
 
