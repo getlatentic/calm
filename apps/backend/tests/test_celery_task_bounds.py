@@ -86,3 +86,40 @@ def test_enqueue_task_maps_broker_down_to_a_typed_error(monkeypatch) -> None:
     monkeypatch.setattr(celery_app, "send_task", _raise)
     with pytest.raises(celery_dispatch.BrokerUnavailableError):
         celery_dispatch.enqueue_task("experiments.run_conditioned_execution", args=["EXE-x"])
+
+
+def test_task_time_limit_sits_above_worst_case_and_below_visibility() -> None:
+    # The prefork hard kill must NOT fire on a legitimate run (≤ ~16 LLM calls × 300s) yet must
+    # land below visibility_timeout so a kill+redelivery can't overlap a visibility redelivery.
+    time_limit = celery_app.conf.task_time_limit
+    assert time_limit is not None
+    assert time_limit > LLM_REQUEST_TIMEOUT_SECONDS * _GENEROUS_LLM_CALL_CEILING, (
+        "task_time_limit must exceed the bounded legit task wall-time so it never kills real work"
+    )
+    visibility_timeout = celery_app.conf.broker_transport_options["visibility_timeout"]
+    assert time_limit < visibility_timeout, (
+        "task_time_limit must be under visibility_timeout so a timeout-kill+redelivery doesn't "
+        "race a broker visibility redelivery"
+    )
+
+
+def test_fork_safe_pool_disposal_handler_runs() -> None:
+    # Each prefork child must drop the engine pools it inherited across fork; the handler is a
+    # pure reference-drop (close=False), so it must run without touching the DB or raising.
+    from app.infra.celery_app import _dispose_inherited_db_pools
+
+    _dispose_inherited_db_pools()
+
+
+def test_revoke_passes_the_configured_terminate_flag(monkeypatch) -> None:
+    from app.domains.ops.application import celery_ops
+
+    captured: dict[str, object] = {}
+    monkeypatch.setattr(
+        celery_ops.celery_app.control,
+        "revoke",
+        lambda task_id, terminate=False: captured.update(task_id=task_id, terminate=terminate),
+    )
+    celery_ops.revoke_task("task-123")
+    # Defaults off (solo-safe); prod sets CELERY_WORKER_TERMINATE_ON_REVOKE=true.
+    assert captured == {"task_id": "task-123", "terminate": celery_ops._TERMINATE_ON_REVOKE}
