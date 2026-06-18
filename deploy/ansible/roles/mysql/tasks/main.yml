@@ -1,8 +1,41 @@
 ---
-# MySQL 8 (Ubuntu 22.04/24.04 default) mirrors the dev/local stack. The app
-# database uses utf8mb4 / utf8mb4_0900_as_cs — case-sensitive (SQLAlchemy's
-# .ilike() keeps case-insensitive lookups case-insensitive regardless).
-- name: MySQL server + client + Python connector
+# MySQL 9 to match the dev/test stack (the suite runs on MySQL 9). Ubuntu's apt
+# ships only 8.0, so MySQL 9 comes from MySQL's official APT repo, set up by the
+# `mysql-apt-config` .deb with a release track (see roles/mysql/defaults/main.yml —
+# the repo version + track token are VERSION-SENSITIVE, confirm at deploy). The app
+# database uses utf8mb4 / utf8mb4_0900_as_cs — case-sensitive (SQLAlchemy's .ilike()
+# keeps case-insensitive lookups case-insensitive regardless).
+- name: APT repo prerequisites
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - gnupg
+      - lsb-release
+    state: present
+    update_cache: true
+
+- name: Download the MySQL APT config package
+  ansible.builtin.get_url:
+    url: "{{ mysql_apt_config_deb_url }}"
+    dest: "/tmp/mysql-apt-config_{{ mysql_apt_config_version }}_all.deb"
+    mode: "0644"
+
+# Preseed the release track BEFORE installing the config deb so its postinst runs
+# non-interactively and writes the right MySQL repo (the 9-series for prod).
+- name: Preselect the MySQL APT release track
+  ansible.builtin.debconf:
+    name: mysql-apt-config
+    question: mysql-apt-config/select-server
+    vtype: select
+    value: "{{ mysql_apt_select_server }}"
+
+- name: Install the MySQL APT config (registers the repo + signing key)
+  ansible.builtin.apt:
+    deb: "/tmp/mysql-apt-config_{{ mysql_apt_config_version }}_all.deb"
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+- name: MySQL server + client + Python connector (from the MySQL repo)
   ansible.builtin.apt:
     name:
       - mysql-server
@@ -10,6 +43,10 @@
       - python3-pymysql # for the ansible community.mysql modules below
     state: present
     update_cache: true
+  environment:
+    # root@localhost defaults to socket auth (no password prompt) under noninteractive,
+    # which the db/user tasks below rely on.
+    DEBIAN_FRONTEND: noninteractive
 
 - name: MySQL running and enabled
   ansible.builtin.service:

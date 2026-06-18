@@ -86,6 +86,25 @@ ssh <server> 'sudo -u <app_user> -H cat ~/.ssh/lpcg_deploy.pub'   # add at GitHu
 # then point git at the key:  ~/.ssh/config -> Host github.com / IdentityFile ~/.ssh/lpcg_deploy
 ```
 
+### Encrypting the per-host secrets file (`<host>.vault.yml`)
+
+The deploy passes secrets via `-e @greencloud.vault.yml` (db_password, openrouter_api_key,
+cors_allowed_origins, and — if the GitHub backup copy is enabled — `db_backup_deploy_key`).
+That file is gitignored, but should also be **ansible-vault-encrypted** so the secrets aren't
+plaintext on disk. Encrypt it once on the control machine:
+
+```bash
+cd deploy/ansible
+ansible-vault encrypt greencloud.vault.yml      # prompts for a NEW vault password — remember it
+ansible-vault view greencloud.vault.yml         # confirm it still reads
+ansible-vault edit greencloud.vault.yml         # how to change values later
+```
+
+`ansible-playbook ... -e @greencloud.vault.yml --ask-vault-pass` (the deploy commands below
+already pass `--ask-vault-pass`) decrypts it in memory at deploy time — nothing extra is needed
+on the server. To avoid the prompt, point `--vault-password-file` at a `chmod 600` file outside
+the repo. **Rotate `db_password` if the plaintext file was ever exposed.**
+
 ## Deploy — first run (fresh server / fresh database)
 
 ```bash
