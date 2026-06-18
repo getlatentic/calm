@@ -8,3 +8,4 @@
     - redis # Redis 7 (Celery broker + result backend)
     - backend # FastAPI + Celery worker (+ Flower) under systemd
     - nginx # public listener on api_public_port: /api/ -> backend (API only)
+    - db_backup # nightly mysqldump -> local + (optional) private GitHub repo
