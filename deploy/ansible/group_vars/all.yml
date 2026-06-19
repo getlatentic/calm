@@ -69,10 +69,9 @@ openrouter_api_key: CHANGE_ME # vault this too
 dspy_model: CHANGE_ME
 
 # ── One-time data ───────────────────────────────────────────────────────────
-# Run the fresh-DB seed chain (casbin policies → JSS1 curriculum → textbook
-# records → AO linkage → performance objectives → minimal personas) after
-# migrations. Leave false after the first successful run; the seeds are
-# idempotent but there is no reason to re-run them on every deploy.
+# Run the fresh-DB seed chain (scripts/seed_all.py) after migrations. Leave
+# false after the first successful run; the seeds are idempotent but there is no
+# reason to re-run them on every deploy.
 # Exception: re-run scripts/seed_casbin_policies.py whenever the authz
 # matrix in data_migrations/casbin_policy_seed.py changes.
 run_seeds: false

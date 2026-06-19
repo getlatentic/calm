@@ -116,9 +116,8 @@ ansible-playbook site.yml --ask-vault-pass -e run_seeds=true
 (`PTT_SERVER_NAME` overrides `server_name` without editing group_vars;
 omit it if you set the domain in `group_vars/all.yml` or pass `-e`.)
 
-`run_seeds=true` runs the fresh-DB seed chain once, after migrations:
-casbin policies → JSS1 curriculum → textbook records → AO linkage →
-performance objectives → minimal personas.
+`run_seeds=true` runs the seed chain (`scripts/seed_all.py`) once, after
+migrations.
 
 ## Deploy — every update after that
 
