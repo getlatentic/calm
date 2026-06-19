@@ -15,6 +15,7 @@ from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.result_schemas import ExperimentResultSummary
 from app.domains.experiments.infrastructure.models import ExperimentExecution
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.domains.learner_state.domain.models import misconception_codes_for_snapshot
 
 
 class ResultsSummaryApplicationService:
@@ -80,6 +81,9 @@ class ResultsSummaryApplicationService:
                     "experiment_focal_case_id": focal_case.experiment_focal_case_id,
                     "learner_id": focal_case.student_id,
                     "focal_case_type": focal_case.focal_case_type,
+                    "misconception_codes": misconception_codes_for_snapshot(
+                        focal_case.learner_state_snapshot
+                    ),
                 }
                 for focal_case in focal_cases
             ],

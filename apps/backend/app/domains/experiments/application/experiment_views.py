@@ -63,6 +63,7 @@ from app.domains.experiments.domain import (
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learner_state import LearnerStateService
+from app.domains.learner_state.domain.models import misconception_codes_for_snapshot
 
 _T = TypeVar("_T")
 _R = TypeVar("_R")
@@ -743,6 +744,9 @@ def _execution_response(
                 experiment_focal_case_id=focal_case.experiment_focal_case_id,
                 learner_id=focal_case.student_id,
                 focal_case_type=FocalCaseType(focal_case.focal_case_type),
+                misconception_codes=misconception_codes_for_snapshot(
+                    focal_case.learner_state_snapshot
+                ),
                 learner_state_snapshot=focal_case.learner_state_snapshot,
                 selection_metadata=focal_case.selection_metadata,
             )
