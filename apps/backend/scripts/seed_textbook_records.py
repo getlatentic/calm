@@ -16,8 +16,9 @@ import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import NamedTuple
 
-from sqlalchemy import delete
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -100,72 +101,151 @@ async def finalize_seed_run(
         await db.commit()
 
 
-async def seed_packets(db: AsyncSession, packet_id: str | None = None) -> tuple[int, int, int]:
+class SeedCounts(NamedTuple):
+    inserted_packets: int
+    inserted_records: int
+    inserted_links: int
+    present_packets: int
+    present_records: int
+    present_links: int
+
+
+async def _existing_keys(
+    db: AsyncSession, packet_ids: list[str]
+) -> tuple[set[str], set[str], set[tuple[str, str]]]:
+    """Keys already in the DB for these packets, so the seed inserts only what's missing."""
+    if not packet_ids:
+        return set(), set(), set()
+    packets = set(
+        (
+            await db.execute(
+                select(TextbookPacket.packet_id).where(TextbookPacket.packet_id.in_(packet_ids))
+            )
+        ).scalars()
+    )
+    records = set(
+        (
+            await db.execute(
+                select(TextbookRecord.record_id).where(TextbookRecord.packet_id.in_(packet_ids))
+            )
+        ).scalars()
+    )
+    link_rows = (
+        await db.execute(
+            select(TextbookRecordSubtopic.record_id, TextbookRecordSubtopic.subtopic_id)
+            .join(TextbookRecord, TextbookRecordSubtopic.record_id == TextbookRecord.record_id)
+            .where(TextbookRecord.packet_id.in_(packet_ids))
+        )
+    ).all()
+    return packets, records, {(record_id, subtopic_id) for record_id, subtopic_id in link_rows}
+
+
+async def _present_counts(db: AsyncSession, packet_ids: list[str]) -> tuple[int, int, int]:
+    """Final DB row counts for these packets — verifies the corpus is fully present."""
+    if not packet_ids:
+        return 0, 0, 0
+    packets = await db.scalar(
+        select(func.count())
+        .select_from(TextbookPacket)
+        .where(TextbookPacket.packet_id.in_(packet_ids))
+    )
+    records = await db.scalar(
+        select(func.count())
+        .select_from(TextbookRecord)
+        .where(TextbookRecord.packet_id.in_(packet_ids))
+    )
+    links = await db.scalar(
+        select(func.count())
+        .select_from(TextbookRecordSubtopic)
+        .join(TextbookRecord, TextbookRecordSubtopic.record_id == TextbookRecord.record_id)
+        .where(TextbookRecord.packet_id.in_(packet_ids))
+    )
+    return int(packets or 0), int(records or 0), int(links or 0)
+
+
+async def seed_packets(db: AsyncSession, packet_id: str | None = None) -> SeedCounts:
+    """Insert the corpus for these packets, skipping rows already present (idempotent).
+
+    Insert-if-missing rather than delete-then-insert: ``textbook_records`` cascade from
+    ``textbook_packets``, but ``ao_textbook_record_links`` references ``textbook_records``
+    with ON DELETE RESTRICT, so deleting a packet on a re-seed is blocked by the AO-linkage
+    rows seeded after this script. Skipping existing rows makes a re-run on a live DB a clean
+    no-op while still adding any new corpus rows.
+    """
     packets = iter_packets(packet_id=packet_id)
     packet_ids = [packet["packet_id"] for packet in packets]
-
-    if packet_ids:
-        await db.execute(delete(TextbookPacket).where(TextbookPacket.packet_id.in_(packet_ids)))
-        await db.flush()
+    existing_packets, existing_records, existing_links = await _existing_keys(db, packet_ids)
 
     inserted_packet_count = 0
     inserted_record_count = 0
     inserted_link_count = 0
 
     for packet in packets:
-        source_response_path = _coerce_text(
-            packet.get("source_response_path") or packet["_source_path"]
-        )
-        packet_row = TextbookPacket(
-            packet_id=packet["packet_id"],
-            source_response_path=source_response_path or "",
-            source_packet_manifest=_coerce_text(packet.get("source_packet_manifest")),
-            record_count=len(packet.get("records") or []),
-        )
-        db.add(packet_row)
-        inserted_packet_count += 1
-
-        for record in packet.get("records") or []:
+        if packet["packet_id"] not in existing_packets:
+            source_response_path = _coerce_text(
+                packet.get("source_response_path") or packet["_source_path"]
+            )
             db.add(
-                TextbookRecord(
-                    record_id=record["record_id"],
+                TextbookPacket(
                     packet_id=packet["packet_id"],
-                    record_type=record["record_type"],
-                    parent_block_id=record.get("parent_block_id"),
-                    chapter_id=_coerce_text(record.get("chapter_id")),
-                    chapter_title=_coerce_text(record.get("chapter_title")),
-                    heading_path=record.get("heading_path"),
-                    source_html_path=_coerce_text(record.get("source_html_path")),
-                    source_anchor_id=_coerce_text(record.get("source_anchor_id")),
-                    source_type_guess=_coerce_text(record.get("source_type_guess")),
-                    raw_html=_coerce_text(record.get("raw_html")),
-                    prompt_text=_coerce_text(record.get("prompt_text")),
-                    answer_text=_coerce_text(record.get("answer_text")),
-                    content_text=_coerce_text(record.get("content_text")),
-                    retrieval_text=record["retrieval_text"],
-                    visibility_default=_coerce_text(record.get("visibility_default")),
-                    asset_refs=record.get("asset_refs"),
-                    llm_review_status=_coerce_text(record.get("llm_review_status")),
-                    llm_review_notes=record.get("llm_review_notes"),
-                    primary_subtopic_id=_coerce_text(record["primary_subtopic_id"]) or "",
-                    link_status=_coerce_text(record["link_status"]) or "",
-                    link_notes=record.get("link_notes"),
+                    source_response_path=source_response_path or "",
+                    source_packet_manifest=_coerce_text(packet.get("source_packet_manifest")),
+                    record_count=len(packet.get("records") or []),
                 )
             )
-            inserted_record_count += 1
+            inserted_packet_count += 1
 
-            for subtopic_id in record.get("subtopic_ids") or []:
+        for record in packet.get("records") or []:
+            if record["record_id"] not in existing_records:
                 db.add(
-                    TextbookRecordSubtopic(
+                    TextbookRecord(
                         record_id=record["record_id"],
-                        subtopic_id=subtopic_id,
-                        is_primary=subtopic_id == record["primary_subtopic_id"],
+                        packet_id=packet["packet_id"],
+                        record_type=record["record_type"],
+                        parent_block_id=record.get("parent_block_id"),
+                        chapter_id=_coerce_text(record.get("chapter_id")),
+                        chapter_title=_coerce_text(record.get("chapter_title")),
+                        heading_path=record.get("heading_path"),
+                        source_html_path=_coerce_text(record.get("source_html_path")),
+                        source_anchor_id=_coerce_text(record.get("source_anchor_id")),
+                        source_type_guess=_coerce_text(record.get("source_type_guess")),
+                        raw_html=_coerce_text(record.get("raw_html")),
+                        prompt_text=_coerce_text(record.get("prompt_text")),
+                        answer_text=_coerce_text(record.get("answer_text")),
+                        content_text=_coerce_text(record.get("content_text")),
+                        retrieval_text=record["retrieval_text"],
+                        visibility_default=_coerce_text(record.get("visibility_default")),
+                        asset_refs=record.get("asset_refs"),
+                        llm_review_status=_coerce_text(record.get("llm_review_status")),
+                        llm_review_notes=record.get("llm_review_notes"),
+                        primary_subtopic_id=_coerce_text(record["primary_subtopic_id"]) or "",
+                        link_status=_coerce_text(record["link_status"]) or "",
+                        link_notes=record.get("link_notes"),
                     )
                 )
-                inserted_link_count += 1
+                inserted_record_count += 1
+
+            for subtopic_id in record.get("subtopic_ids") or []:
+                if (record["record_id"], subtopic_id) not in existing_links:
+                    db.add(
+                        TextbookRecordSubtopic(
+                            record_id=record["record_id"],
+                            subtopic_id=subtopic_id,
+                            is_primary=subtopic_id == record["primary_subtopic_id"],
+                        )
+                    )
+                    inserted_link_count += 1
 
     await db.commit()
-    return inserted_packet_count, inserted_record_count, inserted_link_count
+    present_packets, present_records, present_links = await _present_counts(db, packet_ids)
+    return SeedCounts(
+        inserted_packet_count,
+        inserted_record_count,
+        inserted_link_count,
+        present_packets,
+        present_records,
+        present_links,
+    )
 
 
 async def main() -> None:
@@ -179,23 +259,20 @@ async def main() -> None:
 
     try:
         async with AsyncSessionLocal() as db:
-            inserted_packet_count, inserted_record_count, inserted_link_count = await seed_packets(
-                db,
-                packet_id=args.packet,
-            )
-        if inserted_packet_count != expected["packet_count"]:
+            counts = await seed_packets(db, packet_id=args.packet)
+        # Insert-if-missing means a re-run inserts 0 rows, so verify the END state
+        # (full corpus present), not how many rows this run happened to add.
+        if counts.present_packets != expected["packet_count"]:
             raise RuntimeError(
-                "Inserted packet count "
-                f"{inserted_packet_count} != expected {expected['packet_count']}"
+                f"Packet count {counts.present_packets} != expected {expected['packet_count']}"
             )
-        if inserted_record_count != expected["record_count"]:
+        if counts.present_records != expected["record_count"]:
             raise RuntimeError(
-                "Inserted record count "
-                f"{inserted_record_count} != expected {expected['record_count']}"
+                f"Record count {counts.present_records} != expected {expected['record_count']}"
             )
-        if inserted_link_count != expected["link_count"]:
+        if counts.present_links != expected["link_count"]:
             raise RuntimeError(
-                f"Inserted link count {inserted_link_count} != expected {expected['link_count']}"
+                f"Link count {counts.present_links} != expected {expected['link_count']}"
             )
     except Exception as exc:
         await finalize_seed_run(
@@ -211,16 +288,20 @@ async def main() -> None:
     await finalize_seed_run(
         seed_run_id,
         status="completed",
-        inserted_packet_count=inserted_packet_count,
-        inserted_record_count=inserted_record_count,
-        inserted_link_count=inserted_link_count,
+        inserted_packet_count=counts.inserted_packets,
+        inserted_record_count=counts.inserted_records,
+        inserted_link_count=counts.inserted_links,
         notes="Seed completed successfully.",
     )
     logger.info(
-        "Seeded textbook corpus: packets=%d records=%d links=%d",
-        inserted_packet_count,
-        inserted_record_count,
-        inserted_link_count,
+        "Textbook corpus present: packets=%d records=%d links=%d "
+        "(newly inserted this run: %d/%d/%d)",
+        counts.present_packets,
+        counts.present_records,
+        counts.present_links,
+        counts.inserted_packets,
+        counts.inserted_records,
+        counts.inserted_links,
     )
 
 
