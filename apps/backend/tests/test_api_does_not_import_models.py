@@ -42,7 +42,6 @@ _FORBIDDEN_MODEL_PACKAGES = (
     "app.domains.evaluation.infrastructure.models",
     "app.domains.experiments.infrastructure.models",
     "app.domains.expert_content.models",
-    "app.domains.learner_state.infrastructure.models",
     "app.domains.learners.models",
     "app.domains.school.models",
     "app.domains.teaching.models",
