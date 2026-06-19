@@ -40,9 +40,13 @@ export function usePackReview(artefactId: string | undefined) {
     approveMutation.error.message.includes("artefact_changed");
 
   const applyRevisedManifest = (manifest: PackManifest) => {
+    // Optimistic in-place swap for instant feedback, then refetch so the rendered note
+    // matches what the server actually persisted — a revision rewrites the pack and
+    // resets it to pending, and the optimistic copy alone left the body stale until reload.
     queryClient.setQueryData<PackArtefact>(packKey, (old) =>
       old ? { ...old, manifest, review_status: "pending" } : old
     );
+    void queryClient.invalidateQueries({ queryKey: packKey });
   };
 
   return {

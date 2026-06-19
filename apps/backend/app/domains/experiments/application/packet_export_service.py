@@ -35,6 +35,7 @@ from app.domains.experiments.infrastructure.models import (
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.study_pack.profiles import h1_main_condition_codes, profile_for
+from app.domains.learner_state.domain.models import misconception_codes_for_snapshot
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
 
@@ -211,6 +212,9 @@ class PacketExportApplicationService:
                     export_refs={
                         "condition_code": p1_run.condition_code,
                         "focal_case_type": focal_case.focal_case_type,
+                        "misconception_codes": misconception_codes_for_snapshot(
+                            focal_case.learner_state_snapshot
+                        ),
                         "artefact_ids": [p0_pack_id, p1_pack_id],
                     },
                     condition_run_ids=[

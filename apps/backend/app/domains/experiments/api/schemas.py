@@ -192,6 +192,9 @@ class ExperimentFocalCaseResponse(BaseModel):
     experiment_focal_case_id: str
     learner_id: str
     focal_case_type: FocalCaseType
+    # The band (above) and the misconceptions (here) are separate tags: a learner can
+    # sit in the ``extend`` band yet still carry a misconception.
+    misconception_codes: list[str] = []
     learner_state_snapshot: JsonObject
     selection_metadata: JsonObject | None = None
 

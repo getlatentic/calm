@@ -19,6 +19,26 @@ def humanise_misconception_code(code: str) -> str:
     return code.replace("_", " ").strip().capitalize()
 
 
+def misconception_codes_for_snapshot(learner_state_snapshot: dict | None) -> list[str]:
+    """Distinct misconception codes across a focal case's objective states.
+
+    Reported separately from the band (``focal_case_type``): a learner can sit in
+    the ``extend`` band yet still carry a misconception, so the two are orthogonal
+    tags. Returns the raw codes (stable grouping keys); humanise at the display
+    layer via ``humanise_misconception_code``.
+    """
+    objective_states = (learner_state_snapshot or {}).get("objective_states")
+    if not isinstance(objective_states, list):
+        return []
+    codes: dict[str, None] = {}
+    for objective in objective_states:
+        if isinstance(objective, dict):
+            code = objective.get("misconception_code")
+            if isinstance(code, str) and code:
+                codes.setdefault(code, None)
+    return list(codes)
+
+
 class AnswerEvidence(BaseModel):
     """One missed diagnostic item: the question and the distractor the learner chose.
 

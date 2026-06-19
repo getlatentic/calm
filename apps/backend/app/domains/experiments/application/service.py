@@ -20,7 +20,6 @@ from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
     ExperimentLifecycleStatus,
-    FocalCaseType,
 )
 from app.domains.experiments.infrastructure.models import (
     Experiment,
@@ -32,13 +31,6 @@ from app.domains.teaching.models.syllabus import LessonPeriod
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
-
-FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
-    FocalCaseType.REMEDIATE,
-    FocalCaseType.REINFORCE,
-    FocalCaseType.EXTEND,
-    FocalCaseType.MIXED_OR_MISCONCEPTION,
-)
 
 
 class ExperimentApplicationService:
