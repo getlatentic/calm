@@ -52,12 +52,26 @@ from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
-FOCAL_CASE_SEQUENCE: tuple[FocalCaseType, ...] = (
-    FocalCaseType.REMEDIATE,
-    FocalCaseType.REINFORCE,
-    FocalCaseType.EXTEND,
-    FocalCaseType.MIXED_OR_MISCONCEPTION,
-)
+# A focal case carries one summary label for grouping and the rater/report surfaces;
+# the per-objective bands in the learner-state snapshot are what actually drive P1.
+# Derive the label from the learner's weakest band — their greatest need: remediate if
+# any objective is remediate, else reinforce if any is reinforce, else extend. No
+# diagnostic evidence leaves the need unknown.
+_FOCAL_CASE_TYPE_BY_BAND: dict[str, FocalCaseType] = {
+    "remediate": FocalCaseType.REMEDIATE,
+    "reinforce": FocalCaseType.REINFORCE,
+    "extend": FocalCaseType.EXTEND,
+}
+
+
+def focal_case_type_for_state(learner_state: LearnerState) -> FocalCaseType:
+    """Summarise a learner's per-objective bands into one focal-case label (weakest band)."""
+    bands = {objective.band for objective in learner_state.objective_states}
+    for band in ("remediate", "reinforce", "extend"):
+        if band in bands:
+            return _FOCAL_CASE_TYPE_BY_BAND[band]
+    return FocalCaseType.MIXED_OR_MISCONCEPTION
+
 
 # Statuses that mean a generation is still running — a second launch is rejected
 # while any execution for the same experiment+hypothesis is in one of these.
@@ -428,7 +442,7 @@ class ExecutionApplicationService:
             diagnostic_id=diagnostic.diagnostic_id if diagnostic is not None else None,
             diagnostic_results=diagnostic_results,
         )
-        focal_case_type = FOCAL_CASE_SEQUENCE[rank % len(FOCAL_CASE_SEQUENCE)]
+        focal_case_type = focal_case_type_for_state(learner_state)
         focal_case = await self.repository.save_focal_case(
             db,
             ExperimentFocalCase(
