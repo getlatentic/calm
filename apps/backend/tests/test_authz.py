@@ -53,6 +53,7 @@ p, teacher, pack:*, read, allow
 p, teacher, pack:*, create, allow
 p, teacher, pack:*, regenerate, allow
 p, teacher, pack:*, approve, allow
+p, teacher, artefact_revision:*, revise, allow
 p, rater, rater_session:*, create, allow
 p, rater, pack:*, read, allow
 p, rater, rating:*, read, allow
@@ -142,6 +143,8 @@ async def test_researcher_allowed_globally(obj: str, act: str) -> None:
         # ``c4_decision`` verb any more). Also gates GET /experiments/{id}/summary
         # — the teacher reaches it via author_plan (mirrors the experiments list).
         ("pack:any", "approve"),
+        # HITL revision chat (lesson plan / class review note / diagnostic).
+        ("artefact_revision:any", "revise"),
     ],
 )
 async def test_teacher_allowed_for_declared_capabilities(obj: str, act: str) -> None:
@@ -234,6 +237,7 @@ async def test_rater_can_create_session() -> None:
         ("auth/user:*", "create", "rater must not onboard users"),
         ("school:*", "create", "rater must not create schools"),
         ("learner:*", "create", "rater must not create learners"),
+        ("artefact_revision:*", "revise", "raters don't revise artefacts"),
     ],
 )
 async def test_rater_cannot_reach_admin_onboarding(obj: str, act: str, reason: str) -> None:

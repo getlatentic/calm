@@ -50,6 +50,10 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     (CASBIN_ROLE_TEACHER, "pack:*", "create"),
     (CASBIN_ROLE_TEACHER, "pack:*", "regenerate"),
     (CASBIN_ROLE_TEACHER, "pack:*", "approve"),
+    # Revise an artefact (lesson plan / class review note / diagnostic) through the
+    # HITL revision chat. Researcher rides the wildcard above; students and raters
+    # never reach the revision surfaces.
+    (CASBIN_ROLE_TEACHER, "artefact_revision:*", "revise"),
     # Admin: platform management — schools, workspaces, learners, user
     # onboarding. Deliberately NO research write verbs (author plan / launch /
     # rate …) so a pure-admin identity is audit-separated from a researcher.

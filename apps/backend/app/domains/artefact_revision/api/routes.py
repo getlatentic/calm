@@ -20,6 +20,13 @@ from app.domains.artefact_revision.application import (
     ArtefactRevisionError,
     ArtefactRevisionService,
 )
+from app.shared.auth import Actor
+from app.shared.authz import requires
+
+# Revising an artefact (lesson plan / class review note / diagnostic) is a teacher or
+# researcher action; the chat triggers LLM generation, so it must not be open to
+# anonymous callers. Granted to teacher + researcher in the Casbin policy seed.
+_requires_revise = requires(obj="artefact_revision:*", act="revise")
 
 if TYPE_CHECKING:
     # Type-annotation-only — see ``api ↛ models`` rule.
@@ -46,6 +53,7 @@ def _turn_response(turn: RevisionTurn) -> RevisionTurnResponse:
 async def create_thread(
     payload: CreateThreadRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(_requires_revise),
 ) -> RevisionThreadResponse:
     """Get or create the revision thread for an artefact, with the current artefact seed."""
     service = ArtefactRevisionService()
@@ -66,6 +74,7 @@ async def create_thread(
 async def get_thread(
     thread_id: str,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(_requires_revise),
 ) -> RevisionThreadResponse:
     """Fetch a thread: its turns + the current artefact (chat seed)."""
     service = ArtefactRevisionService()
@@ -88,6 +97,7 @@ async def submit_turn(
     thread_id: str,
     payload: SubmitTurnRequest,
     db: AsyncSession = Depends(get_db),
+    _actor: Actor = Depends(_requires_revise),
 ) -> SubmitTurnResponse:
     """Submit a teacher instruction (+ optional highlight); returns the revised artefact."""
     service = ArtefactRevisionService()
