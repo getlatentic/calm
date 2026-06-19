@@ -166,11 +166,9 @@ async def _present_counts(db: AsyncSession, packet_ids: list[str]) -> tuple[int,
 async def seed_packets(db: AsyncSession, packet_id: str | None = None) -> SeedCounts:
     """Insert the corpus for these packets, skipping rows already present (idempotent).
 
-    Insert-if-missing rather than delete-then-insert: ``textbook_records`` cascade from
-    ``textbook_packets``, but ``ao_textbook_record_links`` references ``textbook_records``
-    with ON DELETE RESTRICT, so deleting a packet on a re-seed is blocked by the AO-linkage
-    rows seeded after this script. Skipping existing rows makes a re-run on a live DB a clean
-    no-op while still adding any new corpus rows.
+    ``ao_textbook_record_links`` references ``textbook_records`` with ON DELETE RESTRICT,
+    so a packet's records can't be removed once the later AO-linkage seed has linked them;
+    the seed only adds what's missing, keeping a re-run on a live DB a clean no-op.
     """
     packets = iter_packets(packet_id=packet_id)
     packet_ids = [packet["packet_id"] for packet in packets]
