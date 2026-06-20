@@ -133,13 +133,17 @@ when the schema is current), and restarts the services that changed.
 
 - **Migrations: automatic on every deploy.** Never run them by hand on the
   server unless debugging.
-- **Seeds: NOT re-run on updates** (`run_seeds` defaults to `false`). They
-  are one-time bootstrap data. The one exception: if the authz matrix in
-  `data_migrations/casbin_policy_seed.py` changed, re-run that single seed:
+- **Seeds: NOT re-run on updates** (`run_seeds` defaults to `false`) — one-time
+  bootstrap data, but every seed is **idempotent**, so re-applying on a live DB is
+  safe. When seed content changes (e.g. a new Casbin verb), run the one script, or
+  pass `-e run_seeds=true` to re-seed the whole chain:
 
   ```bash
   ssh <server> "cd /opt/plan-to-tutor/apps/backend && sudo -u ptt PYTHONPATH=. /usr/local/bin/uv run python scripts/seed_casbin_policies.py"
   ```
+
+  A failed task aborts the play **before** the service restarts, so the old code
+  keeps serving — fix and re-run, or `systemctl restart ptt-api ptt-worker ptt-flower`.
 
 - **Frontend: deployed separately** — rebuild + republish to Cloudflare
   whenever frontend code changes; no server involvement.
