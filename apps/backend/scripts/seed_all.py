@@ -18,8 +18,9 @@ from pathlib import Path
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
-# Order matters: curriculum + textbook corpus before the AO linkage that joins
-# them; users (which bind to the seeded class/curriculum) come last.
+# The single definition of the seed chain — the Ansible deploy runs this script
+# (--no-migrate). Order matters: curriculum + textbook corpus before the AO linkage
+# that joins them; users (which bind to the seeded class/curriculum) come last.
 SEED_STEPS = (
     "seed_casbin_policies",
     "seed_jss1_curriculum",
