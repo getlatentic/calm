@@ -369,6 +369,7 @@ class LessonPlanApplicationService:
         session_id: str,
         session_plan_content: JsonObject,
         teacher_id: str | None,
+        owner_teacher_id: uuid.UUID | None = None,
     ) -> PlanGenerateResponse:
         """Persist a hand-entered teacher lesson plan as a new draft version.
 
@@ -378,12 +379,31 @@ class LessonPlanApplicationService:
         ``generate`` with teacher-supplied content in place of an LLM turn; the
         draft is frozen later via the approve endpoint. A curriculum-mapping gap
         or a structural break raises ``PlanValidationError`` (422), never a 500.
+
+        If ``owner_teacher_id`` is given (the caller is a teacher) they must own
+        the lesson's class + subject + term; a research-manager passes None and
+        may author a plan for any lesson (it does the field data entry).
         """
         from pydantic import ValidationError
 
         session_context = await build_session_context(self._db, session_id)
         if session_context is None:
             raise SessionNotFoundError(session_id)
+        if owner_teacher_id is not None:
+            from app.domains.artefacts.types.lesson_plan.application.ownership import (
+                teacher_owns_lesson_period,
+            )
+
+            owns = (
+                session_context.lesson_period_id is not None
+                and await teacher_owns_lesson_period(
+                    self._db,
+                    teacher_id=owner_teacher_id,
+                    lesson_period_id=session_context.lesson_period_id,
+                )
+            )
+            if not owns:
+                raise PlanNotOwnedByTeacherError(session_id)
         payloads = self._payload_builder.build(session_context)
         curriculum_objectives = payloads.curriculum_scope.curriculum_objectives
         if not curriculum_objectives:

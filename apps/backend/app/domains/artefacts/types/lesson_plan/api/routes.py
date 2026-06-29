@@ -189,14 +189,23 @@ async def create_manual_plan(
     map to a curriculum objective of the lesson, else 422.
     """
     teacher_id = payload.teacher_id or (str(actor.teacher_id) if actor.teacher_id else None)
+    # A teacher may only author a plan for a lesson they own; a research-manager
+    # bypasses the check (it does the field data entry for any teacher's lesson).
+    owner_teacher_id = actor.teacher_id if actor.role == "teacher" else None
     try:
         return await service.create_manual(
             session_id=payload.session_id,
             session_plan_content=payload.session_plan,
             teacher_id=teacher_id,
+            owner_teacher_id=owner_teacher_id,
         )
     except SessionNotFoundError:
         raise HTTPException(status_code=404, detail="session not found") from None
+    except PlanNotOwnedByTeacherError:
+        raise HTTPException(
+            status_code=403,
+            detail="You can only author a lesson plan for a class + subject you teach.",
+        ) from None
     except PlanValidationError as error:
         raise HTTPException(status_code=422, detail=error.detail) from None
 
