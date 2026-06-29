@@ -20,6 +20,7 @@ from app.domains.experiments.api.schemas import (
     ExperimentFocalLearnerSelectionResponse,
     ExperimentFocalLearnerUpdateRequest,
     ExperimentLessonOptionResponse,
+    ExperimentManualPlanRequest,
     ExperimentPlanFreezeRequest,
     ExperimentResponse,
     ExperimentSandboxRequest,
@@ -167,6 +168,35 @@ async def author_experiment_plan(
     try:
         experiment = await service.author_experiment_plan(
             db=db, experiment_id=experiment_id, actor=actor
+        )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
+    response, _selected = await ExperimentViewBuilder(service.repository).build_experiment_view(
+        db=db, experiment=experiment
+    )
+    return response
+
+
+@router.post("/{experiment_id}/plan/manual", response_model=ExperimentResponse)
+async def author_experiment_plan_manual(
+    experiment_id: str,
+    payload: ExperimentManualPlanRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+) -> ExperimentResponse:
+    """Author the experiment's plan from hand-entered content (FD-01).
+
+    The manual counterpart of ``POST /{experiment_id}/plan``: instead of LLM
+    drafting, the teacher/researcher supplies the plan content. Gated to a teacher
+    who teaches the class (a research-manager bypasses); 422 on a validation gap.
+    """
+    service = ExperimentApplicationService()
+    try:
+        experiment = await service.author_experiment_plan_manual(
+            db=db,
+            experiment_id=experiment_id,
+            actor=actor,
+            session_plan_content=payload.session_plan,
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)

@@ -65,15 +65,23 @@ export function ExperimentPlanGate({
           Lesson plan · awaiting you
         </p>
         <p className="text-sm text-(--ink)">
-          This lesson has no plan yet. Author the plan, read it through, refine if
-          you&apos;d like, and accept it when you&apos;re satisfied.
+          This lesson has no plan yet. Author the plan with AI, or enter a
+          teacher-authored plan by hand — then read it through and accept it.
         </p>
         {author.isError ? (
           <p className="text-sm text-(--danger-ink)">{errorMessage(author.error)}</p>
         ) : null}
-        <Button isLoading={author.isPending} onClick={() => void handleAuthor()}>
-          Author the plan
-        </Button>
+        <div className="flex items-center gap-4">
+          <Button isLoading={author.isPending} onClick={() => void handleAuthor()}>
+            Author the plan
+          </Button>
+          <Link
+            href={`/research/teacher/experiment-plans/${experimentId}/manual`}
+            className="text-sm font-semibold text-(--accent-deep) hover:underline"
+          >
+            or enter it manually →
+          </Link>
+        </div>
       </Card>
     );
   }

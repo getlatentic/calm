@@ -142,6 +142,57 @@ class ExperimentApplicationService:
         )
         return await self.repository.set_experiment_plan_version(db, experiment, result.version_id)
 
+    async def author_experiment_plan_manual(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        actor: Actor,
+        session_plan_content: dict,
+    ) -> Experiment:
+        """Author the experiment's OWN plan from hand-entered content (FD-01).
+
+        The manual counterpart of :meth:`author_experiment_plan`: instead of the
+        LLM drafting pipeline, the teacher/researcher supplies the plan content,
+        which is validated against ``SessionPlan`` and bound to the experiment.
+        Ownership is asserted here (a research-manager bypasses), so the inner
+        create runs without re-checking. A validation gap surfaces as 422.
+        """
+        experiment = await self.repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        if experiment.lesson_period_id is None:
+            raise ExperimentApplicationError(409, "experiment_lesson_missing")
+        await self._assert_actor_owns_lesson(
+            db, actor=actor, lesson_period_id=experiment.lesson_period_id
+        )
+
+        from app.domains.artefacts.types.lesson_plan.application.service import (
+            LessonPlanApplicationService,
+            PlanValidationError,
+        )
+        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+            get_lesson_generation_service,
+            get_session_plan_validator,
+        )
+
+        plan_service = LessonPlanApplicationService(
+            db=db,
+            generator=get_lesson_generation_service(),
+            validator=get_session_plan_validator(),
+        )
+        try:
+            result = await plan_service.create_manual(
+                session_id=str(experiment.lesson_period_id),
+                session_plan_content=session_plan_content,
+                teacher_id=str(actor.teacher_id) if actor.teacher_id else None,
+                owner_teacher_id=None,
+                source_type="experiment_manual",
+            )
+        except PlanValidationError as error:
+            raise ExperimentApplicationError(422, str(error.detail)) from None
+        return await self.repository.set_experiment_plan_version(db, experiment, result.version_id)
+
     async def freeze_experiment_plan(
         self,
         *,

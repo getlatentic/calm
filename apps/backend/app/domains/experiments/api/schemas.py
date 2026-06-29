@@ -116,6 +116,16 @@ class ExperimentPlanFreezeRequest(StrictRequest):
     accepted_version_id: str | None = Field(default=None, min_length=1)
 
 
+class ExperimentManualPlanRequest(StrictRequest):
+    """A teacher's hand-entered plan content for an experiment's lesson (FD-01).
+
+    Identity + curriculum objectives are forced from the experiment's lesson; the
+    ``session_plan`` carries only the entered content.
+    """
+
+    session_plan: dict
+
+
 class ExperimentWorkspaceOptionResponse(BaseModel):
     teacher_workspace_id: uuid.UUID
     term_class_subject_id: uuid.UUID

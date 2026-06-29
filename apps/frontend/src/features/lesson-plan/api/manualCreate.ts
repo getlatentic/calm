@@ -36,6 +36,18 @@ export const createManualPlan = (
     }),
   });
 
+/** Author an EXPERIMENT's plan from hand-entered content — creates + links it to
+ *  the experiment (so the H1 C0–C3 run picks it up), mirroring the automated
+ *  POST /experiments/{id}/plan. Returns the updated experiment summary. */
+export const createManualExperimentPlan = (
+  experimentId: string,
+  sessionPlan: Record<string, unknown>
+): Promise<{ experiment_id: string; plan_version_id: string | null }> =>
+  apiFetch(`/experiments/${encodeURIComponent(experimentId)}/plan/manual`, {
+    method: "POST",
+    body: JSON.stringify({ session_plan: sessionPlan }),
+  });
+
 export type PlanApproveResult = {
   plan_id: string;
   version_id: string;

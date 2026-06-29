@@ -370,6 +370,7 @@ class LessonPlanApplicationService:
         session_plan_content: JsonObject,
         teacher_id: str | None,
         owner_teacher_id: uuid.UUID | None = None,
+        source_type: str = "manual",
     ) -> PlanGenerateResponse:
         """Persist a hand-entered teacher lesson plan as a new draft version.
 
@@ -435,7 +436,7 @@ class LessonPlanApplicationService:
                     run_metadata={"source": "manual_entry"},
                 ),
                 created_by=teacher_id,
-                source_type="manual",
+                source_type=source_type,
             )
         except ValidationError as error:
             messages = [str(err.get("msg", err)) for err in error.errors()]

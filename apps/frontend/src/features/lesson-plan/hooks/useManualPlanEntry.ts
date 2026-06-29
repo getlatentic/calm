@@ -2,6 +2,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import {
   approvePlanVersion,
+  createManualExperimentPlan,
   createManualPlan,
   fetchManualPlanContext,
 } from "../api/manualCreate";
@@ -22,6 +23,13 @@ export function useCreateManualPlan() {
       sessionPlan: Record<string, unknown>;
       teacherId?: string;
     }) => createManualPlan(input.sessionId, input.sessionPlan, input.teacherId),
+  });
+}
+
+export function useCreateExperimentManualPlan() {
+  return useMutation({
+    mutationFn: (input: { experimentId: string; sessionPlan: Record<string, unknown> }) =>
+      createManualExperimentPlan(input.experimentId, input.sessionPlan),
   });
 }
 

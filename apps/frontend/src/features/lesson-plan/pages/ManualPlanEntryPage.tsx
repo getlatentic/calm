@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
 
+import { useRouter } from "@/shared/router";
+
 import { Button } from "@/shared/components/ui/Button";
 
 import { ManualObjectiveCard } from "../components/ManualObjectiveCard";
 import { StringListField } from "../components/StringListField";
 import {
   useApprovePlan,
+  useCreateExperimentManualPlan,
   useCreateManualPlan,
   useManualPlanContext,
 } from "../hooks/useManualPlanEntry";
@@ -30,15 +33,22 @@ const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(
  */
 export default function ManualPlanEntryPage({
   initialSessionId = "",
+  experimentId,
 }: {
   initialSessionId?: string;
+  /** When set, the plan is created against (and linked to) this experiment, and
+   *  the page returns to lesson-prep to freeze; otherwise it's a standalone plan
+   *  the page creates + freezes inline. */
+  experimentId?: string;
 }) {
+  const router = useRouter();
   const [sessionId, setSessionId] = useState(initialSessionId);
   const [draft, setDraft] = useState<ManualPlanDraft>(emptyManualPlanDraft);
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null);
 
   const context = useManualPlanContext(sessionId);
   const createPlan = useCreateManualPlan();
+  const createExperimentPlan = useCreateExperimentManualPlan();
   const approvePlan = useApprovePlan();
 
   const curriculumOptions = context.data?.curriculum_objectives ?? [];
@@ -51,9 +61,26 @@ export default function ManualPlanEntryPage({
   const patch = (next: Partial<ManualPlanDraft>) =>
     setDraft((current) => ({ ...current, ...next }));
 
+  const creating = experimentId ? createExperimentPlan.isPending : createPlan.isPending;
+  const createError = experimentId
+    ? createExperimentPlan.isError
+      ? (createExperimentPlan.error as Error).message
+      : null
+    : createPlan.isError
+      ? (createPlan.error as Error).message
+      : null;
+
   const submit = () => {
     setCreatedVersionId(null);
     const sessionPlan = buildManualSessionPlanContent(draft, curriculumById);
+    if (experimentId) {
+      // Experiment mode: create + link, then return to lesson-prep to freeze.
+      createExperimentPlan.mutate(
+        { experimentId, sessionPlan },
+        { onSuccess: () => router.push(`/research/teacher/experiment-plans/${experimentId}`) }
+      );
+      return;
+    }
     createPlan.mutate(
       { sessionId, sessionPlan },
       { onSuccess: (result) => setCreatedVersionId(result.version_id) }
@@ -71,13 +98,17 @@ export default function ManualPlanEntryPage({
       </header>
 
       <section className="space-y-2">
-        <label className={labelClass}>Lesson (session id)</label>
-        <input
-          className={fieldClass}
-          value={sessionId}
-          placeholder="lesson period id"
-          onChange={(event) => setSessionId(event.target.value.trim())}
-        />
+        {experimentId ? null : (
+          <>
+            <label className={labelClass}>Lesson (session id)</label>
+            <input
+              className={fieldClass}
+              value={sessionId}
+              placeholder="lesson period id"
+              onChange={(event) => setSessionId(event.target.value.trim())}
+            />
+          </>
+        )}
         {context.isError ? (
           <p className="text-sm text-(--danger-ink)">Lesson not found for that id.</p>
         ) : null}
@@ -183,9 +214,9 @@ export default function ManualPlanEntryPage({
             </ul>
           ) : null}
 
-          {createPlan.isError ? (
+          {createError ? (
             <p className="text-sm text-(--danger-ink)">
-              {(createPlan.error as Error).message || "Could not create the plan."}
+              {createError || "Could not create the plan."}
             </p>
           ) : null}
 
@@ -200,12 +231,8 @@ export default function ManualPlanEntryPage({
               }
             />
           ) : (
-            <Button
-              isLoading={createPlan.isPending}
-              disabled={issues.length > 0}
-              onClick={submit}
-            >
-              Create draft plan
+            <Button isLoading={creating} disabled={issues.length > 0} onClick={submit}>
+              {experimentId ? "Create plan & continue to freeze" : "Create draft plan"}
             </Button>
           )}
         </>
