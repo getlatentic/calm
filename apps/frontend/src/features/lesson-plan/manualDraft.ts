@@ -97,6 +97,13 @@ export function lessonObjectiveId(index: number): string {
   return `lop${String(index).padStart(2, "0")}`;
 }
 
+/** The instructional_type the schema requires for a core step, derived from its
+ *  blocks: concept = explanation only; procedure/representation also carry a
+ *  worked example, so they are explain_example_practice. */
+function coreInstructionalType(kcType: KcType): string {
+  return kcType === "concept" ? "explain_only" : "explain_example_practice";
+}
+
 /** Assemble the draft into the SessionPlan-content payload the backend validates. */
 export function buildManualSessionPlanContent(
   draft: ManualPlanDraft,
@@ -122,11 +129,14 @@ export function buildManualSessionPlanContent(
       step_id: `step-core-${order}`,
       step_kind: "core",
       kc_type: objective.kcType,
+      instructional_type: coreInstructionalType(objective.kcType),
       lesson_objective_id: lessonObjectiveId(order),
       title: objective.objectiveText || `Objective ${order}`,
       content: objective.explanation || objective.objectiveText || `Objective ${order}`,
       estimated_minutes: 10,
       blocks: coreBlocks(objective, order),
+      teacher_activities: [],
+      student_activities: [],
     };
   });
 
@@ -148,15 +158,21 @@ export function buildManualSessionPlanContent(
       title: draft.intro.title,
       content: draft.intro.content,
       estimated_minutes: 5,
+      blocks: [],
+      teacher_activities: [],
+      student_activities: [],
     },
     ...coreSteps,
     {
       step_id: "step-evaluation",
       step_kind: "evaluation",
+      instructional_type: "check",
       title: "Evaluation",
       content: draft.evaluationSummary,
       estimated_minutes: 10,
       blocks: evaluationBlocks,
+      teacher_activities: [],
+      student_activities: [],
     },
   ];
 

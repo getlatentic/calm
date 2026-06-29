@@ -47,6 +47,21 @@ describe("buildManualSessionPlanContent", () => {
     const blocks = core.blocks as Array<Record<string, unknown>>;
     expect(blocks.map((block) => block.type)).toEqual(["explanation"]);
     expect(core.lesson_objective_id).toBe("lop01");
+    // Schema-required step fields (the JSON-schema validator enforces these).
+    expect(core.instructional_type).toBe("explain_only");
+    expect(core.teacher_activities).toEqual([]);
+    expect(core.student_activities).toEqual([]);
+  });
+
+  it("every step carries the schema-required activity arrays + instructional_type", () => {
+    const content = buildManualSessionPlanContent(conceptDraft(), byId);
+    const steps = content.steps as Array<Record<string, unknown>>;
+    for (const step of steps) {
+      expect(step.teacher_activities).toEqual([]);
+      expect(step.student_activities).toEqual([]);
+      expect(step.blocks).toBeDefined();
+    }
+    expect(steps.find((step) => step.step_kind === "evaluation")!.instructional_type).toBe("check");
   });
 
   it("a procedure core step has explanation + worked_example + practice", () => {
@@ -62,6 +77,7 @@ describe("buildManualSessionPlanContent", () => {
     const core = steps.find((step) => step.step_kind === "core")!;
     const blocks = core.blocks as Array<Record<string, unknown>>;
     expect(blocks.map((block) => block.type)).toEqual(["explanation", "worked_example", "practice"]);
+    expect(core.instructional_type).toBe("explain_example_practice");
   });
 
   it("the evaluation step has one practice per objective, each tagged to its objective", () => {
