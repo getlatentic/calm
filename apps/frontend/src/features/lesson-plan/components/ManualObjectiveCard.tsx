@@ -1,4 +1,4 @@
-import { MathTextArea } from "@/shared/components/ui/MathTextArea";
+import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 
 import type {
   CurriculumObjectiveOption,
@@ -104,7 +104,7 @@ export function ManualObjectiveCard({
 
       <div className="space-y-1">
         <span className={labelClass}>Explanation</span>
-        <MathTextArea
+        <RichContentEditor
           value={objective.explanation}
           onChange={(text) => patch({ explanation: text })}
           rows={3}
@@ -119,7 +119,7 @@ export function ManualObjectiveCard({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1">
           <span className={labelClass}>Practice question</span>
-          <MathTextArea
+          <RichContentEditor
             value={objective.practice.question}
             onChange={(text) => patch({ practice: { ...objective.practice, question: text } })}
             rows={2}
@@ -127,7 +127,7 @@ export function ManualObjectiveCard({
         </div>
         <div className="space-y-1">
           <span className={labelClass}>Practice answer</span>
-          <MathTextArea
+          <RichContentEditor
             value={objective.practice.answer}
             onChange={(text) => patch({ practice: { ...objective.practice, answer: text } })}
             rows={2}
@@ -159,7 +159,7 @@ function WorkedExampleEditor({
   return (
     <section className="space-y-3 border-t border-(--line) pt-3">
       <p className={labelClassLocal}>Worked example</p>
-      <MathTextArea
+      <RichContentEditor
         value={workedExample.problem}
         onChange={(text) => patchWorked({ problem: text })}
         rows={2}
@@ -184,7 +184,7 @@ function WorkedExampleEditor({
               remove step
             </button>
           </div>
-          <MathTextArea
+          <RichContentEditor
             value={step.content}
             onChange={(text) => setStep(stepIndex, "content", text)}
             rows={2}
@@ -208,7 +208,7 @@ function WorkedExampleEditor({
       </button>
       <div className="space-y-1">
         <span className={labelClassLocal}>Final answer</span>
-        <MathTextArea
+        <RichContentEditor
           value={workedExample.finalAnswer}
           onChange={(text) => patchWorked({ finalAnswer: text })}
           rows={1}

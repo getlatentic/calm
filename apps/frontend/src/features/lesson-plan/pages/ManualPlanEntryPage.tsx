@@ -4,7 +4,7 @@ import { useRouter } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
-import { MathTextArea } from "@/shared/components/ui/MathTextArea";
+import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
 
 import { ManualObjectiveCard } from "../components/ManualObjectiveCard";
 import { StringListField } from "../components/StringListField";
@@ -135,7 +135,7 @@ export default function ManualPlanEntryPage({
               placeholder="Intro title"
               onChange={(event) => patch({ intro: { ...draft.intro, title: event.target.value } })}
             />
-            <MathTextArea
+            <RichContentEditor
               value={draft.intro.content}
               onChange={(text) => patch({ intro: { ...draft.intro, content: text } })}
               rows={2}
