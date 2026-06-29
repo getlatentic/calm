@@ -9,6 +9,7 @@ import { NewLearnerPage } from "@/features/learners/pages/NewStudentPage";
 import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
+import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
 import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
 import PackReviewDetailPage from "@/features/pack-review/pages/PackReviewDetailPage";
 import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
@@ -37,6 +38,11 @@ function LessonPlanEditRoute() {
   return <LessonPlanGeneratorPage initialPlanId={planId} />;
 }
 
+function ManualPlanEntryRoute() {
+  const { sessionId = "" } = useParams();
+  return <ManualPlanEntryPage initialSessionId={sessionId} />;
+}
+
 function LessonPreviewDetailRoute() {
   const { artefactId = "" } = useParams();
   return <LessonPreviewPage artefactId={artefactId} />;
@@ -63,6 +69,8 @@ export const teacherRoutes: RouteObject[] = [
   { path: "teacher/learners/:learnerId", element: <LearnerDetailRoute /> },
   { path: "teacher/lesson-plan", element: <LessonPlanGeneratorPage /> },
   { path: "teacher/lesson-plan/new", element: <LessonPlanGeneratorPage /> },
+  { path: "teacher/lesson-plan/manual", element: <ManualPlanEntryPage /> },
+  { path: "teacher/lesson-plan/manual/:sessionId", element: <ManualPlanEntryRoute /> },
   { path: "teacher/lesson-plan/:planId", element: <LessonPlanEditRoute /> },
   { path: "teacher/lesson-preview", element: <TeacherLessonPreviewListRoute /> },
   { path: "teacher/lesson-preview/:artefactId", element: <LessonPreviewDetailRoute /> },
