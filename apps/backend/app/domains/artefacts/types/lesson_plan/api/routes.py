@@ -8,9 +8,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
+    ManualPlanContextResponse,
     PlanApproveResponse,
     PlanGenerateRequest,
     PlanGenerateResponse,
+    PlanManualCreateRequest,
     PlanManualEditRequest,
     PlanVersionSummary,
 )
@@ -56,13 +58,16 @@ def get_lesson_plan_application_service(
 @router.post("/versions/{version_id}/approve", response_model=PlanApproveResponse)
 async def approve_plan_version(
     version_id: str,
+    auto_generate_diagnostic: bool = Query(True),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="freeze_plan")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> PlanApproveResponse:
     """Freeze (approve) a lesson plan.
 
     Gated to a signed-in teacher or research-manager; ``approved_by`` is the
-    actor's real identity, not free text.
+    actor's real identity, not free text. ``auto_generate_diagnostic=false``
+    skips the auto-generated exit assessment — used by the field flow, where the
+    teacher supplies their own classwork instead.
     """
     role_label = "teacher" if actor.role == "teacher" else "research manager"
     approved_by = f"{actor.display_name} ({role_label})"
@@ -74,6 +79,7 @@ async def approve_plan_version(
             version_id=version_id,
             approved_by=approved_by,
             owner_teacher_id=owner_teacher_id,
+            auto_generate_diagnostic=auto_generate_diagnostic,
         )
     except PlanNotOwnedByTeacherError:
         raise HTTPException(
@@ -154,6 +160,45 @@ async def list_lesson_plan_versions(
         latest_only=latest_only,
         limit=limit,
     )
+
+
+@router.get("/manual/context", response_model=ManualPlanContextResponse)
+async def manual_plan_context(
+    session_id: str,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> ManualPlanContextResponse:
+    """Lesson identity + curriculum objectives for the manual-entry form (FD-01)."""
+    try:
+        return await service.manual_context(session_id=session_id)
+    except SessionNotFoundError:
+        raise HTTPException(status_code=404, detail="session not found") from None
+
+
+@router.post("/manual", response_model=PlanGenerateResponse)
+async def create_manual_plan(
+    payload: PlanManualCreateRequest,
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
+) -> PlanGenerateResponse:
+    """Persist a teacher's hand-entered lesson plan as a new draft version (FD-01).
+
+    Gated to a teacher (or research-manager). Lesson identity and the curriculum
+    objectives are forced from the lesson's session context; the submitted plan
+    content is validated against ``SessionPlan`` and every lesson objective must
+    map to a curriculum objective of the lesson, else 422.
+    """
+    teacher_id = payload.teacher_id or (str(actor.teacher_id) if actor.teacher_id else None)
+    try:
+        return await service.create_manual(
+            session_id=payload.session_id,
+            session_plan_content=payload.session_plan,
+            teacher_id=teacher_id,
+        )
+    except SessionNotFoundError:
+        raise HTTPException(status_code=404, detail="session not found") from None
+    except PlanValidationError as error:
+        raise HTTPException(status_code=422, detail=error.detail) from None
 
 
 @router.get("/{plan_id}", response_model=PlanGenerateResponse)

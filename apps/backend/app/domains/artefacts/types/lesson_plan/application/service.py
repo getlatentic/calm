@@ -7,10 +7,16 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
+    ManualCurriculumObjective,
+    ManualPlanContextResponse,
     PlanApproveResponse,
     PlanGenerateRequest,
     PlanGenerateResponse,
     PlanVersionSummary,
+)
+from app.domains.artefacts.types.lesson_plan.application.manual_entry import (
+    assemble_manual_session_plan,
+    curriculum_mapping_issues,
 )
 from app.domains.artefacts.types.lesson_plan.application.payload_builder import (
     SessionContextPayloadBuilder,
@@ -18,6 +24,9 @@ from app.domains.artefacts.types.lesson_plan.application.payload_builder import 
 from app.domains.artefacts.types.lesson_plan.application.ports import (
     LessonPlanGeneratorPort,
     SessionPlanValidatorPort,
+)
+from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
+    GeneratedLessonPlan,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     normalize_session_plan_payload,
@@ -333,6 +342,86 @@ class LessonPlanApplicationService:
             raise PlanValidationError("; ".join(messages) or "invalid plan") from None
 
         return await self.get_plan(plan_id=new_version.version_id)
+
+    async def manual_context(self, *, session_id: str) -> ManualPlanContextResponse:
+        """Lesson identity + curriculum objectives a hand-entered plan maps onto."""
+        session_context = await build_session_context(self._db, session_id)
+        if session_context is None:
+            raise SessionNotFoundError(session_id)
+        payloads = self._payload_builder.build(session_context)
+        return ManualPlanContextResponse(
+            session_id=session_context.session_id,
+            subject=session_context.subject,
+            grade=session_context.grade,
+            term=session_context.term,
+            week=session_context.week,
+            topic=session_context.topic,
+            subtopic=session_context.subtopic,
+            curriculum_objectives=[
+                ManualCurriculumObjective.model_validate(objective)
+                for objective in payloads.curriculum_scope.curriculum_objectives
+            ],
+        )
+
+    async def create_manual(
+        self,
+        *,
+        session_id: str,
+        session_plan_content: JsonObject,
+        teacher_id: str | None,
+    ) -> PlanGenerateResponse:
+        """Persist a hand-entered teacher lesson plan as a new draft version.
+
+        Lesson identity and the curriculum-objective list are forced from the
+        lesson's ``SessionContext`` (the teacher supplies only content), so a
+        manual plan stays bound to its real lesson and curriculum. Mirrors
+        ``generate`` with teacher-supplied content in place of an LLM turn; the
+        draft is frozen later via the approve endpoint. A curriculum-mapping gap
+        or a structural break raises ``PlanValidationError`` (422), never a 500.
+        """
+        from pydantic import ValidationError
+
+        session_context = await build_session_context(self._db, session_id)
+        if session_context is None:
+            raise SessionNotFoundError(session_id)
+        payloads = self._payload_builder.build(session_context)
+        curriculum_objectives = payloads.curriculum_scope.curriculum_objectives
+        if not curriculum_objectives:
+            raise PlanValidationError(
+                {"curriculum_mapping": "this lesson has no curriculum objectives to map to"}
+            )
+
+        session_plan = assemble_manual_session_plan(
+            session_context, curriculum_objectives, session_plan_content
+        )
+        mapping_issues = curriculum_mapping_issues(session_plan, curriculum_objectives)
+        if mapping_issues:
+            raise PlanValidationError({"curriculum_mapping": mapping_issues})
+
+        validation_result = self._validator.validate(
+            session_plan, payloads.validation_scope.model_dump(mode="json")
+        )
+        if validation_result.schema_errors:
+            raise PlanValidationError({"errors": validation_result.schema_errors})
+        if validation_result.context_errors:
+            raise PlanValidationError({"context_errors": validation_result.context_errors})
+
+        try:
+            plan_version = await persist_plan_version(
+                self._db,
+                session_context,
+                GeneratedLessonPlan(
+                    session_plan=session_plan,
+                    run_metadata={"source": "manual_entry"},
+                ),
+                created_by=teacher_id,
+                source_type="manual",
+            )
+        except ValidationError as error:
+            messages = [str(err.get("msg", err)) for err in error.errors()]
+            raise PlanValidationError("; ".join(messages) or "invalid plan") from None
+
+        return await self.get_plan(plan_id=plan_version.version_id)
 
     async def get_plan(self, *, plan_id: str) -> PlanGenerateResponse:
         row = await get_plan_row(self._db, plan_or_version_id=plan_id)
