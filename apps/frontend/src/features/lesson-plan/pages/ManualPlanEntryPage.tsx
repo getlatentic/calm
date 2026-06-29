@@ -3,6 +3,8 @@ import { useMemo, useState } from "react";
 import { useRouter } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
+import { Card } from "@/shared/components/ui/Card";
+import { MathTextArea } from "@/shared/components/ui/MathTextArea";
 
 import { ManualObjectiveCard } from "../components/ManualObjectiveCard";
 import { StringListField } from "../components/StringListField";
@@ -28,21 +30,18 @@ const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(
  * Manual lesson-plan entry (FD-01): a teacher or researcher transcribes a
  * teacher-authored plan, maps each objective to a curriculum objective, then
  * creates a draft and freezes it (without auto-generating a diagnostic — the
- * teacher brings their own classwork). Lives under `/research/teacher`, so both
- * teacher and research_manager may use it.
+ * teacher brings their own classwork). The lesson is fixed by the URL/experiment,
+ * so its identity is shown read-only, never edited by hand.
  */
 export default function ManualPlanEntryPage({
   initialSessionId = "",
   experimentId,
 }: {
   initialSessionId?: string;
-  /** When set, the plan is created against (and linked to) this experiment, and
-   *  the page returns to lesson-prep to freeze; otherwise it's a standalone plan
-   *  the page creates + freezes inline. */
   experimentId?: string;
 }) {
   const router = useRouter();
-  const [sessionId, setSessionId] = useState(initialSessionId);
+  const sessionId = initialSessionId;
   const [draft, setDraft] = useState<ManualPlanDraft>(emptyManualPlanDraft);
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null);
 
@@ -57,7 +56,6 @@ export default function ManualPlanEntryPage({
     [curriculumOptions]
   );
   const issues = manualDraftIssues(draft);
-
   const patch = (next: Partial<ManualPlanDraft>) =>
     setDraft((current) => ({ ...current, ...next }));
 
@@ -74,7 +72,6 @@ export default function ManualPlanEntryPage({
     setCreatedVersionId(null);
     const sessionPlan = buildManualSessionPlanContent(draft, curriculumById);
     if (experimentId) {
-      // Experiment mode: create + link, then return to lesson-prep to freeze.
       createExperimentPlan.mutate(
         { experimentId, sessionPlan },
         { onSuccess: () => router.push(`/research/teacher/experiment-plans/${experimentId}`) }
@@ -88,42 +85,49 @@ export default function ManualPlanEntryPage({
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-8">
       <header className="space-y-1">
-        <h1 className="text-lg font-semibold text-(--ink)">Enter a lesson plan</h1>
+        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+          Manual lesson plan
+        </p>
+        <h1 className="text-2xl font-semibold text-(--ink)">Enter a teacher-authored plan</h1>
         <p className="text-sm text-(--muted)">
-          Transcribe a teacher-authored plan. Identity and curriculum objectives come from the
-          selected lesson; you enter the objectives and instructional content.
+          Transcribe the teacher&apos;s plan. The lesson and its curriculum objectives are fixed by
+          the selected lesson; you enter the objectives and instructional content.
         </p>
       </header>
 
-      <section className="space-y-2">
-        {experimentId ? null : (
-          <>
-            <label className={labelClass}>Lesson (session id)</label>
-            <input
-              className={fieldClass}
-              value={sessionId}
-              placeholder="lesson period id"
-              onChange={(event) => setSessionId(event.target.value.trim())}
-            />
-          </>
-        )}
-        {context.isError ? (
-          <p className="text-sm text-(--danger-ink)">Lesson not found for that id.</p>
-        ) : null}
-        {context.data ? (
-          <p className="text-sm text-(--ink-2)">
-            {context.data.subject} · {context.data.grade} · {context.data.term} · Week{" "}
-            {context.data.week} — <span className="font-medium">{context.data.subtopic}</span>{" "}
-            ({context.data.topic})
-          </p>
-        ) : null}
-      </section>
-
-      {context.data ? (
+      {context.isLoading ? (
+        <Card padding="lg">
+          <p className="text-sm text-(--muted)">Loading lesson…</p>
+        </Card>
+      ) : context.isError || !context.data ? (
+        <Card padding="lg">
+          <p className="text-sm text-(--danger-ink)">Could not load that lesson.</p>
+        </Card>
+      ) : (
         <>
-          <section className="space-y-3 border-t border-(--line) pt-5">
+          <Card variant="glass" padding="lg" className="space-y-1">
+            <p className={labelClass}>Lesson</p>
+            <h2 className="text-lg font-semibold text-(--ink)">{context.data.subtopic}</h2>
+            <p className="text-sm text-(--muted)">
+              {[
+                context.data.subject,
+                context.data.grade,
+                context.data.term,
+                `Week ${context.data.week}`,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+            <p className="text-sm text-(--ink-2)">Topic: {context.data.topic}</p>
+            <p className="text-xs text-(--muted)">
+              {context.data.curriculum_objectives.length} curriculum objective
+              {context.data.curriculum_objectives.length === 1 ? "" : "s"} to map your objectives to.
+            </p>
+          </Card>
+
+          <Card variant="glass" padding="lg" className="space-y-3">
             <p className={labelClass}>Introduction</p>
             <input
               className={fieldClass}
@@ -131,27 +135,23 @@ export default function ManualPlanEntryPage({
               placeholder="Intro title"
               onChange={(event) => patch({ intro: { ...draft.intro, title: event.target.value } })}
             />
-            <textarea
-              rows={2}
-              className={fieldClass}
+            <MathTextArea
               value={draft.intro.content}
+              onChange={(text) => patch({ intro: { ...draft.intro, content: text } })}
+              rows={2}
               placeholder="How the lesson opens / prior knowledge activated"
-              onChange={(event) =>
-                patch({ intro: { ...draft.intro, content: event.target.value } })
-              }
             />
-          </section>
+          </Card>
 
-          <section className="space-y-4 border-t border-(--line) pt-5">
+          <Card variant="glass" padding="lg" className="space-y-4">
             <div className="flex items-center justify-between">
               <p className={labelClass}>Objectives</p>
-              <button
-                type="button"
+              <Button
+                variant="secondary"
                 onClick={() => patch({ objectives: [...draft.objectives, emptyObjectiveDraft()] })}
-                className="text-xs font-semibold text-(--accent-deep) hover:underline"
               >
-                add objective
-              </button>
+                + Add objective
+              </Button>
             </div>
             {draft.objectives.map((objective, index) => (
               <ManualObjectiveCard
@@ -171,24 +171,30 @@ export default function ManualPlanEntryPage({
                 }
               />
             ))}
-          </section>
+          </Card>
 
-          <section className="space-y-2 border-t border-(--line) pt-5">
-            <label className={labelClass}>Evaluation summary</label>
+          <Card variant="glass" padding="lg" className="space-y-2">
+            <span className={labelClass}>Evaluation summary</span>
             <textarea
               rows={2}
               className={fieldClass}
               value={draft.evaluationSummary}
               onChange={(event) => patch({ evaluationSummary: event.target.value })}
             />
-          </section>
+          </Card>
 
-          <div className="space-y-5 border-t border-(--line) pt-5">
-            <StringListField
-              label="Misconceptions"
-              items={draft.misconceptions}
-              onChange={(items) => patch({ misconceptions: items })}
-            />
+          <Card variant="glass" padding="lg" className="space-y-5">
+            <div className="space-y-1">
+              <StringListField
+                label="Common misconceptions to address while teaching"
+                items={draft.misconceptions}
+                onChange={(items) => patch({ misconceptions: items })}
+              />
+              <p className="text-xs text-(--muted)">
+                These guide instruction for the whole class. The specific misconception each wrong
+                answer reveals is captured later, on the classwork — not here.
+              </p>
+            </div>
             <StringListField
               label="Instructional materials"
               items={draft.instructionalMaterials}
@@ -204,14 +210,19 @@ export default function ManualPlanEntryPage({
               items={draft.references}
               onChange={(items) => patch({ references: items })}
             />
-          </div>
+          </Card>
 
           {issues.length > 0 ? (
-            <ul className="list-disc space-y-1 border border-(--line-2) bg-(--surface-2) p-4 pl-8 text-sm text-(--ink-2)">
-              {issues.map((issue) => (
-                <li key={issue}>{issue}</li>
-              ))}
-            </ul>
+            <Card padding="md" className="border border-(--warning-ink)/30 bg-(--warning-tint)/30">
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-(--warning-ink)">
+                Before you can create the plan
+              </p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-(--ink-2)">
+                {issues.map((issue) => (
+                  <li key={issue}>{issue}</li>
+                ))}
+              </ul>
+            </Card>
           ) : null}
 
           {createError ? (
@@ -236,8 +247,8 @@ export default function ManualPlanEntryPage({
             </Button>
           )}
         </>
-      ) : null}
-    </div>
+      )}
+    </main>
   );
 }
 
@@ -255,7 +266,7 @@ function ConfirmFreeze({
   onFreeze: () => void;
 }) {
   return (
-    <div className="space-y-2 border border-(--line-2) bg-(--surface-2) p-4">
+    <Card variant="glass" padding="lg" className="space-y-2">
       <p className="text-sm text-(--ink)">
         Draft created (version <span className="font-mono">{versionId}</span>).
       </p>
@@ -270,6 +281,6 @@ function ConfirmFreeze({
         </Button>
       )}
       {error ? <p className="text-sm text-(--danger-ink)">{error}</p> : null}
-    </div>
+    </Card>
   );
 }

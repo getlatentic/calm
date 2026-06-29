@@ -1,3 +1,5 @@
+import { MathTextArea } from "@/shared/components/ui/MathTextArea";
+
 import type {
   CurriculumObjectiveOption,
   KcType,
@@ -18,7 +20,7 @@ const KC_TYPES: { value: KcType; label: string }[] = [
  * Edit one lesson objective and its instructional content. A concept objective
  * needs only an explanation; a procedure/representation objective also captures a
  * worked example. A practice item is always captured (it drives the evaluation
- * step). Mirrors the SessionPlan block requirements so the assembled plan is valid.
+ * step). Content fields take Markdown + LaTeX via the MathLive-backed editor.
  */
 export function ManualObjectiveCard({
   objective,
@@ -37,20 +39,20 @@ export function ManualObjectiveCard({
   const needsWorkedExample = objective.kcType !== "concept";
 
   return (
-    <div className="space-y-3 border border-(--line-2) p-4">
-      <div className="flex items-center justify-between">
-        <p className={labelClass}>Objective {index + 1}</p>
+    <div className="space-y-4 border border-(--line-2) bg-(--surface) p-4">
+      <div className="flex items-center justify-between border-b border-(--line) pb-2">
+        <p className="text-sm font-semibold text-(--ink)">Objective {index + 1}</p>
         <button
           type="button"
           onClick={onRemove}
           className="text-xs text-(--muted) hover:text-(--danger)"
         >
-          remove
+          Remove
         </button>
       </div>
 
       <label className="block space-y-1">
-        <span className={labelClass}>Curriculum objective</span>
+        <span className={labelClass}>Curriculum objective it serves</span>
         <select
           className={fieldClass}
           value={objective.curriculumObjectiveId}
@@ -66,7 +68,7 @@ export function ManualObjectiveCard({
       </label>
 
       <label className="block space-y-1">
-        <span className={labelClass}>Objective (what the learner will be able to do)</span>
+        <span className={labelClass}>Objective — what the learner will be able to do</span>
         <textarea
           rows={2}
           className={fieldClass}
@@ -75,7 +77,7 @@ export function ManualObjectiveCard({
         />
       </label>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="block space-y-1">
           <span className={labelClass}>Type</span>
           <select
@@ -91,7 +93,7 @@ export function ManualObjectiveCard({
           </select>
         </label>
         <label className="block space-y-1">
-          <span className={labelClass}>Focus (the specific skill or idea)</span>
+          <span className={labelClass}>Focus — the specific skill or idea</span>
           <input
             className={fieldClass}
             value={objective.kcFocus}
@@ -100,43 +102,37 @@ export function ManualObjectiveCard({
         </label>
       </div>
 
-      <label className="block space-y-1">
+      <div className="space-y-1">
         <span className={labelClass}>Explanation</span>
-        <textarea
-          rows={3}
-          className={fieldClass}
+        <MathTextArea
           value={objective.explanation}
-          onChange={(event) => patch({ explanation: event.target.value })}
+          onChange={(text) => patch({ explanation: text })}
+          rows={3}
+          placeholder="Explain the idea. Use $…$ for maths, e.g. $3 \times 10 = 30$."
         />
-      </label>
+      </div>
 
       {needsWorkedExample ? (
         <WorkedExampleEditor objective={objective} onChange={onChange} />
       ) : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <label className="block space-y-1">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="space-y-1">
           <span className={labelClass}>Practice question</span>
-          <textarea
-            rows={2}
-            className={fieldClass}
+          <MathTextArea
             value={objective.practice.question}
-            onChange={(event) =>
-              patch({ practice: { ...objective.practice, question: event.target.value } })
-            }
-          />
-        </label>
-        <label className="block space-y-1">
-          <span className={labelClass}>Practice answer</span>
-          <textarea
+            onChange={(text) => patch({ practice: { ...objective.practice, question: text } })}
             rows={2}
-            className={fieldClass}
-            value={objective.practice.answer}
-            onChange={(event) =>
-              patch({ practice: { ...objective.practice, answer: event.target.value } })
-            }
           />
-        </label>
+        </div>
+        <div className="space-y-1">
+          <span className={labelClass}>Practice answer</span>
+          <MathTextArea
+            value={objective.practice.answer}
+            onChange={(text) => patch({ practice: { ...objective.practice, answer: text } })}
+            rows={2}
+          />
+        </div>
       </div>
     </div>
   );
@@ -150,48 +146,50 @@ function WorkedExampleEditor({
   onChange: (next: ObjectiveDraft) => void;
 }) {
   const { workedExample } = objective;
+  const labelClassLocal = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
   const patchWorked = (next: Partial<ObjectiveDraft["workedExample"]>) =>
     onChange({ ...objective, workedExample: { ...workedExample, ...next } });
-  const setStep = (index: number, key: "label" | "content", value: string) =>
+  const setStep = (stepIndex: number, key: "label" | "content", value: string) =>
     patchWorked({
       steps: workedExample.steps.map((step, i) =>
-        i === index ? { ...step, [key]: value } : step
+        i === stepIndex ? { ...step, [key]: value } : step
       ),
     });
 
   return (
     <section className="space-y-3 border-t border-(--line) pt-3">
-      <p className={labelClass}>Worked example</p>
-      <textarea
-        rows={2}
-        className={fieldClass}
-        placeholder="Problem statement"
+      <p className={labelClassLocal}>Worked example</p>
+      <MathTextArea
         value={workedExample.problem}
-        onChange={(event) => patchWorked({ problem: event.target.value })}
+        onChange={(text) => patchWorked({ problem: text })}
+        rows={2}
+        placeholder="Problem statement"
       />
-      {workedExample.steps.map((step, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <input
-            className={`${fieldClass} max-w-[120px]`}
-            value={step.label}
-            onChange={(event) => setStep(index, "label", event.target.value)}
-            placeholder="Step 1"
-          />
-          <input
-            className={fieldClass}
+      {workedExample.steps.map((step, stepIndex) => (
+        <div key={stepIndex} className="space-y-1 border-l-2 border-(--line) pl-3">
+          <div className="flex items-center justify-between">
+            <input
+              className="max-w-[140px] border border-(--line-2) bg-(--surface) px-2 py-1 text-xs text-(--ink)"
+              value={step.label}
+              onChange={(event) => setStep(stepIndex, "label", event.target.value)}
+              placeholder="Step 1"
+            />
+            <button
+              type="button"
+              onClick={() =>
+                patchWorked({ steps: workedExample.steps.filter((_, i) => i !== stepIndex) })
+              }
+              className="text-xs text-(--muted) hover:text-(--danger)"
+            >
+              remove step
+            </button>
+          </div>
+          <MathTextArea
             value={step.content}
-            onChange={(event) => setStep(index, "content", event.target.value)}
+            onChange={(text) => setStep(stepIndex, "content", text)}
+            rows={2}
             placeholder="What happens in this step"
           />
-          <button
-            type="button"
-            onClick={() =>
-              patchWorked({ steps: workedExample.steps.filter((_, i) => i !== index) })
-            }
-            className="shrink-0 text-xs text-(--muted) hover:text-(--danger)"
-          >
-            remove
-          </button>
         </div>
       ))}
       <button
@@ -206,14 +204,17 @@ function WorkedExampleEditor({
         }
         className="text-xs font-semibold text-(--accent-deep) hover:underline"
       >
-        add step
+        + add step
       </button>
-      <input
-        className={fieldClass}
-        placeholder="Final answer"
-        value={workedExample.finalAnswer}
-        onChange={(event) => patchWorked({ finalAnswer: event.target.value })}
-      />
+      <div className="space-y-1">
+        <span className={labelClassLocal}>Final answer</span>
+        <MathTextArea
+          value={workedExample.finalAnswer}
+          onChange={(text) => patchWorked({ finalAnswer: text })}
+          rows={1}
+          placeholder="Final answer"
+        />
+      </div>
     </section>
   );
 }
