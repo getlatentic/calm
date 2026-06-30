@@ -175,3 +175,31 @@ async def test_rejects_duplicate_submission(db, monkeypatch) -> None:
         )
     assert exc.value.status_code == 409
     assert exc.value.detail == "already_submitted"
+
+
+@pytest.mark.asyncio
+async def test_onbehalf_entry_enqueues_pack_immediately(db, monkeypatch) -> None:
+    # FD-05 AC#1: the field flow never waits for a survey — the pack enqueues now.
+    enqueued: list[str] = []
+
+    async def spy_enqueue(self, db_, student_id, plan_version_id):
+        enqueued.append(student_id)
+
+    monkeypatch.setattr(AssessmentApplicationService, "_enqueue_student_pack", spy_enqueue)
+    await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    db.add(_student("ST-OB-ENQ"))
+    db.add(_plan("LPV-OB-ENQ"))
+    await db.flush()
+
+    await OnBehalfResponseService().enter(
+        db=db,
+        plan_version_id="LPV-OB-ENQ",
+        request=OnBehalfResponseRequest(
+            student_id="ST-OB-ENQ",
+            objective_scores=[
+                ManualObjectiveScore(lesson_objective_id="lop01", score=1, max_score=2)
+            ],
+        ),
+        entered_by="T",
+    )
+    assert enqueued == ["ST-OB-ENQ"]
