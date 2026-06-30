@@ -199,6 +199,15 @@ class AssessmentRepository:
         )
         return result.scalars().first() is not None
 
+    async def submitted_student_ids(self, db: AsyncSession, plan_version_id: str) -> set[str]:
+        """Students who already have a submission for this lesson (on-behalf skip set)."""
+        result = await db.execute(
+            select(ExitTicketSubmission.student_id)
+            .where(ExitTicketSubmission.plan_version_id == plan_version_id)
+            .distinct()
+        )
+        return set(result.scalars().all())
+
     async def list_submissions_for_student(
         self,
         db: AsyncSession,

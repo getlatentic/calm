@@ -29,6 +29,7 @@ dependencies = [
     "casbin>=1.43.0",
     "casbin-async-sqlalchemy-adapter>=1.17.0",
     "matplotlib>=3.10.9",
+    "python-multipart>=0.0.32",
 ]
 
 [dependency-groups]

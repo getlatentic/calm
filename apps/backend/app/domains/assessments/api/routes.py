@@ -12,6 +12,7 @@ from app.db.deps import get_db
 if TYPE_CHECKING:
     from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.application.classwork_service import ClassworkApplicationService
+from app.domains.assessments.application.onbehalf_service import OnBehalfResponseService
 from app.domains.assessments.application.service import (
     AssessmentApplicationError,
     AssessmentApplicationService,
@@ -20,6 +21,11 @@ from app.domains.assessments.classwork_schemas import (
     ClassworkCoverageResponse,
     ManualClassworkContextResponse,
     ManualClassworkCreateRequest,
+)
+from app.domains.assessments.onbehalf_schemas import (
+    OnBehalfContextResponse,
+    OnBehalfResponseRequest,
+    OnBehalfResponseResult,
 )
 from app.domains.assessments.schemas import (
     AssessmentStatusResponse,
@@ -181,6 +187,43 @@ async def get_manual_classwork_coverage(
     service = ClassworkApplicationService()
     try:
         return await service.compute_classwork_coverage(db=db, plan_version_id=plan_version_id)
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.get(
+    "/exit-assessment/{plan_version_id}/responses/manual/context",
+    response_model=OnBehalfContextResponse,
+)
+async def get_onbehalf_responses_context(
+    plan_version_id: str,
+    _actor: Actor = Depends(requires(obj="submission:*", act="enter_on_behalf")),
+    db: AsyncSession = Depends(get_db),
+) -> OnBehalfContextResponse:
+    """Items to record a student's choices against + which students already submitted."""
+    service = OnBehalfResponseService()
+    try:
+        return await service.context(db=db, plan_version_id=plan_version_id)
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.post(
+    "/exit-assessment/{plan_version_id}/responses/manual",
+    response_model=OnBehalfResponseResult,
+)
+async def enter_onbehalf_responses(
+    plan_version_id: str,
+    payload: OnBehalfResponseRequest,
+    actor: Actor = Depends(requires(obj="submission:*", act="enter_on_behalf")),
+    db: AsyncSession = Depends(get_db),
+) -> OnBehalfResponseResult:
+    """Record a student's responses on their behalf — grades + derives learner state (FD-04)."""
+    service = OnBehalfResponseService()
+    try:
+        return await service.enter(
+            db=db, plan_version_id=plan_version_id, request=payload, entered_by=actor.display_name
+        )
     except AssessmentApplicationError as error:
         _raise_http_error(error)
 
