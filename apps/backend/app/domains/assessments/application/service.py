@@ -6,7 +6,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -30,7 +29,6 @@ from app.domains.assessments.schemas import (
     ExitAssessmentSurveyAttachRequest,
     ExitTicketSubmissionCreateRequest,
 )
-from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
@@ -108,13 +106,7 @@ class AssessmentApplicationService:
 
     async def _has_student_responses(self, db: AsyncSession, plan_version_id: str) -> bool:
         """True if any student has answered this plan's diagnostic (blocks regeneration)."""
-        count = await db.scalar(
-            select(func.count())
-            .select_from(StudentItemResponse)
-            .join(ExitTicketItem, ExitTicketItem.id == StudentItemResponse.item_id)
-            .where(ExitTicketItem.plan_version_id == plan_version_id)
-        )
-        return bool(count)
+        return await self.repository.has_student_responses(db, plan_version_id)
 
     async def assessment_status(
         self,

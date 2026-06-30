@@ -11,9 +11,15 @@ from app.db.deps import get_db
 
 if TYPE_CHECKING:
     from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.assessments.application.classwork_service import ClassworkApplicationService
 from app.domains.assessments.application.service import (
     AssessmentApplicationError,
     AssessmentApplicationService,
+)
+from app.domains.assessments.classwork_schemas import (
+    ClassworkCoverageResponse,
+    ManualClassworkContextResponse,
+    ManualClassworkCreateRequest,
 )
 from app.domains.assessments.schemas import (
     AssessmentStatusResponse,
@@ -108,6 +114,7 @@ async def list_exit_assessment_submissions(
 async def generate_exit_assessment(
     plan_version_id: str,
     item_count: int = 2,
+    _actor: Actor = Depends(require_teacher_or_manager),
     db: AsyncSession = Depends(get_db),
 ) -> GenerateDiagnosticResponse:
     """Generate + persist the MCQ diagnostic (tagged distractors) for a lesson."""
@@ -119,6 +126,63 @@ async def generate_exit_assessment(
     except AssessmentApplicationError as error:
         _raise_http_error(error)
     return GenerateDiagnosticResponse(plan_version_id=plan_version_id, items_written=written)
+
+
+@router.get(
+    "/exit-assessment/{plan_version_id}/classwork/context",
+    response_model=ManualClassworkContextResponse,
+)
+async def get_manual_classwork_context(
+    plan_version_id: str,
+    _actor: Actor = Depends(require_teacher_or_manager),
+    db: AsyncSession = Depends(get_db),
+) -> ManualClassworkContextResponse:
+    """Form prerequisites for entering classwork by hand (objectives, KCs, existing items)."""
+    service = ClassworkApplicationService()
+    try:
+        return await service.classwork_context(db=db, plan_version_id=plan_version_id)
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.post(
+    "/exit-assessment/{plan_version_id}/classwork/manual",
+    response_model=ClassworkCoverageResponse,
+)
+async def create_manual_classwork(
+    plan_version_id: str,
+    payload: ManualClassworkCreateRequest,
+    _actor: Actor = Depends(require_teacher_or_manager),
+    db: AsyncSession = Depends(get_db),
+) -> ClassworkCoverageResponse:
+    """Persist hand-entered classwork as exit-ticket items (replaces the plan's set).
+
+    Returns the coverage report so the UI flags zero-item objectives immediately.
+    """
+    service = ClassworkApplicationService()
+    try:
+        return await service.create_manual_classwork(
+            db=db, plan_version_id=plan_version_id, items=payload.items
+        )
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.get(
+    "/exit-assessment/{plan_version_id}/classwork/coverage",
+    response_model=ClassworkCoverageResponse,
+)
+async def get_manual_classwork_coverage(
+    plan_version_id: str,
+    _actor: Actor = Depends(require_teacher_or_manager),
+    db: AsyncSession = Depends(get_db),
+) -> ClassworkCoverageResponse:
+    """Items-per-objective coverage for a lesson's classwork (zero-item objectives flagged)."""
+    service = ClassworkApplicationService()
+    try:
+        return await service.compute_classwork_coverage(db=db, plan_version_id=plan_version_id)
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
 
 
 @router.get("/exit-assessment/status", response_model=list[AssessmentStatusResponse])

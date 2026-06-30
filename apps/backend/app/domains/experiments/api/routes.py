@@ -8,6 +8,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
 from app.db.deps import get_db
+from app.domains.assessments.classwork_schemas import (
+    ClassworkCoverageResponse,
+    ManualClassworkCreateRequest,
+)
 from app.domains.experiments.api.progress_stream import stream_channel_to_websocket
 from app.domains.experiments.api.schemas import (
     EvaluationPacketExportResponse,
@@ -258,6 +262,28 @@ async def create_experiment_review_note(
         db=db, experiment=experiment
     )
     return response
+
+
+@router.post("/{experiment_id}/classwork/manual", response_model=ClassworkCoverageResponse)
+async def author_experiment_classwork_manual(
+    experiment_id: str,
+    payload: ManualClassworkCreateRequest,
+    db: AsyncSession = Depends(get_db),
+    actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
+) -> ClassworkCoverageResponse:
+    """Enter the experiment lesson's real classwork by hand (FD-02).
+
+    The classwork counterpart of ``POST /{experiment_id}/plan/manual``. Gated to a
+    teacher who teaches the class (a research-manager bypasses); returns the
+    items-per-objective coverage report so the UI flags objectives with no items.
+    """
+    service = ExperimentApplicationService()
+    try:
+        return await service.author_experiment_classwork_manual(
+            db=db, experiment_id=experiment_id, actor=actor, items=payload.items
+        )
+    except ExperimentApplicationError as error:
+        _raise_http_error(error)
 
 
 @router.get("", response_model=list[ExperimentResponse])
