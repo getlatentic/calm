@@ -28,8 +28,16 @@ export function useCreateManualPlan() {
 
 export function useCreateExperimentManualPlan() {
   return useMutation({
-    mutationFn: (input: { experimentId: string; sessionPlan: Record<string, unknown> }) =>
-      createManualExperimentPlan(input.experimentId, input.sessionPlan),
+    mutationFn: (input: {
+      experimentId: string;
+      sessionPlan: Record<string, unknown>;
+      originalDocumentAttachmentId?: string | null;
+    }) =>
+      createManualExperimentPlan(
+        input.experimentId,
+        input.sessionPlan,
+        input.originalDocumentAttachmentId
+      ),
   });
 }
 

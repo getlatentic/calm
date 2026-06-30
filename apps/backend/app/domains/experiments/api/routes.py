@@ -201,6 +201,7 @@ async def author_experiment_plan_manual(
             experiment_id=experiment_id,
             actor=actor,
             session_plan_content=payload.session_plan,
+            original_document_attachment_id=payload.original_document_attachment_id,
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)

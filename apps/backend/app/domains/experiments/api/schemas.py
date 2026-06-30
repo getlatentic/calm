@@ -124,6 +124,8 @@ class ExperimentManualPlanRequest(StrictRequest):
     """
 
     session_plan: dict
+    # Optional photo of the teacher's original paper plan (provenance).
+    original_document_attachment_id: str | None = None
 
 
 class ExperimentWorkspaceOptionResponse(BaseModel):

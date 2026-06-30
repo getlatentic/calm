@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 
 import ManualClassworkEntryPage from "@/features/classwork/pages/ManualClassworkEntryPage";
 import DiagnosticReviewPage from "@/features/diagnostic-review/pages/DiagnosticReviewPage";
+import OnBehalfEntryPage from "@/features/responses/pages/OnBehalfEntryPage";
 import { TeacherExperimentPlanReviewPage } from "@/features/experiments/pages/TeacherExperimentPlanReviewPage";
 import { TeacherExperimentPlansPage } from "@/features/experiments/pages/TeacherExperimentPlansPage";
 import { useExperimentSummary } from "@/features/experiments/hooks/useExperiments";
@@ -65,6 +66,16 @@ function ExperimentManualClassworkRoute() {
   return <ManualClassworkEntryPage experimentId={experimentId} planVersionId={planVersionId} />;
 }
 
+function ExperimentOnBehalfResponsesRoute() {
+  const { experimentId = "" } = useParams();
+  const experiment = useExperimentSummary(experimentId);
+  const planVersionId = experiment.data?.plan_version_id ?? "";
+  if (!planVersionId) {
+    return <div className="p-6 text-sm text-(--muted)">Loading lesson…</div>;
+  }
+  return <OnBehalfEntryPage experimentId={experimentId} planVersionId={planVersionId} />;
+}
+
 function LessonPreviewDetailRoute() {
   const { artefactId = "" } = useParams();
   return <LessonPreviewPage artefactId={artefactId} />;
@@ -90,6 +101,10 @@ export const teacherRoutes: RouteObject[] = [
   {
     path: "teacher/experiment-plans/:experimentId/classwork",
     element: <ExperimentManualClassworkRoute />,
+  },
+  {
+    path: "teacher/experiment-plans/:experimentId/responses",
+    element: <ExperimentOnBehalfResponsesRoute />,
   },
   { path: "teacher/learners", element: <LearnerListPage /> },
   { path: "teacher/learners/new", element: <NewLearnerPage /> },

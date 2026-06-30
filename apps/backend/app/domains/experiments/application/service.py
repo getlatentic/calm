@@ -154,6 +154,7 @@ class ExperimentApplicationService:
         experiment_id: str,
         actor: Actor,
         session_plan_content: dict,
+        original_document_attachment_id: str | None = None,
     ) -> Experiment:
         """Author the experiment's OWN plan from hand-entered content (FD-01).
 
@@ -193,6 +194,7 @@ class ExperimentApplicationService:
                 teacher_id=str(actor.teacher_id) if actor.teacher_id else None,
                 owner_teacher_id=None,
                 source_type="experiment_manual",
+                original_document_attachment_id=original_document_attachment_id,
             )
         except PlanValidationError as error:
             raise ExperimentApplicationError(422, str(error.detail)) from None

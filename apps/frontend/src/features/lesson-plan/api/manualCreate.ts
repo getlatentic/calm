@@ -41,11 +41,15 @@ export const createManualPlan = (
  *  POST /experiments/{id}/plan. Returns the updated experiment summary. */
 export const createManualExperimentPlan = (
   experimentId: string,
-  sessionPlan: Record<string, unknown>
+  sessionPlan: Record<string, unknown>,
+  originalDocumentAttachmentId?: string | null
 ): Promise<{ experiment_id: string; plan_version_id: string | null }> =>
   apiFetch(`/experiments/${encodeURIComponent(experimentId)}/plan/manual`, {
     method: "POST",
-    body: JSON.stringify({ session_plan: sessionPlan }),
+    body: JSON.stringify({
+      session_plan: sessionPlan,
+      original_document_attachment_id: originalDocumentAttachmentId ?? null,
+    }),
   });
 
 export type PlanApproveResult = {

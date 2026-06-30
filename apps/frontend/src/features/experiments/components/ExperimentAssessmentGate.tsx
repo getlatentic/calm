@@ -65,9 +65,17 @@ export function ExperimentAssessmentGate({
       {send.isError ? (
         <p className="text-sm text-(--danger-ink)">Couldn&apos;t send it — please try again.</p>
       ) : null}
-      <Button isLoading={send.isPending} onClick={() => send.mutate()}>
-        Send the assessment to students
-      </Button>
+      <div className="flex items-center gap-4">
+        <Button isLoading={send.isPending} onClick={() => send.mutate()}>
+          Send the assessment to students
+        </Button>
+        <Link
+          href={`/research/teacher/experiment-plans/${experiment.experiment_id}/responses`}
+          className="text-sm font-semibold text-(--accent-deep) hover:underline"
+        >
+          or record results on paper →
+        </Link>
+      </div>
     </Card>
   );
 }

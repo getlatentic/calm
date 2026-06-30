@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { useRouter } from "@/shared/router";
 
+import { AttachmentField } from "@/shared/components/ui/AttachmentField";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 import { RichContentEditor } from "@/shared/components/ui/RichContentEditor";
@@ -44,13 +45,17 @@ export default function ManualPlanEntryPage({
   const sessionId = initialSessionId;
   const [draft, setDraft] = useState<ManualPlanDraft>(emptyManualPlanDraft);
   const [createdVersionId, setCreatedVersionId] = useState<string | null>(null);
+  const [originalDocId, setOriginalDocId] = useState<string | null>(null);
 
   const context = useManualPlanContext(sessionId);
   const createPlan = useCreateManualPlan();
   const createExperimentPlan = useCreateExperimentManualPlan();
   const approvePlan = useApprovePlan();
 
-  const curriculumOptions = context.data?.curriculum_objectives ?? [];
+  const curriculumOptions = useMemo(
+    () => context.data?.curriculum_objectives ?? [],
+    [context.data]
+  );
   const curriculumById = useMemo(
     () => new Map(curriculumOptions.map((option) => [option.curriculum_objective_id, option])),
     [curriculumOptions]
@@ -73,7 +78,7 @@ export default function ManualPlanEntryPage({
     const sessionPlan = buildManualSessionPlanContent(draft, curriculumById);
     if (experimentId) {
       createExperimentPlan.mutate(
-        { experimentId, sessionPlan },
+        { experimentId, sessionPlan, originalDocumentAttachmentId: originalDocId },
         { onSuccess: () => router.push(`/research/teacher/experiment-plans/${experimentId}`) }
       );
       return;
@@ -126,6 +131,17 @@ export default function ManualPlanEntryPage({
               {context.data.curriculum_objectives.length === 1 ? "" : "s"} to map your objectives to.
             </p>
           </Card>
+
+          {experimentId ? (
+            <Card variant="glass" padding="lg" className="space-y-2">
+              <AttachmentField
+                value={originalDocId}
+                kind="lesson_plan_document"
+                label="Photo of the teacher's original plan (optional)"
+                onChange={setOriginalDocId}
+              />
+            </Card>
+          ) : null}
 
           <Card variant="glass" padding="lg" className="space-y-3">
             <p className={labelClass}>Introduction</p>
