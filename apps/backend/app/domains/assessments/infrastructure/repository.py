@@ -2,13 +2,25 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
+from app.domains.curriculum.models.knowledge_components import KnowledgeComponent
 from app.domains.learners.models import LearnerProfile
+
+_SUBTOPIC_SQL = text(
+    """
+    select lp.subtopic_id as subtopic_id
+    from plan_versions pv
+    join lesson_plans lpn on lpn.plan_id = pv.plan_id
+    join lesson_periods lp on lp.id = lpn.lesson_period_id
+    where pv.version_id = :version_id
+    """
+)
 
 
 class AssessmentRepository:
@@ -19,6 +31,47 @@ class AssessmentRepository:
     ) -> list[ExitTicketItem]:
         result = await db.execute(
             select(ExitTicketItem).filter(ExitTicketItem.plan_version_id == plan_version_id)
+        )
+        return list(result.scalars().all())
+
+    async def item_counts_by_objective(
+        self,
+        db: AsyncSession,
+        plan_version_id: str,
+    ) -> dict[str | None, int]:
+        """How many exit-ticket items each objective has (drives the coverage report)."""
+        result = await db.execute(
+            select(ExitTicketItem.lesson_objective_id, func.count())
+            .where(ExitTicketItem.plan_version_id == plan_version_id)
+            .group_by(ExitTicketItem.lesson_objective_id)
+        )
+        return {row[0]: int(row[1]) for row in result.all()}
+
+    async def has_student_responses(self, db: AsyncSession, plan_version_id: str) -> bool:
+        """True if any student has answered this plan's items (blocks destructive re-entry)."""
+        count = await db.scalar(
+            select(func.count())
+            .select_from(StudentItemResponse)
+            .join(ExitTicketItem, ExitTicketItem.id == StudentItemResponse.item_id)
+            .where(ExitTicketItem.plan_version_id == plan_version_id)
+        )
+        return bool(count)
+
+    async def resolve_subtopic_id(self, db: AsyncSession, plan_version_id: str) -> str | None:
+        """The lesson's subtopic_id for a plan version (the exit-ticket FK), or None."""
+        row = (await db.execute(_SUBTOPIC_SQL, {"version_id": plan_version_id})).first()
+        return row[0] if row else None
+
+    async def list_knowledge_components(
+        self,
+        db: AsyncSession,
+        subtopic_id: str,
+    ) -> list[KnowledgeComponent]:
+        """Knowledge components for a subtopic (the optional per-item KC tag options)."""
+        result = await db.execute(
+            select(KnowledgeComponent)
+            .where(KnowledgeComponent.subtopic_id == subtopic_id)
+            .order_by(KnowledgeComponent.kc_code)
         )
         return list(result.scalars().all())
 
@@ -145,6 +198,15 @@ class AssessmentRepository:
             .limit(1)
         )
         return result.scalars().first() is not None
+
+    async def submitted_student_ids(self, db: AsyncSession, plan_version_id: str) -> set[str]:
+        """Students who already have a submission for this lesson (on-behalf skip set)."""
+        result = await db.execute(
+            select(ExitTicketSubmission.student_id)
+            .where(ExitTicketSubmission.plan_version_id == plan_version_id)
+            .distinct()
+        )
+        return set(result.scalars().all())
 
     async def list_submissions_for_student(
         self,

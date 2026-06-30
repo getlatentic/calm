@@ -8,7 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.retry import commit_with_unique_retry
 
 if TYPE_CHECKING:
-    pass
+    from collections.abc import Sequence
+
+    from app.domains.assessments.classwork_schemas import (
+        ClassworkCoverageResponse,
+        ManualClassworkItem,
+    )
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.experiments.application import experiment_naming, lookups
@@ -141,6 +146,98 @@ class ExperimentApplicationService:
             source_type="experiment_generated",
         )
         return await self.repository.set_experiment_plan_version(db, experiment, result.version_id)
+
+    async def author_experiment_plan_manual(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        actor: Actor,
+        session_plan_content: dict,
+        original_document_attachment_id: str | None = None,
+    ) -> Experiment:
+        """Author the experiment's OWN plan from hand-entered content (FD-01).
+
+        The manual counterpart of :meth:`author_experiment_plan`: instead of the
+        LLM drafting pipeline, the teacher/researcher supplies the plan content,
+        which is validated against ``SessionPlan`` and bound to the experiment.
+        Ownership is asserted here (a research-manager bypasses), so the inner
+        create runs without re-checking. A validation gap surfaces as 422.
+        """
+        experiment = await self.repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        if experiment.lesson_period_id is None:
+            raise ExperimentApplicationError(409, "experiment_lesson_missing")
+        await self._assert_actor_owns_lesson(
+            db, actor=actor, lesson_period_id=experiment.lesson_period_id
+        )
+
+        from app.domains.artefacts.types.lesson_plan.application.service import (
+            LessonPlanApplicationService,
+            PlanValidationError,
+        )
+        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
+            get_lesson_generation_service,
+            get_session_plan_validator,
+        )
+
+        plan_service = LessonPlanApplicationService(
+            db=db,
+            generator=get_lesson_generation_service(),
+            validator=get_session_plan_validator(),
+        )
+        try:
+            result = await plan_service.create_manual(
+                session_id=str(experiment.lesson_period_id),
+                session_plan_content=session_plan_content,
+                teacher_id=str(actor.teacher_id) if actor.teacher_id else None,
+                owner_teacher_id=None,
+                source_type="experiment_manual",
+                original_document_attachment_id=original_document_attachment_id,
+            )
+        except PlanValidationError as error:
+            raise ExperimentApplicationError(422, str(error.detail)) from None
+        return await self.repository.set_experiment_plan_version(db, experiment, result.version_id)
+
+    async def author_experiment_classwork_manual(
+        self,
+        *,
+        db: AsyncSession,
+        experiment_id: str,
+        actor: Actor,
+        items: Sequence[ManualClassworkItem],
+    ) -> ClassworkCoverageResponse:
+        """Enter the experiment lesson's real classwork by hand (FD-02).
+
+        The classwork counterpart of :meth:`author_experiment_plan_manual`: persists
+        the items against the experiment's frozen plan version and returns the
+        coverage report. Requires the plan to be authored (409 otherwise) and asserts
+        the teacher owns the lesson (a research-manager bypasses). A validation gap or
+        a frozen/answered assessment surfaces with the assessment service's status.
+        """
+        experiment = await self.repository.get_experiment(db, experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        if experiment.lesson_period_id is None:
+            raise ExperimentApplicationError(409, "experiment_lesson_missing")
+        if experiment.plan_version_id is None:
+            raise ExperimentApplicationError(409, "experiment_plan_not_authored")
+        await self._assert_actor_owns_lesson(
+            db, actor=actor, lesson_period_id=experiment.lesson_period_id
+        )
+
+        from app.domains.assessments.application.classwork_service import (
+            ClassworkApplicationService,
+        )
+        from app.domains.assessments.application.service import AssessmentApplicationError
+
+        try:
+            return await ClassworkApplicationService().create_manual_classwork(
+                db=db, plan_version_id=experiment.plan_version_id, items=items
+            )
+        except AssessmentApplicationError as error:
+            raise ExperimentApplicationError(error.status_code, error.detail) from error
 
     async def freeze_experiment_plan(
         self,

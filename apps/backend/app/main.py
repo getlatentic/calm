@@ -45,6 +45,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status
     DspyStatusMessageProvider,
 )
 from app.domains.assessments.api.routes import router as assessments_router  # noqa: E402
+from app.domains.attachments.api.routes import router as attachments_router  # noqa: E402
 from app.domains.curriculum.api.routes import router as curriculum_router  # noqa: E402
 from app.domains.evaluation.api.routes import router as evaluation_router  # noqa: E402
 from app.domains.events.api.routes import router as events_router  # noqa: E402
@@ -133,6 +134,7 @@ async def _broker_unavailable_handler(
 
 app.include_router(auth_router)
 app.include_router(assessments_router)
+app.include_router(attachments_router)
 app.include_router(artefacts_router)
 app.include_router(artefact_revision_router)
 app.include_router(curriculum_router)

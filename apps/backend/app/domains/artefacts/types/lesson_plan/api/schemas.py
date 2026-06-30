@@ -38,6 +38,38 @@ class PlanManualEditRequest(StrictRequest):
     session_plan: dict
 
 
+class PlanManualCreateRequest(StrictRequest):
+    """A teacher's hand-entered lesson plan, persisted as a new draft version.
+
+    The teacher supplies the lesson ``session_plan`` *content*; the server forces
+    lesson identity and the curriculum-objective list from the lesson's session
+    context, then validates the rest against ``SessionPlan``.
+    """
+
+    session_id: str = Field(..., min_length=1)
+    teacher_id: str | None = Field(default=None)
+    session_plan: dict
+
+
+class ManualCurriculumObjective(BaseModel):
+    curriculum_objective_id: str
+    objective_text: str
+    objective_order: int
+
+
+class ManualPlanContextResponse(BaseModel):
+    """Lesson identity + curriculum objectives a hand-entered plan maps onto."""
+
+    session_id: str
+    subject: str
+    grade: str
+    term: str
+    week: int
+    topic: str
+    subtopic: str
+    curriculum_objectives: list[ManualCurriculumObjective]
+
+
 class PlanApproveRequest(StrictRequest):
     approved_by: str | None = Field(default=None, min_length=1)
 

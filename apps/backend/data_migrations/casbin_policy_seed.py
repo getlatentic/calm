@@ -45,6 +45,10 @@ _CAPABILITY_POLICIES: list[tuple[str, str, str]] = [
     # C4 is the teacher's base-pack review + approval (pack:* approve below) —
     # there is no separate c4_decision verb any more.
     (CASBIN_ROLE_TEACHER, "learner:*", "read"),
+    # FD-04: record a student's classwork responses on their behalf (no student
+    # login). Its own verb — NOT the student's ``submission:*, create`` — so the
+    # teacher path can't be reached by a student and vice versa.
+    (CASBIN_ROLE_TEACHER, "submission:*", "enter_on_behalf"),
     (CASBIN_ROLE_TEACHER, "workspace:*", "read"),
     (CASBIN_ROLE_TEACHER, "pack:*", "read"),
     (CASBIN_ROLE_TEACHER, "pack:*", "create"),

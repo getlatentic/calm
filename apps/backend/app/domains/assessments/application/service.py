@@ -6,7 +6,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
-from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,14 +22,16 @@ from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.assessments.schemas import (
     AssessmentStatusResponse,
+    ExitAssessmentAnswer,
     ExitAssessmentItemResponse,
     ExitAssessmentObjectiveQuestions,
+    ExitAssessmentObjectiveSurvey,
     ExitAssessmentQuestionsResponse,
+    ExitAssessmentSessionSurvey,
     ExitAssessmentSubmitRequest,
     ExitAssessmentSurveyAttachRequest,
     ExitTicketSubmissionCreateRequest,
 )
-from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
@@ -108,13 +109,7 @@ class AssessmentApplicationService:
 
     async def _has_student_responses(self, db: AsyncSession, plan_version_id: str) -> bool:
         """True if any student has answered this plan's diagnostic (blocks regeneration)."""
-        count = await db.scalar(
-            select(func.count())
-            .select_from(StudentItemResponse)
-            .join(ExitTicketItem, ExitTicketItem.id == StudentItemResponse.item_id)
-            .where(ExitTicketItem.plan_version_id == plan_version_id)
-        )
-        return bool(count)
+        return await self.repository.has_student_responses(db, plan_version_id)
 
     async def assessment_status(
         self,
@@ -215,11 +210,43 @@ class AssessmentApplicationService:
             db, student_id=payload.student_id, plan_version_id=payload.plan_version_id
         ):
             raise AssessmentApplicationError(409, "already_submitted")
-        items = await self.repository.get_exit_ticket_items(db, payload.plan_version_id)
+        return await self.grade_and_persist(
+            db=db,
+            student_id=payload.student_id,
+            plan_version_id=payload.plan_version_id,
+            answers=payload.answers,
+            survey=payload.survey,
+            session_survey=payload.session_survey,
+            survey_pending=payload.survey_pending,
+            diagnostic_id=payload.diagnostic_id,
+        )
+
+    async def grade_and_persist(
+        self,
+        *,
+        db: AsyncSession,
+        student_id: str,
+        plan_version_id: str,
+        answers: list[ExitAssessmentAnswer],
+        survey: list[ExitAssessmentObjectiveSurvey] | None = None,
+        session_survey: ExitAssessmentSessionSurvey | None = None,
+        survey_pending: bool = False,
+        diagnostic_id: str | None = None,
+        entered_by: str | None = None,
+        provenance_attachment_id: str | None = None,
+    ) -> ExitTicketSubmission:
+        """Grade chosen options into StudentItemResponse rows + the objective diagnostic.
+
+        The shared core of the student self-submit and the on-behalf entry (FD-04):
+        correctness + the chosen-distractor misconception per item, scored into the
+        results the personalisation pipeline consumes, then persisted. ``entered_by``
+        + ``provenance_attachment_id`` are set for on-behalf entry (NULL for self-submit).
+        """
+        items = await self.repository.get_exit_ticket_items(db, plan_version_id)
         items_by_id = {str(item.id): item for item in items}
 
         responses: list[ExitAssessmentItemResponse] = []
-        for answer in payload.answers:
+        for answer in answers:
             item = items_by_id.get(answer.item_id)
             if item is None or not item.lesson_objective_id:
                 continue
@@ -242,7 +269,7 @@ class AssessmentApplicationService:
             db.add(
                 StudentItemResponse(
                     item_id=item.id,
-                    student_id=payload.student_id,
+                    student_id=student_id,
                     choice=answer.selected_option,
                     is_correct=is_correct,
                     score=1.0 if is_correct else 0.0,
@@ -251,21 +278,51 @@ class AssessmentApplicationService:
         if not responses:
             raise AssessmentApplicationError(422, "no_gradable_answers")
 
-        results = score_objective_diagnostic(
-            responses, payload.survey, payload.session_survey
-        ).model_dump(mode="json", exclude_none=True)
-        submission = await self._persist_submission(
-            db,
-            student_id=payload.student_id,
-            plan_version_id=payload.plan_version_id,
-            results=results,
-            diagnostic_id=payload.diagnostic_id,
+        results = score_objective_diagnostic(responses, survey, session_survey).model_dump(
+            mode="json", exclude_none=True
         )
         # The pack personalises from the FULL evidence (scores + survey). In the
         # two-step student flow the survey follows in a separate call, so pack
         # generation waits for attach_exit_assessment_survey.
-        if not payload.survey_pending:
-            await self._enqueue_student_pack(db, payload.student_id, payload.plan_version_id)
+        return await self.persist_diagnostic(
+            db=db,
+            student_id=student_id,
+            plan_version_id=plan_version_id,
+            results=results,
+            diagnostic_id=diagnostic_id,
+            entered_by=entered_by,
+            provenance_attachment_id=provenance_attachment_id,
+            enqueue_pack=not survey_pending,
+        )
+
+    async def persist_diagnostic(
+        self,
+        *,
+        db: AsyncSession,
+        student_id: str,
+        plan_version_id: str,
+        results: JsonObject,
+        diagnostic_id: str | None = None,
+        entered_by: str | None = None,
+        provenance_attachment_id: str | None = None,
+        enqueue_pack: bool = True,
+    ) -> ExitTicketSubmission:
+        """Persist an already-scored diagnostic + (optionally) enqueue the student pack.
+
+        The seam the score-only on-behalf path uses: it builds ``results`` directly
+        from per-objective scores (no per-item responses) and persists them here.
+        """
+        submission = await self._persist_submission(
+            db,
+            student_id=student_id,
+            plan_version_id=plan_version_id,
+            results=results,
+            diagnostic_id=diagnostic_id,
+            entered_by=entered_by,
+            provenance_attachment_id=provenance_attachment_id,
+        )
+        if enqueue_pack:
+            await self._enqueue_student_pack(db, student_id, plan_version_id)
         return submission
 
     async def attach_exit_assessment_survey(
@@ -342,6 +399,8 @@ class AssessmentApplicationService:
         plan_version_id: str,
         results: JsonObject,
         diagnostic_id: str | None,
+        entered_by: str | None = None,
+        provenance_attachment_id: str | None = None,
     ) -> ExitTicketSubmission:
         diagnostic_id = diagnostic_id or new_public_id(PublicIdPrefix.DIAGNOSTIC)
         if await self.repository.get_submission_by_diagnostic_id(db, diagnostic_id) is not None:
@@ -351,6 +410,8 @@ class AssessmentApplicationService:
             student_id=student_id,
             plan_version_id=plan_version_id,
             results=results,
+            entered_by=entered_by,
+            provenance_attachment_id=provenance_attachment_id,
             created_at=datetime.now(timezone.utc),
         )
         try:

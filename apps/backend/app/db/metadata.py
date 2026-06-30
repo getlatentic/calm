@@ -19,6 +19,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
+from app.domains.attachments.models import Attachment
 from app.domains.curriculum.models.curriculum import (
     ClassSession,
     CurriculumSubtopic,
@@ -75,6 +76,7 @@ from app.domains.users.models import User
 __all__ = [
     "AcademicYear",
     "ArtefactPlan",
+    "Attachment",
     "Base",
     "BuiltArtefact",
     "Class",

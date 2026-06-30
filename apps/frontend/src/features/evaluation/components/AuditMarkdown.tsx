@@ -4,6 +4,8 @@ import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 
+import { normalizeMathDelimiters } from "@/shared/utils/latex";
+
 /**
  * Render a plain string of LLM-authored markdown for the audit pack online.
  *
@@ -11,6 +13,10 @@ import rehypeKatex from "rehype-katex";
  * ``**bold**``, lists, and ``$math$`` so the rater sees the same shaped text
  * online and on paper. Used for the generated excerpt + the cited source
  * snippet on the audit item page.
+ *
+ * Math delimiters are normalised (the model emits LaTeX-native `\(…\)` / `\[…\]`,
+ * which `remark-math` doesn't recognise) but source citations are kept — this is
+ * the source-grounding surface, so raters need to see the `REF-N` markers.
  */
 export function AuditMarkdown({
   text,
@@ -29,7 +35,7 @@ export function AuditMarkdown({
         remarkPlugins={[remarkGfm, remarkBreaks, remarkMath]}
         rehypePlugins={[rehypeKatex]}
       >
-        {text}
+        {normalizeMathDelimiters(text)}
       </Markdown>
     </div>
   );

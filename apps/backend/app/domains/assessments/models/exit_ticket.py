@@ -45,6 +45,10 @@ class ExitTicketSubmission(Base):
         String(64), ForeignKey("plan_versions.version_id"), index=True
     )
     results: Mapped[dict] = mapped_column(JSON)
+    # FD-04 on-behalf entry: who transcribed it (NULL = the student submitted it
+    # themselves) and an optional photo of the student's original marked answer sheet.
+    entered_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    provenance_attachment_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )
