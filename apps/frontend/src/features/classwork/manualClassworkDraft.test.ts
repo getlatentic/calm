@@ -35,6 +35,18 @@ describe("buildManualClassworkPayload", () => {
     expect(payload.items[0].knowledge_component_id).toBeNull();
     expect(payload.items[0].difficulty).toBeNull();
   });
+
+  it("emits option_misconceptions for wrong options only (FD-03)", () => {
+    const draft: ClassworkDraft = {
+      items: [
+        { ...validItem(), distractorMisconceptions: { A: "off_by_one", B: "ignored_correct" } },
+      ],
+    };
+    // B is the correct option (dropped); A is the only filled wrong option.
+    expect(buildManualClassworkPayload(draft).items[0].option_misconceptions).toEqual({
+      A: "off_by_one",
+    });
+  });
 });
 
 describe("manualClassworkIssues", () => {
@@ -86,6 +98,22 @@ describe("draftFromExistingItems", () => {
     ]);
     expect(draft.items[0].correctOption).toBe("A");
     expect(draft.items[0].difficulty).toBe("easy");
+  });
+
+  it("seeds distractor misconceptions from a persisted item (FD-03)", () => {
+    const existing: ExistingClassworkItem[] = [
+      {
+        item_id: "ECR-2",
+        lesson_objective_id: "lop01",
+        stem: "Solve x",
+        options: { A: "1", B: "2" },
+        correct_option: "B",
+        option_misconceptions: { A: "off_by_one" },
+      },
+    ];
+    expect(draftFromExistingItems(existing).items[0].distractorMisconceptions).toEqual({
+      A: "off_by_one",
+    });
   });
 
   it("falls back to a single empty item when none exist", () => {

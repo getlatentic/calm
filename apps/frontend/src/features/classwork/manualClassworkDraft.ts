@@ -13,6 +13,8 @@ export type ClassworkItemDraft = {
   correctOption: string;
   knowledgeComponentId: string;
   difficulty: string;
+  // Wrong option key -> misconception code (FD-03: derived then teacher-edited).
+  distractorMisconceptions: Record<string, string>;
 };
 
 export type ClassworkDraft = { items: ClassworkItemDraft[] };
@@ -37,6 +39,7 @@ export const emptyClassworkItem = (lessonObjectiveId = ""): ClassworkItemDraft =
   correctOption: "",
   knowledgeComponentId: "",
   difficulty: "",
+  distractorMisconceptions: {},
 });
 
 export const emptyClassworkDraft = (): ClassworkDraft => ({ items: [emptyClassworkItem()] });
@@ -52,6 +55,7 @@ export function draftFromExistingItems(items: ExistingClassworkItem[]): Classwor
       correctOption: item.correct_option,
       knowledgeComponentId: item.knowledge_component_id ?? "",
       difficulty: item.difficulty ?? "",
+      distractorMisconceptions: item.option_misconceptions ?? {},
     })),
   };
 }
@@ -70,6 +74,12 @@ export function buildManualClassworkPayload(draft: ClassworkDraft): {
       correct_option: item.correctOption,
       knowledge_component_id: item.knowledgeComponentId || null,
       difficulty: item.difficulty || null,
+      option_misconceptions: Object.fromEntries(
+        item.options
+          .filter((option) => option.text.trim() && option.key !== item.correctOption)
+          .map((option) => [option.key, (item.distractorMisconceptions[option.key] ?? "").trim()])
+          .filter(([, code]) => code)
+      ),
     })),
   };
 }

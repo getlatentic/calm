@@ -19,6 +19,8 @@ from app.domains.assessments.application.service import (
 )
 from app.domains.assessments.classwork_schemas import (
     ClassworkCoverageResponse,
+    DeriveMisconceptionsRequest,
+    DeriveMisconceptionsResponse,
     ManualClassworkContextResponse,
     ManualClassworkCreateRequest,
 )
@@ -168,6 +170,30 @@ async def create_manual_classwork(
     service = ClassworkApplicationService()
     try:
         return await service.create_manual_classwork(
+            db=db, plan_version_id=plan_version_id, items=payload.items
+        )
+    except AssessmentApplicationError as error:
+        _raise_http_error(error)
+
+
+@router.post(
+    "/exit-assessment/{plan_version_id}/classwork/derive-misconceptions",
+    response_model=DeriveMisconceptionsResponse,
+)
+async def derive_classwork_misconceptions(
+    plan_version_id: str,
+    payload: DeriveMisconceptionsRequest,
+    _actor: Actor = Depends(require_teacher_or_manager),
+    db: AsyncSession = Depends(get_db),
+) -> DeriveMisconceptionsResponse:
+    """Suggest a misconception code for each wrong option of the entered items (FD-03).
+
+    Suggestions only — the teacher reviews/edits them, then the normal classwork save
+    persists them onto the items.
+    """
+    service = ClassworkApplicationService()
+    try:
+        return await service.derive_misconceptions(
             db=db, plan_version_id=plan_version_id, items=payload.items
         )
     except AssessmentApplicationError as error:

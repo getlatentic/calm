@@ -9,6 +9,8 @@ released to students.
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from collections.abc import Sequence
 
 from sqlalchemy import delete
@@ -20,10 +22,14 @@ from app.domains.assessments.application.manual_entry import (
     build_classwork_item_payloads,
     classwork_item_issues,
 )
+from app.domains.assessments.application.misconception_deriver import MisconceptionDeriver
 from app.domains.assessments.application.service import AssessmentApplicationError
 from app.domains.assessments.classwork_schemas import (
     ClassworkCoverageResponse,
     ClassworkObjectiveCoverage,
+    DerivedItemMisconceptions,
+    DeriveMisconceptionsItem,
+    DeriveMisconceptionsResponse,
     KnowledgeComponentOption,
     ManualClassworkContextResponse,
     ManualClassworkExistingItem,
@@ -33,6 +39,8 @@ from app.domains.assessments.classwork_schemas import (
 from app.domains.assessments.infrastructure.repository import AssessmentRepository
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.shared.session_plan_view import SessionPlanView
+
+logger = logging.getLogger(__name__)
 
 
 class ClassworkApplicationService:
@@ -186,6 +194,49 @@ class ClassworkApplicationService:
             objectives=objectives,
             objectives_without_items=without_items,
         )
+
+    async def derive_misconceptions(
+        self,
+        *,
+        db: AsyncSession,
+        plan_version_id: str,
+        items: Sequence[DeriveMisconceptionsItem],
+    ) -> DeriveMisconceptionsResponse:
+        """Suggest a snake_case misconception code for each wrong option (FD-03).
+
+        Per-item LLM derivation run concurrently, with the lesson objective as context.
+        Suggestions only — the teacher reviews/edits them before they persist via the
+        normal classwork save. A per-item failure yields an empty map, never an error.
+        """
+        objective_text = await self._objective_text_map(db, plan_version_id)
+        deriver = MisconceptionDeriver()
+
+        async def _one(item: DeriveMisconceptionsItem) -> DerivedItemMisconceptions:
+            try:
+                derived = await deriver.derive(
+                    stem=item.stem,
+                    options=item.options,
+                    correct_option=item.correct_option,
+                    objective_text=objective_text.get(item.lesson_objective_id or "", ""),
+                )
+            except Exception:  # noqa: BLE001 - a derivation failure must not fail the batch
+                logger.warning("misconception derivation failed for an item", exc_info=True)
+                derived = {}
+            return DerivedItemMisconceptions(option_misconceptions=derived)
+
+        results = await asyncio.gather(*[_one(item) for item in items])
+        return DeriveMisconceptionsResponse(items=list(results))
+
+    async def _objective_text_map(self, db: AsyncSession, plan_version_id: str) -> dict[str, str]:
+        plan_version = await self.repository.get_plan_version(db, plan_version_id)
+        if plan_version is None:
+            return {}
+        session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
+        return {
+            objective.lesson_objective_id: objective.objective_text or ""
+            for objective in session_plan.lesson_plan_objectives
+            if objective.lesson_objective_id
+        }
 
 
 def _existing_item(item: ExitTicketItem) -> ManualClassworkExistingItem:

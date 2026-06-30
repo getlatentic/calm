@@ -57,6 +57,19 @@ export type ClassworkItemPayload = {
   correct_option: string;
   knowledge_component_id: string | null;
   difficulty: string | null;
+  option_misconceptions: Record<string, string>;
+};
+
+/** One item to derive distractor misconceptions for (FD-03). */
+export type DeriveMisconceptionsItem = {
+  stem: string;
+  options: Record<string, string>;
+  correct_option: string;
+  lesson_objective_id: string | null;
+};
+
+export type DeriveMisconceptionsResponse = {
+  items: { option_misconceptions: Record<string, string> }[];
 };
 
 export const fetchClassworkContext = (planVersionId: string): Promise<ManualClassworkContext> =>
@@ -77,5 +90,15 @@ export const createExperimentManualClasswork = (
 ): Promise<ClassworkCoverage> =>
   apiFetch<ClassworkCoverage>(
     `/experiments/${encodeURIComponent(experimentId)}/classwork/manual`,
+    { method: "POST", body: JSON.stringify({ items }) }
+  );
+
+/** Suggest a misconception code per wrong option for the entered items (FD-03). */
+export const deriveMisconceptions = (
+  planVersionId: string,
+  items: DeriveMisconceptionsItem[]
+): Promise<DeriveMisconceptionsResponse> =>
+  apiFetch<DeriveMisconceptionsResponse>(
+    `/assessments/exit-assessment/${encodeURIComponent(planVersionId)}/classwork/derive-misconceptions`,
     { method: "POST", body: JSON.stringify({ items }) }
   );

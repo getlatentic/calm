@@ -47,6 +47,11 @@ export function ManualClassworkItemCard({
       options: item.options.map((option) => (option.key === key ? { ...option, text } : option)),
     });
 
+  const setMisconception = (key: string, value: string) =>
+    patch({
+      distractorMisconceptions: { ...item.distractorMisconceptions, [key]: value },
+    });
+
   const addOption = () => {
     const key = nextOptionKey(item.options);
     if (!key) return;
@@ -102,32 +107,43 @@ export function ManualClassworkItemCard({
       <fieldset className="space-y-2">
         <legend className={labelClass}>Options — select the correct one</legend>
         {item.options.map((option: OptionDraft) => (
-          <div key={option.key} className="flex items-center gap-2">
-            <label className="flex items-center gap-1 text-sm text-(--ink-2)">
+          <div key={option.key} className="space-y-1">
+            <div className="flex items-center gap-2">
+              <label className="flex items-center gap-1 text-sm text-(--ink-2)">
+                <input
+                  type="radio"
+                  name={`correct-${index}`}
+                  checked={item.correctOption === option.key}
+                  onChange={() => patch({ correctOption: option.key })}
+                  aria-label={`Mark option ${option.key} correct`}
+                />
+                <span className="w-4 font-semibold">{option.key}</span>
+              </label>
               <input
-                type="radio"
-                name={`correct-${index}`}
-                checked={item.correctOption === option.key}
-                onChange={() => patch({ correctOption: option.key })}
-                aria-label={`Mark option ${option.key} correct`}
+                className={fieldClass}
+                value={option.text}
+                placeholder={`Option ${option.key}`}
+                onChange={(event) => setOption(option.key, event.target.value)}
               />
-              <span className="w-4 font-semibold">{option.key}</span>
-            </label>
-            <input
-              className={fieldClass}
-              value={option.text}
-              placeholder={`Option ${option.key}`}
-              onChange={(event) => setOption(option.key, event.target.value)}
-            />
-            {item.options.length > 2 ? (
-              <button
-                type="button"
-                onClick={() => removeOption(option.key)}
-                className="text-xs text-(--muted) hover:text-(--danger)"
-                aria-label={`Remove option ${option.key}`}
-              >
-                ✕
-              </button>
+              {item.options.length > 2 ? (
+                <button
+                  type="button"
+                  onClick={() => removeOption(option.key)}
+                  className="text-xs text-(--muted) hover:text-(--danger)"
+                  aria-label={`Remove option ${option.key}`}
+                >
+                  ✕
+                </button>
+              ) : null}
+            </div>
+            {option.key !== item.correctOption && option.text.trim() ? (
+              <input
+                className="ml-7 w-[calc(100%-1.75rem)] border border-(--line) bg-(--surface-2) px-2 py-1 text-xs text-(--ink-2) outline-none focus:border-(--accent)"
+                value={item.distractorMisconceptions[option.key] ?? ""}
+                placeholder="misconception if chosen (e.g. divides_instead_of_multiplies)"
+                onChange={(event) => setMisconception(option.key, event.target.value)}
+                aria-label={`Misconception for option ${option.key}`}
+              />
             ) : null}
           </div>
         ))}

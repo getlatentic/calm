@@ -17,6 +17,7 @@ import {
 import {
   useClassworkContext,
   useCreateExperimentManualClasswork,
+  useDeriveMisconceptions,
 } from "../hooks/useManualClasswork";
 
 const labelClass = "text-[11px] font-semibold uppercase tracking-[0.14em] text-(--muted)";
@@ -36,6 +37,7 @@ export default function ManualClassworkEntryPage({
 }) {
   const context = useClassworkContext(planVersionId);
   const createClasswork = useCreateExperimentManualClasswork();
+  const derive = useDeriveMisconceptions();
   const [draft, setDraft] = useState<ClassworkDraft>(() => ({ items: [emptyClassworkItem()] }));
   const [seeded, setSeeded] = useState(false);
   const [coverage, setCoverage] = useState<ClassworkCoverage | null>(null);
@@ -69,6 +71,44 @@ export default function ManualClassworkEntryPage({
     createClasswork.mutate(
       { experimentId, items: buildManualClassworkPayload(draft).items },
       { onSuccess: setCoverage }
+    );
+  };
+
+  // FD-03: items complete enough to derive distractor misconceptions for.
+  const derivable = draft.items
+    .map((item, index) => ({ item, index }))
+    .filter(
+      ({ item }) =>
+        item.stem.trim() &&
+        item.correctOption &&
+        item.options.filter((option) => option.text.trim()).length >= 2
+    );
+
+  const suggestMisconceptions = () => {
+    const items = derivable.map(({ item }) => ({
+      stem: item.stem,
+      options: Object.fromEntries(
+        item.options.filter((option) => option.text.trim()).map((option) => [option.key, option.text])
+      ),
+      correct_option: item.correctOption,
+      lesson_objective_id: item.lessonObjectiveId || null,
+    }));
+    derive.mutate(
+      { planVersionId, items },
+      {
+        onSuccess: (response) =>
+          setDraft((current) => {
+            const next = [...current.items];
+            derivable.forEach(({ index }, sentIndex) => {
+              const suggested = response.items[sentIndex]?.option_misconceptions ?? {};
+              next[index] = {
+                ...next[index],
+                distractorMisconceptions: { ...next[index].distractorMisconceptions, ...suggested },
+              };
+            });
+            return { items: next };
+          }),
+      }
     );
   };
 
@@ -127,15 +167,34 @@ export default function ManualClassworkEntryPage({
           <Card variant="glass" padding="lg" className="space-y-4">
             <div className="flex items-center justify-between">
               <p className={labelClass}>Classwork items</p>
-              <Button
-                variant="secondary"
-                onClick={() =>
-                  setDraft((current) => ({ items: [...current.items, emptyClassworkItem()] }))
-                }
-              >
-                + Add item
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="secondary"
+                  isLoading={derive.isPending}
+                  disabled={derivable.length === 0}
+                  onClick={suggestMisconceptions}
+                >
+                  Suggest misconceptions
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() =>
+                    setDraft((current) => ({ items: [...current.items, emptyClassworkItem()] }))
+                  }
+                >
+                  + Add item
+                </Button>
+              </div>
             </div>
+            {derive.isError ? (
+              <p className="text-sm text-(--danger-ink)">
+                Could not suggest misconceptions — please try again.
+              </p>
+            ) : null}
+            <p className="text-xs text-(--muted)">
+              &ldquo;Suggest misconceptions&rdquo; uses AI to propose a tag for each wrong option —
+              review and edit them; they only save when you save the classwork.
+            </p>
             {draft.items.map((item, index) => (
               <ManualClassworkItemCard
                 key={index}

@@ -93,3 +93,29 @@ class ClassworkCoverageResponse(BaseModel):
     total_items: int
     objectives: list[ClassworkObjectiveCoverage] = Field(default_factory=list)
     objectives_without_items: list[str] = Field(default_factory=list)
+
+
+# --- Misconception derivation (FD-03) ---
+
+
+class DeriveMisconceptionsItem(BaseModel):
+    """One MCQ item to derive distractor misconceptions for (from the draft being edited)."""
+
+    stem: str = Field(..., min_length=1)
+    options: dict[str, str] = Field(..., min_length=2)
+    correct_option: str = Field(..., min_length=1)
+    lesson_objective_id: str | None = None
+
+
+class DeriveMisconceptionsRequest(BaseModel):
+    items: list[DeriveMisconceptionsItem] = Field(..., min_length=1)
+
+
+class DerivedItemMisconceptions(BaseModel):
+    # Wrong option key -> suggested snake_case misconception code.
+    option_misconceptions: dict[str, str] = Field(default_factory=dict)
+
+
+class DeriveMisconceptionsResponse(BaseModel):
+    # Index-aligned with the request items.
+    items: list[DerivedItemMisconceptions] = Field(default_factory=list)
