@@ -46,8 +46,10 @@ SESSION_PLAN_DICT = {
             "content": "Area equals length times width.",
             "instructional_type": "explanation",
             "estimated_minutes": 10,
-            "teacher_activities": ["demonstrate"],
-            "student_activities": ["practise"],
+            "activities": [
+                {"who": "teacher", "what": "demonstrate"},
+                {"who": "student", "what": "practise"},
+            ],
         },
         {
             "step_id": "s2",
@@ -57,8 +59,10 @@ SESSION_PLAN_DICT = {
             "content": "Apply the formula to gardens.",
             "instructional_type": "practice",
             "estimated_minutes": 8,
-            "teacher_activities": ["guide"],
-            "student_activities": ["solve"],
+            "activities": [
+                {"who": "teacher", "what": "guide"},
+                {"who": "student", "what": "solve"},
+            ],
         },
         {"step_id": "s3", "step_kind": "evaluation", "title": "Exit", "content": "quiz"},
     ],
@@ -100,7 +104,7 @@ def test_c1_has_step_context_but_no_evidence() -> None:
     assert len(request.units) == 2  # only core steps
     assert all(unit.unit_id.startswith("step:") for unit in request.units)
     assert request.units[0].step_content == "Area equals length times width."
-    assert request.units[0].teacher_activities == ["demonstrate"]
+    assert request.units[0].activities[0].who == "teacher"
     assert all(unit.source_evidence == [] for unit in request.units)
 
 

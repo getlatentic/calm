@@ -37,9 +37,7 @@ async def _noop_enqueue(self, *args: object, **kwargs: object) -> None:
 
 
 def _student(student_id: str) -> LearnerProfile:
-    return LearnerProfile(
-        student_id=student_id, full_name="Student", grade="JSS1", track="General"
-    )
+    return LearnerProfile(student_id=student_id, full_name="Student", grade="JSS1", track="General")
 
 
 def _plan(version_id: str) -> PlanVersion:
@@ -135,9 +133,9 @@ async def test_chosen_option_entry_persists_responses_and_misconception(db, monk
     )
 
     responses = await db.scalar(
-        select(func.count()).select_from(StudentItemResponse).where(
-            StudentItemResponse.item_id == item.id
-        )
+        select(func.count())
+        .select_from(StudentItemResponse)
+        .where(StudentItemResponse.item_id == item.id)
     )
     assert responses == 1
     submission = await AssessmentRepository().get_submission_by_diagnostic_id(

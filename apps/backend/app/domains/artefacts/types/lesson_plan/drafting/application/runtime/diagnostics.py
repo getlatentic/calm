@@ -23,7 +23,10 @@ from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.module
 from app.domains.artefacts.types.lesson_plan.drafting.infrastructure.dspy.modules.generator import (
     LessonGenerationArtifacts,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import CandidateKC
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+    CandidateKC,
+    activities_of,
+)
 from app.shared.json_types import JsonObject
 
 
@@ -274,12 +277,12 @@ class DiagnosticLogWriter:
             _append_labeled_value(
                 lines,
                 "Teacher Activities",
-                "; ".join(_string_list(step.get("teacher_activities"))),
+                "; ".join(activities_of(step, "teacher")),
             )
             _append_labeled_value(
                 lines,
                 "Student Activities",
-                "; ".join(_string_list(step.get("student_activities"))),
+                "; ".join(activities_of(step, "student")),
             )
             self._append_blocks(lines, _object_list(step.get("blocks")))
         return "\n".join(lines).strip() + "\n"

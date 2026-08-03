@@ -71,10 +71,6 @@ export interface LessonStepStructured {
    * content blocks (e.g. intro/conclusion) carry their material here. */
   content?: string;
   blocks?: ContentBlock[];
-  /** NERDC instructional mode (e.g., "Discussion", "Demonstration", "Group Work"). */
-  mode?: string;
-  /** NERDC teacher activities for this step. */
-  teacher_activities?: string[];
-  /** NERDC student activities for this step. */
-  student_activities?: string[];
+  /** What happens in this step, in the order it runs. */
+  activities?: StepActivity[];
 }

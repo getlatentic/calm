@@ -18,6 +18,7 @@ from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
     SessionSignals,
     SourceEvidenceItem,
+    StepActivityView,
     StudyPackBlock,
     StudyPackGenerationRequest,
     StudyPackGenerationUnit,
@@ -341,13 +342,8 @@ class StudyPackConditionRequestBuilder:
                 step.instructional_type if context.include_lesson_step_structure else None
             ),
             estimated_minutes=step.estimated_minutes if context.include_timing else None,
-            teacher_activities=(
-                list(step.teacher_activities or [])
-                if context.include_teacher_student_activities
-                else []
-            ),
-            student_activities=(
-                list(step.student_activities or [])
+            activities=(
+                [StepActivityView.model_validate(item) for item in step.activities]
                 if context.include_teacher_student_activities
                 else []
             ),

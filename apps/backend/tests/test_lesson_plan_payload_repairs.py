@@ -111,9 +111,7 @@ def _valid_session_plan() -> JsonObject:
                 "title": "Introduction",
                 "content": "Review prior knowledge.",
                 "estimated_minutes": 5,
-                "mode": None,
-                "teacher_activities": [],
-                "student_activities": [],
+                "activities": [],
                 "blocks": [],
             },
             {
@@ -125,9 +123,10 @@ def _valid_session_plan() -> JsonObject:
                 "title": "Place value",
                 "content": "Explain place value.",
                 "estimated_minutes": 20,
-                "mode": None,
-                "teacher_activities": ["Model base conversion."],
-                "student_activities": ["Answer guided questions."],
+                "activities": [
+                    {"who": "teacher", "what": "Model base conversion."},
+                    {"who": "student", "what": "Answer guided questions."},
+                ],
                 "blocks": [
                     {
                         "id": "block-exp-01",
@@ -145,9 +144,7 @@ def _valid_session_plan() -> JsonObject:
                 "title": "Evaluation",
                 "content": "Check understanding.",
                 "estimated_minutes": 10,
-                "mode": None,
-                "teacher_activities": [],
-                "student_activities": [],
+                "activities": [],
                 "blocks": [
                     {
                         "id": "block-eval-01",

@@ -158,8 +158,7 @@ def _unit_for_p1_repair(
             "step_content": None,
             "instructional_type": None,
             "estimated_minutes": None,
-            "teacher_activities": [],
-            "student_activities": [],
+            "activities": [],
             "assessment_points": [],
             "materials": [],
         }

@@ -93,14 +93,15 @@ def test_p1_repair_unit_strips_lesson_plan_steps() -> None:
         step_content="Raw lesson plan step content",
         instructional_type="core",
         estimated_minutes=10,
-        teacher_activities=["explain"],
-        student_activities=["listen"],
+        activities=[
+            {"who": "teacher", "what": "explain"},
+            {"who": "student", "what": "listen"},
+        ],
     )
     stripped = _unit_for_p1_repair(unit, _section("lop01"))
     assert stripped.step_content is None
     assert stripped.step_title is None
-    assert stripped.teacher_activities == []
-    assert stripped.student_activities == []
+    assert stripped.activities == []
     assert stripped.objective_text == "Find the LCM"  # the objective survives
 
 

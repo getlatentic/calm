@@ -25,8 +25,7 @@ class SessionPlanStepView(BaseModel):
     content: str | None = None
     estimated_minutes: int | None = None
     mode: str | None = None
-    teacher_activities: list[str] | None = None
-    student_activities: list[str] | None = None
+    activities: list[JsonObject] = Field(default_factory=list)
     blocks: list[JsonObject] = Field(default_factory=list)
 
 

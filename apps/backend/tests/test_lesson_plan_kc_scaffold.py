@@ -435,8 +435,10 @@ def test_global_drafting_module_validates_core_step_output():
                 }
             ],
             "estimated_minutes": 10,
-            "teacher_activities": ["Ask a question."],
-            "student_activities": ["Answer the question."],
+            "activities": [
+                {"who": "teacher", "what": "Ask a question."},
+                {"who": "student", "what": "Answer the question."},
+            ],
         }
     )
     lesson_structure = _drafting_lesson_structure()
@@ -476,8 +478,10 @@ def test_cached_evidence_drafting_module_assembles_evaluation_deterministically(
             "content": "Recall what students already know.",
             "blocks": [],
             "estimated_minutes": 5,
-            "teacher_activities": ["Activate prior knowledge."],
-            "student_activities": ["Respond to the prompt."],
+            "activities": [
+                {"who": "teacher", "what": "Activate prior knowledge."},
+                {"who": "student", "what": "Respond to the prompt."},
+            ],
         }
     )
 

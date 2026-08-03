@@ -165,6 +165,15 @@ class GenerationPolicyContext(BaseModel):
     instruction_summary: str
 
 
+class StepActivityView(BaseModel):
+    """One action in a lesson step, and who performs it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    who: str
+    what: str
+
+
 class StudyPackGenerationUnit(BaseModel):
     """The unit that varies by condition: an objective (C0) or a lesson step (C1-C3)."""
 
@@ -181,8 +190,7 @@ class StudyPackGenerationUnit(BaseModel):
     instructional_type: str | None = None
     estimated_minutes: int | None = None
 
-    teacher_activities: list[str] = Field(default_factory=list)
-    student_activities: list[str] = Field(default_factory=list)
+    activities: list[StepActivityView] = Field(default_factory=list)
     assessment_points: list[str] = Field(default_factory=list)
     materials: list[str] = Field(default_factory=list)
 

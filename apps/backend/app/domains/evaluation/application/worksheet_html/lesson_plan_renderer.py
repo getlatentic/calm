@@ -15,6 +15,7 @@ from collections.abc import Mapping
 from typing import Any, cast
 
 from app.config import CONFIG
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import activities_of
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _PACKAGE_DIR,
     _block,
@@ -117,8 +118,8 @@ def _step(step: Mapping[str, object]) -> dict[str, Any]:
         # Lesson-plan prose is teacher-authored, not a revision note, so keep any
         # citations rather than stripping them.
         "content_html": _render_markdown(content, strip_citations=False) if content else None,
-        "teacher_activities": _string_list(step.get("teacher_activities")),
-        "student_activities": _string_list(step.get("student_activities")),
+        "teacher_activities": activities_of(step, "teacher"),
+        "student_activities": activities_of(step, "student"),
         "blocks": [
             rendered
             for block in _sequence(step.get("blocks"))

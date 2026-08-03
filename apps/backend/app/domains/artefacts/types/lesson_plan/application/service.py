@@ -437,9 +437,7 @@ class LessonPlanApplicationService:
                     run_metadata=(
                         {
                             "source": "manual_entry",
-                            "original_document": {
-                                "attachment_id": original_document_attachment_id
-                            },
+                            "original_document": {"attachment_id": original_document_attachment_id},
                         }
                         if original_document_attachment_id
                         else {"source": "manual_entry"}

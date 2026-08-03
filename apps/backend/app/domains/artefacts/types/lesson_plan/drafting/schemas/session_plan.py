@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -380,6 +381,41 @@ def _validate_core_blocks_for_kc(
         raise ValueError(f"{kc_type} core steps require blocks: {', '.join(missing)}")
 
 
+def activities_of(step: object, who: str) -> list[str]:
+    """The ``what`` of a step's activities for one actor, in order.
+
+    For consumers that only want the text — diagnostics, the semantic validator, the
+    lesson-plan renderer. Accepts a ``PlanStep`` or the raw stored mapping.
+    """
+    raw = step.get("activities") if isinstance(step, Mapping) else getattr(step, "activities", None)
+    out: list[str] = []
+    for item in raw or []:
+        actor = item.get("who") if isinstance(item, Mapping) else getattr(item, "who", None)
+        what = item.get("what") if isinstance(item, Mapping) else getattr(item, "what", None)
+        if actor == who and what:
+            out.append(str(what))
+    return out
+
+
+# Replaces the parallel ``teacher_activities`` / ``student_activities`` lists, which
+# could not express the ordering: a step runs "teacher demonstrates, then students
+# attempt, then teacher circulates and marks", and two lists reduce that to two
+# unordered piles. Models the NERDC lesson-plan form, which pairs Teacher's Activities
+# with Student's/Pupil's Activities step by step; other national formats differ.
+#
+# Kept OUT of the docstring deliberately — model docstrings serialize into the JSON
+# schema and reach the prompt, so they carry only what the model must act on.
+class StepActivity(StrictModel):
+    """One action in a lesson-plan sequence."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    who: Literal["teacher", "student"] = Field(
+        ..., description="Is this an activity performed by the teacher or the student?"
+    )
+    what: str = Field(..., min_length=1, description="The action itself.")
+
+
 class PlanStep(StrictModel):
     # ``populate_by_name`` keeps the canonical keys (kc_type, step_kind) valid for
     # stored plans + all internal code, while the LM-facing aliases below give the
@@ -431,17 +467,12 @@ class PlanStep(StrictModel):
         ),
     )
     estimated_minutes: int = Field(..., ge=1, description="Estimated time for the step in minutes.")
-    mode: str | None = Field(
-        default=None,
-        description="Instructional mode (e.g., Discussion, Demonstration, Group Work).",
-    )
-    teacher_activities: list[str] = Field(
+    activities: list[StepActivity] = Field(
         default_factory=list,
-        description="Teacher activities for this step.",
-    )
-    student_activities: list[str] = Field(
-        default_factory=list,
-        description="Student activities for this step.",
+        description=(
+            "What happens in this step, in the order it runs, each attributed to the "
+            "teacher or the students."
+        ),
     )
 
     @model_validator(mode="after")
@@ -526,17 +557,12 @@ class PlannerPlanStep(StrictModel):
         ),
     )
     estimated_minutes: int = Field(..., ge=1, description="Estimated time for the step in minutes.")
-    mode: str | None = Field(
-        default=None,
-        description="Instructional mode (e.g., Discussion, Demonstration, Group Work).",
-    )
-    teacher_activities: list[str] = Field(
+    activities: list[StepActivity] = Field(
         default_factory=list,
-        description="Teacher activities for this step.",
-    )
-    student_activities: list[str] = Field(
-        default_factory=list,
-        description="Student activities for this step.",
+        description=(
+            "What happens in this step, in the order it runs, each attributed to the "
+            "teacher or the students."
+        ),
     )
 
     @model_validator(mode="after")
