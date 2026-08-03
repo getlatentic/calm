@@ -434,3 +434,37 @@ def _extract_pdf_page_texts(pdf_bytes: bytes) -> list[str]:
             )
             page_texts.append(text_path.read_text(encoding="utf-8"))
         return page_texts
+
+
+def test_strip_source_citations_survives_unicode_dashes() -> None:
+    """The model writes ``REF‑1`` with U+2011, not an ASCII hyphen.
+
+    A pattern keyed on hyphen-minus stripped 0 of 25 markers from a real C2 pack, so
+    every one reached the rater — and since C0/C1 carry no markers at all, one survivor
+    identifies the condition on sight and the blinding is gone.
+    """
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _strip_source_citations,
+    )
+
+    expected = "The perimeter is 30 cm and so on."
+    for marker in ("REF-1", "REF‑1", "(REF‑2)", "[REF–3]", "REF4", "⟦REF-5⟧"):
+        raw = f"The perimeter is 30 cm {marker} and so on."
+        stripped = _strip_source_citations(raw)
+        assert "REF" not in stripped.upper(), marker
+        # The words either side must not be welded together by the cut.
+        assert stripped == expected, (marker, stripped)
+
+
+def test_source_ref_pattern_strips_ids_that_are_not_ref_shaped() -> None:
+    """Scoped note evidence issues step ids, which match no ``REF-\\d+`` pattern."""
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _source_ref_pattern,
+    )
+
+    pattern = _source_ref_pattern(["step-t3w02-04", "s1"])
+    assert pattern is not None
+    assert pattern.sub("", "Grounded in step-t3w02-04 here.") == "Grounded in here."
+    assert pattern.sub("", "Grounded in (step‑t3w02‑04) here.") == "Grounded in here."
+    assert _source_ref_pattern([]) is None
+    assert _source_ref_pattern(["  "]) is None

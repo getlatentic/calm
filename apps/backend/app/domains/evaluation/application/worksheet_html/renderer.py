@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from functools import lru_cache
 from html import escape, unescape
 from pathlib import Path
@@ -352,19 +352,47 @@ _SOURCES_LINE_RE = re.compile(
     r"^[ \t]*_?\s*sources?\s*:.*?_?[ \t]*$",
     re.IGNORECASE | re.MULTILINE,
 )
+# The separator is matched as a CHARACTER CLASS, not a literal "-". The model writes
+# "REF‑1" with U+2011 NON-BREAKING HYPHEN, so a pattern keyed on ASCII hyphen-minus
+# stripped 0 of 25 markers from a C2 pack and every one reached the rater — while C0 and
+# C1 carry none, which identifies the condition on sight. Any dash-like character counts,
+# as does none at all. Source ids that are not "REF"-shaped are handled by
+# ``_source_ref_pattern`` below, which is built from the refs actually issued.
+_DASHES = r"[-‐-―−­\s]*"
 _INLINE_CITATION_RE = re.compile(
-    r"""
-    \s*                       # absorb a leading space so we don't orphan one
-    (?:
-        \(\s*REF-\d+\s*\)     # (REF-1)
-      | \[\s*REF-\d+\s*\]     # [REF-1]
-      | ⟦\s*REF-\d+\s*⟧       # ⟦REF-1⟧
-      | 【\s*REF-\d+\s*】       # 【REF-1】
-      | \bREF-\d+\b           # bare REF-1
-    )
+    rf"""
+    \s*                          # absorb a leading space so we don't orphan one
+    [(\[⟦【]?\s*                  # optional opening bracket of any flavour
+    REF{_DASHES}\d+
+    (?:\s*[)\]⟧】])?              # and its closing partner, if any
     """,
+    # No trailing ``\s*``: it would swallow the space AFTER the marker too and weld the
+    # neighbouring words together — "30 cm REF-1 and" became "30 cmand".
     re.IGNORECASE | re.VERBOSE,
 )
+
+
+def _source_ref_pattern(source_refs: Iterable[str]) -> re.Pattern[str] | None:
+    r"""Match the exact refs handed to the model, dash-insensitively.
+
+    Guessing at citation shapes is what failed before. The caller knows precisely which
+    ``source_ref`` strings went into the prompt — under scoped note evidence they are step
+    ids like ``step-t3w02-04`` and match no ``REF-\d+`` pattern at all — so the safe
+    stripper is one built from that list rather than from a guess about format.
+    """
+    parts = [
+        re.escape(ref).replace(r"\-", _DASHES)
+        for ref in sorted(set(source_refs), key=len, reverse=True)
+        if ref.strip()
+    ]
+    if not parts:
+        return None
+    return re.compile(
+        rf"\s*[(\[⟦【]?\s*(?:{'|'.join(parts)})(?:\s*[)\]⟧】])?",
+        re.IGNORECASE,
+    )
+
+
 # Editorial parenthesised "(Source: REF-1 for X; REF-2 for Y.)" annotations the
 # LLM occasionally appends to a paragraph — and the contentless "(Source:)" it
 # sometimes leaves behind. These are not citations the rater needs to verify —

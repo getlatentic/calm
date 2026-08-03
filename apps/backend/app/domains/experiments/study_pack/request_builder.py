@@ -8,6 +8,9 @@ evidence for C2+. The DSPy module then generates from whatever it is handed.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+from typing import Any
+
 from app.domains.experiments.study_pack.profiles import ConditionProfile
 from app.domains.experiments.study_pack.requests import (
     GenerationPolicyContext,
@@ -27,6 +30,23 @@ from app.shared.session_plan_view import (
 )
 
 CORE_STEP_KIND = "core"
+
+
+def _block_text(block: Mapping[str, Any]) -> str:
+    """All the prose a lesson-plan block carries, whatever its type.
+
+    A worked example keeps its working in ``steps[].content``, NOT in ``content`` — so
+    reading only the latter passes the problem statement and silently drops every
+    solution. On `t3-w02` that reduced ten worked perimeter examples to ten one-line
+    questions.
+    """
+    parts = [
+        str(block.get(key) or "") for key in ("content", "problem", "question", "final_answer")
+    ]
+    steps = block.get("steps")
+    if isinstance(steps, list):
+        parts.extend(str(entry.get("content") or "") for entry in steps if isinstance(entry, dict))
+    return "\n\n".join(part.strip() for part in parts if part and part.strip())
 
 
 class StudyPackConditionRequestBuilder:
@@ -124,9 +144,18 @@ class StudyPackConditionRequestBuilder:
         else:
             parts.append("Generate the section from the provided lesson-plan step context.")
         if profile.retrieval.enabled:
-            parts.append("Ground every claim in the provided textbook evidence.")
+            parts.append("Ground every claim in the provided source evidence.")
             if profile.retrieval.require_source_refs:
-                parts.append("Cite the source_ref of each evidence item you use.")
+                # WHERE the citation goes is the whole point. Every block already has a
+                # structured ``source_refs`` list and the model fills it reliably; left
+                # unsaid, it ALSO writes the marker into the prose, and that copy reaches
+                # the rater. Since C0 and C1 carry no markers at all, one surviving
+                # "REF-1" identifies the condition at a glance and the blinding is gone.
+                parts.append(
+                    "Record each evidence item you use in that block's source_refs field. "
+                    "Never write a source marker, reference number or citation in the "
+                    "block text itself — the text must read as prose to a student."
+                )
             if profile.retrieval.use_only_provided_sources:
                 parts.append("Use only the provided evidence; do not invent sources.")
         if profile.personalisation.adapts_to_learner_state:
@@ -154,10 +183,54 @@ class StudyPackConditionRequestBuilder:
             for objective in plan.lesson_plan_objectives
         }
         return [
-            self._step_unit(step, profile, objective_text, evidence, learner_states)
+            self._step_unit(
+                step,
+                profile,
+                objective_text,
+                self._step_evidence(step, profile) or evidence,
+                learner_states,
+            )
             for step in plan.steps
             if step.step_kind == CORE_STEP_KIND
         ]
+
+    def _step_evidence(
+        self,
+        step: SessionPlanStepView,
+        profile: ConditionProfile,
+    ) -> list[SourceEvidenceItem]:
+        """The step's OWN lesson-plan content, as scoped evidence for that step.
+
+        ``evidence_scope`` promised per-unit scoping and delivered none: every unit got
+        one list built from ``plan.references``, truncated to
+        ``max_evidence_items_per_unit`` across the WHOLE plan. A four-step lesson with a
+        three-item cap therefore fed steps 1-3's sources to step 4 and dropped step 4's
+        own — while a lesson whose references carry no record id got citation labels
+        instead of passages, which is no grounding at all.
+
+        The teacher's note already travels on the step as ``blocks`` and is deliberately
+        withheld from the generator, so C1 sees structure without content. Under a scoped
+        retrieval policy it re-enters here the only way a source legitimately can: as
+        cited evidence for the one step it belongs to. Nothing is fetched or invented —
+        this is her writing, scoped by construction, and the block id makes each citation
+        self-describing in the audit pack.
+        """
+        if not profile.retrieval.enabled or profile.retrieval.evidence_scope not in {
+            "objective",
+            "step",
+            "unit",
+        }:
+            return []
+        # ONE item per step, carrying the whole note section, rather than one per block.
+        # ``max_evidence_items_per_unit`` is 3 — sized for textbook passages — and a step
+        # is not three blocks: `t3-w02`'s perimeter step has eleven, so a per-block split
+        # would silently pass three and drop eight of her ten worked examples. A single
+        # source per unit also leaves the model nothing to disambiguate between, so its
+        # citation carries no information that an inline marker could add.
+        note = "\n\n".join(filter(None, (_block_text(block) for block in step.blocks)))
+        if not note.strip():
+            return []
+        return [SourceEvidenceItem(source_ref=step.step_id, excerpt=note, title=step.title)]
 
     def _source_evidence(
         self,

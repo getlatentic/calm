@@ -259,3 +259,90 @@ def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
     assert {step.lesson_objective_id for step in pack.steps} == {"lop01", "lop02"}
     assert all(block.type == "explanation" for step in pack.steps for block in step.blocks)
     assert "REF-1" in pack.steps[0].blocks[0].content  # source ref surfaced for raters
+
+
+# --- scoped note evidence (C2+) -------------------------------------------------------
+# The plan's own step content is withheld from C1 and re-enters at C2 as cited evidence
+# for the one step it belongs to. Before this, `evidence_scope` was read nowhere: every
+# unit got the same list built from `plan.references`, truncated to
+# `max_evidence_items_per_unit` across the WHOLE plan.
+
+_PLAN_WITH_NOTE = SessionPlanView.model_validate(
+    {
+        **SESSION_PLAN_DICT,
+        "steps": [
+            {
+                **SESSION_PLAN_DICT["steps"][0],
+                "blocks": [
+                    {
+                        "id": "s1:b1",
+                        "type": "explanation",
+                        "content": "A rectangle has four sides.",
+                    },
+                    {
+                        "id": "s1:b2",
+                        "type": "worked_example",
+                        "problem": "Find the area of a 6cm by 4cm rectangle.",
+                        "steps": [
+                            {"label": "Solution", "content": "6 x 4 = 24 square centimetres."}
+                        ],
+                        "final_answer": "24 square centimetres",
+                    },
+                ],
+            },
+            {
+                **SESSION_PLAN_DICT["steps"][1],
+                "blocks": [
+                    {"id": "s2:b1", "type": "explanation", "content": "Gardens are rectangles too."}
+                ],
+            },
+            SESSION_PLAN_DICT["steps"][2],
+        ],
+    }
+)
+
+
+def _note_units(condition: ConditionCode):
+    return BUILDER.build_h1_request(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=_PLAN_WITH_NOTE,
+        profile=profile_for(Hypothesis.H1, condition),
+    ).units
+
+
+def test_c1_never_sees_the_note_even_when_the_plan_carries_one() -> None:
+    assert all(not unit.source_evidence for unit in _note_units(ConditionCode.C1))
+
+
+def test_c2_evidence_is_the_step_s_own_note_and_nothing_else() -> None:
+    units = _note_units(ConditionCode.C2)
+    assert [len(unit.source_evidence) for unit in units] == [1, 1]
+    first, second = (unit.source_evidence[0] for unit in units)
+    assert (first.source_ref, second.source_ref) == ("s1", "s2")
+    # No cross-contamination: step 2's note must not reach step 1, nor the reverse.
+    assert "Gardens" not in first.excerpt
+    assert "rectangle has four sides" not in second.excerpt
+
+
+def test_c2_evidence_keeps_a_worked_example_s_working() -> None:
+    """A worked example holds its working in ``steps[].content``, not ``content``.
+
+    Reading only ``content`` passed the problem statement and dropped every solution —
+    on the field data that reduced ten worked perimeter examples to ten bare questions.
+    """
+    excerpt = _note_units(ConditionCode.C2)[0].source_evidence[0].excerpt
+    assert "6 x 4 = 24 square centimetres." in excerpt
+    assert "24 square centimetres" in excerpt
+
+
+def test_source_refs_are_required_in_the_field_and_forbidden_in_the_prose() -> None:
+    """C0/C1 carry no markers, so one leaking into C2's text identifies the condition."""
+    summary = BUILDER.build_h1_request(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=_PLAN_WITH_NOTE,
+        profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+    ).policy.instruction_summary
+    assert "source_refs field" in summary
+    assert "Never write a source marker" in summary
