@@ -10,6 +10,7 @@ request provides.
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 from typing import cast
 
@@ -161,8 +162,11 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
 def _signature_prompt_text(signature: type[dspy.Signature]) -> str:
     """Every prompt-reaching part of a signature.
 
-    Instructions AND field names/descriptions — a desc-only edit changes the
-    prompt too, so it must change the fingerprint.
+    Instructions, field names and descriptions, AND the shape of every field's
+    model. The adapter renders each input model's schema and serialises its
+    values, so adding or removing a field on ``StudyPackGenerationUnit`` changes
+    the prompt exactly as a desc edit does — and must move the fingerprint too,
+    or a run's recorded ``prompt_version`` would name a prompt it did not use.
     """
     parts = [str(signature.instructions)]
     for name, field in {**signature.input_fields, **signature.output_fields}.items():
@@ -172,6 +176,7 @@ def _signature_prompt_text(signature: type[dspy.Signature]) -> str:
         extra = cast("dict[str, object]", raw) if isinstance(raw, dict) else {}
         desc = extra.get("desc")
         parts.append(f"{name}:{desc if isinstance(desc, str) else ''}")
+    parts.append(json.dumps(signature.model_json_schema(), sort_keys=True, default=str))
     return "\n".join(parts)
 
 
@@ -204,6 +209,10 @@ def _append_grounded_figures(
     url. Empty for C0/C1/P0 (the request builder only carries figures for C2/C3/P1), so
     the ablation baseline stays figure-free. The validator's source-ref checks are
     section-level, so adding figure blocks (no source_refs) never affects validation.
+
+    Each figure is spliced in as a copy: the originals belong to the request, which
+    outlives this section and is reused by the repair pass, so a section must never
+    hold a block another section (or the request) could still write to.
     """
     section.blocks = [block for block in section.blocks if block.block_type != "visual"]
     seen: set[str] = set()
@@ -211,8 +220,9 @@ def _append_grounded_figures(
         if not figure.url or figure.url in seen:
             continue
         seen.add(figure.url)
-        figure.lesson_objective_id = unit.lesson_objective_id
-        section.blocks.append(figure)
+        section.blocks.append(
+            figure.model_copy(update={"lesson_objective_id": unit.lesson_objective_id})
+        )
 
 
 def _normalise_section(

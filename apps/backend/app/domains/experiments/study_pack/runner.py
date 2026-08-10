@@ -23,9 +23,6 @@ from app.domains.artefacts.core.domain.types import (
     ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    sections_to_review_pack_manifest,
-)
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ConditionRunStatus,
@@ -34,6 +31,10 @@ from app.domains.experiments.domain.types import (
     PartialConditionFailureError,
 )
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.study_pack.artefact_projection import (
+    pack_payload,
+    review_pack_manifest,
+)
 from app.domains.experiments.study_pack.generation import prompt_fingerprint
 from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
 from app.domains.experiments.study_pack.requests import (
@@ -47,11 +48,22 @@ from app.domains.experiments.study_pack.service import (
 )
 from app.domains.experiments.study_pack.study_design import StudyDesignConfig
 from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
+from app.domains.expert_content.application.objective_record_links import (
+    resolve_objective_record_links,
+)
 from app.domains.replay.application.recorder import replay_context
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
+
+
+def _curriculum_objective_ids(plan: SessionPlanView) -> list[str]:
+    return [
+        objective.curriculum_objective_id
+        for objective in plan.lesson_plan_objectives
+        if objective.curriculum_objective_id
+    ]
 
 
 @dataclass(frozen=True)
@@ -75,6 +87,8 @@ class H2ExecutionContext:
     study_config: StudyDesignConfig
     # record_id -> real textbook passage for the plan's reference citations.
     source_excerpts: dict[str, str] | None = None
+    # curriculum_objective_id -> {record_id: grounding rank}, for objective-scoped retrieval.
+    objective_record_links: dict[str, dict[str, tuple[int, int]]] | None = None
 
 
 @dataclass(frozen=True)
@@ -109,15 +123,6 @@ class _RunPersistencePayload:
     scope: ArtefactScope
     student_id: str | None
     focal_case_db_id: uuid.UUID | None
-
-
-def _pack_payload(result: ConditionedGenerationResult) -> JsonObject:
-    return {
-        "sections": [section.model_dump(mode="json") for section in result.sections],
-        "repaired": result.repaired,
-        "scrubbed": result.scrubbed,
-        "request_policy": result.request.policy.model_dump(mode="json"),
-    }
 
 
 class ConditionedExperimentRunner:
@@ -158,6 +163,11 @@ class ConditionedExperimentRunner:
         # Real textbook passages for the plan's reference citations — resolved
         # once per execution so evidence excerpts carry content, not labels.
         source_excerpts = await resolve_reference_excerpts(db, list(session_plan.references or []))
+        # The expert linkage behind objective-scoped retrieval: which approved
+        # reference belongs to which objective, and how well it grounds it.
+        objective_record_links = await resolve_objective_record_links(
+            db, _curriculum_objective_ids(session_plan)
+        )
 
         # Pass 1 — generate only the conditions that own a generation (C0-C3).
         generating = [
@@ -197,6 +207,7 @@ class ConditionedExperimentRunner:
                         session_plan=session_plan,
                         profile=profile,
                         source_excerpts=source_excerpts,
+                        objective_record_links=objective_record_links,
                     )
                 emit(
                     {
@@ -306,6 +317,14 @@ class ConditionedExperimentRunner:
         results_by_code: dict[ConditionCode, ConditionedGenerationResult] = {}
         for code in execution_ctx.study_config.h2_conditions:
             profile = profile_for(Hypothesis.H2, code)
+            # One execution's base pack is shared by every H2 condition and every
+            # focal learner, and persistence happens only after all of them have
+            # generated. Handing out the live objects would let an edit made for one
+            # condition/learner rewrite another's already-generated record, so each
+            # run gets section objects nobody else holds.
+            base_sections = [
+                section.model_copy(deep=True) for section in execution_ctx.base_sections
+            ]
             if profile.personalisation.reuses_base_sections:
                 results_by_code[code] = ConditionedGenerationResult(
                     request=self.service.builder.build_h2_request(
@@ -318,8 +337,9 @@ class ConditionedExperimentRunner:
                         profile=profile,
                         session_signals=learner_ctx.session_signals,
                         source_excerpts=execution_ctx.source_excerpts,
+                        objective_record_links=execution_ctx.objective_record_links,
                     ),
-                    sections=execution_ctx.base_sections,
+                    sections=base_sections,
                 )
                 continue
             with replay_context(
@@ -335,13 +355,14 @@ class ConditionedExperimentRunner:
                     experiment_id=execution_ctx.experiment_id,
                     lesson_id=execution_ctx.lesson_id,
                     session_plan=execution_ctx.session_plan,
-                    base_sections=execution_ctx.base_sections,
+                    base_sections=base_sections,
                     learner_states=learner_ctx.learner_states,
                     base_pack_id=execution_ctx.base_pack_id,
                     focal_learner_id=learner_ctx.focal_learner_id,
                     profile=profile,
                     session_signals=learner_ctx.session_signals,
                     source_excerpts=execution_ctx.source_excerpts,
+                    objective_record_links=execution_ctx.objective_record_links,
                 )
 
         # Pass 2 — build payloads then persist atomically.
@@ -431,7 +452,7 @@ class ConditionedExperimentRunner:
             error_message=None,
             condition_profile=payload.profile.model_dump(mode="json"),
             validation_result=(validation.model_dump(mode="json") if validation else None),
-            generated_pack=_pack_payload(result),
+            generated_pack=pack_payload(result),
             model_name=CONFIG.dspy_model,
             prompt_version=prompt_fingerprint(),
             created_at=utc_now(),
@@ -520,6 +541,9 @@ class ConditionedExperimentRunner:
                 profile=source_profile,
                 source_excerpts=await resolve_reference_excerpts(
                     db, list(session_plan.references or [])
+                ),
+                objective_record_links=await resolve_objective_record_links(
+                    db, _curriculum_objective_ids(session_plan)
                 ),
             )
         # The owning condition + everything that forks it share this regeneration.
@@ -638,27 +662,13 @@ class ConditionedExperimentRunner:
             if profile.teacher_validation.enabled
             else ArtefactReviewStatus.APPROVED
         )
-        units = result.request.units
-        manifest = sections_to_review_pack_manifest(
-            sections=result.sections,
+        manifest = review_pack_manifest(
+            result,
             artefact_id=artefact_id,
             plan_version_id=plan_version_id,
             scope=scope,
-            lesson_context=result.request.lesson_context,
-            created_at=utc_now(),
-            lesson_plan_objectives=[
-                {
-                    "lesson_objective_id": unit.lesson_objective_id,
-                    "objective_text": unit.objective_text,
-                }
-                for unit in units
-            ],
             student_id=student_id,
-            personalisation_bands={
-                unit.lesson_objective_id: unit.objective_learner_state.mastery_band
-                for unit in units
-                if unit.objective_learner_state is not None
-            },
+            created_at=utc_now(),
         )
         db.add(
             Artefact(
