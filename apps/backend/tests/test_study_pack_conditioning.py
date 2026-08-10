@@ -415,8 +415,13 @@ def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
     pack = PostClassReviewPack.model_validate(manifest)
     assert len(pack.steps) == 2
     assert {step.lesson_objective_id for step in pack.steps} == {"lop01", "lop02"}
-    assert all(block.type == "explanation" for step in pack.steps for block in step.blocks)
+    # Instructional blocks map to explanation; a practice item keeps its own type so the
+    # renderer can place its answer after the activities rather than under the question.
+    assert [block.type for block in pack.steps[0].blocks] == ["explanation", "practice"]
     assert "REF-1" in pack.steps[0].blocks[0].content  # source ref surfaced for raters
+    practice = pack.steps[0].blocks[1]
+    assert practice.question == "Find the area."
+    assert practice.answer == "15"
 
 
 # --- scoped note evidence (C2+) -------------------------------------------------------

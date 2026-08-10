@@ -175,6 +175,7 @@ def _render_html(detail: Mapping[str, object]) -> str:
         "reference_rows": _reference_rows(reference_sheet),
         "objectives": _objectives(detail.get("objectives")),
         "steps": steps,
+        "answer_key": _answer_key(_sequence(manifest.get("steps"))),
         "rubric": _rubric(detail.get("rubric")),
         "scale_headers": [{"num": num, "word": word} for num, word in _SCALE_HEADERS],
         "major_issue_flags": _major_issue_flags(),
@@ -265,18 +266,58 @@ def _rubric(value: object) -> list[dict[str, str]]:
     return rows
 
 
-def _step(step: Mapping[str, object]) -> dict[str, object]:
-    title = _text_or_none(step.get("title")) or _text_or_none(step.get("step_id")) or "Step"
-    return {
-        "title": title,
-        "blocks": [
-            rendered
+def _answer_key(steps: Sequence[object]) -> list[dict[str, object]]:
+    """The answers, gathered out of the activities and into a closing section.
+
+    The learner has no teacher to hand, so the worksheet has to be self-checkable —
+    and it has to be attemptable first. An answer printed under its own question is
+    neither, which is what three blinded judges marked packs down for (issue #163).
+    Each practice item still carries its answer; only the placement is decided here.
+    """
+    groups: list[dict[str, object]] = []
+    for step in steps:
+        if not isinstance(step, Mapping):
+            continue
+        answers = [
+            {
+                "question_html": rendered["question_html"],
+                "answer_html": rendered["answer_html"],
+                "hints_html": rendered["hints_html"],
+            }
             for block in _sequence(step.get("blocks"))
             if isinstance(block, Mapping)
             for rendered in (_block(cast(Mapping[str, object], block)),)
-            if rendered is not None
-        ],
-    }
+            if rendered is not None and rendered.get("type") == "practice"
+        ]
+        if answers:
+            title = _text_or_none(step.get("title")) or _text_or_none(step.get("step_id")) or "Step"
+            groups.append({"title": title, "answers": answers})
+    return groups
+
+
+def _step(step: Mapping[str, object]) -> dict[str, object]:
+    """One objective's section: the instructional stream, then its practice as one set.
+
+    Each practice item is its own manifest block, which rendered as its own "Practice /
+    Question:" heading — five of them down a page for a five-question set. They are one
+    activity to the learner, so they are numbered together and the numbering is what the
+    answer page keys off.
+    """
+    title = _text_or_none(step.get("title")) or _text_or_none(step.get("step_id")) or "Step"
+    rendered_blocks = [
+        rendered
+        for block in _sequence(step.get("blocks"))
+        if isinstance(block, Mapping)
+        for rendered in (_block(cast(Mapping[str, object], block)),)
+        if rendered is not None
+    ]
+    instruction = [block for block in rendered_blocks if block.get("type") != "practice"]
+    practice = [
+        block["question_html"] for block in rendered_blocks if block.get("type") == "practice"
+    ]
+    if practice:
+        instruction.append({"type": "practice_set", "questions_html": practice})
+    return {"title": title, "blocks": instruction}
 
 
 def _block(block: Mapping[str, object]) -> dict[str, object] | None:
