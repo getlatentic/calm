@@ -8,18 +8,17 @@ evidence for C2+. The DSPy module then generates from whatever it is handed.
 
 from __future__ import annotations
 
+from app.domains.experiments.study_pack.evidence_index import EvidenceIndex, build_evidence_index
 from app.domains.experiments.study_pack.profiles import ConditionProfile
 from app.domains.experiments.study_pack.requests import (
     GenerationPolicyContext,
     LessonContextForGeneration,
     ObjectiveLearnerState,
     SessionSignals,
-    SourceEvidenceItem,
     StudyPackBlock,
     StudyPackGenerationRequest,
     StudyPackGenerationUnit,
 )
-from app.domains.expert_content.application.excerpt_resolver import reference_record_id
 from app.shared.session_plan_view import (
     LessonPlanObjectiveView,
     SessionPlanStepView,
@@ -27,6 +26,26 @@ from app.shared.session_plan_view import (
 )
 
 CORE_STEP_KIND = "core"
+
+
+def _outline_entry(index: int, step: SessionPlanStepView) -> str:
+    """One numbered outline line: what happens at this point in the lesson."""
+    label = (step.title or "").strip() or step.step_kind.replace("_", " ").title()
+    return f"{index}. {label}"
+
+
+def _plan_outline(plan: SessionPlanView) -> list[str]:
+    """Every step's title in plan order — the lesson's shape, without its content.
+
+    Titles only. The step being written carries its own prose; the surrounding
+    steps contribute organisation, not extra teaching material.
+    """
+    return [_outline_entry(index, step) for index, step in enumerate(plan.steps, start=1)]
+
+
+def _outline_positions(plan: SessionPlanView) -> dict[str, int]:
+    """step_id -> its 1-based place in the outline."""
+    return {step.step_id: index for index, step in enumerate(plan.steps, start=1)}
 
 
 class StudyPackConditionRequestBuilder:
@@ -40,6 +59,7 @@ class StudyPackConditionRequestBuilder:
         session_plan: SessionPlanView,
         profile: ConditionProfile,
         source_excerpts: dict[str, str] | None = None,
+        objective_record_links: dict[str, dict[str, tuple[int, int]]] | None = None,
     ) -> StudyPackGenerationRequest:
         """Build a base-pack generation request (no learner state)."""
         return StudyPackGenerationRequest(
@@ -47,12 +67,13 @@ class StudyPackConditionRequestBuilder:
             lesson_id=lesson_id,
             profile=profile,
             policy=self._build_policy(profile),
-            lesson_context=self._build_lesson_context(session_plan),
+            lesson_context=self._build_lesson_context(session_plan, profile),
             units=self._build_units(
                 plan=session_plan,
                 profile=profile,
                 learner_states={},
                 source_excerpts=source_excerpts,
+                objective_record_links=objective_record_links,
             ),
         )
 
@@ -68,6 +89,7 @@ class StudyPackConditionRequestBuilder:
         profile: ConditionProfile,
         session_signals: SessionSignals | None = None,
         source_excerpts: dict[str, str] | None = None,
+        objective_record_links: dict[str, dict[str, tuple[int, int]]] | None = None,
     ) -> StudyPackGenerationRequest:
         """Build a personalisation request carrying the focal learner's state."""
         return StudyPackGenerationRequest(
@@ -75,19 +97,47 @@ class StudyPackConditionRequestBuilder:
             lesson_id=lesson_id,
             profile=profile,
             policy=self._build_policy(profile),
-            lesson_context=self._build_lesson_context(session_plan),
+            lesson_context=self._build_lesson_context(session_plan, profile),
             units=self._build_units(
                 plan=session_plan,
                 profile=profile,
                 learner_states=learner_states,
                 source_excerpts=source_excerpts,
+                objective_record_links=objective_record_links,
             ),
             base_pack_id=base_pack_id,
             focal_learner_id=focal_learner_id,
             session_signals=session_signals,
         )
 
-    def _build_lesson_context(self, plan: SessionPlanView) -> LessonContextForGeneration:
+    def _build_lesson_context(
+        self, plan: SessionPlanView, profile: ConditionProfile
+    ) -> LessonContextForGeneration:
+        """The lesson-wide context, filtered by the condition's context policy.
+
+        A condition that does not declare the global context gets an empty
+        shell rather than the plan's values: the policy is the source of truth
+        for what reaches the model, so every declared slice is gated here.
+        """
+        context = profile.context
+        outline = _plan_outline(plan) if context.include_lesson_plan_outline else []
+        objectives = (
+            [
+                objective.objective_text
+                for objective in plan.lesson_plan_objectives
+                if objective.objective_text
+            ]
+            if context.include_lesson_objectives
+            else []
+        )
+        if not context.include_global_lesson_context:
+            return LessonContextForGeneration(
+                subject="",
+                grade_level="",
+                topic="",
+                lesson_objectives=objectives,
+                lesson_plan_outline=outline,
+            )
         return LessonContextForGeneration(
             subject=plan.subject or "",
             grade_level=plan.grade or "",
@@ -96,11 +146,8 @@ class StudyPackConditionRequestBuilder:
             term=plan.term,
             week=plan.week,
             curriculum_scope=plan.theme,
-            lesson_objectives=[
-                objective.objective_text
-                for objective in plan.lesson_plan_objectives
-                if objective.objective_text
-            ],
+            lesson_objectives=objectives,
+            lesson_plan_outline=outline,
         )
 
     def _build_policy(self, profile: ConditionProfile) -> GenerationPolicyContext:
@@ -142,8 +189,14 @@ class StudyPackConditionRequestBuilder:
         profile: ConditionProfile,
         learner_states: dict[str, ObjectiveLearnerState],
         source_excerpts: dict[str, str] | None = None,
+        objective_record_links: dict[str, dict[str, tuple[int, int]]] | None = None,
     ) -> list[StudyPackGenerationUnit]:
-        evidence = self._source_evidence(plan, profile, source_excerpts)
+        evidence = build_evidence_index(
+            plan,
+            profile,
+            source_excerpts=source_excerpts,
+            objective_record_links=objective_record_links,
+        )
         if profile.context.generation_unit == "objective":
             return [
                 self._objective_unit(objective, evidence, learner_states)
@@ -153,44 +206,12 @@ class StudyPackConditionRequestBuilder:
             objective.lesson_objective_id: objective.objective_text
             for objective in plan.lesson_plan_objectives
         }
+        positions = _outline_positions(plan) if profile.context.include_lesson_plan_outline else {}
         return [
-            self._step_unit(step, profile, objective_text, evidence, learner_states)
+            self._step_unit(step, profile, objective_text, evidence, learner_states, positions)
             for step in plan.steps
             if step.step_kind == CORE_STEP_KIND
         ]
-
-    def _source_evidence(
-        self,
-        plan: SessionPlanView,
-        profile: ConditionProfile,
-        source_excerpts: dict[str, str] | None = None,
-    ) -> list[SourceEvidenceItem]:
-        """Evidence items with REAL passages where the citation's record resolves.
-
-        A plan reference is a citation string ending in a record id; the
-        resolved excerpt is the textbook passage itself. Without a resolution
-        (legacy callers, missing records) the citation string remains the
-        excerpt — the model is then grounding in a label, which is exactly why
-        callers with DB access should resolve.
-        """
-        if not profile.retrieval.enabled:
-            return []
-        excerpts = source_excerpts or {}
-        limit = profile.retrieval.max_evidence_items_per_unit or len(plan.references)
-        items: list[SourceEvidenceItem] = []
-        for index, reference in enumerate(plan.references[:limit], start=1):
-            if not reference:
-                continue
-            record_id = reference_record_id(reference)
-            passage = excerpts.get(record_id) if record_id else None
-            items.append(
-                SourceEvidenceItem(
-                    source_ref=f"REF-{index}",
-                    excerpt=passage or reference,
-                    title=reference if passage else None,
-                )
-            )
-        return items
 
     def _step_figures(
         self,
@@ -206,7 +227,7 @@ class StudyPackConditionRequestBuilder:
         captioned, grounded ``visual`` blocks; we reuse those verbatim rather than
         re-fetching or re-captioning.
         """
-        if not profile.retrieval.enabled:
+        if not profile.retrieval.provides_evidence:
             return []
         figures: list[StudyPackBlock] = []
         seen: set[str] = set()
@@ -236,14 +257,14 @@ class StudyPackConditionRequestBuilder:
     def _objective_unit(
         self,
         objective: LessonPlanObjectiveView,
-        evidence: list[SourceEvidenceItem],
+        evidence: EvidenceIndex,
         learner_states: dict[str, ObjectiveLearnerState],
     ) -> StudyPackGenerationUnit:
         return StudyPackGenerationUnit(
             unit_id=f"objective:{objective.lesson_objective_id}",
             lesson_objective_id=objective.lesson_objective_id,
             objective_text=objective.objective_text or "",
-            source_evidence=evidence,
+            source_evidence=evidence.for_objective(objective.lesson_objective_id),
             objective_learner_state=learner_states.get(objective.lesson_objective_id),
         )
 
@@ -252,8 +273,9 @@ class StudyPackConditionRequestBuilder:
         step: SessionPlanStepView,
         profile: ConditionProfile,
         objective_text: dict[str, str | None],
-        evidence: list[SourceEvidenceItem],
+        evidence: EvidenceIndex,
         learner_states: dict[str, ObjectiveLearnerState],
+        positions: dict[str, int],
     ) -> StudyPackGenerationUnit:
         context = profile.context
         objective_id = step.lesson_objective_id or ""
@@ -268,6 +290,8 @@ class StudyPackConditionRequestBuilder:
                 step.instructional_type if context.include_lesson_step_structure else None
             ),
             estimated_minutes=step.estimated_minutes if context.include_timing else None,
+            step_position=positions.get(step.step_id),
+            step_count=len(positions) or None,
             teacher_activities=(
                 list(step.teacher_activities or [])
                 if context.include_teacher_student_activities
@@ -278,7 +302,7 @@ class StudyPackConditionRequestBuilder:
                 if context.include_teacher_student_activities
                 else []
             ),
-            source_evidence=evidence,
+            source_evidence=evidence.for_objective(objective_id),
             source_figures=self._step_figures(step, profile, objective_id),
             objective_learner_state=learner_states.get(objective_id),
         )

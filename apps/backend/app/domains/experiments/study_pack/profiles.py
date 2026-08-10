@@ -46,9 +46,11 @@ class ContextPolicy(BaseModel):
     include_step_title: bool = False
     include_step_content: bool = False
     include_teacher_student_activities: bool = False
-    include_assessment_points: bool = False
-    include_materials: bool = False
     include_timing: bool = False
+    # The ordered titles of the plan's steps, plus this step's position in them.
+    # The Modified NERDC format sequences objectives into presentation steps, so
+    # the ordering is part of what a lesson plan contributes.
+    include_lesson_plan_outline: bool = False
 
 
 class RetrievalPolicy(BaseModel):
@@ -61,7 +63,16 @@ class RetrievalPolicy(BaseModel):
     max_evidence_items_per_unit: int = 0
     require_source_refs: bool = False
     use_only_provided_sources: bool = False
-    restrict_to_approved_scope: bool = True
+
+    @property
+    def provides_evidence(self) -> bool:
+        """True when textbook-derived material may be attached to a unit.
+
+        Consumers ask the policy instead of reading ``enabled`` alone, so a
+        scope of "none" cannot be contradicted by the flag — the two together
+        are the condition's answer, and adding a scope means editing this class.
+        """
+        return self.enabled and self.evidence_scope != "none"
 
 
 class ValidationPolicy(BaseModel):
@@ -72,7 +83,6 @@ class ValidationPolicy(BaseModel):
     enabled: bool = False
     checks: tuple[ValidationCheck, ...] = ()
     retry_on_failure: bool = False
-    max_retries: int = 0
 
 
 class TeacherValidationPolicy(BaseModel):
@@ -88,9 +98,6 @@ class TeacherValidationPolicy(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     enabled: bool = False
-    allowed_actions: tuple[str, ...] = ("approve", "reject", "request_regeneration")
-    allow_manual_edits: bool = False
-    require_decision_reason: bool = True
 
 
 class PersonalisationPolicy(BaseModel):
@@ -104,9 +111,7 @@ class PersonalisationPolicy(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     mode: PersonalisationMode = "none"
-    use_objective_indexed_state: bool = False
     preserve_base_objectives: bool = True
-    allow_section_dropping: bool = False
 
     @property
     def reuses_base_sections(self) -> bool:
@@ -149,9 +154,14 @@ _FULL_LESSON_PLAN_CONTEXT = ContextPolicy(
     include_step_title=True,
     include_step_content=True,
     include_teacher_student_activities=True,
-    include_assessment_points=True,
-    include_materials=True,
     include_timing=True,
+    include_lesson_plan_outline=True,
+)
+
+# H2 adapts an approved base pack rather than generating from the plan, so the
+# plan's organisation is not part of what a personalisation call may read.
+_PERSONALISATION_CONTEXT = _FULL_LESSON_PLAN_CONTEXT.model_copy(
+    update={"include_lesson_plan_outline": False}
 )
 
 _SCOPED_RETRIEVAL = RetrievalPolicy(
@@ -160,7 +170,6 @@ _SCOPED_RETRIEVAL = RetrievalPolicy(
     max_evidence_items_per_unit=3,
     require_source_refs=True,
     use_only_provided_sources=True,
-    restrict_to_approved_scope=True,
 )
 
 _FULL_VALIDATION = ValidationPolicy(
@@ -172,7 +181,6 @@ _FULL_VALIDATION = ValidationPolicy(
         "source_refs_valid",
     ),
     retry_on_failure=True,
-    max_retries=1,
 )
 
 
@@ -222,14 +230,14 @@ H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
         hypothesis=Hypothesis.H2,
         condition_code=ConditionCode.P0,
         description="Approved base pack reused unchanged for the focal learner.",
-        context=_FULL_LESSON_PLAN_CONTEXT,
+        context=_PERSONALISATION_CONTEXT,
         personalisation=PersonalisationPolicy(mode="reuse_base"),
     ),
     ConditionCode.P1: ConditionProfile(
         hypothesis=Hypothesis.H2,
         condition_code=ConditionCode.P1,
         description="Personalised pack from approved base pack + objective-indexed state.",
-        context=_FULL_LESSON_PLAN_CONTEXT,
+        context=_PERSONALISATION_CONTEXT,
         retrieval=_SCOPED_RETRIEVAL,
         validation=ValidationPolicy(
             enabled=True,
@@ -239,11 +247,9 @@ H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
                 "no_invented_source_claims",
             ),
             retry_on_failure=True,
-            max_retries=1,
         ),
         personalisation=PersonalisationPolicy(
             mode="objective_indexed",
-            use_objective_indexed_state=True,
             preserve_base_objectives=True,
         ),
     ),
