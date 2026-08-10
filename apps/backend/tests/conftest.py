@@ -5,8 +5,9 @@ Test-DB isolation
 
 Tests that touch SQLAlchemy use the ``db`` fixture (defined below). It:
 
-- runs against a SEPARATE database (default ``lpcg_test``) — never the
-  dev DB,
+- runs against a SEPARATE database private to this pytest session
+  (``lpcg_test_p<pid>``, see ``session_database``) — never the dev DB,
+  and never a database another session is rebuilding,
 - has its schema applied via ``target_metadata.create_all()`` once per
   session (same engine, same ORM definitions, no in-memory SQLite
   trickery),
@@ -19,14 +20,16 @@ unaffected.
 Configuration
 -------------
 
-The test DB URL is read from ``TEST_DATABASE_URL`` (defaults to
-``mysql+aiomysql://lpcg:lpcg@localhost:3306/lpcg_test``).
-Before importing any app module, this conftest also sets
-``DATABASE_URL`` to the same value so any code that resolves the DSN at
-import time (Celery worker boot, ``app.db.session.create_async_engine``)
-gets the test DB rather than the dev DB. The dev ``.env`` is NOT
-consulted because ``alembic/env.py`` and ``app/db/config.py`` both
-respect external env vars first.
+``TEST_DATABASE_URL`` (defaulting to
+``mysql+aiomysql://lpcg:lpcg@localhost:3306/lpcg_test``) names the BASE
+database; the one this session actually uses is derived from it and
+created per-process by ``session_database``. Before importing any app
+module, this conftest sets ``DATABASE_URL`` to that derived URL so any
+code that resolves the DSN at import time (Celery worker boot,
+``app.db.session.create_async_engine``) gets the session's own database
+rather than the dev DB. The dev ``.env`` is NOT consulted because
+``alembic/env.py`` and ``app/db/config.py`` both respect external env
+vars first.
 
 Schema-from-metadata vs Alembic
 -------------------------------
@@ -73,6 +76,7 @@ from collections.abc import AsyncGenerator
 from pathlib import Path
 
 import pytest_asyncio
+import session_database
 from sqlalchemy.ext.asyncio import (
     AsyncConnection,
     AsyncEngine,
@@ -89,11 +93,14 @@ if str(BASE_DIR) not in sys.path:
 # Force the app's DATABASE_URL to the test DB BEFORE any app import.
 # Once ``app.db.session`` imports, it captures the URL — this is the only
 # safe time to redirect it. Tests that don't touch the DB are unaffected.
-TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL",
-    "mysql+aiomysql://lpcg:lpcg@localhost:3306/lpcg_test",
-)
+TEST_DATABASE_URL = session_database.claim(session_database.base_url())
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+
+
+def pytest_sessionfinish() -> None:
+    """Hand this session's database back once the last test has finished."""
+    session_database.release(TEST_DATABASE_URL)
+
 
 # Load the ORM model graph in the correct order BEFORE any test module imports the
 # artefacts/experiments packages. Importing those packages "build-job first" trips a
@@ -107,7 +114,7 @@ async def _rebuild_schema(engine: AsyncEngine) -> None:
     """Drop every table in the test DB, then recreate it from the ORM metadata.
 
     ``create_all`` only CREATES missing tables — it never ALTERS an existing one.
-    So a ``lpcg_test`` left over from an older schema would silently lack
+    So a database left over from an older schema would silently lack
     newly-added columns/constraints, and tests (e.g. the concurrency suite's
     constraint checks) would pass against a stale shape. Dropping first
     guarantees the schema always matches the current models, with no manual
