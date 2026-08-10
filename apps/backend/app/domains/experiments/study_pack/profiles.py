@@ -33,6 +33,7 @@ ValidationCheck = Literal[
     "content_grounding",
     "internal_consistency",
     "learner_facing_register",
+    "practice_is_checkable",
 ]
 
 # Which component answers each check. A profile lists both kinds in one tuple, so the
@@ -46,6 +47,7 @@ STRUCTURAL_CHECKS: tuple[ValidationCheck, ...] = (
     "source_refs_present",
     "source_refs_valid",
     "objective_preservation",
+    "practice_is_checkable",
 )
 PROSE_CHECKS: tuple[ValidationCheck, ...] = (
     "content_grounding",
@@ -252,6 +254,7 @@ _FULL_VALIDATION = ValidationPolicy(
         "scope_compliance",
         "source_refs_present",
         "source_refs_valid",
+        "practice_is_checkable",
         "content_grounding",
         "internal_consistency",
         "learner_facing_register",

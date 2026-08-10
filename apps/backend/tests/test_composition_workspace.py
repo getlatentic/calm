@@ -97,16 +97,17 @@ def test_grounded_level_is_passed_its_evidence() -> None:
 
 def test_tools_build_a_well_formed_section() -> None:
     draft = SectionDraft(_unit())
-    set_title, add_block, read_draft, revise_block = composition_tools(draft)
+    set_title, add_block, read_draft, revise_block, add_practice, _ = composition_tools(draft)
 
     set_title("  Cylinders and spheres  ")
     assert add_block("explanation", "A cylinder has two circular faces.") == "Added unit:lo-1:b0."
-    add_block("practice", "How many faces does a cylinder have? Answer: 3.")
+    add_block("worked_example", "Count the faces of a tin: 2 circles and 1 curved surface.")
+    assert add_practice("How many faces does a cylinder have?", "3") == "Added unit:lo-1:p0."
 
     section = draft.to_section()
     assert section.title == "Cylinders and spheres"
     assert section.section_id == "unit:lo-1"
-    assert [b.block_type for b in section.blocks] == ["explanation", "practice"]
+    assert [b.block_type for b in section.blocks] == ["explanation", "worked_example"]
     assert all(b.lesson_objective_id == "lo-1" for b in section.blocks)
     # Provenance is stamped from the unit, never asked for.
     assert section.blocks[1].source_refs == []
@@ -116,22 +117,49 @@ def test_tools_build_a_well_formed_section() -> None:
         "Revised unit:lo-1:b0."
     )
     assert draft.blocks[0].text == "A cylinder has two flat circular faces."
-    assert draft.blocks[1].text.startswith("How many faces")
+
+
+def test_a_practice_question_is_stored_apart_from_its_answer() -> None:
+    """The answer is a field, so nothing can put it under its own question.
+
+    While it was prose the model wrote "1. ... **Answer:** ..." in 9 of 12 cells and the
+    brief's "answers at the end" had no way to stop it (issue #163).
+    """
+    draft = SectionDraft(_unit())
+    *_, add_practice, revise_practice = composition_tools(draft)
+    add_practice("How many faces does a cylinder have?", "3", "Two circles and one curved.")
+
+    item = draft.to_section().practice[0]
+    assert item.item_id == "unit:lo-1:p0"
+    assert item.prompt == "How many faces does a cylinder have?"
+    assert item.answer == "3"
+    assert item.worked_solution == "Two circles and one curved."
+    assert "Answer" not in item.prompt
+
+    assert revise_practice("unit:lo-1:p0", "How many edges?", "2") == "Revised unit:lo-1:p0."
+    assert draft.practice[0].answer == "2"
+    assert draft.practice[0].worked_solution is None
 
 
 def test_tools_refuse_what_would_break_the_section() -> None:
     draft = SectionDraft(_unit())
-    _, add_block, _, revise_block = composition_tools(draft)
+    _, add_block, _, revise_block, add_practice, revise_practice = composition_tools(draft)
 
     assert "Unknown block_type" in add_block("visual", "a picture of a cylinder")
+    # Practice is no longer a block type: it carries an answer, so it has its own tool.
+    assert "Unknown block_type" in add_block("practice", "How many faces?")
     assert "must carry text" in add_block("explanation", "   ")
     assert "No block" in revise_block("unit:lo-1:b9", "text")
+    assert "must carry the answer" in add_practice("How many faces?", "  ")
+    assert "must carry a question" in add_practice("  ", "3")
+    assert "No practice item" in revise_practice("unit:lo-1:p9", "q", "a")
     assert draft.blocks == []
+    assert draft.practice == []
 
 
 def test_untitled_draft_falls_back_to_the_objective() -> None:
     draft = SectionDraft(_unit())
-    _, add_block, _, _ = composition_tools(draft)
+    _, add_block, *_ = composition_tools(draft)
     add_block("explanation", "Some teaching.")
     assert draft.to_section().title == "identify properties of cylinders"
 
@@ -163,6 +191,8 @@ def test_reading_composer_carries_both_toolsets() -> None:
         "add_block",
         "read_draft",
         "revise_block",
+        "add_practice",
+        "revise_practice",
         "list_documents",
         "read_document",
     ]

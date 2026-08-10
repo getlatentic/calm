@@ -65,6 +65,7 @@ class StudyPackValidator:
             "source_refs_present": lambda: self._source_refs_present(sections),
             "source_refs_valid": lambda: self._source_refs_valid(sections, request),
             "objective_preservation": lambda: self._objective_preservation(sections, base_sections),
+            "practice_is_checkable": lambda: self._practice_is_checkable(sections),
         }
         mine = [check for check in profile.validation.checks if check not in PROSE_CHECKS]
         missing = [check for check in mine if check not in dispatch]
@@ -140,6 +141,33 @@ class StudyPackValidator:
             passed=not invalid,
             message=None if not invalid else f"refs not in provided evidence: {invalid}",
             details={"invalid_refs": invalid, "allowed_count": len(allowed)},
+        )
+
+    def _practice_is_checkable(
+        self,
+        sections: list[StudyPackSectionOutput],
+    ) -> CheckResult:
+        """Every practice item carries the answer the learner checks it against.
+
+        The brief has always said so; nothing could enforce it while the question and
+        the answer were one paragraph of prose, and the model put the answer under its
+        own question in 9 of 12 lesson/condition cells (issue #163). Now the answer is
+        a field, this is a shape rather than a hope: an item with no answer, or a
+        section with no practice at all, fails.
+        """
+        empty = sorted(
+            item.item_id or section.section_id
+            for section in sections
+            for item in section.practice
+            if not item.answer.strip()
+        )
+        without = sorted(section.section_id for section in sections if not section.practice)
+        broken = empty + without
+        return CheckResult(
+            check="practice_is_checkable",
+            passed=not broken,
+            message=None if not broken else f"practice a learner cannot check: {broken}",
+            details={"unanswered": empty, "sections_without_practice": without},
         )
 
     def _objective_preservation(

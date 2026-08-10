@@ -59,7 +59,7 @@ def _section(
         blocks=[
             StudyPackBlock(
                 block_id="b1",
-                block_type="practice",
+                block_type="worked_example",
                 text=text,
                 lesson_objective_id=objective_id,
             )

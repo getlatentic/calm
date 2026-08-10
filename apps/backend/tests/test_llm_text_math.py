@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from app.domains.experiments.study_pack.generation import section_from_draft
 from app.domains.experiments.study_pack.requests import (
-    DraftBlock,
     DraftSection,
     StudyPackGenerationUnit,
 )
@@ -100,7 +99,9 @@ def test_the_generation_path_itself_restores_an_eaten_command() -> None:
     )
     draft = DraftSection(
         title="Perimeter",
-        blocks=[DraftBlock(block_type="explanation", text="Perimeter = 4 \times 5 cm = 20 cm.")],
+        instructional_support="Perimeter = 4 \times 5 cm = 20 cm.",
+        worked_examples=[],
+        practice=[],
     )
     written = section_from_draft(draft, unit).blocks[0].text
     assert "\t" not in written

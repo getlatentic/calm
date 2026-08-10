@@ -37,6 +37,12 @@ def section_to_file(section: StudyPackSectionOutput) -> str:
         else:
             lines.append(block.text or "")
         lines.append("")
+    for item in section.practice:
+        lines.append(f"<!-- practice:{item.item_id} -->")
+        lines.append(item.prompt)
+        lines.append(f"<!-- answer:{item.item_id} -->")
+        lines.append(item.answer)
+        lines.append("")
     return "\n".join(lines).rstrip() + "\n"
 
 

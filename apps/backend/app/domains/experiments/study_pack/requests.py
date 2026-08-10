@@ -12,10 +12,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-BlockType = Literal["explanation", "worked_example", "practice", "reflection", "visual"]
+# The instructional stream of a section. "practice" is absent: learner activity is
+# a PracticeItem, so a question and the answer it is checked against are separate
+# fields rather than one paragraph of prose. "reflection" is absent: it is an
+# integration strategy, not a component beside instruction. See ARTEFACT-DEFINITION.md.
+BlockType = Literal["explanation", "worked_example", "visual"]
 # What a model may author. "visual" is absent: figure blocks are attached from the
 # lesson plan after generation, and any the model writes are discarded.
-AuthoredBlockType = Literal["explanation", "worked_example", "practice", "reflection"]
+AuthoredBlockType = Literal["explanation", "worked_example"]
 LearnerStatus = Literal["remediate", "reinforce", "extend"]
 SignalLevel = Literal["low", "medium", "high"]
 
@@ -48,8 +52,37 @@ class StudyPackBlock(BaseModel):
     source_record_id: str | None = None
 
 
+class PracticeItem(BaseModel):
+    """One thing the learner does, and what they check it against.
+
+    Question and answer are separate fields because the worksheet is used with no
+    teacher to hand: the answer belongs after the activities, not beside them. While
+    that was a sentence in the brief rather than a shape in the schema, the model put
+    the answer directly under its own question in 9 of 12 lesson/condition cells
+    (issue #163). A renderer can place a paired item; it cannot unpick a paragraph.
+
+    This is response-checking support, not feedback. It says what the answer is, not
+    what the learner did wrong — only P1 ever sees a learner's actual response.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str = ""
+    prompt: str = Field(description="The question, as the learner reads it.")
+    answer: str = Field(description="What the learner checks against, after attempting.")
+    worked_solution: str | None = Field(
+        default=None,
+        description="The steps to the answer, where the answer alone will not do.",
+    )
+
+
 class StudyPackSectionOutput(BaseModel):
-    """A generated (or personalised) study-pack section for one objective."""
+    """A generated (or personalised) study-pack section for one objective.
+
+    ``blocks`` is the instructional stream — support, worked examples, and the figures
+    attached from the lesson plan. ``practice`` is the learner activity, held apart so
+    the answers can be placed after it.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -57,6 +90,7 @@ class StudyPackSectionOutput(BaseModel):
     title: str
     lesson_objective_id: str
     blocks: list[StudyPackBlock]
+    practice: list[PracticeItem] = Field(default_factory=list)
     source_refs: list[str] = Field(default_factory=list)
 
 
@@ -76,12 +110,30 @@ class DraftBlock(BaseModel):
 
 
 class DraftSection(BaseModel):
-    """A section as the MODEL writes it."""
+    """A section as the MODEL writes it: one learning objective's worth of worksheet.
+
+    The three parts are the instructional structure — support, worked example, practice
+    — not a component taxonomy claimed from the literature. See ARTEFACT-DEFINITION.md.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
     title: str = Field(description="The reader-facing section title.")
-    blocks: list[DraftBlock] = Field(description="The section, in reading order.")
+    instructional_support: str = Field(
+        description=(
+            "The principle, relationship, rule or representation the learner needs to "
+            "review this objective. Concise and relational — not a summary of the topic."
+        )
+    )
+    worked_examples: list[DraftBlock] = Field(
+        description=(
+            "One or more worked or modelled examples: the problem, then its solution "
+            "worked through, demonstrating the knowledge or procedure being taught."
+        )
+    )
+    practice: list[PracticeItem] = Field(
+        description="What the learner does, each with the answer they check against."
+    )
 
 
 class ArtefactSpec(BaseModel):

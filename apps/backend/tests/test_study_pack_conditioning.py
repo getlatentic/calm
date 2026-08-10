@@ -39,8 +39,8 @@ from app.domains.experiments.study_pack.request_builder import (
     StudyPackConditionRequestBuilder,
 )
 from app.domains.experiments.study_pack.requests import (
-    DraftBlock,
     DraftSection,
+    PracticeItem,
     StudyPackBlock,
     StudyPackSectionOutput,
 )
@@ -307,6 +307,7 @@ def _good_sections() -> list[StudyPackSectionOutput]:
                     source_refs=["REF-1"],
                 )
             ],
+            practice=[PracticeItem(item_id=f"p-{obj}", prompt="Find the area.", answer="15")],
             source_refs=["REF-1"],
         )
         for obj in ("lop01", "lop02")
@@ -326,6 +327,7 @@ def test_validator_passes_on_good_c3_pack() -> None:
         "scope_compliance",
         "source_refs_present",
         "source_refs_valid",
+        "practice_is_checkable",
     }
 
 
@@ -597,7 +599,9 @@ def test_provenance_is_stamped_not_claimed() -> None:
     unit = _note_units(ConditionCode.C2)[0]
     draft = DraftSection(
         title="Area",
-        blocks=[DraftBlock(block_type="explanation", text="Area is length x breadth.")],
+        instructional_support="Area is length x breadth.",
+        worked_examples=[],
+        practice=[],
     )
     section = section_from_draft(draft, unit)
     assert [block.source_refs for block in section.blocks if block.text] == [
@@ -610,7 +614,9 @@ def test_an_ungrounded_unit_stamps_no_provenance() -> None:
     assert unit.source_evidence == []
     draft = DraftSection(
         title="Area",
-        blocks=[DraftBlock(block_type="explanation", text="Area is length x breadth.")],
+        instructional_support="Area is length x breadth.",
+        worked_examples=[],
+        practice=[],
     )
     assert section_from_draft(draft, unit).blocks[0].source_refs == []
 
@@ -750,3 +756,26 @@ def test_a_check_no_one_implements_fails_loudly() -> None:
         StudyPackValidator().validate(
             profile=profile, sections=[], request=_h1_request(ConditionCode.C0)
         )
+
+
+def test_practice_without_an_answer_fails_validation() -> None:
+    """The brief has always required it; nothing could check it until now.
+
+    While the question and its answer were one paragraph of prose, "answers at the end"
+    was a sentence the model could ignore, and it did — in 9 of 12 lesson/condition
+    cells (issue #163). The answer is a field now, so this is a shape, not a hope.
+    """
+    sections = _good_sections()
+    sections[0].practice[0].answer = "   "
+    sections[1].practice = []
+    result = StudyPackValidator().validate(
+        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+        sections=sections,
+        request=_h1_request(ConditionCode.C3),
+    )
+    assert result.passed is False
+    failed = next(c for c in result.checks if c.check == "practice_is_checkable")
+    assert failed.details == {
+        "unanswered": ["p-lop01"],
+        "sections_without_practice": ["sec-lop02"],
+    }

@@ -23,6 +23,7 @@ from app.domains.experiments.study_pack.level_signatures import (
     signature_for,
 )
 from app.domains.experiments.study_pack.requests import (
+    PracticeItem,
     StudyPackBlock,
     StudyPackGenerationRequest,
     StudyPackGenerationUnit,
@@ -32,14 +33,17 @@ from app.domains.experiments.study_pack.tracing import record, termination_of, t
 from app.infra.dspy_lm import build_dspy_lm
 
 # "visual" is absent: figures are attached from the lesson plan after generation.
-AUTHORABLE: tuple[str, ...] = ("explanation", "worked_example", "practice", "reflection")
+AUTHORABLE: tuple[str, ...] = ("explanation", "worked_example")
 
 COMPOSE_TASK = """
 
-Write the section by calling the tools, not by describing it. Set the title,
-then add each block in the order a learner reads it. Re-read your draft before
-you finish and revise any block that falls short: teach every part of what you
-were given, and never stop early because the draft already looks long enough.
+Write the section by calling the tools, not by describing it. Set the title, write
+the instructional support, then the worked examples, then the practice. Re-read your
+draft before you finish and revise anything that falls short: teach every part of
+what you were given, and never stop early because the draft already looks long enough.
+
+Each practice question is added with the answer it is checked against. You do not
+place the answers — they are collected after the activities for you.
 """
 
 
@@ -50,12 +54,31 @@ class SectionDraft:
         self.unit = unit
         self.title = ""
         self.blocks: list[StudyPackBlock] = []
+        self.practice: list[PracticeItem] = []
 
     def as_file(self) -> str:
         lines = [f"# {self.title}" if self.title else "# (no title yet)", ""]
         for block in self.blocks:
             lines.extend([f"[{block.block_id}] ({block.block_type})", block.text, ""])
+        for item in self.practice:
+            lines.append(f"[{item.item_id}] (practice)")
+            lines.extend([item.prompt, f"answer: {item.answer}", ""])
         return "\n".join(lines).rstrip() + "\n"
+
+    def add_practice(self, prompt: str, answer: str, worked_solution: str | None) -> str:
+        item_id = f"{self.unit.unit_id}:p{len(self.practice)}"
+        self.practice.append(
+            PracticeItem(
+                item_id=item_id,
+                prompt=prompt.strip(),
+                answer=answer.strip(),
+                worked_solution=(worked_solution or "").strip() or None,
+            )
+        )
+        return item_id
+
+    def item(self, item_id: str) -> PracticeItem | None:
+        return next((item for item in self.practice if item.item_id == item_id), None)
 
     def add(self, block_type: str, text: str) -> str:
         # One note per unit, so provenance is a fact about the unit rather than
@@ -81,10 +104,16 @@ class SectionDraft:
             title=self.title or self.unit.objective_text or "Revision section",
             lesson_objective_id=self.unit.lesson_objective_id,
             blocks=self.blocks,
+            practice=self.practice,
         )
 
 
 def composition_tools(draft: SectionDraft) -> list:
+    """The whole roster: title, the instructional stream, and the practice stream."""
+    return [*_instruction_tools(draft), *_practice_tools(draft)]
+
+
+def _instruction_tools(draft: SectionDraft) -> list:
     # These docstrings are prompt text: dspy renders them as the tool roster.
 
     def set_title(title: str) -> str:
@@ -93,9 +122,10 @@ def composition_tools(draft: SectionDraft) -> list:
         return f"Title set to {draft.title!r}."
 
     def add_block(block_type: str, text: str) -> str:
-        """Append one block to the draft and return its id.
+        """Append one instructional block to the draft and return its id.
 
-        block_type is one of: explanation, worked_example, practice, reflection.
+        block_type is one of: explanation, worked_example. Practice is added with
+        add_practice, which takes the answer alongside the question.
         """
         if block_type not in AUTHORABLE:
             return f"Unknown block_type {block_type!r}. Use one of: {', '.join(AUTHORABLE)}."
@@ -116,6 +146,32 @@ def composition_tools(draft: SectionDraft) -> list:
         return f"Revised {block_id}."
 
     return [set_title, add_block, read_draft, revise_block]
+
+
+def _practice_tools(draft: SectionDraft) -> list:
+    def add_practice(prompt: str, answer: str, worked_solution: str = "") -> str:
+        """Append one practice question and the answer the learner checks it against.
+
+        Do not write the answer into the question, and do not add an answers section
+        of your own: the answers are collected after the activities for you. Give a
+        worked_solution where the answer alone would not show the learner what to do.
+        """
+        if not prompt.strip():
+            return "Refused: a practice item must carry a question."
+        if not answer.strip():
+            return "Refused: a practice item must carry the answer it is checked against."
+        return f"Added {draft.add_practice(prompt, answer, worked_solution)}."
+
+    def revise_practice(item_id: str, prompt: str, answer: str, worked_solution: str = "") -> str:
+        """Replace one practice item, leaving every other item untouched."""
+        item = draft.item(item_id)
+        if item is None:
+            return f"No practice item {item_id!r}. Call read_draft to see what exists."
+        item.prompt, item.answer = prompt.strip(), answer.strip()
+        item.worked_solution = worked_solution.strip() or None
+        return f"Revised {item_id}."
+
+    return [add_practice, revise_practice]
 
 
 def composition_signature(base: type[dspy.Signature]) -> type[dspy.Signature]:

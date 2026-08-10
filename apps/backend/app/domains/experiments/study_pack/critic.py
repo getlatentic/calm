@@ -107,6 +107,11 @@ def learner_view(section: StudyPackSectionOutput) -> str:
     reader if it is given what reaches a reader.
     """
     parts = [section.title, *(block.text or block.caption or "" for block in section.blocks)]
+    # Practice is learner-facing, so a critic blind to it reviews half the section. The
+    # answer goes in as its own part: a wrong answer key is a defect the critic should
+    # find, and it is what the blinded judges hit hardest.
+    for item in section.practice:
+        parts += [item.prompt, item.answer, item.worked_solution or ""]
     return "\n\n".join(part.strip() for part in parts if part and part.strip())
 
 

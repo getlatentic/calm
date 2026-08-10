@@ -23,10 +23,12 @@ from app.domains.experiments.study_pack.level_signatures import (
 )
 from app.domains.experiments.study_pack.requests import (
     ArtefactSpec,
+    DraftBlock,
     DraftSection,
     GenerationPolicyContext,
     LessonContextForGeneration,
     ObjectiveLearnerState,
+    PracticeItem,
     SessionSignals,
     SourceEvidenceItem,
     StudyPackBlock,
@@ -349,6 +351,10 @@ def section_from_draft(
     # A grounded unit has one note and every block is written from it, so
     # provenance is a fact about the unit rather than a claim the model makes.
     refs = [item.source_ref for item in unit.source_evidence if item.source_ref]
+    stream: list[DraftBlock] = []
+    if draft.instructional_support.strip():
+        stream.append(DraftBlock(block_type="explanation", text=draft.instructional_support))
+    stream.extend(draft.worked_examples)
     section = StudyPackSectionOutput(
         section_id=unit.unit_id,
         title=draft.title,
@@ -361,7 +367,16 @@ def section_from_draft(
                 lesson_objective_id=unit.lesson_objective_id,
                 source_refs=list(refs),
             )
-            for index, block in enumerate(draft.blocks)
+            for index, block in enumerate(stream)
+        ],
+        practice=[
+            PracticeItem(
+                item_id=f"{unit.unit_id}:p{index}",
+                prompt=_clean(item.prompt),
+                answer=_clean(item.answer),
+                worked_solution=_clean(item.worked_solution) if item.worked_solution else None,
+            )
+            for index, item in enumerate(draft.practice)
         ],
     )
     _append_grounded_figures(section, unit)
@@ -386,6 +401,13 @@ def normalise_section(
             block.text = _clean(block.text)
         if block.caption:
             block.caption = _clean(block.caption)
+    for index, item in enumerate(section.practice):
+        if not item.item_id:
+            item.item_id = f"{unit.unit_id}:p{index}"
+        item.prompt = _clean(item.prompt)
+        item.answer = _clean(item.answer)
+        if item.worked_solution:
+            item.worked_solution = _clean(item.worked_solution)
     _append_grounded_figures(section, unit)
     return section
 

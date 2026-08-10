@@ -111,7 +111,14 @@ def _evaluation_questions(plan: dict[str, Any]) -> list[str]:
 
 
 def _candidate(sections: list[dict[str, Any]]) -> list[str]:
+    """The pack as a rater reads it: the activities in place, the answers at the end.
+
+    Placement is the renderer's job now that a practice item carries its own answer.
+    While it was the model's, the answer sat under its own question in 9 of 12
+    lesson/condition cells and the raters marked it down for defeating self-testing.
+    """
     lines = ["## The revision pack\n"]
+    answers: list[str] = []
     for section in sections:
         lines.append(f"### {section.get('title')}\n")
         for block in section.get("blocks") or []:
@@ -119,6 +126,20 @@ def _candidate(sections: list[dict[str, Any]]) -> list[str]:
                 lines.append(text + "\n")
             elif caption := (block.get("caption") or "").strip():
                 lines.append(f"*[figure: {caption}]*\n")
+        practice = section.get("practice") or []
+        if not practice:
+            continue
+        lines.append("**Practice**\n")
+        for index, item in enumerate(practice, start=1):
+            lines.append(f"{index}. {(item.get('prompt') or '').strip()}\n")
+        answers.append(f"**{section.get('title')}**\n")
+        for index, item in enumerate(practice, start=1):
+            solution = (item.get("worked_solution") or "").strip()
+            answers.append(f"{index}. {(item.get('answer') or '').strip()}\n")
+            if solution:
+                answers.append(f"   {solution}\n")
+    if answers:
+        lines += ["## Check your work\n", *answers]
     return lines
 
 

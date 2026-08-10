@@ -43,7 +43,7 @@ def _section() -> StudyPackSectionOutput:
             ),
             StudyPackBlock(
                 block_id="b2",
-                block_type="practice",
+                block_type="worked_example",
                 text="Find the perimeter of a 5 cm square. Answer: 25 cm.",
                 lesson_objective_id="lop01",
             ),
