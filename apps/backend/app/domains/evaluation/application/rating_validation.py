@@ -203,7 +203,7 @@ class RatingValidationService:
         base_manifest: PostClassReviewPack,
         candidate_artefact: Artefact,
         candidate_manifest: PostClassReviewPack,
-    ) -> list[dict[str, object]]:
+    ) -> list[JsonObject]:
         """Build the H2 rater-packet sections from the BASE pack (Evaluation Protocol §4).
 
         Iterates base sections so a personalised section the candidate drops is
@@ -216,7 +216,7 @@ class RatingValidationService:
         objective_text_by_id = self.payloads.objective_text_by_id(runtime.session_plan)
         candidate_steps_by_id = {step.step_id: step for step in candidate_manifest.steps}
 
-        sections: list[dict[str, object]] = []
+        sections: list[JsonObject] = []
         for base_step in base_manifest.steps:
             plan_step = base_plan_steps.get(base_step.step_id) or candidate_plan_steps.get(
                 base_step.step_id
