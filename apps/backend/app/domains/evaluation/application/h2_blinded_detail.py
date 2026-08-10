@@ -61,7 +61,7 @@ def h2_blinded_candidates(
 
 
 def h2_blinded_sections(
-    sections: Sequence[Mapping[str, object]],
+    sections: Sequence[JsonObject],
     *,
     p0_run_id: str,
     p1_run_id: str,
@@ -73,7 +73,7 @@ def h2_blinded_sections(
     """
     blinded: list[JsonObject] = []
     for section in sections:
-        steps: dict[str, object] = {p0_run_id: section.get("base_step")}
+        steps: JsonObject = {p0_run_id: section.get("base_step")}
         if p1_run_id != p0_run_id:
             steps[p1_run_id] = (
                 None if section.get("candidate_missing") else section.get("candidate_step")

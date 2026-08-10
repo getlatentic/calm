@@ -43,7 +43,7 @@ from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.study_pack.profiles import condition_codes, h1_main_condition_codes
 from app.shared.experiment_enums import Hypothesis
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 if TYPE_CHECKING:
     from app.domains.experiments.infrastructure.models import ExperimentExecution
@@ -147,7 +147,7 @@ def _build_h2_paired(
         if focal:
             focal_pairs[focal][0].append(base_mean)
             focal_pairs[focal][1].append(candidate_mean)
-    by_focal = [
+    by_focal: list[JsonValue] = [
         {"label": focal, "p0": mean_score(base), "p1": mean_score(candidate)}
         for focal, (base, candidate) in sorted(focal_pairs.items())
     ]
