@@ -145,8 +145,7 @@ class OnBehalfResponseService:
         ]
         session = None
         if request.session_survey is not None and (
-            request.session_survey.interest is not None
-            or request.session_survey.affect is not None
+            request.session_survey.interest is not None or request.session_survey.affect is not None
         ):
             session = SessionSurveyResult(
                 interest=request.session_survey.interest,
