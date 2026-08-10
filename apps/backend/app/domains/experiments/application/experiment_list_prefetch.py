@@ -1,4 +1,4 @@
-"""Batched prefetch + in-memory assembly for ``ExperimentViewBuilder.list_experiment_views``.
+"""Batched reads for ``ExperimentViewBuilder.list_experiment_views``.
 
 The dashboard's list-experiments endpoint used to call ``build_experiment_view``
 once per experiment, which fanned out to ``ExperimentContextApplicationService.
@@ -6,60 +6,54 @@ get_experiment_context`` + ``_synced_executions`` + ``_selected_focal_learner_re
 + ``C4GovernanceApplicationService.c4_pack_approved`` — about 10 queries per
 experiment. With 11 experiments in a workspace, that's ~110 round-trips.
 
-This module collapses that into a constant number of queries by:
+This module collapses that into a constant number of queries. It is built in
+two halves:
 
-1. Computing the distinct sets of workspace_ids, plan_version_ids,
-   class_ids, lesson_period_ids, student_ids, experiment_db_ids,
-   execution_db_ids, condition-run artefact_ids needed across all
-   experiments at once.
-2. Issuing one batched ``IN(...)`` query per type via the new repository
-   ``*_by_ids`` / ``*_per_*`` methods.
-3. Stashing the results on ``ExperimentListPrefetch`` keyed by id.
-4. Per-experiment view assembly becomes pure dict lookups — no I/O.
+* **Selection** — pure functions (``plan_version_ids``, ``lesson_period_ids``,
+  ``class_ids``, ``class_plan_pairs``, ``focal_class_ids``,
+  ``focal_students_by_plan``) that answer "which ids does this layer need?".
+  They own every rule worth testing and touch no database, so
+  ``tests/test_experiment_list_selection.py`` exercises them with plain objects.
+* **Reading** — ``_BatchedReads``, one method per round-trip, each a thin
+  ``IN(...)`` call built from a selection function.
 
-The single-experiment ``build_experiment_view`` path is unchanged; this
-module owns the LIST path's batched alternative. The two paths share the
-``_assemble_experiment_response`` + ``_readiness_response`` pure helpers
-on ``ExperimentViewBuilder``.
+``prefetch_for_list`` chains the two into an ``ExperimentListPrefetch``; the
+per-experiment view assembly then does pure dict lookups with no further I/O
+(see ``experiment_list_assembly``). The single-experiment
+``build_experiment_view`` path is unchanged.
 
-Query count per ``list_experiment_views`` call. ``prefetch_for_list`` owns
-everything below the first two lines, one ``_prefetch_*`` helper per layer:
+Query count per ``list_experiment_views`` call:
 
 - 1: ``list_experiments`` (the caller's, filter-driven)
 - 1: ``evaluation_modes_for_experiments`` (the caller's)
-- 1: ``list_workspaces_by_ids`` — ``_prefetch_workspaces``
-- 1: ``list_plan_version_plans_by_ids`` — ``_prefetch_plan_version_plans``
-- 1: ``list_lesson_periods_by_ids`` — ``_prefetch_lesson_periods``
-- 2: ``count_learners_per_class`` + ``count_diagnostics_per_class_plan``
-  — ``_prefetch_class_aggregates``
-- 3: ``list_executions_for_experiments`` → ``list_condition_runs_for_executions``
-  → ``current_artefacts_by_condition_run`` — ``_prefetch_execution_layers``
-  (the last two serve the C4 base-pack check)
-- ``list_all_learners_for_class`` once per class with focal selections, then
-  ``latest_diagnostic_per_student`` once per plan_version with focal
-  selections — ``_prefetch_focal_learner_state``
+- 1: ``list_workspaces_by_ids``
+- 1: ``list_plan_version_plans_by_ids``
+- 1: ``list_lesson_periods_by_ids``
+- 1: ``count_learners_per_class``
+- 1: ``count_diagnostics_per_class_plan``
+- 1: ``list_executions_for_experiments``
+- 1: ``list_condition_runs_for_executions``
+- 1: ``current_artefacts_by_condition_run`` (the C4 base-pack check)
+- ``list_all_learners_for_class`` once per class with focal selections
+- ``latest_diagnostic_per_student`` once per plan version with focal selections
 
-Total: 10 + O(distinct classes with focals) + O(distinct plan_versions with
+Total: 10 + O(distinct classes with focals) + O(distinct plan versions with
 focals). Constant in N experiments. Every batched repository method returns
-empty without touching the database when its id set is empty, so a layer
-with nothing to look up costs no round-trip.
+empty without touching the database when its id set is empty, so a layer with
+nothing to look up costs no round-trip.
 """
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Sequence
+from collections import defaultdict
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypeAlias, TypeVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.experiments.application.experiment_context_service import (
-    ExperimentContext,
-    ExperimentFocalLearnerCandidate,
-)
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.domain.types import ConditionCode
 
 if TYPE_CHECKING:
@@ -77,18 +71,23 @@ if TYPE_CHECKING:
     from app.domains.learners.models import LearnerProfile
     from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
 
+    PlanPair: TypeAlias = tuple[PlanVersion, LessonPlan]
+    Workspaces: TypeAlias = Mapping[uuid.UUID, TeacherWorkspace]
+
+_Row = TypeVar("_Row")
+_Key = TypeVar("_Key")
+
 
 @dataclass
 class ExperimentListPrefetch:
     """Every per-experiment lookup ``list_experiment_views`` needs, pre-fetched.
 
-    Built by ``prefetch_for_list``; consumed by the
-    ``..._from_prefetch`` helpers below. All keys are ids; the helpers do
-    pure dict lookups with no further I/O.
+    Built by ``prefetch_for_list``; consumed by ``experiment_list_assembly``.
+    All keys are ids, so assembly is pure dict lookups with no further I/O.
     """
 
     workspaces_by_id: dict[uuid.UUID, TeacherWorkspace]
-    plan_version_plans_by_id: dict[str, tuple[PlanVersion, LessonPlan]]
+    plan_version_plans_by_id: dict[str, PlanPair]
     lesson_periods_by_id: dict[uuid.UUID, LessonPeriod]
     learner_count_by_class: dict[uuid.UUID, int]
     diagnostic_count_by_class_plan: dict[tuple[uuid.UUID, str], int]
@@ -99,7 +98,7 @@ class ExperimentListPrefetch:
         default_factory=dict
     )
     # Keyed by condition-run business id (the run's current pack), resolved via
-    # the back-pointer — used by the C4-approval check below.
+    # the back-pointer — used by the C4-approval check.
     artefacts_by_condition_run: dict[str, Artefact] = field(default_factory=dict)
     learners_by_class: dict[uuid.UUID, list[LearnerProfile]] = field(default_factory=dict)
     diagnostic_by_student_plan: dict[tuple[str, str], ExitTicketSubmission] = field(
@@ -107,178 +106,198 @@ class ExperimentListPrefetch:
     )
 
 
-async def _prefetch_workspaces(
-    *,
-    repository: ExperimentRepositoryPort,
-    db: AsyncSession,
-    experiments: Sequence[Experiment],
-) -> dict[uuid.UUID, TeacherWorkspace]:
-    """One query for the distinct workspaces the experiments belong to."""
-    workspace_ids = {experiment.teacher_workspace_id for experiment in experiments}
-    workspaces = await repository.list_workspaces_by_ids(db, list(workspace_ids))
-    return {workspace.id: workspace for workspace in workspaces}
+# ===== Selection: which ids does each layer need? (pure, no I/O) =====
 
 
-async def _prefetch_plan_version_plans(
-    *,
-    repository: ExperimentRepositoryPort,
-    db: AsyncSession,
-    experiments: Sequence[Experiment],
-) -> dict[str, tuple[PlanVersion, LessonPlan]]:
-    """One query for the (plan-version, lesson-plan) pair behind each experiment.
+def group_by(rows: Iterable[_Row], key: Callable[[_Row], _Key]) -> dict[_Key, list[_Row]]:
+    """Rows bucketed under ``key``, each bucket keeping the order the rows arrived in."""
+    grouped: dict[_Key, list[_Row]] = defaultdict(list)
+    for row in rows:
+        grouped[key(row)].append(row)
+    return dict(grouped)
 
-    Experiments awaiting their plan have no plan_version_id — they are
-    excluded here and from every other plan-keyed batch lookup, since they
-    contribute no plan, diagnostic or artefact.
-    """
-    plan_version_ids = {
+
+def class_of(experiment: Experiment, workspaces: Workspaces) -> uuid.UUID | None:
+    """The class an experiment teaches, or ``None`` when its workspace is missing or unassigned."""
+    workspace = workspaces.get(experiment.teacher_workspace_id)
+    if workspace is None or workspace.term_class_subject is None:
+        return None
+    return workspace.term_class_subject.class_id
+
+
+def plan_version_ids(experiments: Sequence[Experiment]) -> set[str]:
+    """Plan versions to load. An experiment still awaiting its plan contributes none."""
+    return {
         experiment.plan_version_id
         for experiment in experiments
         if experiment.plan_version_id is not None
     }
-    plan_version_plans = await repository.list_plan_version_plans_by_ids(db, list(plan_version_ids))
-    return {version.version_id: (version, plan) for version, plan in plan_version_plans}
 
 
-async def _prefetch_lesson_periods(
-    *,
-    repository: ExperimentRepositoryPort,
-    db: AsyncSession,
-    experiments: Sequence[Experiment],
-    plan_version_plans_by_id: dict[str, tuple[PlanVersion, LessonPlan]],
-) -> dict[uuid.UUID, LessonPeriod]:
-    """One query for the lesson period behind each plan, plus the plan-less ones.
+def lesson_period_ids(
+    experiments: Sequence[Experiment], plans: Mapping[str, PlanPair]
+) -> set[uuid.UUID]:
+    """Lesson periods to load: each plan's, plus the plan-less experiments' own.
 
-    Experiments still awaiting their plan carry a lesson_period of their
-    own, so the list view can name the lesson before any plan exists.
+    An experiment awaiting its plan carries its lesson period directly, so the
+    list view can still name the lesson before any plan exists.
     """
-    lesson_period_ids = {
-        plan.lesson_period_id
-        for _, plan in plan_version_plans_by_id.values()
-        if plan.lesson_period_id is not None
+    from_plans = {
+        plan.lesson_period_id for _, plan in plans.values() if plan.lesson_period_id is not None
     }
-    lesson_period_ids.update(
+    from_experiments = {
         experiment.lesson_period_id
         for experiment in experiments
         if experiment.lesson_period_id is not None
-    )
-    lesson_periods = await repository.list_lesson_periods_by_ids(db, list(lesson_period_ids))
-    return {lesson_period.id: lesson_period for lesson_period in lesson_periods}
+    }
+    return from_plans | from_experiments
 
 
-async def _prefetch_class_aggregates(
-    *,
-    repository: ExperimentRepositoryPort,
-    db: AsyncSession,
-    experiments: Sequence[Experiment],
-    workspaces_by_id: dict[uuid.UUID, TeacherWorkspace],
-) -> tuple[dict[uuid.UUID, int], dict[tuple[uuid.UUID, str], int]]:
-    """Two grouped-count queries: roster size per class, diagnostics per class+plan.
+def class_ids(experiments: Sequence[Experiment], workspaces: Workspaces) -> set[uuid.UUID]:
+    """Classes to count rosters for — every experiment whose workspace resolves."""
+    return {
+        class_id
+        for experiment in experiments
+        if (class_id := class_of(experiment, workspaces)) is not None
+    }
 
-    Both are keyed off the class each experiment reaches through its
-    workspace, so workspaces must already be prefetched.
+
+def class_plan_pairs(
+    experiments: Sequence[Experiment], workspaces: Workspaces
+) -> set[tuple[uuid.UUID, str]]:
+    """(class, plan version) pairs to count diagnostics for.
+
+    Plan-less experiments contribute none — they have nothing to diagnose against.
     """
-    class_ids: set[uuid.UUID] = set()
-    class_plan_pairs: set[tuple[uuid.UUID, str]] = set()
+    return {
+        (class_id, experiment.plan_version_id)
+        for experiment in experiments
+        if experiment.plan_version_id is not None
+        and (class_id := class_of(experiment, workspaces)) is not None
+    }
+
+
+def focal_class_ids(experiments: Sequence[Experiment], workspaces: Workspaces) -> set[uuid.UUID]:
+    """Classes whose full roster a focal-learner selection needs.
+
+    A selection is only actionable with a plan version to diagnose against, so
+    experiments awaiting their plan are excluded here too.
+    """
+    return {
+        class_id
+        for experiment in experiments
+        if experiment.focal_learner_ids
+        and experiment.plan_version_id is not None
+        and (class_id := class_of(experiment, workspaces)) is not None
+    }
+
+
+def focal_students_by_plan(
+    experiments: Sequence[Experiment], workspaces: Workspaces
+) -> dict[str, set[str]]:
+    """Selected student ids grouped by the plan version their diagnostic belongs to.
+
+    Experiments sharing a plan version merge into one bucket, which is what keeps
+    the diagnostic reads bounded by distinct plans rather than by N.
+    """
+    by_plan: dict[str, set[str]] = defaultdict(set)
     for experiment in experiments:
-        workspace = workspaces_by_id.get(experiment.teacher_workspace_id)
-        if workspace is None or workspace.term_class_subject is None:
+        plan_version_id = experiment.plan_version_id
+        if not experiment.focal_learner_ids or plan_version_id is None:
             continue
-        class_id = workspace.term_class_subject.class_id
-        class_ids.add(class_id)
-        if experiment.plan_version_id is not None:
-            class_plan_pairs.add((class_id, experiment.plan_version_id))
-
-    learner_count_by_class = await repository.count_learners_per_class(
-        db, class_ids=list(class_ids)
-    )
-    diagnostic_count_by_class_plan = await repository.count_diagnostics_per_class_plan(
-        db, pairs=list(class_plan_pairs)
-    )
-    return learner_count_by_class, diagnostic_count_by_class_plan
+        if class_of(experiment, workspaces) is None:
+            continue
+        by_plan[plan_version_id].update(experiment.focal_learner_ids)
+    return dict(by_plan)
 
 
-async def _prefetch_execution_layers(
-    *,
-    repository: ExperimentRepositoryPort,
-    db: AsyncSession,
-    experiments: Sequence[Experiment],
-) -> tuple[
-    dict[uuid.UUID, list[ExperimentExecution]],
-    dict[uuid.UUID, list[ExperimentConditionRun]],
-    dict[str, Artefact],
-]:
-    """Three queries down one chain: executions → condition runs → C4 packs.
+# ===== Reading: one method, one round-trip =====
 
-    Each layer supplies the id set for the next, so the three cannot
-    collapse into fewer round-trips. The C4-approval check needs each C4
-    run's current pack, resolved via the back-pointer
-    (``artefacts.experiment_condition_run_id``) and keyed by run id.
+
+@dataclass(frozen=True)
+class _BatchedReads:
+    """The repository, session and experiment set every batched read needs.
+
+    One instance per ``list_experiment_views`` request. Holding the three here
+    is what lets ``prefetch_for_list`` read as a chain of reads rather than
+    re-threading the same arguments through every layer.
     """
-    executions = await repository.list_executions_for_experiments(
-        db, experiment_db_ids=[experiment.id for experiment in experiments]
-    )
-    executions_by_experiment: dict[uuid.UUID, list[ExperimentExecution]] = {}
-    for execution in executions:
-        executions_by_experiment.setdefault(execution.experiment_db_id, []).append(execution)
 
-    condition_runs = await repository.list_condition_runs_for_executions(
-        db, execution_db_ids=[execution.id for execution in executions]
-    )
-    condition_runs_by_execution: dict[uuid.UUID, list[ExperimentConditionRun]] = {}
-    for run in condition_runs:
-        condition_runs_by_execution.setdefault(run.execution_db_id, []).append(run)
+    repository: ExperimentRepositoryPort
+    db: AsyncSession
+    experiments: Sequence[Experiment]
 
-    c4_run_ids = [
-        run.experiment_condition_run_id
-        for run in condition_runs
-        if run.condition_code == ConditionCode.C4.value
-    ]
-    artefacts_by_condition_run = await repository.current_artefacts_by_condition_run(db, c4_run_ids)
-    return executions_by_experiment, condition_runs_by_execution, artefacts_by_condition_run
+    async def workspaces(self) -> dict[uuid.UUID, TeacherWorkspace]:
+        ids = {experiment.teacher_workspace_id for experiment in self.experiments}
+        rows = await self.repository.list_workspaces_by_ids(self.db, list(ids))
+        return {row.id: row for row in rows}
 
-
-async def _prefetch_focal_learner_state(
-    *,
-    repository: ExperimentRepositoryPort,
-    db: AsyncSession,
-    experiments: Sequence[Experiment],
-    workspaces_by_id: dict[uuid.UUID, TeacherWorkspace],
-) -> tuple[
-    dict[uuid.UUID, list[LearnerProfile]],
-    dict[tuple[str, str], ExitTicketSubmission],
-]:
-    """Roster + latest-diagnostic lookups for the focal-learner-selected experiments.
-
-    Bounded by distinct (class, plan_version) pairs that actually have
-    focal selections — typically a small subset of ``experiments``, so
-    this stays effectively constant in N for the common dashboard view.
-    """
-    focal_class_ids: set[uuid.UUID] = set()
-    plan_to_focal_student_ids: dict[str, set[str]] = {}
-    for experiment in experiments:
-        if not experiment.focal_learner_ids or experiment.plan_version_id is None:
-            continue
-        workspace = workspaces_by_id.get(experiment.teacher_workspace_id)
-        if workspace is None or workspace.term_class_subject is None:
-            continue
-        focal_class_ids.add(workspace.term_class_subject.class_id)
-        plan_to_focal_student_ids.setdefault(experiment.plan_version_id, set()).update(
-            experiment.focal_learner_ids
+    async def plans(self) -> dict[str, PlanPair]:
+        rows = await self.repository.list_plan_version_plans_by_ids(
+            self.db, list(plan_version_ids(self.experiments))
         )
-    learners_by_class: dict[uuid.UUID, list[LearnerProfile]] = {}
-    for class_id in focal_class_ids:
-        learners_by_class[class_id] = list(
-            await repository.list_all_learners_for_class(db, class_id=class_id)
+        return {version.version_id: (version, plan) for version, plan in rows}
+
+    async def lesson_periods(self, plans: Mapping[str, PlanPair]) -> dict[uuid.UUID, LessonPeriod]:
+        rows = await self.repository.list_lesson_periods_by_ids(
+            self.db, list(lesson_period_ids(self.experiments, plans))
         )
-    diagnostic_by_student_plan: dict[tuple[str, str], ExitTicketSubmission] = {}
-    for plan_version_id, student_ids in plan_to_focal_student_ids.items():
-        per_plan = await repository.latest_diagnostic_per_student(
-            db, student_ids=list(student_ids), plan_version_id=plan_version_id
+        return {row.id: row for row in rows}
+
+    async def learner_counts(self, workspaces: Workspaces) -> dict[uuid.UUID, int]:
+        return await self.repository.count_learners_per_class(
+            self.db, class_ids=list(class_ids(self.experiments, workspaces))
         )
-        for student_id, diagnostic in per_plan.items():
-            diagnostic_by_student_plan[(student_id, plan_version_id)] = diagnostic
-    return learners_by_class, diagnostic_by_student_plan
+
+    async def diagnostic_counts(self, workspaces: Workspaces) -> dict[tuple[uuid.UUID, str], int]:
+        return await self.repository.count_diagnostics_per_class_plan(
+            self.db, pairs=list(class_plan_pairs(self.experiments, workspaces))
+        )
+
+    async def executions(self) -> list[ExperimentExecution]:
+        return await self.repository.list_executions_for_experiments(
+            self.db, experiment_db_ids=[experiment.id for experiment in self.experiments]
+        )
+
+    async def condition_runs(
+        self, executions: Sequence[ExperimentExecution]
+    ) -> list[ExperimentConditionRun]:
+        return await self.repository.list_condition_runs_for_executions(
+            self.db, execution_db_ids=[execution.id for execution in executions]
+        )
+
+    async def c4_packs(
+        self, condition_runs: Sequence[ExperimentConditionRun]
+    ) -> dict[str, Artefact]:
+        """Each C4 run's current pack, resolved via ``artefacts.experiment_condition_run_id``."""
+        run_ids = [
+            run.experiment_condition_run_id
+            for run in condition_runs
+            if run.condition_code == ConditionCode.C4.value
+        ]
+        return await self.repository.current_artefacts_by_condition_run(self.db, run_ids)
+
+    async def focal_rosters(self, workspaces: Workspaces) -> dict[uuid.UUID, list[LearnerProfile]]:
+        """One roster read per class holding a focal selection."""
+        return {
+            class_id: list(
+                await self.repository.list_all_learners_for_class(self.db, class_id=class_id)
+            )
+            for class_id in focal_class_ids(self.experiments, workspaces)
+        }
+
+    async def focal_diagnostics(
+        self, workspaces: Workspaces
+    ) -> dict[tuple[str, str], ExitTicketSubmission]:
+        """One diagnostic read per plan version holding a focal selection."""
+        latest: dict[tuple[str, str], ExitTicketSubmission] = {}
+        for plan_id, students in focal_students_by_plan(self.experiments, workspaces).items():
+            per_plan = await self.repository.latest_diagnostic_per_student(
+                self.db, student_ids=list(students), plan_version_id=plan_id
+            )
+            for student_id, diagnostic in per_plan.items():
+                latest[(student_id, plan_id)] = diagnostic
+        return latest
 
 
 async def prefetch_for_list(
@@ -287,173 +306,32 @@ async def prefetch_for_list(
     db: AsyncSession,
     experiments: Sequence[Experiment],
 ) -> ExperimentListPrefetch:
-    """Issue every batched lookup ``list_experiment_views`` needs once.
+    """Issue every batched read ``list_experiment_views`` needs, once each.
 
-    See the module docstring for the per-query inventory. Each ``_prefetch_*``
-    helper owns one layer and derives its own id sets; they are awaited in
-    dependency order — the lesson periods need the plan versions, and both the
-    class aggregates and the focal-learner state need the workspaces.
+    One line per round-trip, in issue order: the lesson periods key off the
+    plans, the condition runs off the executions, and the packs off the runs.
     """
-    workspaces_by_id = await _prefetch_workspaces(
-        repository=repository, db=db, experiments=experiments
-    )
-    plan_version_plans_by_id = await _prefetch_plan_version_plans(
-        repository=repository, db=db, experiments=experiments
-    )
-    lesson_periods_by_id = await _prefetch_lesson_periods(
-        repository=repository,
-        db=db,
-        experiments=experiments,
-        plan_version_plans_by_id=plan_version_plans_by_id,
-    )
-    learner_count_by_class, diagnostic_count_by_class_plan = await _prefetch_class_aggregates(
-        repository=repository,
-        db=db,
-        experiments=experiments,
-        workspaces_by_id=workspaces_by_id,
-    )
-    (
-        executions_by_experiment,
-        condition_runs_by_execution,
-        artefacts_by_condition_run,
-    ) = await _prefetch_execution_layers(repository=repository, db=db, experiments=experiments)
-    learners_by_class, diagnostic_by_student_plan = await _prefetch_focal_learner_state(
-        repository=repository,
-        db=db,
-        experiments=experiments,
-        workspaces_by_id=workspaces_by_id,
-    )
+    read = _BatchedReads(repository=repository, db=db, experiments=experiments)
+    workspaces = await read.workspaces()
+    plans = await read.plans()
+    lesson_periods = await read.lesson_periods(plans)
+    learner_counts = await read.learner_counts(workspaces)
+    diagnostic_counts = await read.diagnostic_counts(workspaces)
+    executions = await read.executions()
+    condition_runs = await read.condition_runs(executions)
+    c4_packs = await read.c4_packs(condition_runs)
+    rosters = await read.focal_rosters(workspaces)
+    diagnostics = await read.focal_diagnostics(workspaces)
 
     return ExperimentListPrefetch(
-        workspaces_by_id=workspaces_by_id,
-        plan_version_plans_by_id=plan_version_plans_by_id,
-        lesson_periods_by_id=lesson_periods_by_id,
-        learner_count_by_class=learner_count_by_class,
-        diagnostic_count_by_class_plan=diagnostic_count_by_class_plan,
-        executions_by_experiment=executions_by_experiment,
-        condition_runs_by_execution=condition_runs_by_execution,
-        artefacts_by_condition_run=artefacts_by_condition_run,
-        learners_by_class=learners_by_class,
-        diagnostic_by_student_plan=diagnostic_by_student_plan,
+        workspaces_by_id=workspaces,
+        plan_version_plans_by_id=plans,
+        lesson_periods_by_id=lesson_periods,
+        learner_count_by_class=learner_counts,
+        diagnostic_count_by_class_plan=diagnostic_counts,
+        executions_by_experiment=group_by(executions, lambda row: row.experiment_db_id),
+        condition_runs_by_execution=group_by(condition_runs, lambda row: row.execution_db_id),
+        artefacts_by_condition_run=c4_packs,
+        learners_by_class=rosters,
+        diagnostic_by_student_plan=diagnostics,
     )
-
-
-def build_experiment_context_from_prefetch(
-    experiment: Experiment, prefetch: ExperimentListPrefetch
-) -> ExperimentContext | None:
-    """Assemble ``ExperimentContext`` for one experiment from pre-fetched data.
-
-    Returns ``None`` if either the workspace or the plan-version is
-    missing from the prefetch — those are the same conditions the
-    single-experiment path raises ``ExperimentApplicationError`` for, but
-    in the LIST view we drop the experiment from the result rather than
-    failing the whole call.
-    """
-    workspace = prefetch.workspaces_by_id.get(experiment.teacher_workspace_id)
-    if workspace is None:
-        return None
-
-    learner_count = (
-        prefetch.learner_count_by_class.get(workspace.term_class_subject.class_id, 0)
-        if workspace.term_class_subject is not None
-        else 0
-    )
-
-    # Awaiting its plan — keep it in the list in the "no plan yet" shape.
-    if experiment.plan_version_id is None:
-        lesson_period = (
-            prefetch.lesson_periods_by_id.get(experiment.lesson_period_id)
-            if experiment.lesson_period_id is not None
-            else None
-        )
-        return ExperimentContext.awaiting_plan(
-            workspace=workspace, lesson_period=lesson_period, learner_count=learner_count
-        )
-
-    plan_version_id = experiment.plan_version_id
-    plan_pair = prefetch.plan_version_plans_by_id.get(plan_version_id)
-    if plan_pair is None:
-        return None
-    plan_version, lesson_plan = plan_pair
-    lesson_period = prefetch.lesson_periods_by_id.get(lesson_plan.lesson_period_id)
-
-    diagnostic_count = 0
-    if workspace.term_class_subject is not None:
-        class_id = workspace.term_class_subject.class_id
-        diagnostic_count = prefetch.diagnostic_count_by_class_plan.get(
-            (class_id, plan_version_id), 0
-        )
-
-    return ExperimentContext.from_loaded(
-        workspace=workspace,
-        plan_version=plan_version,
-        lesson_plan=lesson_plan,
-        lesson_period=lesson_period,
-        learner_count=learner_count,
-        diagnostic_count=diagnostic_count,
-    )
-
-
-def executions_for_experiment_from_prefetch(
-    experiment: Experiment, prefetch: ExperimentListPrefetch
-) -> list[ExperimentExecution]:
-    """Pure lookup — executions for one experiment in created_at desc order.
-
-    Matches the single-experiment ``_synced_executions`` shape; the
-    ``sync_execution_progress`` step is currently a no-op so we don't need
-    to call it here.
-    """
-    return list(prefetch.executions_by_experiment.get(experiment.id, []))
-
-
-def c4_artefact_from_prefetch(
-    experiment: Experiment, prefetch: ExperimentListPrefetch
-) -> Artefact | None:
-    """Pure lookup: the C4 base-pack artefact (any status) across this experiment's H1 runs.
-
-    Mirrors ``C4GovernanceApplicationService.current_c4_artefact`` for the batched
-    list path. The caller derives ``base_pack_ready`` (artefact present) and
-    ``base_pack_approved`` (artefact review status) from it.
-    """
-    executions = prefetch.executions_by_experiment.get(experiment.id, [])
-    for execution in executions:
-        if execution.hypothesis != Hypothesis.H1.value:
-            continue
-        for run in prefetch.condition_runs_by_execution.get(execution.id, []):
-            if run.condition_code != ConditionCode.C4.value:
-                continue
-            artefact = prefetch.artefacts_by_condition_run.get(run.experiment_condition_run_id)
-            if artefact is not None:
-                return artefact
-    return None
-
-
-def selected_focal_learner_candidates_from_prefetch(
-    experiment: Experiment, prefetch: ExperimentListPrefetch
-) -> list[ExperimentFocalLearnerCandidate]:
-    """Pure lookup: selected focal learners + their latest diagnostics.
-
-    Mirrors ``ExperimentContextApplicationService.list_selected_focal_learner_candidates``
-    but consumes pre-fetched maps. Returns an empty list when the
-    experiment has no selected focals or its class roster wasn't fetched.
-    """
-    selected_ids = list(experiment.focal_learner_ids or [])
-    if not selected_ids:
-        return []
-    workspace = prefetch.workspaces_by_id.get(experiment.teacher_workspace_id)
-    if workspace is None or workspace.term_class_subject is None:
-        return []
-    learners = prefetch.learners_by_class.get(workspace.term_class_subject.class_id, [])
-    learner_by_id = {learner.student_id: learner for learner in learners}
-    candidates: list[ExperimentFocalLearnerCandidate] = []
-    for student_id in selected_ids:
-        learner = learner_by_id.get(student_id)
-        if learner is None:
-            continue
-        diagnostic = (
-            prefetch.diagnostic_by_student_plan.get((student_id, experiment.plan_version_id))
-            if experiment.plan_version_id is not None
-            else None
-        )
-        candidates.append(ExperimentFocalLearnerCandidate(learner=learner, diagnostic=diagnostic))
-    return candidates

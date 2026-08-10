@@ -243,13 +243,8 @@ class ExperimentViewBuilder:
         The single-experiment ``build_experiment_view`` path is unchanged —
         the detail endpoint still uses it.
         """
-        from app.domains.experiments.application.experiment_list_prefetch import (
-            build_experiment_context_from_prefetch,
-            c4_artefact_from_prefetch,
-            executions_for_experiment_from_prefetch,
-            prefetch_for_list,
-            selected_focal_learner_candidates_from_prefetch,
-        )
+        from app.domains.experiments.application import experiment_list_assembly as assemble
+        from app.domains.experiments.application.experiment_list_prefetch import prefetch_for_list
         from app.domains.experiments.application.service import ExperimentApplicationService
 
         experiments = await ExperimentApplicationService(self.repository).list_experiments(
@@ -263,17 +258,15 @@ class ExperimentViewBuilder:
         )
         responses: list[ExperimentResponse] = []
         for experiment in experiments:
-            context = build_experiment_context_from_prefetch(experiment, prefetch)
+            context = assemble.experiment_context(experiment, prefetch)
             if context is None:
                 continue
-            executions = executions_for_experiment_from_prefetch(experiment, prefetch)
-            selected_focal_candidates = selected_focal_learner_candidates_from_prefetch(
-                experiment, prefetch
-            )
+            executions = assemble.executions(experiment, prefetch)
             selected_focal_learners = [
-                _focal_candidate_response(candidate) for candidate in selected_focal_candidates
+                _focal_candidate_response(candidate)
+                for candidate in assemble.focal_learner_candidates(experiment, prefetch)
             ]
-            c4_artefact = c4_artefact_from_prefetch(experiment, prefetch)
+            c4_artefact = assemble.c4_artefact(experiment, prefetch)
             readiness = self._readiness_response(
                 experiment=experiment,
                 context=context,
