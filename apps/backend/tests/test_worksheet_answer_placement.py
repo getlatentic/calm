@@ -75,3 +75,24 @@ def test_a_worksheet_with_no_practice_has_no_answer_page() -> None:
         },
     }
     assert "Check your work" not in render_h1_worksheet_html(detail)
+
+
+def test_display_math_that_runs_on_from_prose_still_typesets() -> None:
+    r"""Markdown reads ``text\n\[…\]`` as one paragraph, so arithmatex never marks it.
+
+    The reader then gets a raw ``\[P = 6 \times 4\text{ cm}\]`` beside formulas that
+    rendered cleanly — a blinded judge found exactly that in an answer key, which is the
+    self-check material a learner has no way to correct (issue #131). The fix is to give
+    the block the blank line markdown needs, not to widen a regex over the output.
+    """
+    from app.domains.evaluation.application.worksheet_html.renderer import _render_markdown
+
+    run_on = "A hexagon has 6 equal sides. If each is 4 cm, then\n\\[P = 6 \\times 4 = 24.\\]"
+    html = str(_render_markdown(run_on))
+    assert "\\[" not in html and "\\times" not in html, "raw LaTeX reached the reader"
+    assert "<svg" in html
+
+    # A blank line already there must not become two, and inline math is untouched.
+    spaced = "A hexagon has 6 equal sides.\n\n\\[P = 6 \\times 4 = 24.\\]"
+    assert "\\[" not in str(_render_markdown(spaced))
+    assert "<svg" in str(_render_markdown("Inline \\(\\pi \\approx 3.14\\) works."))

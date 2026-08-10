@@ -543,6 +543,18 @@ def _convert_arithmatex_to_svg(html: str) -> str:
 _BLANK_SENTINEL = ""
 
 
+# Display math opening a line that continues the paragraph above it. Markdown reads the
+# two as one paragraph, so arithmatex never wraps the run in the block it marks and the
+# reader gets raw `\[P = 6 \times 4\text{ cm}\]` — which a blinded judge found sitting in
+# an answer key, beside formulas that had rendered cleanly (issue #131).
+_DISPLAY_MATH_RUN_ON = re.compile(r"(?<=\S)\n(?=\\\[)")
+
+
+def _detach_display_math(text: str) -> str:
+    r"""Give a line-initial ``\[`` the blank line markdown needs to see it as a block."""
+    return _DISPLAY_MATH_RUN_ON.sub("\n\n", text)
+
+
 def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     """Convert trusted reading-note markdown to safe inline HTML.
 
@@ -567,6 +579,7 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     if strip_citations:
         source = _strip_source_citations(source)
     source = _normalize_text_glyphs(source)
+    source = _detach_display_math(source)
     source = _BLANK_RE.sub(_BLANK_SENTINEL, source)
     stripped = source.strip()
     if not stripped:
