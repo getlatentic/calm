@@ -23,7 +23,12 @@ export function ReviewPackPreview({
   showLabel = true,
 }: ReviewPackPreviewProps) {
   const manifest = pack.manifest;
-  const stepAnchor = (stepId: string) => `${anchorPrefix}-${stepId}`;
+  // Position, never step_id: a raw id reads `objective:<lop>` for the
+  // objective-unit condition and `step:<plan step id>` for the others, so
+  // exposing it in a link target would let a blinded rater sort packs by
+  // condition. Pairing and provenance keep using step_id server-side.
+  const stepAnchor = (index: number) =>
+    `${anchorPrefix}-section-${String(index + 1).padStart(2, "0")}`;
   const heading = manifest.subtopic ?? manifest.topic ?? "Review pack";
   const supportingMeta =
     [
@@ -56,7 +61,7 @@ export function ReviewPackPreview({
               <a
                 key={step.step_id}
                 className="rounded-none border border-[color:var(--line)] bg-white px-3 py-2 text-sm font-medium text-[color:var(--ink)] transition hover:border-[color:var(--accent)]"
-                href={`#${stepAnchor(step.step_id)}`}
+                href={`#${stepAnchor(index)}`}
               >
                 {index + 1}. {step.title ?? `Section ${index + 1}`}
               </a>
@@ -77,10 +82,10 @@ export function ReviewPackPreview({
       ) : null}
 
       <div className="space-y-4">
-        {manifest.steps.map((step) => (
+        {manifest.steps.map((step, index) => (
           <ReviewPackStepCard
             key={step.step_id}
-            anchorId={stepAnchor(step.step_id)}
+            anchorId={stepAnchor(index)}
             step={step}
             tone={tone}
           />

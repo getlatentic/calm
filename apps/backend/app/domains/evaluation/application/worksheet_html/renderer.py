@@ -266,7 +266,11 @@ def _rubric(value: object) -> list[dict[str, str]]:
 
 
 def _step(step: Mapping[str, object]) -> dict[str, object]:
-    title = _text_or_none(step.get("title")) or _text_or_none(step.get("step_id")) or "Step"
+    # ``step_id`` is never a fallback heading here: the conditioned pipeline keys it
+    # to the generation unit ("objective:…" for the C0 baseline, "step:…" for every
+    # lesson-plan condition), so printing it on a blinded booklet would tell the
+    # rater which condition they are scoring.
+    title = _text_or_none(step.get("title")) or "Step"
     return {
         "title": title,
         "blocks": [
