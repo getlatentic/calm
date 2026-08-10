@@ -52,9 +52,7 @@ def test_payload_matches_exit_ticket_item_columns() -> None:
 
 
 def test_payload_empty_misconceptions_becomes_none() -> None:
-    payload = build_classwork_item_payloads(
-        [_item()], subtopic_id="s", plan_version_id="v"
-    )[0]
+    payload = build_classwork_item_payloads([_item()], subtopic_id="s", plan_version_id="v")[0]
     assert payload["option_misconceptions"] is None
 
 
