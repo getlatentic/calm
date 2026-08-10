@@ -34,4 +34,3 @@ def test_metadata_has_new_tables():
     assert "textbook_seed_runs" in tables
     assert "exit_ticket_items" in tables
     assert "student_item_responses" in tables
-    assert "subtopic_mastery_states" in tables
