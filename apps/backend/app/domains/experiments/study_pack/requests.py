@@ -144,6 +144,9 @@ class LessonContextForGeneration(BaseModel):
     week: int | None = None
     curriculum_scope: str | None = None
     lesson_objectives: list[str]
+    # The plan's steps in order, titles only — what surrounds the step being
+    # written. Empty for conditions that do not receive the plan's organisation.
+    lesson_plan_outline: list[str] = Field(default_factory=list)
 
 
 class GenerationPolicyContext(BaseModel):
@@ -180,11 +183,12 @@ class StudyPackGenerationUnit(BaseModel):
     step_content: str | None = None
     instructional_type: str | None = None
     estimated_minutes: int | None = None
+    # This step's place in lesson_plan_outline, 1-based.
+    step_position: int | None = None
+    step_count: int | None = None
 
     teacher_activities: list[str] = Field(default_factory=list)
     student_activities: list[str] = Field(default_factory=list)
-    assessment_points: list[str] = Field(default_factory=list)
-    materials: list[str] = Field(default_factory=list)
 
     source_evidence: list[SourceEvidenceItem] = Field(default_factory=list)
     # Grounded figures carried from the lesson-plan step (textbook-grounded conditions only).
