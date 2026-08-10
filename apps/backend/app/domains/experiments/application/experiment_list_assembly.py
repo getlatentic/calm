@@ -46,11 +46,13 @@ if TYPE_CHECKING:
 
 @dataclass
 class BatchedRows:
-    """Every related row for a set of experiments, keyed for lookup.
+    """Every related row for a set of experiments, indexed for lookup.
 
-    Produced by ``experiment_list_loader.load_experiment_list``; the field names
-    spell out each map's key because that key is the whole contract — the join
-    below is nothing but ``.get(...)`` calls against them.
+    One map per batched read — that one-to-one is why there are ten of them, and
+    the ``*_by_*`` names say which id each is keyed on. Where a lookup takes a
+    composite key or an optional id, ask the method rather than reaching into
+    the map: the key shape and the empty-case default belong here, not at every
+    call site.
     """
 
     workspaces_by_id: dict[uuid.UUID, TeacherWorkspace]
@@ -70,6 +72,34 @@ class BatchedRows:
     diagnostic_by_student_plan: dict[tuple[str, str], ExitTicketSubmission] = field(
         default_factory=dict
     )
+
+    def lesson_period(self, lesson_period_id: uuid.UUID | None) -> LessonPeriod | None:
+        """The lesson period, tolerating the absent id of an experiment with no plan."""
+        if lesson_period_id is None:
+            return None
+        return self.lesson_periods_by_id.get(lesson_period_id)
+
+    def learner_count(self, class_id: uuid.UUID | None) -> int:
+        """Roster size — zero for a workspace with no class assigned."""
+        return 0 if class_id is None else self.learner_count_by_class.get(class_id, 0)
+
+    def diagnostic_count(self, class_id: uuid.UUID | None, plan_version_id: str) -> int:
+        """How many of the class have sat this plan's diagnostic."""
+        if class_id is None:
+            return 0
+        return self.diagnostic_count_by_class_plan.get((class_id, plan_version_id), 0)
+
+    def roster(self, class_id: uuid.UUID | None) -> list[LearnerProfile]:
+        """The class's learners — empty when the class had no focal selection to batch."""
+        return [] if class_id is None else self.learners_by_class.get(class_id, [])
+
+    def latest_diagnostic(
+        self, student_id: str, plan_version_id: str | None
+    ) -> ExitTicketSubmission | None:
+        """This student's most recent diagnostic against the plan, if they sat one."""
+        if plan_version_id is None:
+            return None
+        return self.diagnostic_by_student_plan.get((student_id, plan_version_id))
 
 
 def loaded_experiment(experiment: Experiment, rows: BatchedRows) -> LoadedExperiment | None:
@@ -100,13 +130,13 @@ def _context(
 ) -> ExperimentContext | None:
     """The dashboard context DTO, or ``None`` when the plan version is missing."""
     class_id = _class_id(workspace)
-    learner_count = 0 if class_id is None else rows.learner_count_by_class.get(class_id, 0)
+    learner_count = rows.learner_count(class_id)
 
     # Awaiting its plan — keep it in the list in the "no plan yet" shape.
     if experiment.plan_version_id is None:
         return ExperimentContext.awaiting_plan(
             workspace=workspace,
-            lesson_period=_lesson_period(experiment.lesson_period_id, rows),
+            lesson_period=rows.lesson_period(experiment.lesson_period_id),
             learner_count=learner_count,
         )
 
@@ -114,18 +144,13 @@ def _context(
     if plan_pair is None:
         return None
     plan_version, lesson_plan = plan_pair
-    diagnostic_count = (
-        0
-        if class_id is None
-        else rows.diagnostic_count_by_class_plan.get((class_id, experiment.plan_version_id), 0)
-    )
     return ExperimentContext.from_loaded(
         workspace=workspace,
         plan_version=plan_version,
         lesson_plan=lesson_plan,
-        lesson_period=_lesson_period(lesson_plan.lesson_period_id, rows),
+        lesson_period=rows.lesson_period(lesson_plan.lesson_period_id),
         learner_count=learner_count,
-        diagnostic_count=diagnostic_count,
+        diagnostic_count=rows.diagnostic_count(class_id, experiment.plan_version_id),
     )
 
 
@@ -137,19 +162,13 @@ def _focal_learners(
     Mirrors ``ExperimentContextApplicationService.list_selected_focal_learner_candidates``.
     Empty when nothing is selected, or when the class roster wasn't batched.
     """
-    class_id = _class_id(workspace)
-    if not experiment.focal_learner_ids or class_id is None:
+    if not experiment.focal_learner_ids:
         return []
-    roster = {learner.student_id: learner for learner in rows.learners_by_class.get(class_id, [])}
-    plan_version_id = experiment.plan_version_id
+    roster = {learner.student_id: learner for learner in rows.roster(_class_id(workspace))}
     return [
         ExperimentFocalLearnerCandidate(
             learner=roster[student_id],
-            diagnostic=(
-                None
-                if plan_version_id is None
-                else rows.diagnostic_by_student_plan.get((student_id, plan_version_id))
-            ),
+            diagnostic=rows.latest_diagnostic(student_id, experiment.plan_version_id),
         )
         for student_id in experiment.focal_learner_ids
         if student_id in roster
@@ -180,7 +199,3 @@ def _class_id(workspace: TeacherWorkspace) -> uuid.UUID | None:
     if workspace.term_class_subject is None:
         return None
     return workspace.term_class_subject.class_id
-
-
-def _lesson_period(lesson_period_id: uuid.UUID | None, rows: BatchedRows) -> LessonPeriod | None:
-    return None if lesson_period_id is None else rows.lesson_periods_by_id.get(lesson_period_id)

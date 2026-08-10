@@ -18,25 +18,14 @@ Three stages, in dependency order:
 3. **Joining** — ``experiment_list_assembly`` turns the id-keyed ``BatchedRows``
    back into one ``LoadedExperiment`` per experiment, in memory.
 
-Query count per ``list_experiment_views`` call:
+The reads run one after another, not concurrently: they share the request's
+``AsyncSession``, and gathering two queries on one session raises
+``IllegalStateChangeError``. Sequential is the constraint, not an oversight.
 
-- 1: ``list_experiments`` (the caller's, filter-driven)
-- 1: ``evaluation_modes_for_experiments`` (the caller's)
-- 1: ``list_workspaces_by_ids``
-- 1: ``list_plan_version_plans_by_ids``
-- 1: ``list_lesson_periods_by_ids``
-- 1: ``count_learners_per_class``
-- 1: ``count_diagnostics_per_class_plan``
-- 1: ``list_executions_for_experiments``
-- 1: ``list_condition_runs_for_executions``
-- 1: ``current_artefacts_by_condition_run`` (the C4 base-pack check)
-- ``list_all_learners_for_class`` once per class with focal selections
-- ``latest_diagnostic_per_student`` once per plan version with focal selections
-
-Total: 10 + O(distinct classes with focals) + O(distinct plan versions with
-focals). Constant in N experiments. Every batched repository method returns
-empty without touching the database when its id set is empty, so a layer with
-nothing to look up costs no round-trip.
+``tests/test_experiment_views_list_n_plus_one.py`` pins the resulting call
+shape — each batched method called exactly once, the per-experiment methods
+never — at N ∈ {1, 5, 20}. That test is the query inventory; a prose list here
+would only drift out of date.
 """
 
 from __future__ import annotations
