@@ -34,4 +34,13 @@ def test_metadata_has_new_tables():
     assert "textbook_seed_runs" in tables
     assert "exit_ticket_items" in tables
     assert "student_item_responses" in tables
-    assert "subtopic_mastery_states" in tables
+
+
+def test_metadata_has_no_dropped_tables():
+    """A re-added model here would be created by 0001 and then dropped by 0008.
+
+    ``0001_baseline`` builds a fresh DB with ``create_all`` off this metadata,
+    so anything a later revision drops must stay out of it.
+    """
+    tables = set(target_metadata.tables.keys())
+    assert "subtopic_mastery_states" not in tables
