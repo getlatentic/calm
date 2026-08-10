@@ -37,6 +37,7 @@ dev = [
     "bandit>=1.9.4",
     "coverage>=7.13.5",
     "httpx>=0.28.1",
+    "hypothesis>=6.165.2",
     "import-linter>=2.0",
     "mypy>=2.1.0",
     "pylint>=4.0.5",

@@ -91,6 +91,53 @@ def test_figures_carried_only_for_grounded_conditions() -> None:
     assert figure.caption and "Counting chart" in figure.caption
 
 
+def test_only_grounded_visual_blocks_become_figures() -> None:
+    """A figure must be a visual block with both a url and a source record.
+
+    The step's block list is mixed lesson-plan content. Admitting anything else
+    would put ungrounded material into C2/C3 under a textbook-figure label, and
+    a repeated url would show the learner the same figure twice.
+    """
+    plan = _session_plan_with_figure()
+    plan["steps"][0]["blocks"].extend(
+        [
+            # Carries url + record id, but is not a visual block.
+            {
+                "id": "b3",
+                "type": "explanation",
+                "content": "Read the chart.",
+                "url": "https://cdn.example/not-a-figure.png",
+                "source_record_id": "ch01-b030",
+            },
+            # Visual, but ungrounded: no source record to attribute it to.
+            {
+                "id": "b4",
+                "type": "visual",
+                "variant": "image",
+                "url": "https://cdn.example/unsourced.png",
+                "caption": "Unsourced sketch",
+            },
+            # The canonical figure again, under a different block id.
+            {
+                "id": "b5",
+                "type": "visual",
+                "variant": "image",
+                "url": FIGURE_URL,
+                "caption": "Duplicate of the counting chart.",
+                "source_record_id": "ch01-b029",
+            },
+        ]
+    )
+    request = StudyPackConditionRequestBuilder().build_h1_request(
+        experiment_id="EXP-1",
+        lesson_id="L-1",
+        session_plan=SessionPlanView.model_validate(plan),
+        profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+    )
+    figures = [figure for unit in request.units for figure in unit.source_figures]
+    assert [figure.url for figure in figures] == [FIGURE_URL]
+
+
 def test_normalise_section_strips_stray_visuals_and_splices_canonical_figures() -> None:
     unit = StudyPackGenerationUnit(
         unit_id="step:step01",

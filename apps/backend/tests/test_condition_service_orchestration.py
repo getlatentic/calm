@@ -1,0 +1,340 @@
+"""Each condition must get the orchestration its profile declares, and no other's.
+
+Whether a pack is validated, whether a failure is repaired, and what the repair
+and personalisation passes are allowed to see are declared on the profile;
+``ConditionedStudyPackService`` is what turns those declarations into calls.
+The request-level suites prove the profile shapes the request — these prove the
+service still consults the profile at all, so a gate that stops being read fails
+here instead of silently equalising two conditions.
+
+Driven with the shared stand-in model, so no LLM and no DB are involved.
+"""
+
+from __future__ import annotations
+
+import random
+
+import pytest
+from condition_leakage_support import EchoModel, build_canary_plan
+
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
+from app.domains.experiments.study_pack.requests import (
+    ObjectiveLearnerState,
+    StudyPackBlock,
+    StudyPackGenerationRequest,
+    StudyPackGenerationUnit,
+    StudyPackSectionOutput,
+)
+from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+from app.domains.experiments.study_pack.validator import (
+    CheckResult,
+    StudyPackValidator,
+    ValidationResult,
+)
+from app.shared.session_plan_view import SessionPlanView
+
+H1_CODES = (
+    ConditionCode.C0,
+    ConditionCode.C1,
+    ConditionCode.C2,
+    ConditionCode.C3,
+    ConditionCode.C4,
+)
+H2_CODES = (ConditionCode.P0, ConditionCode.P1)
+
+
+class _RecordingValidator(StudyPackValidator):
+    """The real validator, counting how often the service reaches it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.calls = 0
+
+    def validate(
+        self,
+        *,
+        profile: ConditionProfile,
+        sections: list[StudyPackSectionOutput],
+        request: StudyPackGenerationRequest,
+        base_sections: list[StudyPackSectionOutput] | None = None,
+    ) -> ValidationResult:
+        self.calls += 1
+        return super().validate(
+            profile=profile, sections=sections, request=request, base_sections=base_sections
+        )
+
+
+class _UnitRecordingModel(EchoModel):
+    """Stand-in model that also keeps the unit each pass was handed."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.repair_units: list[StudyPackGenerationUnit] = []
+        self.personalise_units: list[StudyPackGenerationUnit] = []
+
+    async def repair_section(
+        self,
+        *,
+        request: StudyPackGenerationRequest,
+        unit: StudyPackGenerationUnit,
+        failed_section: StudyPackSectionOutput,
+        issues: list[str],
+    ) -> StudyPackSectionOutput:
+        self.repair_units.append(unit)
+        return await super().repair_section(
+            request=request, unit=unit, failed_section=failed_section, issues=issues
+        )
+
+    async def personalise_section(
+        self,
+        *,
+        request: StudyPackGenerationRequest,
+        unit: StudyPackGenerationUnit,
+        base_section: StudyPackSectionOutput,
+        learner_state: ObjectiveLearnerState,
+    ) -> StudyPackSectionOutput:
+        self.personalise_units.append(unit)
+        return await super().personalise_section(
+            request=request, unit=unit, base_section=base_section, learner_state=learner_state
+        )
+
+
+def _service(
+    *, model: EchoModel | None = None, validator: StudyPackValidator | None = None
+) -> ConditionedStudyPackService:
+    engine = model or EchoModel()
+    return ConditionedStudyPackService(
+        generator=engine, personaliser=engine, validator=validator or StudyPackValidator()
+    )
+
+
+def _plan() -> SessionPlanView:
+    return build_canary_plan(random.Random(20260810)).view
+
+
+def _multi_reference_plan() -> SessionPlanView:
+    """A plan carrying several references, so evidence scoping has something to cut."""
+    return SessionPlanView.model_validate(
+        {
+            "subject": "Mathematics",
+            "grade": "JSS1",
+            "topic": "Area of plane shapes",
+            "lesson_plan_objectives": [
+                {"lesson_objective_id": "lop01", "objective_text": "Find the area of rectangles."}
+            ],
+            "references": [
+                "Textbook p.42: area = length x width",
+                "Textbook p.43: worked example",
+                "Textbook p.44: exercises",
+            ],
+            "steps": [
+                {
+                    "step_id": "s1",
+                    "step_kind": "core",
+                    "lesson_objective_id": "lop01",
+                    "title": "Rectangle area",
+                    "content": "Area equals length times width.",
+                }
+            ],
+        }
+    )
+
+
+def _learner_state(objective_id: str) -> ObjectiveLearnerState:
+    return ObjectiveLearnerState(
+        lesson_objective_id=objective_id, mastery_band="remediate", mastery="0 of 2 correct"
+    )
+
+
+def _base_section(objective_id: str, refs: list[str]) -> StudyPackSectionOutput:
+    return StudyPackSectionOutput(
+        section_id=f"objective:{objective_id}",
+        title="Approved base section",
+        lesson_objective_id=objective_id,
+        blocks=[
+            StudyPackBlock(
+                block_id="b1",
+                block_type="explanation",
+                text="Multiply the two side lengths.",
+                lesson_objective_id=objective_id,
+                source_refs=refs,
+            )
+        ],
+        source_refs=refs,
+    )
+
+
+def _failing_validation(objective_id: str) -> ValidationResult:
+    """A failure attributed to one section, so ``_repair`` targets exactly it."""
+    return ValidationResult(
+        passed=False,
+        checks=[
+            CheckResult(
+                check="scope_compliance",
+                passed=False,
+                message=f"{objective_id}: section leaves the approved scope",
+                details={"out_of_scope": [objective_id]},
+            )
+        ],
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", H1_CODES)
+async def test_only_validated_h1_conditions_reach_the_validator(code: ConditionCode) -> None:
+    """An unvalidated condition must not acquire its validated sibling's pass.
+
+    Deleting the gate — rather than inverting it — would run C3's validate and
+    repair loop for C0/C1/C2 as well, collapsing the C2/C3 contrast into nothing
+    while every request-level assertion still passed.
+    """
+    profile = profile_for(Hypothesis.H1, code)
+    validator = _RecordingValidator()
+    result = await _service(validator=validator).generate_base(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=_plan(),
+        profile=profile,
+    )
+    if profile.validation.enabled:
+        assert validator.calls >= 1
+        assert result.validation is not None
+    else:
+        assert validator.calls == 0
+        assert result.validation is None
+        assert result.repaired is False
+        assert result.scrubbed is False
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("code", H2_CODES)
+async def test_only_validated_h2_conditions_reach_the_validator(code: ConditionCode) -> None:
+    profile = profile_for(Hypothesis.H2, code)
+    plan = _plan()
+    objective_id = plan.lesson_plan_objectives[0].lesson_objective_id
+    validator = _RecordingValidator()
+    result = await _service(validator=validator).personalise(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=plan,
+        base_sections=[_base_section(objective_id, ["REF-1"])],
+        learner_states={objective_id: _learner_state(objective_id)},
+        base_pack_id="AT-base",
+        focal_learner_id="STU-1",
+        profile=profile,
+    )
+    if profile.validation.enabled:
+        assert validator.calls >= 1
+        assert result.validation is not None
+    else:
+        assert validator.calls == 0
+        assert result.validation is None
+        assert result.repaired is False
+
+
+@pytest.mark.asyncio
+async def test_p1_repair_is_handed_a_unit_with_no_lesson_plan_prose() -> None:
+    """The H2 rule — adapt the approved base, never regenerate from the plan.
+
+    ``_unit_for_p1_repair`` strips the step fields; this proves the repair pass
+    actually calls it, which is the half that has no other coverage.
+    """
+    plan = _plan()
+    profile = profile_for(Hypothesis.H2, ConditionCode.P1)
+    model = _UnitRecordingModel()
+    service = _service(model=model)
+    request = service.builder.build_h2_request(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=plan,
+        base_pack_id="AT-base",
+        focal_learner_id="STU-1",
+        learner_states={},
+        profile=profile,
+    )
+    unit = request.units[0]
+    assert unit.step_content, "the fixture must carry step prose for the strip to be provable"
+    section = _base_section(unit.lesson_objective_id, ["REF-1"])
+    section.section_id = unit.unit_id
+
+    await service._repair(
+        request=request,
+        sections=[section],
+        validation=_failing_validation(unit.lesson_objective_id),
+        base_sections=[section],
+    )
+
+    assert len(model.repair_units) == 1
+    repaired = model.repair_units[0]
+    assert repaired.step_content is None
+    assert repaired.step_title is None
+    assert repaired.instructional_type is None
+    assert repaired.estimated_minutes is None
+    assert repaired.teacher_activities == []
+    assert repaired.student_activities == []
+
+
+@pytest.mark.asyncio
+async def test_c3_repair_keeps_the_lesson_plan_step() -> None:
+    """The strip is P1-only: C3 repairs against the plan it generated from."""
+    plan = _plan()
+    profile = profile_for(Hypothesis.H1, ConditionCode.C3)
+    model = _UnitRecordingModel()
+    service = _service(model=model)
+    request = service.builder.build_h1_request(
+        experiment_id="EXP-1", lesson_id="LPV-1", session_plan=plan, profile=profile
+    )
+    unit = request.units[0]
+    section = _base_section(unit.lesson_objective_id, ["REF-1"])
+    section.section_id = unit.unit_id
+
+    await service._repair(
+        request=request,
+        sections=[section],
+        validation=_failing_validation(unit.lesson_objective_id),
+    )
+
+    assert len(model.repair_units) == 1
+    assert model.repair_units[0].step_content == unit.step_content
+    assert model.repair_units[0].step_title == unit.step_title
+
+
+@pytest.mark.asyncio
+async def test_p1_personalisation_sees_only_the_evidence_the_base_cites() -> None:
+    """Personalisation adapts the approved base, so it may not re-open the rest.
+
+    The unit carries every reference the plan resolved; only the excerpts the
+    approved base section actually cites may reach the model.
+    """
+    plan = _multi_reference_plan()
+    profile = profile_for(Hypothesis.H2, ConditionCode.P1)
+    model = _UnitRecordingModel()
+    service = _service(model=model)
+    objective_id = plan.lesson_plan_objectives[0].lesson_objective_id
+    request = service.builder.build_h2_request(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=plan,
+        base_pack_id="AT-base",
+        focal_learner_id="STU-1",
+        learner_states={},
+        profile=profile,
+    )
+    carried = [item.source_ref for item in request.units[0].source_evidence]
+    assert len(carried) > 1, "the fixture must carry several refs for scoping to be provable"
+
+    await service.personalise(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=plan,
+        base_sections=[_base_section(objective_id, [carried[0]])],
+        learner_states={objective_id: _learner_state(objective_id)},
+        base_pack_id="AT-base",
+        focal_learner_id="STU-1",
+        profile=profile,
+    )
+
+    assert len(model.personalise_units) == 1
+    scoped = [item.source_ref for item in model.personalise_units[0].source_evidence]
+    assert scoped == [carried[0]]

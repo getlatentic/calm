@@ -1,0 +1,388 @@
+"""No condition may receive plan content its ``ConditionProfile`` does not allow.
+
+Canary-stamped plans (``condition_plan_inputs``) go through the REAL request
+builder and then the REAL rendered prompt, and are judged against the leak map
+(``condition_canaries``). A pydantic schema is not proof of what the model
+sees, so the load-bearing assertions run against ``dspy.ChatAdapter().format``
+output — what ``generation.py`` hands the LM.
+
+Every expectation is derived from the profile object, so a profile edit moves
+the expectations with it and an unmapped policy field fails outright.
+"""
+
+from __future__ import annotations
+
+import re
+
+import dspy
+import pytest
+from condition_canaries import (
+    CANARY_CLASSES,
+    STEP_PROSE_GATES,
+    CanaryClass,
+    Probe,
+    request_probe,
+)
+from condition_plan_inputs import (
+    EDGE_PROFILES,
+    all_profiles,
+    build_request,
+    condition_profiles,
+    example_plan,
+    h1_profiles,
+    session_plans,
+)
+from hypothesis import given, settings
+
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.study_pack.generation import (
+    GenerateStudyPackSectionSignature,
+    PersonaliseStudyPackSectionSignature,
+    RepairStudyPackSectionSignature,
+)
+from app.domains.experiments.study_pack.profiles import ConditionProfile, ContextPolicy, profile_for
+from app.domains.experiments.study_pack.requests import (
+    ObjectiveLearnerState,
+    StudyPackBlock,
+    StudyPackGenerationRequest,
+    StudyPackGenerationUnit,
+    StudyPackSectionOutput,
+)
+from app.domains.experiments.study_pack.service import _unit_for_p1_repair
+from app.shared.session_plan_view import SessionPlanView
+
+# Deterministic in CI: a fixed seed, and no per-example deadline (a cold import
+# of the dspy adapter would otherwise flake the first example).
+LEAKAGE = settings(max_examples=50, deadline=None, derandomize=True)
+PROMPTS = settings(LEAKAGE, max_examples=20)
+
+# Plan slices no condition can carry, whatever its profile declares: the
+# builder has no source for them.
+ALWAYS_ABSENT = frozenset(
+    {"materials", "assessment_points", "block_asides", "non_core_steps", "plan_asides"}
+)
+
+_FIELD_MARKER = re.compile(r"\[\[ ## (\w+) ## \]\]")
+
+P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
+
+
+class _ExplodingLM(dspy.BaseLM):
+    """An LM that fails the test if anything tries to call it."""
+
+    def __call__(self, *args: object, **kwargs: object) -> None:
+        raise AssertionError("prompt rendering must not reach an LM")
+
+    async def acall(self, *args: object, **kwargs: object) -> None:
+        raise AssertionError("prompt rendering must not reach an LM")
+
+
+_OFFLINE_GUARD = _ExplodingLM(model="offline-render-guard")
+
+
+def _render(signature: type[dspy.Signature], inputs: dict) -> list[dict]:
+    # Rendering runs with an LM that raises on any call — and other modules
+    # configure dspy globally at import — so a render that returns is proof the
+    # prompt was built without reaching a provider.
+    with dspy.settings.context(lm=_OFFLINE_GUARD):
+        return dspy.ChatAdapter().format(signature, demos=[], inputs=inputs)
+
+
+def _field_block(messages: list[dict], name: str) -> str:
+    """The rendered value block of one input field, from the values message."""
+    parts = _FIELD_MARKER.split(str(messages[-1]["content"]))
+    blocks = dict(zip(parts[1::2], parts[2::2], strict=True))
+    assert name in blocks, f"{name} is not a rendered input field; the probe would be vacuous"
+    return blocks[name]
+
+
+def _prompt_probes(signature: type[dspy.Signature], inputs: dict) -> dict[Probe, str]:
+    messages = _render(signature, inputs)
+    return {
+        "request": "\n".join(str(message["content"]) for message in messages),
+        "lesson_context": _field_block(messages, "lesson_context"),
+    }
+
+
+def _assert_only_allowed(probes: dict[Probe, str], profile: ConditionProfile, where: str) -> None:
+    for canary in CANARY_CLASSES:
+        present = canary.found_in(probes[canary.probe])
+        expected = canary.expected(profile)
+        verb = "leaked" if present else "is missing"
+        assert present is expected, (
+            f"{where} [{profile.condition_code.value}: {profile.description}] {verb} the "
+            f"{canary.name!r} plan slice (gate={canary.gate}, tokens={canary.needles}). "
+            f"context={profile.context.model_dump()} retrieval={profile.retrieval.model_dump()}. "
+            f"{canary.note}"
+        )
+
+
+def _generate_inputs(request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit) -> dict:
+    """Exactly what ``StudyPackSectionGenerator.generate_section`` passes."""
+    return {
+        "policy": request.policy,
+        "lesson_context": request.lesson_context,
+        "unit_context": unit,
+        "source_evidence": unit.source_evidence,
+    }
+
+
+def _neutral_section(objective_id: str) -> StudyPackSectionOutput:
+    """A section carrying no canary, so only the unit can make one appear."""
+    return StudyPackSectionOutput(
+        section_id=f"sec-{objective_id}",
+        title="Working with the objective",
+        lesson_objective_id=objective_id,
+        blocks=[
+            StudyPackBlock(
+                block_id="b1",
+                block_type="explanation",
+                text="Multiply the two side lengths. _Sources: REF-1_",
+                lesson_objective_id=objective_id,
+                source_refs=["REF-1"],
+            )
+        ],
+        source_refs=["REF-1"],
+    )
+
+
+def _step_prose_classes() -> tuple[CanaryClass, ...]:
+    classes = tuple(canary for canary in CANARY_CLASSES if canary.gate in STEP_PROSE_GATES)
+    assert len(classes) == len(STEP_PROSE_GATES) + 1  # both activity classes share a gate
+    return classes
+
+
+def test_canary_tokens_are_mutually_exclusive() -> None:
+    """A hit must identify one class: no token may be a substring of another."""
+    tokens = [(canary.name, needle) for canary in CANARY_CLASSES for needle in canary.needles]
+    for name, needle in tokens:
+        for other_name, other in tokens:
+            if name == other_name:
+                continue
+            assert needle not in other, f"{needle!r} ({name}) hides inside {other!r} ({other_name})"
+
+
+def test_every_context_policy_field_has_a_canary_class() -> None:
+    """A new ContextPolicy field is unproven until it is mapped to a plan slice."""
+    gates = {canary.gate for canary in CANARY_CLASSES if canary.gate}
+    assert gates == set(ContextPolicy.model_fields)
+
+
+def test_no_canary_class_is_dead() -> None:
+    """Each class fires for some real condition, or is pinned as never-carried."""
+    for canary in CANARY_CLASSES:
+        fires = any(canary.expected(profile) for profile in all_profiles())
+        assert fires is (canary.name not in ALWAYS_ABSENT), canary.name
+
+
+@LEAKAGE
+@given(plan=session_plans())
+def test_request_carries_exactly_the_slices_the_profile_allows(plan: SessionPlanView) -> None:
+    for profile in all_profiles():
+        request = build_request(plan, profile)
+        probes = {probe: request_probe(request, probe) for probe in ("request", "lesson_context")}
+        _assert_only_allowed(probes, profile, "request")
+
+
+@LEAKAGE
+@given(plan=session_plans(), profile=condition_profiles())
+def test_synthetic_profiles_are_enforced_not_coincidental(
+    plan: SessionPlanView, profile: ConditionProfile
+) -> None:
+    """Flag combinations no registered condition uses must still be obeyed.
+
+    Every registered condition sets ``include_global_lesson_context`` and
+    ``include_lesson_objectives`` the same way, so only a profile the registry
+    does not contain can show whether the builder reads them.
+    """
+    request = build_request(plan, profile)
+    probes = {probe: request_probe(request, probe) for probe in ("request", "lesson_context")}
+    _assert_only_allowed(probes, profile, "synthetic request")
+
+
+@LEAKAGE
+@given(plan=session_plans(), profile=condition_profiles())
+def test_synthetic_profiles_reach_the_prompt_unchanged(
+    plan: SessionPlanView, profile: ConditionProfile
+) -> None:
+    request = build_request(plan, profile)
+    for unit in request.units:
+        probes = _prompt_probes(GenerateStudyPackSectionSignature, _generate_inputs(request, unit))
+        _assert_only_allowed(probes, profile, "synthetic prompt")
+
+
+@pytest.mark.parametrize(
+    "profile", EDGE_PROFILES, ids=[profile.description for profile in EDGE_PROFILES]
+)
+def test_edge_profiles_are_enforced(profile: ConditionProfile) -> None:
+    """The flag boundaries a random draw reaches only by luck, pinned deterministically."""
+    plan = example_plan()
+    request = build_request(plan, profile)
+    probes = {probe: request_probe(request, probe) for probe in ("request", "lesson_context")}
+    _assert_only_allowed(probes, profile, "edge request")
+    for unit in request.units:
+        _assert_only_allowed(
+            _prompt_probes(GenerateStudyPackSectionSignature, _generate_inputs(request, unit)),
+            profile,
+            "edge prompt",
+        )
+
+
+@LEAKAGE
+@given(plan=session_plans(), synthetic=condition_profiles())
+def test_evidence_never_exceeds_the_declared_cap(
+    plan: SessionPlanView, synthetic: ConditionProfile
+) -> None:
+    """``max_evidence_items_per_unit`` is a literal cap, zero included."""
+    for profile in (*all_profiles(), *EDGE_PROFILES, synthetic):
+        request = build_request(plan, profile)
+        cap = profile.retrieval.max_evidence_items_per_unit
+        for unit in request.units:
+            carried = len(unit.source_evidence)
+            assert carried <= cap, f"{profile.condition_code.value}: {carried} items over cap {cap}"
+            if not profile.retrieval.provides_evidence:
+                assert carried == 0 and unit.source_figures == []
+
+
+@PROMPTS
+@given(plan=session_plans())
+def test_generate_prompt_carries_exactly_the_slices_the_profile_allows(
+    plan: SessionPlanView,
+) -> None:
+    """The C0-C3 prompt the model actually receives, built from a real plan."""
+    for profile in h1_profiles():
+        request = build_request(plan, profile)
+        for unit in request.units:
+            probes = _prompt_probes(
+                GenerateStudyPackSectionSignature, _generate_inputs(request, unit)
+            )
+            _assert_only_allowed(probes, profile, "generate prompt")
+
+
+@PROMPTS
+@given(plan=session_plans())
+def test_repair_prompt_carries_exactly_the_slices_the_profile_allows(
+    plan: SessionPlanView,
+) -> None:
+    """C3's retry path renders a second prompt; it obeys the same profile."""
+    retrying = tuple(profile for profile in h1_profiles() if profile.validation.retry_on_failure)
+    assert retrying, "no H1 condition repairs — this test would be vacuous"
+    for profile in retrying:
+        request = build_request(plan, profile)
+        for unit in request.units:
+            probes = _prompt_probes(
+                RepairStudyPackSectionSignature,
+                {
+                    **_generate_inputs(request, unit),
+                    "failed_section": _neutral_section(unit.lesson_objective_id),
+                    "validation_issues": ["source_refs_valid: unknown source ref REF-9"],
+                },
+            )
+            _assert_only_allowed(probes, profile, "repair prompt")
+
+
+@PROMPTS
+@given(plan=session_plans())
+def test_p1_personalise_prompt_carries_no_lesson_plan_step_prose(plan: SessionPlanView) -> None:
+    """H2 adapts the approved base pack; the plan's steps never re-enter that path."""
+    request = build_request(plan, P1_PROFILE)
+    for unit in request.units:
+        base_section = _neutral_section(unit.lesson_objective_id)
+        probes = _prompt_probes(
+            PersonaliseStudyPackSectionSignature,
+            {
+                "personalisation_policy": request.policy,
+                "lesson_context": request.lesson_context,
+                "base_section": base_section,
+                "learner_state": ObjectiveLearnerState(
+                    lesson_objective_id=unit.lesson_objective_id, mastery_band="remediate"
+                ),
+                "session_signals": request.session_signals,
+                "source_evidence": unit.source_evidence,
+            },
+        )
+        for canary in _step_prose_classes():
+            assert not canary.found_in(probes["request"]), (
+                f"personalise prompt leaked the {canary.name!r} plan slice"
+            )
+
+
+@PROMPTS
+@given(plan=session_plans())
+def test_p1_repair_unit_and_prompt_drop_every_step_prose_slice(plan: SessionPlanView) -> None:
+    request = build_request(plan, P1_PROFILE)
+    for unit in request.units:
+        base_section = _neutral_section(unit.lesson_objective_id)
+        stripped = _unit_for_p1_repair(unit, base_section)
+        probes = _prompt_probes(
+            RepairStudyPackSectionSignature,
+            {
+                "policy": request.policy,
+                "lesson_context": request.lesson_context,
+                "unit_context": stripped,
+                "source_evidence": stripped.source_evidence,
+                "failed_section": base_section,
+                "validation_issues": ["no_invented_source_claims: remove the claim"],
+            },
+        )
+        for canary in _step_prose_classes():
+            # The H2 request unit serves H1 generation too, so it arrives full of
+            # step prose: the stripping is what empties it, not a thin plan.
+            assert canary.found_in(unit.model_dump_json()), (
+                f"the H2 unit lost {canary.name!r} before the strip — this proves nothing"
+            )
+            assert not canary.found_in(stripped.model_dump_json()), (
+                f"P1 repair unit kept the {canary.name!r} plan slice"
+            )
+            assert not canary.found_in(probes["request"]), (
+                f"P1 repair prompt leaked the {canary.name!r} plan slice"
+            )
+        # The unit id and the carried figures survive on purpose: the section
+        # under repair already carries both (its id is the unit id and the
+        # figures were spliced into its blocks), and dropping the figures here
+        # would delete them from the repaired section.
+        assert stripped.unit_id == unit.unit_id
+        assert stripped.source_figures == unit.source_figures
+
+
+def test_no_condition_claims_a_slice_the_builder_cannot_deliver() -> None:
+    """Every context flag must name a slice the builder can actually supply.
+
+    A flag with no plan source makes ``condition_profile`` — the persisted record
+    of what a condition received — claim more than the model was ever sent.
+    Materials and assessment points are the two that had no source; neither may
+    come back as a flag without the wiring to honour it.
+    """
+    assert not {"include_materials", "include_assessment_points"} & set(ContextPolicy.model_fields)
+    # The unit-level fields they would have filled are gone too, so the prompt
+    # no longer renders two keys nothing can populate.
+    assert not {"materials", "assessment_points"} & set(StudyPackGenerationUnit.model_fields)
+
+    plan = example_plan()
+    assert plan.instructional_materials, "the fixture must carry materials to prove the drop"
+    for profile in all_profiles():
+        request = build_request(plan, profile)
+        for material in plan.instructional_materials:
+            assert material not in request.model_dump_json()
+
+
+@pytest.mark.parametrize(
+    "payload", [{}, {"steps": [], "lesson_plan_objectives": [], "references": []}]
+)
+def test_empty_plans_build_empty_requests(payload: dict) -> None:
+    """A plan with nothing in it yields nothing to generate from — no crash, no filler."""
+    plan = SessionPlanView.model_validate(payload)
+    for profile in all_profiles():
+        request = build_request(plan, profile)
+        assert request.units == []
+        assert request.lesson_context.lesson_objectives == []
+
+
+def test_objectives_without_steps_yield_units_only_where_the_unit_is_the_objective() -> None:
+    """The generation unit decides what a step-less plan can produce."""
+    plan = SessionPlanView.model_validate(
+        {"lesson_plan_objectives": [{"lesson_objective_id": "obj0"}], "steps": []}
+    )
+    for profile in all_profiles():
+        expected = 1 if profile.context.generation_unit == "objective" else 0
+        assert len(build_request(plan, profile).units) == expected

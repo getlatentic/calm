@@ -21,3 +21,6 @@ wheels/
 
 # FD-04 local provenance-image uploads (prod uses UPLOADS_DIR outside the checkout)
 var/uploads/
+
+# Hypothesis example database (per-machine failure replay cache)
+.hypothesis/
