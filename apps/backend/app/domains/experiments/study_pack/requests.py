@@ -13,6 +13,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 BlockType = Literal["explanation", "worked_example", "practice", "reflection", "visual"]
+# What a model may author. "visual" is absent: figure blocks are attached from the
+# lesson plan after generation, and any the model writes are discarded.
+AuthoredBlockType = Literal["explanation", "worked_example", "practice", "reflection"]
 LearnerStatus = Literal["remediate", "reinforce", "extend"]
 SignalLevel = Literal["low", "medium", "high"]
 
@@ -32,12 +35,16 @@ class StudyPackBlock(BaseModel):
     text: str = ""
     lesson_objective_id: str
     source_refs: list[str] = Field(default_factory=list)
-    # Visual (figure) blocks — carried from the lesson plan's grounded figures.
-    # Present only in textbook-grounded conditions; empty text. This is an
+    # Visual (figure) blocks — carried from the lesson plan's grounded figures
+    # (image-by-url) or lifted from the teacher's note (drawing-as-TikZ-source).
+    # Present only in source-grounded conditions; empty text. This is an
     # OUTPUT model too, so Field descriptions here DO render (output JSON schema).
-    variant: Literal["image"] | None = None
+    variant: Literal["image", "diagram_tikz"] | None = None
     url: str | None = None
     caption: str | None = None
+    # The note's own label ("fig-10") and drawing source for diagram_tikz figures.
+    figure_ref: str | None = None
+    source_tikz: str | None = None
     source_record_id: str | None = None
 
 
@@ -51,6 +58,44 @@ class StudyPackSectionOutput(BaseModel):
     lesson_objective_id: str
     blocks: list[StudyPackBlock]
     source_refs: list[str] = Field(default_factory=list)
+
+
+class DraftBlock(BaseModel):
+    """One block as the MODEL writes it: what it is, and the prose. Nothing else.
+
+    No ids, no figure plumbing, no citation. Each unit carries exactly one note,
+    so "which source" has one answer on every block — asking for it bought
+    nothing and put record keys in the artefact, twelve to a run. Identity,
+    figures and provenance are all attached from the unit afterwards.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    block_type: AuthoredBlockType = Field(description="What this block is for the reader.")
+    text: str = Field(description="The block, written for the reader.")
+
+
+class DraftSection(BaseModel):
+    """A section as the MODEL writes it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(description="The reader-facing section title.")
+    blocks: list[DraftBlock] = Field(description="The section, in reading order.")
+
+
+class ArtefactSpec(BaseModel):
+    """What is being produced, for whom, under which requirements.
+
+    Identical across every condition: the conditions differ in what they are told about
+    the lesson, never in what they are asked to write.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    artefact: str
+    audience: str
+    requirements: list[str] = Field(default_factory=list)
 
 
 class SourceEvidenceItem(BaseModel):
@@ -144,6 +189,12 @@ class LessonContextForGeneration(BaseModel):
     week: int | None = None
     curriculum_scope: str | None = None
     lesson_objectives: list[str]
+    # What the teacher's plan records as already taught, from its Previous knowledge
+    # list. Lesson-level, and withheld from the baseline condition.
+    entry_behaviour: list[str] = Field(default_factory=list)
+    # Teaching/learning materials the plan lists. Lesson-level in every field plan —
+    # one list for the whole lesson, never per step.
+    instructional_materials: list[str] = Field(default_factory=list)
 
 
 class GenerationPolicyContext(BaseModel):
@@ -189,6 +240,14 @@ class StudyPackGenerationUnit(BaseModel):
     step_content: str | None = None
     instructional_type: str | None = None
     estimated_minutes: int | None = None
+    # This step's position against the ordered lesson objectives. Sections are generated
+    # by independent concurrent calls, so without it a unit cannot know what precedes it.
+    current_step: int | None = None
+    # The step's Teacher/Student activity narration, Gagne-coded. The raw narration never
+    # travels: the artefact spec forbids writing about the lesson as an event.
+    instructional_events: list[str] = Field(default_factory=list)
+    # The Student Activity questions this step sets, as statements. No answers.
+    student_tasks: list[str] = Field(default_factory=list)
 
     activities: list[StepActivityView] = Field(default_factory=list)
     assessment_points: list[str] = Field(default_factory=list)
@@ -209,6 +268,7 @@ class StudyPackGenerationRequest(BaseModel):
     lesson_id: str
     profile: ConditionProfile
 
+    artefact_spec: ArtefactSpec
     policy: GenerationPolicyContext
     lesson_context: LessonContextForGeneration
     units: list[StudyPackGenerationUnit]

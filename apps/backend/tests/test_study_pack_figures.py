@@ -16,7 +16,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
     sections_to_review_pack_manifest,
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import _normalise_section
+from app.domains.experiments.study_pack.generation import normalise_section
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.domains.experiments.study_pack.requests import (
@@ -91,7 +91,7 @@ def test_figures_carried_only_for_grounded_conditions() -> None:
     assert figure.caption and "Counting chart" in figure.caption
 
 
-def test_normalise_section_strips_stray_visuals_and_splices_canonical_figures() -> None:
+def testnormalise_section_strips_stray_visuals_and_splices_canonical_figures() -> None:
     unit = StudyPackGenerationUnit(
         unit_id="step:step01",
         lesson_objective_id="lop01",
@@ -128,7 +128,7 @@ def test_normalise_section_strips_stray_visuals_and_splices_canonical_figures() 
         ],
     )
 
-    result = _normalise_section(section, unit)
+    result = normalise_section(section, unit)
 
     visuals = [block for block in result.blocks if block.block_type == "visual"]
     assert len(visuals) == 1

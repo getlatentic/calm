@@ -115,7 +115,6 @@ def _pack_payload(result: ConditionedGenerationResult) -> JsonObject:
     return {
         "sections": [section.model_dump(mode="json") for section in result.sections],
         "repaired": result.repaired,
-        "scrubbed": result.scrubbed,
         "request_policy": result.request.policy.model_dump(mode="json"),
     }
 

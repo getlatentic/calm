@@ -44,9 +44,9 @@ def test_implicated_objectives_points_at_failing_sections_only() -> None:
         checks=[
             CheckResult(check="objective_preservation", passed=True),
             CheckResult(
-                check="no_invented_source_claims",
+                check="scope_compliance",
                 passed=False,
-                details={"sections_with_invented_claims": ["lop02"]},
+                details={"out_of_scope": ["lop02"]},
             ),
         ],
     )

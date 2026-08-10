@@ -20,15 +20,28 @@ class ExplanationBlock(ContentBase):
     content: str = Field(..., description="Markdown explanation text.")
 
 
+# ``image`` is a figure lifted from an ingested textbook record and so must be traceable
+# to it. ``diagram_tikz`` is one the teacher drew herself, carrying its own source — she
+# has no record to cite, which is why such figures previously had nowhere to live and
+# survived only as raw LaTeX inside explanation prose.
+VisualVariant = Literal["image", "diagram_clock", "diagram_number_line", "diagram_tikz"]
+
+
 class VisualBlock(ContentBase):
     type: Literal["visual"]
-    variant: Literal["image", "diagram_clock", "diagram_number_line"]
+    variant: VisualVariant
     caption: str | None = None
     url: str | None = None
     data: dict | None = None
     source_record_id: str | None = None
     source_html_path: str | None = None
     source_anchor_id: str | None = None
+    # The note's own name for the figure ("fig-01"), where it labels one. This is what
+    # the prose points at, so it is what a reference has to resolve against.
+    figure_ref: str | None = None
+    # The drawing itself, as the teacher wrote it. Never shown to a learner or a model;
+    # it exists so the figure can be rendered without going back to the source document.
+    source_tikz: str | None = None
 
     @model_validator(mode="after")
     def _validate_grounded_image(self) -> VisualBlock:
@@ -37,6 +50,8 @@ class VisualBlock(ContentBase):
                 raise ValueError("image visuals require grounded url")
             if not self.source_record_id:
                 raise ValueError("image visuals require source_record_id")
+        if self.variant == "diagram_tikz" and not self.source_tikz:
+            raise ValueError("tikz diagrams require source_tikz")
         return self
 
 

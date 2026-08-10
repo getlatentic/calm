@@ -9,52 +9,150 @@ request provides.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import inspect
 import logging
 from typing import cast
 
 import dspy
 
-from app.config import CONFIG
+from app.domains.experiments.study_pack.level_signatures import (
+    LESSON_PLAN_FIELD_CONTRACT,
+    signature_for,
+)
 from app.domains.experiments.study_pack.requests import (
+    ArtefactSpec,
+    DraftSection,
     GenerationPolicyContext,
     LessonContextForGeneration,
     ObjectiveLearnerState,
     SessionSignals,
     SourceEvidenceItem,
+    StudyPackBlock,
     StudyPackGenerationRequest,
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.shared.llm_text import decode_llm_json_escapes
+from app.infra.dspy_lm import build_dspy_lm
+from app.shared.llm_text import decode_llm_json_escapes, repair_math_control_chars
 
 logger = logging.getLogger(__name__)
 
 
-class GenerateStudyPackSectionSignature(dspy.Signature):
-    """Generate one learner-facing study-pack section from the provided context.
+# Record keys. ``section_from_draft`` builds identity from the unit, so showing
+# these buys nothing and costs a leak: packs have narrated "step-t3w09-03" and
+# "lo-t3w06-02" straight into learner text.
+UNIT_RECORD_KEYS = ("unit_id", "lesson_objective_id", "source_step_id")
 
-    Use ONLY the context given in the inputs. Follow the policy exactly: when
-    source evidence is provided and references are required, ground every claim
-    in it and cite the matching source_ref on each block; when no evidence is
-    provided, do not invent sources. Preserve the given lesson objective.
+
+def prompt_unit(unit: StudyPackGenerationUnit) -> dict:
+    """The unit as the MODEL sees it: meaning only — no ids, nulls, or drawing source.
+
+    The full unit object stays on the request for post-generation attachment;
+    what serializes into the prompt drops every field with nothing in it and
+    strips ``source_tikz`` from figures (the model may only cite their labels —
+    the drawing itself is attached deterministically after generation).
+    """
+    data = unit.model_dump(exclude_none=True)
+    data.pop("source_evidence", None)  # rendered separately as source_evidence input
+    for key in UNIT_RECORD_KEYS:
+        data.pop(key, None)
+    figures = [
+        {key: value for key, value in figure.items() if key in ("figure_ref", "caption") and value}
+        for figure in data.get("source_figures", [])
+    ]
+    data["source_figures"] = [figure for figure in figures if figure]
+    return _with_content(data)
+
+
+def prompt_lesson(lesson: LessonContextForGeneration) -> dict:
+    """The lesson as the MODEL sees it, under the same rule as the unit.
+
+    A condition that withholds a field must not announce it: serializing the whole
+    model put ``"entry_behaviour": [], "instructional_materials": []`` in front of
+    C0, telling the control arm those fields exist and were left empty for it.
+    """
+    return _with_content(lesson.model_dump(exclude_none=True))
+
+
+def prompt_evidence(evidence: list[SourceEvidenceItem]) -> list[dict]:
+    """Her note as the MODEL sees it: the label and the excerpt, nothing hollow.
+
+    Every item carried ``"title": null, "section_ref": null, "lesson_objective_id":
+    null, "curriculum_objective_id": null`` — four empty catalogue fields per excerpt,
+    on the two conditions whose whole claim is that they read her note.
+    """
+    return [_with_content(item.model_dump(exclude_none=True)) for item in evidence]
+
+
+def _with_content(data: dict) -> dict:
+    return {key: value for key, value in data.items() if value not in ([], {}, "")}
+
+
+def leveled_inputs(
+    *,
+    request: StudyPackGenerationRequest,
+    unit: StudyPackGenerationUnit,
+    signature: type[dspy.Signature],
+) -> dict[str, object]:
+    """Exactly what one C0-C3 call puts in front of the model.
+
+    Named and exported so a test can render the prompt the generator sends rather than
+    one it assembles itself. The jargon check did assemble its own — hand-built context,
+    the raw unit where ``prompt_unit`` belongs — so it read a prompt no run produces, and
+    passed while C0 was being handed the fields it is denied.
+    """
+    inputs: dict[str, object] = {
+        "artefact_spec": request.artefact_spec,
+        "lesson_context": prompt_lesson(request.lesson_context),
+        "unit_context": prompt_unit(unit),
+    }
+    if "lesson_content" in signature.input_fields:
+        inputs["lesson_content"] = prompt_evidence(unit.source_evidence)
+    return inputs
+
+
+class GenerateStudyPackSectionSignature(dspy.Signature):
+    """Write one section of the artefact described in artefact_spec, for its audience.
+
+    Everything you write speaks directly to that audience about the subject.
+    Follow every requirement in artefact_spec and every rule in the policy
+    exactly. Use ONLY the context given in the inputs: when source evidence is
+    provided, ground every claim in it. The prose never mentions where any of
+    it came from. Preserve the given lesson objective.
     """
 
+    artefact_spec: ArtefactSpec = dspy.InputField(
+        desc="What is being produced, for whom, under which requirements."
+    )
     policy: GenerationPolicyContext = dspy.InputField(
         desc="The generation rules to follow exactly."
     )
-    lesson_context: LessonContextForGeneration = dspy.InputField(
+    lesson_context: dict = dspy.InputField(
         desc="Subject, grade, topic, subtopic, and lesson objectives."
     )
-    unit_context: StudyPackGenerationUnit = dspy.InputField(
-        desc="The objective-level or lesson-step-level generation unit."
+    unit_context: dict = dspy.InputField(
+        desc=(
+            "What this section teaches: the lesson objective, how the lesson taught "
+            "it and what it asked the learner to do, and the labels/captions of "
+            "figures that will travel with the section."
+        )
     )
-    source_evidence: list[SourceEvidenceItem] = dspy.InputField(
-        desc="Approved textbook evidence. May be empty — then do not cite any sources."
+    source_evidence: list[dict] = dspy.InputField(
+        desc=(
+            "What the teacher taught for this step, as she recorded it. May be "
+            "empty — then do not cite any sources."
+        )
     )
-    section: StudyPackSectionOutput = dspy.OutputField(
-        desc="Generated section with objective and source metadata."
-    )
+    section: DraftSection = dspy.OutputField(desc="The finished section, ready for its reader.")
+
+
+# Same codebook as every per-level signature, appended for the same reason: what the
+# generator is told about instructional events must not vary by condition.
+GenerateStudyPackSectionSignature.__doc__ = (
+    inspect.cleandoc(GenerateStudyPackSectionSignature.__doc__ or "") + LESSON_PLAN_FIELD_CONTRACT
+)
 
 
 class RepairStudyPackSectionSignature(dspy.Signature):
@@ -69,11 +167,11 @@ class RepairStudyPackSectionSignature(dspy.Signature):
     """
 
     policy: GenerationPolicyContext = dspy.InputField()
-    lesson_context: LessonContextForGeneration = dspy.InputField()
-    unit_context: StudyPackGenerationUnit = dspy.InputField(
-        desc="The lesson objective this section teaches, with its approved source evidence."
+    lesson_context: dict = dspy.InputField()
+    unit_context: dict = dspy.InputField(
+        desc="The lesson objective this section teaches, and how the lesson taught it."
     )
-    source_evidence: list[SourceEvidenceItem] = dspy.InputField()
+    source_evidence: list[dict] = dspy.InputField()
     failed_section: StudyPackSectionOutput = dspy.InputField(
         desc="The section to fix. Return it with the smallest possible edit."
     )
@@ -138,7 +236,7 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
     personalisation_policy: GenerationPolicyContext = dspy.InputField(
         desc="What kind of adaptation is allowed; preservation rules."
     )
-    lesson_context: LessonContextForGeneration = dspy.InputField()
+    lesson_context: dict = dspy.InputField()
     base_section: StudyPackSectionOutput = dspy.InputField(desc="Approved base section.")
     learner_state: ObjectiveLearnerState = dspy.InputField(
         desc="Objective-indexed learner state with per-question answer evidence."
@@ -146,7 +244,7 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
     session_signals: SessionSignals | None = dspy.InputField(
         desc="Session-level interest + end-of-lesson feeling (tone/depth modifiers)."
     )
-    source_evidence: list[SourceEvidenceItem] = dspy.InputField(
+    source_evidence: list[dict] = dspy.InputField(
         desc="The textbook excerpts the base section cites — the only citable sources."
     )
     personalised_section: StudyPackSectionOutput = dspy.OutputField(
@@ -198,32 +296,85 @@ def _append_grounded_figures(
 ) -> None:
     """Splice the unit's carried grounded figures into the section as visual blocks.
 
-    Figures are deterministic, textbook-grounded carry-overs (from the lesson plan's
-    already-embedded captioned figures), never LLM-authored — so we drop any visual
-    block the model emitted and append the canonical figures for this unit, deduped by
-    url. Empty for C0/C1/P0 (the request builder only carries figures for C2/C3/P1), so
+    Figures are deterministic, source-grounded carry-overs — image figures from the
+    lesson plan's embedded captioned figures, TikZ figures lifted from the teacher's
+    note — never LLM-authored. So we drop any visual block the model emitted and
+    append the canonical figures for this unit, deduped by their source identity
+    (url for images, figure label/drawing for TikZ). Empty for the no-evidence
+    conditions (the request builder only carries figures where retrieval is on), so
     the ablation baseline stays figure-free. The validator's source-ref checks are
     section-level, so adding figure blocks (no source_refs) never affects validation.
     """
     section.blocks = [block for block in section.blocks if block.block_type != "visual"]
     seen: set[str] = set()
     for figure in unit.source_figures:
-        if not figure.url or figure.url in seen:
+        identity = figure.url or figure.figure_ref or figure.source_tikz
+        if not identity or identity in seen:
             continue
-        seen.add(figure.url)
+        seen.add(identity)
         figure.lesson_objective_id = unit.lesson_objective_id
-        section.blocks.append(figure)
+        # Place each figure where the prose first cites its label; a heap of
+        # figures after the practice answers serves nobody ("all 13 figures are
+        # dumped unanchored at the very end" — blind rater, t3-w05). Uncited
+        # figures still append at the end.
+        position = len(section.blocks)
+        if figure.figure_ref:
+            for index, block in enumerate(section.blocks):
+                if block.text and figure.figure_ref in block.text:
+                    position = index + 1
+                    break
+        section.blocks.insert(position, figure)
 
 
-def _normalise_section(
+def _clean(text: str) -> str:
+    r"""What the model wrote, as a reader should see it.
+
+    Decode first: a literal ``\n`` pair is a paragraph break the model failed to
+    emit. Repair second, and only second — the decode is itself a way to lose a
+    LaTeX command, turning a surviving ``\\times`` into a tab.
+    """
+    return repair_math_control_chars(decode_llm_json_escapes(text))
+
+
+def section_from_draft(
+    draft: DraftSection, unit: StudyPackGenerationUnit
+) -> StudyPackSectionOutput:
+    r"""Build the stored section from what the model wrote, plus the unit's identity.
+
+    Ids come from the unit, never from the draft — the model is not asked for
+    them, so it cannot get them wrong. JSON-style escape sequences the LM leaves
+    as literal backslash-pairs (``\n\n`` instead of a paragraph break) are
+    decoded here; math regions survive intact, see :func:`decode_llm_json_escapes`.
+    """
+    # A grounded unit has one note and every block is written from it, so
+    # provenance is a fact about the unit rather than a claim the model makes.
+    refs = [item.source_ref for item in unit.source_evidence if item.source_ref]
+    section = StudyPackSectionOutput(
+        section_id=unit.unit_id,
+        title=draft.title,
+        lesson_objective_id=unit.lesson_objective_id,
+        blocks=[
+            StudyPackBlock(
+                block_id=f"{unit.unit_id}:b{index}",
+                block_type=block.block_type,
+                text=_clean(block.text),
+                lesson_objective_id=unit.lesson_objective_id,
+                source_refs=list(refs),
+            )
+            for index, block in enumerate(draft.blocks)
+        ],
+    )
+    _append_grounded_figures(section, unit)
+    return section
+
+
+def normalise_section(
     section: StudyPackSectionOutput, unit: StudyPackGenerationUnit
 ) -> StudyPackSectionOutput:
-    r"""Force the section's identity to its unit so coverage/scope checks align.
+    r"""Force an already-built section's identity to its unit.
 
-    Also decodes any JSON-style escape sequences the LLM leaves as literal
-    backslash-pairs in the block text / caption (e.g. ``\n\n`` instead of a
-    real paragraph break). Math regions are left intact so LaTeX commands
-    like ``\times`` survive — see :func:`decode_llm_json_escapes`.
+    For paths that assemble the section themselves (composition, repair) rather
+    than receiving a draft.
     """
     section.section_id = unit.unit_id
     section.lesson_objective_id = unit.lesson_objective_id
@@ -232,9 +383,9 @@ def _normalise_section(
         if not block.block_id:
             block.block_id = f"{unit.unit_id}:b{index}"
         if block.text:
-            block.text = decode_llm_json_escapes(block.text)
+            block.text = _clean(block.text)
         if block.caption:
-            block.caption = decode_llm_json_escapes(block.caption)
+            block.caption = _clean(block.caption)
     _append_grounded_figures(section, unit)
     return section
 
@@ -242,22 +393,38 @@ def _normalise_section(
 class StudyPackSectionGenerator:
     """Conditioned base-pack generator (H1, C0-C3)."""
 
-    def __init__(self) -> None:
-        self.lm = dspy.LM(model=CONFIG.dspy_model)
+    def __init__(self, *, signature_mode: str = "shared") -> None:
+        self.lm = build_dspy_lm()
+        self.signature_mode = signature_mode
         self.generate = dspy.ChainOfThought(GenerateStudyPackSectionSignature)
         self.repair = dspy.ChainOfThought(RepairStudyPackSectionSignature)
+        self._leveled: dict[type, dspy.Module] = {}
 
     async def generate_section(
         self, *, request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit
     ) -> StudyPackSectionOutput:
+        if self.signature_mode == "leveled":
+            return await self._generate_leveled(request=request, unit=unit)
         with dspy.settings.context(lm=self.lm):
             result = await self.generate.acall(
+                artefact_spec=request.artefact_spec,
                 policy=request.policy,
-                lesson_context=request.lesson_context,
-                unit_context=unit,
-                source_evidence=unit.source_evidence,
+                lesson_context=prompt_lesson(request.lesson_context),
+                unit_context=prompt_unit(unit),
+                source_evidence=prompt_evidence(unit.source_evidence),
             )
-        return _normalise_section(result.section, unit)
+        return section_from_draft(result.section, unit)
+
+    async def _generate_leveled(
+        self, *, request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit
+    ) -> StudyPackSectionOutput:
+        """Per-level signature: only the fields this level uses, its task stated once."""
+        signature = signature_for(request.profile)
+        module = self._leveled.setdefault(signature, dspy.ChainOfThought(signature))
+        inputs = leveled_inputs(request=request, unit=unit, signature=signature)
+        with dspy.settings.context(lm=self.lm):
+            result = await module.acall(**inputs)
+        return section_from_draft(result.section, unit)
 
     async def repair_section(
         self,
@@ -270,18 +437,23 @@ class StudyPackSectionGenerator:
         with dspy.settings.context(lm=self.lm):
             result = await self.repair.acall(
                 policy=request.policy,
-                lesson_context=request.lesson_context,
-                unit_context=unit,
-                source_evidence=unit.source_evidence,
+                lesson_context=prompt_lesson(request.lesson_context),
+                unit_context=prompt_unit(unit),
+                source_evidence=prompt_evidence(unit.source_evidence),
                 failed_section=failed_section,
                 validation_issues=issues,
             )
-        return _normalise_section(result.repaired_section, unit)
+        return normalise_section(result.repaired_section, unit)
 
     async def generate_pack(
         self, *, request: StudyPackGenerationRequest
     ) -> list[StudyPackSectionOutput]:
-        return [await self.generate_section(request=request, unit=unit) for unit in request.units]
+        # Sections are independent; run them concurrently. Wall-clock becomes the
+        # slowest unit rather than the sum of all units.
+        sections = await asyncio.gather(
+            *(self.generate_section(request=request, unit=unit) for unit in request.units)
+        )
+        return list(sections)
 
 
 class ExperimentStudyPackPersonaliser:
@@ -294,7 +466,7 @@ class ExperimentStudyPackPersonaliser:
     """
 
     def __init__(self, signature: type[dspy.Signature] | None = None) -> None:
-        self.lm = dspy.LM(model=CONFIG.dspy_model)
+        self.lm = build_dspy_lm()
         self.signature = signature or PersonaliseStudyPackSectionSignature
         self.personalise = dspy.ChainOfThought(self.signature)
 
@@ -309,10 +481,10 @@ class ExperimentStudyPackPersonaliser:
         with dspy.settings.context(lm=self.lm):
             result = await self.personalise.acall(
                 personalisation_policy=request.policy,
-                lesson_context=request.lesson_context,
+                lesson_context=prompt_lesson(request.lesson_context),
                 base_section=base_section,
                 learner_state=learner_state,
                 session_signals=request.session_signals,
-                source_evidence=unit.source_evidence,
+                source_evidence=prompt_evidence(unit.source_evidence),
             )
-        return _normalise_section(result.personalised_section, unit)
+        return normalise_section(result.personalised_section, unit)

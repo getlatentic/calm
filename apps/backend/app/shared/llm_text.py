@@ -95,16 +95,23 @@ def decode_llm_json_escapes(text: str) -> str:
 # ``imes``, etc). Only the escapes the decoder recognised (n r t b f) can occur.
 _CTRL_TO_ESCAPE = {"\n": r"\n", "\r": r"\r", "\t": r"\t", "\b": r"\b", "\f": r"\f"}
 
+# The same corruption outside math. Newline and carriage return are excluded —
+# they are real paragraph breaks out here — leaving the three that only ever
+# arrive from an eaten command, and only where a letter runs straight into them.
+_EATEN_COMMAND_RE = re.compile(r"([\t\b\f])([a-zA-Z])")
+
 
 def repair_math_control_chars(text: str) -> str:
-    r"""Reverse a math-blind escape-decode INSIDE LaTeX math runs.
+    r"""Restore LaTeX commands a JSON escape-decode ate, in math and in prose.
 
-    An earlier :func:`decode_llm_json_escapes` that only recognised ``$…$``
-    math corrupted ``\(…\)`` / ``\[…\]`` runs — ``\frac`` became form-feed +
-    ``rac``. Within math runs only, convert those control characters back to
-    their backslash escapes so the LaTeX command is restored; text outside math
-    is left untouched (its decoded newlines are intentional). Idempotent: clean
-    math (no control characters) is a no-op.
+    ``\times`` written with one backslash is valid JSON, so the parser hands
+    back a tab and ``imes`` before any of our code sees the string — a reader
+    gets "4 imes 5". Two blinded judges marked packs down for it.
+
+    Inside a math run every control character is a mangled command. Outside one,
+    a decoded newline is deliberate, so only tab, backspace and form feed are
+    reversed, and only where a letter abuts them: prose never puts a tab hard
+    against a word. Idempotent — clean text has no control characters to find.
     """
     if not text:
         return text
@@ -114,5 +121,7 @@ def repair_math_control_chars(text: str) -> str:
         if _is_math_run(part):
             for char, escape in _CTRL_TO_ESCAPE.items():
                 part = part.replace(char, escape)
+        else:
+            part = _EATEN_COMMAND_RE.sub(lambda m: _CTRL_TO_ESCAPE[m.group(1)] + m.group(2), part)
         out.append(part)
     return "".join(out)

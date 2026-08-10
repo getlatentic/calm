@@ -66,3 +66,9 @@ backups/
 .agent/
 AGENTS.md
 CLAUDE.md
+
+# Dependency source vendored for reading, not for building. Cloned at the version
+# pinned in uv.lock so library behaviour can be read and grepped instead of inferred:
+# three failures in the ReActV2 migration came from guessing at code that was one
+# `cat` away. Refresh with the clone command in docs/ when the pin moves.
+/repos/
