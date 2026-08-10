@@ -49,6 +49,7 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentFocalLearnerCandidate,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
+from app.domains.experiments.application.loaded_experiment import LoadedExperiment
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.results_summary_service import (
     ResultsSummaryApplicationService,
@@ -129,24 +130,45 @@ class ExperimentViewBuilder:
         """Assemble the ``ExperimentResponse`` + selected-focal-learner DTOs for the dashboard."""
         context = await self._context.get_experiment_context(db=db, experiment=experiment)
         executions = await self._synced_executions(db=db, experiment=experiment)
-        selected_focal_learners = await self._selected_focal_learner_responses(
+        focal_learners = await self._context.list_selected_focal_learner_candidates(
             db=db, experiment=experiment
         )
-        c4_artefact = await self._c4.current_c4_artefact(db=db, experiment=experiment)
+        base_pack = await self._c4.current_c4_artefact(db=db, experiment=experiment)
+        return self._view_response(
+            LoadedExperiment(
+                experiment=experiment,
+                context=context,
+                executions=executions,
+                focal_learners=focal_learners,
+                base_pack=base_pack,
+            )
+        )
+
+    def _view_response(
+        self, loaded: LoadedExperiment
+    ) -> tuple[ExperimentResponse, list[ExperimentFocalLearnerOptionResponse]]:
+        """Render one loaded experiment, however its inputs were fetched.
+
+        The single-experiment and list paths differ only in the loading, so this
+        is the one place readiness and the response DTO are assembled.
+        """
+        base_pack = loaded.base_pack
+        selected_focal_learners = [
+            _focal_candidate_response(candidate) for candidate in loaded.focal_learners
+        ]
         readiness = self._readiness_response(
-            experiment=experiment,
-            context=context,
+            experiment=loaded.experiment,
+            context=loaded.context,
             selected_focal_learners=selected_focal_learners,
-            base_pack_artefact_id=c4_artefact.artefact_id if c4_artefact is not None else None,
+            base_pack_artefact_id=_opt(base_pack, lambda pack: pack.artefact_id),
             base_pack_approved=(
-                c4_artefact is not None
-                and c4_artefact.review_status == ArtefactReviewStatus.APPROVED
+                base_pack is not None and base_pack.review_status == ArtefactReviewStatus.APPROVED
             ),
         )
         response = self._assemble_experiment_response(
-            experiment=experiment,
-            context=context,
-            executions=executions,
+            experiment=loaded.experiment,
+            context=loaded.context,
+            executions=loaded.executions,
             readiness=readiness,
         )
         return response, selected_focal_learners
@@ -233,22 +255,14 @@ class ExperimentViewBuilder:
         db: AsyncSession,
         filters: ExperimentListFilters,
     ) -> list[ExperimentResponse]:
-        """Fetch + render every matching experiment via one batched prefetch.
+        """Render every matching experiment, loading all N sets of view inputs at once.
 
-        Replaces an N+1 fan-out (each experiment used to trigger ~10 queries
-        via ``build_experiment_view``) with a constant number of ``IN(...)``
-        batched lookups in ``experiment_list_prefetch.prefetch_for_list``,
-        followed by pure in-memory assembly per experiment.
-
-        The single-experiment ``build_experiment_view`` path is unchanged —
-        the detail endpoint still uses it.
+        Same ``LoadedExperiment`` values and same ``_view_response`` as the
+        detail endpoint — only the loading differs, from ~10 queries per
+        experiment to a constant number of ``IN(...)`` reads.
         """
-        from app.domains.experiments.application.experiment_list_prefetch import (
-            build_experiment_context_from_prefetch,
-            c4_artefact_from_prefetch,
-            executions_for_experiment_from_prefetch,
-            prefetch_for_list,
-            selected_focal_learner_candidates_from_prefetch,
+        from app.domains.experiments.application.experiment_list_loader import (
+            load_experiment_list,
         )
         from app.domains.experiments.application.service import ExperimentApplicationService
 
@@ -258,41 +272,13 @@ class ExperimentViewBuilder:
         modes = await self.repository.evaluation_modes_for_experiments(
             db, [experiment.id for experiment in experiments]
         )
-        prefetch = await prefetch_for_list(
+        loaded_experiments = await load_experiment_list(
             repository=self.repository, db=db, experiments=experiments
         )
         responses: list[ExperimentResponse] = []
-        for experiment in experiments:
-            context = build_experiment_context_from_prefetch(experiment, prefetch)
-            if context is None:
-                continue
-            executions = executions_for_experiment_from_prefetch(experiment, prefetch)
-            selected_focal_candidates = selected_focal_learner_candidates_from_prefetch(
-                experiment, prefetch
-            )
-            selected_focal_learners = [
-                _focal_candidate_response(candidate) for candidate in selected_focal_candidates
-            ]
-            c4_artefact = c4_artefact_from_prefetch(experiment, prefetch)
-            readiness = self._readiness_response(
-                experiment=experiment,
-                context=context,
-                selected_focal_learners=selected_focal_learners,
-                base_pack_artefact_id=(
-                    c4_artefact.artefact_id if c4_artefact is not None else None
-                ),
-                base_pack_approved=(
-                    c4_artefact is not None
-                    and c4_artefact.review_status == ArtefactReviewStatus.APPROVED
-                ),
-            )
-            response = self._assemble_experiment_response(
-                experiment=experiment,
-                context=context,
-                executions=executions,
-                readiness=readiness,
-            )
-            response.evaluation_mode = modes.get(experiment.id)
+        for loaded in loaded_experiments:
+            response, _ = self._view_response(loaded)
+            response.evaluation_mode = modes.get(loaded.experiment.id)
             responses.append(response)
         if filters.query is None or not filters.query.strip():
             return responses
@@ -495,20 +481,6 @@ class ExperimentViewBuilder:
         return [
             await self._executions.sync_execution_progress(db=db, execution=execution)
             for execution in await self.repository.list_executions_for_experiment(db, experiment.id)
-        ]
-
-    async def _selected_focal_learner_responses(
-        self,
-        *,
-        db: AsyncSession,
-        experiment: Experiment,
-    ) -> list[ExperimentFocalLearnerOptionResponse]:
-        """Resolve the experiment's selected focal learners + render each as a response."""
-        return [
-            _focal_candidate_response(candidate)
-            for candidate in await self._context.list_selected_focal_learner_candidates(
-                db=db, experiment=experiment
-            )
         ]
 
     async def _execution_payload(
