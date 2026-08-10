@@ -9,6 +9,8 @@ used, so the runner can persist a fully reproducible condition run.
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict
 
@@ -54,6 +56,38 @@ def _unit_for_section(section: StudyPackSectionOutput) -> StudyPackGenerationUni
         lesson_objective_id=section.lesson_objective_id,
         objective_text=section.title,
     )
+
+
+@dataclass(frozen=True)
+class _UnitLookup:
+    """Which generation unit a section belongs to, resolved by id then objective.
+
+    ``_normalise_section`` stamps ``section_id = unit.unit_id``, so the id is an
+    exact match; the objective is the fallback for sections recovered from an
+    approved pack that was built under a different unit shape. Matching on the
+    objective ALONE collides whenever one objective owns several core steps, and
+    the personalise/repair passes then rebuild both sections from a single step —
+    duplicating its content under one ``section_id`` and dropping the other
+    step's grounded figures.
+    """
+
+    by_unit_id: dict[str, StudyPackGenerationUnit]
+    by_objective: dict[str, StudyPackGenerationUnit]
+
+    @classmethod
+    def of(cls, units: Sequence[StudyPackGenerationUnit]) -> _UnitLookup:
+        by_objective: dict[str, StudyPackGenerationUnit] = {}
+        for unit in units:
+            by_objective.setdefault(unit.lesson_objective_id, unit)
+        return cls(
+            by_unit_id={unit.unit_id: unit for unit in units},
+            by_objective=by_objective,
+        )
+
+    def resolve(self, section: StudyPackSectionOutput) -> StudyPackGenerationUnit | None:
+        return self.by_unit_id.get(section.section_id) or self.by_objective.get(
+            section.lesson_objective_id
+        )
 
 
 _REF_MENTION = re.compile(r"REF[-‑]\d+")
@@ -160,8 +194,6 @@ def _unit_for_p1_repair(
             "estimated_minutes": None,
             "teacher_activities": [],
             "student_activities": [],
-            "assessment_points": [],
-            "materials": [],
         }
     )
 
@@ -206,6 +238,7 @@ class ConditionedStudyPackService:
         session_plan: SessionPlanView,
         profile: ConditionProfile,
         source_excerpts: dict[str, str] | None = None,
+        objective_record_links: dict[str, dict[str, tuple[int, int]]] | None = None,
     ) -> ConditionedGenerationResult:
         """H1 (C0-C3): build the request, generate every section, validate + repair."""
         request = self.builder.build_h1_request(
@@ -214,6 +247,7 @@ class ConditionedStudyPackService:
             session_plan=session_plan,
             profile=profile,
             source_excerpts=source_excerpts,
+            objective_record_links=objective_record_links,
         )
         sections = await self.generator.generate_pack(request=request)
         return await self._finalise(profile=profile, request=request, sections=sections)
@@ -231,6 +265,7 @@ class ConditionedStudyPackService:
         profile: ConditionProfile,
         session_signals: SessionSignals | None = None,
         source_excerpts: dict[str, str] | None = None,
+        objective_record_links: dict[str, dict[str, tuple[int, int]]] | None = None,
     ) -> ConditionedGenerationResult:
         """H2/P1: personalise each base section under the learner state, preserving objectives."""
         # pylint: disable=duplicate-code
@@ -247,23 +282,20 @@ class ConditionedStudyPackService:
             profile=profile,
             session_signals=session_signals,
             source_excerpts=source_excerpts,
+            objective_record_links=objective_record_links,
         )
         # Personalise per BASE section (the unit of an approved pack), not per
         # lesson-step: this preserves every base objective regardless of how many
         # steps map to it. Each section keeps the base unless the learner has a
         # state for that objective.
-        units_by_objective: dict[str, StudyPackGenerationUnit] = {}
-        for unit in request.units:
-            units_by_objective.setdefault(unit.lesson_objective_id, unit)
+        units = _UnitLookup.of(request.units)
         sections: list[StudyPackSectionOutput] = []
         for base_section in base_sections:
             state = learner_states.get(base_section.lesson_objective_id)
             if state is None:
                 sections.append(base_section)  # no learner state -> preserve base
                 continue
-            unit = units_by_objective.get(base_section.lesson_objective_id) or _unit_for_section(
-                base_section
-            )
+            unit = units.resolve(base_section) or _unit_for_section(base_section)
             unit = _scope_unit_evidence(unit, base_section)
             personalised = await self.personaliser.personalise_section(
                 request=request,
@@ -333,10 +365,8 @@ class ConditionedStudyPackService:
         if not issues:
             return sections
         implicated = _implicated_objectives(validation, sections)
-        units_by_objective = {unit.lesson_objective_id: unit for unit in request.units}
-        base_by_objective = {
-            section.lesson_objective_id: section for section in (base_sections or [])
-        }
+        units = _UnitLookup.of(request.units)
+        base_by_section = {section.section_id: section for section in (base_sections or [])}
         section_ids = [section.lesson_objective_id for section in sections]
         repaired: list[StudyPackSectionOutput] = []
         for section in sections:
@@ -344,12 +374,12 @@ class ConditionedStudyPackService:
             if implicated is not None and objective_id not in implicated:
                 repaired.append(section)  # fine section — never re-roll it
                 continue
-            unit = units_by_objective.get(objective_id)
+            unit = units.resolve(section)
             if unit is None:
                 repaired.append(section)
                 continue
             if request.profile.personalisation.adapts_to_learner_state:
-                unit = _unit_for_p1_repair(unit, base_by_objective.get(objective_id) or section)
+                unit = _unit_for_p1_repair(unit, base_by_section.get(section.section_id) or section)
             repaired.append(
                 await self.generator.repair_section(
                     request=request,
