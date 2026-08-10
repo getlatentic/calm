@@ -24,6 +24,9 @@ from pathlib import Path
 from typing import Any
 
 from app.domains.evaluation.application.constants import H1_RUBRIC
+from app.domains.evaluation.application.worksheet_html.renderer import (
+    render_h1_worksheet_html_pdf,
+)
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
 HERE = Path(__file__).parent
@@ -153,6 +156,70 @@ def _rubric() -> list[str]:
     return lines + [""]
 
 
+def _worksheet_detail(cid: str, plan: dict[str, Any], sections: list[dict[str, Any]]) -> dict:
+    """The blinded candidate as the WORKSHEET renderer takes it.
+
+    The markdown packet shows LaTeX as source — a rater reads ``\\(P = 2\\times w\\)``
+    where a learner would see typeset maths. C1 carries about a third more notation than
+    C0 because it reuses her evaluation questions, so the cost of that fell on one arm
+    (issue #164). Rendering the packet puts both arms on the page a learner would get,
+    and on the same page the human raters will be given.
+    """
+    return {
+        "packet_code": cid,
+        "candidate_pack": {"manifest": {"steps": _manifest_steps(sections)}},
+        "reference_sheet": {
+            "subject": plan.get("subject"),
+            "grade": plan.get("grade"),
+            "term": plan.get("term"),
+            "week": plan.get("week"),
+            "topic": plan.get("topic"),
+            "subtopic": plan.get("subtopic"),
+            "curriculum_objectives": [
+                objective.get("objective_text")
+                for objective in plan.get("lesson_plan_objectives") or []
+            ],
+            # Her own words for what happened, which is what taught-lesson alignment is
+            # rated against. Never the Gagne codes: those are the study's instrument.
+            "lesson_sequence": _lesson_sequence(plan),
+            "instructional_materials": [i for i in plan.get("instructional_materials") or [] if i],
+        },
+        "objectives": plan.get("lesson_plan_objectives") or [],
+        "rubric": list(H1_RUBRIC),
+    }
+
+
+def _lesson_sequence(plan: dict[str, Any]) -> list[str]:
+    lines = []
+    for index, step in enumerate(_core_steps(plan), start=1):
+        objective = _objective_text(plan, step.get("lesson_objective_id"))
+        acts = "; ".join(f"the {a['who']} {a['what']}" for a in step.get("activities") or [])
+        lines.append(f"{index}. {objective}" + (f" — {acts}" if acts else ""))
+    return lines
+
+
+def _manifest_steps(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The generated pack in the shape the worksheet renderer reads."""
+    steps = []
+    for section in sections:
+        blocks: list[dict[str, Any]] = []
+        for block in section.get("blocks") or []:
+            if text := (block.get("text") or "").strip():
+                blocks.append({"type": "explanation", "content": text})
+            elif caption := (block.get("caption") or "").strip():
+                blocks.append({"type": "visual", "caption": caption, "url": block.get("url")})
+        for item in section.get("practice") or []:
+            answer = (item.get("answer") or "").strip()
+            if solution := (item.get("worked_solution") or "").strip():
+                answer = f"{answer}\n\n{solution}"
+            prompt = (item.get("prompt") or "").strip()
+            blocks.append({"type": "practice", "question": prompt, "answer": answer})
+        steps.append(
+            {"step_id": section.get("section_id"), "title": section.get("title"), "blocks": blocks}
+        )
+    return steps
+
+
 def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     run = json.loads((RUNS / run_label / "run.json").read_text())
     plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
@@ -171,7 +238,13 @@ def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
             + _candidate(case["sections_json"])
             + _rubric()
         )
-        packets.append({"candidate_id": cid, "body": body})
+        packets.append(
+            {
+                "candidate_id": cid,
+                "body": body,
+                "detail": _worksheet_detail(cid, plan, case["sections_json"]),
+            }
+        )
         key.append(
             {
                 "candidate_id": cid,
@@ -191,11 +264,15 @@ def main() -> int:
     packets, key = build(args.run_label)
     out = RUNS / args.run_label / "rating"
     (out / "packets").mkdir(parents=True, exist_ok=True)
+    (out / "worksheets").mkdir(parents=True, exist_ok=True)
     for packet in packets:
         (out / "packets" / f"{packet['candidate_id']}.md").write_text(packet["body"])
+        pdf = out / "worksheets" / f"{packet['candidate_id']}.pdf"
+        pdf.write_bytes(render_h1_worksheet_html_pdf(packet["detail"]))
     # Kept OUT of the packet directory: reading it would unblind every candidate at once.
     (out / "_key.json").write_text(json.dumps(key, indent=2) + "\n")
     print(f"wrote {len(packets)} blinded packets -> {out / 'packets'}")
+    print(f"rendered {len(packets)} worksheets -> {out / 'worksheets'}")
     print(f"de-anonymisation key -> {out / '_key.json'}")
     return 0
 
