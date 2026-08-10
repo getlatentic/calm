@@ -46,9 +46,7 @@ def build_classwork_item_payloads(
                 "option_misconceptions": distractors or None,
                 "difficulty": item.difficulty,
                 "knowledge_component_id": (
-                    uuid.UUID(item.knowledge_component_id)
-                    if item.knowledge_component_id
-                    else None
+                    uuid.UUID(item.knowledge_component_id) if item.knowledge_component_id else None
                 ),
             }
         )
