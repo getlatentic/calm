@@ -1,26 +1,22 @@
-"""Batched reads for ``ExperimentViewBuilder.list_experiment_views``.
+"""Loading a whole list of ``LoadedExperiment`` in a constant number of queries.
 
-The dashboard's list-experiments endpoint used to call ``build_experiment_view``
-once per experiment, which fanned out to ``ExperimentContextApplicationService.
-get_experiment_context`` + ``_synced_executions`` + ``_selected_focal_learner_responses``
-+ ``C4GovernanceApplicationService.c4_pack_approved`` — about 10 queries per
-experiment. With 11 experiments in a workspace, that's ~110 round-trips.
+The detail endpoint loads one experiment's view inputs with four direct
+queries. The list endpoint used to get its N by calling that same path in a
+loop — about 10 queries per experiment, so ~110 round-trips for a workspace
+with 11. ``load_experiment_list`` produces the identical ``LoadedExperiment``
+values without the fan-out.
 
-This module collapses that into a constant number of queries. It is built in
-two halves:
+Three stages, in dependency order:
 
-* **Selection** — pure functions (``plan_version_ids``, ``lesson_period_ids``,
-  ``class_ids``, ``class_plan_pairs``, ``focal_class_ids``,
-  ``focal_students_by_plan``) that answer "which ids does this layer need?".
-  They own every rule worth testing and touch no database, so
-  ``tests/test_experiment_list_selection.py`` exercises them with plain objects.
-* **Reading** — ``_BatchedReads``, one method per round-trip, each a thin
-  ``IN(...)`` call built from a selection function.
-
-``prefetch_for_list`` chains the two into an ``ExperimentListPrefetch``; the
-per-experiment view assembly then does pure dict lookups with no further I/O
-(see ``experiment_list_assembly``). The single-experiment
-``build_experiment_view`` path is unchanged.
+1. **Selection** — pure functions (``plan_version_ids``, ``lesson_period_ids``,
+   ``class_ids``, ``class_plan_pairs``, ``focal_class_ids``,
+   ``focal_students_by_plan``) answering "which ids does this read need?". They
+   own every rule worth testing and touch no database, so
+   ``tests/test_experiment_list_selection.py`` exercises them with plain objects.
+2. **Reading** — ``_BatchedReads``, one method per round-trip, each a thin
+   ``IN(...)`` call over a selection result.
+3. **Joining** — ``experiment_list_assembly`` turns the id-keyed ``BatchedRows``
+   back into one ``LoadedExperiment`` per experiment, in memory.
 
 Query count per ``list_experiment_views`` call:
 
@@ -48,11 +44,15 @@ from __future__ import annotations
 import uuid
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeAlias, TypeVar
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.experiments.application.experiment_list_assembly import (
+    BatchedRows,
+    loaded_experiment,
+)
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain.types import ConditionCode
 
@@ -63,6 +63,7 @@ if TYPE_CHECKING:
         PlanVersion,
     )
     from app.domains.assessments.models import ExitTicketSubmission
+    from app.domains.experiments.application.loaded_experiment import LoadedExperiment
     from app.domains.experiments.infrastructure.models import (
         Experiment,
         ExperimentConditionRun,
@@ -76,34 +77,6 @@ if TYPE_CHECKING:
 
 _Row = TypeVar("_Row")
 _Key = TypeVar("_Key")
-
-
-@dataclass
-class ExperimentListPrefetch:
-    """Every per-experiment lookup ``list_experiment_views`` needs, pre-fetched.
-
-    Built by ``prefetch_for_list``; consumed by ``experiment_list_assembly``.
-    All keys are ids, so assembly is pure dict lookups with no further I/O.
-    """
-
-    workspaces_by_id: dict[uuid.UUID, TeacherWorkspace]
-    plan_version_plans_by_id: dict[str, PlanPair]
-    lesson_periods_by_id: dict[uuid.UUID, LessonPeriod]
-    learner_count_by_class: dict[uuid.UUID, int]
-    diagnostic_count_by_class_plan: dict[tuple[uuid.UUID, str], int]
-    executions_by_experiment: dict[uuid.UUID, list[ExperimentExecution]] = field(
-        default_factory=dict
-    )
-    condition_runs_by_execution: dict[uuid.UUID, list[ExperimentConditionRun]] = field(
-        default_factory=dict
-    )
-    # Keyed by condition-run business id (the run's current pack), resolved via
-    # the back-pointer — used by the C4-approval check.
-    artefacts_by_condition_run: dict[str, Artefact] = field(default_factory=dict)
-    learners_by_class: dict[uuid.UUID, list[LearnerProfile]] = field(default_factory=dict)
-    diagnostic_by_student_plan: dict[tuple[str, str], ExitTicketSubmission] = field(
-        default_factory=dict
-    )
 
 
 # ===== Selection: which ids does each layer need? (pure, no I/O) =====
@@ -219,7 +192,7 @@ class _BatchedReads:
     """The repository, session and experiment set every batched read needs.
 
     One instance per ``list_experiment_views`` request. Holding the three here
-    is what lets ``prefetch_for_list`` read as a chain of reads rather than
+    is what lets ``_read_all`` read as a chain of reads rather than
     re-threading the same arguments through every layer.
     """
 
@@ -300,16 +273,36 @@ class _BatchedReads:
         return latest
 
 
-async def prefetch_for_list(
+async def load_experiment_list(
     *,
     repository: ExperimentRepositoryPort,
     db: AsyncSession,
     experiments: Sequence[Experiment],
-) -> ExperimentListPrefetch:
-    """Issue every batched read ``list_experiment_views`` needs, once each.
+) -> list[LoadedExperiment]:
+    """Load every experiment's view inputs in a constant number of queries.
 
-    One line per round-trip, in issue order: the lesson periods key off the
-    plans, the condition runs off the executions, and the packs off the runs.
+    Experiments whose workspace or plan version is missing are dropped, which
+    is what the LIST view does instead of failing the whole call — so the
+    result may be shorter than ``experiments``.
+    """
+    rows = await _read_all(repository=repository, db=db, experiments=experiments)
+    return [
+        loaded
+        for experiment in experiments
+        if (loaded := loaded_experiment(experiment, rows)) is not None
+    ]
+
+
+async def _read_all(
+    *,
+    repository: ExperimentRepositoryPort,
+    db: AsyncSession,
+    experiments: Sequence[Experiment],
+) -> BatchedRows:
+    """Issue every batched read once, in dependency order.
+
+    One line per round-trip: the lesson periods key off the plans, the condition
+    runs off the executions, and the packs off the runs.
     """
     read = _BatchedReads(repository=repository, db=db, experiments=experiments)
     workspaces = await read.workspaces()
@@ -323,7 +316,7 @@ async def prefetch_for_list(
     rosters = await read.focal_rosters(workspaces)
     diagnostics = await read.focal_diagnostics(workspaces)
 
-    return ExperimentListPrefetch(
+    return BatchedRows(
         workspaces_by_id=workspaces,
         plan_version_plans_by_id=plans,
         lesson_periods_by_id=lesson_periods,

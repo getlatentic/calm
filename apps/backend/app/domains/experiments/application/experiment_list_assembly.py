@@ -1,145 +1,186 @@
-"""Per-experiment view assembly from an ``ExperimentListPrefetch``.
+"""Joining batch-loaded rows back into one experiment's ``LoadedExperiment``.
 
-The other half of the list path: ``experiment_list_prefetch`` does the I/O,
-this module turns the resulting id-keyed maps into one experiment's view. Every
-function here is a pure dict lookup — no session, no repository, no awaits — so
-``list_experiment_views`` pays for its data once and then assembles N responses
-in memory.
+``experiment_list_loader`` fetches every related row for N experiments in a
+constant number of queries and hands the result over as ``BatchedRows`` — one
+id-keyed map per table, which is the shape a batched read produces but not the
+shape a view wants. This module does the join: ``loaded_experiment`` turns
+``(one experiment, all the rows)`` into the same ``LoadedExperiment`` the detail
+endpoint builds from four direct queries.
 
-Import the module rather than the names (``from ... import
-experiment_list_assembly as assemble``): read at the call site, ``assemble.
-c4_artefact(experiment, prefetch)`` says what a bare ``c4_artefact`` cannot.
+Pure and synchronous throughout — no session, no repository, no awaits. That is
+the point of the batching: pay for the data once, then assemble N views in
+memory.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import uuid
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, TypeAlias
 
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContext,
     ExperimentFocalLearnerCandidate,
 )
-from app.domains.experiments.application.experiment_list_prefetch import ExperimentListPrefetch
+from app.domains.experiments.application.loaded_experiment import LoadedExperiment
 from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.domain.types import ConditionCode
 
 if TYPE_CHECKING:
     from app.domains.artefacts.core.infrastructure.models import Artefact
-    from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
+    from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+        LessonPlan,
+        PlanVersion,
+    )
+    from app.domains.assessments.models import ExitTicketSubmission
+    from app.domains.experiments.infrastructure.models import (
+        Experiment,
+        ExperimentConditionRun,
+        ExperimentExecution,
+    )
+    from app.domains.learners.models import LearnerProfile
+    from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
+
+    PlanPair: TypeAlias = tuple[PlanVersion, LessonPlan]
 
 
-def experiment_context(
-    experiment: Experiment, prefetch: ExperimentListPrefetch
-) -> ExperimentContext | None:
-    """Assemble ``ExperimentContext`` for one experiment from pre-fetched data.
+@dataclass
+class BatchedRows:
+    """Every related row for a set of experiments, keyed for lookup.
 
-    Returns ``None`` if either the workspace or the plan-version is missing from
-    the prefetch — the same conditions the single-experiment path raises
+    Produced by ``experiment_list_loader.load_experiment_list``; the field names
+    spell out each map's key because that key is the whole contract — the join
+    below is nothing but ``.get(...)`` calls against them.
+    """
+
+    workspaces_by_id: dict[uuid.UUID, TeacherWorkspace]
+    plan_version_plans_by_id: dict[str, PlanPair]
+    lesson_periods_by_id: dict[uuid.UUID, LessonPeriod]
+    learner_count_by_class: dict[uuid.UUID, int]
+    diagnostic_count_by_class_plan: dict[tuple[uuid.UUID, str], int]
+    executions_by_experiment: dict[uuid.UUID, list[ExperimentExecution]] = field(
+        default_factory=dict
+    )
+    condition_runs_by_execution: dict[uuid.UUID, list[ExperimentConditionRun]] = field(
+        default_factory=dict
+    )
+    # Keyed by condition-run business id, resolved via the artefact-side back-pointer.
+    artefacts_by_condition_run: dict[str, Artefact] = field(default_factory=dict)
+    learners_by_class: dict[uuid.UUID, list[LearnerProfile]] = field(default_factory=dict)
+    diagnostic_by_student_plan: dict[tuple[str, str], ExitTicketSubmission] = field(
+        default_factory=dict
+    )
+
+
+def loaded_experiment(experiment: Experiment, rows: BatchedRows) -> LoadedExperiment | None:
+    """Join one experiment against the batched rows.
+
+    Returns ``None`` when the workspace or the plan version is missing from the
+    batch — the same conditions the single-experiment path raises
     ``ExperimentApplicationError`` for, but in the LIST view we drop the
     experiment from the result rather than failing the whole call.
     """
-    workspace = prefetch.workspaces_by_id.get(experiment.teacher_workspace_id)
+    workspace = rows.workspaces_by_id.get(experiment.teacher_workspace_id)
     if workspace is None:
         return None
-
-    learner_count = (
-        prefetch.learner_count_by_class.get(workspace.term_class_subject.class_id, 0)
-        if workspace.term_class_subject is not None
-        else 0
+    context = _context(experiment, rows, workspace)
+    if context is None:
+        return None
+    return LoadedExperiment(
+        experiment=experiment,
+        context=context,
+        executions=list(rows.executions_by_experiment.get(experiment.id, [])),
+        focal_learners=_focal_learners(experiment, rows, workspace),
+        base_pack=_base_pack(experiment, rows),
     )
+
+
+def _context(
+    experiment: Experiment, rows: BatchedRows, workspace: TeacherWorkspace
+) -> ExperimentContext | None:
+    """The dashboard context DTO, or ``None`` when the plan version is missing."""
+    class_id = _class_id(workspace)
+    learner_count = 0 if class_id is None else rows.learner_count_by_class.get(class_id, 0)
 
     # Awaiting its plan — keep it in the list in the "no plan yet" shape.
     if experiment.plan_version_id is None:
-        lesson_period = (
-            prefetch.lesson_periods_by_id.get(experiment.lesson_period_id)
-            if experiment.lesson_period_id is not None
-            else None
-        )
         return ExperimentContext.awaiting_plan(
-            workspace=workspace, lesson_period=lesson_period, learner_count=learner_count
+            workspace=workspace,
+            lesson_period=_lesson_period(experiment.lesson_period_id, rows),
+            learner_count=learner_count,
         )
 
-    plan_version_id = experiment.plan_version_id
-    plan_pair = prefetch.plan_version_plans_by_id.get(plan_version_id)
+    plan_pair = rows.plan_version_plans_by_id.get(experiment.plan_version_id)
     if plan_pair is None:
         return None
     plan_version, lesson_plan = plan_pair
-    lesson_period = prefetch.lesson_periods_by_id.get(lesson_plan.lesson_period_id)
-
-    diagnostic_count = 0
-    if workspace.term_class_subject is not None:
-        class_id = workspace.term_class_subject.class_id
-        diagnostic_count = prefetch.diagnostic_count_by_class_plan.get(
-            (class_id, plan_version_id), 0
-        )
-
+    diagnostic_count = (
+        0
+        if class_id is None
+        else rows.diagnostic_count_by_class_plan.get((class_id, experiment.plan_version_id), 0)
+    )
     return ExperimentContext.from_loaded(
         workspace=workspace,
         plan_version=plan_version,
         lesson_plan=lesson_plan,
-        lesson_period=lesson_period,
+        lesson_period=_lesson_period(lesson_plan.lesson_period_id, rows),
         learner_count=learner_count,
         diagnostic_count=diagnostic_count,
     )
 
 
-def executions(
-    experiment: Experiment, prefetch: ExperimentListPrefetch
-) -> list[ExperimentExecution]:
-    """This experiment's executions, in created_at desc order.
+def _focal_learners(
+    experiment: Experiment, rows: BatchedRows, workspace: TeacherWorkspace
+) -> list[ExperimentFocalLearnerCandidate]:
+    """The selected focal learners paired with their latest diagnostics.
 
-    Matches the single-experiment ``_synced_executions`` shape; the
-    ``sync_execution_progress`` step is currently a no-op so we don't need to
-    call it here.
+    Mirrors ``ExperimentContextApplicationService.list_selected_focal_learner_candidates``.
+    Empty when nothing is selected, or when the class roster wasn't batched.
     """
-    return list(prefetch.executions_by_experiment.get(experiment.id, []))
+    class_id = _class_id(workspace)
+    if not experiment.focal_learner_ids or class_id is None:
+        return []
+    roster = {learner.student_id: learner for learner in rows.learners_by_class.get(class_id, [])}
+    plan_version_id = experiment.plan_version_id
+    return [
+        ExperimentFocalLearnerCandidate(
+            learner=roster[student_id],
+            diagnostic=(
+                None
+                if plan_version_id is None
+                else rows.diagnostic_by_student_plan.get((student_id, plan_version_id))
+            ),
+        )
+        for student_id in experiment.focal_learner_ids
+        if student_id in roster
+    ]
 
 
-def c4_artefact(experiment: Experiment, prefetch: ExperimentListPrefetch) -> Artefact | None:
+def _base_pack(experiment: Experiment, rows: BatchedRows) -> Artefact | None:
     """The C4 base-pack artefact (any status) across this experiment's H1 runs.
 
     Mirrors ``C4GovernanceApplicationService.current_c4_artefact`` for the
-    batched list path. The caller derives ``base_pack_ready`` (artefact present)
-    and ``base_pack_approved`` (artefact review status) from it.
+    batched path. The caller derives ``base_pack_ready`` (artefact present) and
+    ``base_pack_approved`` (artefact review status) from it.
     """
-    for execution in prefetch.executions_by_experiment.get(experiment.id, []):
+    for execution in rows.executions_by_experiment.get(experiment.id, []):
         if execution.hypothesis != Hypothesis.H1.value:
             continue
-        for run in prefetch.condition_runs_by_execution.get(execution.id, []):
+        for run in rows.condition_runs_by_execution.get(execution.id, []):
             if run.condition_code != ConditionCode.C4.value:
                 continue
-            artefact = prefetch.artefacts_by_condition_run.get(run.experiment_condition_run_id)
+            artefact = rows.artefacts_by_condition_run.get(run.experiment_condition_run_id)
             if artefact is not None:
                 return artefact
     return None
 
 
-def focal_learner_candidates(
-    experiment: Experiment, prefetch: ExperimentListPrefetch
-) -> list[ExperimentFocalLearnerCandidate]:
-    """The selected focal learners plus their latest diagnostics.
+def _class_id(workspace: TeacherWorkspace) -> uuid.UUID | None:
+    """The class this workspace teaches, or ``None`` when it has no subject assigned."""
+    if workspace.term_class_subject is None:
+        return None
+    return workspace.term_class_subject.class_id
 
-    Mirrors ``ExperimentContextApplicationService.list_selected_focal_learner_candidates``
-    but consumes pre-fetched maps. Returns an empty list when the experiment has
-    no selected focals or its class roster wasn't fetched.
-    """
-    selected_ids = list(experiment.focal_learner_ids or [])
-    if not selected_ids:
-        return []
-    workspace = prefetch.workspaces_by_id.get(experiment.teacher_workspace_id)
-    if workspace is None or workspace.term_class_subject is None:
-        return []
-    learners = prefetch.learners_by_class.get(workspace.term_class_subject.class_id, [])
-    learner_by_id = {learner.student_id: learner for learner in learners}
-    candidates: list[ExperimentFocalLearnerCandidate] = []
-    for student_id in selected_ids:
-        learner = learner_by_id.get(student_id)
-        if learner is None:
-            continue
-        diagnostic = (
-            prefetch.diagnostic_by_student_plan.get((student_id, experiment.plan_version_id))
-            if experiment.plan_version_id is not None
-            else None
-        )
-        candidates.append(ExperimentFocalLearnerCandidate(learner=learner, diagnostic=diagnostic))
-    return candidates
+
+def _lesson_period(lesson_period_id: uuid.UUID | None, rows: BatchedRows) -> LessonPeriod | None:
+    return None if lesson_period_id is None else rows.lesson_periods_by_id.get(lesson_period_id)

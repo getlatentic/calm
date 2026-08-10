@@ -88,8 +88,8 @@ class ExperimentContext:
         Single source of truth for the lesson_title vs lesson_subtitle
         precedence + the workspace-name + baseline-version-label naming.
         Shared by the single-experiment ``get_experiment_context`` path
-        and the LIST-side prefetch assembler in
-        ``experiment_list_prefetch``.
+        and the LIST-side batched assembler in
+        ``experiment_list_assembly``.
         """
         session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
         lesson_title = session_plan.title or lesson_plan.title

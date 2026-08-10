@@ -6,7 +6,7 @@ experiment, which itself made ~10 queries per experiment (context lookups,
 executions, focal-learner candidates, C4 approval). For 11 experiments
 that was ~110 round-trips.
 
-After the fix the LIST path uses ``experiment_list_prefetch.prefetch_for_list``
+After the fix the LIST path uses ``experiment_list_loader.load_experiment_list``
 to batch every lookup into ``IN(...)`` queries, then assembles each
 ``ExperimentResponse`` in-memory. This test pins the new shape: the per-
 experiment lookups MUST NOT be called, and the batched lookups MUST be
@@ -41,7 +41,7 @@ from app.domains.experiments.infrastructure.models import (
 class _FakeRepo:
     """Records per-method call counts and returns minimal fixtures.
 
-    Implements every method ``list_experiment_views`` (via the prefetch)
+    Implements every method ``list_experiment_views`` (via the loader)
     touches, plus the OLD per-experiment methods so any regression is
     visible as a ``..._NPLUSONE_REGRESSION`` counter.
     """
@@ -195,7 +195,7 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
 
     # No experiments will fully assemble (fake repo returns empty for every
     # lookup so each experiment's workspace/plan-version is missing →
-    # build_experiment_context_from_prefetch returns None → response is
+    # experiment_list_assembly.loaded_experiment returns None → response is
     # dropped). What matters for THIS test is the call SHAPE.
     assert isinstance(responses, list)
     for response in responses:
@@ -222,7 +222,7 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
     assert repo.calls.get("list_lesson_periods_by_ids") == 1
 
     # NO experiment had focal learners in this test → focal-learner state
-    # prefetch is a no-op (zero calls to list_all_learners_for_class and
+    # load is a no-op (zero calls to list_all_learners_for_class and
     # latest_diagnostic_per_student).
     assert repo.calls.get("list_all_learners_for_class", 0) == 0
     assert repo.calls.get("latest_diagnostic_per_student", 0) == 0

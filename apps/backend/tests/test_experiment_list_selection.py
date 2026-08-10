@@ -1,4 +1,4 @@
-"""The id-selection rules behind the list-experiments prefetch.
+"""The id-selection rules behind the batched experiment-list loader.
 
 Every function under test is pure: given the experiments (and, where the rule
 needs a class, the workspace map), which ids should the batched read ask for?
@@ -20,7 +20,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     LessonPlan,
     PlanVersion,
 )
-from app.domains.experiments.application.experiment_list_prefetch import (
+from app.domains.experiments.application.experiment_list_loader import (
     class_ids,
     class_of,
     class_plan_pairs,
