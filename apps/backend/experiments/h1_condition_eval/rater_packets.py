@@ -1,0 +1,183 @@
+"""Blinded rating packets: one reference packet + one anonymous candidate, per judgment.
+
+The packet is what a rater sees, and it is identical in structure for every condition —
+reference material drawn from the teacher's plan, then one candidate pack under an opaque
+id. Nothing names the condition, nothing hints that conditions exist, and the ids carry no
+order (``cand-3f9a2c``, not ``A``/``B``), so a judge cannot infer which arm it is reading
+or which it is "supposed" to prefer.
+
+Candidates are rated INDEPENDENTLY and the C1-C0 difference is taken afterwards. Rating a
+pair side by side would invite the judge to decide which is meant to win, and would break
+the pairing the frozen analysis assumes.
+
+The de-anonymisation key is written separately and is not part of any packet.
+
+    uv run python -m experiments.h1_condition_eval.rater_packets <run-label>
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+from app.domains.evaluation.application.constants import H1_RUBRIC
+from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+
+HERE = Path(__file__).parent
+RUNS = HERE / "runs"
+
+
+def candidate_id(run_label: str, lesson: str, condition: str, repeat: int) -> str:
+    """An opaque, stable id. Deterministic so a rerun addresses the same candidate;
+    hashed so neither the condition nor any ordering is recoverable from it."""
+    seed = f"{run_label}|{lesson}|{condition}|{repeat}"
+    return "cand-" + hashlib.sha256(seed.encode()).hexdigest()[:8]
+
+
+def _plan_reference(plan: dict[str, Any]) -> list[str]:
+    """What the teacher's plan specifies, as a rater needs to see it.
+
+    ``taught_lesson_alignment`` asks whether the pack reflects the lesson's sequence,
+    emphasis, activities and depth — unratable unless the rater can see them. Her own
+    words for the activities, not their Gagné codes: the coding is the study's
+    instrument and showing it would tell the rater what to look for.
+    """
+    lines = ["## The lesson as the teacher planned it\n"]
+    lines.append(f"**Topic.** {plan.get('topic')}  ")
+    lines.append(f"**Subtopic.** {plan.get('subtopic')}  ")
+    lines.append(f"**Class.** {plan.get('grade')}, {plan.get('term')}, week {plan.get('week')}\n")
+
+    lines.append("**Objectives.** At the end of the lesson, students should be able to:\n")
+    for index, objective in enumerate(plan.get("lesson_plan_objectives") or [], start=1):
+        lines.append(f"{index}. {objective.get('objective_text')}")
+    lines.append("")
+
+    if entry := [item for item in plan.get("entry_behaviour") or [] if item]:
+        lines.append("**Previous knowledge.** Students have been taught:\n")
+        lines += [f"- {item}" for item in entry] + [""]
+
+    if materials := [item for item in plan.get("instructional_materials") or [] if item]:
+        lines.append(f"**Instructional materials.** {'; '.join(materials)}\n")
+
+    lines.append("**Presentation.** In order:\n")
+    for index, step in enumerate(_core_steps(plan), start=1):
+        objective = _objective_text(plan, step.get("lesson_objective_id"))
+        lines.append(f"{index}. *{objective}*")
+        for activity in step.get("activities") or []:
+            lines.append(f"   - The {activity['who']} {activity['what']}.")
+        for question in _practice_questions(step):
+            # Her activity sets are one block of numbered questions, so the newlines have
+            # to be indented or the second question falls out of the list.
+            indented = question.replace("\n", "\n     ")
+            lines.append(f"   - Set for the students: {indented}")
+    lines.append("")
+
+    if evaluation := _evaluation_questions(plan):
+        lines.append("**Evaluation.** The teacher's own questions:\n")
+        lines += [f"{i}. {q}" for i, q in enumerate(evaluation, start=1)] + [""]
+    return lines
+
+
+def _core_steps(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    return [step for step in plan["steps"] if step["step_kind"] == "core"]
+
+
+def _objective_text(plan: dict[str, Any], objective_id: str | None) -> str:
+    for objective in plan.get("lesson_plan_objectives") or []:
+        if objective.get("lesson_objective_id") == objective_id:
+            return str(objective.get("objective_text") or "")
+    return ""
+
+
+def _practice_questions(step: dict[str, Any]) -> list[str]:
+    return [
+        str(block.get("question") or "").strip()
+        for block in step.get("blocks") or []
+        if isinstance(block, dict) and block.get("type") == "practice" and block.get("question")
+    ]
+
+
+def _evaluation_questions(plan: dict[str, Any]) -> list[str]:
+    return [
+        str(block.get("question") or "").strip()
+        for step in plan["steps"]
+        if step["step_kind"] == "evaluation"
+        for block in step.get("blocks") or []
+        if isinstance(block, dict) and block.get("question")
+    ]
+
+
+def _candidate(sections: list[dict[str, Any]]) -> list[str]:
+    lines = ["## The revision pack\n"]
+    for section in sections:
+        lines.append(f"### {section.get('title')}\n")
+        for block in section.get("blocks") or []:
+            if text := (block.get("text") or "").strip():
+                lines.append(text + "\n")
+            elif caption := (block.get("caption") or "").strip():
+                lines.append(f"*[figure: {caption}]*\n")
+    return lines
+
+
+def _rubric() -> list[str]:
+    lines = ["## How to rate it\n", "Score each on 1-5, where 5 is best.\n"]
+    for criterion in H1_RUBRIC:
+        lines.append(
+            f"- **{criterion['label']}** (`{criterion['criterion_id']}`) — "
+            f"{criterion['description']}"
+        )
+    return lines + [""]
+
+
+def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    run = json.loads((RUNS / run_label / "run.json").read_text())
+    plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    packets, key = [], []
+    for case in run["cases"]:
+        cid = candidate_id(run_label, case["lesson"], case["condition"], case["repeat"])
+        plan = plans[case["lesson"]]
+        body = "\n".join(
+            [
+                f"# Rating packet {cid}\n",
+                "A revision pack was produced for the lesson below. Judge the pack against",
+                "the lesson, using the rubric at the end. Nothing here tells you how the pack",
+                "was produced, and you should not speculate about it.\n",
+            ]
+            + _plan_reference(plan)
+            + _candidate(case["sections_json"])
+            + _rubric()
+        )
+        packets.append({"candidate_id": cid, "body": body})
+        key.append(
+            {
+                "candidate_id": cid,
+                "lesson": case["lesson"],
+                "condition": case["condition"],
+                "repeat": case["repeat"],
+            }
+        )
+    return packets, key
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_label")
+    args = parser.parse_args()
+
+    packets, key = build(args.run_label)
+    out = RUNS / args.run_label / "rating"
+    (out / "packets").mkdir(parents=True, exist_ok=True)
+    for packet in packets:
+        (out / "packets" / f"{packet['candidate_id']}.md").write_text(packet["body"])
+    # Kept OUT of the packet directory: reading it would unblind every candidate at once.
+    (out / "_key.json").write_text(json.dumps(key, indent=2) + "\n")
+    print(f"wrote {len(packets)} blinded packets -> {out / 'packets'}")
+    print(f"de-anonymisation key -> {out / '_key.json'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

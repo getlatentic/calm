@@ -139,7 +139,6 @@ async def run_case(service: ConditionedStudyPackService, case: dict) -> dict:
         "sections": [section.model_dump(mode="json") for section in result.sections],
         "validation": (result.validation.model_dump(mode="json") if result.validation else None),
         "repaired": result.repaired,
-        "scrubbed": result.scrubbed,
         "prompts": _prompts_since(service.personaliser.lm, prompt_start),
         "usage": _usage_since(service.personaliser.lm, prompt_start),
     }
