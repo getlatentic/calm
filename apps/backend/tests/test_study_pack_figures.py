@@ -230,3 +230,54 @@ def test_manifest_emits_renderable_visual_block() -> None:
     assert visuals[0]["variant"] == "image"
     assert visuals[0]["url"] == FIGURE_URL
     assert visuals[0]["source_record_id"] == "ch01-b029"
+
+
+def test_manifest_round_trip_recovers_source_refs() -> None:
+    """The reverse conversion must give back what the forward one appended.
+
+    Dropping source_refs on the way back left a recovered pack citing only in
+    prose, so re-rendering it appended a second "_Sources:" line — visible to
+    raters on any pack built from an approved base.
+    """
+    from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
+        review_pack_manifest_to_sections,
+    )
+    from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+
+    section = StudyPackSectionOutput(
+        section_id="step:s1",
+        title="Rectangle area",
+        lesson_objective_id="lop01",
+        blocks=[
+            StudyPackBlock(
+                block_id="b1",
+                block_type="explanation",
+                text="Multiply the two side lengths.",
+                lesson_objective_id="lop01",
+                source_refs=["REF-1", "REF-2"],
+            )
+        ],
+        source_refs=["REF-1", "REF-2"],
+    )
+    context = LessonContextForGeneration(
+        subject="Mathematics", grade_level="JSS1", topic="Area", lesson_objectives=["lop01"]
+    )
+    kwargs = {
+        "artefact_id": "AT-1",
+        "plan_version_id": "LPV-1",
+        "scope": ArtefactScope.CLASS_LEVEL,
+        "lesson_context": context,
+        "created_at": datetime(2026, 8, 11, tzinfo=timezone.utc),
+    }
+    first = sections_to_review_pack_manifest(sections=[section], **kwargs)
+    recovered = review_pack_manifest_to_sections(PostClassReviewPack.model_validate(first))
+
+    assert recovered[0].blocks[0].source_refs == ["REF-1", "REF-2"]
+    assert "_Sources:" not in recovered[0].blocks[0].text
+    assert recovered[0].blocks[0].text == "Multiply the two side lengths."
+
+    # Rendering the recovered pack again must not stack a second trailer.
+    second = sections_to_review_pack_manifest(sections=recovered, **kwargs)
+    content = second["steps"][0]["blocks"][0]["content"]
+    assert content.count("_Sources:") == 1
+    assert content == first["steps"][0]["blocks"][0]["content"]

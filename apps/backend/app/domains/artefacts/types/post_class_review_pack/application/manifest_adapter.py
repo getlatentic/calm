@@ -9,6 +9,7 @@ where they already look.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 from pydantic import TypeAdapter
@@ -59,13 +60,15 @@ def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPac
                     )
                 )
             else:
-                text = block.content if isinstance(block, ExplanationBlock) else ""
+                raw = block.content if isinstance(block, ExplanationBlock) else ""
+                text, refs = _split_source_trailer(raw)
                 blocks.append(
                     StudyPackBlock(
                         block_id=block_id,
                         block_type="explanation",
                         text=text,
                         lesson_objective_id=objective_id,
+                        source_refs=refs,
                     )
                 )
         sections.append(
@@ -74,6 +77,7 @@ def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPac
                 title=step.title or "",
                 lesson_objective_id=objective_id,
                 blocks=blocks,
+                source_refs=list(dict.fromkeys(ref for item in blocks for ref in item.source_refs)),
             )
         )
     return sections
@@ -84,6 +88,21 @@ _BLOCK_LABELS = {
     "practice": "**Practice**\n\n",
     "reflection": "**Reflection**\n\n",
 }
+
+
+# The trailer ``_block_markdown`` appends. Recovering it on the way back keeps
+# the round trip lossless: without this a recovered pack carries its refs only
+# as prose, and re-rendering appends a second trailer.
+_SOURCES_TRAILER = re.compile(r"\n\n_Sources: ([^_\n]+)_[ \t]*$")
+
+
+def _split_source_trailer(content: str) -> tuple[str, list[str]]:
+    """The block's text without the appended sources line, and the refs it named."""
+    match = _SOURCES_TRAILER.search(content)
+    if not match:
+        return content, []
+    refs = [ref.strip() for ref in match.group(1).split(",") if ref.strip()]
+    return content[: match.start()], refs
 
 
 def _block_markdown(block: StudyPackBlock) -> str:
