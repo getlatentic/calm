@@ -12,6 +12,8 @@ from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.evidence_index import build_evidence_index
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
+from app.domains.experiments.study_pack.requests import StudyPackBlock, StudyPackSectionOutput
+from app.domains.experiments.study_pack.validator import StudyPackValidator
 from app.shared.session_plan_view import SessionPlanView
 
 # Two objectives, four references. The linkage gives each objective a different
@@ -121,3 +123,46 @@ def test_units_never_share_evidence_objects() -> None:
         for item in unit.source_evidence:
             assert id(item) not in seen
             seen.add(id(item))
+
+
+def test_a_section_may_not_cite_another_objectives_evidence() -> None:
+    """Scoping what a unit is shown is only half of it.
+
+    With one evidence list per request, judging every section against the union
+    accepted a section citing a source it was never shown. Under objective
+    scoping that acceptance is a grounding error the validator must catch.
+    """
+    request = StudyPackConditionRequestBuilder().build_h1_request(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=PLAN,
+        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+        objective_record_links=LINKS,
+    )
+    by_objective = {unit.lesson_objective_id: unit for unit in request.units}
+    borrowed = by_objective["lop02"].source_evidence[0].source_ref
+    assert borrowed not in [item.source_ref for item in by_objective["lop01"].source_evidence]
+
+    section = StudyPackSectionOutput(
+        section_id=by_objective["lop01"].unit_id,
+        title="Area",
+        lesson_objective_id="lop01",
+        blocks=[
+            StudyPackBlock(
+                block_id="b1",
+                block_type="explanation",
+                text="...",
+                lesson_objective_id="lop01",
+                source_refs=[borrowed],
+            )
+        ],
+        source_refs=[borrowed],
+    )
+    result = StudyPackValidator().validate(
+        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+        sections=[section],
+        request=request,
+    )
+    refs_valid = next(check for check in result.checks if check.check == "source_refs_valid")
+    assert refs_valid.passed is False
+    assert borrowed in refs_valid.details["invalid_refs"]

@@ -9,8 +9,6 @@ used, so the runner can persist a fully reproducible condition run.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
-from dataclasses import dataclass
 
 from pydantic import BaseModel, ConfigDict
 
@@ -27,6 +25,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.unit_lookup import UnitLookup
 from app.domains.experiments.study_pack.validator import (
     StudyPackValidator,
     ValidationResult,
@@ -56,38 +55,6 @@ def _unit_for_section(section: StudyPackSectionOutput) -> StudyPackGenerationUni
         lesson_objective_id=section.lesson_objective_id,
         objective_text=section.title,
     )
-
-
-@dataclass(frozen=True)
-class _UnitLookup:
-    """Which generation unit a section belongs to, resolved by id then objective.
-
-    ``_normalise_section`` stamps ``section_id = unit.unit_id``, so the id is an
-    exact match; the objective is the fallback for sections recovered from an
-    approved pack that was built under a different unit shape. Matching on the
-    objective ALONE collides whenever one objective owns several core steps, and
-    the personalise/repair passes then rebuild both sections from a single step —
-    duplicating its content under one ``section_id`` and dropping the other
-    step's grounded figures.
-    """
-
-    by_unit_id: dict[str, StudyPackGenerationUnit]
-    by_objective: dict[str, StudyPackGenerationUnit]
-
-    @classmethod
-    def of(cls, units: Sequence[StudyPackGenerationUnit]) -> _UnitLookup:
-        by_objective: dict[str, StudyPackGenerationUnit] = {}
-        for unit in units:
-            by_objective.setdefault(unit.lesson_objective_id, unit)
-        return cls(
-            by_unit_id={unit.unit_id: unit for unit in units},
-            by_objective=by_objective,
-        )
-
-    def resolve(self, section: StudyPackSectionOutput) -> StudyPackGenerationUnit | None:
-        return self.by_unit_id.get(section.section_id) or self.by_objective.get(
-            section.lesson_objective_id
-        )
 
 
 _REF_MENTION = re.compile(r"REF[-‑]\d+")
@@ -288,7 +255,7 @@ class ConditionedStudyPackService:
         # lesson-step: this preserves every base objective regardless of how many
         # steps map to it. Each section keeps the base unless the learner has a
         # state for that objective.
-        units = _UnitLookup.of(request.units)
+        units = UnitLookup.of(request.units)
         sections: list[StudyPackSectionOutput] = []
         for base_section in base_sections:
             state = learner_states.get(base_section.lesson_objective_id)
@@ -365,7 +332,7 @@ class ConditionedStudyPackService:
         if not issues:
             return sections
         implicated = _implicated_objectives(validation, sections)
-        units = _UnitLookup.of(request.units)
+        units = UnitLookup.of(request.units)
         base_by_section = {section.section_id: section for section in (base_sections or [])}
         section_ids = [section.lesson_objective_id for section in sections]
         repaired: list[StudyPackSectionOutput] = []

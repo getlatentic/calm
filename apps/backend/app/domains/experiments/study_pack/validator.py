@@ -8,14 +8,17 @@ a pack that fails is retried/repaired, and the result is persisted for the paper
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.experiments.study_pack.profiles import ConditionProfile, ValidationCheck
 from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationRequest,
+    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.unit_lookup import UnitLookup
 
 # Claims that content/answers/solutions come from the source material. A
 # personalised section may only make such a claim if its APPROVED base section
@@ -52,6 +55,16 @@ class ValidationResult(BaseModel):
 
     passed: bool
     checks: list[CheckResult]
+
+
+def _unit_refs(units: Sequence[StudyPackGenerationUnit]) -> set[str]:
+    """Every source_ref the given units carried."""
+    return {
+        evidence.source_ref
+        for unit in units
+        for evidence in unit.source_evidence
+        if evidence.source_ref
+    }
 
 
 def _section_source_refs(section: StudyPackSectionOutput) -> set[str]:
@@ -190,20 +203,31 @@ class StudyPackValidator:
         sections: list[StudyPackSectionOutput],
         request: StudyPackGenerationRequest,
     ) -> CheckResult:
-        allowed = {
-            evidence.source_ref
-            for unit in request.units
-            for evidence in unit.source_evidence
-            if evidence.source_ref
-        }
-        used: set[str] = set()
+        """Each section may cite only the evidence ITS unit was shown.
+
+        Under objective-scoped retrieval two units hold different excerpts, so
+        judging every section against the union would accept a section citing a
+        source it never saw. A section that maps to no unit is judged against
+        the union — an unattributable section cannot be scoped any tighter.
+        """
+        units = UnitLookup.of(request.units)
+        everything = _unit_refs(request.units)
+        per_section: dict[str, list[str]] = {}
         for section in sections:
-            used.update(_section_source_refs(section))
-        invalid = sorted(used - allowed)
+            unit = units.resolve(section)
+            allowed = _unit_refs([unit]) if unit is not None else everything
+            unexpected = sorted(_section_source_refs(section) - allowed)
+            if unexpected:
+                per_section[section.section_id or section.lesson_objective_id] = unexpected
+        invalid = sorted({ref for refs in per_section.values() for ref in refs})
         return CheckResult(
             check="source_refs_valid",
             passed=not invalid,
-            message=None if not invalid else f"refs not in provided evidence: {invalid}",
+            message=(
+                None
+                if not invalid
+                else f"refs not in the evidence the section was shown: {per_section}"
+            ),
             details={"invalid_refs": invalid, "allowed_count": len(allowed)},
         )
 
