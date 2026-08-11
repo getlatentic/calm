@@ -333,6 +333,16 @@ table {
 .markdown li {
   margin: 0 0 1pt 0;
 }
+/* A numbered item whose own text is a numbered list — an answer written as steps
+   under the answer key's question numbering, most of all. Both runs are decimal
+   and the inner one restarts, so the line opens "1. 1." with nothing to say which
+   number is the question's. The outer number is the only thing tying an answer to
+   its question, so the inner list gives way and reads as sub-steps. */
+.markdown ol ol,
+ol.markdown ol,
+ol .markdown ol {
+  list-style-type: lower-alpha;
+}
 /* A fill-in answer blank rendered as one connected underline (see renderer). */
 .fill-blank {
   display: inline-block;

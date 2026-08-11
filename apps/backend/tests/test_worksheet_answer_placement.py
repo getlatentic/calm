@@ -10,6 +10,13 @@ so placement belongs to the renderer, and this is what says the renderer does it
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import pytest
+
 from app.domains.evaluation.application.worksheet_html.renderer import render_h1_worksheet_html
 
 DETAIL = {
@@ -96,3 +103,108 @@ def test_display_math_that_runs_on_from_prose_still_typesets() -> None:
     spaced = "A hexagon has 6 equal sides.\n\n\\[P = 6 \\times 4 = 24.\\]"
     assert "\\[" not in str(_render_markdown(spaced))
     assert "<svg" in str(_render_markdown("Inline \\(\\pi \\approx 3.14\\) works."))
+
+
+CONSTRUCTION_DETAIL = {
+    "packet_code": "H1-TEST",
+    "reference_sheet": {"subject": "Mathematics", "grade": "JSS1"},
+    "objectives": [{"objective_text": "Construct a line parallel to a given line"}],
+    "candidate_pack": {
+        "manifest": {
+            "steps": [
+                {
+                    "step_id": "s1",
+                    "title": "How to Construct Parallel Lines",
+                    "blocks": [
+                        {
+                            "type": "practice",
+                            "id": "s1:p0",
+                            "question": "Construct a line parallel to the given slanted line.",
+                            "answer": (
+                                "1. Draw a short horizontal base line AB.\n"
+                                "2. Place the set-square on AB.\n"
+                                "3. Mark a point C on the given slanted line."
+                            ),
+                        },
+                        {
+                            "type": "practice",
+                            "id": "s1:p1",
+                            "question": "Which tool keeps the two lines the same distance apart?",
+                            "answer": "A set-square slid along a ruler.",
+                        },
+                    ],
+                }
+            ]
+        }
+    },
+    "rubric": [],
+}
+
+
+@pytest.fixture(scope="module")
+def construction_worksheet() -> str:
+    """The worksheet as a reader gets it, whitespace flattened.
+
+    The list markers are the stylesheet's, not the markup's — the HTML carries an
+    ``<ol>`` inside an ``<ol>`` either way — so only the rendered page shows the
+    numbering a learner reads.
+    """
+    return " ".join(_extract_pdf_text(_render_pdf(CONSTRUCTION_DETAIL)).split())
+
+
+def test_a_multi_step_answer_reads_as_sub_steps_under_its_number(
+    construction_worksheet: str,
+) -> None:
+    """A construction answer is a numbered list of its own, and markdown restarts it
+    at 1 inside the answer key's numbering. Both runs are decimal, so the page opened
+    "1. 1. Draw a short horizontal base line AB." with nothing to say which number was
+    the question's. The outer number is the only tie back to the question, so the inner
+    list is what gives way.
+    """
+    answers = construction_worksheet[construction_worksheet.index("Check your work") :]
+    assert "1. a. Draw a short horizontal base line AB." in answers
+    assert "b. Place the set-square on AB." in answers
+    assert "c. Mark a point C on the given slanted line." in answers
+    assert "1. 1." not in answers
+
+
+def test_the_sub_steps_do_not_consume_the_next_answer_number(
+    construction_worksheet: str,
+) -> None:
+    """Splicing the steps into the answer key's own list would read just as cleanly
+    and silently renumber: the second answer becomes 4 and stops finding question 2.
+    """
+    questions, answers = construction_worksheet.split("Check your work")
+    assert "1. Construct a line parallel" in questions
+    assert "2. Which tool keeps" in questions
+    assert "2. A set-square slid along a ruler." in answers
+
+
+# --- pdftotext helpers (mirror test_h1_worksheet_html) -----------------------
+
+
+def _render_pdf(detail: dict[str, object]) -> bytes:
+    """Render via WeasyPrint, skipping if the native libs are unavailable."""
+    try:
+        from app.domains.evaluation.application.worksheet_html.renderer import (
+            render_h1_worksheet_html_pdf,
+        )
+
+        return render_h1_worksheet_html_pdf(detail)
+    except (ImportError, OSError) as exc:  # WeasyPrint or its native deps missing
+        pytest.skip(f"WeasyPrint unavailable: {exc}")
+
+
+def _extract_pdf_text(pdf_bytes: bytes) -> str:
+    if shutil.which("pdftotext") is None:
+        pytest.skip("pdftotext is not available")
+    with TemporaryDirectory() as tmpdir:
+        pdf_path = Path(tmpdir) / "worksheet.pdf"
+        text_path = Path(tmpdir) / "worksheet.txt"
+        pdf_path.write_bytes(pdf_bytes)
+        subprocess.run(
+            ["pdftotext", str(pdf_path), str(text_path)],
+            check=True,
+            capture_output=True,
+        )
+        return text_path.read_text(encoding="utf-8")
