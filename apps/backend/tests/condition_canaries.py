@@ -37,8 +37,19 @@ FIGURE = "CNRYFIGURE"
 BLOCK_ASIDE = "CNRYBLOCKASIDE"
 NON_CORE = "CNRYNONCORE"
 STEP_ID = "CNRYSTEPID"
+# Gagne's coding vocabulary. Not canary tokens — these are the coder's own
+# output, which is exactly what makes them detectable: a code reaches a unit only
+# because the coder put it there.
+INSTRUCTIONAL_EVENTS = (
+    "stimulate_recall",
+    "present_content",
+    "provide_learning_guidance",
+    "elicit_performance",
+    "provide_feedback",
+)
 ENTRY_BEHAVIOUR = "CNRYENTRYBEH"
 STUDENT_TASK = "CNRYSTUTASK"
+TASK_ANSWER = "CNRYTASKANS"
 PLAN_ASIDE = "CNRYPLANASIDE"
 
 # Integer slices cannot carry a text token, so they carry sentinel values that
@@ -141,9 +152,11 @@ def _context_gated(
 
 
 _DERIVED_NOT_VERBATIM = (
-    "This gate delivers a derived value — a Gagne code from a fixed vocabulary, "
-    "a step position — not the teacher's words. There is no verbatim slice to "
-    "detect, so the class is mapped to keep the policy covered and carries no token."
+    "This gate delivers a derived value, not the teacher's words: a step "
+    "position, or a code from a closed vocabulary that the prompt's own schema "
+    "already names whatever the values are. Neither can be found by searching "
+    "for plan text, so both are covered by a field-level gate test instead — "
+    "see test_derived_slices_follow_their_gate."
 )
 
 CANARY_CLASSES: tuple[CanaryClass, ...] = (
@@ -232,6 +245,16 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
         name="non_core_steps",
         needles=(NON_CORE, *(str(value) for value in NON_CORE_MINUTES)),
         allows=_never,
+    ),
+    CanaryClass(
+        name="task_answers",
+        needles=(TASK_ANSWER,),
+        allows=_never,
+        note=(
+            "A task the plan sets the learner is plan evidence; the mathematics "
+            "that answers it is not. Carrying it would put solved work into the "
+            "condition defined as the plan without her note."
+        ),
     ),
     CanaryClass(name="plan_asides", needles=(PLAN_ASIDE,), allows=_never),
 )

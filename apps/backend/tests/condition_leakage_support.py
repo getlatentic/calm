@@ -189,7 +189,12 @@ def _canary_step(
         "note": f"Worked example: {token(EVIDENCE)}",
         "blocks": [
             *blocks,
-            {"id": f"{step_id}-task", "type": "practice", "question": f"Find {token(STEP)}"},
+            {
+                "id": f"{step_id}-task",
+                "type": "practice",
+                "question": f"Find {token(STEP)}",
+                "answer": f"Answer {token(PLAN_ONLY)}",
+            },
         ],
     }
 

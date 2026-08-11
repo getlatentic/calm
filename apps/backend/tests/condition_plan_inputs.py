@@ -31,6 +31,7 @@ from condition_canaries import (
     STEP_TITLE,
     STUDENT_ACTIVITY,
     STUDENT_TASK,
+    TASK_ANSWER,
     TEACHER_ACTIVITY,
     WEEK_SENTINEL,
 )
@@ -122,11 +123,11 @@ def _core_step(index: int, objective_id: str, suffix: str, activities: int) -> d
         "teacher_activities": [f"{TEACHER_ACTIVITY}{index}x{n}" for n in range(activities)],
         "student_activities": [f"{STUDENT_ACTIVITY}{index}x{n}" for n in range(activities)],
         "activities": [
-            {"who": "teacher", "what": f"{TEACHER_ACTIVITY}{index}x{n}{suffix}"}
+            {"who": "teacher", "what": f"explains {TEACHER_ACTIVITY}{index}x{n}{suffix}"}
             for n in range(activities)
         ]
         + [
-            {"who": "student", "what": f"{STUDENT_ACTIVITY}{index}x{n}{suffix}"}
+            {"who": "student", "what": f"solves {STUDENT_ACTIVITY}{index}x{n}{suffix}"}
             for n in range(activities)
         ],
         "blocks": [
@@ -150,6 +151,7 @@ def _core_step(index: int, objective_id: str, suffix: str, activities: int) -> d
                 "id": f"blk{index}task",
                 "type": "practice",
                 "question": f"{STUDENT_TASK}{index}{suffix}",
+                "answer": f"{TASK_ANSWER}{index}{suffix}",
             },
         ],
     }

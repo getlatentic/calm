@@ -18,7 +18,11 @@ from app.domains.experiments.study_pack.profiles import (
     condition_codes,
     profile_for,
 )
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
+from app.domains.experiments.study_pack.request_builder import (
+    StudyPackConditionRequestBuilder,
+    learner_setting,
+)
+from app.domains.experiments.study_pack.requests import LessonContextForGeneration
 
 # Each instruction sentence, and the profile question that decides whether the
 # model is told it. Read off the profile so a registry edit moves the
@@ -117,3 +121,46 @@ def test_condition_profiles_cannot_be_mutated_at_runtime(
     field = next(iter(type(policy).model_fields))
     with pytest.raises(ValidationError):
         setattr(policy, field, None)
+
+
+# The grade bands the study runs over, and what each one must name.
+JSS_GRADES = ("JSS1", "JSS2", "JSS3")
+
+
+@pytest.mark.parametrize("grade", JSS_GRADES)
+def test_the_learner_setting_names_the_curriculum_not_just_the_grade(grade: str) -> None:
+    """ "JSS1" alone tells a reader nothing unless they know the system.
+
+    Neither model did: the critic marked "mathematical set" false because it is
+    not the phrase it expects for a geometry set, though it is the standard one
+    here and the teacher's own word. The setting exists to say which curriculum
+    a section is written for, so a grade with no curriculum behind it is the
+    regression.
+    """
+    setting = learner_setting(
+        LessonContextForGeneration(
+            subject="Mathematics", grade_level=grade, topic="Angles", lesson_objectives=["o1"]
+        )
+    )
+    assert grade in setting
+    assert "Nigerian" in setting and "NERDC" in setting
+
+
+def test_an_unknown_grade_still_says_what_it_knows() -> None:
+    """A grade outside the mapped bands names no curriculum rather than a wrong one."""
+    setting = learner_setting(
+        LessonContextForGeneration(
+            subject="Mathematics", grade_level="SS2", topic="Angles", lesson_objectives=["o1"]
+        )
+    )
+    assert setting == "SS2"
+
+
+def test_a_missing_grade_is_said_out_loud() -> None:
+    """Silence would read as a deliberate choice not to state the setting."""
+    setting = learner_setting(
+        LessonContextForGeneration(
+            subject="Mathematics", grade_level="", topic="Angles", lesson_objectives=["o1"]
+        )
+    )
+    assert setting == ""

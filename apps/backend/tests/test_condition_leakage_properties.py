@@ -80,6 +80,7 @@ ALWAYS_ABSENT = frozenset(
         "lesson_sequence",
         "instructional_events",
         # Plan content no condition's request carries at all.
+        "task_answers",
         "block_asides",
         "non_core_steps",
         "plan_asides",
@@ -416,3 +417,43 @@ def test_objectives_without_steps_yield_units_only_where_the_unit_is_the_objecti
     for profile in all_profiles():
         expected = 1 if profile.context.generation_unit == "objective" else 0
         assert len(build_request(plan, profile).units) == expected
+
+
+@LEAKAGE
+@given(plan=session_plans(), synthetic=condition_profiles())
+def test_derived_slices_follow_their_gate(
+    plan: SessionPlanView, synthetic: ConditionProfile
+) -> None:
+    """The two slices no canary can see must still obey their flag.
+
+    A Gagne code comes from a closed vocabulary the prompt's schema already
+    names, and a step position is an integer — so neither can be found by
+    searching the payload for the teacher's words. They are checked on the field
+    instead, which is the only way these two gates are enforced at all.
+    """
+    for profile in (*all_profiles(), *EDGE_PROFILES, synthetic):
+        context = profile.context
+        per_step = context.generation_unit == "lesson_step"
+        for unit in build_request(plan, profile).units:
+            assert bool(unit.instructional_events) is (
+                per_step and context.include_instructional_events
+            ), f"{profile.condition_code.value}: instructional_events ignored its gate"
+            assert (unit.current_step is not None) is (
+                per_step and context.include_lesson_sequence
+            ), f"{profile.condition_code.value}: current_step ignored its gate"
+
+
+def test_the_fixture_can_actually_produce_instructional_events() -> None:
+    """Guards the test above from passing because the coder found nothing.
+
+    The coder reads real teaching prose; canary tokens alone code to nothing, so
+    a plan of bare tokens would satisfy the gate test in both directions without
+    ever exercising the slice.
+    """
+    profile = profile_for(Hypothesis.H1, ConditionCode.C1)
+    events = [
+        event
+        for unit in build_request(example_plan(), profile).units
+        for event in unit.instructional_events
+    ]
+    assert events, "the fixture's activities code to no events — the gate test is vacuous"
