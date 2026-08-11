@@ -40,9 +40,7 @@ class DeriveMisconceptionsSignature(dspy.Signature):
     options: dict[str, str] = dspy.InputField(desc="Option key (A-D) -> text.")
     correct_option: str = dspy.InputField(desc="The correct option key.")
     objective_text: str = dspy.InputField(desc="The lesson objective the item assesses (context).")
-    output: DerivedMisconceptions = dspy.OutputField(
-        desc="Wrong-option key -> misconception code."
-    )
+    output: DerivedMisconceptions = dspy.OutputField(desc="Wrong-option key -> misconception code.")
 
 
 def valid_misconceptions(

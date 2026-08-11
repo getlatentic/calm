@@ -64,9 +64,7 @@ class ClassworkApplicationService:
         session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
         subtopic_id = await self.repository.resolve_subtopic_id(db, plan_version_id)
         kcs = (
-            await self.repository.list_knowledge_components(db, subtopic_id)
-            if subtopic_id
-            else []
+            await self.repository.list_knowledge_components(db, subtopic_id) if subtopic_id else []
         )
         items = await self.repository.get_exit_ticket_items(db, plan_version_id)
         return ManualClassworkContextResponse(
