@@ -56,6 +56,7 @@ from tests.condition_leakage_support import (
     SilentCritic,
     build_canary_plan,
     classes_in,
+    fuzz_seeds,
 )
 
 _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
@@ -108,7 +109,7 @@ async def _run_condition(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [1, 7, 13, 29, 101, 997])
+@pytest.mark.parametrize("seed", fuzz_seeds(1, 7, 13, 29, 101, 997))
 @pytest.mark.parametrize("code", list(_ALLOWED))
 async def test_condition_pack_carries_only_its_allowed_context(
     seed: int, code: ConditionCode
@@ -130,7 +131,7 @@ async def test_condition_pack_carries_only_its_allowed_context(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [3, 17, 61])
+@pytest.mark.parametrize("seed", fuzz_seeds(3, 17, 61))
 async def test_c3_repair_pass_does_not_widen_the_allowed_context(seed: int) -> None:
     """A validation failure re-enters generation — the repair must stay in-condition."""
     plan = build_canary_plan(random.Random(seed))
@@ -160,7 +161,7 @@ def _sections_from(payload: dict) -> list[StudyPackSectionOutput]:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [2, 23, 89])
+@pytest.mark.parametrize("seed", fuzz_seeds(2, 23, 89))
 @pytest.mark.parametrize("code", list(_ALLOWED))
 async def test_figure_gate_holds_when_the_model_authors_its_own_visual(
     seed: int, code: ConditionCode
@@ -180,7 +181,7 @@ async def test_figure_gate_holds_when_the_model_authors_its_own_visual(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [5, 41])
+@pytest.mark.parametrize("seed", fuzz_seeds(5, 41))
 async def test_p1_pack_carries_learner_state_but_no_extra_plan_context(seed: int) -> None:
     """P1 adapts an approved base; the lesson plan must not re-enter through it."""
     plan = build_canary_plan(random.Random(seed))
@@ -265,7 +266,7 @@ def _may_hold_text(annotation: object) -> bool:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [5, 41, 907])
+@pytest.mark.parametrize("seed", fuzz_seeds(5, 41, 907))
 async def test_p1_built_from_a_manifest_recovered_base_leaks_nothing_new(seed: int) -> None:
     """H2 starts from a manifest, not from a generation result.
 

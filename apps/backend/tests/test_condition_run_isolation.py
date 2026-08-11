@@ -60,6 +60,7 @@ from tests.condition_leakage_support import (
     EchoModel,
     SilentCritic,
     build_canary_plan,
+    fuzz_seeds,
 )
 
 _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
@@ -179,7 +180,7 @@ def _learner_ctx(plan_sections: list[StudyPackSectionOutput], learner: str) -> H
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [11, 47])
+@pytest.mark.parametrize("seed", fuzz_seeds(11, 47))
 async def test_h2_runs_never_share_base_section_objects(
     seed: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -289,7 +290,7 @@ def _empty_section(section_id: str) -> StudyPackSectionOutput:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [19, 53])
+@pytest.mark.parametrize("seed", fuzz_seeds(19, 53))
 async def test_c4_persist_cannot_reach_back_into_c3(
     seed: int, monkeypatch: pytest.MonkeyPatch
 ) -> None:

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import os
 import random
 import re
 from dataclasses import dataclass, field
@@ -318,3 +319,16 @@ class SilentCritic:
         checks: tuple[str, ...],
     ) -> list[CheckResult]:
         return [CheckResult(check=check, passed=True) for check in checks]  # type: ignore[arg-type]
+
+
+def fuzz_seeds(*default: int) -> list[int]:
+    """The seeds a canary-fuzz test runs over.
+
+    A handful by default — enough to catch a reintroduced leak on every commit.
+    ``LEAKAGE_SEEDS=n`` turns the same test into a campaign over n distinct
+    plans, so widening the search costs an env var rather than an edit.
+    """
+    wanted = int(os.environ.get("LEAKAGE_SEEDS", "0"))
+    if wanted <= len(default):
+        return list(default)
+    return list(range(1, wanted + 1))

@@ -12,6 +12,7 @@ the expectations with it and an unmapped policy field fails outright.
 
 from __future__ import annotations
 
+import os
 import re
 
 import dspy
@@ -52,9 +53,13 @@ from app.domains.experiments.study_pack.service import _unit_for_p1_repair
 from app.shared.session_plan_view import SessionPlanView
 
 # Deterministic in CI: a fixed seed, and no per-example deadline (a cold import
-# of the dspy adapter would otherwise flake the first example).
-LEAKAGE = settings(max_examples=50, deadline=None, derandomize=True)
-PROMPTS = settings(LEAKAGE, max_examples=20)
+# of the dspy adapter would otherwise flake the first example). A fuzz campaign
+# is the same properties searched harder — LEAKAGE_EXAMPLES scales the budget and
+# drops the fixed seed, so a long run explores instead of repeating.
+_EXAMPLES = int(os.environ.get("LEAKAGE_EXAMPLES", "50"))
+_DEEP = _EXAMPLES > 50
+LEAKAGE = settings(max_examples=_EXAMPLES, deadline=None, derandomize=not _DEEP)
+PROMPTS = settings(LEAKAGE, max_examples=max(_EXAMPLES // 2, 20))
 
 # Plan slices no condition can carry, whatever its profile declares: the
 # builder has no source for them.

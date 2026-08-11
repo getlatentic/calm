@@ -27,6 +27,7 @@ from condition_leakage_support import (
     SilentCritic,
     build_canary_plan,
     classes_in,
+    fuzz_seeds,
 )
 
 from app.domains.artefact_revision.application.study_pack_executor import (
@@ -133,7 +134,7 @@ async def _student_pack(
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [11, 73])
+@pytest.mark.parametrize("seed", fuzz_seeds(11, 73))
 async def test_a_student_pack_carries_only_that_students_state(seed: int) -> None:
     """Two learners share one approved base; neither may see the other's state.
 
@@ -156,7 +157,7 @@ async def test_a_student_pack_carries_only_that_students_state(seed: int) -> Non
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [11, 73])
+@pytest.mark.parametrize("seed", fuzz_seeds(11, 73))
 async def test_a_student_pack_adds_no_plan_context_and_no_second_attribution(seed: int) -> None:
     plan = build_canary_plan(random.Random(seed))
     base = await _approved_base(plan)
@@ -240,7 +241,7 @@ async def _revise(executor: StudyPackRevisionExecutor) -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [11, 73])
+@pytest.mark.parametrize("seed", fuzz_seeds(11, 73))
 async def test_repeated_revision_never_stacks_attribution_lines(seed: int) -> None:
     """A turn recovers the manifest and writes a new one, so it can compound.
 
@@ -263,7 +264,7 @@ async def test_repeated_revision_never_stacks_attribution_lines(seed: int) -> No
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("seed", [11, 73])
+@pytest.mark.parametrize("seed", fuzz_seeds(11, 73))
 async def test_revision_introduces_no_context_the_pack_did_not_have(seed: int) -> None:
     """A revision edits an approved pack; it may not re-open the lesson plan."""
     plan = build_canary_plan(random.Random(seed))

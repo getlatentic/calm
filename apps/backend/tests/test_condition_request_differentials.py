@@ -9,6 +9,7 @@ string containment, and pin that building one condition cannot disturb another.
 
 from __future__ import annotations
 
+import os
 import re
 
 from condition_canaries import CANARY_CLASSES, request_probe
@@ -22,7 +23,8 @@ from app.domains.experiments.study_pack.request_builder import StudyPackConditio
 from app.domains.experiments.study_pack.requests import StudyPackGenerationRequest
 from app.shared.session_plan_view import SessionPlanView
 
-DIFFERENTIALS = settings(max_examples=30, deadline=None, derandomize=True)
+_EXAMPLES = int(os.environ.get("LEAKAGE_EXAMPLES", "30"))
+DIFFERENTIALS = settings(max_examples=_EXAMPLES, deadline=None, derandomize=_EXAMPLES <= 30)
 
 _MISSING = object()
 
