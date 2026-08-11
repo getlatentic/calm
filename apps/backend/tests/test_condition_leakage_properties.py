@@ -40,6 +40,7 @@ from app.domains.experiments.study_pack.generation import (
     GenerateStudyPackSectionSignature,
     PersonaliseStudyPackSectionSignature,
     RepairStudyPackSectionSignature,
+    shared_inputs,
 )
 from app.domains.experiments.study_pack.profiles import ConditionProfile, ContextPolicy, profile_for
 from app.domains.experiments.study_pack.requests import (
@@ -129,10 +130,13 @@ def _prompt_probes(signature: type[dspy.Signature], inputs: dict) -> dict[Probe,
     }
 
 
-def _assert_only_allowed(probes: dict[Probe, str], profile: ConditionProfile, where: str) -> None:
+def _assert_only_allowed(
+    probes: dict[Probe, str], profile: ConditionProfile, where: str, *, rendered: bool = False
+) -> None:
+    """``rendered`` judges the prompt, where record ids are stripped by design."""
     for canary in CANARY_CLASSES:
         present = canary.found_in(probes[canary.probe])
-        expected = canary.expected(profile)
+        expected = canary.expected(profile) and (canary.rendered or not rendered)
         verb = "leaked" if present else "is missing"
         assert present is expected, (
             f"{where} [{profile.condition_code.value}: {profile.description}] {verb} the "
@@ -143,13 +147,14 @@ def _assert_only_allowed(probes: dict[Probe, str], profile: ConditionProfile, wh
 
 
 def _generate_inputs(request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit) -> dict:
-    """Exactly what ``StudyPackSectionGenerator.generate_section`` passes."""
-    return {
-        "policy": request.policy,
-        "lesson_context": request.lesson_context,
-        "unit_context": unit,
-        "source_evidence": unit.source_evidence,
-    }
+    """What the generator passes — by calling the same mapper it does.
+
+    Assembling this by hand is how a prompt check reads a prompt no run
+    produces. It drifted exactly that way once already: this helper claimed to
+    mirror the call while passing the raw models the generator prunes, and
+    omitting artefact_spec entirely.
+    """
+    return dict(shared_inputs(request=request, unit=unit))
 
 
 def _neutral_section(objective_id: str) -> StudyPackSectionOutput:
@@ -239,7 +244,7 @@ def test_synthetic_profiles_reach_the_prompt_unchanged(
     request = build_request(plan, profile)
     for unit in request.units:
         probes = _prompt_probes(GenerateStudyPackSectionSignature, _generate_inputs(request, unit))
-        _assert_only_allowed(probes, profile, "synthetic prompt")
+        _assert_only_allowed(probes, profile, "synthetic prompt", rendered=True)
 
 
 @pytest.mark.parametrize(
@@ -256,6 +261,7 @@ def test_edge_profiles_are_enforced(profile: ConditionProfile) -> None:
             _prompt_probes(GenerateStudyPackSectionSignature, _generate_inputs(request, unit)),
             profile,
             "edge prompt",
+            rendered=True,
         )
 
 
@@ -299,7 +305,7 @@ def test_generate_prompt_carries_exactly_the_slices_the_profile_allows(
             probes = _prompt_probes(
                 GenerateStudyPackSectionSignature, _generate_inputs(request, unit)
             )
-            _assert_only_allowed(probes, profile, "generate prompt")
+            _assert_only_allowed(probes, profile, "generate prompt", rendered=True)
 
 
 @PROMPTS
@@ -321,7 +327,7 @@ def test_repair_prompt_carries_exactly_the_slices_the_profile_allows(
                     "validation_issues": ["source_refs_valid: unknown source ref REF-9"],
                 },
             )
-            _assert_only_allowed(probes, profile, "repair prompt")
+            _assert_only_allowed(probes, profile, "repair prompt", rendered=True)
 
 
 @PROMPTS
@@ -457,3 +463,34 @@ def test_the_fixture_can_actually_produce_instructional_events() -> None:
         for event in unit.instructional_events
     ]
     assert events, "the fixture's activities code to no events — the gate test is vacuous"
+
+
+@LEAKAGE
+@given(plan=session_plans(), synthetic=condition_profiles())
+def test_a_condition_is_never_told_about_a_field_it_was_denied(
+    plan: SessionPlanView, synthetic: ConditionProfile
+) -> None:
+    """Withholding a slice must not announce that the slice exists.
+
+    Serialising the whole model put ``"entry_behaviour": []`` in front of C0 —
+    the control arm reading that the field exists and was left empty for it,
+    which is the withholding itself made visible. An empty value is therefore a
+    leak of shape even when it carries no content.
+    """
+    for profile in (*all_profiles(), *EDGE_PROFILES, synthetic):
+        request = build_request(plan, profile)
+        for unit in request.units:
+            rendered = shared_inputs(request=request, unit=unit)
+            for name in ("lesson_context", "unit_context"):
+                empty = [
+                    key for key, value in rendered[name].items() if value in ([], {}, "", None)
+                ]
+                assert not empty, (
+                    f"{profile.condition_code.value}: {name} names {empty} with nothing in "
+                    "them — the condition is being told which fields it was denied"
+                )
+            assert all(
+                value not in ([], {}, "", None)
+                for item in rendered["source_evidence"]
+                for value in item.values()
+            )

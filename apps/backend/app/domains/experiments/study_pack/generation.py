@@ -116,6 +116,43 @@ def leveled_inputs(
     return inputs
 
 
+def shared_inputs(
+    *, request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit
+) -> dict[str, object]:
+    """Exactly what one shared-signature C0-C3 call puts in front of the model.
+
+    The counterpart to ``leveled_inputs``, and named for the same reason: a test
+    that assembles its own inputs reads a prompt no run produces. That is not
+    hypothetical here — it is how a jargon check passed while C0 was being
+    handed the fields it is denied.
+    """
+    return {
+        "artefact_spec": request.artefact_spec,
+        "policy": request.policy,
+        "lesson_context": prompt_lesson(request.lesson_context),
+        "unit_context": prompt_unit(unit),
+        "source_evidence": prompt_evidence(unit.source_evidence),
+    }
+
+
+def repair_inputs(
+    *,
+    request: StudyPackGenerationRequest,
+    unit: StudyPackGenerationUnit,
+    failed_section: StudyPackSectionOutput,
+    issues: list[str],
+) -> dict[str, object]:
+    """Exactly what one repair call puts in front of the model."""
+    return {
+        "policy": request.policy,
+        "lesson_context": prompt_lesson(request.lesson_context),
+        "unit_context": prompt_unit(unit),
+        "source_evidence": prompt_evidence(unit.source_evidence),
+        "failed_section": failed_section,
+        "validation_issues": issues,
+    }
+
+
 class GenerateStudyPackSectionSignature(dspy.Signature):
     """Write one section of the artefact described in artefact_spec, for its audience.
 
@@ -437,13 +474,7 @@ class StudyPackSectionGenerator:
         if self.signature_mode == "leveled":
             return await self._generate_leveled(request=request, unit=unit)
         with dspy.settings.context(lm=self.lm):
-            result = await self.generate.acall(
-                artefact_spec=request.artefact_spec,
-                policy=request.policy,
-                lesson_context=prompt_lesson(request.lesson_context),
-                unit_context=prompt_unit(unit),
-                source_evidence=prompt_evidence(unit.source_evidence),
-            )
+            result = await self.generate.acall(**shared_inputs(request=request, unit=unit))
         return section_from_draft(result.section, unit)
 
     async def _generate_leveled(
@@ -467,12 +498,9 @@ class StudyPackSectionGenerator:
     ) -> StudyPackSectionOutput:
         with dspy.settings.context(lm=self.lm):
             result = await self.repair.acall(
-                policy=request.policy,
-                lesson_context=prompt_lesson(request.lesson_context),
-                unit_context=prompt_unit(unit),
-                source_evidence=prompt_evidence(unit.source_evidence),
-                failed_section=failed_section,
-                validation_issues=issues,
+                **repair_inputs(
+                    request=request, unit=unit, failed_section=failed_section, issues=issues
+                )
             )
         return normalise_section(result.repaired_section, unit)
 

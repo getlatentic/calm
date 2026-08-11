@@ -84,6 +84,10 @@ class CanaryClass:
     # The ContextPolicy field governing this slice, when a context flag governs it.
     gate: str | None = None
     probe: Probe = "request"
+    # False for a slice the request carries but the prompt must not: record ids
+    # travel for post-generation attachment and are stripped before rendering,
+    # because packs have narrated "step-t3w09-03" straight into learner text.
+    rendered: bool = True
     note: str = ""
 
     def expected(self, profile: ConditionProfile) -> bool:
@@ -237,7 +241,11 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
         needles=(STEP_ID,),
         allows=_generates_per_step,
         gate="generation_unit",
-        note="The step id IS the unit's identity when the unit is a step.",
+        rendered=False,
+        note=(
+            "The step id IS the unit's identity when the unit is a step — carried "
+            "on the request for attachment, stripped before the model sees it."
+        ),
     ),
     CanaryClass(name="source_evidence", needles=(REFERENCE,), allows=_provides_evidence_items),
     CanaryClass(name="grounded_figures", needles=(FIGURE,), allows=_provides_step_figures),
