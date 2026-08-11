@@ -357,6 +357,13 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
     Return every block of the base section, in the same order, adapted to the
     learner; never return an empty list of blocks.
 
+    Return the practice too, and adapt it to the mastery_band the same way:
+    "remediate" gets easier questions than the base, "reinforce" keeps them at
+    the lesson's target difficulty, "extend" raises them above it. Keep roughly
+    as many items as the base has. Handing the base's questions back word for
+    word is not personalisation — half of what the band prescribes is the
+    practice.
+
     Work in this order. FIRST: from learner_state.evidence_items, note the
     EXACT option the learner chose on each missed question and plan how the
     section will defuse those specific choices — never substitute an invented

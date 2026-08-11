@@ -19,7 +19,9 @@ from condition_plan_inputs import build_request, example_plan
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.generation import (
     GenerateStudyPackSectionSignature,
+    PersonaliseStudyPackSectionSignature,
     RepairStudyPackSectionSignature,
+    personalise_inputs,
     repair_inputs,
     shared_inputs,
 )
@@ -28,7 +30,10 @@ from app.domains.experiments.study_pack.level_signatures import (
     signature_for,
 )
 from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
+from app.domains.experiments.study_pack.requests import (
+    ObjectiveLearnerState,
+    StudyPackSectionOutput,
+)
 
 # Each rule, and why removing it would matter. The reason is the point: a rule
 # with no consequence does not belong here, and one with a consequence must not
@@ -47,6 +52,29 @@ GENERATION_RULES = (
         "provenance talk in the prose reaches the rater and names the condition",
     ),
     ("Preserve the given lesson objective", "the objective is the section's scope"),
+)
+
+# P1's own rules. The band policy said "easier practice" from the start, but the
+# OUTPUT instruction named only blocks — so the model adapted the prose and
+# handed the base's questions back word for word, on two independent live draws.
+PERSONALISE_RULES = (
+    (
+        "Return the practice too",
+        "the band prescribes the practice as much as the prose; blocks-only "
+        "personalisation delivers half the manipulation H2 measures",
+    ),
+    (
+        "easier questions than the base",
+        "what remediate MEANS for practice; without it the band is prose-only advice",
+    ),
+    (
+        "Return every block of the base section",
+        "a personalised section that drops content is not the same section",
+    ),
+    (
+        "never present problems you wrote as coming from the textbook",
+        "P1 authors new items, and attributing them invents provenance",
+    ),
 )
 
 REPAIR_RULES = (
@@ -82,6 +110,31 @@ def _generate_prompt(code: ConditionCode) -> str:
     )
 
 
+def _personalise_prompt() -> str:
+    request = build_request(example_plan(), profile_for(Hypothesis.H2, ConditionCode.P1))
+    unit = request.units[0]
+    base = StudyPackSectionOutput(
+        section_id=unit.unit_id,
+        title="t",
+        lesson_objective_id=unit.lesson_objective_id,
+        blocks=[],
+    )
+    return _prose(
+        dspy.ChatAdapter().format(
+            PersonaliseStudyPackSectionSignature,
+            demos=[],
+            inputs=personalise_inputs(
+                request=request,
+                unit=unit,
+                base_section=base,
+                learner_state=ObjectiveLearnerState(
+                    lesson_objective_id=unit.lesson_objective_id, mastery_band="remediate"
+                ),
+            ),
+        )
+    )
+
+
 def _repair_prompt() -> str:
     request = build_request(example_plan(), profile_for(Hypothesis.H1, ConditionCode.C3))
     unit = request.units[0]
@@ -106,6 +159,11 @@ def test_the_generation_rules_reach_every_condition(
 ) -> None:
     """Every arm is told the same rules — a rule that varies IS a manipulation."""
     assert rule in _generate_prompt(code), f"{code.value} was not told {rule!r}: {why}"
+
+
+@pytest.mark.parametrize(("rule", "why"), PERSONALISE_RULES, ids=lambda value: value[:28])
+def test_the_personalise_rules_reach_the_model(rule: str, why: str) -> None:
+    assert rule in _personalise_prompt(), f"the personalise prompt omits {rule!r}: {why}"
 
 
 @pytest.mark.parametrize(("rule", "why"), REPAIR_RULES, ids=lambda value: value[:28])
