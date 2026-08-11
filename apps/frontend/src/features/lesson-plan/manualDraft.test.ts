@@ -49,16 +49,14 @@ describe("buildManualSessionPlanContent", () => {
     expect(core.lesson_objective_id).toBe("lop01");
     // Schema-required step fields (the JSON-schema validator enforces these).
     expect(core.instructional_type).toBe("explain_only");
-    expect(core.teacher_activities).toEqual([]);
-    expect(core.student_activities).toEqual([]);
+    expect(core.activities).toEqual([]);
   });
 
   it("every step carries the schema-required activity arrays + instructional_type", () => {
     const content = buildManualSessionPlanContent(conceptDraft(), byId);
     const steps = content.steps as Array<Record<string, unknown>>;
     for (const step of steps) {
-      expect(step.teacher_activities).toEqual([]);
-      expect(step.student_activities).toEqual([]);
+      expect(step.activities).toEqual([]);
       expect(step.blocks).toBeDefined();
     }
     expect(steps.find((step) => step.step_kind === "evaluation")!.instructional_type).toBe("check");

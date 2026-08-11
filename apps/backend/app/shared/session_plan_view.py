@@ -24,9 +24,10 @@ class SessionPlanStepView(BaseModel):
     title: str | None = None
     content: str | None = None
     estimated_minutes: int | None = None
-    mode: str | None = None
-    teacher_activities: list[str] | None = None
-    student_activities: list[str] | None = None
+    activities: list[JsonObject] = Field(default_factory=list)
+    # Field-captured plans: the teacher's note for this step, verbatim (prose, worked
+    # examples, TikZ figures). Generated plans carry typed ``blocks`` instead.
+    note: str | None = None
     blocks: list[JsonObject] = Field(default_factory=list)
 
 

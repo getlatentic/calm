@@ -1,0 +1,103 @@
+"""Per-level signatures: fields accumulate, absence is real, and the TASK never varies.
+
+Two things pinned here. At a level with no evidence, the evidence field is ABSENT from
+the rendered prompt — no roster line, no empty value — versus the shared signature where
+it rides along empty everywhere. And C0 and C1 receive an identical instruction, so the
+contrast between them is the lesson-plan data and nothing else.
+"""
+
+from __future__ import annotations
+
+import dspy
+
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.study_pack.level_signatures import (
+    GroundedSectionSignature,
+    SectionSignature,
+    signature_for,
+)
+from app.domains.experiments.study_pack.profiles import profile_for
+from app.domains.experiments.study_pack.request_builder import revision_pack_spec
+from app.domains.experiments.study_pack.requests import LessonContextForGeneration
+
+
+def test_levels_map_by_what_the_profile_provides() -> None:
+    for code in (ConditionCode.C0, ConditionCode.C1):
+        assert signature_for(profile_for(Hypothesis.H1, code)) is SectionSignature
+    for code in (ConditionCode.C2, ConditionCode.C3):
+        assert signature_for(profile_for(Hypothesis.H1, code)) is GroundedSectionSignature
+
+
+def test_c0_and_c1_are_told_exactly_the_same_thing() -> None:
+    """H1a is C1 vs C0, so anything said to one and not the other is the confound.
+
+    They ran different signatures until 2026-08-09: C1's said "teaching this step of the
+    lesson … teach this part and leave the rest to its own section", a narrowing
+    instruction the baseline never saw. Their units are 1:1 regardless — the validator
+    requires exactly one core step per objective — so the split bought nothing and cost
+    construct isolation.
+    """
+    c0 = signature_for(profile_for(Hypothesis.H1, ConditionCode.C0))
+    c1 = signature_for(profile_for(Hypothesis.H1, ConditionCode.C1))
+    assert c0.instructions == c1.instructions
+    assert set(c0.input_fields) == set(c1.input_fields)
+
+
+def test_the_instructional_events_codebook_reaches_every_level() -> None:
+    """A legend given to one condition and not another would itself be a treatment."""
+    for signature in (SectionSignature, GroundedSectionSignature):
+        assert "stimulate_recall" in signature.instructions
+        assert "provide_learning_guidance" in signature.instructions
+
+
+def test_an_evidence_level_gains_a_field_not_a_different_task() -> None:
+    assert "lesson_content" not in SectionSignature.input_fields
+    assert "lesson_content" in GroundedSectionSignature.input_fields
+
+
+def test_absent_field_renders_no_roster_line_and_no_empty_value() -> None:
+    inputs = {
+        "artefact_spec": revision_pack_spec("JSS1"),
+        "lesson_context": LessonContextForGeneration(
+            subject="Mathematics", grade_level="JSS1", topic="Addition", lesson_objectives=["add"]
+        ),
+        "unit_context": {"lesson_objective_id": "lop01", "objective_text": "add"},
+    }
+    rendered = "\n".join(
+        m["content"] for m in dspy.ChatAdapter().format(SectionSignature, [], inputs)
+    )
+    assert "lesson_content" not in rendered
+    assert "source_evidence" not in rendered
+    assert "policy" not in rendered  # the level's docstring IS the condition
+    assert SectionSignature.instructions.splitlines()[0] in rendered
+
+
+def test_every_lesson_plan_field_has_a_defined_meaning() -> None:
+    """Otherwise the study partly measures whether a model can guess our JSON key names.
+
+    ``instructional_events`` had a codebook while five sibling fields were bare keys.
+    Each now states its role, identically for every condition — the values differ, the
+    legend never does.
+    """
+    contract = SectionSignature.instructions
+    for field in (
+        "entry_behaviour",
+        "current_step",
+        "instructional_materials",
+        "student_tasks",
+        "assessment_points",
+        "instructional_events",
+    ):
+        assert field in contract, field
+
+
+def test_the_objective_outranks_the_assessment_points() -> None:
+    """An evaluation item may not redefine the objective it was written to check.
+
+    `t3-w09` assesses "state three methods of collecting data" against an objective of
+    "analyse and interpret statistical data presented in tables". Without a stated
+    hierarchy every plan field carried equal authority to redirect the section.
+    """
+    contract = " ".join(SectionSignature.instructions.split())
+    assert "it sets the section's scope" in contract
+    assert "it does not narrow or replace what this section teaches" in contract

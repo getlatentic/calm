@@ -54,10 +54,19 @@ def _excerpt(content: str) -> str:
     return text
 
 
-def _cited_refs(content: str) -> list[str]:
+def _cited_refs(block: ExplanationBlock) -> list[str]:
+    """The refs this block is grounded in, deduplicated, in first-seen order.
+
+    The structured field is authoritative. Scanning the prose is the fallback
+    for packs stored before the field existed, when a "_Sources:" footer was the
+    only channel — and it is a fallback rather than a supplement on purpose: an
+    inline ``(REF-1)`` in a NEW pack is a policy violation (the text must read as
+    prose to a student), not a citation to audit against.
+    """
+    tokens = block.source_refs or _REF_TOKEN.findall(block.content)
     seen: set[str] = set()
     ordered: list[str] = []
-    for token in _REF_TOKEN.findall(content):
+    for token in tokens:
         if token not in seen:
             seen.add(token)
             ordered.append(token)
@@ -123,7 +132,7 @@ def candidate_audit_items(
             if not content.strip():
                 continue
             excerpt = _excerpt(content)
-            for ref in _cited_refs(content):
+            for ref in _cited_refs(block):
                 items.append(
                     {
                         "condition_code": condition_code,

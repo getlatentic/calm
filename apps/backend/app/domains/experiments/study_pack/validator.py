@@ -1,37 +1,27 @@
-"""Deterministic post-generation validation — the C3/P1 enforcement layer.
+"""Structural post-generation validation — the id-and-field half of C3/P1.
 
-eval-plan §20. These checks run *outside* DSPy so that the validated conditions
-(C3, P1) are real executable differences from their unvalidated siblings (C2, P0):
-a pack that fails is retried/repaired, and the result is persisted for the paper.
+eval-plan §20. These run outside DSPy so the validated conditions are real
+executable differences from their unvalidated siblings. Prose defects belong
+to :mod:`critic`, which reports the same ``CheckResult`` into the same path.
 """
 
 from __future__ import annotations
 
-import re
+from collections.abc import Sequence
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.experiments.study_pack.profiles import ConditionProfile, ValidationCheck
+from app.domains.experiments.study_pack.profiles import (
+    PROSE_CHECKS,
+    ConditionProfile,
+    ValidationCheck,
+)
 from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationRequest,
+    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-
-# Claims that content/answers/solutions come from the source material. A
-# personalised section may only make such a claim if its APPROVED base section
-# already does. Pattern history (each clause earned by a caught failure):
-# "verify your answer against the solution in the textbook" (prompt-evidence
-# experiment), "answers for the first two items are given in the textbook"
-# (eval harness, wide word gap), "items are based on / mirror the textbook
-# exercise" (provenance audit, 2026-06-11).
-_SOURCE_SOLUTION_CLAIM = re.compile(
-    r"(?:solution|answer)s?\s+(?:[\w'-]+\s+){0,8}?(?:in|from)\s+the\s+(?:textbook|source)"
-    r"|(?:check|verify|compare)\s+(?:[\w'-]+\s+){0,8}?(?:against|with|in|using)\s+the\s+"
-    r"(?:textbook|source)"
-    r"|(?:drawn from|taken from|based on|mirrors?|echoe?s?)\s+the\s+textbook"
-    r"|textbook\s+(?:exercise|solution|answer|activity)",
-    re.IGNORECASE,
-)
+from app.domains.experiments.study_pack.unit_lookup import UnitLookup
 
 
 class CheckResult(BaseModel):
@@ -54,67 +44,21 @@ class ValidationResult(BaseModel):
     checks: list[CheckResult]
 
 
+def _unit_refs(units: Sequence[StudyPackGenerationUnit]) -> set[str]:
+    """Every source_ref the given units carried."""
+    return {
+        evidence.source_ref
+        for unit in units
+        for evidence in unit.source_evidence
+        if evidence.source_ref
+    }
+
+
 def _section_source_refs(section: StudyPackSectionOutput) -> set[str]:
     refs = set(section.source_refs)
     for block in section.blocks:
         refs.update(block.source_refs)
     return {ref for ref in refs if ref}
-
-
-def _section_text(section: StudyPackSectionOutput) -> str:
-    return "\n".join(block.text for block in section.blocks if block.text)
-
-
-def _claims_source_solution(section: StudyPackSectionOutput) -> bool:
-    return bool(_SOURCE_SOLUTION_CLAIM.search(_section_text(section)))
-
-
-_SENTENCE_BOUNDARY = re.compile(r"(?<=[.!?])\s+")
-
-
-def _drop_claim_sentences(text: str) -> str:
-    """Remove every sentence containing a source-provenance claim.
-
-    The claims are always meta-commentary about where content came from
-    ("This mirrors the textbook exercise."), never instructional content, so
-    sentence-level removal is safe.
-    """
-    cleaned_lines = []
-    for line in text.split("\n"):
-        sentences = _SENTENCE_BOUNDARY.split(line)
-        kept = [s for s in sentences if not _SOURCE_SOLUTION_CLAIM.search(s)]
-        cleaned_lines.append(" ".join(kept))
-    return "\n".join(cleaned_lines)
-
-
-def scrub_invented_source_claims(
-    sections: list[StudyPackSectionOutput],
-    base_sections: list[StudyPackSectionOutput] | None,
-) -> list[StudyPackSectionOutput]:
-    """Deterministic last resort after LLM repair: delete the claim sentences.
-
-    Applied only to sections whose APPROVED base never made such a claim
-    (the same allowance as the check). The LLM repair pass keeps the text
-    coherent when it works; this guarantees no invented provenance ships when
-    it doesn't.
-    """
-    base_allows = {
-        section.lesson_objective_id: _claims_source_solution(section)
-        for section in (base_sections or [])
-    }
-    scrubbed: list[StudyPackSectionOutput] = []
-    for section in sections:
-        if not _claims_source_solution(section) or base_allows.get(
-            section.lesson_objective_id, False
-        ):
-            scrubbed.append(section)
-            continue
-        clean = section.model_copy(deep=True)
-        for block in clean.blocks:
-            if block.text and _SOURCE_SOLUTION_CLAIM.search(block.text):
-                block.text = _drop_claim_sentences(block.text)
-        scrubbed.append(clean)
-    return scrubbed
 
 
 class StudyPackValidator:
@@ -135,11 +79,17 @@ class StudyPackValidator:
             "source_refs_present": lambda: self._source_refs_present(sections),
             "source_refs_valid": lambda: self._source_refs_valid(sections, request),
             "objective_preservation": lambda: self._objective_preservation(sections, base_sections),
-            "no_invented_source_claims": lambda: self._no_invented_source_claims(
-                sections, base_sections
-            ),
+            "practice_is_checkable": lambda: self._practice_is_checkable(sections),
         }
-        results = [dispatch[check]() for check in profile.validation.checks if check in dispatch]
+        mine = [check for check in profile.validation.checks if check not in PROSE_CHECKS]
+        missing = [check for check in mine if check not in dispatch]
+        if missing:
+            raise NotImplementedError(
+                f"{profile.condition_code.value} declares {missing}: not a prose check the "
+                "critic answers, and not implemented here either. A declared check with no "
+                "implementation anywhere used to be dropped in silence and reported as a pass."
+            )
+        results = [dispatch[check]() for check in mine]
         return ValidationResult(passed=all(item.passed for item in results), checks=results)
 
     def _objective_coverage(
@@ -190,21 +140,61 @@ class StudyPackValidator:
         sections: list[StudyPackSectionOutput],
         request: StudyPackGenerationRequest,
     ) -> CheckResult:
-        allowed = {
-            evidence.source_ref
-            for unit in request.units
-            for evidence in unit.source_evidence
-            if evidence.source_ref
-        }
-        used: set[str] = set()
+        """Each section may cite only the evidence ITS unit was shown.
+
+        Under objective-scoped retrieval two units hold different excerpts, so
+        judging every section against the union would accept a section citing a
+        source it never saw. A section that maps to no unit is judged against
+        the union — an unattributable section cannot be scoped any tighter.
+        """
+        units = UnitLookup.of(request.units)
+        everything = _unit_refs(request.units)
+        per_section: dict[str, list[str]] = {}
         for section in sections:
-            used.update(_section_source_refs(section))
-        invalid = sorted(used - allowed)
+            unit = units.resolve(section)
+            allowed = _unit_refs([unit]) if unit is not None else everything
+            unexpected = sorted(_section_source_refs(section) - allowed)
+            if unexpected:
+                per_section[section.section_id or section.lesson_objective_id] = unexpected
+        invalid = sorted({ref for refs in per_section.values() for ref in refs})
         return CheckResult(
             check="source_refs_valid",
             passed=not invalid,
-            message=None if not invalid else f"refs not in provided evidence: {invalid}",
-            details={"invalid_refs": invalid, "allowed_count": len(allowed)},
+            message=(
+                None
+                if not invalid
+                else f"refs not in the evidence the section was shown: {per_section}"
+            ),
+            # Every ref the request offered anywhere. Per-section allowances are
+            # narrower, so this is the ceiling, and it survives an empty pack.
+            details={"invalid_refs": invalid, "allowed_count": len(everything)},
+        )
+
+    def _practice_is_checkable(
+        self,
+        sections: list[StudyPackSectionOutput],
+    ) -> CheckResult:
+        """Every practice item carries the answer the learner checks it against.
+
+        The brief has always said so; nothing could enforce it while the question and
+        the answer were one paragraph of prose, and the model put the answer under its
+        own question in 9 of 12 lesson/condition cells (issue #163). Now the answer is
+        a field, this is a shape rather than a hope: an item with no answer, or a
+        section with no practice at all, fails.
+        """
+        empty = sorted(
+            item.item_id or section.section_id
+            for section in sections
+            for item in section.practice
+            if not item.answer.strip()
+        )
+        without = sorted(section.section_id for section in sections if not section.practice)
+        broken = empty + without
+        return CheckResult(
+            check="practice_is_checkable",
+            passed=not broken,
+            message=None if not broken else f"practice a learner cannot check: {broken}",
+            details={"unanswered": empty, "sections_without_practice": without},
         )
 
     def _objective_preservation(
@@ -220,49 +210,4 @@ class StudyPackValidator:
             passed=not dropped,
             message=None if not dropped else f"dropped base objectives: {dropped}",
             details={"dropped": dropped},
-        )
-
-    def _no_invented_source_claims(
-        self,
-        sections: list[StudyPackSectionOutput],
-        base_sections: list[StudyPackSectionOutput] | None,
-    ) -> CheckResult:
-        """A candidate may claim a textbook/source solution only if its base did.
-
-        Net-new generated problems must not be attributed to the source material
-        ("verify your answer against the solution in the textbook"). The teacher-
-        approved base is the allowance: if it already directs students to the
-        textbook's solutions, the personalised section may keep doing so.
-        """
-        base_claims = {
-            section.lesson_objective_id: _claims_source_solution(section)
-            for section in (base_sections or [])
-        }
-        # The repair model can only delete what it can find — name the exact
-        # offending phrases, not just the section (caught 2026-06-11: a
-        # section-level message left repair unable to fix any of 5 claims).
-        invented: dict[str, list[str]] = {}
-        for section in sections:
-            if base_claims.get(section.lesson_objective_id, False):
-                continue
-            snippets = [
-                match.group(0) for match in _SOURCE_SOLUTION_CLAIM.finditer(_section_text(section))
-            ]
-            if snippets:
-                invented[section.lesson_objective_id] = snippets
-        message = None
-        if invented:
-            quoted = "; ".join(
-                f"{objective}: " + ", ".join(f"'{s}'" for s in snippets)
-                for objective, snippets in sorted(invented.items())
-            )
-            message = (
-                "generated content is attributed to the textbook/source — delete or "
-                f"rewrite the sentences containing these exact phrases: {quoted}"
-            )
-        return CheckResult(
-            check="no_invented_source_claims",
-            passed=not invented,
-            message=message,
-            details={"sections_with_invented_claims": sorted(invented)},
         )

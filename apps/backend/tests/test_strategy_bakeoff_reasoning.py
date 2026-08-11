@@ -37,7 +37,7 @@ def test_build_predict_cot_rlm_modules() -> None:
 def test_rlm_loops_are_bounded() -> None:
     rlm = build_reasoning_module(DraftWholeLessonPlanSignature, reasoning="rlm")
     # Bounded per pre-reg §7.4 (latency was the original blocker).
-    assert rlm.max_iterations <= 10
+    assert rlm.max_iters <= 10
     assert rlm.max_llm_calls <= 20
 
 

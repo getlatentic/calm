@@ -21,19 +21,54 @@ GenerationUnit = Literal["objective", "lesson_step"]
 EvidenceScope = Literal["none", "unit", "objective", "step"]
 # How a candidate pack relates to the approved base pack.
 PersonalisationMode = Literal["none", "reuse_base", "objective_indexed"]
-# Deterministic post-generation checks (run outside DSPy).
+# Post-generation checks (run outside DSPy). The first group is deterministic —
+# id sets and field presence. The second reads the generated prose, and needs an
+# LM to do it.
 ValidationCheck = Literal[
     "objective_coverage",
     "scope_compliance",
     "source_refs_present",
     "source_refs_valid",
     "objective_preservation",
-    "no_invented_source_claims",
+    "content_grounding",
+    "internal_consistency",
+    "learner_facing_register",
+    "practice_is_checkable",
 ]
+
+# Which component answers each check. A profile lists both kinds in one tuple, so the
+# two consumers each need to know which names are theirs — without that, the validator
+# reads its own tuple as "the checks", drops the rest with a bare `if check in dispatch`,
+# and a name with no implementation anywhere is indistinguishable from one the critic
+# owns. Splitting them makes the missing case nameable and testable.
+STRUCTURAL_CHECKS: tuple[ValidationCheck, ...] = (
+    "objective_coverage",
+    "scope_compliance",
+    "source_refs_present",
+    "source_refs_valid",
+    "objective_preservation",
+    "practice_is_checkable",
+)
+PROSE_CHECKS: tuple[ValidationCheck, ...] = (
+    "content_grounding",
+    "internal_consistency",
+    "learner_facing_register",
+)
 
 
 class ContextPolicy(BaseModel):
-    """Which slices of the teacher-confirmed lesson plan reach the generator."""
+    """Which slices of the teacher-confirmed lesson plan reach the generator.
+
+    Per-step timing is deliberately not a field here. Her plans give one
+    Duration line for the lesson and allocate nothing to individual steps; the
+    10/10/10 and 20/20 splits were the derivation's, and a synthetic
+    "estimated_minutes: 7" beside "give those functions the room the lesson gave
+    them" reads as an instruction to be brief, which C0 never receives. The
+    lesson figure is no use either — 40 minutes on all six lessons, so it
+    discriminates nothing. A flag no profile can turn on is a knob that reads as
+    a manipulation and is none; the sentinels that would DETECT per-step minutes
+    stay in the leak map.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -48,7 +83,13 @@ class ContextPolicy(BaseModel):
     include_teacher_student_activities: bool = False
     include_assessment_points: bool = False
     include_materials: bool = False
-    include_timing: bool = False
+
+    # The lesson-plan design fields, enumerated in C1-DEFINITION.md. Each names a place
+    # in the teacher's own document; a lesson whose plan has no such place carries none.
+    include_entry_behaviour: bool = False
+    include_lesson_sequence: bool = False
+    include_instructional_events: bool = False
+    include_student_tasks: bool = False
 
 
 class RetrievalPolicy(BaseModel):
@@ -62,6 +103,16 @@ class RetrievalPolicy(BaseModel):
     require_source_refs: bool = False
     use_only_provided_sources: bool = False
     restrict_to_approved_scope: bool = True
+
+    @property
+    def provides_evidence(self) -> bool:
+        """True when textbook-derived material may be attached to a unit.
+
+        Consumers ask the policy instead of reading ``enabled`` alone, so a
+        scope of "none" cannot be contradicted by the flag — the two together
+        are the condition's answer, and adding a scope means editing this class.
+        """
+        return self.enabled and self.evidence_scope != "none"
 
 
 class ValidationPolicy(BaseModel):
@@ -145,13 +196,60 @@ _FULL_LESSON_PLAN_CONTEXT = ContextPolicy(
     generation_unit="lesson_step",
     include_global_lesson_context=True,
     include_lesson_objectives=True,
-    include_lesson_step_structure=True,
-    include_step_title=True,
-    include_step_content=True,
-    include_teacher_student_activities=True,
+    # ``instructional_type`` is derived from ``blocks``, and on a field plan those are a
+    # parse of her NOTE — so it is note evidence inside the no-note condition. It is also
+    # a lossy one: it collapses the SET of block types to one of three words, and on
+    # `t3-w05`'s volume step the parse read her four worked examples as explanations and
+    # produced "explain_only" beside instructional_events ["present_content",
+    # "provide_learning_guidance"] — the two fields contradicting each other in the same
+    # prompt. ``instructional_events`` says the same thing from her Presentation column,
+    # ordered and in her own terms, so this is superseded rather than merely dropped.
+    include_lesson_step_structure=False,
+    # She writes a BARE step label — "STEP 1:", "Step II" — and runs the narration on the
+    # same line. Verified against the page images for t2-w09, t3-w06 and t3-w09; the one
+    # descriptor she wrote anywhere is t3-w09's "Meaning of statistics". Every other title
+    # in the transcripts is the transcriber's summary, and each paraphrases the step's
+    # OBJECTIVE, which the unit already carries verbatim in ``objective_text``. So the
+    # field adds no plan evidence and its content has no source in her document.
+    include_step_title=False,
+    # A step's ``content`` is its activities as one unsplit paragraph, so sending it
+    # alongside the structured activities says everything twice. On four of the fourteen
+    # core steps it says something worse: `t3-w06`'s carries the full construction
+    # procedure and `t2-w09`'s the bracket sign rule — her NOTE, misfiled. That reaches
+    # C1, which is defined as plan structure WITHOUT the note, and `t3-w06` is the one
+    # lesson where C1 outscored C2. The same text is also in ``blocks``, so C2/C3 keep it
+    # as evidence and only C1 loses what it should never have had.
+    include_step_content=False,
+    # Activities are who-did-what in the room — "teacher solves some questions on the
+    # board", "student copy worked examples into their notes". The artefact spec forbids
+    # writing about the lesson as an event, so this is a block of text the model is told
+    # to ignore, on 9 of the 14 core steps. What it encodes pedagogically — explain, then
+    # example, then practice — is already in ``instructional_type``, cleanly and in a form
+    # the pack may act on. t3-w05 is the one lesson with no activities on any step and the
+    # one lesson where C1 did not score below C0.
+    include_teacher_student_activities=False,
     include_assessment_points=True,
+    # Lesson-level in every plan she writes — one list for the whole lesson, never per
+    # step — so it travels on the lesson context. Copied onto each unit it read as
+    # step-scoped evidence, and t3-w05's volume section was handed "shapes of cylinders
+    # and spheres".
     include_materials=True,
-    include_timing=True,
+    # Her Previous knowledge line. Gagné's third event is what a plan is FOR, and it
+    # reached nothing until now — the intro step that would rehearse it is filtered out
+    # of the generation units, so prior knowledge has to travel on the lesson context.
+    include_entry_behaviour=True,
+    # Every unit is a separate concurrent LM call, so without the plan's own ordering the
+    # unit teaching volume cannot know the unit teaching properties ran before it. Carried
+    # by ``current_step`` against the ORDERED objective list, which the core steps match
+    # one-for-one on all six lessons — a separate sequence object restated it.
+    include_lesson_sequence=True,
+    # Her Presentation narration, Gagné-coded. The prose itself never travels: the
+    # artefact spec forbids writing about the lesson as an event, and the code is the
+    # part a self-study pack can act on.
+    include_instructional_events=True,
+    # Her in-step Student Activity questions. A learner-directed task written into a
+    # lesson-plan activity field is plan evidence; the mathematics answering it is not.
+    include_student_tasks=True,
 )
 
 _SCOPED_RETRIEVAL = RetrievalPolicy(
@@ -170,9 +268,13 @@ _FULL_VALIDATION = ValidationPolicy(
         "scope_compliance",
         "source_refs_present",
         "source_refs_valid",
+        "practice_is_checkable",
+        "content_grounding",
+        "internal_consistency",
+        "learner_facing_register",
     ),
     retry_on_failure=True,
-    max_retries=1,
+    max_retries=2,
 )
 
 
@@ -199,7 +301,11 @@ H1_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
     ConditionCode.C3: ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C3,
-        description="Full constrained condition: lesson plan, grounding, validation, retry.",
+        description=(
+            "Full constrained condition: lesson plan, grounding, then automated "
+            "validation — structural checks plus an LLM critic that reads the pack "
+            "against what the teacher taught — and repair of what either one flags."
+        ),
         context=_FULL_LESSON_PLAN_CONTEXT,
         retrieval=_SCOPED_RETRIEVAL,
         validation=_FULL_VALIDATION,
@@ -236,7 +342,7 @@ H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
             checks=(
                 "objective_preservation",
                 "source_refs_valid",
-                "no_invented_source_claims",
+                "learner_facing_register",
             ),
             retry_on_failure=True,
             max_retries=1,

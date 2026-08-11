@@ -14,7 +14,7 @@ import dspy
 from app.domains.experiments.study_pack.generation import (
     ExperimentStudyPackPersonaliser,
     PersonaliseStudyPackSectionSignature,
-    _normalise_section,
+    normalise_section,
 )
 from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
@@ -81,7 +81,7 @@ class ReActPersonaliser(ExperimentStudyPackPersonaliser):
                 session_signals=request.session_signals,
                 source_evidence=unit.source_evidence,
             )
-        return _normalise_section(result.personalised_section, unit)
+        return normalise_section(result.personalised_section, unit)
 
 
 def build_react_personaliser() -> ReActPersonaliser:

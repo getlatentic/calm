@@ -10,11 +10,18 @@ from __future__ import annotations
 
 import re
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
+from app.domains.experiments.study_pack.critic import StudyPackCritic
 from app.domains.experiments.study_pack.generation import (
     ExperimentStudyPackPersonaliser,
     StudyPackSectionGenerator,
+)
+from app.domains.experiments.study_pack.ports import (
+    SectionCritic,
+    SectionGenerator,
+    SectionPersonaliser,
+    SectionReviser,
 )
 from app.domains.experiments.study_pack.profiles import ConditionProfile
 from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
@@ -25,12 +32,16 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.unit_lookup import UnitLookup
 from app.domains.experiments.study_pack.validator import (
     StudyPackValidator,
     ValidationResult,
-    scrub_invented_source_claims,
 )
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.session_plan_view import SessionPlanView
+
+# Above this many critic findings a section is regenerated, not patched.
+MAX_PATCHABLE_FINDINGS = 3
 
 
 class ConditionedGenerationResult(BaseModel):
@@ -41,10 +52,16 @@ class ConditionedGenerationResult(BaseModel):
     request: StudyPackGenerationRequest
     sections: list[StudyPackSectionOutput]
     validation: ValidationResult | None = None
+    # What the first validation pass found, before any repair ran. A repaired
+    # pack's final result is clean by construction, so this is the only record
+    # of what validation actually caught.
+    validation_before_repair: ValidationResult | None = None
+    # Every round, in order. Repair re-validates, so a later round can flag a
+    # section the first pass passed — and repairing it can cost more content
+    # than the finding that triggered it. Recording only the first pass hides
+    # that entirely.
+    validation_rounds: list[ValidationResult] = Field(default_factory=list)
     repaired: bool = False
-    # True when the deterministic claim-scrub had to fire (LLM repair failed
-    # to remove an invented provenance claim) — a repair-quality signal.
-    scrubbed: bool = False
 
 
 def _unit_for_section(section: StudyPackSectionOutput) -> StudyPackGenerationUnit:
@@ -90,17 +107,35 @@ def _scope_unit_evidence(
     return unit.model_copy(update={"source_evidence": scoped})
 
 
+def _wrote_something(section: StudyPackSectionOutput) -> bool:
+    """Whether the personaliser actually produced prose.
+
+    Not ``section.blocks``: the unit's grounded figures are spliced in after
+    generation, so a section whose model returned nothing still comes back with
+    a non-empty block list. Testing the list emitted a figures-only P1 section —
+    an image and no words — where the approved base was supposed to stand in,
+    and only on the grounded conditions, which is where H2 is measured.
+    """
+    return any(block.block_type != "visual" for block in section.blocks)
+
+
 def _issue_messages(validation: ValidationResult) -> list[str]:
-    return [
-        f"{check.check}: {check.message}"
-        for check in validation.checks
-        if not check.passed and check.message
-    ]
+    """One string per problem to fix, each naming the section it belongs to.
 
-
-def _only_source_claims_failing(validation: ValidationResult) -> bool:
-    failing = {check.check for check in validation.checks if not check.passed}
-    return failing == {"no_invented_source_claims"}
+    A check that found several separate problems reports them individually in
+    ``details["findings"]``; keeping them apart lets ``_issues_for_section``
+    route each one to the section it was raised against.
+    """
+    messages: list[str] = []
+    for check in validation.checks:
+        if check.passed:
+            continue
+        findings = (check.details or {}).get("findings")
+        if findings:
+            messages.extend(f"{check.check}: {finding}" for finding in findings)
+        elif check.message:
+            messages.append(f"{check.check}: {check.message}")
+    return messages
 
 
 def _implicated_objectives(
@@ -118,9 +153,7 @@ def _implicated_objectives(
         if check.passed:
             continue
         details = check.details or {}
-        if check.check == "no_invented_source_claims":
-            implicated.update(details.get("sections_with_invented_claims", []))
-        elif check.check == "scope_compliance":
+        if check.check == "scope_compliance":
             implicated.update(details.get("out_of_scope", []))
         elif check.check == "source_refs_present":
             implicated.update(details.get("sections_without_refs", []))
@@ -135,9 +168,25 @@ def _implicated_objectives(
             # A dropped/missing objective can't be restored by editing the
             # sections that exist — nothing to implicate.
             continue
+        elif "sections_with_findings" in details:
+            implicated.update(details["sections_with_findings"])
         else:
             return None  # unknown check: be conservative, repair everything
     return implicated or None
+
+
+def _cleared(unit: StudyPackGenerationUnit, blanks: dict[str, object]) -> StudyPackGenerationUnit:
+    """``model_copy`` with the keys checked against the model.
+
+    ``model_copy(update=...)`` accepts unknown keys in silence even under
+    ``extra="forbid"``, so renaming a stripped field would disable the strip
+    with nothing to notice — the lesson plan would flow back into the
+    personalisation prompt and every assertion here would still pass.
+    """
+    unknown = set(blanks) - set(type(unit).model_fields)
+    if unknown:
+        raise AttributeError(f"cannot clear fields that do not exist: {sorted(unknown)}")
+    return unit.model_copy(update=blanks)
 
 
 def _unit_for_p1_repair(
@@ -151,19 +200,38 @@ def _unit_for_p1_repair(
     never regenerate from the plan). Strip the step fields and scope the
     evidence to what the base section cites.
     """
-    return _scope_unit_evidence(unit, base_section).model_copy(
-        update={
+    return _cleared(
+        _scope_unit_evidence(unit, base_section),
+        {
             "source_step_id": None,
             "step_title": None,
             "step_content": None,
             "instructional_type": None,
             "estimated_minutes": None,
-            "teacher_activities": [],
-            "student_activities": [],
+            "current_step": None,
+            "instructional_events": [],
+            "student_tasks": [],
+            "activities": [],
             "assessment_points": [],
-            "materials": [],
-        }
+        },
     )
+
+
+def _beyond_patching(validation: ValidationResult) -> set[str]:
+    """Objectives with more findings than patching can safely absorb.
+
+    Each patch is a blind edit, so a heavily-flagged section emerges from N of
+    them with its good sentences damaged. Past the threshold it is cheaper and
+    safer to rewrite the section once under the full generation contract.
+    """
+    counts: dict[str, int] = {}
+    for check in validation.checks:
+        if check.passed:
+            continue
+        details = check.details or {}
+        for objective_id in details.get("sections_with_findings", []):
+            counts[objective_id] = counts.get(objective_id, 0) + len(details.get("findings", []))
+    return {objective_id for objective_id, n in counts.items() if n > MAX_PATCHABLE_FINDINGS}
 
 
 def _issues_for_section(
@@ -183,20 +251,38 @@ def _issues_for_section(
 
 
 class ConditionedStudyPackService:
-    """Generates one condition's pack with the profile-declared validation/retry."""
+    """Generates one condition's pack with the profile-declared validation/retry.
+
+    The model-backed collaborators are REQUIRED, and the pure ones are not. That
+    split is the rule rather than a style choice: constructing a live generator,
+    personaliser or critic opens a language-model client, so defaulting to one
+    turns a forgotten argument into an authentication error at request time
+    instead of a missing-argument error here. Building a request or running the
+    deterministic validator has no such cost, so those keep their defaults.
+
+    Use :func:`live_study_pack_service` to wire the production implementations.
+    """
 
     def __init__(
         self,
         *,
+        generator: SectionGenerator,
+        personaliser: SectionPersonaliser,
+        critic: SectionCritic,
         builder: StudyPackConditionRequestBuilder | None = None,
-        generator: StudyPackSectionGenerator | None = None,
-        personaliser: ExperimentStudyPackPersonaliser | None = None,
         validator: StudyPackValidator | None = None,
+        reviser: SectionReviser | None = None,
     ) -> None:
         self.builder = builder or StudyPackConditionRequestBuilder()
-        self.generator = generator or StudyPackSectionGenerator()
-        self.personaliser = personaliser or ExperimentStudyPackPersonaliser()
+        self.generator = generator
+        self.personaliser = personaliser
         self.validator = validator or StudyPackValidator()
+        self.critic = critic
+        # When set, lightly-flagged sections are revised by agentic FILE EDITING
+        # (unique-match, span-local, figures untouchable) instead of the blind
+        # whole-section rewrite. Regeneration for beyond-patching sections is
+        # unchanged.
+        self.reviser = reviser
 
     async def generate_base(
         self,
@@ -252,18 +338,14 @@ class ConditionedStudyPackService:
         # lesson-step: this preserves every base objective regardless of how many
         # steps map to it. Each section keeps the base unless the learner has a
         # state for that objective.
-        units_by_objective: dict[str, StudyPackGenerationUnit] = {}
-        for unit in request.units:
-            units_by_objective.setdefault(unit.lesson_objective_id, unit)
+        units = UnitLookup.of(request.units)
         sections: list[StudyPackSectionOutput] = []
         for base_section in base_sections:
             state = learner_states.get(base_section.lesson_objective_id)
             if state is None:
                 sections.append(base_section)  # no learner state -> preserve base
                 continue
-            unit = units_by_objective.get(base_section.lesson_objective_id) or _unit_for_section(
-                base_section
-            )
+            unit = units.resolve(base_section) or _unit_for_section(base_section)
             unit = _scope_unit_evidence(unit, base_section)
             personalised = await self.personaliser.personalise_section(
                 request=request,
@@ -272,7 +354,7 @@ class ConditionedStudyPackService:
                 learner_state=state,
             )
             # Never emit an empty personalised section — preserve the base content.
-            sections.append(personalised if personalised.blocks else base_section)
+            sections.append(personalised if _wrote_something(personalised) else base_section)
         return await self._finalise(
             profile=profile, request=request, sections=sections, base_sections=base_sections
         )
@@ -288,38 +370,158 @@ class ConditionedStudyPackService:
         if not profile.validation.enabled:
             return ConditionedGenerationResult(request=request, sections=sections)
 
-        validation = self.validator.validate(
+        validation = await self._validate(
             profile=profile, sections=sections, request=request, base_sections=base_sections
         )
+        first_pass = validation
+        round_results = [validation]
         repaired = False
-        if not validation.passed and profile.validation.retry_on_failure:
-            sections = await self._repair(
+        rounds = profile.validation.max_retries if profile.validation.retry_on_failure else 0
+        for _ in range(rounds):
+            if validation.passed:
+                break
+            sections = await self._revise(
                 request=request,
                 sections=sections,
                 validation=validation,
                 base_sections=base_sections,
             )
-            validation = self.validator.validate(
+            validation = await self._validate(
                 profile=profile, sections=sections, request=request, base_sections=base_sections
             )
+            round_results.append(validation)
             repaired = True
-        scrubbed = False
-        if not validation.passed and _only_source_claims_failing(validation):
-            # LLM repair couldn't remove an invented provenance claim — the
-            # deterministic scrub guarantees it never ships (claim sentences
-            # are meta-commentary, safe to delete).
-            sections = scrub_invented_source_claims(sections, base_sections)
-            validation = self.validator.validate(
-                profile=profile, sections=sections, request=request, base_sections=base_sections
-            )
-            scrubbed = True
         return ConditionedGenerationResult(
             request=request,
             sections=sections,
             validation=validation,
+            validation_before_repair=first_pass,
+            validation_rounds=round_results,
             repaired=repaired,
-            scrubbed=scrubbed,
         )
+
+    async def _validate(
+        self,
+        *,
+        profile: ConditionProfile,
+        request: StudyPackGenerationRequest,
+        sections: list[StudyPackSectionOutput],
+        base_sections: list[StudyPackSectionOutput] | None = None,
+    ) -> ValidationResult:
+        """The profile's structural checks, plus any that have to read the prose."""
+        result = self.validator.validate(
+            profile=profile, sections=sections, request=request, base_sections=base_sections
+        )
+        critiques = await self.critic.review(
+            request=request, sections=sections, checks=profile.validation.checks
+        )
+        if not critiques:
+            return result
+        checks = [*result.checks, *critiques]
+        return ValidationResult(passed=all(check.passed for check in checks), checks=checks)
+
+    async def _revise(
+        self,
+        *,
+        request: StudyPackGenerationRequest,
+        sections: list[StudyPackSectionOutput],
+        validation: ValidationResult,
+        base_sections: list[StudyPackSectionOutput] | None = None,
+    ) -> list[StudyPackSectionOutput]:
+        """Repair lightly-flagged sections; REGENERATE heavily-flagged ones.
+
+        Patching prose once per finding is how repair collateral happens — a
+        section with many findings emerges from N blind edits with its good
+        sentences damaged (R4's corrupted stopping rule, R5's stripped figure
+        cues). Past the threshold the section is beyond patching: regenerate it
+        from its unit with the findings as constraints, which rewrites once
+        under the full generation contract instead of editing N times.
+        """
+        beyond_patching = _beyond_patching(validation)
+        if not beyond_patching:
+            if self.reviser is not None:
+                return await self._revise_by_editing(self.reviser, sections, validation)
+            return await self._repair(
+                request=request,
+                sections=sections,
+                validation=validation,
+                base_sections=base_sections,
+            )
+        issues = _issue_messages(validation)
+        units_by_objective = {unit.lesson_objective_id: unit for unit in request.units}
+        revised: list[StudyPackSectionOutput] = []
+        for section in sections:
+            objective_id = section.lesson_objective_id
+            unit = units_by_objective.get(objective_id)
+            if objective_id in beyond_patching and unit is not None:
+                section_issues = _issues_for_section(
+                    objective_id, [s.lesson_objective_id for s in sections], issues
+                )
+                constraints = "\n".join(f"- {issue}" for issue in section_issues)
+                constrained = unit.model_copy(
+                    update={
+                        "objective_text": (
+                            unit.objective_text
+                            + "\n\nA previous draft of this section failed review. "
+                            "Do not repeat these mistakes:\n" + constraints
+                        )
+                    }
+                )
+                revised.append(
+                    await self.generator.generate_section(request=request, unit=constrained)
+                )
+            else:
+                revised.append(section)
+        lightly_flagged = ValidationResult(
+            passed=validation.passed,
+            checks=[
+                check.model_copy(
+                    update={
+                        "details": {
+                            **(check.details or {}),
+                            "sections_with_findings": [
+                                objective_id
+                                for objective_id in (check.details or {}).get(
+                                    "sections_with_findings", []
+                                )
+                                if objective_id not in beyond_patching
+                            ],
+                        }
+                    }
+                )
+                if not check.passed
+                else check
+                for check in validation.checks
+            ],
+        )
+        return await self._repair(
+            request=request,
+            sections=revised,
+            validation=lightly_flagged,
+            base_sections=base_sections,
+        )
+
+    async def _revise_by_editing(
+        self,
+        reviser: SectionReviser,
+        sections: list[StudyPackSectionOutput],
+        validation: ValidationResult,
+    ) -> list[StudyPackSectionOutput]:
+        issues = _issue_messages(validation)
+        implicated = _implicated_objectives(validation, sections) or set()
+        section_ids = [section.lesson_objective_id for section in sections]
+        revised: list[StudyPackSectionOutput] = []
+        for section in sections:
+            if section.lesson_objective_id not in implicated:
+                revised.append(section)
+                continue
+            revised.append(
+                await reviser.revise(
+                    section=section,
+                    findings=_issues_for_section(section.lesson_objective_id, section_ids, issues),
+                )
+            )
+        return revised
 
     async def _repair(
         self,
@@ -333,10 +535,8 @@ class ConditionedStudyPackService:
         if not issues:
             return sections
         implicated = _implicated_objectives(validation, sections)
-        units_by_objective = {unit.lesson_objective_id: unit for unit in request.units}
-        base_by_objective = {
-            section.lesson_objective_id: section for section in (base_sections or [])
-        }
+        units = UnitLookup.of(request.units)
+        base_by_section = {section.section_id: section for section in (base_sections or [])}
         section_ids = [section.lesson_objective_id for section in sections]
         repaired: list[StudyPackSectionOutput] = []
         for section in sections:
@@ -344,12 +544,12 @@ class ConditionedStudyPackService:
             if implicated is not None and objective_id not in implicated:
                 repaired.append(section)  # fine section — never re-roll it
                 continue
-            unit = units_by_objective.get(objective_id)
+            unit = units.resolve(section)
             if unit is None:
                 repaired.append(section)
                 continue
             if request.profile.personalisation.adapts_to_learner_state:
-                unit = _unit_for_p1_repair(unit, base_by_objective.get(objective_id) or section)
+                unit = _unit_for_p1_repair(unit, base_by_section.get(section.section_id) or section)
             repaired.append(
                 await self.generator.repair_section(
                     request=request,
@@ -359,3 +559,25 @@ class ConditionedStudyPackService:
                 )
             )
         return repaired
+
+
+def live_study_pack_service(
+    *,
+    reviser: SectionReviser | None = None,
+    validator: StudyPackValidator | None = None,
+) -> ConditionedStudyPackService:
+    """The service wired to the production model-backed implementations.
+
+    The single place that constructs a language-model client for this pipeline,
+    so every other caller states its dependencies instead of acquiring them. One
+    client, shared: three separately-built ones could disagree about model,
+    routing or sampling, and the run records a single answer for all three.
+    """
+    lm = build_dspy_lm()
+    return ConditionedStudyPackService(
+        generator=StudyPackSectionGenerator(lm=lm),
+        personaliser=ExperimentStudyPackPersonaliser(lm=lm),
+        critic=StudyPackCritic(lm=lm),
+        validator=validator,
+        reviser=reviser,
+    )

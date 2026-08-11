@@ -272,7 +272,9 @@ class ExecutionApplicationService:
             H2ExecutionContext,
             H2LearnerContext,
         )
-        from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+        from app.domains.experiments.study_pack.service import (
+            live_study_pack_service,
+        )
         from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
 
         experiment = await self.repository.get_experiment_by_db_id(db, execution.experiment_db_id)
@@ -301,7 +303,7 @@ class ExecutionApplicationService:
         if not learners:
             raise ExperimentApplicationError(409, "focal_learners_not_selected")
 
-        pack_service = ConditionedStudyPackService()
+        pack_service = live_study_pack_service()
         runner = ConditionedExperimentRunner(pack_service)
         # The teacher-validated C4 base pack, shared by every focal learner's P0
         # (reuse) and P1 (personalise). Raises h2_requires_approved_c4_base if the

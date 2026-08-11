@@ -23,9 +23,6 @@ from app.domains.artefacts.core.domain.types import (
     ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    sections_to_review_pack_manifest,
-)
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ConditionRunStatus,
@@ -34,6 +31,10 @@ from app.domains.experiments.domain.types import (
     PartialConditionFailureError,
 )
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.study_pack.artefact_projection import (
+    pack_payload,
+    review_pack_manifest,
+)
 from app.domains.experiments.study_pack.generation import prompt_fingerprint
 from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
 from app.domains.experiments.study_pack.requests import (
@@ -44,6 +45,7 @@ from app.domains.experiments.study_pack.requests import (
 from app.domains.experiments.study_pack.service import (
     ConditionedGenerationResult,
     ConditionedStudyPackService,
+    live_study_pack_service,
 )
 from app.domains.experiments.study_pack.study_design import StudyDesignConfig
 from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
@@ -111,20 +113,11 @@ class _RunPersistencePayload:
     focal_case_db_id: uuid.UUID | None
 
 
-def _pack_payload(result: ConditionedGenerationResult) -> JsonObject:
-    return {
-        "sections": [section.model_dump(mode="json") for section in result.sections],
-        "repaired": result.repaired,
-        "scrubbed": result.scrubbed,
-        "request_policy": result.request.policy.model_dump(mode="json"),
-    }
-
-
 class ConditionedExperimentRunner:
     """Drives conditioned generation over an execution and persists condition runs."""
 
     def __init__(self, service: ConditionedStudyPackService | None = None) -> None:
-        self.service = service or ConditionedStudyPackService()
+        self.service = service or live_study_pack_service()
 
     async def run_h1(
         self,
@@ -306,6 +299,14 @@ class ConditionedExperimentRunner:
         results_by_code: dict[ConditionCode, ConditionedGenerationResult] = {}
         for code in execution_ctx.study_config.h2_conditions:
             profile = profile_for(Hypothesis.H2, code)
+            # One execution's base pack is shared by every H2 condition and every
+            # focal learner, and persistence happens only after all of them have
+            # generated. Handing out the live objects would let an edit made for one
+            # condition/learner rewrite another's already-generated record, so each
+            # run gets section objects nobody else holds.
+            base_sections = [
+                section.model_copy(deep=True) for section in execution_ctx.base_sections
+            ]
             if profile.personalisation.reuses_base_sections:
                 results_by_code[code] = ConditionedGenerationResult(
                     request=self.service.builder.build_h2_request(
@@ -319,7 +320,7 @@ class ConditionedExperimentRunner:
                         session_signals=learner_ctx.session_signals,
                         source_excerpts=execution_ctx.source_excerpts,
                     ),
-                    sections=execution_ctx.base_sections,
+                    sections=base_sections,
                 )
                 continue
             with replay_context(
@@ -335,7 +336,7 @@ class ConditionedExperimentRunner:
                     experiment_id=execution_ctx.experiment_id,
                     lesson_id=execution_ctx.lesson_id,
                     session_plan=execution_ctx.session_plan,
-                    base_sections=execution_ctx.base_sections,
+                    base_sections=base_sections,
                     learner_states=learner_ctx.learner_states,
                     base_pack_id=execution_ctx.base_pack_id,
                     focal_learner_id=learner_ctx.focal_learner_id,
@@ -431,7 +432,7 @@ class ConditionedExperimentRunner:
             error_message=None,
             condition_profile=payload.profile.model_dump(mode="json"),
             validation_result=(validation.model_dump(mode="json") if validation else None),
-            generated_pack=_pack_payload(result),
+            generated_pack=pack_payload(result),
             model_name=CONFIG.dspy_model,
             prompt_version=prompt_fingerprint(),
             created_at=utc_now(),
@@ -638,27 +639,13 @@ class ConditionedExperimentRunner:
             if profile.teacher_validation.enabled
             else ArtefactReviewStatus.APPROVED
         )
-        units = result.request.units
-        manifest = sections_to_review_pack_manifest(
-            sections=result.sections,
+        manifest = review_pack_manifest(
+            result,
             artefact_id=artefact_id,
             plan_version_id=plan_version_id,
             scope=scope,
-            lesson_context=result.request.lesson_context,
-            created_at=utc_now(),
-            lesson_plan_objectives=[
-                {
-                    "lesson_objective_id": unit.lesson_objective_id,
-                    "objective_text": unit.objective_text,
-                }
-                for unit in units
-            ],
             student_id=student_id,
-            personalisation_bands={
-                unit.lesson_objective_id: unit.objective_learner_state.mastery_band
-                for unit in units
-                if unit.objective_learner_state is not None
-            },
+            created_at=utc_now(),
         )
         db.add(
             Artefact(

@@ -39,6 +39,7 @@ class _FakeService:
         session_plan: object,
         profile: object,
         source_excerpts: dict[str, str] | None = None,
+        objective_record_links: dict[str, dict[str, tuple[int, int]]] | None = None,
     ) -> SimpleNamespace:
         code = cast(Any, profile).condition_code
         self.generated.append(code)
@@ -142,6 +143,7 @@ async def test_run_h1_persists_partial_and_raises_when_one_condition_fails(
             session_plan: object,
             profile: object,
             source_excerpts: dict[str, str] | None = None,
+            objective_record_links: dict[str, dict[str, tuple[int, int]]] | None = None,
         ) -> SimpleNamespace:
             code = cast(Any, profile).condition_code
             self.generated.append(code)

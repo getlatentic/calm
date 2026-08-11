@@ -83,9 +83,7 @@ def _session_plan_payload() -> dict:
                 "title": "Practice",
                 "content": "Convert 1010 to base 10.",
                 "estimated_minutes": 10,
-                "mode": "Practice",
-                "teacher_activities": [],
-                "student_activities": [],
+                "activities": [],
                 "blocks": [
                     {
                         "id": "block-exp-01",

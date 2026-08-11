@@ -16,10 +16,11 @@ from typing import Any, cast
 from app.config import CONFIG
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _PACKAGE_DIR,
-    _block,
+    _answer_key,
     _ensure_native_lib_path,
     _jinja_environment,
     _sequence,
+    _step,
     _stylesheet,
     _text_or_dash,
 )
@@ -50,25 +51,15 @@ def render_pack_html(manifest: Mapping[str, object], *, pack_label: str) -> str:
         "grade": _text_or_dash(manifest.get("grade")),
         "subject": _text_or_dash(manifest.get("subject")),
         "week": _text_or_dash(manifest.get("week")),
+        # Built by the rater renderer, not rebuilt here: a second _step drifted from it
+        # once already, and the practice blocks it kept emitting had lost their branch
+        # in the shared template — the researcher copy printed no activities at all.
         "steps": [
             _step(cast(Mapping[str, object], step))
             for step in _sequence(manifest.get("steps"))
             if isinstance(step, Mapping)
         ],
+        "answer_key": _answer_key(_sequence(manifest.get("steps"))),
     }
     template = _jinja_environment().get_template(_TEMPLATE_NAME)
     return cast(str, template.render(**context))
-
-
-def _step(step: Mapping[str, object]) -> dict[str, Any]:
-    title = _text_or_dash(step.get("title")) or "Section"
-    return {
-        "title": title,
-        "blocks": [
-            rendered
-            for block in _sequence(step.get("blocks"))
-            if isinstance(block, Mapping)
-            for rendered in (_block(cast(Mapping[str, object], block)),)
-            if rendered is not None
-        ],
-    }

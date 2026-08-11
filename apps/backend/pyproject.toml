@@ -6,7 +6,7 @@ requires-python = ">=3.10"
 dependencies = [
     "alembic>=1.17.2",
     "celery>=5.5.3",
-    "dspy>=3.0.4",
+    "dspy==3.3.0",
     "fastapi>=0.128.0",
     "flower>=2.0.1",
     "jsonschema>=4.25.1",
@@ -37,8 +37,10 @@ dev = [
     "bandit>=1.9.4",
     "coverage>=7.13.5",
     "httpx>=0.28.1",
+    "hypothesis>=6.165.2",
     "import-linter>=2.0",
     "mypy>=2.1.0",
+    "openpyxl>=3.1.5",
     "pylint>=4.0.5",
     "pytest>=9.0.2",
     "pytest-asyncio>=1.3.0",
@@ -127,7 +129,12 @@ extend-immutable-calls = [
 # wired via `npm run type-check`; mypy is the deeper second opinion.) ---
 [tool.mypy]
 python_version = "3.10"
-files = ["app"]
+# `experiments/h1_condition_eval` is in scope because it is a CALLER of app/, and an
+# unchecked caller rots silently: making the service's model-backed collaborators
+# required left both experiment runners passing the old argument list, and nothing said
+# so until a run died three cells in. The rest of `experiments/` is retired bake-offs
+# with type debt of their own; `p1_prompt_eval` is the one still live and not yet clean.
+files = ["app", "experiments/h1_condition_eval"]
 ignore_missing_imports = true
 check_untyped_defs = true
 warn_redundant_casts = true

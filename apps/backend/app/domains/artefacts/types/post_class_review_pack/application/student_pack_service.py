@@ -39,7 +39,10 @@ from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+from app.domains.experiments.study_pack.service import (
+    ConditionedStudyPackService,
+    live_study_pack_service,
+)
 from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
 from app.domains.learner_state.application.service import LearnerStateService
 from app.domains.learners.models import LearnerProfile
@@ -69,7 +72,7 @@ class StudentPackGenerationService:
         conditioned: ConditionedStudyPackService | None = None,
         learner_state_service: LearnerStateService | None = None,
     ) -> None:
-        self.conditioned = conditioned or ConditionedStudyPackService()
+        self.conditioned = conditioned or live_study_pack_service()
         self.learner_state_service = learner_state_service or LearnerStateService()
 
     async def generate_for_student(

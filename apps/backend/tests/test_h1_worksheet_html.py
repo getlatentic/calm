@@ -9,6 +9,7 @@ in ``test_h1_packet_worksheet_pdf.py`` are left untouched as fallback coverage.
 
 from __future__ import annotations
 
+import logging
 import shutil
 import subprocess
 from pathlib import Path
@@ -20,6 +21,7 @@ import pytest
 from app.domains.evaluation.application.constants import H1_RUBRIC
 from app.domains.evaluation.application.service import _rubric_for_display
 from tests.test_h1_packet_worksheet_pdf import _sample_detail
+from tests.worksheet_pdf_support import extract_pdf_text, render_worksheet_pdf
 
 
 def test_normalize_text_glyphs_maps_keycap_emoji_to_plain_numbers() -> None:
@@ -33,18 +35,6 @@ def test_normalize_text_glyphs_maps_keycap_emoji_to_plain_numbers() -> None:
     out = _normalize_text_glyphs("1️⃣ one\n2️⃣ two\n10️⃣ ten")
     assert out == "1. one\n2. two\n10. ten"
     assert "⃣" not in out and "️" not in out
-
-
-def _render(detail: dict[str, object]) -> bytes:
-    """Render via WeasyPrint, skipping if the native libs are unavailable."""
-    try:
-        from app.domains.evaluation.application.worksheet_html.renderer import (
-            render_h1_worksheet_html_pdf,
-        )
-
-        return render_h1_worksheet_html_pdf(detail)
-    except (ImportError, OSError) as exc:  # WeasyPrint or its native deps missing
-        pytest.skip(f"WeasyPrint unavailable: {exc}")
 
 
 def _h1_detail() -> dict[str, object]:
@@ -64,10 +54,10 @@ def _set_first_block_content(detail: dict[str, object], content: str) -> None:
 
 
 def test_h1_html_worksheet_contains_expected_text() -> None:
-    pdf_bytes = _render(_h1_detail())
+    pdf_bytes = render_worksheet_pdf(_h1_detail())
 
     assert pdf_bytes.startswith(b"%PDF")
-    text = _extract_pdf_text(pdf_bytes).replace("\n", " ")
+    text = extract_pdf_text(pdf_bytes).replace("\n", " ")
     # Single-line title; no "Expert rater" eyebrow / "Welcome" heading.
     assert "Revision-Note Review Worksheet for Expert Rater" in text
     assert "Welcome, expert rater" not in text
@@ -89,7 +79,7 @@ def test_h1_html_worksheet_contains_expected_text() -> None:
 
 
 def test_h1_html_worksheet_uses_teacher_friendly_rubric_labels() -> None:
-    text = " ".join(_extract_pdf_text(_render(_h1_detail())).split())
+    text = " ".join(extract_pdf_text(render_worksheet_pdf(_h1_detail())).split())
     # Teacher-friendly display labels lead each rubric row...
     assert "Covers the right topics" in text
     assert "Clear and useful for students" in text
@@ -104,7 +94,7 @@ def test_h1_html_worksheet_renders_markdown_emphasis_not_literal_markers() -> No
         "The millions digit(s) - *million*; the thousands digit(s) - *thousand*. "
         "Use **clear examples** when teaching.",
     )
-    text = _extract_pdf_text(_render(detail))
+    text = extract_pdf_text(render_worksheet_pdf(detail))
     assert "million" in text
     assert "thousand" in text
     assert "clear examples" in text
@@ -119,7 +109,7 @@ def test_h1_html_worksheet_has_no_missing_glyph_boxes() -> None:
     # Exotic glyphs that would be ■ boxes under reportlab's CP1252 fonts; WeasyPrint
     # renders the Computer Modern TTFs with full Unicode, so they survive.
     _set_first_block_content(detail, "A billion equals 10⁹ (million → ten million → billion).")
-    text = _extract_pdf_text(_render(detail))
+    text = extract_pdf_text(render_worksheet_pdf(detail))
     assert "■" not in text  # ■ missing-glyph box
 
 
@@ -241,7 +231,7 @@ def test_h1_pdf_renders_math_without_raw_dollars() -> None:
         "One million is written as 1,000,000. In scientific notation it is "
         "$10^{6}$. Multiplication: $5 \\times 6 = 30$. He paid $5 USD for the textbook.",
     )
-    text = _extract_pdf_text(_render(detail))
+    text = extract_pdf_text(render_worksheet_pdf(detail))
     flat = " ".join(text.split())
     # Currency dollars survive as text.
     assert "$5 USD" in flat
@@ -340,7 +330,7 @@ def test_h1_html_worksheet_strips_source_citations() -> None:
         "Common multiples are shared by two numbers (REF-1). See ⟦REF-2⟧ too.\n"
         "Sources: REF-1, REF-2",
     )
-    text = " ".join(_extract_pdf_text(_render(detail)).split())
+    text = " ".join(extract_pdf_text(render_worksheet_pdf(detail)).split())
     # The revision note shows the prose but not the citations (those are the audit's job).
     assert "Common multiples are shared by two numbers" in text
     assert "REF-1" not in text
@@ -352,13 +342,13 @@ def test_h1_html_worksheet_drops_explanation_label() -> None:
     # The explanation block carries its own heading, so no generic "Explanation".
     detail = _h1_detail()
     _set_first_block_content(detail, "### Worked example\nWork through a sample LCM.")
-    text = " ".join(_extract_pdf_text(_render(detail)).split())
+    text = " ".join(extract_pdf_text(render_worksheet_pdf(detail)).split())
     assert "Worked example" in text  # the content's own heading survives
     assert "Explanation" not in text  # the redundant block label is gone
 
 
 def test_h1_html_worksheet_renders_to_at_least_three_pages() -> None:
-    page_texts = _extract_pdf_page_texts(_render(_h1_detail()))
+    page_texts = _extract_pdf_page_texts(render_worksheet_pdf(_h1_detail()))
     assert len(page_texts) >= 3
     assert all(page.strip() for page in page_texts)
     # Objectives on page 1; rating sheet at the tail.
@@ -380,22 +370,7 @@ def test_h1_html_worksheet_module_skips_without_weasyprint(monkeypatch: Any) -> 
 
     monkeypatch.setattr(renderer_mod, "render_h1_worksheet_html_pdf", _boom)
     with pytest.raises(pytest.skip.Exception):
-        _render(_h1_detail())
-
-
-def _extract_pdf_text(pdf_bytes: bytes) -> str:
-    if shutil.which("pdftotext") is None:
-        pytest.skip("pdftotext is not available")
-    with TemporaryDirectory() as tmpdir:
-        pdf_path = Path(tmpdir) / "worksheet.pdf"
-        text_path = Path(tmpdir) / "worksheet.txt"
-        pdf_path.write_bytes(pdf_bytes)
-        subprocess.run(
-            ["pdftotext", str(pdf_path), str(text_path)],
-            check=True,
-            capture_output=True,
-        )
-        return text_path.read_text(encoding="utf-8")
+        render_worksheet_pdf(_h1_detail())
 
 
 def _extract_pdf_page_texts(pdf_bytes: bytes) -> list[str]:
@@ -434,3 +409,100 @@ def _extract_pdf_page_texts(pdf_bytes: bytes) -> list[str]:
             )
             page_texts.append(text_path.read_text(encoding="utf-8"))
         return page_texts
+
+
+def test_strip_source_citations_survives_unicode_dashes() -> None:
+    """The model writes ``REF‑1`` with U+2011, not an ASCII hyphen.
+
+    A pattern keyed on hyphen-minus stripped 0 of 25 markers from a real C2 pack, so
+    every one reached the rater — and since C0/C1 carry no markers at all, one survivor
+    identifies the condition on sight and the blinding is gone.
+    """
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _strip_source_citations,
+    )
+
+    expected = "The perimeter is 30 cm and so on."
+    for marker in ("REF-1", "REF‑1", "(REF‑2)", "[REF–3]", "REF4", "⟦REF-5⟧"):
+        raw = f"The perimeter is 30 cm {marker} and so on."
+        stripped = _strip_source_citations(raw)
+        assert "REF" not in stripped.upper(), marker
+        # The words either side must not be welded together by the cut.
+        assert stripped == expected, (marker, stripped)
+
+
+def test_source_ref_pattern_strips_ids_that_are_not_ref_shaped() -> None:
+    """Scoped note evidence issues step ids, which match no ``REF-\\d+`` pattern."""
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        _source_ref_pattern,
+    )
+
+    pattern = _source_ref_pattern(["step-t3w02-04", "s1"])
+    assert pattern is not None
+    assert pattern.sub("", "Grounded in step-t3w02-04 here.") == "Grounded in here."
+    assert pattern.sub("", "Grounded in (step‑t3w02‑04) here.") == "Grounded in here."
+    assert _source_ref_pattern([]) is None
+    assert _source_ref_pattern(["  "]) is None
+
+
+def test_a_unit_typed_with_a_narrow_space_typesets_without_a_dummy_glyph() -> None:
+    r"""The model writes "5 cm" — U+202F, which Computer Modern has no glyph for.
+
+    mathtext substitutes a dummy symbol and the learner reads "5□cm" in an answer.
+    ``\,`` is the same space in notation the font does have. 46 of the run's 72 cells
+    carried one, across every arm.
+    """
+    from app.domains.evaluation.application.worksheet_html.math_svg import (
+        _spaced,
+        render_latex_svg,
+    )
+
+    for space in (" ", " "):
+        assert _spaced(f"5{space}\\text{{cm}}") == r"5\,\text{cm}"
+        assert "<svg " in render_latex_svg(f"5{space}\\text{{cm}}", display=False)
+
+
+def test_missing_glyph_warnings_are_what_that_normalisation_silences(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Judged on the warning matplotlib emits, since the tofu itself is path data."""
+    from app.domains.evaluation.application.worksheet_html.renderer import _render_markdown
+
+    with caplog.at_level(logging.WARNING):
+        html = str(_render_markdown("The perimeter is $22 \\text{cm}$ altogether."))
+    assert "<svg " in html
+    assert not [r for r in caplog.records if "does not have a glyph" in r.getMessage()]
+
+
+def test_a_price_in_naira_is_not_drawn_as_a_box(caplog: pytest.LogCaptureFixture) -> None:
+    """Computer Modern has no U+20A6, and mathtext substitutes rather than refusing.
+
+    Her money problems are written in the currency the class uses, so a JSS1 learner
+    read "▯250" where a price was — nine times in one arm of the run, and silently:
+    the render succeeds, the glyph is just wrong.
+    """
+    from app.domains.evaluation.application.worksheet_html.math_svg import render_latex_svg
+
+    with caplog.at_level(logging.WARNING):
+        plain = render_latex_svg(r"3 \times 250 = 750", display=False)
+        priced = render_latex_svg(r"3 \times ₦250 = ₦750", display=False)
+    assert "<svg " in priced
+    assert not [r for r in caplog.records if "does not have a glyph" in r.getMessage()]
+    # Same expression plus two glyphs Computer Modern lacks: it cannot be the same
+    # outline data, or the fallback did not happen.
+    assert priced != plain
+
+
+def test_computer_modern_still_sets_everything_it_can_draw() -> None:
+    """The fallback is per-expression, and swapping the typeface is the cost of it.
+
+    Judged against mathtext's own answer rather than a codepoint list, because it
+    resolves literal × and − to Computer Modern glyphs their codepoints are not in
+    the font's cmap for — a list would swap the typeface on expressions that set
+    perfectly well.
+    """
+    from app.domains.evaluation.application.worksheet_html.math_svg import _outline
+
+    for expr in (r"\frac{22}{7}", r"3 \times 4 = 12", "3 × 4", "5 − 2", "60°", r"\pi r^2"):
+        _, missed = _outline(expr, "cm", quiet=True)
+        assert not missed, f"{expr} would needlessly fall back off Computer Modern"

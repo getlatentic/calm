@@ -184,3 +184,24 @@ async def db(_test_engine: AsyncEngine) -> AsyncGenerator[AsyncSession, None]:
         await session.close()
         await outer.rollback()
         await connection.close()
+
+
+# Hypothesis runs at a regression-guard size by default: enough to catch a
+# reintroduced bug on every commit, small enough not to dominate the suite. A
+# fuzz campaign is a different job, so it is a profile rather than a new default
+# — HYPOTHESIS_PROFILE=deep turns the same properties into a long random search.
+import os  # noqa: E402
+
+from hypothesis import HealthCheck, Verbosity  # noqa: E402
+from hypothesis import settings as _hypothesis_settings  # noqa: E402
+
+_hypothesis_settings.register_profile(
+    "deep",
+    max_examples=2000,
+    deadline=None,
+    derandomize=False,
+    print_blob=True,
+    suppress_health_check=[HealthCheck.too_slow],
+    verbosity=Verbosity.normal,
+)
+_hypothesis_settings.load_profile(os.environ.get("HYPOTHESIS_PROFILE", "default"))

@@ -32,7 +32,10 @@ from sqlalchemy import select
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.config import CONFIG
 from app.db.session import AsyncSessionLocal
-from app.domains.experiments.application.learner_state_mapper import to_spec_objective_state
+from app.domains.experiments.application.learner_state_mapper import (
+    to_session_signals,
+    to_spec_objective_state,
+)
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.infrastructure.models import (
     Experiment,
@@ -44,7 +47,8 @@ from app.domains.experiments.study_pack.generation import ExperimentStudyPackPer
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
-from app.domains.learner_state.domain.models import LearnerState
+from app.domains.learner_state.domain.models import LearnerState, SessionSurvey
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
 from app.shared.session_plan_view import SessionPlanView
 from experiments.p1_evidence_prompt.evidence import (
@@ -53,7 +57,6 @@ from experiments.p1_evidence_prompt.evidence import (
 )
 from experiments.p1_evidence_prompt.requests_v2 import (
     PersonaliseStudyPackSectionV2Signature,
-    SessionSignals,
 )
 
 OUT_DIR = Path(__file__).parent / "out"
@@ -128,6 +131,12 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
         s.lesson_objective_id: to_spec_objective_state(s) for s in learner_state.objective_states
     }
     v2_states = evidence_states_for_learner(learner_state, answer_evidence)
+    # Through the production mapper, so both arms read the anchor phrases a real
+    # run renders ("interested (4/5)") rather than bare 1-5 numbers.
+    surveyed = learner_state.model_copy(
+        update={"session_survey": SessionSurvey(interest=session[0], affect=session[1])}
+    )
+    session_signals = to_session_signals(surveyed)
     request = builder.build_h2_request(
         experiment_id=experiment.experiment_id,
         lesson_id=experiment.plan_version_id,
@@ -136,12 +145,12 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
         focal_learner_id=focal_case.student_id,
         learner_states=spec_states,
         profile=profile,
+        session_signals=session_signals,
     )
     units_by_objective = {u.lesson_objective_id: u for u in request.units}
-    session_signals = SessionSignals(interest_score=session[0], end_of_lesson_feeling=session[1])
 
     # v1 — the exact production personaliser.
-    v1 = ExperimentStudyPackPersonaliser()
+    v1 = ExperimentStudyPackPersonaliser(lm=build_dspy_lm())
     # v2 — same model, evidence-rich signature.
     v2_lm = dspy.LM(model=CONFIG.dspy_model)
     v2_personalise = dspy.ChainOfThought(PersonaliseStudyPackSectionV2Signature)
@@ -179,7 +188,9 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
                 },
                 "v2": {
                     "learner_state_input": v2_states[objective_id].model_dump(mode="json"),
-                    "session_signals_input": session_signals.model_dump(mode="json"),
+                    "session_signals_input": (
+                        session_signals.model_dump(mode="json") if session_signals else None
+                    ),
                     "output": v2_result.output.model_dump(mode="json"),
                     "prompt": v2_prompt,
                 },

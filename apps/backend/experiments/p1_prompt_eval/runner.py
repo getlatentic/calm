@@ -35,11 +35,16 @@ from app.domains.experiments.application.learner_state_mapper import (
     to_spec_objective_state,
 )
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.generation import ExperimentStudyPackPersonaliser
+from app.domains.experiments.study_pack.critic import StudyPackCritic
+from app.domains.experiments.study_pack.generation import (
+    ExperimentStudyPackPersonaliser,
+    StudyPackSectionGenerator,
+)
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
 from app.domains.experiments.study_pack.service import ConditionedStudyPackService
 from app.domains.learner_state.domain.models import LearnerState
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
 from app.shared.session_plan_view import SessionPlanView
 from experiments.p1_prompt_eval.dataset import EVAL_SET_PATH
@@ -72,9 +77,9 @@ def load_variant(spec: str) -> object:
 def resolve_personaliser(variant: object | None) -> ExperimentStudyPackPersonaliser:
     """Production personaliser, signature-swapped, or a full custom variant."""
     if variant is None:
-        return ExperimentStudyPackPersonaliser()
+        return ExperimentStudyPackPersonaliser(lm=build_dspy_lm())
     if isinstance(variant, type) and issubclass(variant, dspy.Signature):
-        return ExperimentStudyPackPersonaliser(signature=variant)
+        return ExperimentStudyPackPersonaliser(lm=build_dspy_lm(), signature=variant)
     return variant()  # factory for module-level variants (e.g. ReAct)
 
 
@@ -139,7 +144,6 @@ async def run_case(service: ConditionedStudyPackService, case: dict) -> dict:
         "sections": [section.model_dump(mode="json") for section in result.sections],
         "validation": (result.validation.model_dump(mode="json") if result.validation else None),
         "repaired": result.repaired,
-        "scrubbed": result.scrubbed,
         "prompts": _prompts_since(service.personaliser.lm, prompt_start),
         "usage": _usage_since(service.personaliser.lm, prompt_start),
     }
@@ -184,7 +188,12 @@ async def run(label: str, variant: object | None = None) -> Path:
     eval_set = json.loads(EVAL_SET_PATH.read_text())
     run_dir = RUNS_DIR / label
     run_dir.mkdir(parents=True, exist_ok=True)
-    service = ConditionedStudyPackService(personaliser=resolve_personaliser(variant))
+    lm = build_dspy_lm()
+    service = ConditionedStudyPackService(
+        generator=StudyPackSectionGenerator(lm=lm),
+        personaliser=resolve_personaliser(variant),
+        critic=StudyPackCritic(lm=lm),
+    )
     outcomes = []
     for case in eval_set["cases"]:
         outcome = await run_case(service, case)

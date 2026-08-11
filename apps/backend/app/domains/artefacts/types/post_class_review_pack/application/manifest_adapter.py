@@ -9,6 +9,7 @@ where they already look.
 
 from __future__ import annotations
 
+import re
 from datetime import datetime
 
 from pydantic import TypeAdapter
@@ -17,6 +18,7 @@ from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     ContentBlock,
     ExplanationBlock,
+    PracticeBlock,
     VisualBlock,
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import (
@@ -25,6 +27,7 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
 )
 from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
+    PracticeItem,
     StudyPackBlock,
     StudyPackSectionOutput,
 )
@@ -40,43 +43,65 @@ def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPac
     consumer); the body just walks the typed models — no per-field
     ``dict.get()``/cast guessing.
     """
-    sections: list[StudyPackSectionOutput] = []
-    for step in pack.steps:
-        objective_id = step.lesson_objective_id or step.step_id or ""
-        blocks: list[StudyPackBlock] = []
-        for index, block in enumerate(step.blocks):
-            block_id = block.id or f"{step.step_id}:b{index}"
-            if isinstance(block, VisualBlock):
-                blocks.append(
-                    StudyPackBlock(
-                        block_id=block_id,
-                        block_type="visual",
-                        lesson_objective_id=objective_id,
-                        variant="image",
-                        url=((block.url or "").strip() or None),
-                        caption=((block.caption or "").strip() or None),
-                        source_record_id=((block.source_record_id or "").strip() or None),
-                    )
-                )
-            else:
-                text = block.content if isinstance(block, ExplanationBlock) else ""
-                blocks.append(
-                    StudyPackBlock(
-                        block_id=block_id,
-                        block_type="explanation",
-                        text=text,
-                        lesson_objective_id=objective_id,
-                    )
-                )
-        sections.append(
-            StudyPackSectionOutput(
-                section_id=step.step_id or objective_id,
-                title=step.title or "",
-                lesson_objective_id=objective_id,
-                blocks=blocks,
-            )
+    return [_section_from_step(step) for step in pack.steps]
+
+
+def _section_from_step(step: ReviewPackStep) -> StudyPackSectionOutput:
+    """One stored step back into the section it was rendered from."""
+    objective_id = step.lesson_objective_id or step.step_id or ""
+    blocks: list[StudyPackBlock] = []
+    practice: list[PracticeItem] = []
+    for index, block in enumerate(step.blocks):
+        block_id = block.id or f"{step.step_id}:b{index}"
+        # Practice is a first-class item on the section, not a block: read back
+        # as an explanation it would come home empty, and the revision turn
+        # writes the recovered pack back in place — so every question and answer
+        # in the stored pack would be gone after one turn.
+        if isinstance(block, PracticeBlock):
+            practice.append(_recover_practice(block, block_id))
+        else:
+            blocks.append(_recover_block(block, block_id, objective_id))
+    return StudyPackSectionOutput(
+        section_id=step.step_id or objective_id,
+        title=step.title or "",
+        lesson_objective_id=objective_id,
+        blocks=blocks,
+        practice=practice,
+        source_refs=list(dict.fromkeys(ref for item in blocks for ref in item.source_refs)),
+    )
+
+
+def _recover_practice(block: PracticeBlock, block_id: str) -> PracticeItem:
+    return PracticeItem(item_id=block_id, prompt=block.question, answer=block.answer)
+
+
+def _recover_block(block: ContentBlock, block_id: str, objective_id: str) -> StudyPackBlock:
+    if isinstance(block, VisualBlock):
+        return StudyPackBlock(
+            block_id=block_id,
+            block_type="visual",
+            lesson_objective_id=objective_id,
+            # Her note's figures are drawings, not images, and the round trip forced
+            # every one of them to "image" and dropped the drawing with it — so a
+            # stored pack came back with a caption where a construction had been.
+            variant=block.variant if block.variant in ("image", "diagram_tikz") else "image",
+            url=((block.url or "").strip() or None),
+            caption=((block.caption or "").strip() or None),
+            figure_ref=((block.figure_ref or "").strip() or None),
+            source_tikz=((block.source_tikz or "").strip() or None),
+            source_record_id=((block.source_record_id or "").strip() or None),
         )
-    return sections
+    explanation = block if isinstance(block, ExplanationBlock) else None
+    # The field is authoritative; the trailer is how packs stored before it
+    # carried their refs, so it is still read back.
+    text, trailing = _split_source_trailer(explanation.content if explanation else "")
+    return StudyPackBlock(
+        block_id=block_id,
+        block_type="explanation",
+        text=text,
+        lesson_objective_id=objective_id,
+        source_refs=(list(explanation.source_refs) if explanation else []) or trailing,
+    )
 
 
 _BLOCK_LABELS = {
@@ -86,6 +111,21 @@ _BLOCK_LABELS = {
 }
 
 
+# The trailer ``_block_markdown`` appends. Recovering it on the way back keeps
+# the round trip lossless: without this a recovered pack carries its refs only
+# as prose, and re-rendering appends a second trailer.
+_SOURCES_TRAILER = re.compile(r"\n\n_Sources: ([^_\n]+)_[ \t]*$")
+
+
+def _split_source_trailer(content: str) -> tuple[str, list[str]]:
+    """The block's text without the appended sources line, and the refs it named."""
+    match = _SOURCES_TRAILER.search(content)
+    if not match:
+        return content, []
+    refs = [ref.strip() for ref in match.group(1).split(",") if ref.strip()]
+    return content[: match.start()], refs
+
+
 def _block_markdown(block: StudyPackBlock) -> str:
     # The generated text often already opens with its own heading
     # (``**Worked Example**`` / ``### …``). Only prepend the generic kind label
@@ -93,10 +133,7 @@ def _block_markdown(block: StudyPackBlock) -> str:
     stripped = block.text.lstrip()
     has_own_heading = stripped.startswith(("#", "**"))
     label = "" if has_own_heading else _BLOCK_LABELS.get(block.block_type, "")
-    text = f"{label}{block.text}"
-    if block.source_refs:
-        text += f"\n\n_Sources: {', '.join(block.source_refs)}_"
-    return text
+    return f"{label}{block.text}"
 
 
 def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
@@ -107,6 +144,7 @@ def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> Js
         "id": block.block_id or f"{section_id}:b{index}",
         "type": "explanation",
         "content": _block_markdown(block),
+        "source_refs": list(block.source_refs),
     }
 
 
@@ -120,6 +158,10 @@ def _visual_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObj
         "variant": block.variant or "image",
         "url": block.url,
         "caption": block.caption,
+        # The label the prose points at, and the drawing itself. Without them a
+        # diagram_tikz figure stores as a caption and can never be drawn again.
+        "figure_ref": block.figure_ref,
+        "source_tikz": block.source_tikz,
         "source_record_id": block.source_record_id,
     }
 
@@ -134,6 +176,35 @@ def _manifest_block(block: StudyPackBlock, section_id: str, index: int) -> Conte
         else _explanation_block(block, section_id, index)
     )
     return _CONTENT_BLOCK.validate_python(raw)
+
+
+def _practice_block(
+    item: PracticeItem, section: StudyPackSectionOutput, index: int
+) -> ContentBlock:
+    """One practice item as a manifest block, question and answer still apart.
+
+    The answer travels with its question so nothing can lose the pairing; WHERE it is
+    shown is the renderer's decision, and the renderer puts it after the activities.
+    """
+    # The working goes with the ANSWER, not into ``hints``. A hint scaffolds an attempt
+    # and is shown beside the question; a worked solution shows the method and would give
+    # it away before the learner has tried. Both are checking support, so both wait.
+    answer = item.answer
+    if item.worked_solution:
+        answer = f"{answer}\n\n{item.worked_solution}"
+    return _CONTENT_BLOCK.validate_python(
+        {
+            # Indexed like its siblings: without it every unstamped item in a
+            # section shares one id, and anything addressing a block by id —
+            # a revision highlight, the editing reviser's unique match, the
+            # rater UI's keys — cannot tell three questions apart.
+            "id": item.item_id or f"{section.section_id}:p{index}",
+            "type": "practice",
+            "question": item.prompt,
+            "answer": answer,
+            "lesson_objective_id": section.lesson_objective_id or None,
+        }
+    )
 
 
 def sections_to_review_pack_manifest(
@@ -157,8 +228,14 @@ def sections_to_review_pack_manifest(
             type="review",
             title=section.title,
             blocks=[
-                _manifest_block(block, section.section_id, index)
-                for index, block in enumerate(section.blocks)
+                *(
+                    _manifest_block(block, section.section_id, index)
+                    for index, block in enumerate(section.blocks)
+                ),
+                *(
+                    _practice_block(item, section, index)
+                    for index, item in enumerate(section.practice)
+                ),
             ],
             status="generated",
             lesson_objective_id=section.lesson_objective_id,
