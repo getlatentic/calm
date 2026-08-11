@@ -18,6 +18,7 @@ from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     ContentBlock,
     ExplanationBlock,
+    PracticeBlock,
     VisualBlock,
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import (
@@ -46,6 +47,7 @@ def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPac
     for step in pack.steps:
         objective_id = step.lesson_objective_id or step.step_id or ""
         blocks: list[StudyPackBlock] = []
+        practice: list[PracticeItem] = []
         for index, block in enumerate(step.blocks):
             block_id = block.id or f"{step.step_id}:b{index}"
             if isinstance(block, VisualBlock):
@@ -58,6 +60,18 @@ def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPac
                         url=((block.url or "").strip() or None),
                         caption=((block.caption or "").strip() or None),
                         source_record_id=((block.source_record_id or "").strip() or None),
+                    )
+                )
+            elif isinstance(block, PracticeBlock):
+                # Practice is a first-class item on the section, not a block: read
+                # back as an explanation it would come home empty, and the revision
+                # turn writes the recovered pack back in place — so every question
+                # and answer in the stored pack would be gone after one turn.
+                practice.append(
+                    PracticeItem(
+                        item_id=block_id,
+                        prompt=block.question,
+                        answer=block.answer,
                     )
                 )
             else:
@@ -78,6 +92,7 @@ def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPac
                 title=step.title or "",
                 lesson_objective_id=objective_id,
                 blocks=blocks,
+                practice=practice,
                 source_refs=list(dict.fromkeys(ref for item in blocks for ref in item.source_refs)),
             )
         )

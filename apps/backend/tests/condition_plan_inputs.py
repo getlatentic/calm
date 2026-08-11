@@ -345,6 +345,15 @@ EDGE_PROFILES: tuple[ConditionProfile, ...] = (
             enabled=True, evidence_scope="objective", max_evidence_items_per_unit=3
         ),
     ),
+    _synthetic(
+        # An objective unit has no note to be scoped to, so it falls back to the
+        # plan's references — where the declared cap is literal and zero is zero.
+        "objective units, retrieval on, zero item cap",
+        context=ContextPolicy(generation_unit="objective", **_flags()),
+        retrieval=RetrievalPolicy(
+            enabled=True, evidence_scope="objective", max_evidence_items_per_unit=0
+        ),
+    ),
 )
 
 

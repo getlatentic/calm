@@ -170,6 +170,12 @@ def _neutral_section(objective_id: str) -> StudyPackSectionOutput:
     )
 
 
+# Gates whose slice survives the strip on purpose. The unit id and the carried
+# figures are already in the section under repair, and the objective is what the
+# section teaches — P1's whole contract is to preserve it.
+_UNIT_IDENTITY_GATES = frozenset({"generation_unit", "include_lesson_objectives", None})
+
+
 def _step_prose_classes() -> tuple[CanaryClass, ...]:
     classes = tuple(canary for canary in CANARY_CLASSES if canary.gate in STEP_PROSE_GATES)
     assert len(classes) == len(STEP_PROSE_GATES) + 1  # both activity classes share a gate
@@ -265,7 +271,13 @@ def test_evidence_never_exceeds_the_declared_cap(
     """
     for profile in (*all_profiles(), *EDGE_PROFILES, synthetic):
         request = build_request(plan, profile)
-        cap = max(profile.retrieval.max_evidence_items_per_unit, 1)
+        declared = profile.retrieval.max_evidence_items_per_unit
+        # A step unit is handed its own note as one item whatever the cap says;
+        # an objective unit falls back to the plan references, which the cap
+        # governs literally — zero means zero. Collapsing the two lets a
+        # zero-cap condition receive an item with nothing noticing.
+        per_step = profile.context.generation_unit == "lesson_step"
+        cap = max(declared, 1) if per_step else declared
         for unit in request.units:
             carried = len(unit.source_evidence)
             if not profile.retrieval.provides_evidence:
@@ -355,15 +367,15 @@ def test_p1_repair_unit_and_prompt_drop_every_step_prose_slice(plan: SessionPlan
                 "validation_issues": ["no_invented_source_claims: remove the claim"],
             },
         )
-        for canary in _step_prose_classes():
-            # The H2 request unit serves H1 generation too, so it arrives with the
-            # plan context that condition receives: the stripping is what empties
-            # it, not a thin plan. Slices no condition carries cannot prove that.
-            if not canary.expected(P1_PROFILE):
-                continue
-            assert canary.found_in(unit.model_dump_json()), (
-                f"the H2 unit lost {canary.name!r} before the strip — this proves nothing"
-            )
+        # The slices the H2 unit actually arrives with. Filtering on the profile
+        # and skipping the rest emptied this loop entirely: every step-prose class
+        # is withheld from P1, so the test asserted nothing and a deleted strip
+        # went unnoticed. Assert on what the unit carries, and fail if that is
+        # nothing rather than passing vacuously.
+        carried = [canary for canary in CANARY_CLASSES if canary.found_in(unit.model_dump_json())]
+        plan_slices = [canary for canary in carried if canary.gate not in _UNIT_IDENTITY_GATES]
+        assert plan_slices, "the H2 unit carries no plan slice — the strip proves nothing"
+        for canary in plan_slices:
             assert not canary.found_in(stripped.model_dump_json()), (
                 f"P1 repair unit kept the {canary.name!r} plan slice"
             )

@@ -42,7 +42,10 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import PostClass
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.requests import (
+    LessonContextForGeneration,
     ObjectiveLearnerState,
+    PracticeItem,
+    StudyPackBlock,
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.revision import StudyPackRevisionResult
@@ -282,3 +285,51 @@ async def test_revision_introduces_no_context_the_pack_did_not_have(seed: int) -
     # concurrent approve of the pre-revision manifest is rejected.
     assert artefact.review_status == ArtefactReviewStatus.PENDING
     assert artefact.version == 2
+
+
+def test_recovery_keeps_practice_questions_and_their_answers() -> None:
+    """Practice must survive the round trip, question and answer still paired.
+
+    A revision turn recovers the stored manifest, revises, and writes it back in
+    place. Practice that cannot be read back is therefore not merely missing
+    from one render — it is deleted from the pack, and every later turn starts
+    from a pack with no practice in it at all.
+    """
+    section = StudyPackSectionOutput(
+        section_id="step:s1",
+        title="Rectangle area",
+        lesson_objective_id="lop01",
+        blocks=[
+            StudyPackBlock(
+                block_id="b1",
+                block_type="explanation",
+                text="Multiply the two side lengths.",
+                lesson_objective_id="lop01",
+            )
+        ],
+        practice=[
+            PracticeItem(
+                item_id="p1",
+                prompt="Find the area of a 5cm by 6cm rectangle.",
+                answer="30 square cm",
+            )
+        ],
+    )
+    kwargs = {
+        "artefact_id": "AT-1",
+        "plan_version_id": "LPV-1",
+        "scope": ArtefactScope.CLASS_LEVEL,
+        "lesson_context": LessonContextForGeneration(
+            subject="Mathematics", grade_level="JSS1", topic="Area", lesson_objectives=["lop01"]
+        ),
+        "created_at": _CREATED_AT,
+    }
+    first = sections_to_review_pack_manifest(sections=[section], **kwargs)
+    recovered = _recover(first)
+
+    assert [item.prompt for item in recovered[0].practice] == [
+        "Find the area of a 5cm by 6cm rectangle."
+    ]
+    assert [item.answer for item in recovered[0].practice] == ["30 square cm"]
+    # And a second render is byte-identical, so repeated turns are stable.
+    assert sections_to_review_pack_manifest(sections=recovered, **kwargs) == first

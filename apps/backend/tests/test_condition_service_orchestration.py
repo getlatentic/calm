@@ -276,6 +276,10 @@ async def test_p1_repair_is_handed_a_unit_with_no_lesson_plan_prose() -> None:
     assert repaired.step_title is None
     assert repaired.instructional_type is None
     assert repaired.estimated_minutes is None
+    # Position and step identity are plan context too: they say where in her
+    # lesson this section sat, which personalisation never sees.
+    assert repaired.current_step is None
+    assert repaired.source_step_id is None
     assert repaired.activities == []
     assert repaired.instructional_events == []
     assert repaired.student_tasks == []
