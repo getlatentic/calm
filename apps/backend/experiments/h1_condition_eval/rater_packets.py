@@ -27,6 +27,7 @@ from app.domains.evaluation.application.constants import H1_RUBRIC
 from app.domains.evaluation.application.worksheet_html.renderer import (
     render_h1_worksheet_html_pdf,
 )
+from app.shared.item_numbering import under_supplied_number
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
 HERE = Path(__file__).parent
@@ -113,6 +114,18 @@ def _evaluation_questions(plan: dict[str, Any]) -> list[str]:
     ]
 
 
+def _numbered_here(text: Any) -> str:
+    """A prompt or answer for a list this function's caller numbers.
+
+    The packet is markdown a judge reads as text, with no stylesheet behind it, so a
+    kept run of sub-steps is lettered here rather than left to one. Any line the text
+    breaks onto is indented to stay inside its item — an unindented "b." would leave
+    the item and end the set.
+    """
+    first, *rest = under_supplied_number(str(text or "").strip(), letter_sub_steps=True).split("\n")
+    return "\n".join([first, *(f"   {line}" if line else "" for line in rest)])
+
+
 def _candidate(sections: list[dict[str, Any]]) -> list[str]:
     """The pack as a rater reads it: the activities in place, the answers at the end.
 
@@ -134,11 +147,11 @@ def _candidate(sections: list[dict[str, Any]]) -> list[str]:
             continue
         lines.append("**Practice**\n")
         for index, item in enumerate(practice, start=1):
-            lines.append(f"{index}. {(item.get('prompt') or '').strip()}\n")
+            lines.append(f"{index}. {_numbered_here(item.get('prompt'))}\n")
         answers.append(f"**{section.get('title')}**\n")
         for index, item in enumerate(practice, start=1):
             solution = (item.get("worked_solution") or "").strip()
-            answers.append(f"{index}. {(item.get('answer') or '').strip()}\n")
+            answers.append(f"{index}. {_numbered_here(item.get('answer'))}\n")
             if solution:
                 answers.append(f"   {solution}\n")
     if answers:

@@ -38,6 +38,7 @@ from app.config import CONFIG
 # Imported from its source-of-truth module (not ``service``) to avoid a circular
 # import: ``service`` imports this renderer for the active download path.
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
+from app.shared.item_numbering import under_supplied_number
 from app.shared.tikz_svg import tikz_to_svg
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
@@ -276,9 +277,10 @@ def _answer_key(steps: Sequence[object]) -> list[dict[str, object]]:
     Each practice item still carries its answer; only the placement is decided here.
     """
     groups: list[dict[str, object]] = []
-    for step in steps:
-        if not isinstance(step, Mapping):
+    for entry in steps:
+        if not isinstance(entry, Mapping):
             continue
+        step = cast(Mapping[str, object], entry)
         answers = [
             {
                 "question_html": rendered["question_html"],
@@ -287,7 +289,7 @@ def _answer_key(steps: Sequence[object]) -> list[dict[str, object]]:
             }
             for block in _sequence(step.get("blocks"))
             if isinstance(block, Mapping)
-            for rendered in (_block(cast(Mapping[str, object], block)),)
+            for rendered in (_block(cast(Mapping[str, object], block), numbered=True),)
             if rendered is not None and rendered.get("type") == "practice"
         ]
         if answers:
@@ -314,7 +316,7 @@ def _step(step: Mapping[str, object]) -> dict[str, object]:
         rendered
         for block in _sequence(step.get("blocks"))
         if isinstance(block, Mapping)
-        for rendered in (_block(cast(Mapping[str, object], block)),)
+        for rendered in (_block(cast(Mapping[str, object], block), numbered=True),)
         if rendered is not None
     ]
     instruction = [block for block in rendered_blocks if block.get("type") != "practice"]
@@ -326,7 +328,13 @@ def _step(step: Mapping[str, object]) -> dict[str, object]:
     return {"title": title, "blocks": instruction}
 
 
-def _block(block: Mapping[str, object]) -> dict[str, object] | None:
+def _block(block: Mapping[str, object], *, numbered: bool = False) -> dict[str, object] | None:
+    """One manifest block, rendered.
+
+    ``numbered`` says the caller prints the item's number itself — the practice set and
+    the answer key do, every other surface labels the item instead ("Question:"). Only
+    a caller that supplies a number can know that a number in the text duplicates it.
+    """
     block_type = _text_or_none(block.get("type")) or ""
     if block_type == "explanation":
         return {
@@ -347,9 +355,13 @@ def _block(block: Mapping[str, object]) -> dict[str, object] | None:
     if block_type == "practice":
         hints = _string_list(block.get("hints"))
         answer = _text_or_none(block.get("answer"))
+        question = _text_or_none(block.get("question")) or ""
+        if numbered:
+            question = under_supplied_number(question)
+            answer = under_supplied_number(answer) if answer else None
         return {
             "type": "practice",
-            "question_html": _render_markdown(_text_or_none(block.get("question")) or ""),
+            "question_html": _render_markdown(question),
             "hints_html": [_render_markdown(hint) for hint in hints],
             "answer_html": _render_markdown(answer) if answer else None,
         }
@@ -440,11 +452,10 @@ def _source_ref_pattern(source_refs: Iterable[str]) -> re.Pattern[str] | None:
     ids like ``step-t3w02-04`` and match no ``REF-\d+`` pattern at all — so the safe
     stripper is one built from that list rather than from a guess about format.
     """
-    parts = [
-        re.escape(ref).replace(r"\-", _DASHES)
-        for ref in sorted(set(source_refs), key=len, reverse=True)
-        if ref.strip()
-    ]
+    # Longest first, so a ref that is a prefix of another cannot match it away.
+    named = {ref for ref in source_refs if ref.strip()}
+    refs = sorted(named, key=lambda ref: len(ref), reverse=True)
+    parts = [re.escape(ref).replace(r"\-", _DASHES) for ref in refs]
     if not parts:
         return None
     return re.compile(
