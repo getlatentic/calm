@@ -141,7 +141,10 @@
         {% elif block.type == "visual" %}
         <div class="block block-visual">
           <p class="block-label">Visual</p>
-          {% if block.url %}
+          {% if block.svg %}
+          {# The drawing itself, compiled from the note's TikZ — see tikz_svg. #}
+          <div class="block-figure block-figure-drawing">{{ block.svg | safe }}</div>
+          {% elif block.url %}
           <img class="block-figure" src="{{ block.url }}" alt="{{ block.caption or 'Figure' }}">
           {% endif %}
           {% if block.caption_html %}

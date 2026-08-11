@@ -81,9 +81,14 @@ def _recover_block(block: ContentBlock, block_id: str, objective_id: str) -> Stu
             block_id=block_id,
             block_type="visual",
             lesson_objective_id=objective_id,
-            variant="image",
+            # Her note's figures are drawings, not images, and the round trip forced
+            # every one of them to "image" and dropped the drawing with it — so a
+            # stored pack came back with a caption where a construction had been.
+            variant=block.variant if block.variant in ("image", "diagram_tikz") else "image",
             url=((block.url or "").strip() or None),
             caption=((block.caption or "").strip() or None),
+            figure_ref=((block.figure_ref or "").strip() or None),
+            source_tikz=((block.source_tikz or "").strip() or None),
             source_record_id=((block.source_record_id or "").strip() or None),
         )
     explanation = block if isinstance(block, ExplanationBlock) else None
@@ -153,6 +158,10 @@ def _visual_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObj
         "variant": block.variant or "image",
         "url": block.url,
         "caption": block.caption,
+        # The label the prose points at, and the drawing itself. Without them a
+        # diagram_tikz figure stores as a caption and can never be drawn again.
+        "figure_ref": block.figure_ref,
+        "source_tikz": block.source_tikz,
         "source_record_id": block.source_record_id,
     }
 

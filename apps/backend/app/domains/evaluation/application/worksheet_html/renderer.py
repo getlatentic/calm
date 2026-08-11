@@ -38,6 +38,7 @@ from app.config import CONFIG
 # Imported from its source-of-truth module (not ``service``) to avoid a circular
 # import: ``service`` imports this renderer for the active download path.
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
+from app.shared.tikz_svg import tikz_to_svg
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
 # The Computer Modern TTFs are vendored next to the reportlab renderer.
@@ -355,14 +356,27 @@ def _block(block: Mapping[str, object]) -> dict[str, object] | None:
     if block_type == "visual":
         caption = _text_or_none(block.get("caption"))
         url = _text_or_none(block.get("url"))
-        if caption or url:
+        drawing = _drawing(block)
+        if caption or url or drawing:
             return {
                 "type": "visual",
                 "url": url,
+                "svg": drawing,
                 "caption": caption,
                 "caption_html": _render_markdown(caption) if caption else None,
             }
     return None
+
+
+def _drawing(block: Mapping[str, object]) -> str | None:
+    """The figure's own drawing, for a note whose diagrams are TikZ rather than images.
+
+    Her construction lessons are drawings with sentences around them, and the worksheet
+    printed the caption alone — "slide the set square along the ruler towards P" with
+    nothing to slide. Falls back to that caption wherever TeX cannot draw it.
+    """
+    source = _text_or_none(block.get("source_tikz"))
+    return tikz_to_svg(source) if source else None
 
 
 def _worked_step_text(step: Mapping[str, object]) -> str:

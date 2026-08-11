@@ -206,8 +206,18 @@ def _manifest_steps(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for block in section.get("blocks") or []:
             if text := (block.get("text") or "").strip():
                 blocks.append({"type": "explanation", "content": text})
-            elif caption := (block.get("caption") or "").strip():
-                blocks.append({"type": "visual", "caption": caption, "url": block.get("url")})
+            elif block.get("block_type") == "visual":
+                blocks.append(
+                    {
+                        "type": "visual",
+                        "caption": (block.get("caption") or "").strip(),
+                        "url": block.get("url"),
+                        # Her drawings are TikZ, not images. Passing only the caption
+                        # printed "slide the set square along the ruler" with nothing
+                        # to slide, fourteen times on t3-w06.
+                        "source_tikz": block.get("source_tikz"),
+                    }
+                )
         for item in section.get("practice") or []:
             answer = (item.get("answer") or "").strip()
             if solution := (item.get("worked_solution") or "").strip():
