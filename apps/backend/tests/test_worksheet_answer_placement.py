@@ -10,14 +10,10 @@ so placement belongs to the renderer, and this is what says the renderer does it
 
 from __future__ import annotations
 
-import shutil
-import subprocess
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
 import pytest
 
 from app.domains.evaluation.application.worksheet_html.renderer import render_h1_worksheet_html
+from tests.worksheet_pdf_support import worksheet_text
 
 DETAIL = {
     "packet_code": "H1-TEST",
@@ -149,7 +145,7 @@ def construction_worksheet() -> str:
     ``<ol>`` inside an ``<ol>`` either way — so only the rendered page shows the
     numbering a learner reads.
     """
-    return " ".join(_extract_pdf_text(_render_pdf(CONSTRUCTION_DETAIL)).split())
+    return worksheet_text(CONSTRUCTION_DETAIL)
 
 
 def test_a_multi_step_answer_reads_as_sub_steps_under_its_number(
@@ -178,33 +174,3 @@ def test_the_sub_steps_do_not_consume_the_next_answer_number(
     assert "1. Construct a line parallel" in questions
     assert "2. Which tool keeps" in questions
     assert "2. A set-square slid along a ruler." in answers
-
-
-# --- pdftotext helpers (mirror test_h1_worksheet_html) -----------------------
-
-
-def _render_pdf(detail: dict[str, object]) -> bytes:
-    """Render via WeasyPrint, skipping if the native libs are unavailable."""
-    try:
-        from app.domains.evaluation.application.worksheet_html.renderer import (
-            render_h1_worksheet_html_pdf,
-        )
-
-        return render_h1_worksheet_html_pdf(detail)
-    except (ImportError, OSError) as exc:  # WeasyPrint or its native deps missing
-        pytest.skip(f"WeasyPrint unavailable: {exc}")
-
-
-def _extract_pdf_text(pdf_bytes: bytes) -> str:
-    if shutil.which("pdftotext") is None:
-        pytest.skip("pdftotext is not available")
-    with TemporaryDirectory() as tmpdir:
-        pdf_path = Path(tmpdir) / "worksheet.pdf"
-        text_path = Path(tmpdir) / "worksheet.txt"
-        pdf_path.write_bytes(pdf_bytes)
-        subprocess.run(
-            ["pdftotext", str(pdf_path), str(text_path)],
-            check=True,
-            capture_output=True,
-        )
-        return text_path.read_text(encoding="utf-8")

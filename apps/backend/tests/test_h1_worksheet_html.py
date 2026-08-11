@@ -21,6 +21,7 @@ import pytest
 from app.domains.evaluation.application.constants import H1_RUBRIC
 from app.domains.evaluation.application.service import _rubric_for_display
 from tests.test_h1_packet_worksheet_pdf import _sample_detail
+from tests.worksheet_pdf_support import extract_pdf_text, render_worksheet_pdf
 
 
 def test_normalize_text_glyphs_maps_keycap_emoji_to_plain_numbers() -> None:
@@ -34,18 +35,6 @@ def test_normalize_text_glyphs_maps_keycap_emoji_to_plain_numbers() -> None:
     out = _normalize_text_glyphs("1️⃣ one\n2️⃣ two\n10️⃣ ten")
     assert out == "1. one\n2. two\n10. ten"
     assert "⃣" not in out and "️" not in out
-
-
-def _render(detail: dict[str, object]) -> bytes:
-    """Render via WeasyPrint, skipping if the native libs are unavailable."""
-    try:
-        from app.domains.evaluation.application.worksheet_html.renderer import (
-            render_h1_worksheet_html_pdf,
-        )
-
-        return render_h1_worksheet_html_pdf(detail)
-    except (ImportError, OSError) as exc:  # WeasyPrint or its native deps missing
-        pytest.skip(f"WeasyPrint unavailable: {exc}")
 
 
 def _h1_detail() -> dict[str, object]:
@@ -65,10 +54,10 @@ def _set_first_block_content(detail: dict[str, object], content: str) -> None:
 
 
 def test_h1_html_worksheet_contains_expected_text() -> None:
-    pdf_bytes = _render(_h1_detail())
+    pdf_bytes = render_worksheet_pdf(_h1_detail())
 
     assert pdf_bytes.startswith(b"%PDF")
-    text = _extract_pdf_text(pdf_bytes).replace("\n", " ")
+    text = extract_pdf_text(pdf_bytes).replace("\n", " ")
     # Single-line title; no "Expert rater" eyebrow / "Welcome" heading.
     assert "Revision-Note Review Worksheet for Expert Rater" in text
     assert "Welcome, expert rater" not in text
@@ -90,7 +79,7 @@ def test_h1_html_worksheet_contains_expected_text() -> None:
 
 
 def test_h1_html_worksheet_uses_teacher_friendly_rubric_labels() -> None:
-    text = " ".join(_extract_pdf_text(_render(_h1_detail())).split())
+    text = " ".join(extract_pdf_text(render_worksheet_pdf(_h1_detail())).split())
     # Teacher-friendly display labels lead each rubric row...
     assert "Covers the right topics" in text
     assert "Clear and useful for students" in text
@@ -105,7 +94,7 @@ def test_h1_html_worksheet_renders_markdown_emphasis_not_literal_markers() -> No
         "The millions digit(s) - *million*; the thousands digit(s) - *thousand*. "
         "Use **clear examples** when teaching.",
     )
-    text = _extract_pdf_text(_render(detail))
+    text = extract_pdf_text(render_worksheet_pdf(detail))
     assert "million" in text
     assert "thousand" in text
     assert "clear examples" in text
@@ -120,7 +109,7 @@ def test_h1_html_worksheet_has_no_missing_glyph_boxes() -> None:
     # Exotic glyphs that would be ■ boxes under reportlab's CP1252 fonts; WeasyPrint
     # renders the Computer Modern TTFs with full Unicode, so they survive.
     _set_first_block_content(detail, "A billion equals 10⁹ (million → ten million → billion).")
-    text = _extract_pdf_text(_render(detail))
+    text = extract_pdf_text(render_worksheet_pdf(detail))
     assert "■" not in text  # ■ missing-glyph box
 
 
@@ -242,7 +231,7 @@ def test_h1_pdf_renders_math_without_raw_dollars() -> None:
         "One million is written as 1,000,000. In scientific notation it is "
         "$10^{6}$. Multiplication: $5 \\times 6 = 30$. He paid $5 USD for the textbook.",
     )
-    text = _extract_pdf_text(_render(detail))
+    text = extract_pdf_text(render_worksheet_pdf(detail))
     flat = " ".join(text.split())
     # Currency dollars survive as text.
     assert "$5 USD" in flat
@@ -341,7 +330,7 @@ def test_h1_html_worksheet_strips_source_citations() -> None:
         "Common multiples are shared by two numbers (REF-1). See ⟦REF-2⟧ too.\n"
         "Sources: REF-1, REF-2",
     )
-    text = " ".join(_extract_pdf_text(_render(detail)).split())
+    text = " ".join(extract_pdf_text(render_worksheet_pdf(detail)).split())
     # The revision note shows the prose but not the citations (those are the audit's job).
     assert "Common multiples are shared by two numbers" in text
     assert "REF-1" not in text
@@ -353,13 +342,13 @@ def test_h1_html_worksheet_drops_explanation_label() -> None:
     # The explanation block carries its own heading, so no generic "Explanation".
     detail = _h1_detail()
     _set_first_block_content(detail, "### Worked example\nWork through a sample LCM.")
-    text = " ".join(_extract_pdf_text(_render(detail)).split())
+    text = " ".join(extract_pdf_text(render_worksheet_pdf(detail)).split())
     assert "Worked example" in text  # the content's own heading survives
     assert "Explanation" not in text  # the redundant block label is gone
 
 
 def test_h1_html_worksheet_renders_to_at_least_three_pages() -> None:
-    page_texts = _extract_pdf_page_texts(_render(_h1_detail()))
+    page_texts = _extract_pdf_page_texts(render_worksheet_pdf(_h1_detail()))
     assert len(page_texts) >= 3
     assert all(page.strip() for page in page_texts)
     # Objectives on page 1; rating sheet at the tail.
@@ -381,22 +370,7 @@ def test_h1_html_worksheet_module_skips_without_weasyprint(monkeypatch: Any) -> 
 
     monkeypatch.setattr(renderer_mod, "render_h1_worksheet_html_pdf", _boom)
     with pytest.raises(pytest.skip.Exception):
-        _render(_h1_detail())
-
-
-def _extract_pdf_text(pdf_bytes: bytes) -> str:
-    if shutil.which("pdftotext") is None:
-        pytest.skip("pdftotext is not available")
-    with TemporaryDirectory() as tmpdir:
-        pdf_path = Path(tmpdir) / "worksheet.pdf"
-        text_path = Path(tmpdir) / "worksheet.txt"
-        pdf_path.write_bytes(pdf_bytes)
-        subprocess.run(
-            ["pdftotext", str(pdf_path), str(text_path)],
-            check=True,
-            capture_output=True,
-        )
-        return text_path.read_text(encoding="utf-8")
+        render_worksheet_pdf(_h1_detail())
 
 
 def _extract_pdf_page_texts(pdf_bytes: bytes) -> list[str]:
