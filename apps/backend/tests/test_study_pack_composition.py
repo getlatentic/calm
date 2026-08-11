@@ -28,6 +28,11 @@ from app.domains.experiments.study_pack.service import (
     _cleared,
 )
 
+
+class _Marker:
+    """Stands in for the LM client: identity is the whole point of it."""
+
+
 # The seams answered by a language model. Constructing an implementation of any
 # of these opens a client, so none may have a default.
 MODEL_BACKED = ("generator", "personaliser", "critic")
@@ -90,8 +95,9 @@ def test_the_composition_root_wires_each_collaborator_to_its_own_parameter(
 
     def _stub(name: str) -> type:
         class _Stub:
-            def __init__(self) -> None:
+            def __init__(self, *, lm: object) -> None:
                 built[name] = self
+                self.lm = lm
 
         _Stub.__name__ = f"Stub{name}"
         return _Stub
@@ -112,6 +118,28 @@ def test_the_composition_root_wires_each_collaborator_to_its_own_parameter(
     assert built_service.builder is not None
     assert built_service.validator is not None
     assert built_service.reviser is None
+
+
+def test_the_composition_root_gives_every_collaborator_the_same_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One run, one LM. Three separately-built clients could disagree.
+
+    The run records a single model, routing block and sampling setting for all
+    three, and the harness switches all of those per arm with process-wide
+    setters — so building a client per collaborator makes that record a claim
+    about whichever one happened to be constructed first.
+    """
+    monkeypatch.setattr(service_module, "build_dspy_lm", lambda: _Marker())
+
+    built_service = service_module.live_study_pack_service()
+
+    clients = {
+        id(built_service.generator.lm),
+        id(built_service.personaliser.lm),
+        id(built_service.critic.lm),
+    }
+    assert len(clients) == 1
 
 
 def test_clearing_a_field_that_does_not_exist_is_an_error() -> None:

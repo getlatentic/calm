@@ -23,7 +23,6 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.validator import CheckResult
-from app.infra.dspy_lm import build_dspy_lm
 
 # What the critic is asked to look for, and the profile check each one answers.
 ContentDefect = Literal["grounding", "consistency", "audience"]
@@ -147,8 +146,8 @@ def _as_check_result(
 class StudyPackCritic:
     """Reads each generated section against the teaching evidence behind it."""
 
-    def __init__(self) -> None:
-        self.lm = build_dspy_lm()
+    def __init__(self, *, lm: dspy.BaseLM) -> None:
+        self.lm = lm
         self.critique = dspy.ChainOfThought(CritiqueStudyPackSectionSignature)
 
     async def review(

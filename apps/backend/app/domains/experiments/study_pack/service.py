@@ -37,6 +37,7 @@ from app.domains.experiments.study_pack.validator import (
     StudyPackValidator,
     ValidationResult,
 )
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.session_plan_view import SessionPlanView
 
 # Above this many critic findings a section is regenerated, not patched.
@@ -555,13 +556,16 @@ def live_study_pack_service(
 ) -> ConditionedStudyPackService:
     """The service wired to the production model-backed implementations.
 
-    The single place that constructs language-model clients for this pipeline,
-    so every other caller states its dependencies instead of acquiring them.
+    The single place that constructs a language-model client for this pipeline,
+    so every other caller states its dependencies instead of acquiring them. One
+    client, shared: three separately-built ones could disagree about model,
+    routing or sampling, and the run records a single answer for all three.
     """
+    lm = build_dspy_lm()
     return ConditionedStudyPackService(
-        generator=StudyPackSectionGenerator(),
-        personaliser=ExperimentStudyPackPersonaliser(),
-        critic=StudyPackCritic(),
+        generator=StudyPackSectionGenerator(lm=lm),
+        personaliser=ExperimentStudyPackPersonaliser(lm=lm),
+        critic=StudyPackCritic(lm=lm),
         validator=validator,
         reviser=reviser,
     )

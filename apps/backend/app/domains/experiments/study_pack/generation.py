@@ -37,16 +37,27 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.infra.dspy_lm import build_dspy_lm
 from app.shared.llm_text import decode_llm_json_escapes, repair_math_control_chars
 
 logger = logging.getLogger(__name__)
 
 
-# Record keys. ``section_from_draft`` builds identity from the unit, so showing
-# these buys nothing and costs a leak: packs have narrated "step-t3w09-03" and
-# "lo-t3w06-02" straight into learner text.
-UNIT_RECORD_KEYS = ("unit_id", "lesson_objective_id", "source_step_id")
+# Record keys, in every spelling they take across the models that reach a
+# prompt. ``section_from_draft`` and ``normalise_section`` build identity from
+# the unit, so showing any of them buys nothing and costs a leak: packs have
+# narrated "step-t3w09-03" and "lo-t3w06-02" straight into learner text.
+RECORD_KEYS = (
+    "unit_id",
+    "source_step_id",
+    "section_id",
+    "block_id",
+    "item_id",
+    "lesson_objective_id",
+    "curriculum_objective_id",
+)
+# All a figure may show the model: its label, so the prose can point at it, and
+# its caption. The drawing itself is attached deterministically afterwards.
+FIGURE_PROMPT_KEYS = ("figure_ref", "caption")
 
 
 def prompt_unit(unit: StudyPackGenerationUnit) -> dict:
@@ -59,14 +70,63 @@ def prompt_unit(unit: StudyPackGenerationUnit) -> dict:
     """
     data = unit.model_dump(exclude_none=True)
     data.pop("source_evidence", None)  # rendered separately as source_evidence input
-    for key in UNIT_RECORD_KEYS:
-        data.pop(key, None)
-    figures = [
-        {key: value for key, value in figure.items() if key in ("figure_ref", "caption") and value}
-        for figure in data.get("source_figures", [])
-    ]
+    figures = [_prompt_figure(figure) for figure in data.get("source_figures", [])]
     data["source_figures"] = [figure for figure in figures if figure]
+    return _without_record_keys(data)
+
+
+def prompt_section(section: StudyPackSectionOutput) -> dict:
+    """The approved base section as the MODEL sees it: the writing, not the record.
+
+    Personalisation is the one call handed a whole stored section, and it was
+    handed it whole — ``"block_id": "step:step-t3w09-03:b0"`` on every block,
+    the objective id twice over, and a null for each unused figure field. Both
+    are denied to the generator for reasons that apply here with more force: ids
+    because packs narrated them into learner text, and nulls because a field
+    held back must not announce itself. P1 is the arm that rewrites the prose.
+
+    Dropping the ids costs nothing downstream — ``normalise_section`` stamps
+    identity back on from the unit, so it never depended on the model echoing it.
+    """
+    data = section.model_dump(exclude_none=True)
+    data["blocks"] = [_prompt_block(block) for block in data.get("blocks", [])]
+    data["practice"] = [_without_record_keys(item) for item in data.get("practice", [])]
+    return _without_record_keys(data)
+
+
+def prompt_state(state: ObjectiveLearnerState) -> dict:
+    """The learner state as the MODEL sees it, under the same rule.
+
+    Everything here is what the adaptation is FOR, except the objective id — the
+    section's own record key arriving by a second route.
+    """
+    data = _without_record_keys(state.model_dump(exclude_none=True))
+    data["evidence_items"] = [_with_content(item) for item in data.get("evidence_items", [])]
     return _with_content(data)
+
+
+def prompt_signals(signals: SessionSignals | None) -> dict:
+    """The session survey as the MODEL sees it; empty when it was never answered.
+
+    An unanswered half rendered as ``"end_of_lesson_feeling": null``, which tells
+    the model there is an affect signal and that it was withheld from this call.
+    """
+    return _with_content(signals.model_dump(exclude_none=True)) if signals else {}
+
+
+def _prompt_figure(figure: dict) -> dict:
+    return {key: value for key, value in figure.items() if key in FIGURE_PROMPT_KEYS and value}
+
+
+def _prompt_block(block: dict) -> dict:
+    """A figure shows its label and caption; every other block shows its prose."""
+    if block.get("block_type") == "visual":
+        return _prompt_figure(block)
+    return _without_record_keys(block)
+
+
+def _without_record_keys(data: dict) -> dict:
+    return _with_content({key: value for key, value in data.items() if key not in RECORD_KEYS})
 
 
 def prompt_lesson(lesson: LessonContextForGeneration) -> dict:
@@ -86,7 +146,7 @@ def prompt_evidence(evidence: list[SourceEvidenceItem]) -> list[dict]:
     null, "curriculum_objective_id": null`` — four empty catalogue fields per excerpt,
     on the two conditions whose whole claim is that they read her note.
     """
-    return [_with_content(item.model_dump(exclude_none=True)) for item in evidence]
+    return [_without_record_keys(item.model_dump(exclude_none=True)) for item in evidence]
 
 
 def _with_content(data: dict) -> dict:
@@ -150,6 +210,30 @@ def repair_inputs(
         "source_evidence": prompt_evidence(unit.source_evidence),
         "failed_section": failed_section,
         "validation_issues": issues,
+    }
+
+
+def personalise_inputs(
+    *,
+    request: StudyPackGenerationRequest,
+    unit: StudyPackGenerationUnit,
+    base_section: StudyPackSectionOutput,
+    learner_state: ObjectiveLearnerState,
+) -> dict[str, object]:
+    """Exactly what one P1 call puts in front of the model.
+
+    Named for the same reason as its three siblings, and it is the one that had
+    no mapper: P1 built its inputs inline at the call site, so nothing rendered
+    the prompt it actually sends and every pruning rule the other paths follow
+    had been skipped here.
+    """
+    return {
+        "personalisation_policy": request.policy,
+        "lesson_context": prompt_lesson(request.lesson_context),
+        "base_section": prompt_section(base_section),
+        "learner_state": prompt_state(learner_state),
+        "session_signals": prompt_signals(request.session_signals),
+        "source_evidence": prompt_evidence(unit.source_evidence),
     }
 
 
@@ -277,11 +361,11 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
         desc="What kind of adaptation is allowed; preservation rules."
     )
     lesson_context: dict = dspy.InputField()
-    base_section: StudyPackSectionOutput = dspy.InputField(desc="Approved base section.")
-    learner_state: ObjectiveLearnerState = dspy.InputField(
+    base_section: dict = dspy.InputField(desc="Approved base section.")
+    learner_state: dict = dspy.InputField(
         desc="Objective-indexed learner state with per-question answer evidence."
     )
-    session_signals: SessionSignals | None = dspy.InputField(
+    session_signals: dict = dspy.InputField(
         desc="Session-level interest + end-of-lesson feeling (tone/depth modifiers)."
     )
     source_evidence: list[dict] = dspy.InputField(
@@ -353,7 +437,7 @@ def _append_grounded_figures(
     outlives this section and is reused by the repair pass, so a section must never
     hold a block another section (or the request) could still write to.
     """
-    section.blocks = [block for block in section.blocks if block.block_type != "visual"]
+    section.blocks = _authored(section.blocks)
     seen: set[str] = set()
     for figure in unit.source_figures:
         identity = figure.url or figure.figure_ref or figure.source_tikz
@@ -372,6 +456,11 @@ def _append_grounded_figures(
                     position = index + 1
                     break
         section.blocks.insert(position, placed)
+
+
+def _authored(blocks: list[StudyPackBlock]) -> list[StudyPackBlock]:
+    """Model-authored blocks only. Figures are attached from the unit, never written."""
+    return [block for block in blocks if block.block_type != "visual"]
 
 
 def _clean(text: str) -> str:
@@ -434,22 +523,27 @@ def normalise_section(
 ) -> StudyPackSectionOutput:
     r"""Force an already-built section's identity to its unit.
 
-    For paths that assemble the section themselves (composition, repair) rather
-    than receiving a draft.
+    For paths that assemble the section themselves (composition, repair,
+    personalisation) rather than receiving a draft.
+
+    Ids are stamped positionally and unconditionally, exactly as
+    ``section_from_draft`` builds them, so that no id anywhere in a pack is
+    model-authored. Keeping the ones already set meant a repaired or
+    personalised section carried whatever the model echoed back from the section
+    it was shown — the reason those ids had to be in the prompt at all.
     """
     section.section_id = unit.unit_id
     section.lesson_objective_id = unit.lesson_objective_id
+    section.blocks = _authored(section.blocks)
     for index, block in enumerate(section.blocks):
         block.lesson_objective_id = unit.lesson_objective_id
-        if not block.block_id:
-            block.block_id = f"{unit.unit_id}:b{index}"
+        block.block_id = f"{unit.unit_id}:b{index}"
         if block.text:
             block.text = _clean(block.text)
         if block.caption:
             block.caption = _clean(block.caption)
     for index, item in enumerate(section.practice):
-        if not item.item_id:
-            item.item_id = f"{unit.unit_id}:p{index}"
+        item.item_id = f"{unit.unit_id}:p{index}"
         item.prompt = _clean(item.prompt)
         item.answer = _clean(item.answer)
         if item.worked_solution:
@@ -459,10 +553,15 @@ def normalise_section(
 
 
 class StudyPackSectionGenerator:
-    """Conditioned base-pack generator (H1, C0-C3)."""
+    """Conditioned base-pack generator (H1, C0-C3).
 
-    def __init__(self, *, signature_mode: str = "shared") -> None:
-        self.lm = build_dspy_lm()
+    The LM is given, not acquired: which provider serves a run is a deployment
+    fact, and building one here made ``acall`` — the line that decides what
+    actually goes on the wire — impossible to reach without a provider.
+    """
+
+    def __init__(self, *, lm: dspy.BaseLM, signature_mode: str = "shared") -> None:
+        self.lm = lm
         self.signature_mode = signature_mode
         self.generate = dspy.ChainOfThought(GenerateStudyPackSectionSignature)
         self.repair = dspy.ChainOfThought(RepairStudyPackSectionSignature)
@@ -524,8 +623,8 @@ class ExperimentStudyPackPersonaliser:
     uses the default.
     """
 
-    def __init__(self, signature: type[dspy.Signature] | None = None) -> None:
-        self.lm = build_dspy_lm()
+    def __init__(self, *, lm: dspy.BaseLM, signature: type[dspy.Signature] | None = None) -> None:
+        self.lm = lm
         self.signature = signature or PersonaliseStudyPackSectionSignature
         self.personalise = dspy.ChainOfThought(self.signature)
 
@@ -539,11 +638,11 @@ class ExperimentStudyPackPersonaliser:
     ) -> StudyPackSectionOutput:
         with dspy.settings.context(lm=self.lm):
             result = await self.personalise.acall(
-                personalisation_policy=request.policy,
-                lesson_context=prompt_lesson(request.lesson_context),
-                base_section=base_section,
-                learner_state=learner_state,
-                session_signals=request.session_signals,
-                source_evidence=prompt_evidence(unit.source_evidence),
+                **personalise_inputs(
+                    request=request,
+                    unit=unit,
+                    base_section=base_section,
+                    learner_state=learner_state,
+                )
             )
         return normalise_section(result.personalised_section, unit)

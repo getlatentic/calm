@@ -12,6 +12,7 @@ from typing import Any, cast
 
 import pytest
 from condition_leakage_support import EchoModel
+from recording_lm import RecordingLM
 
 from app.domains.experiments.study_pack.critic import (
     CONTENT_CHECKS,
@@ -242,7 +243,9 @@ async def test_a_profile_without_content_checks_costs_no_llm_call() -> None:
     """C0-C2 must not pay for a critique they never asked for."""
     sections = [_section()]
 
-    results = await StudyPackCritic().review(
+    # A recorder with no scripted reply raises on any call, so "costs no call"
+    # is asserted by the LM itself rather than by counting afterwards.
+    results = await StudyPackCritic(lm=RecordingLM()).review(
         request=_request(sections), sections=sections, checks=("objective_coverage",)
     )
 

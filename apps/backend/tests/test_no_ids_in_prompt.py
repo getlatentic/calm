@@ -14,7 +14,7 @@ import pytest
 
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.study_pack.generation import (
-    UNIT_RECORD_KEYS,
+    RECORD_KEYS,
     normalise_section,
     prompt_lesson,
     prompt_unit,
@@ -94,7 +94,20 @@ def test_identity_is_restored_after_generation() -> None:
 
 
 def test_record_keys_are_named_where_they_are_dropped() -> None:
-    assert set(UNIT_RECORD_KEYS) == {"unit_id", "lesson_objective_id", "source_step_id"}
+    """One list, covering every spelling an id takes on its way to a prompt.
+
+    Written out rather than derived, so dropping a key from the strip has to be
+    an edit here too — a set built from the models would move with them.
+    """
+    assert set(RECORD_KEYS) == {
+        "unit_id",
+        "source_step_id",
+        "section_id",
+        "block_id",
+        "item_id",
+        "lesson_objective_id",
+        "curriculum_objective_id",
+    }
 
 
 def test_the_evidence_label_is_never_a_planning_label() -> None:

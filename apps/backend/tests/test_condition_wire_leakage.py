@@ -1,0 +1,341 @@
+"""The leak map, judged on what the pipeline actually sends.
+
+Every other leakage suite renders the prompt itself — it calls the same input
+mappers production calls and formats them with its own ChatAdapter. That leaves
+one link untested, the `acall` argument list, and it is the link that decides
+what goes on the wire. The gap is not theoretical: a jargon check assembled its
+own inputs, passed for months, and C0 was being handed the fields it is denied
+the entire time.
+
+Here the LM is replaced instead of the prompt (``recording_lm``), so the real
+generator, personaliser and repair pass run end to end and the assertions read
+the bytes they sent. Substituting a mapper argument, dropping a prune, or
+adding an input at the call site all fail here and nowhere else.
+"""
+
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+from condition_canaries import (
+    CANARY_CLASSES,
+    STEP_PROSE_GATES,
+    assert_only_allowed,
+    field_block,
+    input_values,
+    prompt_probes,
+)
+from condition_plan_inputs import EDGE_PROFILES, build_request, example_plan, h1_profiles
+from recording_lm import RecordingLM, completion
+
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.study_pack.generation import (
+    RECORD_KEYS,
+    ExperimentStudyPackPersonaliser,
+    StudyPackSectionGenerator,
+)
+from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
+from app.domains.experiments.study_pack.requests import (
+    AnswerEvidenceItem,
+    DraftBlock,
+    DraftSection,
+    ObjectiveLearnerState,
+    PracticeItem,
+    SessionSignals,
+    StudyPackBlock,
+    StudyPackGenerationRequest,
+    StudyPackSectionOutput,
+)
+
+P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
+
+# Ids a model could only produce by echoing what it was shown. The pack's real
+# ids are derived from the unit, so any of these surviving into a section means
+# identity came from the model.
+ECHOED_SECTION_ID = "echoed-section-id"
+ECHOED_BLOCK_ID = "echoed-block-id"
+ECHOED_ITEM_ID = "echoed-item-id"
+
+
+def _draft() -> DraftSection:
+    return DraftSection(
+        title="Working with the objective",
+        instructional_support="Multiply the two side lengths.",
+        worked_examples=[DraftBlock(block_type="worked_example", text="3 x 4 = 12")],
+        practice=[PracticeItem(prompt="Find the area of a 5 by 2 rectangle.", answer="10")],
+    )
+
+
+def _model_section() -> StudyPackSectionOutput:
+    """What the model returns, stamped with ids it could only have echoed."""
+    return StudyPackSectionOutput(
+        section_id=ECHOED_SECTION_ID,
+        title="Working with the objective",
+        lesson_objective_id="echoed-objective-id",
+        blocks=[
+            StudyPackBlock(
+                block_id=ECHOED_BLOCK_ID,
+                block_type="explanation",
+                text="Multiply the two side lengths.",
+                lesson_objective_id="echoed-objective-id",
+            )
+        ],
+        practice=[PracticeItem(item_id=ECHOED_ITEM_ID, prompt="Find the area.", answer="10")],
+    )
+
+
+def _base_section(objective_id: str) -> StudyPackSectionOutput:
+    """An approved base section carrying no canary — only the unit can leak one."""
+    return StudyPackSectionOutput(
+        section_id="step:approved-base",
+        title="Working with the objective",
+        lesson_objective_id=objective_id,
+        blocks=[
+            StudyPackBlock(
+                block_id="step:approved-base:b0",
+                block_type="explanation",
+                text="Multiply the two side lengths. _Sources: REF-1_",
+                lesson_objective_id=objective_id,
+                source_refs=["REF-1"],
+            )
+        ],
+        practice=[PracticeItem(item_id="step:approved-base:p0", prompt="Find it.", answer="10")],
+        source_refs=["REF-1"],
+    )
+
+
+def _learner_state(objective_id: str) -> ObjectiveLearnerState:
+    return ObjectiveLearnerState(
+        lesson_objective_id=objective_id,
+        mastery_band="remediate",
+        mastery="0 of 2 diagnostic questions correct",
+        confidence="a little sure (2/5)",
+        evidence_items=[
+            AnswerEvidenceItem(
+                question="Which is a common multiple of 2 and 3?",
+                options={"B": "9", "C": "6"},
+                correct_option="C",
+                student_choice="B",
+            )
+        ],
+    )
+
+
+def _generate(profile: ConditionProfile) -> tuple[RecordingLM, StudyPackGenerationRequest]:
+    """One real generation per unit, answered by the recorder."""
+    request = build_request(example_plan(), profile)
+    lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
+    generator = StudyPackSectionGenerator(lm=lm)
+    sections = asyncio.run(generator.generate_pack(request=request))
+    assert len(lm.sent) == len(request.units) == len(sections)
+    return lm, request
+
+
+@pytest.mark.parametrize(
+    "profile", [*h1_profiles(), *EDGE_PROFILES], ids=lambda p: p.description[:44]
+)
+def test_the_generator_sends_exactly_the_slices_the_profile_allows(
+    profile: ConditionProfile,
+) -> None:
+    """The original question, asked of the wire rather than of a mapper."""
+    lm, _ = _generate(profile)
+    for index, messages in enumerate(lm.messages_per_call):
+        assert_only_allowed(
+            prompt_probes(messages), profile, f"generate call {index}", rendered=True
+        )
+
+
+@pytest.mark.parametrize("profile", h1_profiles(), ids=lambda p: p.condition_code.value)
+def test_each_call_is_sent_one_units_context_and_no_other_units(
+    profile: ConditionProfile,
+) -> None:
+    """A section is grounded in ITS step's note — the leak map cannot see otherwise.
+
+    Every unit of one plan carries the same canary CLASSES, so handing unit B's
+    note to unit A satisfies the whole class-level map while grounding a section
+    in teaching it was not written from. Per-unit tokens are distinct, so this
+    asks the sharper question.
+
+    Every expectation comes from the REQUEST. Deriving it from a second run of
+    the generator reads far better and catches nothing: the comparison run
+    carries the same mutation, so both sides move together and a note sent to
+    every unit matches a note sent to every unit.
+    """
+    lm, request = _generate(profile)
+    assert len(request.units) > 1, "one unit cannot be confused with another"
+
+    def _calls_carrying(needle: str, field: str) -> list[int]:
+        return [
+            index
+            for index, messages in enumerate(lm.messages_per_call)
+            if needle in field_block(messages[-1], field)
+        ]
+
+    for unit in request.units:
+        carrying = _calls_carrying(unit.objective_text, "unit_context")
+        assert len(carrying) == 1, (
+            f"{unit.unit_id}'s objective reached {len(carrying)} of {len(lm.sent)} calls"
+        )
+        for item in unit.source_evidence:
+            carrying = _calls_carrying(item.excerpt, "source_evidence")
+            assert len(carrying) == 1, (
+                f"{unit.unit_id}'s note reached {len(carrying)} of {len(lm.sent)} calls — "
+                "a section grounded in teaching it was not written from"
+            )
+
+    grounded = any(unit.source_evidence for unit in request.units)
+    assert grounded is profile.retrieval.provides_evidence, (
+        "the evidence half of this test is vacuous unless the profile delivers evidence"
+    )
+
+
+@pytest.mark.parametrize("profile", h1_profiles(), ids=lambda p: p.condition_code.value)
+def test_the_leveled_signature_arm_sends_exactly_the_slices_the_profile_allows(
+    profile: ConditionProfile,
+) -> None:
+    """The other generation arm, which no leakage test reached.
+
+    ``signature_mode="leveled"`` swaps the shared signature for a per-level one
+    and swaps the input mapper with it — different fields, evidence under a
+    different name. It is an arm of the published output-channel comparison, so
+    a leak in it is a leak in a reported result.
+    """
+    request = build_request(example_plan(), profile)
+    lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
+    generator = StudyPackSectionGenerator(lm=lm, signature_mode="leveled")
+    asyncio.run(generator.generate_pack(request=request))
+
+    assert len(lm.sent) == len(request.units), "the leveled dispatch did not run"
+    for index, messages in enumerate(lm.messages_per_call):
+        assert_only_allowed(
+            prompt_probes(messages), profile, f"leveled call {index}", rendered=True
+        )
+
+
+def test_the_signature_mode_actually_selects_a_different_prompt() -> None:
+    """Otherwise the arm above would pass by generating the shared prompt twice."""
+    request = build_request(example_plan(), profile_for(Hypothesis.H1, ConditionCode.C2))
+    prompts = {}
+    for mode in ("shared", "leveled"):
+        lm = RecordingLM(completion(section=_draft()))
+        generator = StudyPackSectionGenerator(lm=lm, signature_mode=mode)
+        asyncio.run(generator.generate_section(request=request, unit=request.units[0]))
+        prompts[mode] = lm.prompt(0)
+    assert prompts["shared"] != prompts["leveled"]
+
+
+@pytest.mark.parametrize("profile", h1_profiles(), ids=lambda p: p.condition_code.value)
+def test_the_repair_call_sends_exactly_the_slices_the_profile_allows(
+    profile: ConditionProfile,
+) -> None:
+    """Repair re-opens the context, so it can leak everything generation can."""
+    request = build_request(example_plan(), profile)
+    unit = request.units[0]
+    lm = RecordingLM(completion(repaired_section=_model_section()))
+    generator = StudyPackSectionGenerator(lm=lm)
+    asyncio.run(
+        generator.repair_section(
+            request=request,
+            unit=unit,
+            failed_section=_base_section(unit.lesson_objective_id),
+            issues=["scope_compliance: out of scope"],
+        )
+    )
+    assert_only_allowed(prompt_probes(lm.messages(0)), profile, "repair", rendered=True)
+
+
+def _personalise() -> tuple[RecordingLM, StudyPackSectionOutput, StudyPackGenerationRequest]:
+    plan = example_plan()
+    request = build_request(plan, P1_PROFILE)
+    unit = request.units[0]
+    base = _base_section(unit.lesson_objective_id)
+    request = request.model_copy(
+        update={"session_signals": SessionSignals(interest="interested (4/5)")}
+    )
+    lm = RecordingLM(completion(personalised_section=_model_section()))
+    personalised = asyncio.run(
+        ExperimentStudyPackPersonaliser(lm=lm).personalise_section(
+            request=request,
+            unit=unit,
+            base_section=base,
+            learner_state=_learner_state(unit.lesson_objective_id),
+        )
+    )
+    return lm, personalised, request
+
+
+def test_p1_is_sent_no_lesson_plan_step_prose() -> None:
+    """P1 adapts an APPROVED section; the plan behind it is not its input.
+
+    Asserted on the call, because the strip that guarantees it lives in the
+    service and the mapping that renders it lives in the generator — no single
+    unit test spans both.
+    """
+    lm, _, _ = _personalise()
+    prompt = lm.prompt(0)
+    for canary in CANARY_CLASSES:
+        if canary.gate in STEP_PROSE_GATES:
+            assert not canary.found_in(prompt), (
+                f"the personalise call carries the {canary.name!r} step-prose slice "
+                f"(gate={canary.gate}). {canary.note}"
+            )
+
+
+def test_p1_is_sent_no_record_keys() -> None:
+    """The one call handed a whole stored section, and it was handed it whole.
+
+    ``prompt_unit`` strips ids from every generation call because packs have
+    narrated "step-t3w09-03" into learner text. Personalisation passed the base
+    section as the stored model, so the same ids arrived by another route — on
+    the single arm whose job is to rewrite that prose.
+
+    Judged on the input values: the output schema still names the fields the
+    call must return, and ``normalise_section`` overwrites whatever comes back.
+    """
+    lm, _, _ = _personalise()
+    values = input_values(lm.messages(0)[-1])
+    for key in RECORD_KEYS:
+        assert key not in values, f"the personalise call names the record key {key!r}"
+    assert "step:approved-base" not in values, "the personalise call carries a stored id VALUE"
+
+
+def test_p1_identity_comes_from_the_unit_not_from_the_model() -> None:
+    """What lets the ids stay out of the prompt: nothing downstream needs them there.
+
+    Keeping any id the model returned is what made showing them look necessary.
+    """
+    _, personalised, request = _personalise()
+    unit = request.units[0]
+    assert personalised.section_id == unit.unit_id
+    assert personalised.lesson_objective_id == unit.lesson_objective_id
+    assert [block.block_id for block in personalised.blocks if block.block_type != "visual"] == [
+        f"{unit.unit_id}:b0"
+    ]
+    assert [item.item_id for item in personalised.practice] == [f"{unit.unit_id}:p0"]
+    for echoed in (ECHOED_SECTION_ID, ECHOED_BLOCK_ID, ECHOED_ITEM_ID):
+        assert echoed not in personalised.model_dump_json()
+
+
+@pytest.mark.parametrize(
+    "profile", [*h1_profiles(), P1_PROFILE], ids=lambda p: p.condition_code.value
+)
+def test_no_call_announces_a_field_it_is_not_sending(profile: ConditionProfile) -> None:
+    """A withheld field must not appear empty; that names what was withheld.
+
+    C0 was told ``"entry_behaviour": [], "instructional_materials": []`` — the
+    control arm reading the list of fields it does not get. The rule holds for
+    every call, so it is asserted on every call rather than on the one mapper
+    where it was first fixed.
+    """
+    if profile.hypothesis == Hypothesis.H2:
+        calls = [_personalise()[0].messages(0)]
+    else:
+        calls = _generate(profile)[0].messages_per_call
+    for messages in calls:
+        values = input_values(messages[-1])
+        for hollow in ('": null', '": []', '": {}', '": ""'):
+            assert hollow not in values, (
+                f"{profile.condition_code.value} is shown an empty value ({hollow!r}), "
+                "which tells it the field exists and was held back"
+            )

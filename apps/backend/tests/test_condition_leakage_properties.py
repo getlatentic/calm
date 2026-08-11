@@ -13,7 +13,6 @@ the expectations with it and an unmapped policy field fails outright.
 from __future__ import annotations
 
 import os
-import re
 
 import dspy
 import pytest
@@ -22,6 +21,8 @@ from condition_canaries import (
     STEP_PROSE_GATES,
     CanaryClass,
     Probe,
+    assert_only_allowed,
+    prompt_probes,
     request_probe,
 )
 from condition_plan_inputs import (
@@ -88,8 +89,6 @@ ALWAYS_ABSENT = frozenset(
     }
 )
 
-_FIELD_MARKER = re.compile(r"\[\[ ## (\w+) ## \]\]")
-
 P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
 
 
@@ -114,36 +113,8 @@ def _render(signature: type[dspy.Signature], inputs: dict) -> list[dict]:
         return dspy.ChatAdapter().format(signature, demos=[], inputs=inputs)
 
 
-def _field_block(messages: list[dict], name: str) -> str:
-    """The rendered value block of one input field, from the values message."""
-    parts = _FIELD_MARKER.split(str(messages[-1]["content"]))
-    blocks = dict(zip(parts[1::2], parts[2::2], strict=True))
-    assert name in blocks, f"{name} is not a rendered input field; the probe would be vacuous"
-    return blocks[name]
-
-
 def _prompt_probes(signature: type[dspy.Signature], inputs: dict) -> dict[Probe, str]:
-    messages = _render(signature, inputs)
-    return {
-        "request": "\n".join(str(message["content"]) for message in messages),
-        "lesson_context": _field_block(messages, "lesson_context"),
-    }
-
-
-def _assert_only_allowed(
-    probes: dict[Probe, str], profile: ConditionProfile, where: str, *, rendered: bool = False
-) -> None:
-    """``rendered`` judges the prompt, where record ids are stripped by design."""
-    for canary in CANARY_CLASSES:
-        present = canary.found_in(probes[canary.probe])
-        expected = canary.expected(profile) and (canary.rendered or not rendered)
-        verb = "leaked" if present else "is missing"
-        assert present is expected, (
-            f"{where} [{profile.condition_code.value}: {profile.description}] {verb} the "
-            f"{canary.name!r} plan slice (gate={canary.gate}, tokens={canary.needles}). "
-            f"context={profile.context.model_dump()} retrieval={profile.retrieval.model_dump()}. "
-            f"{canary.note}"
-        )
+    return prompt_probes([str(message["content"]) for message in _render(signature, inputs)])
 
 
 def _generate_inputs(request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit) -> dict:
@@ -217,7 +188,7 @@ def test_request_carries_exactly_the_slices_the_profile_allows(plan: SessionPlan
     for profile in all_profiles():
         request = build_request(plan, profile)
         probes = {probe: request_probe(request, probe) for probe in ("request", "lesson_context")}
-        _assert_only_allowed(probes, profile, "request")
+        assert_only_allowed(probes, profile, "request")
 
 
 @LEAKAGE
@@ -233,7 +204,7 @@ def test_synthetic_profiles_are_enforced_not_coincidental(
     """
     request = build_request(plan, profile)
     probes = {probe: request_probe(request, probe) for probe in ("request", "lesson_context")}
-    _assert_only_allowed(probes, profile, "synthetic request")
+    assert_only_allowed(probes, profile, "synthetic request")
 
 
 @LEAKAGE
@@ -244,7 +215,7 @@ def test_synthetic_profiles_reach_the_prompt_unchanged(
     request = build_request(plan, profile)
     for unit in request.units:
         probes = _prompt_probes(GenerateStudyPackSectionSignature, _generate_inputs(request, unit))
-        _assert_only_allowed(probes, profile, "synthetic prompt", rendered=True)
+        assert_only_allowed(probes, profile, "synthetic prompt", rendered=True)
 
 
 @pytest.mark.parametrize(
@@ -255,9 +226,9 @@ def test_edge_profiles_are_enforced(profile: ConditionProfile) -> None:
     plan = example_plan()
     request = build_request(plan, profile)
     probes = {probe: request_probe(request, probe) for probe in ("request", "lesson_context")}
-    _assert_only_allowed(probes, profile, "edge request")
+    assert_only_allowed(probes, profile, "edge request")
     for unit in request.units:
-        _assert_only_allowed(
+        assert_only_allowed(
             _prompt_probes(GenerateStudyPackSectionSignature, _generate_inputs(request, unit)),
             profile,
             "edge prompt",
@@ -305,7 +276,7 @@ def test_generate_prompt_carries_exactly_the_slices_the_profile_allows(
             probes = _prompt_probes(
                 GenerateStudyPackSectionSignature, _generate_inputs(request, unit)
             )
-            _assert_only_allowed(probes, profile, "generate prompt", rendered=True)
+            assert_only_allowed(probes, profile, "generate prompt", rendered=True)
 
 
 @PROMPTS
@@ -327,7 +298,7 @@ def test_repair_prompt_carries_exactly_the_slices_the_profile_allows(
                     "validation_issues": ["source_refs_valid: unknown source ref REF-9"],
                 },
             )
-            _assert_only_allowed(probes, profile, "repair prompt", rendered=True)
+            assert_only_allowed(probes, profile, "repair prompt", rendered=True)
 
 
 @PROMPTS

@@ -170,24 +170,30 @@ class GeneratorArm:
 
 
 def _packed(*, root: Path | None, signatures: str) -> StudyPackSectionGenerator:
-    return StudyPackSectionGenerator(signature_mode=signatures)
+    return StudyPackSectionGenerator(lm=build_dspy_lm(), signature_mode=signatures)
 
 
 def _composing(*, root: Path | None, signatures: str) -> ComposingStudyPackSectionGenerator:
-    return ComposingStudyPackSectionGenerator(signature_mode=signatures)
+    return ComposingStudyPackSectionGenerator(lm=build_dspy_lm(), signature_mode=signatures)
 
 
 def _composing_v2(*, root: Path | None, signatures: str) -> ComposingStudyPackSectionGenerator:
-    return ComposingStudyPackSectionGenerator(signature_mode=signatures, loop=dspy.ReActV2)
+    return ComposingStudyPackSectionGenerator(
+        lm=build_dspy_lm(), signature_mode=signatures, loop=dspy.ReActV2
+    )
 
 
 def _composing_reader(*, root: Path | None, signatures: str) -> ComposingStudyPackSectionGenerator:
-    return ComposingStudyPackSectionGenerator(signature_mode=signatures, reader=evidence_toolset())
+    return ComposingStudyPackSectionGenerator(
+        lm=build_dspy_lm(), signature_mode=signatures, reader=evidence_toolset()
+    )
 
 
 def _reader(loop: type[dspy.Module], label: str) -> Callable[..., Any]:
     def make(*, root: Path | None, signatures: str) -> AgenticStudyPackSectionGenerator:
-        return AgenticStudyPackSectionGenerator(toolset=evidence_toolset(), loop=loop, label=label)
+        return AgenticStudyPackSectionGenerator(
+            lm=build_dspy_lm(), toolset=evidence_toolset(), loop=loop, label=label
+        )
 
     return make
 
@@ -196,7 +202,9 @@ def _workspace_reader(label: str) -> Callable[..., Any]:
     def make(*, root: Path | None, signatures: str) -> AgenticStudyPackSectionGenerator:
         if root is None:
             raise ValueError(f"{label} needs a materialized workspace")
-        return AgenticStudyPackSectionGenerator(toolset=workspace_toolset(root), label=label)
+        return AgenticStudyPackSectionGenerator(
+            lm=build_dspy_lm(), toolset=workspace_toolset(root), label=label
+        )
 
     return make
 

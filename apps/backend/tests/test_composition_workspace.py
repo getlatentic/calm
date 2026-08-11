@@ -6,6 +6,8 @@ the level has none, and tools that can only build a well-formed section.
 
 from __future__ import annotations
 
+from recording_lm import RecordingLM
+
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.study_pack.agentic_generation import evidence_toolset
 from app.domains.experiments.study_pack.composition_workspace import (
@@ -76,7 +78,7 @@ def test_objective_level_composition_still_has_no_evidence_field() -> None:
 
 
 def test_evidence_less_level_is_passed_no_evidence() -> None:
-    generator = ComposingStudyPackSectionGenerator(signature_mode="leveled")
+    generator = ComposingStudyPackSectionGenerator(lm=RecordingLM(), signature_mode="leveled")
     unit = _unit()
     request = _request(ConditionCode.C0, unit)
     signature = generator.signature(request)
@@ -87,7 +89,7 @@ def test_evidence_less_level_is_passed_no_evidence() -> None:
 
 
 def test_grounded_level_is_passed_its_evidence() -> None:
-    generator = ComposingStudyPackSectionGenerator(signature_mode="leveled")
+    generator = ComposingStudyPackSectionGenerator(lm=RecordingLM(), signature_mode="leveled")
     unit = _unit(with_evidence=True)
     request = _request(ConditionCode.C2, unit)
     signature = generator.signature(request)
@@ -166,7 +168,7 @@ def test_untitled_draft_falls_back_to_the_objective() -> None:
 
 def test_reading_composer_swaps_packed_evidence_for_tools() -> None:
     generator = ComposingStudyPackSectionGenerator(
-        signature_mode="leveled", reader=evidence_toolset()
+        lm=RecordingLM(), signature_mode="leveled", reader=evidence_toolset()
     )
     unit = _unit(with_evidence=True)
     request = _request(ConditionCode.C2, unit)
@@ -180,7 +182,7 @@ def test_reading_composer_swaps_packed_evidence_for_tools() -> None:
 
 
 def test_reading_composer_carries_both_toolsets() -> None:
-    generator = ComposingStudyPackSectionGenerator(reader=evidence_toolset())
+    generator = ComposingStudyPackSectionGenerator(lm=RecordingLM(), reader=evidence_toolset())
     unit = _unit(with_evidence=True)
     draft = SectionDraft(unit)
     names = [tool.__name__ for tool in composition_tools(draft)] + [

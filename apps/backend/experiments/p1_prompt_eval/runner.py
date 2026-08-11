@@ -40,6 +40,7 @@ from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
 from app.domains.experiments.study_pack.service import ConditionedStudyPackService
 from app.domains.learner_state.domain.models import LearnerState
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
 from app.shared.session_plan_view import SessionPlanView
 from experiments.p1_prompt_eval.dataset import EVAL_SET_PATH
@@ -72,9 +73,9 @@ def load_variant(spec: str) -> object:
 def resolve_personaliser(variant: object | None) -> ExperimentStudyPackPersonaliser:
     """Production personaliser, signature-swapped, or a full custom variant."""
     if variant is None:
-        return ExperimentStudyPackPersonaliser()
+        return ExperimentStudyPackPersonaliser(lm=build_dspy_lm())
     if isinstance(variant, type) and issubclass(variant, dspy.Signature):
-        return ExperimentStudyPackPersonaliser(signature=variant)
+        return ExperimentStudyPackPersonaliser(lm=build_dspy_lm(), signature=variant)
     return variant()  # factory for module-level variants (e.g. ReAct)
 
 

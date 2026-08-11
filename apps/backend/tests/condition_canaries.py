@@ -14,7 +14,8 @@ here — the profile cannot quietly stop describing the condition it configures.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -275,3 +276,62 @@ def request_probe(request: StudyPackGenerationRequest, probe: Probe) -> str:
     if probe == "lesson_context":
         return request.lesson_context.model_dump_json()
     return request.model_dump_json()
+
+
+_FIELD_MARKER = re.compile(r"\[\[ ## (\w+) ## \]\]")
+
+
+def field_block(values_message: str, name: str) -> str:
+    """The rendered value block of one input field, from the values message."""
+    parts = _FIELD_MARKER.split(values_message)
+    blocks = dict(zip(parts[1::2], parts[2::2], strict=True))
+    assert name in blocks, f"{name} is not a rendered input field; the probe would be vacuous"
+    return blocks[name]
+
+
+_OUTPUT_TRAILER = "Respond with the corresponding output fields"
+
+
+def input_values(values_message: str) -> str:
+    """Only the serialised INPUT values of a rendered prompt.
+
+    Not the whole prompt: the instruction message carries the output JSON
+    schema, which names every field of the model the call must return. What a
+    call is asked to PRODUCE is a different question from what it was GIVEN, and
+    conflating them makes an id-free input look like an id-carrying prompt.
+    """
+    parts = _FIELD_MARKER.split(values_message.split(_OUTPUT_TRAILER)[0])
+    return "\n".join(parts[2::2])
+
+
+def prompt_probes(messages: Sequence[str]) -> dict[Probe, str]:
+    """Each probe's slice of one rendered prompt, given its messages as text.
+
+    The per-field probe reads the LAST message: that is where the adapter puts
+    the values, and the same markers appear in the instruction message as a
+    description of the format.
+    """
+    return {
+        "request": "\n".join(messages),
+        "lesson_context": field_block(messages[-1], "lesson_context"),
+    }
+
+
+def assert_only_allowed(
+    probes: dict[Probe, str], profile: ConditionProfile, where: str, *, rendered: bool = False
+) -> None:
+    """Every canary class present exactly when the profile allows it, and no other.
+
+    ``rendered`` judges a prompt rather than a request, where record ids are
+    stripped by design.
+    """
+    for canary in CANARY_CLASSES:
+        present = canary.found_in(probes[canary.probe])
+        expected = canary.expected(profile) and (canary.rendered or not rendered)
+        verb = "leaked" if present else "is missing"
+        assert present is expected, (
+            f"{where} [{profile.condition_code.value}: {profile.description}] {verb} the "
+            f"{canary.name!r} plan slice (gate={canary.gate}, tokens={canary.needles}). "
+            f"context={profile.context.model_dump()} retrieval={profile.retrieval.model_dump()}. "
+            f"{canary.note}"
+        )

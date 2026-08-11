@@ -27,7 +27,6 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.tracing import record, trajectory_of
-from app.infra.dspy_lm import build_dspy_lm
 
 Toolset = Callable[[StudyPackGenerationRequest, StudyPackGenerationUnit], list]
 
@@ -148,12 +147,13 @@ class AgenticStudyPackSectionGenerator:
     def __init__(
         self,
         *,
+        lm: dspy.BaseLM,
         toolset: Toolset,
         loop: type[dspy.Module] = dspy.ReAct,
         max_iters: int = 8,
         label: str = "agentic",
     ) -> None:
-        self.lm = build_dspy_lm()
+        self.lm = lm
         self.toolset = toolset
         self.loop = loop
         self.max_iters = max_iters
@@ -197,4 +197,5 @@ class AgenticStudyPackSectionGenerator:
 
     async def repair_section(self, **kwargs: object) -> StudyPackSectionOutput:
         """Repair stays packed: a minimal edit needs the failing text, not a research loop."""
-        return await StudyPackSectionGenerator().repair_section(**kwargs)  # type: ignore[arg-type]
+        packed = StudyPackSectionGenerator(lm=self.lm)
+        return await packed.repair_section(**kwargs)  # type: ignore[arg-type]

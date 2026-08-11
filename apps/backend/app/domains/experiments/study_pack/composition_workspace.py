@@ -31,7 +31,6 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.tracing import record, termination_of, trajectory_of
-from app.infra.dspy_lm import build_dspy_lm
 
 # "visual" is absent: figures are attached from the lesson plan after generation.
 AUTHORABLE: tuple[str, ...] = ("explanation", "worked_example")
@@ -193,12 +192,13 @@ class ComposingStudyPackSectionGenerator:
     def __init__(
         self,
         *,
+        lm: dspy.BaseLM,
         signature_mode: str = "leveled",
         reader: Toolset | None = None,
         max_iters: int = 16,
         loop: type[dspy.Module] = dspy.ReAct,
     ) -> None:
-        self.lm = build_dspy_lm()
+        self.lm = lm
         self.signature_mode = signature_mode
         # ``ReAct`` asks for the next turn as TEXT fields and parses them back, so a
         # model that echoes the tool call and its observation into the response — which
@@ -268,4 +268,5 @@ class ComposingStudyPackSectionGenerator:
 
     async def repair_section(self, **kwargs: object) -> StudyPackSectionOutput:
         """Repair stays packed: a minimal edit needs the failing text, not a research loop."""
-        return await StudyPackSectionGenerator().repair_section(**kwargs)  # type: ignore[arg-type]
+        packed = StudyPackSectionGenerator(lm=self.lm)
+        return await packed.repair_section(**kwargs)  # type: ignore[arg-type]
