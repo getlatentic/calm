@@ -4,6 +4,12 @@ export type ContentBlockType =
   | "worked_example"
   | "practice";
 
+/** One action in a lesson-plan sequence, mirroring the backend `StepActivity`. */
+export interface StepActivity {
+  who: "teacher" | "student";
+  what: string;
+}
+
 export interface BaseContentBlock {
   type: ContentBlockType;
   id: string; // generated UUID for keying
