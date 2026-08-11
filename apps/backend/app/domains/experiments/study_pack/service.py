@@ -162,6 +162,20 @@ def _implicated_objectives(
     return implicated or None
 
 
+def _cleared(unit: StudyPackGenerationUnit, blanks: dict[str, object]) -> StudyPackGenerationUnit:
+    """``model_copy`` with the keys checked against the model.
+
+    ``model_copy(update=...)`` accepts unknown keys in silence even under
+    ``extra="forbid"``, so renaming a stripped field would disable the strip
+    with nothing to notice — the lesson plan would flow back into the
+    personalisation prompt and every assertion here would still pass.
+    """
+    unknown = set(blanks) - set(type(unit).model_fields)
+    if unknown:
+        raise AttributeError(f"cannot clear fields that do not exist: {sorted(unknown)}")
+    return unit.model_copy(update=blanks)
+
+
 def _unit_for_p1_repair(
     unit: StudyPackGenerationUnit, base_section: StudyPackSectionOutput
 ) -> StudyPackGenerationUnit:
@@ -173,8 +187,9 @@ def _unit_for_p1_repair(
     never regenerate from the plan). Strip the step fields and scope the
     evidence to what the base section cites.
     """
-    return _scope_unit_evidence(unit, base_section).model_copy(
-        update={
+    return _cleared(
+        _scope_unit_evidence(unit, base_section),
+        {
             "source_step_id": None,
             "step_title": None,
             "step_content": None,
@@ -185,8 +200,7 @@ def _unit_for_p1_repair(
             "student_tasks": [],
             "activities": [],
             "assessment_points": [],
-            "materials": [],
-        }
+        },
     )
 
 

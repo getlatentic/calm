@@ -20,6 +20,9 @@ from condition_leakage_support import EchoModel, SilentCritic, build_canary_plan
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
+from app.domains.experiments.study_pack.request_builder import (
+    StudyPackConditionRequestBuilder,
+)
 from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
     StudyPackBlock,
@@ -349,3 +352,70 @@ async def test_p1_personalisation_sees_only_the_evidence_the_base_cites() -> Non
     assert len(model.personalise_units) == 1
     scoped = [item.source_ref for item in model.personalise_units[0].source_evidence]
     assert scoped == [carried[0]]
+
+
+class _RecordingReviser:
+    """A reviser that marks what it was asked to edit, and with which findings."""
+
+    def __init__(self) -> None:
+        self.seen: list[tuple[str, list[str]]] = []
+
+    async def revise(
+        self, *, section: StudyPackSectionOutput, findings: list[str]
+    ) -> StudyPackSectionOutput:
+        self.seen.append((section.lesson_objective_id, findings))
+        return section.model_copy(update={"title": f"edited:{section.lesson_objective_id}"})
+
+
+@pytest.mark.asyncio
+async def test_only_the_flagged_sections_are_handed_to_the_reviser() -> None:
+    """The editing branch touches what validation implicated, and nothing else.
+
+    Editing is span-local by design — a section nothing was said about must come
+    back byte-identical, because a blind pass over a clean section is how repair
+    collateral happens. This branch had no coverage at all until the reviser
+    became an injectable seam.
+    """
+    reviser = _RecordingReviser()
+    service = ConditionedStudyPackService(
+        generator=cast(Any, EchoModel()),
+        personaliser=cast(Any, EchoModel()),
+        critic=cast(Any, SilentCritic()),
+        reviser=cast(Any, reviser),
+    )
+    flagged = _base_section("lop01", ["REF-1"])
+    untouched = _base_section("lop02", ["REF-1"])
+
+    revised = await service._revise_by_editing(
+        reviser, [flagged, untouched], _failing_validation("lop01")
+    )
+
+    assert [objective for objective, _ in reviser.seen] == ["lop01"]
+    assert revised[0].title == "edited:lop01"
+    assert revised[1] is untouched
+    # The findings routed to the section are its own, not the whole pack's.
+    assert all("lop01" in finding for _, findings in reviser.seen for finding in findings)
+
+
+@pytest.mark.asyncio
+async def test_the_editing_branch_is_taken_only_when_a_reviser_is_injected() -> None:
+    """Without one, a flagged pack goes through the whole-section repair instead."""
+    reviser = _RecordingReviser()
+    model = _UnitRecordingModel()
+    plan = _plan()
+    profile = profile_for(Hypothesis.H1, ConditionCode.C3)
+    request = StudyPackConditionRequestBuilder().build_h1_request(
+        experiment_id="EXP-1", lesson_id="LPV-1", session_plan=plan, profile=profile
+    )
+    section = _base_section(request.units[0].lesson_objective_id, ["REF-1"])
+    section.section_id = request.units[0].unit_id
+    validation = _failing_validation(section.lesson_objective_id)
+
+    with_editing = _service(model=model)
+    with_editing.reviser = cast(Any, reviser)
+    await with_editing._revise(request=request, sections=[section], validation=validation)
+    assert reviser.seen and model.repair_units == []
+
+    reviser.seen.clear()
+    await _service(model=model)._revise(request=request, sections=[section], validation=validation)
+    assert not reviser.seen and model.repair_units

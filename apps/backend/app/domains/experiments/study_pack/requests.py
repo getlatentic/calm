@@ -303,7 +303,6 @@ class StudyPackGenerationUnit(BaseModel):
 
     activities: list[StepActivityView] = Field(default_factory=list)
     assessment_points: list[str] = Field(default_factory=list)
-    materials: list[str] = Field(default_factory=list)
 
     source_evidence: list[SourceEvidenceItem] = Field(default_factory=list)
     # Grounded figures carried from the lesson-plan step (textbook-grounded conditions only).
