@@ -107,6 +107,7 @@ def test_record_keys_are_named_where_they_are_dropped() -> None:
         "item_id",
         "lesson_objective_id",
         "curriculum_objective_id",
+        "source_refs",
     }
 
 

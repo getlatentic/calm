@@ -418,7 +418,12 @@ def test_artefact_adapter_produces_valid_review_pack_manifest() -> None:
     # Instructional blocks map to explanation; a practice item keeps its own type so the
     # renderer can place its answer after the activities rather than under the question.
     assert [block.type for block in pack.steps[0].blocks] == ["explanation", "practice"]
-    assert "REF-1" in pack.steps[0].blocks[0].content  # source ref surfaced for raters
+    # Provenance travels beside the prose, never inside it: a rater reads the
+    # content, and a citation marker there both breaks blinding and reads as
+    # bibliography to a student.
+    explanation = pack.steps[0].blocks[0]
+    assert explanation.source_refs == ["REF-1"]
+    assert "REF-1" not in explanation.content
     practice = pack.steps[0].blocks[1]
     assert practice.question == "Find the area."
     assert practice.answer == "15"

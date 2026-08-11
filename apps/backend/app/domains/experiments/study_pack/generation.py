@@ -57,6 +57,10 @@ RECORD_KEYS = (
     "item_id",
     "lesson_objective_id",
     "curriculum_objective_id",
+    # Not identity, but held for the same reason: provenance is applied after
+    # the call from the unit, and no shape the model returns can carry a ref, so
+    # showing one asks nothing and answers nothing.
+    "source_refs",
 )
 # All a figure may show the model: its label, so the prose can point at it, and
 # its caption. The drawing itself is attached deterministically afterwards.
@@ -91,6 +95,10 @@ def prompt_section(section: StudyPackSectionOutput) -> dict:
 
     Dropping the ids costs nothing downstream — ``assemble_section`` stamps
     identity on from the unit, so it never depended on the model echoing it.
+
+    ``source_refs`` goes with them, for the same reason and with one of its own:
+    it contradicted itself. The block said ``["REF-1"]`` while the evidence
+    beside it was labelled "the lesson note".
     """
     data = section.model_dump(exclude_none=True)
     data["blocks"] = [_prompt_block(block) for block in data.get("blocks", [])]

@@ -75,8 +75,13 @@ def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPac
                     )
                 )
             else:
-                raw = block.content if isinstance(block, ExplanationBlock) else ""
-                text, refs = _split_source_trailer(raw)
+                explanation = block if isinstance(block, ExplanationBlock) else None
+                raw = explanation.content if explanation else ""
+                # The field is authoritative; the trailer is how packs stored
+                # before it carried their refs, so it is still read back.
+                text, trailing = _split_source_trailer(raw)
+                refs = list(explanation.source_refs) if explanation else []
+                refs = refs or trailing
                 blocks.append(
                     StudyPackBlock(
                         block_id=block_id,
@@ -128,10 +133,7 @@ def _block_markdown(block: StudyPackBlock) -> str:
     stripped = block.text.lstrip()
     has_own_heading = stripped.startswith(("#", "**"))
     label = "" if has_own_heading else _BLOCK_LABELS.get(block.block_type, "")
-    text = f"{label}{block.text}"
-    if block.source_refs:
-        text += f"\n\n_Sources: {', '.join(block.source_refs)}_"
-    return text
+    return f"{label}{block.text}"
 
 
 def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
@@ -142,6 +144,7 @@ def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> Js
         "id": block.block_id or f"{section_id}:b{index}",
         "type": "explanation",
         "content": _block_markdown(block),
+        "source_refs": list(block.source_refs),
     }
 
 

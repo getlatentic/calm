@@ -233,12 +233,14 @@ def test_manifest_emits_renderable_visual_block() -> None:
     assert visuals[0]["source_record_id"] == "ch01-b029"
 
 
-def test_manifest_round_trip_recovers_source_refs() -> None:
-    """The reverse conversion must give back what the forward one appended.
+def test_manifest_round_trip_carries_source_refs_beside_the_prose() -> None:
+    """Refs survive the round trip in a field, and never enter the text.
 
-    Dropping source_refs on the way back left a recovered pack citing only in
-    prose, so re-rendering it appended a second "_Sources:" line — visible to
-    raters on any pack built from an approved base.
+    They used to be appended as a "_Sources:" footer and parsed back out — the
+    only channel the pack schema offered. Dropping them on the way back left a
+    recovered pack citing only in prose, so re-rendering appended a SECOND
+    footer, visible to raters on any pack built from an approved base. A field
+    makes both the round trip and the blinding structural.
     """
     from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
         review_pack_manifest_to_sections,
@@ -276,12 +278,14 @@ def test_manifest_round_trip_recovers_source_refs() -> None:
     assert recovered[0].blocks[0].source_refs == ["REF-1", "REF-2"]
     assert "_Sources:" not in recovered[0].blocks[0].text
     assert recovered[0].blocks[0].text == "Multiply the two side lengths."
+    # The forward direction keeps the refs out of the prose to begin with.
+    assert first["steps"][0]["blocks"][0]["source_refs"] == ["REF-1", "REF-2"]
+    assert "REF-" not in first["steps"][0]["blocks"][0]["content"]
 
-    # Rendering the recovered pack again must not stack a second trailer.
+    # Re-rendering the recovered pack reproduces it exactly — the property the
+    # doubled footer used to break.
     second = sections_to_review_pack_manifest(sections=recovered, **kwargs)
-    content = second["steps"][0]["blocks"][0]["content"]
-    assert content.count("_Sources:") == 1
-    assert content == first["steps"][0]["blocks"][0]["content"]
+    assert second["steps"][0]["blocks"][0] == first["steps"][0]["blocks"][0]
 
 
 def test_normalise_section_stamps_identity_and_cleans_every_text_it_carries() -> None:

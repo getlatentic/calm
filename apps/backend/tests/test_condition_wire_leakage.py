@@ -76,7 +76,12 @@ def _revision() -> RevisedSection:
 
 
 def _base_section(objective_id: str) -> StudyPackSectionOutput:
-    """An approved base section carrying no canary — only the unit can leak one."""
+    """An approved base section carrying no canary — only the unit can leak one.
+
+    Refs sit in ``source_refs`` and the text is clean prose: that is the shape a
+    stored pack comes back in, since ``review_pack_manifest_to_sections`` lifts
+    the rendered "_Sources:" trailer back into the structured field.
+    """
     return StudyPackSectionOutput(
         section_id="step:approved-base",
         title="Working with the objective",
@@ -85,7 +90,7 @@ def _base_section(objective_id: str) -> StudyPackSectionOutput:
             StudyPackBlock(
                 block_id="step:approved-base:b0",
                 block_type="explanation",
-                text="Multiply the two side lengths. _Sources: REF-1_",
+                text="Multiply the two side lengths.",
                 lesson_objective_id=objective_id,
                 source_refs=["REF-1"],
             )
@@ -286,7 +291,9 @@ def test_p1_is_sent_no_record_keys() -> None:
     lm, _, _ = _personalise()
     values = input_values(lm.messages(0)[-1])
     for key in RECORD_KEYS:
-        assert key not in values, f"the personalise call names the record key {key!r}"
+        # The JSON key form, not a bare substring: ``require_source_refs`` is a
+        # policy flag whose name contains one of these and is not a leak.
+        assert f'"{key}"' not in values, f"the personalise call names the record key {key!r}"
     assert "step:approved-base" not in values, "the personalise call carries a stored id VALUE"
 
 
@@ -303,6 +310,42 @@ def test_p1_identity_comes_from_the_unit_not_from_the_model() -> None:
         f"{unit.unit_id}:b0"
     ]
     assert [item.item_id for item in personalised.practice] == [f"{unit.unit_id}:p0"]
+
+
+def test_neither_rewrite_call_is_sent_a_source_ref() -> None:
+    """Provenance is applied after the call, so naming a ref asks nothing.
+
+    ``assemble_section`` sets ``source_refs`` from the unit, and neither shape
+    the model returns can carry one — so a ref in the section it is shown is
+    text it cannot act on and cannot hand back. It also disagreed with itself:
+    the block said ``["REF-1"]`` while the evidence beside it was labelled "the
+    lesson note".
+    """
+    personalise_lm, _, _ = _personalise()
+
+    profile = profile_for(Hypothesis.H1, ConditionCode.C3)
+    request = build_request(example_plan(), profile)
+    unit = request.units[0]
+    repair_lm = RecordingLM(completion(repaired_section=_revision()))
+    asyncio.run(
+        StudyPackSectionGenerator(lm=repair_lm).repair_section(
+            request=request,
+            unit=unit,
+            failed_section=_base_section(unit.lesson_objective_id),
+            issues=["scope_compliance: out of scope"],
+        )
+    )
+
+    for name, lm in (("personalise", personalise_lm), ("repair", repair_lm)):
+        section = field_block(lm.messages(0)[-1], _SECTION_FIELD[name])
+        assert '"source_refs"' not in section, f"the {name} call names source_refs"
+        assert "REF-1" not in section, f"the {name} call carries a ref value"
+    # The evidence still names itself — that IS the grounding, and it is prose.
+    evidence = field_block(personalise_lm.messages(0)[-1], "source_evidence")
+    assert "source_ref" in evidence, "the note lost the label it is cited by"
+
+
+_SECTION_FIELD = {"personalise": "base_section", "repair": "failed_section"}
 
 
 @pytest.mark.parametrize("model", AUTHORED_MODELS, ids=lambda m: m.__name__)
@@ -341,7 +384,7 @@ def test_the_repair_call_is_sent_no_record_keys() -> None:
     )
     values = input_values(lm.messages(0)[-1])
     for key in RECORD_KEYS:
-        assert key not in values, f"the repair call names the record key {key!r}"
+        assert f'"{key}"' not in values, f"the repair call names the record key {key!r}"
     assert "step:approved-base" not in values, "the repair call carries a stored id VALUE"
 
 

@@ -18,6 +18,15 @@ class ContentBase(StrictModel):
 class ExplanationBlock(ContentBase):
     type: Literal["explanation"]
     content: str = Field(..., description="Markdown explanation text.")
+    # Provenance travels beside the prose, not inside it. It used to be appended
+    # as a "_Sources: REF-1_" footer and read back with a regex — the only
+    # channel this schema offered — which put citation markers in the text a
+    # rater reads and made the renderer's strip the thing protecting blinding.
+    # Defaulted, so packs stored before the field validate unchanged.
+    source_refs: list[str] = Field(
+        default_factory=list,
+        description="Source refs this block is grounded in. Never rendered to a reader.",
+    )
 
 
 # ``image`` is a figure lifted from an ingested textbook record and so must be traceable
