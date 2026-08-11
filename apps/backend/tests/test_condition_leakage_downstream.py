@@ -25,6 +25,10 @@ from typing import Any, cast
 import pytest
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
+    review_pack_manifest_to_sections,
+)
+from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.export_schemas import H1RatingRow, H2RatingRow
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.artefact_projection import (
@@ -249,3 +253,60 @@ def test_dataset_export_rows_carry_no_pack_content() -> None:
 
 def _may_hold_text(annotation: object) -> bool:
     return "str" in str(annotation)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("seed", [5, 41, 907])
+async def test_p1_built_from_a_manifest_recovered_base_leaks_nothing_new(seed: int) -> None:
+    """H2 starts from a manifest, not from a generation result.
+
+    Production recovers the approved base pack out of the stored artefact
+    (``c4_governance_service``), so a leak introduced by that recovery — or a
+    context class silently gained or dropped crossing the manifest boundary —
+    is invisible to a test that hands ``personalise`` the raw sections. This
+    drives the real recovery.
+    """
+    plan = build_canary_plan(random.Random(seed))
+    base_payload, base_manifest, _ = await _run_condition(plan, ConditionCode.C3)
+    recovered = review_pack_manifest_to_sections(PostClassReviewPack.model_validate(base_manifest))
+
+    # The boundary must neither lose nor invent context.
+    assert classes_in([section.model_dump(mode="json") for section in recovered]) == classes_in(
+        base_payload["sections"]
+    )
+    # And the refs must survive as structure, not only as prose.
+    assert any(block.source_refs for section in recovered for block in section.blocks)
+
+    objective_ids = sorted({section.lesson_objective_id for section in recovered})
+    echo = EchoModel(marker="p1-from-manifest")
+    service = ConditionedStudyPackService(generator=cast(Any, echo), personaliser=cast(Any, echo))
+    result = await service.personalise(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=plan.view,
+        base_sections=recovered,
+        learner_states={
+            objective_id: ObjectiveLearnerState(
+                lesson_objective_id=objective_id, mastery_band="remediate"
+            )
+            for objective_id in objective_ids
+        },
+        base_pack_id="AT-C3",
+        focal_learner_id="STU-1",
+        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+        source_excerpts=plan.source_excerpts,
+    )
+    manifest = review_pack_manifest(
+        result,
+        artefact_id="AT-P1",
+        plan_version_id="LPV-1",
+        scope=ArtefactScope.LEARNER_LEVEL,
+        created_at=_CREATED_AT,
+        student_id="STU-1",
+    )
+    assert not classes_in(manifest) - _ALLOWED[ConditionCode.C3]
+    assert PLAN_ONLY not in classes_in(manifest) and ROGUE not in classes_in(manifest)
+    # Re-rendering a recovered pack must not stack a second attribution line.
+    for step in manifest["steps"]:
+        for block in step["blocks"]:
+            assert str(block.get("content", "")).count("_Sources:") <= 1
