@@ -2,9 +2,10 @@
 
 One distinct concern: given a teacher + a (school, grade, subject, class name,
 term, academic_year, is_primary) payload, idempotently ensure the full graph
-exists and return the resolved workspace. The five get-or-create steps each own
-a separate identity policy (and a separate persistence commit), so the cascade
-is a real orchestration, not a delegating wrapper.
+exists and return the resolved workspace. School, grade level and subject are
+looked up; the four get-or-create steps that follow each own a separate identity
+policy (and a separate persistence commit), so the cascade is a real
+orchestration, not a delegating wrapper.
 
 Concurrency: each natural key has a composite unique constraint, so two callers
 provisioning the same graph at once can't duplicate it — the loser's insert fails
@@ -36,7 +37,12 @@ from app.domains.school.schemas import (
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.users.models import User
 
-_MAX_PROVISION_ATTEMPTS = 4
+# class, course, term-class-subject, workspace — each commits on its own, so a
+# caller that loses a race at every step in turn spends one whole attempt per step
+# before the last one can commit. The budget has to clear that step count with room
+# for a step lost more than once, or a loaded machine exhausts it at the final step.
+_PROVISION_COMMIT_STEPS = 4
+_MAX_PROVISION_ATTEMPTS = _PROVISION_COMMIT_STEPS + 2
 
 
 class WorkspaceProvisioningApplicationService:
