@@ -24,6 +24,7 @@ can fall back to the raw LaTeX marker — a bad expression must never crash a PD
 
 from __future__ import annotations
 
+import logging
 import threading
 from functools import lru_cache
 from typing import TYPE_CHECKING
@@ -57,30 +58,81 @@ def render_latex_svg(latex: str, *, display: bool) -> str:
     Raises ``ValueError`` if the expression is empty or matplotlib's mathtext
     parser rejects it — the caller keeps the raw marker as a graceful fallback.
     """
-    expr = latex.strip()
+    expr = _spaced(latex.strip())
     if not expr:
         raise ValueError("empty LaTeX expression")
     return _render_cached(expr, display)
 
 
+# The model types a unit as "5<U+202F>cm" — a narrow no-break space, which is what it
+# means and is not something Computer Modern has a glyph for. mathtext substitutes a
+# dummy symbol and the learner reads "5□cm" in an answer. ``\,`` is the same space in
+# the notation mathtext does have, and it parses in math mode and inside ``\text{}``.
+_MATH_SPACES = str.maketrans({" ": r"\,", " ": r"\,"})
+
+
+def _spaced(latex: str) -> str:
+    return latex.translate(_MATH_SPACES)
+
+
+# Computer Modern's stand-in for a character it has no glyph for: the closest serif
+# matplotlib ships, and it covers the currency this worksheet is written in.
+_FALLBACK_FONTSET = "dejavuserif"
+# mathtext does not raise on a character it cannot draw — it substitutes a dummy symbol
+# and says so on this logger. That message is the only signal that the reader is about
+# to get a box, so it is what the fallback is triggered by, rather than a guess at
+# which codepoints the font set covers: mathtext resolves `×` and `−` to Computer
+# Modern glyphs their codepoints are not in the cmap for, and second-guessing it there
+# would swap the typeface on expressions that render perfectly well.
+_MATHTEXT_LOGGER = "matplotlib.mathtext"
+_MISSING_GLYPH = "does not have a glyph"
+
+
+class _MissingGlyphWatcher(logging.Handler):
+    """Records whether mathtext gave up on a character while drawing one expression."""
+
+    def __init__(self) -> None:
+        super().__init__(level=logging.WARNING)
+        self.missed = False
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.missed = self.missed or _MISSING_GLYPH in record.getMessage()
+
+
 @lru_cache(maxsize=256)
 def _render_cached(expr: str, display: bool) -> str:
+    with _RENDER_LOCK:
+        # The Computer Modern attempt is a probe, so its complaint is muted: a miss
+        # here is answered by the retry, not by the reader. A miss in the retry is
+        # nobody's to answer and logs as usual.
+        path, missed = _outline(expr, "cm", quiet=True)
+        if missed:
+            path, _ = _outline(expr, _FALLBACK_FONTSET, quiet=False)
+    return _svg_from_path(path, path.get_extents(), display=display)
+
+
+def _outline(expr: str, fontset: str, *, quiet: bool) -> tuple[MplPath, bool]:
+    """The expression's glyph outlines in one font set, and whether any glyph was missing."""
+    import matplotlib
     from matplotlib.font_manager import FontProperties
     from matplotlib.textpath import TextPath
 
-    with _RENDER_LOCK:
-        # rc_context keeps the ``cm`` (Computer Modern) math font set scoped to this
-        # call instead of mutating the host process's global rcParams.
-        import matplotlib
-
-        with matplotlib.rc_context({"mathtext.fontset": "cm"}):
-            try:
-                path = TextPath((0, 0), f"${expr}$", prop=FontProperties(size=_EM))
-            except Exception as exc:  # noqa: BLE001 — mathtext raises ad-hoc parse exceptions (ValueError / ParseException / …) with no shared base; any of them means "unparseable", so normalise to ValueError for the caller's fallback.
-                raise ValueError(f"unparseable LaTeX: {expr!r}") from exc
-            extents = path.get_extents()
-
-    return _svg_from_path(path, extents, display=display)
+    watcher = _MissingGlyphWatcher()
+    logger = logging.getLogger(_MATHTEXT_LOGGER)
+    propagates = logger.propagate
+    logger.addHandler(watcher)
+    logger.propagate = propagates and not quiet
+    try:
+        # rc_context keeps the font set scoped to this call instead of mutating the
+        # host process's global rcParams.
+        with matplotlib.rc_context({"mathtext.fontset": fontset}):
+            path = TextPath((0, 0), f"${expr}$", prop=FontProperties(size=_EM))
+    except Exception as exc:  # noqa: BLE001 — mathtext raises ad-hoc parse exceptions (ValueError / ParseException / …) with no shared base; any of them means "unparseable", so normalise to ValueError for the caller's fallback.
+        raise ValueError(f"unparseable LaTeX: {expr!r}") from exc
+    finally:
+        logger.propagate = propagates
+        logger.removeHandler(watcher)
+    return path, watcher.missed
 
 
 def _svg_from_path(path: MplPath, extents: Bbox, *, display: bool) -> str:

@@ -9,6 +9,7 @@ in ``test_h1_packet_worksheet_pdf.py`` are left untouched as fallback coverage.
 
 from __future__ import annotations
 
+import logging
 import shutil
 import subprocess
 from pathlib import Path
@@ -468,3 +469,66 @@ def test_source_ref_pattern_strips_ids_that_are_not_ref_shaped() -> None:
     assert pattern.sub("", "Grounded in (step‑t3w02‑04) here.") == "Grounded in here."
     assert _source_ref_pattern([]) is None
     assert _source_ref_pattern(["  "]) is None
+
+
+def test_a_unit_typed_with_a_narrow_space_typesets_without_a_dummy_glyph() -> None:
+    r"""The model writes "5 cm" — U+202F, which Computer Modern has no glyph for.
+
+    mathtext substitutes a dummy symbol and the learner reads "5□cm" in an answer.
+    ``\,`` is the same space in notation the font does have. 46 of the run's 72 cells
+    carried one, across every arm.
+    """
+    from app.domains.evaluation.application.worksheet_html.math_svg import (
+        _spaced,
+        render_latex_svg,
+    )
+
+    for space in (" ", " "):
+        assert _spaced(f"5{space}\\text{{cm}}") == r"5\,\text{cm}"
+        assert "<svg " in render_latex_svg(f"5{space}\\text{{cm}}", display=False)
+
+
+def test_missing_glyph_warnings_are_what_that_normalisation_silences(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """Judged on the warning matplotlib emits, since the tofu itself is path data."""
+    from app.domains.evaluation.application.worksheet_html.renderer import _render_markdown
+
+    with caplog.at_level(logging.WARNING):
+        html = str(_render_markdown("The perimeter is $22 \\text{cm}$ altogether."))
+    assert "<svg " in html
+    assert not [r for r in caplog.records if "does not have a glyph" in r.getMessage()]
+
+
+def test_a_price_in_naira_is_not_drawn_as_a_box(caplog: pytest.LogCaptureFixture) -> None:
+    """Computer Modern has no U+20A6, and mathtext substitutes rather than refusing.
+
+    Her money problems are written in the currency the class uses, so a JSS1 learner
+    read "▯250" where a price was — nine times in one arm of the run, and silently:
+    the render succeeds, the glyph is just wrong.
+    """
+    from app.domains.evaluation.application.worksheet_html.math_svg import render_latex_svg
+
+    with caplog.at_level(logging.WARNING):
+        plain = render_latex_svg(r"3 \times 250 = 750", display=False)
+        priced = render_latex_svg(r"3 \times ₦250 = ₦750", display=False)
+    assert "<svg " in priced
+    assert not [r for r in caplog.records if "does not have a glyph" in r.getMessage()]
+    # Same expression plus two glyphs Computer Modern lacks: it cannot be the same
+    # outline data, or the fallback did not happen.
+    assert priced != plain
+
+
+def test_computer_modern_still_sets_everything_it_can_draw() -> None:
+    """The fallback is per-expression, and swapping the typeface is the cost of it.
+
+    Judged against mathtext's own answer rather than a codepoint list, because it
+    resolves literal × and − to Computer Modern glyphs their codepoints are not in
+    the font's cmap for — a list would swap the typeface on expressions that set
+    perfectly well.
+    """
+    from app.domains.evaluation.application.worksheet_html.math_svg import _outline
+
+    for expr in (r"\frac{22}{7}", r"3 \times 4 = 12", "3 × 4", "5 − 2", "60°", r"\pi r^2"):
+        _, missed = _outline(expr, "cm", quiet=True)
+        assert not missed, f"{expr} would needlessly fall back off Computer Modern"
