@@ -17,6 +17,12 @@ from app.domains.experiments.study_pack.generation import (
     ExperimentStudyPackPersonaliser,
     StudyPackSectionGenerator,
 )
+from app.domains.experiments.study_pack.ports import (
+    SectionCritic,
+    SectionGenerator,
+    SectionPersonaliser,
+    SectionReviser,
+)
 from app.domains.experiments.study_pack.profiles import ConditionProfile
 from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.domains.experiments.study_pack.requests import (
@@ -26,7 +32,6 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.revision_workspace import FileEditingReviser
 from app.domains.experiments.study_pack.unit_lookup import UnitLookup
 from app.domains.experiments.study_pack.validator import (
     StudyPackValidator,
@@ -219,23 +224,33 @@ def _issues_for_section(
 
 
 class ConditionedStudyPackService:
-    """Generates one condition's pack with the profile-declared validation/retry."""
+    """Generates one condition's pack with the profile-declared validation/retry.
+
+    The model-backed collaborators are REQUIRED, and the pure ones are not. That
+    split is the rule rather than a style choice: constructing a live generator,
+    personaliser or critic opens a language-model client, so defaulting to one
+    turns a forgotten argument into an authentication error at request time
+    instead of a missing-argument error here. Building a request or running the
+    deterministic validator has no such cost, so those keep their defaults.
+
+    Use :func:`live_study_pack_service` to wire the production implementations.
+    """
 
     def __init__(
         self,
         *,
+        generator: SectionGenerator,
+        personaliser: SectionPersonaliser,
+        critic: SectionCritic,
         builder: StudyPackConditionRequestBuilder | None = None,
-        generator: StudyPackSectionGenerator | None = None,
-        personaliser: ExperimentStudyPackPersonaliser | None = None,
         validator: StudyPackValidator | None = None,
-        critic: StudyPackCritic | None = None,
-        reviser: FileEditingReviser | None = None,
+        reviser: SectionReviser | None = None,
     ) -> None:
         self.builder = builder or StudyPackConditionRequestBuilder()
-        self.generator = generator or StudyPackSectionGenerator()
-        self.personaliser = personaliser or ExperimentStudyPackPersonaliser()
+        self.generator = generator
+        self.personaliser = personaliser
         self.validator = validator or StudyPackValidator()
-        self.critic = critic or StudyPackCritic()
+        self.critic = critic
         # When set, lightly-flagged sections are revised by agentic FILE EDITING
         # (unique-match, span-local, figures untouchable) instead of the blind
         # whole-section rewrite. Regeneration for beyond-patching sections is
@@ -461,7 +476,7 @@ class ConditionedStudyPackService:
 
     async def _revise_by_editing(
         self,
-        reviser: FileEditingReviser,
+        reviser: SectionReviser,
         sections: list[StudyPackSectionOutput],
         validation: ValidationResult,
     ) -> list[StudyPackSectionOutput]:
@@ -517,3 +532,22 @@ class ConditionedStudyPackService:
                 )
             )
         return repaired
+
+
+def live_study_pack_service(
+    *,
+    reviser: SectionReviser | None = None,
+    validator: StudyPackValidator | None = None,
+) -> ConditionedStudyPackService:
+    """The service wired to the production model-backed implementations.
+
+    The single place that constructs language-model clients for this pipeline,
+    so every other caller states its dependencies instead of acquiring them.
+    """
+    return ConditionedStudyPackService(
+        generator=StudyPackSectionGenerator(),
+        personaliser=ExperimentStudyPackPersonaliser(),
+        critic=StudyPackCritic(),
+        validator=validator,
+        reviser=reviser,
+    )

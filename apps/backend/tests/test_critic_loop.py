@@ -8,7 +8,10 @@ its findings reach repair and how many rounds the loop is allowed.
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
+from condition_leakage_support import EchoModel
 
 from app.domains.experiments.study_pack.critic import (
     CONTENT_CHECKS,
@@ -135,7 +138,12 @@ def _finding(defect: str = "grounding", quote: str = "the canteen sold 40 pies")
 
 
 def _service(critic: _StubCritic) -> ConditionedStudyPackService:
-    service = ConditionedStudyPackService(critic=critic, validator=_StubValidator())
+    service = ConditionedStudyPackService(
+        generator=cast(Any, EchoModel()),
+        personaliser=cast(Any, EchoModel()),
+        critic=critic,
+        validator=_StubValidator(),
+    )
     return service
 
 

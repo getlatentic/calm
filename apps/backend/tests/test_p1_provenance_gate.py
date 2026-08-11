@@ -7,7 +7,10 @@ routing and the repair plumbing, not a lexicon.
 
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
+from condition_leakage_support import EchoModel
 
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.study_pack.critic import (
@@ -163,7 +166,11 @@ async def test_provenance_finding_drives_a_repair_round(monkeypatch) -> None:  #
     leak = PROVENANCE_CORPUS[4]
     critic = _StubCritic([[(_OBJECTIVE, _finding(leak))], []])
     sections = [_section(text=leak)]
-    service = ConditionedStudyPackService(critic=critic)
+    service = ConditionedStudyPackService(
+        generator=cast(Any, EchoModel()),
+        personaliser=cast(Any, EchoModel()),
+        critic=critic,
+    )
     repairs: list[str] = []
 
     async def _repair(**kwargs: object) -> list[StudyPackSectionOutput]:

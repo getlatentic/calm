@@ -45,6 +45,7 @@ from app.domains.experiments.study_pack.requests import (
 from app.domains.experiments.study_pack.service import (
     ConditionedGenerationResult,
     ConditionedStudyPackService,
+    live_study_pack_service,
 )
 from app.domains.experiments.study_pack.study_design import StudyDesignConfig
 from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
@@ -116,7 +117,7 @@ class ConditionedExperimentRunner:
     """Drives conditioned generation over an execution and persists condition runs."""
 
     def __init__(self, service: ConditionedStudyPackService | None = None) -> None:
-        self.service = service or ConditionedStudyPackService()
+        self.service = service or live_study_pack_service()
 
     async def run_h1(
         self,
