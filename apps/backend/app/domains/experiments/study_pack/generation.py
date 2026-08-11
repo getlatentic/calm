@@ -40,7 +40,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.shared.llm_text import decode_llm_json_escapes, repair_math_control_chars
+from app.shared.llm_markup import reader_ready
 
 logger = logging.getLogger(__name__)
 
@@ -497,25 +497,14 @@ def _authored(blocks: list[StudyPackBlock]) -> list[StudyPackBlock]:
     return [block for block in blocks if block.block_type != "visual"]
 
 
-def _clean(text: str) -> str:
-    r"""What the model wrote, as a reader should see it.
-
-    Decode first: a literal ``\n`` pair is a paragraph break the model failed to
-    emit. Repair second, and only second — the decode is itself a way to lose a
-    LaTeX command, turning a surviving ``\\times`` into a tab.
-    """
-    return repair_math_control_chars(decode_llm_json_escapes(text))
-
-
 def section_from_draft(
     draft: DraftSection, unit: StudyPackGenerationUnit
 ) -> StudyPackSectionOutput:
     r"""Build the stored section from what the model wrote, plus the unit's identity.
 
     Ids come from the unit, never from the draft — the model is not asked for
-    them, so it cannot get them wrong. JSON-style escape sequences the LM leaves
-    as literal backslash-pairs (``\n\n`` instead of a paragraph break) are
-    decoded here; math regions survive intact, see :func:`decode_llm_json_escapes`.
+    them, so it cannot get them wrong. What the model wrote is put through
+    :func:`reader_ready` here, so a section is stored as a reader can be shown it.
     """
     stream: list[DraftBlock] = []
     if draft.instructional_support.strip():
@@ -547,10 +536,9 @@ def assemble_section(
 ) -> StudyPackSectionOutput:
     r"""Everything the model did not write: identity, provenance, figures, escapes.
 
-    The single place a pack section acquires an id. JSON-style escape sequences
-    the LM leaves as literal backslash-pairs (``\n\n`` instead of a paragraph
-    break) are decoded here; math regions survive intact, see
-    :func:`decode_llm_json_escapes`.
+    The single place a pack section acquires an id, and the single place the
+    model's writing is put through :func:`reader_ready` — every entry point
+    assembles through here, so no path can store text a reader cannot be shown.
     """
     # A grounded unit has one note and every block is written from it, so
     # provenance is a fact about the unit rather than a claim the model makes.
@@ -563,7 +551,7 @@ def assemble_section(
             StudyPackBlock(
                 block_id=f"{unit.unit_id}:b{index}",
                 block_type=block.block_type,
-                text=_clean(block.text),
+                text=reader_ready(block.text),
                 lesson_objective_id=unit.lesson_objective_id,
                 source_refs=list(refs),
             )
@@ -572,9 +560,11 @@ def assemble_section(
         practice=[
             PracticeItem(
                 item_id=f"{unit.unit_id}:p{index}",
-                prompt=_clean(item.prompt),
-                answer=_clean(item.answer),
-                worked_solution=_clean(item.worked_solution) if item.worked_solution else None,
+                prompt=reader_ready(item.prompt),
+                answer=reader_ready(item.answer),
+                worked_solution=reader_ready(item.worked_solution)
+                if item.worked_solution
+                else None,
             )
             for index, item in enumerate(practice)
         ],

@@ -96,6 +96,7 @@ from app.infra.dspy_lm import (
     set_sampling_override,
 )
 from app.infra.openrouter_routing import pin_to
+from app.shared.llm_markup import count_bare_math
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.log import append_run
@@ -110,7 +111,6 @@ CONDITIONS = (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCod
 # Any REF-like marker left in prose, under any dash. C0/C1 carry none, so one surviving
 # marker in C2/C3 tells a rater which condition they are holding.
 _INLINE_REF = re.compile(r"REF[-‐-―−\s]*\d+", re.IGNORECASE)
-_RAW_LATEX = re.compile(r"(?<!\\)\\\[|\\begin\{(align|array)\}|\\times|\\text\{")
 
 # Enough of a unit to build a tool closure for fingerprinting; never generated from.
 _SPECIMEN_UNIT = StudyPackGenerationUnit(
@@ -442,7 +442,10 @@ def _pack_metrics(sections: list[Any]) -> dict[str, int]:
         "chars": len(text),
         "blocks_with_source_refs": sum(1 for block in blocks if block.source_refs),
         "inline_ref_markers": len(_INLINE_REF.findall(text)),
-        "raw_latex_markers": len(_RAW_LATEX.findall(text)),
+        # Commands that reach the reader as a backslash, NOT every command in the
+        # pack: this counted `\times` and `\text{` whether or not they were
+        # delimited, so a correctly typeset pack scored as badly as a broken one.
+        "raw_latex_markers": count_bare_math(text),
     }
 
 

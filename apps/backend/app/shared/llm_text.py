@@ -1,7 +1,7 @@
-r"""LLM output text hygiene helpers.
+r"""Repairing the damage between the model's string and ours.
 
-Tools for cleaning the small, recurring messes LLM output leaves behind when
-it lands in a typed Pydantic model:
+Everything here undoes something that happened to the text *in transit* — the
+model wrote one thing and a parse step handed us another:
 
 - JSON-style escape sequences that arrive as backslash-pairs rather than the
   characters they encode (e.g. ``\n`` instead of a real newline). Decoded
@@ -9,9 +9,13 @@ it lands in a typed Pydantic model:
 - LaTeX math regions (``$…$`` / ``$$…$$``) that share the backslash-escape
   syntax with JSON (``\times``, ``\frac``, ``\\``) and must stay intact for
   the downstream math renderer.
+- A string field that over-ran its own closing quote and carried the rest of
+  the enclosing JSON object into itself.
 
 The decoding is math-region-aware: math runs are passed through verbatim;
-only the text between (and outside) them is decoded.
+only the text between (and outside) them is decoded. :func:`split_math_runs`
+is that split, shared with :mod:`app.shared.llm_markup`, which repairs what the
+model *wrote* rather than what the transport did to it.
 """
 
 from __future__ import annotations
@@ -24,13 +28,26 @@ import re
 # LaTeX commands inside them (``\frac`` -> form-feed + ``rac``, ``\times`` ->
 # tab + ``imes``). Inline ``$…$`` is one logical run with no further unescaped
 # ``$``; everything tolerates newlines so wrapped math survives.
+#
+# An inline ``$`` run stops at a markdown emphasis marker or a blank line, which
+# bounds the damage a dropped closing ``$`` can do. The model wrote
+# ``**Join $A$ to $B**.`` — one delimiter short — and every ``$`` after it in the
+# block paired with the wrong partner, so prose was decoded as math (a literal
+# ``\n\n`` reached the page) and math was decoded as prose (``\angle``, ``\circ``
+# reached it as backslashes). Maths is neither bold nor a paragraph, so a run that
+# would have to cross one of those has lost its partner and is left as text.
 _MATH_RUN_RE = re.compile(
-    r"(\$\$.*?\$\$|\$(?:\\\$|[^$])+?\$|\\\(.*?\\\)|\\\[.*?\\\])",
+    r"(\$\$.*?\$\$|\$(?:\\\$|(?!\*\*|\n\n)[^$])+?\$|\\\(.*?\\\)|\\\[.*?\\\])",
     re.DOTALL,
 )
 
 
-def _is_math_run(part: str) -> bool:
+def split_math_runs(text: str) -> list[str]:
+    """Split into alternating prose and math runs; test each with :func:`is_math_run`."""
+    return _MATH_RUN_RE.split(text)
+
+
+def is_math_run(part: str) -> bool:
     """Whether a split part is a math run (passed through the decode verbatim)."""
     return part.startswith(("$", "\\(", "\\["))
 
@@ -80,10 +97,10 @@ def decode_llm_json_escapes(text: str) -> str:
     """
     if not text:
         return text
-    parts = _MATH_RUN_RE.split(text)
+    parts = split_math_runs(text)
     out: list[str] = []
     for part in parts:
-        if _is_math_run(part):
+        if is_math_run(part):
             out.append(part)
         else:
             out.append(_JSON_ESCAPE_RE.sub(_decode_one, part))
@@ -115,13 +132,37 @@ def repair_math_control_chars(text: str) -> str:
     """
     if not text:
         return text
-    parts = _MATH_RUN_RE.split(text)
+    parts = split_math_runs(text)
     out: list[str] = []
     for part in parts:
-        if _is_math_run(part):
+        if is_math_run(part):
             for char, escape in _CTRL_TO_ESCAPE.items():
                 part = part.replace(char, escape)
         else:
             part = _EATEN_COMMAND_RE.sub(lambda m: _CTRL_TO_ESCAPE[m.group(1)] + m.group(2), part)
         out.append(part)
     return "".join(out)
+
+
+# A field that ran past its own closing quote: the value, then the quote that should
+# have ended it, then whatever the model was writing next in the enclosing object —
+# a comma, and sometimes the following key. ``"answer": "4xy",\n  "worked_solution":``
+# arrived as the single string ``4xy",\n  "worked_solution":`` and a learner read the
+# punctuation as part of the answer.
+_JSON_RESIDUE_RE = re.compile(r'"[ \t]*,?\s*(?:"[a-z_]+"\s*:)?\s*$')
+
+
+def strip_json_residue(text: str) -> str:
+    r"""Cut a trailing run of JSON punctuation a string field swallowed.
+
+    Only where the quote is **unpaired** — an even number of quotes before it means
+    it closes one the field opened, and ``write the answer with the unit "cm".`` is
+    the model quoting a word rather than leaking its own syntax. Idempotent: what is
+    left ends in no quote at all.
+    """
+    if not text or '"' not in text:
+        return text
+    match = _JSON_RESIDUE_RE.search(text)
+    if match is None or text[: match.start()].count('"') % 2:
+        return text
+    return text[: match.start()].rstrip()

@@ -39,6 +39,7 @@ from app.config import CONFIG
 # import: ``service`` imports this renderer for the active download path.
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
 from app.shared.item_numbering import under_supplied_number
+from app.shared.llm_markup import reader_ready
 from app.shared.tikz_svg import tikz_to_svg
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
@@ -609,6 +610,11 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     if strip_citations:
         source = _strip_source_citations(source)
     source = _normalize_text_glyphs(source)
+    # Generation supplies the delimiters the model left off, but a pack stored before
+    # it did — every pack in the two judged H1 runs, and every pack already in the
+    # database — still carries `4 \times side` as prose. Idempotent, so a pack that
+    # was cleaned at generation passes through unchanged.
+    source = reader_ready(source)
     source = _detach_display_math(source)
     source = _BLANK_RE.sub(_BLANK_SENTINEL, source)
     stripped = source.strip()

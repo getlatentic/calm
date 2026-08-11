@@ -105,4 +105,6 @@ def test_the_generation_path_itself_restores_an_eaten_command() -> None:
     )
     written = section_from_draft(draft, unit).blocks[0].text
     assert "\t" not in written
-    assert written == r"Perimeter = 4 \times 5 cm = 20 cm."
+    # Restored, and then delimited: the command was standing in prose, where the
+    # renderer would have shown the backslash rather than the sign.
+    assert written == r"Perimeter = 4 \(\times\) 5 cm = 20 cm."
