@@ -135,8 +135,7 @@ export function buildManualSessionPlanContent(
       content: objective.explanation || objective.objectiveText || `Objective ${order}`,
       estimated_minutes: 10,
       blocks: coreBlocks(objective, order),
-      teacher_activities: [],
-      student_activities: [],
+      activities: [],
     };
   });
 
@@ -159,8 +158,7 @@ export function buildManualSessionPlanContent(
       content: draft.intro.content,
       estimated_minutes: 5,
       blocks: [],
-      teacher_activities: [],
-      student_activities: [],
+      activities: [],
     },
     ...coreSteps,
     {
@@ -171,8 +169,7 @@ export function buildManualSessionPlanContent(
       content: draft.evaluationSummary,
       estimated_minutes: 10,
       blocks: evaluationBlocks,
-      teacher_activities: [],
-      student_activities: [],
+      activities: [],
     },
   ];
 

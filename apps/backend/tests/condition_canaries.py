@@ -36,8 +36,9 @@ REFERENCE = "CNRYREFERENCE"
 FIGURE = "CNRYFIGURE"
 BLOCK_ASIDE = "CNRYBLOCKASIDE"
 NON_CORE = "CNRYNONCORE"
-NON_CORE_TITLE = "CNRYNCTITLE"
 STEP_ID = "CNRYSTEPID"
+ENTRY_BEHAVIOUR = "CNRYENTRYBEH"
+STUDENT_TASK = "CNRYSTUTASK"
 PLAN_ASIDE = "CNRYPLANASIDE"
 
 # Integer slices cannot carry a text token, so they carry sentinel values that
@@ -92,8 +93,17 @@ def _generates_per_step(profile: ConditionProfile) -> bool:
 
 
 def _provides_evidence_items(profile: ConditionProfile) -> bool:
-    retrieval = profile.retrieval
-    return retrieval.provides_evidence and retrieval.max_evidence_items_per_unit > 0
+    """Whether any evidence reaches a unit under this policy.
+
+    A step unit is handed its own note as a single item, so the per-unit cap
+    does not decide whether evidence travels. An objective unit has no note to
+    scope to and falls back to the plan's references, which the cap does govern.
+    """
+    if not profile.retrieval.provides_evidence:
+        return False
+    if _generates_per_step(profile):
+        return True
+    return profile.retrieval.max_evidence_items_per_unit > 0
 
 
 def _provides_step_figures(profile: ConditionProfile) -> bool:
@@ -102,16 +112,8 @@ def _provides_step_figures(profile: ConditionProfile) -> bool:
     return _generates_per_step(profile) and profile.retrieval.provides_evidence
 
 
-def _carries_step_title(profile: ConditionProfile) -> bool:
-    """A core step's title: from its own unit, or from the plan outline."""
-    context = profile.context
-    return (_generates_per_step(profile) and context.include_step_title) or (
-        context.include_lesson_plan_outline
-    )
-
-
-def _carries_plan_outline(profile: ConditionProfile) -> bool:
-    return profile.context.include_lesson_plan_outline
+def _carries_student_tasks(profile: ConditionProfile) -> bool:
+    return _generates_per_step(profile) and profile.context.include_student_tasks
 
 
 def _context_gated(
@@ -138,10 +140,10 @@ def _context_gated(
     )
 
 
-_NO_PLAN_SOURCE = (
-    "No condition carries this: the request builder has no source for it. "
-    "The unit-level field it would fill is never populated, so any condition "
-    "claiming it would be claiming a slice the model never sees."
+_DERIVED_NOT_VERBATIM = (
+    "This gate delivers a derived value — a Gagne code from a fixed vocabulary, "
+    "a step position — not the teacher's words. There is no verbatim slice to "
+    "detect, so the class is mapped to keep the policy covered and carries no token."
 )
 
 CANARY_CLASSES: tuple[CanaryClass, ...] = (
@@ -158,31 +160,21 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
         "include_lesson_objectives",
         probe="lesson_context",
     ),
-    CanaryClass(
-        name="step_title",
-        needles=(STEP_TITLE,),
-        allows=_carries_step_title,
-        gate="include_step_title",
-    ),
-    CanaryClass(
-        name="non_core_step_title",
-        needles=(NON_CORE_TITLE,),
-        allows=_carries_plan_outline,
-        gate="include_lesson_plan_outline",
-        note=(
-            "The outline names every step, so a non-core step's TITLE is "
-            "carried; its content, activities and timing are not."
-        ),
-    ),
+    _context_gated("step_title", (STEP_TITLE,), "include_step_title", step_scoped=True),
     _context_gated("step_content", (STEP_CONTENT,), "include_step_content", step_scoped=True),
     _context_gated(
         "step_structure", (STEP_STRUCTURE,), "include_lesson_step_structure", step_scoped=True
     ),
-    _context_gated(
-        "step_timing",
-        tuple(str(value) for value in CORE_MINUTES),
-        "include_timing",
-        step_scoped=True,
+    CanaryClass(
+        name="step_timing",
+        needles=tuple(str(value) for value in CORE_MINUTES),
+        allows=_never,
+        gate="include_timing",
+        note=(
+            "Declared with no reader: the unit carries no per-step minutes. Her "
+            "plans give one Duration line for the lesson and allocate nothing to "
+            "individual steps, so there is no source for this to deliver."
+        ),
     ),
     _context_gated(
         "teacher_activities",
@@ -196,12 +188,35 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
         "include_teacher_student_activities",
         step_scoped=True,
     ),
-    CanaryClass(name="materials", needles=(MATERIAL,), allows=_never, note=_NO_PLAN_SOURCE),
+    _context_gated("materials", (MATERIAL,), "include_materials"),
+    _context_gated(
+        "assessment_points",
+        (ASSESSMENT,),
+        "include_assessment_points",
+        step_scoped=True,
+        note="Attached per lesson-step unit; an objective unit has nowhere to carry them.",
+    ),
+    _context_gated("entry_behaviour", (ENTRY_BEHAVIOUR,), "include_entry_behaviour"),
     CanaryClass(
-        name="assessment_points",
-        needles=(ASSESSMENT,),
+        name="lesson_sequence",
+        needles=(),
         allows=_never,
-        note=f"{_NO_PLAN_SOURCE} SessionPlanView drops the plan's assessments entirely.",
+        gate="include_lesson_sequence",
+        note=_DERIVED_NOT_VERBATIM,
+    ),
+    CanaryClass(
+        name="instructional_events",
+        needles=(),
+        allows=_never,
+        gate="include_instructional_events",
+        note=_DERIVED_NOT_VERBATIM,
+    ),
+    CanaryClass(
+        name="student_tasks",
+        needles=(STUDENT_TASK,),
+        allows=_carries_student_tasks,
+        gate="include_student_tasks",
+        note="Her in-step question, carried as a task the plan sets the learner.",
     ),
     CanaryClass(
         name="step_identity",

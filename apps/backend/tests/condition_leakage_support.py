@@ -25,7 +25,7 @@ import random
 import re
 from dataclasses import dataclass, field
 
-from app.domains.experiments.study_pack.generation import _normalise_section
+from app.domains.experiments.study_pack.generation import normalise_section
 from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
     StudyPackBlock,
@@ -33,6 +33,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.validator import CheckResult
 from app.shared.session_plan_view import SessionPlanView
 
 # Context classes a canary token can belong to.
@@ -42,6 +43,7 @@ STEP = "STEP"  # lesson-plan step context — C1 and up
 EVIDENCE = "EVID"  # textbook citation + resolved passage — C2 and up
 FIGURE = "FIG"  # grounded figure url/caption/record id — C2 and up
 OUTLINE = "OUTLINE"  # the plan's step titles in order — conditions carrying the outline
+DESIGN = "DESIGN"  # entry behaviour + lesson materials — the plan-design conditions
 PLAN_ONLY = "PLAN"  # plan fields no condition's request carries — never allowed
 ROGUE = "ROGUE"  # invented by the model — never allowed
 
@@ -132,8 +134,8 @@ def build_canary_plan(rng: random.Random) -> CanaryPlan:
             "track": f"Track {token(PLAN_ONLY)}",
             "title": f"Lesson {token(PLAN_ONLY)}",
             "misconceptions": [f"Believes {token(PLAN_ONLY)}"],
-            "entry_behaviour": [f"Knows {token(PLAN_ONLY)}"],
-            "instructional_materials": [f"Ruler {token(PLAN_ONLY)}"],
+            "entry_behaviour": [f"Knows {token(DESIGN)}"],
+            "instructional_materials": [f"Ruler {token(DESIGN)}"],
             "curriculum_objectives": [{"objective_text": f"Curriculum {token(PLAN_ONLY)}"}],
             "lesson_plan_objectives": objectives,
             "steps": steps,
@@ -169,15 +171,25 @@ def _canary_step(
         "step_id": step_id,
         "step_kind": "core",
         "lesson_objective_id": objective_id,
-        "title": f"Step {token(STEP)}",
-        "content": f"Teach {token(STEP)}",
-        "instructional_type": f"type-{token(STEP)}",
+        # Withheld from every condition now: the title paraphrases the objective,
+        # content duplicates the activities, and instructional_type is a lossy
+        # parse of the note. What C1 receives is the Gagne-coded activities and
+        # the tasks they set — so the STEP canary rides those.
+        "title": f"Step {token(PLAN_ONLY)}",
+        "content": f"Teach {token(PLAN_ONLY)}",
+        "instructional_type": f"type-{token(PLAN_ONLY)}",
         "kc_type": f"kc-{token(PLAN_ONLY)}",
-        "mode": f"mode-{token(PLAN_ONLY)}",
         "estimated_minutes": rng.randint(5, 20),
-        "teacher_activities": [f"Demonstrate {token(STEP)}"],
-        "student_activities": [f"Practise {token(STEP)}"],
-        "blocks": blocks,
+        "activities": [
+            {"who": "teacher", "what": f"Demonstrate {token(STEP)}"},
+            {"who": "student", "what": f"Practise {token(STEP)}"},
+        ],
+        # The teacher's note for this step — the source scoped retrieval cites.
+        "note": f"Worked example: {token(EVIDENCE)}",
+        "blocks": [
+            *blocks,
+            {"id": f"{step_id}-task", "type": "practice", "question": f"Find {token(STEP)}"},
+        ],
     }
 
 
@@ -186,7 +198,7 @@ class EchoModel:
 
     Mirrors the real DSPy modules exactly: it echoes the fields the matching
     signature declares (never more), routes the result through the production
-    ``_normalise_section``, and — like a misbehaving model — authors a ``visual``
+    ``normalise_section``, and — like a misbehaving model — authors a ``visual``
     block of its own and mislabels the section's ids.
 
     ``bad_refs_first_call`` cites a ref that is not in the evidence, which fails
@@ -217,7 +229,7 @@ class EchoModel:
             "source_evidence": [item.model_dump(mode="json") for item in unit.source_evidence],
         }
         refs = [] if (first and self.bad_refs_first_call) else _refs(unit)
-        return _normalise_section(self._section(echoed, refs), unit)
+        return normalise_section(self._section(echoed, refs), unit)
 
     async def repair_section(
         self,
@@ -236,7 +248,7 @@ class EchoModel:
             "failed_section": failed_section.model_dump(mode="json"),
             "validation_issues": issues,
         }
-        return _normalise_section(self._section(echoed, _refs(unit)), unit)
+        return normalise_section(self._section(echoed, _refs(unit)), unit)
 
     async def personalise_section(
         self,
@@ -256,11 +268,11 @@ class EchoModel:
             "session_signals": signals.model_dump(mode="json") if signals else None,
             "source_evidence": [item.model_dump(mode="json") for item in unit.source_evidence],
         }
-        return _normalise_section(self._section(echoed, _refs(unit)), unit)
+        return normalise_section(self._section(echoed, _refs(unit)), unit)
 
     def _section(self, echoed: dict[str, object], refs: list[str]) -> StudyPackSectionOutput:
         return StudyPackSectionOutput(
-            # Deliberately wrong ids: _normalise_section must overwrite them.
+            # Deliberately wrong ids: normalise_section must overwrite them.
             section_id="model-authored-section",
             title=f"Model section {self.marker}".strip(),
             lesson_objective_id="model-authored-objective",
@@ -287,3 +299,22 @@ class EchoModel:
 
 def _refs(unit: StudyPackGenerationUnit) -> list[str]:
     return [item.source_ref for item in unit.source_evidence]
+
+
+class SilentCritic:
+    """A critic that finds nothing, so the prose checks never reach an LM.
+
+    These suites ask what CONTEXT reaches a pack, not whether its prose is any
+    good. The real critic reads every section with an LM; left at its default
+    the whole family would need network access to answer a question about
+    payloads.
+    """
+
+    async def review(
+        self,
+        *,
+        request: object,
+        sections: object,
+        checks: tuple[str, ...],
+    ) -> list[CheckResult]:
+        return [CheckResult(check=check, passed=True) for check in checks]  # type: ignore[arg-type]

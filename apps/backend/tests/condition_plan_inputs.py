@@ -16,12 +16,12 @@ from condition_canaries import (
     ASSESSMENT,
     BLOCK_ASIDE,
     CORE_MINUTES,
+    ENTRY_BEHAVIOUR,
     FIGURE,
     GLOBAL,
     MATERIAL,
     NON_CORE,
     NON_CORE_MINUTES,
-    NON_CORE_TITLE,
     OBJECTIVE,
     PLAN_ASIDE,
     REFERENCE,
@@ -30,6 +30,7 @@ from condition_canaries import (
     STEP_STRUCTURE,
     STEP_TITLE,
     STUDENT_ACTIVITY,
+    STUDENT_TASK,
     TEACHER_ACTIVITY,
     WEEK_SENTINEL,
 )
@@ -115,8 +116,19 @@ def _core_step(index: int, objective_id: str, suffix: str, activities: int) -> d
         "content": f"{STEP_CONTENT}{index}{suffix}",
         "instructional_type": f"{STEP_STRUCTURE}{index}{suffix}",
         "estimated_minutes": CORE_MINUTES[index],
+        # Her note for this step: what scoped retrieval cites. Without it the
+        # builder falls back to the block prose, which no condition may cite.
+        "note": f"{REFERENCE}NOTE{index}{suffix}",
         "teacher_activities": [f"{TEACHER_ACTIVITY}{index}x{n}" for n in range(activities)],
         "student_activities": [f"{STUDENT_ACTIVITY}{index}x{n}" for n in range(activities)],
+        "activities": [
+            {"who": "teacher", "what": f"{TEACHER_ACTIVITY}{index}x{n}{suffix}"}
+            for n in range(activities)
+        ]
+        + [
+            {"who": "student", "what": f"{STUDENT_ACTIVITY}{index}x{n}{suffix}"}
+            for n in range(activities)
+        ],
         "blocks": [
             {
                 "id": f"blk{index}",
@@ -133,29 +145,46 @@ def _core_step(index: int, objective_id: str, suffix: str, activities: int) -> d
                 "type": "explanation",
                 "text": f"{BLOCK_ASIDE}TEXT{index}{suffix}",
             },
+            # Her in-step Student Activity question — a task the plan sets.
+            {
+                "id": f"blk{index}task",
+                "type": "practice",
+                "question": f"{STUDENT_TASK}{index}{suffix}",
+            },
         ],
     }
 
 
-def _non_core_step(index: int, kind: str, suffix: str) -> dict[str, Any]:
+def _non_core_step(index: int, kind: str, suffix: str, owners: list[str]) -> dict[str, Any]:
     return {
         "step_id": f"{NON_CORE}STEPID{index}{suffix}",
         "step_kind": kind,
         "lesson_objective_id": "obj0",
-        "title": f"{NON_CORE_TITLE}{index}{suffix}",
+        "title": f"{NON_CORE}TITLE{index}{suffix}",
         "content": f"{NON_CORE}BODY{index}{suffix}",
         "instructional_type": f"{NON_CORE}TYPE{index}{suffix}",
         "estimated_minutes": NON_CORE_MINUTES[index],
         "teacher_activities": [f"{NON_CORE}TACT{index}{suffix}"],
         "student_activities": [f"{NON_CORE}SACT{index}{suffix}"],
         "blocks": [
+            # Her evaluation questions: plan content, one per objective assessed.
+            # An unkeyed question is dropped, so each names its objective.
+            *(
+                {
+                    "id": f"nc{index}q{n}",
+                    "type": "practice",
+                    "question": f"{ASSESSMENT}{index}x{n}{suffix}",
+                    "lesson_objective_id": owner,
+                }
+                for n, owner in enumerate(dict.fromkeys(owners))
+            ),
             {
                 "id": f"nc{index}",
                 "type": "visual",
                 "url": f"https://cdn.example/{NON_CORE}FIGURL{index}{suffix}.png",
                 "caption": f"{NON_CORE}CAPTION{index}{suffix}",
                 "source_record_id": f"nc-rec-{index}",
-            }
+            },
         ],
     }
 
@@ -174,7 +203,10 @@ def plan_payload(
     steps = [
         _core_step(index, owner, suffix, activities) for index, owner in enumerate(core_owners)
     ]
-    steps += [_non_core_step(index, kind, suffix) for index, kind in enumerate(non_core_kinds)]
+    steps += [
+        _non_core_step(index, kind, suffix, core_owners)
+        for index, kind in enumerate(non_core_kinds)
+    ]
     return {
         "subject": f"{GLOBAL}SUBJECT{suffix}",
         "grade": f"{GLOBAL}GRADE{suffix}",
@@ -186,7 +218,7 @@ def plan_payload(
         "title": f"{PLAN_ASIDE}TITLE{suffix}",
         "track": f"{PLAN_ASIDE}TRACK{suffix}",
         "misconceptions": [f"{PLAN_ASIDE}MISCONCEPTION{suffix}"],
-        "entry_behaviour": [f"{PLAN_ASIDE}ENTRY{suffix}"],
+        "entry_behaviour": [f"{ENTRY_BEHAVIOUR}{suffix}"],
         "curriculum_objectives": [{"id": f"{PLAN_ASIDE}CURRICULUM{suffix}"}],
         # Dropped at the SessionPlanView boundary, while ContextPolicy still
         # declares a flag for it — the probe that keeps that gap visible.
@@ -218,8 +250,8 @@ def session_plans(draw: st.DrawFn) -> SessionPlanView:
             max_size=core_count,
         )
     )
-    non_core_kinds = draw(
-        st.lists(st.sampled_from(NON_CORE_KINDS), min_size=1, max_size=MAX_NON_CORE_STEPS)
+    non_core_kinds = ["evaluation"] + draw(
+        st.lists(st.sampled_from(NON_CORE_KINDS), max_size=MAX_NON_CORE_STEPS - 1)
     )
     payload = plan_payload(
         suffix=suffix,

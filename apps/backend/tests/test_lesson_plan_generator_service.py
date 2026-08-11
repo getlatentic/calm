@@ -85,9 +85,7 @@ def test_normalize_session_plan_payload_normalizes_saved_steps():
                     "title": "Practice",
                     "content": r"Write \(1,000,000,000,000\)\nIn words.",
                     "estimated_minutes": 10,
-                    "mode": "Practice",
-                    "teacher_activities": [],
-                    "student_activities": [],
+                    "activities": [],
                     "blocks": [
                         {
                             "id": "block-exp-01",
@@ -128,9 +126,7 @@ def test_planner_step_accepts_visual_without_grounding_metadata():
             "title": "Counting chart",
             "content": "Use the chart.",
             "estimated_minutes": 10,
-            "mode": "Demonstration",
-            "teacher_activities": [],
-            "student_activities": [],
+            "activities": [],
             "blocks": [
                 {
                     "id": "block-exp-01",
@@ -176,9 +172,7 @@ def test_planner_step_derives_instructional_type_from_blocks():
             "title": "Explain percentage",
             "content": "Explain what percentage means.",
             "estimated_minutes": 8,
-            "mode": "Discussion",
-            "teacher_activities": [],
-            "student_activities": [],
+            "activities": [],
             "blocks": [
                 {
                     "id": "block-exp-02",
@@ -381,9 +375,10 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
             "\\(\\frac{1}{2}\\)."
         ),
         "estimated_minutes": 20,
-        "mode": "Demonstration",
-        "teacher_activities": ["Model the conversion."],
-        "student_activities": ["Follow the worked example."],
+        "activities": [
+            {"who": "teacher", "what": "Model the conversion."},
+            {"who": "student", "what": "Follow the worked example."},
+        ],
         "blocks": [
             {
                 "id": "block-exp-01",
@@ -430,9 +425,10 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
             "title": "Introduction",
             "content": "Activate prior knowledge about fractions.",
             "estimated_minutes": 5,
-            "mode": "Discussion",
-            "teacher_activities": ["Ask recall questions."],
-            "student_activities": ["Respond orally."],
+            "activities": [
+                {"who": "teacher", "what": "Ask recall questions."},
+                {"who": "student", "what": "Respond orally."},
+            ],
             "blocks": [],
         },
         "evaluation_step": {
@@ -444,9 +440,10 @@ def test_lesson_plan_generator_runs_staged_flow(monkeypatch, tmp_path):
             "title": "Evaluation",
             "content": "Check conversions across the lesson objective.",
             "estimated_minutes": 10,
-            "mode": "Questioning",
-            "teacher_activities": ["Ask exit questions."],
-            "student_activities": ["Solve quick checks."],
+            "activities": [
+                {"who": "teacher", "what": "Ask exit questions."},
+                {"who": "student", "what": "Solve quick checks."},
+            ],
             "blocks": [
                 {
                     "id": "block-eval-01",
@@ -760,9 +757,10 @@ def test_lesson_plan_generator_uses_typed_planning_result(monkeypatch, tmp_path)
                         "title": "Meaning of percentage",
                         "content": "Explain percentage as parts out of one hundred.",
                         "estimated_minutes": 15,
-                        "mode": "Discussion",
-                        "teacher_activities": ["Explain percentage meaning."],
-                        "student_activities": ["Listen and answer examples."],
+                        "activities": [
+                            {"who": "teacher", "what": "Explain percentage meaning."},
+                            {"who": "student", "what": "Listen and answer examples."},
+                        ],
                         "blocks": [
                             {
                                 "id": "block-exp-01",
@@ -784,9 +782,10 @@ def test_lesson_plan_generator_uses_typed_planning_result(monkeypatch, tmp_path)
                         "title": "Warm-up",
                         "content": "Recall fractions from previous lessons.",
                         "estimated_minutes": 5,
-                        "mode": "Discussion",
-                        "teacher_activities": ["Ask recall questions."],
-                        "student_activities": ["Respond orally."],
+                        "activities": [
+                            {"who": "teacher", "what": "Ask recall questions."},
+                            {"who": "student", "what": "Respond orally."},
+                        ],
                         "blocks": [],
                     },
                     "evaluation_step": {
@@ -798,9 +797,10 @@ def test_lesson_plan_generator_uses_typed_planning_result(monkeypatch, tmp_path)
                         "title": "Exit ticket",
                         "content": "Check understanding of percentage.",
                         "estimated_minutes": 5,
-                        "mode": "Questioning",
-                        "teacher_activities": ["Ask the exit-ticket question."],
-                        "student_activities": ["Answer the exit-ticket question."],
+                        "activities": [
+                            {"who": "teacher", "what": "Ask the exit-ticket question."},
+                            {"who": "student", "what": "Answer the exit-ticket question."},
+                        ],
                         "blocks": [
                             {
                                 "id": "block-eval-01",
@@ -1012,9 +1012,10 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
             "title": "Meaning of fraction",
             "content": "Explain the meaning of a fraction.",
             "estimated_minutes": 15,
-            "mode": "Discussion",
-            "teacher_activities": ["Define fraction."],
-            "student_activities": ["Listen and respond."],
+            "activities": [
+                {"who": "teacher", "what": "Define fraction."},
+                {"who": "student", "what": "Listen and respond."},
+            ],
             "blocks": [
                 {
                     "id": "block-exp-01",
@@ -1032,9 +1033,10 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
             "title": "Write fractions",
             "content": "Write fractions in words and symbols.",
             "estimated_minutes": 15,
-            "mode": "Practice",
-            "teacher_activities": ["Model examples."],
-            "student_activities": ["Write examples."],
+            "activities": [
+                {"who": "teacher", "what": "Model examples."},
+                {"who": "student", "what": "Write examples."},
+            ],
             "blocks": [
                 {
                     "id": "block-exp-02",
@@ -1073,9 +1075,7 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
             "title": "Introduction",
             "content": "Recall sharing objects equally.",
             "estimated_minutes": 5,
-            "mode": "Discussion",
-            "teacher_activities": [],
-            "student_activities": [],
+            "activities": [],
             "blocks": [],
         },
         "evaluation_step": {
@@ -1087,9 +1087,7 @@ def test_lesson_plan_generator_supports_global_evidence_strategy(monkeypatch):
             "title": "Evaluation",
             "content": "Classwork on fraction notation.",
             "estimated_minutes": 10,
-            "mode": "Questioning",
-            "teacher_activities": [],
-            "student_activities": [],
+            "activities": [],
             "blocks": [
                 {
                     "id": "block-eval-01",

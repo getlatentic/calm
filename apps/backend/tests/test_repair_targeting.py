@@ -44,9 +44,9 @@ def test_implicated_objectives_points_at_failing_sections_only() -> None:
         checks=[
             CheckResult(check="objective_preservation", passed=True),
             CheckResult(
-                check="no_invented_source_claims",
+                check="scope_compliance",
                 passed=False,
-                details={"sections_with_invented_claims": ["lop02"]},
+                details={"out_of_scope": ["lop02"]},
             ),
         ],
     )
@@ -93,14 +93,15 @@ def test_p1_repair_unit_strips_lesson_plan_steps() -> None:
         step_content="Raw lesson plan step content",
         instructional_type="core",
         estimated_minutes=10,
-        teacher_activities=["explain"],
-        student_activities=["listen"],
+        activities=[
+            {"who": "teacher", "what": "explain"},
+            {"who": "student", "what": "listen"},
+        ],
     )
     stripped = _unit_for_p1_repair(unit, _section("lop01"))
     assert stripped.step_content is None
     assert stripped.step_title is None
-    assert stripped.teacher_activities == []
-    assert stripped.student_activities == []
+    assert stripped.activities == []
     assert stripped.objective_text == "Find the LCM"  # the objective survives
 
 

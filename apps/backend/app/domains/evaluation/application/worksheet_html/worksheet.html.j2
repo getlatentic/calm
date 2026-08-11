@@ -131,19 +131,12 @@
           {% endfor %}
           <div class="markdown"><strong>Final answer:</strong> {{ block.final_answer_html | safe }}</div>
         </div>
-        {% elif block.type == "practice" %}
+        {% elif block.type == "practice_set" %}
         <div class="block">
           <p class="block-label">Practice</p>
-          <div class="markdown"><strong>Question:</strong> {{ block.question_html | safe }}</div>
-          {% if block.hints_html %}
-          <p class="body"><strong>Hints:</strong></p>
-          <ul class="markdown">
-            {% for hint in block.hints_html %}<li>{{ hint | safe }}</li>{% endfor %}
-          </ul>
-          {% endif %}
-          {% if block.answer_html %}
-          <div class="markdown"><strong>Answer:</strong> {{ block.answer_html | safe }}</div>
-          {% endif %}
+          <ol class="markdown">
+            {% for question in block.questions_html %}<li>{{ question | safe }}</li>{% endfor %}
+          </ol>
         </div>
         {% elif block.type == "visual" %}
         <div class="block block-visual">
@@ -159,6 +152,25 @@
       {% endfor %}
     </div>
     {% endfor %}
+    {% if answer_key %}
+    <section class="answer-key">
+      <h2>Check your work</h2>
+      <p class="body">Attempt every question before you read this page.</p>
+      {% for group in answer_key %}
+      <h3>{{ group.title }}</h3>
+      <ol>
+        {% for entry in group.answers %}
+        <li>
+          <div class="markdown">{{ entry.answer_html | safe }}</div>
+          {% for hint in entry.hints_html %}
+          <div class="markdown">{{ hint | safe }}</div>
+          {% endfor %}
+        </li>
+        {% endfor %}
+      </ol>
+      {% endfor %}
+    </section>
+    {% endif %}
   </section>
 
   {% if mode == 'rater' %}

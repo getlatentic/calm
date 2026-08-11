@@ -12,7 +12,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-BlockType = Literal["explanation", "worked_example", "practice", "reflection", "visual"]
+# The instructional stream of a section. "practice" is absent: learner activity is
+# a PracticeItem, so a question and the answer it is checked against are separate
+# fields rather than one paragraph of prose. "reflection" is absent: it is an
+# integration strategy, not a component beside instruction. See ARTEFACT-DEFINITION.md.
+BlockType = Literal["explanation", "worked_example", "visual"]
+# What a model may author. "visual" is absent: figure blocks are attached from the
+# lesson plan after generation, and any the model writes are discarded.
+AuthoredBlockType = Literal["explanation", "worked_example"]
 LearnerStatus = Literal["remediate", "reinforce", "extend"]
 SignalLevel = Literal["low", "medium", "high"]
 
@@ -32,17 +39,50 @@ class StudyPackBlock(BaseModel):
     text: str = ""
     lesson_objective_id: str
     source_refs: list[str] = Field(default_factory=list)
-    # Visual (figure) blocks — carried from the lesson plan's grounded figures.
-    # Present only in textbook-grounded conditions; empty text. This is an
+    # Visual (figure) blocks — carried from the lesson plan's grounded figures
+    # (image-by-url) or lifted from the teacher's note (drawing-as-TikZ-source).
+    # Present only in source-grounded conditions; empty text. This is an
     # OUTPUT model too, so Field descriptions here DO render (output JSON schema).
-    variant: Literal["image"] | None = None
+    variant: Literal["image", "diagram_tikz"] | None = None
     url: str | None = None
     caption: str | None = None
+    # The note's own label ("fig-10") and drawing source for diagram_tikz figures.
+    figure_ref: str | None = None
+    source_tikz: str | None = None
     source_record_id: str | None = None
 
 
+class PracticeItem(BaseModel):
+    """One thing the learner does, and what they check it against.
+
+    Question and answer are separate fields because the worksheet is used with no
+    teacher to hand: the answer belongs after the activities, not beside them. While
+    that was a sentence in the brief rather than a shape in the schema, the model put
+    the answer directly under its own question in 9 of 12 lesson/condition cells
+    (issue #163). A renderer can place a paired item; it cannot unpick a paragraph.
+
+    This is response-checking support, not feedback. It says what the answer is, not
+    what the learner did wrong — only P1 ever sees a learner's actual response.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: str = ""
+    prompt: str = Field(description="The question, as the learner reads it.")
+    answer: str = Field(description="What the learner checks against, after attempting.")
+    worked_solution: str | None = Field(
+        default=None,
+        description="The steps to the answer, where the answer alone will not do.",
+    )
+
+
 class StudyPackSectionOutput(BaseModel):
-    """A generated (or personalised) study-pack section for one objective."""
+    """A generated (or personalised) study-pack section for one objective.
+
+    ``blocks`` is the instructional stream — support, worked examples, and the figures
+    attached from the lesson plan. ``practice`` is the learner activity, held apart so
+    the answers can be placed after it.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
@@ -50,7 +90,64 @@ class StudyPackSectionOutput(BaseModel):
     title: str
     lesson_objective_id: str
     blocks: list[StudyPackBlock]
+    practice: list[PracticeItem] = Field(default_factory=list)
     source_refs: list[str] = Field(default_factory=list)
+
+
+class DraftBlock(BaseModel):
+    """One block as the MODEL writes it: what it is, and the prose. Nothing else.
+
+    No ids, no figure plumbing, no citation. Each unit carries exactly one note,
+    so "which source" has one answer on every block — asking for it bought
+    nothing and put record keys in the artefact, twelve to a run. Identity,
+    figures and provenance are all attached from the unit afterwards.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    block_type: AuthoredBlockType = Field(description="What this block is for the reader.")
+    text: str = Field(description="The block, written for the reader.")
+
+
+class DraftSection(BaseModel):
+    """A section as the MODEL writes it: one learning objective's worth of worksheet.
+
+    The three parts are the instructional structure — support, worked example, practice
+    — not a component taxonomy claimed from the literature. See ARTEFACT-DEFINITION.md.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(description="The reader-facing section title.")
+    instructional_support: str = Field(
+        description=(
+            "The principle, relationship, rule or representation the learner needs to "
+            "review this objective. Concise and relational — not a summary of the topic."
+        )
+    )
+    worked_examples: list[DraftBlock] = Field(
+        description=(
+            "One or more worked or modelled examples: the problem, then its solution "
+            "worked through, demonstrating the knowledge or procedure being taught."
+        )
+    )
+    practice: list[PracticeItem] = Field(
+        description="What the learner does, each with the answer they check against."
+    )
+
+
+class ArtefactSpec(BaseModel):
+    """What is being produced, for whom, under which requirements.
+
+    Identical across every condition: the conditions differ in what they are told about
+    the lesson, never in what they are asked to write.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    artefact: str
+    audience: str
+    requirements: list[str] = Field(default_factory=list)
 
 
 class SourceEvidenceItem(BaseModel):
@@ -144,9 +241,12 @@ class LessonContextForGeneration(BaseModel):
     week: int | None = None
     curriculum_scope: str | None = None
     lesson_objectives: list[str]
-    # The plan's steps in order, titles only — what surrounds the step being
-    # written. Empty for conditions that do not receive the plan's organisation.
-    lesson_plan_outline: list[str] = Field(default_factory=list)
+    # What the teacher's plan records as already taught, from its Previous knowledge
+    # list. Lesson-level, and withheld from the baseline condition.
+    entry_behaviour: list[str] = Field(default_factory=list)
+    # Teaching/learning materials the plan lists. Lesson-level in every field plan —
+    # one list for the whole lesson, never per step.
+    instructional_materials: list[str] = Field(default_factory=list)
 
 
 class GenerationPolicyContext(BaseModel):
@@ -168,6 +268,15 @@ class GenerationPolicyContext(BaseModel):
     instruction_summary: str
 
 
+class StepActivityView(BaseModel):
+    """One action in a lesson step, and who performs it."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    who: str
+    what: str
+
+
 class StudyPackGenerationUnit(BaseModel):
     """The unit that varies by condition: an objective (C0) or a lesson step (C1-C3)."""
 
@@ -183,12 +292,18 @@ class StudyPackGenerationUnit(BaseModel):
     step_content: str | None = None
     instructional_type: str | None = None
     estimated_minutes: int | None = None
-    # This step's place in lesson_plan_outline, 1-based.
-    step_position: int | None = None
-    step_count: int | None = None
+    # This step's position against the ordered lesson objectives. Sections are generated
+    # by independent concurrent calls, so without it a unit cannot know what precedes it.
+    current_step: int | None = None
+    # The step's Teacher/Student activity narration, Gagne-coded. The raw narration never
+    # travels: the artefact spec forbids writing about the lesson as an event.
+    instructional_events: list[str] = Field(default_factory=list)
+    # The Student Activity questions this step sets, as statements. No answers.
+    student_tasks: list[str] = Field(default_factory=list)
 
-    teacher_activities: list[str] = Field(default_factory=list)
-    student_activities: list[str] = Field(default_factory=list)
+    activities: list[StepActivityView] = Field(default_factory=list)
+    assessment_points: list[str] = Field(default_factory=list)
+    materials: list[str] = Field(default_factory=list)
 
     source_evidence: list[SourceEvidenceItem] = Field(default_factory=list)
     # Grounded figures carried from the lesson-plan step (textbook-grounded conditions only).
@@ -205,6 +320,7 @@ class StudyPackGenerationRequest(BaseModel):
     lesson_id: str
     profile: ConditionProfile
 
+    artefact_spec: ArtefactSpec
     policy: GenerationPolicyContext
     lesson_context: LessonContextForGeneration
     units: list[StudyPackGenerationUnit]

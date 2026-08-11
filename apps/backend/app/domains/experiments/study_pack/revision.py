@@ -18,6 +18,7 @@ from dataclasses import dataclass
 import dspy
 
 from app.config import CONFIG
+from app.domains.experiments.study_pack.generation import prompt_lesson
 from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
     StudyPackSectionOutput,
@@ -45,7 +46,7 @@ class ReviseStudyPackSignature(dspy.Signature):
       not a fragment).
     """
 
-    lesson_context: LessonContextForGeneration = dspy.InputField(
+    lesson_context: dict = dspy.InputField(
         desc="Subject, grade, topic, subtopic, and lesson objectives for the pack."
     )
     current_sections: list[StudyPackSectionOutput] = dspy.InputField(
@@ -133,7 +134,7 @@ class StudyPackSectionReviser:
         ):
             with dspy.settings.context(lm=self.lm):
                 result = await self.revise_module.acall(
-                    lesson_context=lesson_context,
+                    lesson_context=prompt_lesson(lesson_context),
                     current_sections=current_sections,
                     highlighted_part=highlighted_part or "(none — whole-pack instruction)",
                     revision_instruction=instruction,

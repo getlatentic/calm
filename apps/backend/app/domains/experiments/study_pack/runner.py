@@ -48,22 +48,11 @@ from app.domains.experiments.study_pack.service import (
 )
 from app.domains.experiments.study_pack.study_design import StudyDesignConfig
 from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
-from app.domains.expert_content.application.objective_record_links import (
-    resolve_objective_record_links,
-)
 from app.domains.replay.application.recorder import replay_context
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
-
-
-def _curriculum_objective_ids(plan: SessionPlanView) -> list[str]:
-    return [
-        objective.curriculum_objective_id
-        for objective in plan.lesson_plan_objectives
-        if objective.curriculum_objective_id
-    ]
 
 
 @dataclass(frozen=True)
@@ -87,8 +76,6 @@ class H2ExecutionContext:
     study_config: StudyDesignConfig
     # record_id -> real textbook passage for the plan's reference citations.
     source_excerpts: dict[str, str] | None = None
-    # curriculum_objective_id -> {record_id: grounding rank}, for objective-scoped retrieval.
-    objective_record_links: dict[str, dict[str, tuple[int, int]]] | None = None
 
 
 @dataclass(frozen=True)
@@ -163,11 +150,6 @@ class ConditionedExperimentRunner:
         # Real textbook passages for the plan's reference citations — resolved
         # once per execution so evidence excerpts carry content, not labels.
         source_excerpts = await resolve_reference_excerpts(db, list(session_plan.references or []))
-        # The expert linkage behind objective-scoped retrieval: which approved
-        # reference belongs to which objective, and how well it grounds it.
-        objective_record_links = await resolve_objective_record_links(
-            db, _curriculum_objective_ids(session_plan)
-        )
 
         # Pass 1 — generate only the conditions that own a generation (C0-C3).
         generating = [
@@ -207,7 +189,6 @@ class ConditionedExperimentRunner:
                         session_plan=session_plan,
                         profile=profile,
                         source_excerpts=source_excerpts,
-                        objective_record_links=objective_record_links,
                     )
                 emit(
                     {
@@ -337,7 +318,6 @@ class ConditionedExperimentRunner:
                         profile=profile,
                         session_signals=learner_ctx.session_signals,
                         source_excerpts=execution_ctx.source_excerpts,
-                        objective_record_links=execution_ctx.objective_record_links,
                     ),
                     sections=base_sections,
                 )
@@ -362,7 +342,6 @@ class ConditionedExperimentRunner:
                     profile=profile,
                     session_signals=learner_ctx.session_signals,
                     source_excerpts=execution_ctx.source_excerpts,
-                    objective_record_links=execution_ctx.objective_record_links,
                 )
 
         # Pass 2 — build payloads then persist atomically.
@@ -541,9 +520,6 @@ class ConditionedExperimentRunner:
                 profile=source_profile,
                 source_excerpts=await resolve_reference_excerpts(
                     db, list(session_plan.references or [])
-                ),
-                objective_record_links=await resolve_objective_record_links(
-                    db, _curriculum_objective_ids(session_plan)
                 ),
             )
         # The owning condition + everything that forks it share this regeneration.

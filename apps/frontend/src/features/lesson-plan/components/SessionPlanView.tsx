@@ -344,9 +344,13 @@ function StepCard({
     step.instructional_type ??
     step.step_kind ??
     step.type;
-  const hasActivities = Boolean(
-    (step.teacher_activities?.length ?? 0) || (step.student_activities?.length ?? 0)
-  );
+  // Rendered as the NERDC form prints them — two columns — while the underlying
+  // `activities` list keeps the order the step actually runs in.
+  const teacherActivities =
+    step.activities?.filter((a) => a.who === "teacher").map((a) => a.what) ?? [];
+  const studentActivities =
+    step.activities?.filter((a) => a.who === "student").map((a) => a.what) ?? [];
+  const hasActivities = teacherActivities.length > 0 || studentActivities.length > 0;
   const hasBlocks = blocks.length > 0;
   const stepContent = step.content?.trim();
 
@@ -367,7 +371,6 @@ function StepCard({
           <h3 className="text-sm font-semibold text-(--ink)">{step.title}</h3>
         </div>
         <div className="flex items-center gap-3 text-xs text-(--faint)">
-          {step.mode && <span>{step.mode}</span>}
           {minutes != null && <span>{minutes} min</span>}
         </div>
       </div>
@@ -375,13 +378,13 @@ function StepCard({
       {/* Teacher/Student activities */}
       {hasActivities ? (
         <div className="grid sm:grid-cols-2 gap-0 border-b border-(--line)">
-          {step.teacher_activities?.length ? (
+          {teacherActivities.length ? (
             <div className="p-3 border-r border-(--line)">
               <p className="text-[10px] font-bold text-(--faint) uppercase tracking-wider mb-1">
                 Teacher Activities
               </p>
               <ul className="space-y-0.5">
-                {step.teacher_activities.map((a, i) => (
+                {teacherActivities.map((a, i) => (
                   <li key={i} className="text-xs text-(--ink-2)">
                     {a}
                   </li>
@@ -389,13 +392,13 @@ function StepCard({
               </ul>
             </div>
           ) : null}
-          {step.student_activities?.length ? (
+          {studentActivities.length ? (
             <div className="p-3">
               <p className="text-[10px] font-bold text-(--faint) uppercase tracking-wider mb-1">
                 Student Activities
               </p>
               <ul className="space-y-0.5">
-                {step.student_activities.map((a, i) => (
+                {studentActivities.map((a, i) => (
                   <li key={i} className="text-xs text-(--ink-2)">
                     {a}
                   </li>

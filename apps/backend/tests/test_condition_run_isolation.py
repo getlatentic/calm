@@ -38,7 +38,7 @@ from app.domains.experiments.study_pack.artefact_projection import (
     pack_payload,
     review_pack_manifest,
 )
-from app.domains.experiments.study_pack.generation import _normalise_section
+from app.domains.experiments.study_pack.generation import normalise_section
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.requests import (
     ObjectiveLearnerState,
@@ -55,7 +55,12 @@ from app.domains.experiments.study_pack.runner import (
 )
 from app.domains.experiments.study_pack.service import ConditionedStudyPackService
 from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
-from tests.condition_leakage_support import CanaryPlan, EchoModel, build_canary_plan
+from tests.condition_leakage_support import (
+    CanaryPlan,
+    EchoModel,
+    SilentCritic,
+    build_canary_plan,
+)
 
 _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
 _MUTATION_MARK = "SCRIBBLED-BY-P1"
@@ -79,7 +84,11 @@ class _FakeDB:
 
 
 def _service(model: EchoModel) -> ConditionedStudyPackService:
-    return ConditionedStudyPackService(generator=cast(Any, model), personaliser=cast(Any, model))
+    return ConditionedStudyPackService(
+        generator=cast(Any, model),
+        personaliser=cast(Any, model),
+        critic=cast(Any, SilentCritic()),
+    )
 
 
 def _capture(runner: ConditionedExperimentRunner, monkeypatch: pytest.MonkeyPatch) -> list:
@@ -259,8 +268,8 @@ def test_grounded_figures_are_spliced_into_sections_as_copies() -> None:
         objective_text="Objective",
         source_figures=[figure],
     )
-    first = _normalise_section(_empty_section("first"), unit)
-    second = _normalise_section(_empty_section("second"), unit)
+    first = normalise_section(_empty_section("first"), unit)
+    second = normalise_section(_empty_section("second"), unit)
 
     assert first.blocks[-1] is not second.blocks[-1]
     assert first.blocks[-1] is not figure

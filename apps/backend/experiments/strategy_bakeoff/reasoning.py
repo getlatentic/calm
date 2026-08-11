@@ -22,7 +22,7 @@ _IMPLEMENTED: frozenset[str] = frozenset({"predict", "cot", "rlm"})
 # Bounded RLM loops (pre-registration §7.4: engineer within a budget; latency was
 # the original blocker). RLM drives a code-interpreter REPL with sub-LLM calls, so
 # these caps keep cost/latency in check during the bake-off.
-RLM_MAX_ITERATIONS = 8
+RLM_MAX_ITERS = 8
 RLM_MAX_LLM_CALLS = 12
 
 # Bounded ReAct loop (pre-reg §7.4). ReAct is built per-request inside the
@@ -60,7 +60,7 @@ def build_reasoning_module(
         # Long-context recursive reasoner over a sandboxed REPL (Deno interpreter).
         return dspy.RLM(
             signature,
-            max_iterations=RLM_MAX_ITERATIONS,
+            max_iters=RLM_MAX_ITERS,
             max_llm_calls=RLM_MAX_LLM_CALLS,
         )
     # react is a tool-using self-correction module; it is wired as a strategy cell

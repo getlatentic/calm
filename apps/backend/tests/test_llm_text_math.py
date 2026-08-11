@@ -7,6 +7,11 @@ treated ``$…$`` as math and so mangled ``\(\frac{2}{5}\)`` into
 
 from __future__ import annotations
 
+from app.domains.experiments.study_pack.generation import section_from_draft
+from app.domains.experiments.study_pack.requests import (
+    DraftSection,
+    StudyPackGenerationUnit,
+)
 from app.shared.llm_text import decode_llm_json_escapes, repair_math_control_chars
 
 
@@ -48,3 +53,56 @@ def test_repair_leaves_real_newlines_outside_math() -> None:
     # The paragraph break outside math is preserved; only the math is repaired.
     assert "Para one.\n\nPara two" in repaired
     assert r"\frac{1}{2}" in repaired
+
+
+def test_a_command_eaten_in_prose_is_restored() -> None:
+    r"""``\times`` with one backslash is valid JSON, so the parser eats it before we look.
+
+    The reader gets "4 imes 5", which two blinded judges marked packs down for. Twenty-two
+    of these reached the 2026-08-09 runs and not one legitimate tab did.
+    """
+    assert repair_math_control_chars("Perimeter = 4 \times 5 cm") == (r"Perimeter = 4 \times 5 cm")
+    assert repair_math_control_chars("h = 3\\,\text{m} outside math") == (
+        "h = 3\\,\\text{m} outside math"
+    )
+
+
+def test_prose_formatting_survives_the_repair() -> None:
+    """Newlines out here are paragraph breaks, and a tab before whitespace is layout."""
+    assert repair_math_control_chars("One.\n\nTwo.") == "One.\n\nTwo."
+    assert repair_math_control_chars("col\t | col") == "col\t | col"
+    assert repair_math_control_chars("a\t9 b") == "a\t9 b"
+
+
+def test_the_decode_can_itself_eat_a_command() -> None:
+    r"""A ``\\times`` that survives JSON is decoded to a tab by our own escape pass.
+
+    So the repair has to run after the decode, not instead of it.
+    """
+    survived = "Area = 4 \\times 5"
+    assert "\t" in decode_llm_json_escapes(survived)
+    assert repair_math_control_chars(decode_llm_json_escapes(survived)) == r"Area = 4 \times 5"
+
+
+def test_the_generation_path_itself_restores_an_eaten_command() -> None:
+    r"""``repair_math_control_chars`` had a test and no caller for months.
+
+    Everything above proves the function works, which is not the property that failed —
+    23 corrupted packs were written while every one of those assertions passed. This
+    drives ``section_from_draft``, the path a real section takes, and is the only test
+    here that would have gone red.
+    """
+    unit = StudyPackGenerationUnit(
+        unit_id="objective:lop01",
+        lesson_objective_id="lop01",
+        objective_text="Find the perimeter of a rectangle",
+    )
+    draft = DraftSection(
+        title="Perimeter",
+        instructional_support="Perimeter = 4 \times 5 cm = 20 cm.",
+        worked_examples=[],
+        practice=[],
+    )
+    written = section_from_draft(draft, unit).blocks[0].text
+    assert "\t" not in written
+    assert written == r"Perimeter = 4 \times 5 cm = 20 cm."

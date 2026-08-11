@@ -24,6 +24,7 @@ from condition_leakage_support import (
     ROGUE,
     CanaryPlan,
     EchoModel,
+    SilentCritic,
     build_canary_plan,
     classes_in,
 )
@@ -62,7 +63,11 @@ def _sources_lines(manifest: JsonObject) -> list[int]:
 async def _approved_base(plan: CanaryPlan) -> JsonObject:
     """A C3 pack rendered to a manifest — what an approved artefact holds."""
     echo = EchoModel()
-    service = ConditionedStudyPackService(generator=cast(Any, echo), personaliser=cast(Any, echo))
+    service = ConditionedStudyPackService(
+        generator=cast(Any, echo),
+        personaliser=cast(Any, echo),
+        critic=cast(Any, SilentCritic()),
+    )
     result = await service.generate_base(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
@@ -93,7 +98,11 @@ async def _student_pack(
     """The transformation ``generate_for_student`` performs, without its DB work."""
     sections = _recover(base)
     echo = EchoModel(marker=student_id)
-    service = ConditionedStudyPackService(generator=cast(Any, echo), personaliser=cast(Any, echo))
+    service = ConditionedStudyPackService(
+        generator=cast(Any, echo),
+        personaliser=cast(Any, echo),
+        critic=cast(Any, SilentCritic()),
+    )
     result = await service.personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",

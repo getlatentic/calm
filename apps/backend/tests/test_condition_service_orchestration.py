@@ -13,9 +13,10 @@ Driven with the shared stand-in model, so no LLM and no DB are involved.
 from __future__ import annotations
 
 import random
+from typing import Any, cast
 
 import pytest
-from condition_leakage_support import EchoModel, build_canary_plan
+from condition_leakage_support import EchoModel, SilentCritic, build_canary_plan
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
@@ -105,7 +106,10 @@ def _service(
 ) -> ConditionedStudyPackService:
     engine = model or EchoModel()
     return ConditionedStudyPackService(
-        generator=engine, personaliser=engine, validator=validator or StudyPackValidator()
+        generator=engine,
+        personaliser=engine,
+        validator=validator or StudyPackValidator(),
+        critic=cast(Any, SilentCritic()),
     )
 
 
@@ -204,7 +208,6 @@ async def test_only_validated_h1_conditions_reach_the_validator(code: ConditionC
         assert validator.calls == 0
         assert result.validation is None
         assert result.repaired is False
-        assert result.scrubbed is False
 
 
 @pytest.mark.asyncio
@@ -254,7 +257,9 @@ async def test_p1_repair_is_handed_a_unit_with_no_lesson_plan_prose() -> None:
         profile=profile,
     )
     unit = request.units[0]
-    assert unit.step_content, "the fixture must carry step prose for the strip to be provable"
+    assert unit.student_tasks or unit.instructional_events, (
+        "the fixture must carry plan context for the strip to be provable"
+    )
     section = _base_section(unit.lesson_objective_id, ["REF-1"])
     section.section_id = unit.unit_id
 
@@ -271,8 +276,10 @@ async def test_p1_repair_is_handed_a_unit_with_no_lesson_plan_prose() -> None:
     assert repaired.step_title is None
     assert repaired.instructional_type is None
     assert repaired.estimated_minutes is None
-    assert repaired.teacher_activities == []
-    assert repaired.student_activities == []
+    assert repaired.activities == []
+    assert repaired.instructional_events == []
+    assert repaired.student_tasks == []
+    assert repaired.assessment_points == []
 
 
 @pytest.mark.asyncio
@@ -296,8 +303,8 @@ async def test_c3_repair_keeps_the_lesson_plan_step() -> None:
     )
 
     assert len(model.repair_units) == 1
-    assert model.repair_units[0].step_content == unit.step_content
-    assert model.repair_units[0].step_title == unit.step_title
+    assert model.repair_units[0].instructional_events == unit.instructional_events
+    assert model.repair_units[0].student_tasks == unit.student_tasks
 
 
 @pytest.mark.asyncio

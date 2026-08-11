@@ -4,7 +4,7 @@ A sibling suite proves that a condition's forbidden lesson-plan context never
 reaches the generation request or the prompt. That guarantee is worth nothing if
 the context re-enters afterwards, so this suite audits the rest of the chain:
 
-    generated section -> _normalise_section / _append_grounded_figures
+    generated section -> normalise_section / _append_grounded_figures
                       -> pack_payload           (ExperimentConditionRun.generated_pack)
                       -> review_pack_manifest   (Artefact.manifest — what raters read)
                       -> flat rating rows       (the analysis dataset)
@@ -42,17 +42,18 @@ from app.domains.experiments.study_pack.requests import (
 )
 from app.domains.experiments.study_pack.service import ConditionedStudyPackService
 from tests.condition_leakage_support import (
+    DESIGN,
     EVIDENCE,
     FIGURE,
     GLOBAL,
     OBJECTIVE,
-    OUTLINE,
     PLAN_ONLY,
     ROGUE,
     ROGUE_FIGURE_URL,
     STEP,
     CanaryPlan,
     EchoModel,
+    SilentCritic,
     build_canary_plan,
     classes_in,
 )
@@ -66,11 +67,11 @@ _ALLOWED: dict[ConditionCode, set[str]] = {
     ConditionCode.C0: {OBJECTIVE, GLOBAL},
     # C1 and up receive the plan's instructional guidance: the step they write
     # from, and the ordered outline it sits in.
-    ConditionCode.C1: {OBJECTIVE, GLOBAL, STEP, OUTLINE},
-    ConditionCode.C2: {OBJECTIVE, GLOBAL, STEP, OUTLINE, EVIDENCE, FIGURE},
-    ConditionCode.C3: {OBJECTIVE, GLOBAL, STEP, OUTLINE, EVIDENCE, FIGURE},
+    ConditionCode.C1: {OBJECTIVE, GLOBAL, STEP, DESIGN},
+    ConditionCode.C2: {OBJECTIVE, GLOBAL, STEP, DESIGN, EVIDENCE, FIGURE},
+    ConditionCode.C3: {OBJECTIVE, GLOBAL, STEP, DESIGN, EVIDENCE, FIGURE},
     # C4 forks C3's generation, so it inherits exactly C3's allowance.
-    ConditionCode.C4: {OBJECTIVE, GLOBAL, STEP, OUTLINE, EVIDENCE, FIGURE},
+    ConditionCode.C4: {OBJECTIVE, GLOBAL, STEP, DESIGN, EVIDENCE, FIGURE},
 }
 _GROUNDED = (ConditionCode.C2, ConditionCode.C3, ConditionCode.C4)
 
@@ -80,7 +81,11 @@ async def _run_condition(
 ) -> tuple[dict, dict, EchoModel]:
     """Generate + project one H1 condition exactly as the runner persists it."""
     echo = model or EchoModel()
-    service = ConditionedStudyPackService(generator=cast(Any, echo), personaliser=cast(Any, echo))
+    service = ConditionedStudyPackService(
+        generator=cast(Any, echo),
+        personaliser=cast(Any, echo),
+        critic=cast(Any, SilentCritic()),
+    )
     # A forked condition (C4) never generates: it persists its source's result.
     profile = profile_for(Hypothesis.H1, code)
     source = profile_for(Hypothesis.H1, profile.reuses_generation_from or code)
@@ -183,7 +188,11 @@ async def test_p1_pack_carries_learner_state_but_no_extra_plan_context(seed: int
     base_sections = _sections_from(base_payload)
     objective_ids = sorted({section.lesson_objective_id for section in base_sections})
     echo = EchoModel(marker="p1-marker")
-    service = ConditionedStudyPackService(generator=cast(Any, echo), personaliser=cast(Any, echo))
+    service = ConditionedStudyPackService(
+        generator=cast(Any, echo),
+        personaliser=cast(Any, echo),
+        critic=cast(Any, SilentCritic()),
+    )
     result = await service.personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
@@ -279,7 +288,11 @@ async def test_p1_built_from_a_manifest_recovered_base_leaks_nothing_new(seed: i
 
     objective_ids = sorted({section.lesson_objective_id for section in recovered})
     echo = EchoModel(marker="p1-from-manifest")
-    service = ConditionedStudyPackService(generator=cast(Any, echo), personaliser=cast(Any, echo))
+    service = ConditionedStudyPackService(
+        generator=cast(Any, echo),
+        personaliser=cast(Any, echo),
+        critic=cast(Any, SilentCritic()),
+    )
     result = await service.personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",

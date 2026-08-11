@@ -26,6 +26,7 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
 )
 from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
+    PracticeItem,
     StudyPackBlock,
     StudyPackSectionOutput,
 )
@@ -155,6 +156,29 @@ def _manifest_block(block: StudyPackBlock, section_id: str, index: int) -> Conte
     return _CONTENT_BLOCK.validate_python(raw)
 
 
+def _practice_block(item: PracticeItem, section: StudyPackSectionOutput) -> ContentBlock:
+    """One practice item as a manifest block, question and answer still apart.
+
+    The answer travels with its question so nothing can lose the pairing; WHERE it is
+    shown is the renderer's decision, and the renderer puts it after the activities.
+    """
+    # The working goes with the ANSWER, not into ``hints``. A hint scaffolds an attempt
+    # and is shown beside the question; a worked solution shows the method and would give
+    # it away before the learner has tried. Both are checking support, so both wait.
+    answer = item.answer
+    if item.worked_solution:
+        answer = f"{answer}\n\n{item.worked_solution}"
+    return _CONTENT_BLOCK.validate_python(
+        {
+            "id": item.item_id or f"{section.section_id}:p",
+            "type": "practice",
+            "question": item.prompt,
+            "answer": answer,
+            "lesson_objective_id": section.lesson_objective_id or None,
+        }
+    )
+
+
 def sections_to_review_pack_manifest(
     *,
     sections: list[StudyPackSectionOutput],
@@ -176,8 +200,11 @@ def sections_to_review_pack_manifest(
             type="review",
             title=section.title,
             blocks=[
-                _manifest_block(block, section.section_id, index)
-                for index, block in enumerate(section.blocks)
+                *(
+                    _manifest_block(block, section.section_id, index)
+                    for index, block in enumerate(section.blocks)
+                ),
+                *(_practice_block(item, section) for item in section.practice),
             ],
             status="generated",
             lesson_objective_id=section.lesson_objective_id,

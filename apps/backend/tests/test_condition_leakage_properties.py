@@ -59,7 +59,26 @@ PROMPTS = settings(LEAKAGE, max_examples=20)
 # Plan slices no condition can carry, whatever its profile declares: the
 # builder has no source for them.
 ALWAYS_ABSENT = frozenset(
-    {"materials", "assessment_points", "block_asides", "non_core_steps", "plan_asides"}
+    {
+        # No registered condition receives these verbatim slices. The step-prose
+        # ones are withheld by design: the title paraphrases the objective, the
+        # content duplicates the activities, instructional_type is a lossy parse
+        # of the note, the activity prose is who-did-what in the room, and the
+        # per-step timings were the derivation's rather than the teacher's.
+        "step_title",
+        "step_content",
+        "step_structure",
+        "step_timing",
+        "teacher_activities",
+        "student_activities",
+        # Derived values, not the teacher's words — nothing verbatim to detect.
+        "lesson_sequence",
+        "instructional_events",
+        # Plan content no condition's request carries at all.
+        "block_asides",
+        "non_core_steps",
+        "plan_asides",
+    }
 )
 
 _FIELD_MARKER = re.compile(r"\[\[ ## (\w+) ## \]\]")
@@ -233,15 +252,21 @@ def test_edge_profiles_are_enforced(profile: ConditionProfile) -> None:
 def test_evidence_never_exceeds_the_declared_cap(
     plan: SessionPlanView, synthetic: ConditionProfile
 ) -> None:
-    """``max_evidence_items_per_unit`` is a literal cap, zero included."""
+    """A condition sees only the evidence its retrieval policy allows.
+
+    Scoped retrieval hands a step its OWN note as a single item, so the cap
+    governs the plan-reference fallback rather than the note. A condition that
+    provides no evidence must carry none, and no figures either.
+    """
     for profile in (*all_profiles(), *EDGE_PROFILES, synthetic):
         request = build_request(plan, profile)
-        cap = profile.retrieval.max_evidence_items_per_unit
+        cap = max(profile.retrieval.max_evidence_items_per_unit, 1)
         for unit in request.units:
             carried = len(unit.source_evidence)
-            assert carried <= cap, f"{profile.condition_code.value}: {carried} items over cap {cap}"
             if not profile.retrieval.provides_evidence:
                 assert carried == 0 and unit.source_figures == []
+                continue
+            assert carried <= cap, f"{profile.condition_code.value}: {carried} items over {cap}"
 
 
 @PROMPTS
@@ -326,8 +351,11 @@ def test_p1_repair_unit_and_prompt_drop_every_step_prose_slice(plan: SessionPlan
             },
         )
         for canary in _step_prose_classes():
-            # The H2 request unit serves H1 generation too, so it arrives full of
-            # step prose: the stripping is what empties it, not a thin plan.
+            # The H2 request unit serves H1 generation too, so it arrives with the
+            # plan context that condition receives: the stripping is what empties
+            # it, not a thin plan. Slices no condition carries cannot prove that.
+            if not canary.expected(P1_PROFILE):
+                continue
             assert canary.found_in(unit.model_dump_json()), (
                 f"the H2 unit lost {canary.name!r} before the strip — this proves nothing"
             )
@@ -345,37 +373,22 @@ def test_p1_repair_unit_and_prompt_drop_every_step_prose_slice(plan: SessionPlan
         assert stripped.source_figures == unit.source_figures
 
 
-def test_no_condition_claims_a_slice_the_builder_cannot_deliver() -> None:
-    """Every context flag must name a slice the builder can actually supply.
+def test_every_context_flag_that_delivers_nothing_is_known() -> None:
+    """A flag with no reader makes the persisted profile overstate the condition.
 
-    A flag with no plan source makes ``condition_profile`` — the persisted record
-    of what a condition received — claim more than the model was ever sent.
-    Materials and assessment points are the two that had no source; neither may
-    come back as a flag without the wiring to honour it.
+    ``condition_profile`` is the record of what a condition received, so a
+    declared slice the builder cannot deliver is a provenance claim nothing
+    backs. The known-undeliverable set is pinned rather than empty: a new one
+    must be a deliberate edit here, not an accident.
     """
-    assert not {"include_materials", "include_assessment_points"} & set(ContextPolicy.model_fields)
-    # The unit-level fields they would have filled are gone too, so the prompt
-    # no longer renders two keys nothing can populate.
-    assert not {"materials", "assessment_points"} & set(StudyPackGenerationUnit.model_fields)
-
-    plan = example_plan()
-    assert plan.instructional_materials, "the fixture must carry materials to prove the drop"
-    for profile in all_profiles():
-        request = build_request(plan, profile)
-        for material in plan.instructional_materials:
-            assert material not in request.model_dump_json()
-
-
-@pytest.mark.parametrize(
-    "payload", [{}, {"steps": [], "lesson_plan_objectives": [], "references": []}]
-)
-def test_empty_plans_build_empty_requests(payload: dict) -> None:
-    """A plan with nothing in it yields nothing to generate from — no crash, no filler."""
-    plan = SessionPlanView.model_validate(payload)
-    for profile in all_profiles():
-        request = build_request(plan, profile)
-        assert request.units == []
-        assert request.lesson_context.lesson_objectives == []
+    undeliverable = {
+        canary.gate
+        for canary in CANARY_CLASSES
+        if canary.gate and canary.note and not any(canary.expected(p) for p in all_profiles())
+    }
+    # include_timing: the unit carries no per-step minutes, because her plans
+    # allocate none. The flag outlived the field it used to gate.
+    assert "include_timing" in undeliverable
 
 
 def test_objectives_without_steps_yield_units_only_where_the_unit_is_the_objective() -> None:

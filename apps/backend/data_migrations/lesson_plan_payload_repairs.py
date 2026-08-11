@@ -392,8 +392,7 @@ def _repair_session_plan_payload(
                 "content": assignment_text,
                 "blocks": [],
                 "estimated_minutes": 5,
-                "teacher_activities": [],
-                "student_activities": [],
+                "activities": [],
             }
         )
 
@@ -408,6 +407,36 @@ def _repair_session_plan_payload(
     repaired.pop("objectives", None)
 
     return repaired
+
+
+def _repair_activities(step: Mapping[str, Any]) -> list[JsonObject]:
+    """Ordered ``{who, what}`` activities, from either shape.
+
+    Stored plans carry the superseded parallel ``teacher_activities`` /
+    ``student_activities`` lists, which could not express the order the step runs in.
+    Interleaving is unrecoverable from two lists, so the teacher's actions are placed
+    first and the students' after — the common case and the order the NERDC form prints
+    them in. Already-migrated plans pass through untouched, keeping this idempotent.
+
+    ``mode`` is dropped rather than migrated: it is not represented in the data collected
+    from the expert, being absent from every field lesson plan.
+    """
+    existing = step.get("activities")
+    if isinstance(existing, list) and existing:
+        out: list[JsonObject] = []
+        for item in existing:
+            if not isinstance(item, Mapping):
+                continue
+            who = str(item.get("who") or "").strip()
+            what = _clean_text(item.get("what"))
+            if who in {"teacher", "student"} and what:
+                out.append({"who": who, "what": what})
+        return out
+    return [
+        {"who": who, "what": what}
+        for who, key in (("teacher", "teacher_activities"), ("student", "student_activities"))
+        for what in _list_of_strings(step.get(key))
+    ]
 
 
 def _repair_curriculum_objectives(
@@ -596,13 +625,8 @@ def _repair_step(
         "content": content,
         "blocks": blocks,
         "estimated_minutes": _int_or_default(step.get("estimated_minutes"), default=5),
-        "teacher_activities": _list_of_strings(step.get("teacher_activities")),
-        "student_activities": _list_of_strings(step.get("student_activities")),
+        "activities": _repair_activities(step),
     }
-
-    mode = _clean_text(step.get("mode"))
-    if mode:
-        repaired["mode"] = mode
 
     if step_kind == "core":
         kc_type = _infer_step_kc_type(step, blocks)

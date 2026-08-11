@@ -25,7 +25,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from functools import lru_cache
 from html import escape, unescape
 from pathlib import Path
@@ -175,6 +175,7 @@ def _render_html(detail: Mapping[str, object]) -> str:
         "reference_rows": _reference_rows(reference_sheet),
         "objectives": _objectives(detail.get("objectives")),
         "steps": steps,
+        "answer_key": _answer_key(_sequence(manifest.get("steps"))),
         "rubric": _rubric(detail.get("rubric")),
         "scale_headers": [{"num": num, "word": word} for num, word in _SCALE_HEADERS],
         "major_issue_flags": _major_issue_flags(),
@@ -265,22 +266,63 @@ def _rubric(value: object) -> list[dict[str, str]]:
     return rows
 
 
-def _step(step: Mapping[str, object]) -> dict[str, object]:
-    # ``step_id`` is never a fallback heading here: the conditioned pipeline keys it
-    # to the generation unit ("objective:…" for the C0 baseline, "step:…" for every
-    # lesson-plan condition), so printing it on a blinded booklet would tell the
-    # rater which condition they are scoring.
-    title = _text_or_none(step.get("title")) or "Step"
-    return {
-        "title": title,
-        "blocks": [
-            rendered
+def _answer_key(steps: Sequence[object]) -> list[dict[str, object]]:
+    """The answers, gathered out of the activities and into a closing section.
+
+    The learner has no teacher to hand, so the worksheet has to be self-checkable —
+    and it has to be attemptable first. An answer printed under its own question is
+    neither, which is what three blinded judges marked packs down for (issue #163).
+    Each practice item still carries its answer; only the placement is decided here.
+    """
+    groups: list[dict[str, object]] = []
+    for step in steps:
+        if not isinstance(step, Mapping):
+            continue
+        answers = [
+            {
+                "question_html": rendered["question_html"],
+                "answer_html": rendered["answer_html"],
+                "hints_html": rendered["hints_html"],
+            }
             for block in _sequence(step.get("blocks"))
             if isinstance(block, Mapping)
             for rendered in (_block(cast(Mapping[str, object], block)),)
-            if rendered is not None
-        ],
-    }
+            if rendered is not None and rendered.get("type") == "practice"
+        ]
+        if answers:
+            # Never fall back to step_id: the conditioned pipeline keys it to the
+            # generation unit ("objective:…" for the baseline, "step:…" for every
+            # lesson-plan condition), so printing it would tell a blinded rater
+            # which condition they are scoring.
+            title = _text_or_none(step.get("title")) or "Step"
+            groups.append({"title": title, "answers": answers})
+    return groups
+
+
+def _step(step: Mapping[str, object]) -> dict[str, object]:
+    """One objective's section: the instructional stream, then its practice as one set.
+
+    Each practice item is its own manifest block, which rendered as its own "Practice /
+    Question:" heading — five of them down a page for a five-question set. They are one
+    activity to the learner, so they are numbered together and the numbering is what the
+    answer page keys off.
+    """
+    # step_id is condition-correlated; see _answer_key.
+    title = _text_or_none(step.get("title")) or "Step"
+    rendered_blocks = [
+        rendered
+        for block in _sequence(step.get("blocks"))
+        if isinstance(block, Mapping)
+        for rendered in (_block(cast(Mapping[str, object], block)),)
+        if rendered is not None
+    ]
+    instruction = [block for block in rendered_blocks if block.get("type") != "practice"]
+    practice = [
+        block["question_html"] for block in rendered_blocks if block.get("type") == "practice"
+    ]
+    if practice:
+        instruction.append({"type": "practice_set", "questions_html": practice})
+    return {"title": title, "blocks": instruction}
 
 
 def _block(block: Mapping[str, object]) -> dict[str, object] | None:
@@ -356,19 +398,47 @@ _SOURCES_LINE_RE = re.compile(
     r"^[ \t]*_?\s*sources?\s*:.*?_?[ \t]*$",
     re.IGNORECASE | re.MULTILINE,
 )
+# The separator is matched as a CHARACTER CLASS, not a literal "-". The model writes
+# "REF‑1" with U+2011 NON-BREAKING HYPHEN, so a pattern keyed on ASCII hyphen-minus
+# stripped 0 of 25 markers from a C2 pack and every one reached the rater — while C0 and
+# C1 carry none, which identifies the condition on sight. Any dash-like character counts,
+# as does none at all. Source ids that are not "REF"-shaped are handled by
+# ``_source_ref_pattern`` below, which is built from the refs actually issued.
+_DASHES = r"[-‐-―−­\s]*"
 _INLINE_CITATION_RE = re.compile(
-    r"""
-    \s*                       # absorb a leading space so we don't orphan one
-    (?:
-        \(\s*REF-\d+\s*\)     # (REF-1)
-      | \[\s*REF-\d+\s*\]     # [REF-1]
-      | ⟦\s*REF-\d+\s*⟧       # ⟦REF-1⟧
-      | 【\s*REF-\d+\s*】       # 【REF-1】
-      | \bREF-\d+\b           # bare REF-1
-    )
+    rf"""
+    \s*                          # absorb a leading space so we don't orphan one
+    [(\[⟦【]?\s*                  # optional opening bracket of any flavour
+    REF{_DASHES}\d+
+    (?:\s*[)\]⟧】])?              # and its closing partner, if any
     """,
+    # No trailing ``\s*``: it would swallow the space AFTER the marker too and weld the
+    # neighbouring words together — "30 cm REF-1 and" became "30 cmand".
     re.IGNORECASE | re.VERBOSE,
 )
+
+
+def _source_ref_pattern(source_refs: Iterable[str]) -> re.Pattern[str] | None:
+    r"""Match the exact refs handed to the model, dash-insensitively.
+
+    Guessing at citation shapes is what failed before. The caller knows precisely which
+    ``source_ref`` strings went into the prompt — under scoped note evidence they are step
+    ids like ``step-t3w02-04`` and match no ``REF-\d+`` pattern at all — so the safe
+    stripper is one built from that list rather than from a guess about format.
+    """
+    parts = [
+        re.escape(ref).replace(r"\-", _DASHES)
+        for ref in sorted(set(source_refs), key=len, reverse=True)
+        if ref.strip()
+    ]
+    if not parts:
+        return None
+    return re.compile(
+        rf"\s*[(\[⟦【]?\s*(?:{'|'.join(parts)})(?:\s*[)\]⟧】])?",
+        re.IGNORECASE,
+    )
+
+
 # Editorial parenthesised "(Source: REF-1 for X; REF-2 for Y.)" annotations the
 # LLM occasionally appends to a paragraph — and the contentless "(Source:)" it
 # sometimes leaves behind. These are not citations the rater needs to verify —
@@ -478,6 +548,18 @@ def _convert_arithmatex_to_svg(html: str) -> str:
 _BLANK_SENTINEL = ""
 
 
+# Display math opening a line that continues the paragraph above it. Markdown reads the
+# two as one paragraph, so arithmatex never wraps the run in the block it marks and the
+# reader gets raw `\[P = 6 \times 4\text{ cm}\]` — which a blinded judge found sitting in
+# an answer key, beside formulas that had rendered cleanly (issue #131).
+_DISPLAY_MATH_RUN_ON = re.compile(r"(?<=\S)\n(?=\\\[)")
+
+
+def _detach_display_math(text: str) -> str:
+    r"""Give a line-initial ``\[`` the blank line markdown needs to see it as a block."""
+    return _DISPLAY_MATH_RUN_ON.sub("\n\n", text)
+
+
 def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     """Convert trusted reading-note markdown to safe inline HTML.
 
@@ -502,6 +584,7 @@ def _render_markdown(text: str, *, strip_citations: bool = True) -> Markup:
     if strip_citations:
         source = _strip_source_citations(source)
     source = _normalize_text_glyphs(source)
+    source = _detach_display_math(source)
     source = _BLANK_RE.sub(_BLANK_SENTINEL, source)
     stripped = source.strip()
     if not stripped:

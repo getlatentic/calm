@@ -106,32 +106,34 @@ def _present_classes(request: StudyPackGenerationRequest) -> set[str]:
 
 @DIFFERENTIALS
 @given(plan=session_plans())
-def test_c0_to_c1_changes_only_the_units_the_outline_and_the_instruction(
+def test_c0_to_c1_changes_only_the_plan_design_slices(
     plan: SessionPlanView,
 ) -> None:
     """The C0->C1 manipulation, stated as a diff.
 
     C1 adds the plan's instructional guidance and nothing else: the per-step
-    units, the ordered outline those steps sit in, and the one instruction
-    sentence that tells the model which of the two it is writing from. Every
-    other field is shared context both conditions receive.
+    units, and the lesson-level design slices her plan states — prior knowledge
+    and the materials the lesson uses. Every other field is shared context both
+    conditions receive, and the two arms are asked to write the same thing.
     """
     c0 = build_request(plan, _profile(ConditionCode.C0))
     c1 = build_request(plan, _profile(ConditionCode.C1))
     changed = _changed_paths(_body(c0), _body(c1))
+    design = ("lesson_context.entry_behaviour", "lesson_context.instructional_materials")
     outside_units = {
-        path
-        for path in changed
-        if not _UNIT_PATH.match(path) and not path.startswith("lesson_context.lesson_plan_outline")
+        path for path in changed if not _UNIT_PATH.match(path) and not path.startswith(design)
     }
-    assert outside_units == {"policy.instruction_summary"}, sorted(outside_units)
-    assert not c0.lesson_context.lesson_plan_outline
-    assert c1.lesson_context.lesson_plan_outline
-    # The outline is the lesson's shape only — the rest of the shared context
-    # must still be identical between the two conditions.
-    assert c0.lesson_context.model_dump(
-        exclude={"lesson_plan_outline"}
-    ) == c1.lesson_context.model_dump(exclude={"lesson_plan_outline"})
+    assert outside_units == set(), sorted(outside_units)
+    assert not c0.lesson_context.entry_behaviour and c1.lesson_context.entry_behaviour
+    assert not c0.lesson_context.instructional_materials
+    assert c1.lesson_context.instructional_materials
+    # The design slices aside, the shared context must be identical — including
+    # the instruction, so the two arms are given the same task.
+    shared = {"entry_behaviour", "instructional_materials"}
+    assert c0.lesson_context.model_dump(exclude=shared) == c1.lesson_context.model_dump(
+        exclude=shared
+    )
+    assert c0.policy.instruction_summary == c1.policy.instruction_summary
     assert any(_UNIT_PATH.match(path) for path in changed), "the unit change went missing"
 
 

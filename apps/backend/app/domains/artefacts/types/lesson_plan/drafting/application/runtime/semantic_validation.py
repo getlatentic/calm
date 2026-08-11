@@ -14,6 +14,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     CandidateKC,
     LessonPlanObjective,
     StepEvidencePlan,
+    activities_of,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.validation.session_plan_rules import (
     MAX_LESSON_OBJECTIVES,
@@ -213,8 +214,8 @@ class SemanticPlanValidator:
             str(part or "")
             for part in [
                 evaluation_step.get("content"),
-                *_as_strings(evaluation_step.get("teacher_activities")),
-                *_as_strings(evaluation_step.get("student_activities")),
+                *activities_of(evaluation_step, "teacher"),
+                *activities_of(evaluation_step, "student"),
             ]
         ).lower()
         for disallowed_term in (

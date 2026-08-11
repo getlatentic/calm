@@ -151,8 +151,7 @@ def test_generate_plan_success(monkeypatch):
                 "title": "Introduction",
                 "content": "Review prior knowledge.",
                 "estimated_minutes": 5,
-                "teacher_activities": [],
-                "student_activities": [],
+                "activities": [],
                 "blocks": [],
             },
             {
@@ -164,8 +163,10 @@ def test_generate_plan_success(monkeypatch):
                 "title": "Place value",
                 "content": "Explain place value.",
                 "estimated_minutes": 20,
-                "teacher_activities": ["Model base conversion."],
-                "student_activities": ["Answer guided questions."],
+                "activities": [
+                    {"who": "teacher", "what": "Model base conversion."},
+                    {"who": "student", "what": "Answer guided questions."},
+                ],
                 "blocks": [
                     {
                         "id": "block-exp-01",
@@ -183,8 +184,7 @@ def test_generate_plan_success(monkeypatch):
                 "title": "Evaluation",
                 "content": "Check understanding.",
                 "estimated_minutes": 10,
-                "teacher_activities": [],
-                "student_activities": [],
+                "activities": [],
                 "blocks": [
                     {
                         "id": "block-eval-01",

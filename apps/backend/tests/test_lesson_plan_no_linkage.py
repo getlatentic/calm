@@ -236,9 +236,7 @@ def _concept_artifacts(n: int) -> WholeLessonArtifacts:
                 "title": f"Teach {oid}",
                 "content": f"Explain {oid}.",
                 "estimated_minutes": 8,
-                "mode": "Discussion",
-                "teacher_activities": [],
-                "student_activities": [],
+                "activities": [],
                 "blocks": [
                     {
                         "id": f"exp-{oid}",
@@ -261,9 +259,7 @@ def _concept_artifacts(n: int) -> WholeLessonArtifacts:
                 "title": "Intro",
                 "content": "Warm up.",
                 "estimated_minutes": 5,
-                "mode": "Discussion",
-                "teacher_activities": [],
-                "student_activities": [],
+                "activities": [],
                 "blocks": [],
             },
             "evaluation_step": {
@@ -275,9 +271,7 @@ def _concept_artifacts(n: int) -> WholeLessonArtifacts:
                 "title": "Check",
                 "content": "Quick check.",
                 "estimated_minutes": 5,
-                "mode": "Questioning",
-                "teacher_activities": [],
-                "student_activities": [],
+                "activities": [],
                 "blocks": [
                     {
                         "id": f"ev-{oid}",

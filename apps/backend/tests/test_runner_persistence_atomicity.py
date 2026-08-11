@@ -34,6 +34,7 @@ from app.domains.experiments.domain.types import (
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.study_pack import runner as runner_mod
 from app.domains.experiments.study_pack.profiles import profile_for
+from app.domains.experiments.study_pack.request_builder import revision_pack_spec
 from app.domains.experiments.study_pack.requests import (
     GenerationPolicyContext,
     LessonContextForGeneration,
@@ -60,6 +61,7 @@ def _result() -> ConditionedGenerationResult:
     """A minimal but real conditioned-generation result the persistence path accepts."""
     return ConditionedGenerationResult(
         request=StudyPackGenerationRequest(
+            artefact_spec=revision_pack_spec("JSS1"),
             experiment_id="EXP-1",
             lesson_id="LPV-1",
             profile=profile_for(Hypothesis.H1, ConditionCode.C0),

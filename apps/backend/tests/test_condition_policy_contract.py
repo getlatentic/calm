@@ -24,15 +24,11 @@ from app.domains.experiments.study_pack.request_builder import StudyPackConditio
 # model is told it. Read off the profile so a registry edit moves the
 # expectation with it.
 INSTRUCTIONS: tuple[tuple[str, str], ...] = (
-    ("Generate the section from the lesson objective only.", "objective_unit"),
-    ("Generate the section from the provided lesson-plan step context.", "step_unit"),
-    ("Ground every claim in the provided textbook evidence.", "retrieval"),
-    ("Cite the source_ref of each evidence item you use.", "source_refs"),
+    ("Generate the section from the context supplied for this unit.", "always"),
+    ("Ground every claim in the provided source evidence", "retrieval"),
+    ("Never write a source marker, reference number or citation in the", "source_refs"),
     ("Use only the provided evidence; do not invent sources.", "only_provided"),
-    (
-        "Adapt the base section to the learner state while preserving the objective.",
-        "personalises",
-    ),
+    ("Adapt the base section to the learner state", "personalises"),
 )
 
 PROFILE_MODELS = ("context", "retrieval", "validation", "teacher_validation", "personalisation")
@@ -47,15 +43,25 @@ def _all_profiles() -> list[ConditionProfile]:
 
 
 def _expects(profile: ConditionProfile, rule: str) -> bool:
-    objective_unit = profile.context.generation_unit == "objective"
     return {
-        "objective_unit": objective_unit,
-        "step_unit": not objective_unit,
+        "always": True,
         "retrieval": profile.retrieval.enabled,
         "source_refs": profile.retrieval.enabled and profile.retrieval.require_source_refs,
         "only_provided": profile.retrieval.enabled and profile.retrieval.use_only_provided_sources,
         "personalises": profile.personalisation.adapts_to_learner_state,
     }[rule]
+
+
+def test_the_two_h1a_arms_are_asked_to_write_the_same_thing() -> None:
+    """C0 and C1 differ in what they are TOLD about the lesson, never in the task.
+
+    The instruction used to branch on unit kind, which made the primary
+    comparison a task difference as well as a context one.
+    """
+    builder = StudyPackConditionRequestBuilder()
+    c0 = builder._build_policy(profile_for(Hypothesis.H1, ConditionCode.C0))
+    c1 = builder._build_policy(profile_for(Hypothesis.H1, ConditionCode.C1))
+    assert c0.instruction_summary == c1.instruction_summary
 
 
 @pytest.mark.parametrize("profile", _all_profiles(), ids=lambda p: p.condition_code.value)
