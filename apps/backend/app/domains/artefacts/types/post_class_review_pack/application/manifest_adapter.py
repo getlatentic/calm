@@ -171,7 +171,9 @@ def _manifest_block(block: StudyPackBlock, section_id: str, index: int) -> Conte
     return _CONTENT_BLOCK.validate_python(raw)
 
 
-def _practice_block(item: PracticeItem, section: StudyPackSectionOutput) -> ContentBlock:
+def _practice_block(
+    item: PracticeItem, section: StudyPackSectionOutput, index: int
+) -> ContentBlock:
     """One practice item as a manifest block, question and answer still apart.
 
     The answer travels with its question so nothing can lose the pairing; WHERE it is
@@ -185,7 +187,11 @@ def _practice_block(item: PracticeItem, section: StudyPackSectionOutput) -> Cont
         answer = f"{answer}\n\n{item.worked_solution}"
     return _CONTENT_BLOCK.validate_python(
         {
-            "id": item.item_id or f"{section.section_id}:p",
+            # Indexed like its siblings: without it every unstamped item in a
+            # section shares one id, and anything addressing a block by id —
+            # a revision highlight, the editing reviser's unique match, the
+            # rater UI's keys — cannot tell three questions apart.
+            "id": item.item_id or f"{section.section_id}:p{index}",
             "type": "practice",
             "question": item.prompt,
             "answer": answer,
@@ -219,7 +225,10 @@ def sections_to_review_pack_manifest(
                     _manifest_block(block, section.section_id, index)
                     for index, block in enumerate(section.blocks)
                 ),
-                *(_practice_block(item, section) for item in section.practice),
+                *(
+                    _practice_block(item, section, index)
+                    for index, item in enumerate(section.practice)
+                ),
             ],
             status="generated",
             lesson_objective_id=section.lesson_objective_id,

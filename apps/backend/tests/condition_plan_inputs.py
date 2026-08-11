@@ -32,6 +32,7 @@ from condition_canaries import (
     STUDENT_ACTIVITY,
     STUDENT_TASK,
     TASK_ANSWER,
+    TASK_HINT,
     TEACHER_ACTIVITY,
     WEEK_SENTINEL,
 )
@@ -152,6 +153,7 @@ def _core_step(index: int, objective_id: str, suffix: str, activities: int) -> d
                 "type": "practice",
                 "question": f"{STUDENT_TASK}{index}{suffix}",
                 "answer": f"{TASK_ANSWER}{index}{suffix}",
+                "hints": [f"{TASK_HINT}{index}{suffix}"],
             },
         ],
     }

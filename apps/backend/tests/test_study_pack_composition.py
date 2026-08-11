@@ -15,13 +15,18 @@ import inspect
 
 import pytest
 
+from app.domains.experiments.study_pack import service as service_module
 from app.domains.experiments.study_pack.ports import (
     SectionCritic,
     SectionGenerator,
     SectionPersonaliser,
     SectionReviser,
 )
-from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+from app.domains.experiments.study_pack.requests import StudyPackGenerationUnit
+from app.domains.experiments.study_pack.service import (
+    ConditionedStudyPackService,
+    _cleared,
+)
 
 # The seams answered by a language model. Constructing an implementation of any
 # of these opens a client, so none may have a default.
@@ -69,3 +74,56 @@ def test_every_model_backed_port_is_a_runtime_protocol_shape(port: type) -> None
         assert inspect.iscoroutinefunction(getattr(port, name)), (
             f"{port.__name__}.{name} is not an async method; these seams are all awaited"
         )
+
+
+def test_the_composition_root_wires_each_collaborator_to_its_own_parameter(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The one function that constructs LM clients, and nothing checked it.
+
+    Requiring the collaborators moved the wiring here; a swap between generator
+    and personaliser would type-check, construct, and ship — the personalise
+    path would silently run the generation module. Constructors are stubbed so
+    this asserts the wiring without opening a client.
+    """
+    built: dict[str, object] = {}
+
+    def _stub(name: str) -> type:
+        class _Stub:
+            def __init__(self) -> None:
+                built[name] = self
+
+        _Stub.__name__ = f"Stub{name}"
+        return _Stub
+
+    for name, attribute in (
+        ("generator", "StudyPackSectionGenerator"),
+        ("personaliser", "ExperimentStudyPackPersonaliser"),
+        ("critic", "StudyPackCritic"),
+    ):
+        monkeypatch.setattr(service_module, attribute, _stub(name))
+
+    built_service = service_module.live_study_pack_service()
+
+    assert built_service.generator is built["generator"]
+    assert built_service.personaliser is built["personaliser"]
+    assert built_service.critic is built["critic"]
+    # The pure collaborators are still constructed, and the optional one stays off.
+    assert built_service.builder is not None
+    assert built_service.validator is not None
+    assert built_service.reviser is None
+
+
+def test_clearing_a_field_that_does_not_exist_is_an_error() -> None:
+    """``model_copy(update=...)`` accepts unknown keys even under extra=forbid.
+
+    So the guard is the only thing standing between a renamed field and a strip
+    that silently stops stripping. It needs its own test, because a disabled
+    guard looks exactly like a working one until a rename happens.
+    """
+    unit = StudyPackGenerationUnit(unit_id="u", lesson_objective_id="o", objective_text="t")
+    with pytest.raises(AttributeError) as raised:
+        _cleared(unit, {"step_contentt": None})
+    assert "step_contentt" in str(raised.value)
+    # And a real field still clears.
+    assert _cleared(unit, {"objective_text": ""}).objective_text == ""

@@ -333,3 +333,35 @@ def test_recovery_keeps_practice_questions_and_their_answers() -> None:
     assert [item.answer for item in recovered[0].practice] == ["30 square cm"]
     # And a second render is byte-identical, so repeated turns are stable.
     assert sections_to_review_pack_manifest(sections=recovered, **kwargs) == first
+
+
+def test_practice_items_without_ids_get_distinct_ones() -> None:
+    """Three unstamped questions must not all answer to the same block id.
+
+    Anything that addresses a block by id — a revision highlight, the editing
+    reviser's unique-match premise, the rater UI's keys — cannot tell them apart
+    otherwise. Generated sections are stamped upstream, so this bites the
+    sections that reach the adapter without that pass: recovered older packs,
+    composed sections, manually entered ones.
+    """
+    section = StudyPackSectionOutput(
+        section_id="step:s1",
+        title="Rectangle area",
+        lesson_objective_id="lop01",
+        blocks=[],
+        practice=[PracticeItem(prompt=f"Question {n}", answer=f"Answer {n}") for n in range(3)],
+    )
+    manifest = sections_to_review_pack_manifest(
+        sections=[section],
+        artefact_id="AT-1",
+        plan_version_id="LPV-1",
+        scope=ArtefactScope.CLASS_LEVEL,
+        lesson_context=LessonContextForGeneration(
+            subject="Mathematics", grade_level="JSS1", topic="Area", lesson_objectives=["lop01"]
+        ),
+        created_at=_CREATED_AT,
+    )
+    ids = [block["id"] for block in manifest["steps"][0]["blocks"]]
+    assert len(set(ids)) == len(ids), f"practice blocks share an id: {ids}"
+    # And the identity survives recovery, so a second turn addresses the same items.
+    assert [item.item_id for item in _recover(manifest)[0].practice] == ids

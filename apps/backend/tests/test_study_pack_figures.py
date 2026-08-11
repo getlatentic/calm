@@ -21,6 +21,7 @@ from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
+    PracticeItem,
     StudyPackBlock,
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
@@ -281,3 +282,55 @@ def test_manifest_round_trip_recovers_source_refs() -> None:
     content = second["steps"][0]["blocks"][0]["content"]
     assert content.count("_Sources:") == 1
     assert content == first["steps"][0]["blocks"][0]["content"]
+
+
+def test_normalise_section_stamps_identity_and_cleans_every_text_it_carries() -> None:
+    r"""What an assembled section must have done to it before it is a pack section.
+
+    Composition and repair build the section themselves, so nothing upstream has
+    stamped ids or decoded the model's escapes. Blank ids collide — three
+    unstamped practice items would answer to one id and no highlight could
+    address them — and a literal ``\n`` pair is a paragraph break the reader
+    never gets.
+    """
+    unit = StudyPackGenerationUnit(
+        unit_id="step:s1", lesson_objective_id="lop01", objective_text="Find the area"
+    )
+    section = StudyPackSectionOutput(
+        section_id="model-authored",
+        title="Area",
+        lesson_objective_id="model-authored-objective",
+        blocks=[
+            StudyPackBlock(
+                block_id="",
+                block_type="explanation",
+                text=r"Area is length \n\n times width.",
+                lesson_objective_id="wrong",
+            ),
+            StudyPackBlock(
+                block_id="",
+                block_type="explanation",
+                text="Second block.",
+                lesson_objective_id="wrong",
+            ),
+        ],
+        practice=[
+            PracticeItem(prompt=r"Find \n\n the area.", answer=r"30 \n\n square cm"),
+            PracticeItem(prompt="And this one.", answer="12"),
+        ],
+    )
+
+    result = normalise_section(section, unit)
+
+    assert result.section_id == "step:s1"
+    assert result.lesson_objective_id == "lop01"
+    assert all(block.lesson_objective_id == "lop01" for block in result.blocks)
+    # Ids are stamped AND distinct — a shared id is what a blank one collapses to.
+    block_ids = [block.block_id for block in result.blocks]
+    item_ids = [item.item_id for item in result.practice]
+    assert len(set(block_ids)) == len(block_ids) and all(block_ids)
+    assert len(set(item_ids)) == len(item_ids) and all(item_ids)
+    # Escapes are decoded in every text the section carries, practice included.
+    assert r"\n\n" not in result.blocks[0].text
+    assert r"\n\n" not in result.practice[0].prompt
+    assert r"\n\n" not in result.practice[0].answer

@@ -296,3 +296,45 @@ async def test_heavily_flagged_sections_regenerate_instead_of_patching(monkeypat
 
     assert calls["regenerate"] == 1
     assert result.validation.passed is True
+
+
+@pytest.mark.asyncio
+async def test_a_section_at_the_threshold_is_patched_not_regenerated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The other side of the boundary, which the test above cannot see.
+
+    That test builds its findings as ``MAX_PATCHABLE_FINDINGS + 1``, so it moves
+    with the constant: set the threshold to zero and it still regenerates, still
+    passes, while every flagged section is now rewritten whole and the editing
+    reviser never runs. Pinning the count that must still be PATCHED is what
+    makes the boundary a boundary.
+    """
+    from app.domains.experiments.study_pack.service import MAX_PATCHABLE_FINDINGS
+
+    at_limit = [
+        (_OBJECTIVE, _finding(quote=f"bad sentence {i}")) for i in range(MAX_PATCHABLE_FINDINGS)
+    ]
+    critic = _StubCritic([at_limit, []])
+    sections = [_section()]
+    service = _service(critic)
+    calls = {"repair": 0, "regenerate": 0}
+
+    async def _repair(**kwargs: object) -> list[StudyPackSectionOutput]:
+        calls["repair"] += 1
+        return kwargs["sections"]  # type: ignore[return-value]
+
+    async def _generate_section(**kwargs: object) -> StudyPackSectionOutput:
+        calls["regenerate"] += 1
+        return _section(text="rewritten cleanly")
+
+    monkeypatch.setattr(service, "_repair", _repair)
+    monkeypatch.setattr(service.generator, "generate_section", _generate_section, raising=False)
+    await service._finalise(
+        profile=_profile(("content_grounding",), max_retries=2),
+        request=_request(sections),
+        sections=sections,
+    )
+
+    assert calls["repair"] == 1, "a section at the limit must be patched"
+    assert calls["regenerate"] == 0, "a section at the limit must not be rewritten whole"

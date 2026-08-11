@@ -50,6 +50,7 @@ INSTRUCTIONAL_EVENTS = (
 ENTRY_BEHAVIOUR = "CNRYENTRYBEH"
 STUDENT_TASK = "CNRYSTUTASK"
 TASK_ANSWER = "CNRYTASKANS"
+TASK_HINT = "CNRYTASKHINT"
 PLAN_ASIDE = "CNRYPLANASIDE"
 
 # Integer slices cannot carry a text token, so they carry sentinel values that
@@ -248,12 +249,13 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
     ),
     CanaryClass(
         name="task_answers",
-        needles=(TASK_ANSWER,),
+        needles=(TASK_ANSWER, TASK_HINT),
         allows=_never,
         note=(
             "A task the plan sets the learner is plan evidence; the mathematics "
-            "that answers it is not. Carrying it would put solved work into the "
-            "condition defined as the plan without her note."
+            "that answers it is not, and neither is the scaffolding toward it. "
+            "Carrying either would put solved work into the condition defined "
+            "as the plan without her note."
         ),
     ),
     CanaryClass(name="plan_asides", needles=(PLAN_ASIDE,), allows=_never),

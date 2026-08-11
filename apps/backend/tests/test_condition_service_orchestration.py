@@ -30,7 +30,10 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+from app.domains.experiments.study_pack.service import (
+    ConditionedStudyPackService,
+    _section_cited_refs,
+)
 from app.domains.experiments.study_pack.validator import (
     CheckResult,
     StudyPackValidator,
@@ -419,3 +422,28 @@ async def test_the_editing_branch_is_taken_only_when_a_reviser_is_injected() -> 
     reviser.seen.clear()
     await _service(model=model)._revise(request=request, sections=[section], validation=validation)
     assert not reviser.seen and model.repair_units
+
+
+def test_a_base_section_cites_through_prose_as_well_as_structure() -> None:
+    """P1 scopes its evidence to what the approved base cites — both channels.
+
+    A pack recovered from a stored manifest carries its refs only as the
+    rendered "_Sources:" line, and the model writes the marker with a
+    non-breaking hyphen (U+2011) often enough that a pattern keyed on the ASCII
+    one stripped none of 25 markers in a real pack. Reading structure alone
+    would scope P1's evidence to nothing and hand it the whole reference list.
+    """
+    structured = _base_section("lop01", ["REF-1"])
+    assert _section_cited_refs(structured) == {"REF-1"}
+
+    inline = _base_section("lop01", [])
+    inline.blocks[0].text = "Multiply the sides.\n\n_Sources: REF-2_"
+    assert _section_cited_refs(inline) == {"REF-2"}
+
+    non_breaking = _base_section("lop01", [])
+    non_breaking.blocks[0].text = "Multiply the sides.\n\n_Sources: REF‑3_"
+    assert _section_cited_refs(non_breaking) == {"REF-3"}, (
+        "a ref written with a non-breaking hyphen must normalise to the issued form"
+    )
+
+    assert _section_cited_refs(_base_section("lop01", [])) == set()
