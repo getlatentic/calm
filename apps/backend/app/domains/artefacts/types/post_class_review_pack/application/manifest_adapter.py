@@ -43,65 +43,60 @@ def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPac
     consumer); the body just walks the typed models — no per-field
     ``dict.get()``/cast guessing.
     """
-    sections: list[StudyPackSectionOutput] = []
-    for step in pack.steps:
-        objective_id = step.lesson_objective_id or step.step_id or ""
-        blocks: list[StudyPackBlock] = []
-        practice: list[PracticeItem] = []
-        for index, block in enumerate(step.blocks):
-            block_id = block.id or f"{step.step_id}:b{index}"
-            if isinstance(block, VisualBlock):
-                blocks.append(
-                    StudyPackBlock(
-                        block_id=block_id,
-                        block_type="visual",
-                        lesson_objective_id=objective_id,
-                        variant="image",
-                        url=((block.url or "").strip() or None),
-                        caption=((block.caption or "").strip() or None),
-                        source_record_id=((block.source_record_id or "").strip() or None),
-                    )
-                )
-            elif isinstance(block, PracticeBlock):
-                # Practice is a first-class item on the section, not a block: read
-                # back as an explanation it would come home empty, and the revision
-                # turn writes the recovered pack back in place — so every question
-                # and answer in the stored pack would be gone after one turn.
-                practice.append(
-                    PracticeItem(
-                        item_id=block_id,
-                        prompt=block.question,
-                        answer=block.answer,
-                    )
-                )
-            else:
-                explanation = block if isinstance(block, ExplanationBlock) else None
-                raw = explanation.content if explanation else ""
-                # The field is authoritative; the trailer is how packs stored
-                # before it carried their refs, so it is still read back.
-                text, trailing = _split_source_trailer(raw)
-                refs = list(explanation.source_refs) if explanation else []
-                refs = refs or trailing
-                blocks.append(
-                    StudyPackBlock(
-                        block_id=block_id,
-                        block_type="explanation",
-                        text=text,
-                        lesson_objective_id=objective_id,
-                        source_refs=refs,
-                    )
-                )
-        sections.append(
-            StudyPackSectionOutput(
-                section_id=step.step_id or objective_id,
-                title=step.title or "",
-                lesson_objective_id=objective_id,
-                blocks=blocks,
-                practice=practice,
-                source_refs=list(dict.fromkeys(ref for item in blocks for ref in item.source_refs)),
-            )
+    return [_section_from_step(step) for step in pack.steps]
+
+
+def _section_from_step(step: ReviewPackStep) -> StudyPackSectionOutput:
+    """One stored step back into the section it was rendered from."""
+    objective_id = step.lesson_objective_id or step.step_id or ""
+    blocks: list[StudyPackBlock] = []
+    practice: list[PracticeItem] = []
+    for index, block in enumerate(step.blocks):
+        block_id = block.id or f"{step.step_id}:b{index}"
+        # Practice is a first-class item on the section, not a block: read back
+        # as an explanation it would come home empty, and the revision turn
+        # writes the recovered pack back in place — so every question and answer
+        # in the stored pack would be gone after one turn.
+        if isinstance(block, PracticeBlock):
+            practice.append(_recover_practice(block, block_id))
+        else:
+            blocks.append(_recover_block(block, block_id, objective_id))
+    return StudyPackSectionOutput(
+        section_id=step.step_id or objective_id,
+        title=step.title or "",
+        lesson_objective_id=objective_id,
+        blocks=blocks,
+        practice=practice,
+        source_refs=list(dict.fromkeys(ref for item in blocks for ref in item.source_refs)),
+    )
+
+
+def _recover_practice(block: PracticeBlock, block_id: str) -> PracticeItem:
+    return PracticeItem(item_id=block_id, prompt=block.question, answer=block.answer)
+
+
+def _recover_block(block: ContentBlock, block_id: str, objective_id: str) -> StudyPackBlock:
+    if isinstance(block, VisualBlock):
+        return StudyPackBlock(
+            block_id=block_id,
+            block_type="visual",
+            lesson_objective_id=objective_id,
+            variant="image",
+            url=((block.url or "").strip() or None),
+            caption=((block.caption or "").strip() or None),
+            source_record_id=((block.source_record_id or "").strip() or None),
         )
-    return sections
+    explanation = block if isinstance(block, ExplanationBlock) else None
+    # The field is authoritative; the trailer is how packs stored before it
+    # carried their refs, so it is still read back.
+    text, trailing = _split_source_trailer(explanation.content if explanation else "")
+    return StudyPackBlock(
+        block_id=block_id,
+        block_type="explanation",
+        text=text,
+        lesson_objective_id=objective_id,
+        source_refs=(list(explanation.source_refs) if explanation else []) or trailing,
+    )
 
 
 _BLOCK_LABELS = {
