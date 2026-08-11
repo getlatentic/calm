@@ -109,6 +109,23 @@ class DraftBlock(BaseModel):
     text: str = Field(description="The block, written for the reader.")
 
 
+class DraftPractice(BaseModel):
+    """One practice item as the MODEL writes it — the item, never its id.
+
+    ``PracticeItem`` carries an ``item_id`` for the renderer to address; asking
+    the model for one puts a record key in its output for us to overwrite.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    prompt: str = Field(description="The question, as the learner reads it.")
+    answer: str = Field(description="What the learner checks against, after attempting.")
+    worked_solution: str | None = Field(
+        default=None,
+        description="The steps to the answer, where the answer alone will not do.",
+    )
+
+
 class DraftSection(BaseModel):
     """A section as the MODEL writes it: one learning objective's worth of worksheet.
 
@@ -131,8 +148,34 @@ class DraftSection(BaseModel):
             "worked through, demonstrating the knowledge or procedure being taught."
         )
     )
-    practice: list[PracticeItem] = Field(
+    practice: list[DraftPractice] = Field(
         description="What the learner does, each with the answer they check against."
+    )
+
+
+class RevisedSection(BaseModel):
+    """A section as the MODEL reworks it: the same worksheet, without the record.
+
+    The counterpart to ``DraftSection`` for the two passes handed a finished
+    section — repair and personalisation — under the same rule: no ids, so the
+    model cannot get them wrong and nothing downstream needs it to echo them.
+
+    Where ``DraftSection`` prescribes the shape of a section being written from
+    nothing (support, then worked examples), this mirrors the blocks of the
+    section given. A pass that rewrites an approved section must be able to
+    return its structure; collapsing it here would make P1's output differ from
+    P0's in shape, which is a difference a rater can see.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(description="The reader-facing section title.")
+    blocks: list[DraftBlock] = Field(
+        description="The instructional blocks, in the order the reader meets them."
+    )
+    practice: list[DraftPractice] = Field(
+        default_factory=list,
+        description="What the learner does, each with the answer they check against.",
     )
 
 

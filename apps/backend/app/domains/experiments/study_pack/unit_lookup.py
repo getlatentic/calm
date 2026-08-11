@@ -21,7 +21,7 @@ from app.domains.experiments.study_pack.requests import (
 class UnitLookup:
     """Resolves a section to its unit by id, then by objective.
 
-    ``_normalise_section`` stamps ``section_id = unit.unit_id``, so the id is an
+    ``assemble_section`` stamps ``section_id = unit.unit_id``, so the id is an
     exact match; the objective is the fallback for sections recovered from an
     approved pack that was built under a different unit shape. Matching on the
     objective ALONE collides whenever one objective owns several core steps, and

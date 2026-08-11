@@ -89,6 +89,16 @@ ALWAYS_ABSENT = frozenset(
     }
 )
 
+# Context gates the builder honours — synthetic profiles prove it — that no
+# registered condition turns on, each with the reason it stays off. Her step
+# prose is withheld by design; what a step TAUGHT travels as her note instead.
+UNUSED_GATES = {
+    "include_step_title": "her step title paraphrases the objective the unit already carries",
+    "include_step_content": "her step content duplicates the activities and the note",
+    "include_lesson_step_structure": "instructional_type is a lossy parse of the note",
+    "include_teacher_student_activities": "who did what in the room, not teaching a learner reads",
+}
+
 P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
 
 
@@ -368,22 +378,31 @@ def test_p1_repair_unit_and_prompt_drop_every_step_prose_slice(plan: SessionPlan
         assert stripped.source_figures == unit.source_figures
 
 
-def test_every_context_flag_that_delivers_nothing_is_known() -> None:
-    """A flag with no reader makes the persisted profile overstate the condition.
+def test_every_context_flag_no_condition_uses_is_a_stated_choice() -> None:
+    """A knob the study never turns on has to say why, or come out.
 
-    ``condition_profile`` is the record of what a condition received, so a
-    declared slice the builder cannot deliver is a provenance claim nothing
-    backs. The known-undeliverable set is pinned rather than empty: a new one
-    must be a deliberate edit here, not an accident.
+    ``ContextPolicy`` is the declared description of the ablation, so a field
+    sitting at False on every registered condition is either a slice deliberately
+    withheld — which belongs on the record — or a leftover that reads as a
+    manipulation and is none. ``include_timing`` was the second kind: no profile
+    could enable it and nothing could have delivered it if one had.
+
+    Asserted as an exact set. The old form named the single flag it knew about,
+    so a second leftover would have passed it in silence. The derived gates are
+    excluded because they DO deliver — a Gagne code, a step position — just
+    nothing a token can find; ``test_derived_slices_follow_their_gate`` holds those.
     """
-    undeliverable = {
+    unused = {
         canary.gate
         for canary in CANARY_CLASSES
-        if canary.gate and canary.note and not any(canary.expected(p) for p in all_profiles())
+        if canary.gate
+        and not canary.derived
+        and not any(canary.expected(p) for p in all_profiles())
     }
-    # include_timing: the unit carries no per-step minutes, because her plans
-    # allocate none. The flag outlived the field it used to gate.
-    assert "include_timing" in undeliverable
+    assert unused == set(UNUSED_GATES), (
+        f"{sorted(unused ^ set(UNUSED_GATES))} changed. A flag no condition turns on needs a "
+        "reason here; a flag nothing can deliver needs deleting."
+    )
 
 
 def test_objectives_without_steps_yield_units_only_where_the_unit_is_the_objective() -> None:

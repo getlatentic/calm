@@ -14,6 +14,7 @@ import hashlib
 import inspect
 import json
 import logging
+from collections.abc import Sequence
 from typing import cast
 
 import dspy
@@ -25,11 +26,13 @@ from app.domains.experiments.study_pack.level_signatures import (
 from app.domains.experiments.study_pack.requests import (
     ArtefactSpec,
     DraftBlock,
+    DraftPractice,
     DraftSection,
     GenerationPolicyContext,
     LessonContextForGeneration,
     ObjectiveLearnerState,
     PracticeItem,
+    RevisedSection,
     SessionSignals,
     SourceEvidenceItem,
     StudyPackBlock,
@@ -43,9 +46,9 @@ logger = logging.getLogger(__name__)
 
 
 # Record keys, in every spelling they take across the models that reach a
-# prompt. ``section_from_draft`` and ``normalise_section`` build identity from
-# the unit, so showing any of them buys nothing and costs a leak: packs have
-# narrated "step-t3w09-03" and "lo-t3w06-02" straight into learner text.
+# prompt. ``assemble_section`` builds identity from the unit, so showing any of
+# them buys nothing and costs a leak: packs have narrated "step-t3w09-03" and
+# "lo-t3w06-02" straight into learner text.
 RECORD_KEYS = (
     "unit_id",
     "source_step_id",
@@ -76,17 +79,18 @@ def prompt_unit(unit: StudyPackGenerationUnit) -> dict:
 
 
 def prompt_section(section: StudyPackSectionOutput) -> dict:
-    """The approved base section as the MODEL sees it: the writing, not the record.
+    """A finished section as the MODEL sees it: the writing, not the record.
 
-    Personalisation is the one call handed a whole stored section, and it was
-    handed it whole — ``"block_id": "step:step-t3w09-03:b0"`` on every block,
-    the objective id twice over, and a null for each unused figure field. Both
-    are denied to the generator for reasons that apply here with more force: ids
-    because packs narrated them into learner text, and nulls because a field
-    held back must not announce itself. P1 is the arm that rewrites the prose.
+    Repair and personalisation are the two calls handed a whole stored section,
+    and both were handed it whole — ``"block_id": "step:step-t3w09-03:b0"`` on
+    every block, the objective id twice over, and a null for each unused figure
+    field. Both are denied to the generator for reasons that apply here with more
+    force: ids because packs narrated them into learner text, nulls because a
+    field held back must not announce itself. These are the two passes that
+    rewrite prose a rater will read.
 
-    Dropping the ids costs nothing downstream — ``normalise_section`` stamps
-    identity back on from the unit, so it never depended on the model echoing it.
+    Dropping the ids costs nothing downstream — ``assemble_section`` stamps
+    identity on from the unit, so it never depended on the model echoing it.
     """
     data = section.model_dump(exclude_none=True)
     data["blocks"] = [_prompt_block(block) for block in data.get("blocks", [])]
@@ -208,7 +212,7 @@ def repair_inputs(
         "lesson_context": prompt_lesson(request.lesson_context),
         "unit_context": prompt_unit(unit),
         "source_evidence": prompt_evidence(unit.source_evidence),
-        "failed_section": failed_section,
+        "failed_section": prompt_section(failed_section),
         "validation_issues": issues,
     }
 
@@ -284,10 +288,9 @@ class RepairStudyPackSectionSignature(dspy.Signature):
 
     Make the SMALLEST edit that fixes exactly the issues listed in
     validation_issues: delete or rewrite only the offending text and keep every
-    other sentence and block exactly as it is. Keep the same lesson objective.
-    When an issue quotes a phrase, that phrase must not appear in the repaired
-    section. Never add new claims about where content came from; cite a
-    source_ref only on text drawn from the provided evidence.
+    other sentence and block exactly as it is, in the same order. Keep the same
+    lesson objective. When an issue quotes a phrase, that phrase must not appear
+    in the repaired section. Never add new claims about where content came from.
     """
 
     policy: GenerationPolicyContext = dspy.InputField()
@@ -296,7 +299,7 @@ class RepairStudyPackSectionSignature(dspy.Signature):
         desc="The lesson objective this section teaches, and how the lesson taught it."
     )
     source_evidence: list[dict] = dspy.InputField()
-    failed_section: StudyPackSectionOutput = dspy.InputField(
+    failed_section: dict = dspy.InputField(
         desc="The section to fix. Return it with the smallest possible edit."
     )
     validation_issues: list[str] = dspy.InputField(
@@ -305,7 +308,7 @@ class RepairStudyPackSectionSignature(dspy.Signature):
             "in the repaired section."
         )
     )
-    repaired_section: StudyPackSectionOutput = dspy.OutputField(
+    repaired_section: RevisedSection = dspy.OutputField(
         desc="The same section with only the offending text changed."
     )
 
@@ -338,21 +341,21 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
       Low interest -> shorter, more direct sections; a confused or low
       end-of-lesson feeling -> reduce cognitive load and reassure.
 
-    Keep grounding in the provided evidence and its source_refs. Cite a
-    source_ref ONLY on text that actually uses that excerpt's content. Never
-    claim that a problem you generated (or its solution) exists in the
-    textbook or source, and never present problems you wrote as coming from
-    the textbook — introduce new items plainly (e.g. "Extra practice"), with
-    no source attribution.
+    Keep grounding in the provided evidence. Never claim that a problem you
+    generated (or its solution) exists in the textbook or source, and never
+    present problems you wrote as coming from the textbook — introduce new
+    items plainly (e.g. "Extra practice").
+
+    Return every block of the base section, in the same order, adapted to the
+    learner; never return an empty list of blocks.
 
     Work in this order. FIRST: from learner_state.evidence_items, note the
     EXACT option the learner chose on each missed question and plan how the
     section will defuse those specific choices — never substitute an invented
     example for the learner's actual mistake, and re-check every piece of
-    arithmetic you write before including it. SECOND: before citing any
-    source_ref, re-read that excerpt in source_evidence and confirm it
-    actually supports the text you attach it to; never attribute content,
-    problems or solutions to the textbook unless the excerpt you read
+    arithmetic you write before including it. SECOND: re-read source_evidence
+    and confirm it actually supports what you attribute to it; never attribute
+    content, problems or solutions to the textbook unless the excerpt you read
     contains them. THEN write the personalised section following every rule
     above.
     """
@@ -371,7 +374,7 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
     source_evidence: list[dict] = dspy.InputField(
         desc="The textbook excerpts the base section cites — the only citable sources."
     )
-    personalised_section: StudyPackSectionOutput = dspy.OutputField(
+    personalised_section: RevisedSection = dspy.OutputField(
         desc=(
             "Personalised section preserving the same lesson objective. Return ALL "
             "content blocks (adapt each block's text to the learner; never return an "
@@ -483,16 +486,47 @@ def section_from_draft(
     as literal backslash-pairs (``\n\n`` instead of a paragraph break) are
     decoded here; math regions survive intact, see :func:`decode_llm_json_escapes`.
     """
-    # A grounded unit has one note and every block is written from it, so
-    # provenance is a fact about the unit rather than a claim the model makes.
-    refs = [item.source_ref for item in unit.source_evidence if item.source_ref]
     stream: list[DraftBlock] = []
     if draft.instructional_support.strip():
         stream.append(DraftBlock(block_type="explanation", text=draft.instructional_support))
     stream.extend(draft.worked_examples)
+    return assemble_section(title=draft.title, blocks=stream, practice=draft.practice, unit=unit)
+
+
+def section_from_revision(
+    revised: RevisedSection, unit: StudyPackGenerationUnit
+) -> StudyPackSectionOutput:
+    """Build the stored section from a REWRITTEN one, plus the unit's identity.
+
+    Repair and personalisation are handed a finished section and hand one back,
+    so they mirror its blocks rather than being told a shape to write into.
+    Everything else is the draft path exactly.
+    """
+    return assemble_section(
+        title=revised.title, blocks=revised.blocks, practice=revised.practice, unit=unit
+    )
+
+
+def assemble_section(
+    *,
+    title: str,
+    blocks: Sequence[DraftBlock],
+    practice: Sequence[DraftPractice],
+    unit: StudyPackGenerationUnit,
+) -> StudyPackSectionOutput:
+    r"""Everything the model did not write: identity, provenance, figures, escapes.
+
+    The single place a pack section acquires an id. JSON-style escape sequences
+    the LM leaves as literal backslash-pairs (``\n\n`` instead of a paragraph
+    break) are decoded here; math regions survive intact, see
+    :func:`decode_llm_json_escapes`.
+    """
+    # A grounded unit has one note and every block is written from it, so
+    # provenance is a fact about the unit rather than a claim the model makes.
+    refs = [item.source_ref for item in unit.source_evidence if item.source_ref]
     section = StudyPackSectionOutput(
         section_id=unit.unit_id,
-        title=draft.title,
+        title=title,
         lesson_objective_id=unit.lesson_objective_id,
         blocks=[
             StudyPackBlock(
@@ -502,7 +536,7 @@ def section_from_draft(
                 lesson_objective_id=unit.lesson_objective_id,
                 source_refs=list(refs),
             )
-            for index, block in enumerate(stream)
+            for index, block in enumerate(blocks)
         ],
         practice=[
             PracticeItem(
@@ -511,7 +545,7 @@ def section_from_draft(
                 answer=_clean(item.answer),
                 worked_solution=_clean(item.worked_solution) if item.worked_solution else None,
             )
-            for index, item in enumerate(draft.practice)
+            for index, item in enumerate(practice)
         ],
     )
     _append_grounded_figures(section, unit)
@@ -521,35 +555,32 @@ def section_from_draft(
 def normalise_section(
     section: StudyPackSectionOutput, unit: StudyPackGenerationUnit
 ) -> StudyPackSectionOutput:
-    r"""Force an already-built section's identity to its unit.
+    """Force an already-built section's identity to its unit.
 
-    For paths that assemble the section themselves (composition, repair,
-    personalisation) rather than receiving a draft.
+    For a caller holding a whole ``StudyPackSectionOutput`` — the composition
+    workspace writes one through tools, and a candidate personaliser may return
+    one. Its writing is kept and everything else is rebuilt, so identity,
+    provenance, figures and escape decoding are decided in one place rather than
+    by which entry point the section arrived through.
 
-    Ids are stamped positionally and unconditionally, exactly as
-    ``section_from_draft`` builds them, so that no id anywhere in a pack is
-    model-authored. Keeping the ones already set meant a repaired or
-    personalised section carried whatever the model echoed back from the section
-    it was shown — the reason those ids had to be in the prompt at all.
+    Figures are dropped rather than carried: they are attached from the unit
+    below, and a block the model authored as ``visual`` was never ours.
     """
-    section.section_id = unit.unit_id
-    section.lesson_objective_id = unit.lesson_objective_id
-    section.blocks = _authored(section.blocks)
-    for index, block in enumerate(section.blocks):
-        block.lesson_objective_id = unit.lesson_objective_id
-        block.block_id = f"{unit.unit_id}:b{index}"
-        if block.text:
-            block.text = _clean(block.text)
-        if block.caption:
-            block.caption = _clean(block.caption)
-    for index, item in enumerate(section.practice):
-        item.item_id = f"{unit.unit_id}:p{index}"
-        item.prompt = _clean(item.prompt)
-        item.answer = _clean(item.answer)
-        if item.worked_solution:
-            item.worked_solution = _clean(item.worked_solution)
-    _append_grounded_figures(section, unit)
-    return section
+    return assemble_section(
+        title=section.title,
+        blocks=[
+            DraftBlock(block_type=block.block_type, text=block.text)
+            for block in section.blocks
+            if block.block_type != "visual"
+        ],
+        practice=[
+            DraftPractice(
+                prompt=item.prompt, answer=item.answer, worked_solution=item.worked_solution
+            )
+            for item in section.practice
+        ],
+        unit=unit,
+    )
 
 
 class StudyPackSectionGenerator:
@@ -601,7 +632,7 @@ class StudyPackSectionGenerator:
                     request=request, unit=unit, failed_section=failed_section, issues=issues
                 )
             )
-        return normalise_section(result.repaired_section, unit)
+        return section_from_revision(result.repaired_section, unit)
 
     async def generate_pack(
         self, *, request: StudyPackGenerationRequest
@@ -645,4 +676,4 @@ class ExperimentStudyPackPersonaliser:
                     learner_state=learner_state,
                 )
             )
-        return normalise_section(result.personalised_section, unit)
+        return section_from_revision(result.personalised_section, unit)

@@ -21,12 +21,18 @@ from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.study_pack.generation import (
     GenerateStudyPackSectionSignature,
     PersonaliseStudyPackSectionSignature,
+    personalise_inputs,
+    shared_inputs,
 )
 from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
+from app.domains.experiments.study_pack.request_builder import (
+    StudyPackConditionRequestBuilder,
+    revision_pack_spec,
+)
 from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
     StudyPackBlock,
+    StudyPackGenerationRequest,
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
@@ -75,6 +81,34 @@ FORBIDDEN = (
 )
 
 
+def _unit() -> StudyPackGenerationUnit:
+    return StudyPackGenerationUnit(
+        unit_id="objective:lop01",
+        lesson_objective_id="lop01",
+        objective_text="Find the LCM of whole numbers",
+    )
+
+
+def _request(
+    condition: ConditionCode, hypothesis: Hypothesis = Hypothesis.H1
+) -> StudyPackGenerationRequest:
+    """A request built by the REAL builder, so the policy prose is the shipped one.
+
+    Hand-building the inputs is how a prompt check reads a prompt no run
+    produces — this file did exactly that, passing the raw unit where the
+    generator passes ``prompt_unit`` and its own dict where the mappers belong.
+    """
+    return StudyPackGenerationRequest(
+        artefact_spec=revision_pack_spec("JSS1"),
+        experiment_id="EXP-1",
+        lesson_id="L-1",
+        profile=profile_for(hypothesis, condition),
+        policy=StudyPackConditionRequestBuilder()._build_policy(profile_for(hypothesis, condition)),
+        lesson_context=_lesson_context(),
+        units=[_unit()],
+    )
+
+
 def _lesson_context() -> LessonContextForGeneration:
     return LessonContextForGeneration(
         subject="Mathematics",
@@ -112,27 +146,14 @@ def _assert_clean(prompt: str) -> None:
 
 @pytest.mark.parametrize("condition", [ConditionCode.C0, ConditionCode.C2])
 def test_generate_prompt_is_jargon_free(condition: ConditionCode) -> None:
-    policy = StudyPackConditionRequestBuilder()._build_policy(profile_for(Hypothesis.H1, condition))
     prompt = _render(
         GenerateStudyPackSectionSignature,
-        {
-            "policy": policy,
-            "lesson_context": _lesson_context(),
-            "unit_context": StudyPackGenerationUnit(
-                unit_id="objective:lop01",
-                lesson_objective_id="lop01",
-                objective_text="Find the LCM of whole numbers",
-            ),
-            "source_evidence": [],
-        },
+        shared_inputs(request=_request(condition), unit=_unit()),
     )
     _assert_clean(prompt)
 
 
 def test_personalise_prompt_is_jargon_free_and_carries_evidence() -> None:
-    policy = StudyPackConditionRequestBuilder()._build_policy(
-        profile_for(Hypothesis.H2, ConditionCode.P1)
-    )
     # Go through the REAL mapper, so the assertions cover the rendering the
     # production paths produce — not a hand-built lookalike.
     domain_state = ObjectiveLearnerState(
@@ -155,16 +176,17 @@ def test_personalise_prompt_is_jargon_free_and_carries_evidence() -> None:
         ],
     )
     learner = LearnerState(student_id="s1", session_survey=SessionSurvey(interest=4, affect=2))
+    request = _request(ConditionCode.P1, hypothesis=Hypothesis.H2).model_copy(
+        update={"session_signals": to_session_signals(learner)}
+    )
     prompt = _render(
         PersonaliseStudyPackSectionSignature,
-        {
-            "personalisation_policy": policy,
-            "lesson_context": _lesson_context(),
-            "base_section": _base_section(),
-            "learner_state": to_spec_objective_state(domain_state),
-            "session_signals": to_session_signals(learner),
-            "source_evidence": [],
-        },
+        personalise_inputs(
+            request=request,
+            unit=_unit(),
+            base_section=_base_section(),
+            learner_state=to_spec_objective_state(domain_state),
+        ),
     )
     _assert_clean(prompt)
     # Docstring prose wraps across lines, so prose phrases assert against a

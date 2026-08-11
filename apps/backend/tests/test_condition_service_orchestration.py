@@ -19,6 +19,7 @@ import pytest
 from condition_leakage_support import EchoModel, SilentCritic, build_canary_plan
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.study_pack.generation import assemble_section
 from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
 from app.domains.experiments.study_pack.request_builder import (
     StudyPackConditionRequestBuilder,
@@ -172,6 +173,54 @@ def _base_section(objective_id: str, refs: list[str]) -> StudyPackSectionOutput:
             )
         ],
         source_refs=refs,
+    )
+
+
+class _SilentPersonaliser(EchoModel):
+    """A personaliser that writes nothing — the failure the base fallback is for."""
+
+    async def personalise_section(self, **kwargs: object) -> StudyPackSectionOutput:
+        unit = cast(StudyPackGenerationUnit, kwargs["unit"])
+        return assemble_section(title="", blocks=[], practice=[], unit=unit)
+
+
+class _PassingValidator(StudyPackValidator):
+    """Validation off, so the fallback is what the assertions see.
+
+    P1 validates and repairs, and repair writes prose of its own — enough to
+    hide an empty personalisation behind a section that looks fine.
+    """
+
+    def validate(self, **kwargs: object) -> ValidationResult:
+        return ValidationResult(passed=True, checks=[])
+
+
+@pytest.mark.asyncio
+async def test_a_personaliser_that_writes_nothing_falls_back_to_the_approved_base() -> None:
+    """A figure is not content, and the guard could not tell the difference.
+
+    The unit's grounded figures are spliced in after generation, so a section
+    whose model returned nothing still arrives with a non-empty block list.
+    Testing that list shipped an image and no words as the personalised section
+    — and only where figures travel, which is the grounded half of H2.
+    """
+    plan = _plan()
+    objective_id = plan.lesson_plan_objectives[0].lesson_objective_id
+    base = _base_section(objective_id, ["REF-1"])
+    service = _service(model=_SilentPersonaliser(), validator=_PassingValidator())
+    result = await service.personalise(
+        experiment_id="EXP-1",
+        lesson_id="LPV-1",
+        session_plan=plan,
+        base_sections=[base],
+        learner_states={objective_id: _learner_state(objective_id)},
+        base_pack_id="AT-base",
+        focal_learner_id="STU-1",
+        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+    )
+    assert [section.title for section in result.sections] == [base.title]
+    assert any(block.text for block in result.sections[0].blocks), (
+        "the personalised section carries no prose at all"
     )
 
 

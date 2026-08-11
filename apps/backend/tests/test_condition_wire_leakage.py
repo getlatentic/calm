@@ -39,9 +39,11 @@ from app.domains.experiments.study_pack.profiles import ConditionProfile, profil
 from app.domains.experiments.study_pack.requests import (
     AnswerEvidenceItem,
     DraftBlock,
+    DraftPractice,
     DraftSection,
     ObjectiveLearnerState,
     PracticeItem,
+    RevisedSection,
     SessionSignals,
     StudyPackBlock,
     StudyPackGenerationRequest,
@@ -50,12 +52,9 @@ from app.domains.experiments.study_pack.requests import (
 
 P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
 
-# Ids a model could only produce by echoing what it was shown. The pack's real
-# ids are derived from the unit, so any of these surviving into a section means
-# identity came from the model.
-ECHOED_SECTION_ID = "echoed-section-id"
-ECHOED_BLOCK_ID = "echoed-block-id"
-ECHOED_ITEM_ID = "echoed-item-id"
+# Every model the LM fills. None may declare a record key: what the model is
+# never asked for, it cannot get wrong, and cannot be echoed back into a pack.
+AUTHORED_MODELS = (DraftSection, RevisedSection, DraftBlock, DraftPractice)
 
 
 def _draft() -> DraftSection:
@@ -63,25 +62,16 @@ def _draft() -> DraftSection:
         title="Working with the objective",
         instructional_support="Multiply the two side lengths.",
         worked_examples=[DraftBlock(block_type="worked_example", text="3 x 4 = 12")],
-        practice=[PracticeItem(prompt="Find the area of a 5 by 2 rectangle.", answer="10")],
+        practice=[DraftPractice(prompt="Find the area of a 5 by 2 rectangle.", answer="10")],
     )
 
 
-def _model_section() -> StudyPackSectionOutput:
-    """What the model returns, stamped with ids it could only have echoed."""
-    return StudyPackSectionOutput(
-        section_id=ECHOED_SECTION_ID,
+def _revision() -> RevisedSection:
+    """What repair and personalisation return: prose and practice, no identity."""
+    return RevisedSection(
         title="Working with the objective",
-        lesson_objective_id="echoed-objective-id",
-        blocks=[
-            StudyPackBlock(
-                block_id=ECHOED_BLOCK_ID,
-                block_type="explanation",
-                text="Multiply the two side lengths.",
-                lesson_objective_id="echoed-objective-id",
-            )
-        ],
-        practice=[PracticeItem(item_id=ECHOED_ITEM_ID, prompt="Find the area.", answer="10")],
+        blocks=[DraftBlock(block_type="explanation", text="Multiply the two side lengths.")],
+        practice=[DraftPractice(prompt="Find the area.", answer="10")],
     )
 
 
@@ -232,7 +222,7 @@ def test_the_repair_call_sends_exactly_the_slices_the_profile_allows(
     """Repair re-opens the context, so it can leak everything generation can."""
     request = build_request(example_plan(), profile)
     unit = request.units[0]
-    lm = RecordingLM(completion(repaired_section=_model_section()))
+    lm = RecordingLM(completion(repaired_section=_revision()))
     generator = StudyPackSectionGenerator(lm=lm)
     asyncio.run(
         generator.repair_section(
@@ -253,7 +243,7 @@ def _personalise() -> tuple[RecordingLM, StudyPackSectionOutput, StudyPackGenera
     request = request.model_copy(
         update={"session_signals": SessionSignals(interest="interested (4/5)")}
     )
-    lm = RecordingLM(completion(personalised_section=_model_section()))
+    lm = RecordingLM(completion(personalised_section=_revision()))
     personalised = asyncio.run(
         ExperimentStudyPackPersonaliser(lm=lm).personalise_section(
             request=request,
@@ -313,8 +303,46 @@ def test_p1_identity_comes_from_the_unit_not_from_the_model() -> None:
         f"{unit.unit_id}:b0"
     ]
     assert [item.item_id for item in personalised.practice] == [f"{unit.unit_id}:p0"]
-    for echoed in (ECHOED_SECTION_ID, ECHOED_BLOCK_ID, ECHOED_ITEM_ID):
-        assert echoed not in personalised.model_dump_json()
+
+
+@pytest.mark.parametrize("model", AUTHORED_MODELS, ids=lambda m: m.__name__)
+def test_no_model_the_llm_fills_declares_a_record_key(model: type) -> None:
+    """The stronger form of the rule above: the ids are not merely overwritten.
+
+    Overwriting a model-authored id fixes the artefact and leaves the prompt
+    asking for one, which is what made showing the ids look necessary in the
+    first place. Repair and personalisation returned whole stored sections, so
+    both output contracts named every record key; they now return the writing.
+    """
+    declared = set(model.model_fields)
+    assert not declared & set(RECORD_KEYS), (
+        f"{model.__name__} asks the model for {sorted(declared & set(RECORD_KEYS))}"
+    )
+
+
+def test_the_repair_call_is_sent_no_record_keys() -> None:
+    """Repair leaked exactly what personalisation did, and for the same reason.
+
+    Both were handed the stored section. Nothing caught it here until the check
+    stopped being about canary tokens: the failing section is built by the test,
+    so it carries no plan slice for the leak map to see.
+    """
+    profile = profile_for(Hypothesis.H1, ConditionCode.C3)
+    request = build_request(example_plan(), profile)
+    unit = request.units[0]
+    lm = RecordingLM(completion(repaired_section=_revision()))
+    asyncio.run(
+        StudyPackSectionGenerator(lm=lm).repair_section(
+            request=request,
+            unit=unit,
+            failed_section=_base_section(unit.lesson_objective_id),
+            issues=["scope_compliance: out of scope"],
+        )
+    )
+    values = input_values(lm.messages(0)[-1])
+    for key in RECORD_KEYS:
+        assert key not in values, f"the repair call names the record key {key!r}"
+    assert "step:approved-base" not in values, "the repair call carries a stored id VALUE"
 
 
 @pytest.mark.parametrize(

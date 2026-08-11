@@ -107,6 +107,18 @@ def _scope_unit_evidence(
     return unit.model_copy(update={"source_evidence": scoped})
 
 
+def _wrote_something(section: StudyPackSectionOutput) -> bool:
+    """Whether the personaliser actually produced prose.
+
+    Not ``section.blocks``: the unit's grounded figures are spliced in after
+    generation, so a section whose model returned nothing still comes back with
+    a non-empty block list. Testing the list emitted a figures-only P1 section —
+    an image and no words — where the approved base was supposed to stand in,
+    and only on the grounded conditions, which is where H2 is measured.
+    """
+    return any(block.block_type != "visual" for block in section.blocks)
+
+
 def _issue_messages(validation: ValidationResult) -> list[str]:
     """One string per problem to fix, each naming the section it belongs to.
 
@@ -342,7 +354,7 @@ class ConditionedStudyPackService:
                 learner_state=state,
             )
             # Never emit an empty personalised section — preserve the base content.
-            sections.append(personalised if personalised.blocks else base_section)
+            sections.append(personalised if _wrote_something(personalised) else base_section)
         return await self._finalise(
             profile=profile, request=request, sections=sections, base_sections=base_sections
         )

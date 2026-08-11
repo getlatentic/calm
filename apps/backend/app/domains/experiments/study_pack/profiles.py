@@ -57,7 +57,18 @@ PROSE_CHECKS: tuple[ValidationCheck, ...] = (
 
 
 class ContextPolicy(BaseModel):
-    """Which slices of the teacher-confirmed lesson plan reach the generator."""
+    """Which slices of the teacher-confirmed lesson plan reach the generator.
+
+    Per-step timing is deliberately not a field here. Her plans give one
+    Duration line for the lesson and allocate nothing to individual steps; the
+    10/10/10 and 20/20 splits were the derivation's, and a synthetic
+    "estimated_minutes: 7" beside "give those functions the room the lesson gave
+    them" reads as an instruction to be brief, which C0 never receives. The
+    lesson figure is no use either — 40 minutes on all six lessons, so it
+    discriminates nothing. A flag no profile can turn on is a knob that reads as
+    a manipulation and is none; the sentinels that would DETECT per-step minutes
+    stay in the leak map.
+    """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -72,7 +83,6 @@ class ContextPolicy(BaseModel):
     include_teacher_student_activities: bool = False
     include_assessment_points: bool = False
     include_materials: bool = False
-    include_timing: bool = False
 
     # The lesson-plan design fields, enumerated in C1-DEFINITION.md. Each names a place
     # in the teacher's own document; a lesson whose plan has no such place carries none.
@@ -224,12 +234,6 @@ _FULL_LESSON_PLAN_CONTEXT = ContextPolicy(
     # step-scoped evidence, and t3-w05's volume section was handed "shapes of cylinders
     # and spheres".
     include_materials=True,
-    # No per-step time. Her plans give one Duration line and allocate nothing to
-    # individual steps; the 10/10/10 and 20/20 splits were the derivation's. A synthetic
-    # "estimated_minutes: 7" beside "give those functions the room the lesson gave them"
-    # reads as an instruction to be brief, which C0 never receives. The lesson figure is
-    # no use either: it is 40 minutes on all six lessons, so it discriminates nothing.
-    include_timing=False,
     # Her Previous knowledge line. Gagné's third event is what a plan is FOR, and it
     # reached nothing until now — the intro step that would rehearse it is filtered out
     # of the generation units, so prior knowledge has to travel on the lesson context.

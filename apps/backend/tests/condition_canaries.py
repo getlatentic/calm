@@ -67,7 +67,6 @@ STEP_PROSE_GATES = frozenset(
         "include_step_title",
         "include_step_content",
         "include_lesson_step_structure",
-        "include_timing",
         "include_teacher_student_activities",
     }
 )
@@ -89,6 +88,12 @@ class CanaryClass:
     # travel for post-generation attachment and are stripped before rendering,
     # because packs have narrated "step-t3w09-03" straight into learner text.
     rendered: bool = True
+    # True for a gate that DOES deliver, but a derived value rather than the
+    # teacher's words, so no token can find it. Enforced on the field instead
+    # (test_derived_slices_follow_their_gate) — declared here so the
+    # undeliverable-gate check can tell "covered elsewhere" from "delivers
+    # nothing", which it previously could not.
+    derived: bool = False
     note: str = ""
 
     def expected(self, profile: ConditionProfile) -> bool:
@@ -188,11 +193,12 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
         name="step_timing",
         needles=tuple(str(value) for value in CORE_MINUTES),
         allows=_never,
-        gate="include_timing",
         note=(
-            "Declared with no reader: the unit carries no per-step minutes. Her "
-            "plans give one Duration line for the lesson and allocate nothing to "
-            "individual steps, so there is no source for this to deliver."
+            "No gate, and none to add: per-step minutes are not a slice any "
+            "condition may carry. Her plans allocate none, so a synthetic figure "
+            "would be the derivation's own and would read as an instruction to be "
+            "brief. Kept as a detector — the sentinels catch per-step minutes "
+            "arriving by any route, including one added later."
         ),
     ),
     _context_gated(
@@ -221,6 +227,7 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
         needles=(),
         allows=_never,
         gate="include_lesson_sequence",
+        derived=True,
         note=_DERIVED_NOT_VERBATIM,
     ),
     CanaryClass(
@@ -228,6 +235,7 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
         needles=(),
         allows=_never,
         gate="include_instructional_events",
+        derived=True,
         note=_DERIVED_NOT_VERBATIM,
     ),
     CanaryClass(
