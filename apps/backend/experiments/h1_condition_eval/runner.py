@@ -53,9 +53,11 @@ from app.domains.experiments.study_pack.composition_workspace import (
 )
 from app.domains.experiments.study_pack.critic import (
     CritiqueStudyPackSectionSignature,
+    StudyPackCritic,
     learner_view,
 )
 from app.domains.experiments.study_pack.generation import (
+    ExperimentStudyPackPersonaliser,
     GenerateStudyPackSectionSignature,
     RepairStudyPackSectionSignature,
     StudyPackSectionGenerator,
@@ -654,6 +656,11 @@ async def main_async(  # noqa: PLR0913 — one CLI arg each, threaded straight t
     # a cap so wall-clock is a few slowest cells, not the sum of all of them.
     gate = asyncio.Semaphore(6)
 
+    # One client for every collaborator in a cell, as live_study_pack_service does:
+    # three separately-built ones could disagree about model, routing or sampling,
+    # and the run records a single answer for all three.
+    lm = build_dspy_lm()
+
     def _service(case: dict[str, Any], code: ConditionCode) -> ConditionedStudyPackService:
         return ConditionedStudyPackService(
             builder=StudyPackConditionRequestBuilder(figures=figures),
@@ -663,12 +670,29 @@ async def main_async(  # noqa: PLR0913 — one CLI arg each, threaded straight t
                 workspace_root=RUNS_DIR / label / "workspace" / code.value / case["lesson"],
                 signatures=signatures,
             ),
+            personaliser=ExperimentStudyPackPersonaliser(lm=lm),
+            critic=StudyPackCritic(lm=lm),
             reviser=FileEditingReviser() if repair == "edit" else None,
         )
 
     async def _cell(case: dict[str, Any], code: ConditionCode) -> list[dict[str, Any]]:
+        # One re-draw before the run dies. Every cell here is a stochastic LM call
+        # and the failures are draw-shaped — a section the adapter could not parse,
+        # a repair whose answer did not fit its schema. ``gather`` discards the
+        # results of every sibling when one raises, so a single unlucky draw has
+        # cost a complete 72-cell run. A cell that fails TWICE still ends the run:
+        # the design is paired, and a report missing a (lesson, condition) cell
+        # reads as a smaller study rather than a broken one.
         async with gate:
-            return await _run_case(_service(case, code), case["lesson"], case["plan"], (code,), arm)
+            try:
+                return await _run_case(
+                    _service(case, code), case["lesson"], case["plan"], (code,), arm
+                )
+            except Exception as error:  # noqa: BLE001 — anything here is a lost draw
+                print(f"  {case['lesson']:8s} {code.value}  re-drawing after {error!r}")
+                return await _run_case(
+                    _service(case, code), case["lesson"], case["plan"], (code,), arm
+                )
 
     # Every arm here is stochastic — the appearance of determinism was the dspy
     # cache. Repeats are how a margin becomes a claim.

@@ -38,7 +38,8 @@ TITLE_TAG = re.compile(r"\s*\*\(.*?objective.*\)\*\s*$", re.IGNORECASE)
 
 
 def _frozen() -> list[dict]:
-    return json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases: list[dict] = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    return cases
 
 
 def note_path(lesson: str, step_id: str) -> Path:

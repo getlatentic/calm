@@ -35,7 +35,11 @@ from app.domains.experiments.application.learner_state_mapper import (
     to_spec_objective_state,
 )
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.generation import ExperimentStudyPackPersonaliser
+from app.domains.experiments.study_pack.critic import StudyPackCritic
+from app.domains.experiments.study_pack.generation import (
+    ExperimentStudyPackPersonaliser,
+    StudyPackSectionGenerator,
+)
 from app.domains.experiments.study_pack.profiles import profile_for
 from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
 from app.domains.experiments.study_pack.service import ConditionedStudyPackService
@@ -184,7 +188,12 @@ async def run(label: str, variant: object | None = None) -> Path:
     eval_set = json.loads(EVAL_SET_PATH.read_text())
     run_dir = RUNS_DIR / label
     run_dir.mkdir(parents=True, exist_ok=True)
-    service = ConditionedStudyPackService(personaliser=resolve_personaliser(variant))
+    lm = build_dspy_lm()
+    service = ConditionedStudyPackService(
+        generator=StudyPackSectionGenerator(lm=lm),
+        personaliser=resolve_personaliser(variant),
+        critic=StudyPackCritic(lm=lm),
+    )
     outcomes = []
     for case in eval_set["cases"]:
         outcome = await run_case(service, case)

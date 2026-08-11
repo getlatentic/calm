@@ -38,7 +38,7 @@ LESSONS: dict[str, Path] = {
 }
 
 
-def freeze() -> dict[str, object]:
+def freeze() -> dict[str, list[dict]]:
     cases = []
     for lesson, path in LESSONS.items():
         if not path.exists():

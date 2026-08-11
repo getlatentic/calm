@@ -14,7 +14,7 @@ Sheets
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -76,7 +76,7 @@ def _load() -> Workbook:
 def append_run(label: str, rows: list[dict[str, Any]], notes: str = "") -> Path:
     """Add one run to the log and refresh the register and comparison sheets."""
     book = _load()
-    run_at = datetime.now(UTC).isoformat(timespec="seconds")
+    run_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
     runs = _sheet(book, "Runs", RUN_COLUMNS)
     for row in rows:

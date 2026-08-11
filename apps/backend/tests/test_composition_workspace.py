@@ -16,6 +16,7 @@ from app.domains.experiments.study_pack.composition_workspace import (
     composition_signature,
     composition_tools,
 )
+from app.domains.experiments.study_pack.generation import prompt_evidence
 from app.domains.experiments.study_pack.level_signatures import (
     GroundedSectionSignature,
     SectionSignature,
@@ -88,13 +89,25 @@ def test_evidence_less_level_is_passed_no_evidence() -> None:
     assert "source_evidence" not in inputs
 
 
-def test_grounded_level_is_passed_its_evidence() -> None:
+def test_grounded_level_is_passed_its_evidence_in_the_form_every_other_path_sends() -> None:
+    """The evidence is pruned dicts here too, not the stored items.
+
+    This arm handed the pydantic objects straight over, against a field declared
+    ``list[dict]``: dspy warned about the type on every grounded call and
+    serialized them anyway, so C2 and C3 were shown the four empty catalogue keys
+    ``prompt_evidence`` exists to strip — on this arm, which is the one the H1
+    runs are made on.
+    """
     generator = ComposingStudyPackSectionGenerator(lm=RecordingLM(), signature_mode="leveled")
     unit = _unit(with_evidence=True)
     request = _request(ConditionCode.C2, unit)
     signature = generator.signature(request)
     inputs = generator.inputs(request, unit, signature)
-    assert inputs["lesson_content"] == unit.source_evidence
+    assert inputs["lesson_content"] == prompt_evidence(unit.source_evidence)
+    assert inputs["lesson_content"] == [
+        {"source_ref": "s1", "excerpt": "A cylinder has two circular faces."}
+    ]
+    assert signature.input_fields["lesson_content"].annotation == list[dict]
 
 
 def test_tools_build_a_well_formed_section() -> None:

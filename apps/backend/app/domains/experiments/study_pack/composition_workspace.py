@@ -16,6 +16,7 @@ from app.domains.experiments.study_pack.generation import (
     GenerateStudyPackSectionSignature,
     StudyPackSectionGenerator,
     normalise_section,
+    prompt_evidence,
     prompt_lesson,
     prompt_unit,
 )
@@ -227,13 +228,23 @@ class ComposingStudyPackSectionGenerator:
         unit: StudyPackGenerationUnit,
         signature: type[dspy.Signature],
     ) -> dict:
+        """Exactly what one composed C0-C3 call puts in front of the model.
+
+        The evidence goes through :func:`prompt_evidence`, as every other path's
+        does. Handing the pydantic items straight over sent the four empty
+        catalogue keys this arm's siblings strip, against a field declared
+        ``list[dict]`` — so dspy warned about the type on every grounded call and
+        serialized the objects anyway. C2 and C3 are the conditions whose whole
+        claim is that they read her note, and this is the arm they are run on.
+        """
+        evidence = prompt_evidence(unit.source_evidence)
         available = {
             "artefact_spec": request.artefact_spec,
             "policy": request.policy,
             "lesson_context": prompt_lesson(request.lesson_context),
             "unit_context": prompt_unit(unit),
-            "lesson_content": unit.source_evidence,
-            "source_evidence": unit.source_evidence,
+            "lesson_content": evidence,
+            "source_evidence": evidence,
         }
         return {name: available[name] for name in signature.input_fields if name in available}
 

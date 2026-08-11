@@ -99,9 +99,24 @@ def prompt_section(section: StudyPackSectionOutput) -> dict:
     ``source_refs`` goes with them, for the same reason and with one of its own:
     it contradicted itself. The block said ``["REF-1"]`` while the evidence
     beside it was labelled "the lesson note".
+
+    Figures go too, and they leave rather than move aside. Both passes answer
+    with a :class:`RevisedSection`, whose blocks are the authored kinds, so a
+    figure among the blocks is one the model cannot express — it echoed one back
+    as ``{"caption": ..., "figure_ref": "fig-14"}`` and the repair failed to
+    parse. Listing them under a sibling key only moved the echo: the model
+    mirrors the shape it is shown, and returned ``figures`` at the top instead.
+    Nothing here is the model's to hand back — ``_append_grounded_figures``
+    attaches them from the unit whatever comes in — and the labels its prose
+    cites are in that prose already, and on the unit for the pass that gets one.
+    So what a section shows is exactly what it may return.
     """
     data = section.model_dump(exclude_none=True)
-    data["blocks"] = [_prompt_block(block) for block in data.get("blocks", [])]
+    data["blocks"] = [
+        _without_record_keys(block)
+        for block in data.get("blocks", [])
+        if block.get("block_type") != "visual"
+    ]
     data["practice"] = [_without_record_keys(item) for item in data.get("practice", [])]
     return _without_record_keys(data)
 
@@ -128,13 +143,6 @@ def prompt_signals(signals: SessionSignals | None) -> dict:
 
 def _prompt_figure(figure: dict) -> dict:
     return {key: value for key, value in figure.items() if key in FIGURE_PROMPT_KEYS and value}
-
-
-def _prompt_block(block: dict) -> dict:
-    """A figure shows its label and caption; every other block shows its prose."""
-    if block.get("block_type") == "visual":
-        return _prompt_figure(block)
-    return _without_record_keys(block)
 
 
 def _without_record_keys(data: dict) -> dict:
@@ -308,7 +316,10 @@ class RepairStudyPackSectionSignature(dspy.Signature):
     )
     source_evidence: list[dict] = dspy.InputField()
     failed_section: dict = dspy.InputField(
-        desc="The section to fix. Return it with the smallest possible edit."
+        desc=(
+            "The section to fix. Return it with the smallest possible edit. Its "
+            "figures are attached separately and are not shown or returned here."
+        )
     )
     validation_issues: list[str] = dspy.InputField(
         desc=(
@@ -379,7 +390,12 @@ class PersonaliseStudyPackSectionSignature(dspy.Signature):
         desc="What kind of adaptation is allowed; preservation rules."
     )
     lesson_context: dict = dspy.InputField()
-    base_section: dict = dspy.InputField(desc="Approved base section.")
+    base_section: dict = dspy.InputField(
+        desc=(
+            "Approved base section. Its figures are attached separately and are "
+            "not shown or returned here."
+        )
+    )
     learner_state: dict = dspy.InputField(
         desc="Objective-indexed learner state with per-question answer evidence."
     )

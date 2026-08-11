@@ -16,6 +16,8 @@ adding an input at the call site all fail here and nowhere else.
 from __future__ import annotations
 
 import asyncio
+import json
+from typing import get_args
 
 import pytest
 from condition_canaries import (
@@ -38,6 +40,7 @@ from app.domains.experiments.study_pack.generation import (
 from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
 from app.domains.experiments.study_pack.requests import (
     AnswerEvidenceItem,
+    AuthoredBlockType,
     DraftBlock,
     DraftPractice,
     DraftSection,
@@ -346,6 +349,91 @@ def test_neither_rewrite_call_is_sent_a_source_ref() -> None:
 
 
 _SECTION_FIELD = {"personalise": "base_section", "repair": "failed_section"}
+
+
+def _figured_section(objective_id: str) -> StudyPackSectionOutput:
+    """A stored section in the shape one actually comes back in: figures spliced in.
+
+    ``_append_grounded_figures`` puts a visual block into every grounded section,
+    and both rewrite calls are handed a stored section — so this, not
+    ``_base_section``, is what they are really given on C2/C3 and P1.
+    """
+    section = _base_section(objective_id)
+    section.blocks.append(
+        StudyPackBlock(
+            block_id="step:approved-base:b1",
+            block_type="visual",
+            variant="diagram_tikz",
+            caption="The line BC with B at the left.",
+            figure_ref="fig-14",
+            source_tikz="\\begin{tikzpicture}\\draw (0,0) -- (7,0);\\end{tikzpicture}",
+            lesson_objective_id=objective_id,
+        )
+    )
+    return section
+
+
+def _rewrite_calls(section: StudyPackSectionOutput) -> dict[str, RecordingLM]:
+    """Both calls handed a whole stored section, run against that section."""
+    profile = profile_for(Hypothesis.H1, ConditionCode.C3)
+    request = build_request(example_plan(), profile)
+    unit = request.units[0]
+    repair_lm = RecordingLM(completion(repaired_section=_revision()))
+    asyncio.run(
+        StudyPackSectionGenerator(lm=repair_lm).repair_section(
+            request=request,
+            unit=unit,
+            failed_section=section,
+            issues=["scope_compliance: out of scope"],
+        )
+    )
+    personalise_request = build_request(example_plan(), P1_PROFILE)
+    personalise_lm = RecordingLM(completion(personalised_section=_revision()))
+    asyncio.run(
+        ExperimentStudyPackPersonaliser(lm=personalise_lm).personalise_section(
+            request=personalise_request,
+            unit=personalise_request.units[0],
+            base_section=section,
+            learner_state=_learner_state(personalise_request.units[0].lesson_objective_id),
+        )
+    )
+    return {"repair": repair_lm, "personalise": personalise_lm}
+
+
+@pytest.mark.parametrize("call", list(_SECTION_FIELD))
+def test_a_section_shown_to_a_rewrite_call_is_one_it_could_hand_straight_back(call: str) -> None:
+    """What a section shows is exactly what the answer shape can express.
+
+    Both calls answer with a ``RevisedSection``, and gpt-oss mirrors the shape it
+    is shown. Handed the stored section whole it echoed the figure back as a
+    block — ``{"caption": ..., "figure_ref": "fig-14"}`` against a model
+    requiring ``block_type`` and ``text`` and forbidding both. Listing the
+    figures under a sibling key only moved the echo: it returned ``figures`` at
+    the top instead, and ``extra="forbid"`` refused that too. Both times C3
+    produced nothing for the lesson whose note is fourteen drawings.
+
+    Round-tripping the rendered field is the whole invariant: a model that hands
+    back precisely what it was given must parse.
+    """
+    objective_id = build_request(example_plan(), P1_PROFILE).units[0].lesson_objective_id
+    lm = _rewrite_calls(_figured_section(objective_id))[call]
+    rendered = field_block(lm.messages(0)[-1], _SECTION_FIELD[call])
+    section = json.loads(rendered)
+
+    authored = set(get_args(AuthoredBlockType))
+    shown = {block.get("block_type") for block in section["blocks"]}
+    assert shown <= authored, (
+        f"the {call} call lists {sorted(shown - authored)} among the blocks to return, "
+        f"and RevisedSection can express only {sorted(authored)}"
+    )
+    assert set(section) <= set(RevisedSection.model_fields), (
+        f"the {call} call shows {sorted(set(section) - set(RevisedSection.model_fields))}, "
+        "which the answer shape forbids and the model will echo"
+    )
+    RevisedSection.model_validate(section)
+    assert "tikzpicture" not in rendered, (
+        f"the {call} call carries the drawing source, which it may never edit"
+    )
 
 
 @pytest.mark.parametrize("model", AUTHORED_MODELS, ids=lambda m: m.__name__)
