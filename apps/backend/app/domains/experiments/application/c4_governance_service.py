@@ -31,7 +31,7 @@ from app.domains.experiments.infrastructure.models import (
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 
 if TYPE_CHECKING:
-    from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
+    from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
 
 
 class C4GovernanceApplicationService:

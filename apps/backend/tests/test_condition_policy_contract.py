@@ -13,16 +13,16 @@ import pytest
 from pydantic import ValidationError
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.profiles import (
+from app.domains.experiments.study_pack.conditions.profiles import (
     ConditionProfile,
     condition_codes,
     profile_for,
 )
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
-    learner_setting,
+from app.domains.experiments.study_pack.request.artefact import learner_setting
+from app.domains.experiments.study_pack.request.policy import (
+    build_generation_policy,
 )
-from app.domains.experiments.study_pack.requests import LessonContextForGeneration
+from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
 
 # Each instruction sentence, and the profile question that decides whether the
 # model is told it. Read off the profile so a registry edit moves the
@@ -62,9 +62,8 @@ def test_the_two_h1a_arms_are_asked_to_write_the_same_thing() -> None:
     The instruction used to branch on unit kind, which made the primary
     comparison a task difference as well as a context one.
     """
-    builder = StudyPackConditionRequestBuilder()
-    c0 = builder._build_policy(profile_for(Hypothesis.H1, ConditionCode.C0))
-    c1 = builder._build_policy(profile_for(Hypothesis.H1, ConditionCode.C1))
+    c0 = build_generation_policy(profile_for(Hypothesis.H1, ConditionCode.C0))
+    c1 = build_generation_policy(profile_for(Hypothesis.H1, ConditionCode.C1))
     assert c0.instruction_summary == c1.instruction_summary
 
 
@@ -78,7 +77,7 @@ def test_instruction_summary_states_exactly_this_condition_rules(
     objective-only one while every request assertion still passes — a
     condition inversion that is invisible outside the prompt text.
     """
-    summary = StudyPackConditionRequestBuilder()._build_policy(profile).instruction_summary
+    summary = build_generation_policy(profile).instruction_summary
     for sentence, rule in INSTRUCTIONS:
         assert (sentence in summary) is _expects(profile, rule), (
             f"{profile.condition_code.value}: {sentence!r} should "
@@ -102,7 +101,7 @@ def test_p1_declares_retry_and_objective_preservation() -> None:
     assert p1.validation.enabled is True
     assert p1.validation.retry_on_failure is True
     assert p1.personalisation.preserve_base_objectives is True
-    policy = StudyPackConditionRequestBuilder()._build_policy(p1)
+    policy = build_generation_policy(p1)
     assert policy.preserve_lesson_objective is True
 
 

@@ -1,0 +1,163 @@
+"""Generator treatments compared by the H1 evaluation harness."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import dspy
+
+from app.domains.experiments.study_pack.conditions.policies import ConditionProfile
+from app.domains.experiments.study_pack.generation.compose_section import ComposeSection
+from app.domains.experiments.study_pack.generation.generate_section import GenerateSection
+from app.domains.experiments.study_pack.generation.generate_section_from_sources import (
+    GenerateSectionFromSources,
+)
+from app.domains.experiments.study_pack.generation.tools.source_reading import (
+    evidence_toolset,
+)
+from app.infra.dspy_lm import build_dspy_lm
+from experiments.h1_condition_eval.source_workspace import (
+    materialize_workspace,
+    workspace_toolset,
+)
+
+
+def _noted_steps(profile: ConditionProfile, case: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the steps this condition may read."""
+    if not profile.retrieval.enabled:
+        return []
+    return [step for step in case["plan"]["steps"] if step.get("note")]
+
+
+def notes_per_step(profile: ConditionProfile, case: dict[str, Any]) -> dict[str, str]:
+    """Materialise one approved note per lesson step."""
+    return {step["step_id"]: step["note"] for step in _noted_steps(profile, case)}
+
+
+def notes_per_lesson(profile: ConditionProfile, case: dict[str, Any]) -> dict[str, str]:
+    """Materialise all approved step notes as one lesson notebook."""
+    steps = _noted_steps(profile, case)
+    if not steps:
+        return {}
+    body = "\n\n".join(f"## {step['title']}\n\n{step['note']}" for step in steps)
+    return {case["lesson"]: body}
+
+
+@dataclass(frozen=True)
+class GeneratorArm:
+    """One generator treatment and its evidence-delivery strategy."""
+
+    description: str
+    build_generator: Callable[..., Any]
+    notes: Callable[[ConditionProfile, dict[str, Any]], dict[str, str]] | None = None
+    reads_evidence: bool = False
+
+    def supports(self, profile: ConditionProfile) -> bool:
+        """Return whether the arm can run under this condition's evidence policy."""
+        return profile.retrieval.enabled or not self.reads_evidence
+
+    def build(
+        self,
+        *,
+        profile: ConditionProfile,
+        case: dict[str, Any],
+        workspace_root: Path,
+        signatures: str,
+    ) -> Any:  # noqa: ANN401
+        root = (
+            materialize_workspace(self.notes(profile, case), workspace_root) if self.notes else None
+        )
+        return self.build_generator(root=root, signatures=signatures)
+
+
+def _packed(*, root: Path | None, signatures: str) -> GenerateSection:
+    del root
+    return GenerateSection(lm=build_dspy_lm(), contract_mode=signatures)
+
+
+def _composing(*, root: Path | None, signatures: str) -> ComposeSection:
+    del root
+    return ComposeSection(lm=build_dspy_lm(), contract_mode=signatures)
+
+
+def _composing_v2(*, root: Path | None, signatures: str) -> ComposeSection:
+    del root
+    return ComposeSection(
+        lm=build_dspy_lm(),
+        contract_mode=signatures,
+        loop=dspy.ReActV2,
+    )
+
+
+def _composing_reader(*, root: Path | None, signatures: str) -> ComposeSection:
+    del root
+    return ComposeSection(
+        lm=build_dspy_lm(),
+        contract_mode=signatures,
+        source_tools=evidence_toolset(),
+    )
+
+
+def _reader(loop: type[dspy.Module], label: str) -> Callable[..., GenerateSectionFromSources]:
+    def build(*, root: Path | None, signatures: str) -> GenerateSectionFromSources:
+        del root, signatures
+        return GenerateSectionFromSources(
+            lm=build_dspy_lm(),
+            tools=evidence_toolset(),
+            loop=loop,
+            label=label,
+        )
+
+    return build
+
+
+def _workspace_reader(label: str) -> Callable[..., GenerateSectionFromSources]:
+    def build(*, root: Path | None, signatures: str) -> GenerateSectionFromSources:
+        del signatures
+        if root is None:
+            raise ValueError(f"{label} needs a materialized workspace")
+        return GenerateSectionFromSources(
+            lm=build_dspy_lm(),
+            tools=workspace_toolset(root),
+            label=label,
+        )
+
+    return build
+
+
+GENERATOR_ARMS: dict[str, GeneratorArm] = {
+    "packed": GeneratorArm("note serialized in, section returned in one shot", _packed),
+    "compose": GeneratorArm("section written block-by-block through tools", _composing),
+    "compose-v2": GeneratorArm(
+        "native tool-calling composition; the turn is a tool_calls field",
+        _composing_v2,
+    ),
+    "compose-read": GeneratorArm(
+        "read tools plus writing tools",
+        _composing_reader,
+        reads_evidence=True,
+    ),
+    "agentic": GeneratorArm(
+        "ReAct reads the note via tools",
+        _reader(dspy.ReAct, "agentic"),
+        reads_evidence=True,
+    ),
+    "agentic2": GeneratorArm(
+        "ReActV2 reads the note through native tool calling",
+        _reader(dspy.ReActV2, "agentic2"),
+        reads_evidence=True,
+    ),
+    "agentic-file": GeneratorArm(
+        "one note file per step, read from disk",
+        _workspace_reader("agentic-file"),
+        notes=notes_per_step,
+        reads_evidence=True,
+    ),
+    "agentic-notebook": GeneratorArm(
+        "one note per lesson, read from disk",
+        _workspace_reader("agentic-notebook"),
+        notes=notes_per_lesson,
+        reads_evidence=True,
+    ),
+}

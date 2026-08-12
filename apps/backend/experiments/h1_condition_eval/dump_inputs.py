@@ -16,10 +16,14 @@ import json
 from pathlib import Path
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import prompt_lesson, prompt_unit
-from app.domains.experiments.study_pack.level_signatures import signature_for
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
+from app.domains.experiments.study_pack.conditions.profiles import profile_for
+from app.domains.experiments.study_pack.generation.contracts.write_section import signature_for
+from app.domains.experiments.study_pack.generation.prompt_projection import (
+    prompt_lesson,
+    prompt_unit,
+)
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.sources import LessonSources
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
@@ -53,12 +57,13 @@ explain a C1 advantage. C0 receives the legend and never receives the field.
 """
 
 
-def _request(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView, code):
-    return builder.build_h1_request(
+def _request(builder: H1StudyPackRequestBuilder, plan: SessionPlanView, code):
+    return builder.build(
         experiment_id="dump",
         lesson_id="dump",
         session_plan=plan,
         profile=profile_for(Hypothesis.H1, code),
+        sources=LessonSources.unresolved(plan.references),
     )
 
 
@@ -73,7 +78,7 @@ def _prompt_chars(request) -> int:
     )
 
 
-def _contract(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView) -> list[str]:
+def _contract(builder: H1StudyPackRequestBuilder, plan: SessionPlanView) -> list[str]:
     lines: list[str] = []
     for code in CONDITIONS:
         signature = signature_for(profile_for(Hypothesis.H1, code))
@@ -93,7 +98,7 @@ def _contract(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView) 
     return lines
 
 
-def _lesson(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView, key: str):
+def _lesson(builder: H1StudyPackRequestBuilder, plan: SessionPlanView, key: str):
     lines = [f"---\n\n## {key} — {plan.topic}\n"]
     for code in CONDITIONS:
         request = _request(builder, plan, code)
@@ -116,7 +121,7 @@ def _lesson(builder: StudyPackConditionRequestBuilder, plan: SessionPlanView, ke
 
 
 def main() -> int:
-    builder = StudyPackConditionRequestBuilder()
+    builder = H1StudyPackRequestBuilder()
     cases = json.loads(Path(EVAL_SET_PATH).read_text())["cases"]
     plans = {case["lesson"]: SessionPlanView.model_validate(case["plan"]) for case in cases}
 

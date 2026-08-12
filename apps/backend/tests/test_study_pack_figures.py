@@ -16,14 +16,18 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
     sections_to_review_pack_manifest,
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import normalise_section
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.conditions.profiles import profile_for
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.schemas import (
     LessonContextForGeneration,
+    SectionGenerationUnit,
+    SourceFigure,
+)
+from app.domains.experiments.study_pack.request.sources import LessonSources
+from app.domains.experiments.study_pack.section.assembly import normalise_section
+from app.domains.experiments.study_pack.section.schemas import (
     PracticeItem,
     StudyPackBlock,
-    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
 from app.shared.session_plan_view import SessionPlanView
@@ -65,12 +69,14 @@ def _session_plan_with_figure() -> dict:
 
 
 def _figures_for(code: ConditionCode) -> list[StudyPackBlock]:
-    builder = StudyPackConditionRequestBuilder()
-    request = builder.build_h1_request(
+    builder = H1StudyPackRequestBuilder()
+    plan = SessionPlanView.model_validate(_session_plan_with_figure())
+    request = builder.build(
         experiment_id="EXP-1",
         lesson_id="L-1",
-        session_plan=SessionPlanView.model_validate(_session_plan_with_figure()),
+        session_plan=plan,
         profile=profile_for(Hypothesis.H1, code),
+        sources=LessonSources.unresolved(plan.references),
     )
     return [figure for unit in request.units for figure in unit.source_figures]
 
@@ -85,7 +91,7 @@ def test_figures_carried_only_for_grounded_conditions() -> None:
     c2_figures = _figures_for(ConditionCode.C2)
     assert len(c2_figures) == 1
     figure = c2_figures[0]
-    assert figure.block_type == "visual"
+    assert figure.figure_id == "b2"
     assert figure.variant == "image"
     assert figure.url == FIGURE_URL
     assert figure.source_record_id == "ch01-b029"
@@ -129,26 +135,26 @@ def test_only_grounded_visual_blocks_become_figures() -> None:
             },
         ]
     )
-    request = StudyPackConditionRequestBuilder().build_h1_request(
+    session_plan = SessionPlanView.model_validate(plan)
+    request = H1StudyPackRequestBuilder().build(
         experiment_id="EXP-1",
         lesson_id="L-1",
-        session_plan=SessionPlanView.model_validate(plan),
+        session_plan=session_plan,
         profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+        sources=LessonSources.unresolved(session_plan.references),
     )
     figures = [figure for unit in request.units for figure in unit.source_figures]
     assert [figure.url for figure in figures] == [FIGURE_URL]
 
 
 def testnormalise_section_strips_stray_visuals_and_splices_canonical_figures() -> None:
-    unit = StudyPackGenerationUnit(
+    unit = SectionGenerationUnit(
         unit_id="step:step01",
         lesson_objective_id="lop01",
         objective_text="Count in millions",
         source_figures=[
-            StudyPackBlock(
-                block_id="fig1",
-                block_type="visual",
-                lesson_objective_id="lop01",
+            SourceFigure(
+                figure_id="fig1",
                 variant="image",
                 url=FIGURE_URL,
                 caption="Counting chart",
@@ -297,7 +303,7 @@ def test_normalise_section_stamps_identity_and_cleans_every_text_it_carries() ->
     address them — and a literal ``\n`` pair is a paragraph break the reader
     never gets.
     """
-    unit = StudyPackGenerationUnit(
+    unit = SectionGenerationUnit(
         unit_id="step:s1", lesson_objective_id="lop01", objective_text="Find the area"
     )
     section = StudyPackSectionOutput(

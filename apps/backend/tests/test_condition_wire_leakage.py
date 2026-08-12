@@ -32,24 +32,27 @@ from condition_plan_inputs import EDGE_PROFILES, build_request, example_plan, h1
 from recording_lm import RecordingLM, completion
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import (
-    RECORD_KEYS,
-    ExperimentStudyPackPersonaliser,
-    StudyPackSectionGenerator,
+from app.domains.experiments.study_pack.conditions.profiles import ConditionProfile, profile_for
+from app.domains.experiments.study_pack.generation.generate_section import GenerateSection
+from app.domains.experiments.study_pack.generation.personalise_section import (
+    PersonaliseSection,
 )
-from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.generation.prompt_projection import RECORD_KEYS
+from app.domains.experiments.study_pack.generation.repair_section import RepairGeneratedSection
+from app.domains.experiments.study_pack.request.schemas import (
     AnswerEvidenceItem,
+    ObjectiveLearnerState,
+    SessionSignals,
+    StudyPackRequest,
+)
+from app.domains.experiments.study_pack.section.schemas import (
     AuthoredBlockType,
     DraftBlock,
     DraftPractice,
     DraftSection,
-    ObjectiveLearnerState,
     PracticeItem,
     RevisedSection,
-    SessionSignals,
     StudyPackBlock,
-    StudyPackGenerationRequest,
     StudyPackSectionOutput,
 )
 
@@ -120,12 +123,20 @@ def _learner_state(objective_id: str) -> ObjectiveLearnerState:
     )
 
 
-def _generate(profile: ConditionProfile) -> tuple[RecordingLM, StudyPackGenerationRequest]:
+def _generate(profile: ConditionProfile) -> tuple[RecordingLM, StudyPackRequest]:
     """One real generation per unit, answered by the recorder."""
     request = build_request(example_plan(), profile)
     lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
-    generator = StudyPackSectionGenerator(lm=lm)
-    sections = asyncio.run(generator.generate_pack(request=request))
+    generator = GenerateSection(lm=lm)
+
+    async def generate_all() -> list[StudyPackSectionOutput]:
+        return list(
+            await asyncio.gather(
+                *(generator.generate_section(request=request, unit=unit) for unit in request.units)
+            )
+        )
+
+    sections = asyncio.run(generate_all())
     assert len(lm.sent) == len(request.units) == len(sections)
     return lm, request
 
@@ -201,8 +212,14 @@ def test_the_leveled_signature_arm_sends_exactly_the_slices_the_profile_allows(
     """
     request = build_request(example_plan(), profile)
     lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
-    generator = StudyPackSectionGenerator(lm=lm, signature_mode="leveled")
-    asyncio.run(generator.generate_pack(request=request))
+    generator = GenerateSection(lm=lm, signature_mode="leveled")
+
+    async def generate_all() -> None:
+        await asyncio.gather(
+            *(generator.generate_section(request=request, unit=unit) for unit in request.units)
+        )
+
+    asyncio.run(generate_all())
 
     assert len(lm.sent) == len(request.units), "the leveled dispatch did not run"
     for index, messages in enumerate(lm.messages_per_call):
@@ -217,7 +234,7 @@ def test_the_signature_mode_actually_selects_a_different_prompt() -> None:
     prompts = {}
     for mode in ("shared", "leveled"):
         lm = RecordingLM(completion(section=_draft()))
-        generator = StudyPackSectionGenerator(lm=lm, signature_mode=mode)
+        generator = GenerateSection(lm=lm, signature_mode=mode)
         asyncio.run(generator.generate_section(request=request, unit=request.units[0]))
         prompts[mode] = lm.prompt(0)
     assert prompts["shared"] != prompts["leveled"]
@@ -231,7 +248,7 @@ def test_the_repair_call_sends_exactly_the_slices_the_profile_allows(
     request = build_request(example_plan(), profile)
     unit = request.units[0]
     lm = RecordingLM(completion(repaired_section=_revision()))
-    generator = StudyPackSectionGenerator(lm=lm)
+    generator = RepairGeneratedSection(lm=lm)
     asyncio.run(
         generator.repair_section(
             request=request,
@@ -243,7 +260,7 @@ def test_the_repair_call_sends_exactly_the_slices_the_profile_allows(
     assert_only_allowed(prompt_probes(lm.messages(0)), profile, "repair", rendered=True)
 
 
-def _personalise() -> tuple[RecordingLM, StudyPackSectionOutput, StudyPackGenerationRequest]:
+def _personalise() -> tuple[RecordingLM, StudyPackSectionOutput, StudyPackRequest]:
     plan = example_plan()
     request = build_request(plan, P1_PROFILE)
     unit = request.units[0]
@@ -253,7 +270,7 @@ def _personalise() -> tuple[RecordingLM, StudyPackSectionOutput, StudyPackGenera
     )
     lm = RecordingLM(completion(personalised_section=_revision()))
     personalised = asyncio.run(
-        ExperimentStudyPackPersonaliser(lm=lm).personalise_section(
+        PersonaliseSection(lm=lm).personalise_section(
             request=request,
             unit=unit,
             base_section=base,
@@ -331,7 +348,7 @@ def test_neither_rewrite_call_is_sent_a_source_ref() -> None:
     unit = request.units[0]
     repair_lm = RecordingLM(completion(repaired_section=_revision()))
     asyncio.run(
-        StudyPackSectionGenerator(lm=repair_lm).repair_section(
+        RepairGeneratedSection(lm=repair_lm).repair_section(
             request=request,
             unit=unit,
             failed_section=_base_section(unit.lesson_objective_id),
@@ -380,7 +397,7 @@ def _rewrite_calls(section: StudyPackSectionOutput) -> dict[str, RecordingLM]:
     unit = request.units[0]
     repair_lm = RecordingLM(completion(repaired_section=_revision()))
     asyncio.run(
-        StudyPackSectionGenerator(lm=repair_lm).repair_section(
+        RepairGeneratedSection(lm=repair_lm).repair_section(
             request=request,
             unit=unit,
             failed_section=section,
@@ -390,7 +407,7 @@ def _rewrite_calls(section: StudyPackSectionOutput) -> dict[str, RecordingLM]:
     personalise_request = build_request(example_plan(), P1_PROFILE)
     personalise_lm = RecordingLM(completion(personalised_section=_revision()))
     asyncio.run(
-        ExperimentStudyPackPersonaliser(lm=personalise_lm).personalise_section(
+        PersonaliseSection(lm=personalise_lm).personalise_section(
             request=personalise_request,
             unit=personalise_request.units[0],
             base_section=section,
@@ -463,7 +480,7 @@ def test_the_repair_call_is_sent_no_record_keys() -> None:
     unit = request.units[0]
     lm = RecordingLM(completion(repaired_section=_revision()))
     asyncio.run(
-        StudyPackSectionGenerator(lm=lm).repair_section(
+        RepairGeneratedSection(lm=lm).repair_section(
             request=request,
             unit=unit,
             failed_section=_base_section(unit.lesson_objective_id),

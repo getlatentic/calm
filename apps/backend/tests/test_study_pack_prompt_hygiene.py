@@ -18,22 +18,27 @@ from app.domains.experiments.application.learner_state_mapper import (
     to_spec_objective_state,
 )
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.generation import (
-    GenerateStudyPackSectionSignature,
-    PersonaliseStudyPackSectionSignature,
+from app.domains.experiments.study_pack.conditions.profiles import profile_for
+from app.domains.experiments.study_pack.generation.contracts.personalise_section import (
+    SectionPersonalisation,
+)
+from app.domains.experiments.study_pack.generation.contracts.write_section import (
+    WriteSection,
+)
+from app.domains.experiments.study_pack.generation.prompt_projection import (
     personalise_inputs,
     shared_inputs,
 )
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
-    revision_pack_spec,
-)
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
+from app.domains.experiments.study_pack.request.policy import build_generation_policy
+from app.domains.experiments.study_pack.request.schemas import (
+    H1StudyPackRequest,
+    H2StudyPackRequest,
     LessonContextForGeneration,
+    SectionGenerationUnit,
+)
+from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
 from app.domains.learner_state.domain.models import (
@@ -81,8 +86,8 @@ FORBIDDEN = (
 )
 
 
-def _unit() -> StudyPackGenerationUnit:
-    return StudyPackGenerationUnit(
+def _unit() -> SectionGenerationUnit:
+    return SectionGenerationUnit(
         unit_id="objective:lop01",
         lesson_objective_id="lop01",
         objective_text="Find the LCM of whole numbers",
@@ -91,21 +96,28 @@ def _unit() -> StudyPackGenerationUnit:
 
 def _request(
     condition: ConditionCode, hypothesis: Hypothesis = Hypothesis.H1
-) -> StudyPackGenerationRequest:
+) -> H1StudyPackRequest | H2StudyPackRequest:
     """A request built by the REAL builder, so the policy prose is the shipped one.
 
     Hand-building the inputs is how a prompt check reads a prompt no run
     produces — this file did exactly that, passing the raw unit where the
     generator passes ``prompt_unit`` and its own dict where the mappers belong.
     """
-    return StudyPackGenerationRequest(
+    profile = profile_for(hypothesis, condition)
+    request_type = H1StudyPackRequest if hypothesis == Hypothesis.H1 else H2StudyPackRequest
+    return request_type(
         artefact_spec=revision_pack_spec("JSS1"),
         experiment_id="EXP-1",
         lesson_id="L-1",
-        profile=profile_for(hypothesis, condition),
-        policy=StudyPackConditionRequestBuilder()._build_policy(profile_for(hypothesis, condition)),
+        profile=profile,
+        policy=build_generation_policy(profile),
         lesson_context=_lesson_context(),
         units=[_unit()],
+        **(
+            {"base_pack_id": "PACK-1", "focal_learner_id": "LEARNER-1"}
+            if hypothesis == Hypothesis.H2
+            else {}
+        ),
     )
 
 
@@ -147,7 +159,7 @@ def _assert_clean(prompt: str) -> None:
 @pytest.mark.parametrize("condition", [ConditionCode.C0, ConditionCode.C2])
 def test_generate_prompt_is_jargon_free(condition: ConditionCode) -> None:
     prompt = _render(
-        GenerateStudyPackSectionSignature,
+        WriteSection,
         shared_inputs(request=_request(condition), unit=_unit()),
     )
     _assert_clean(prompt)
@@ -180,7 +192,7 @@ def test_personalise_prompt_is_jargon_free_and_carries_evidence() -> None:
         update={"session_signals": to_session_signals(learner)}
     )
     prompt = _render(
-        PersonaliseStudyPackSectionSignature,
+        SectionPersonalisation,
         personalise_inputs(
             request=request,
             unit=_unit(),

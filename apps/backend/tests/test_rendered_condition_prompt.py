@@ -24,10 +24,11 @@ import dspy
 import pytest
 
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.generation import leveled_inputs
-from app.domains.experiments.study_pack.level_signatures import signature_for
-from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
+from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.study_pack.generation.contracts.write_section import signature_for
+from app.domains.experiments.study_pack.generation.prompt_projection import leveled_inputs
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.sources import LessonSources
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
@@ -51,11 +52,13 @@ def _serialised_inputs(lesson: str, code: ConditionCode) -> list[str]:
     """The rendered value of every input field, one string per generation call."""
     case = next(c for c in CASES if c["lesson"] == lesson)
     profile = H1_CONDITION_PROFILES[code]
-    request = StudyPackConditionRequestBuilder(figures="source").build_h1_request(
+    plan = SessionPlanView.model_validate(case["plan"])
+    request = H1StudyPackRequestBuilder(figures="source").build(
         experiment_id="x",
         lesson_id=lesson,
-        session_plan=SessionPlanView.model_validate(case["plan"]),
+        session_plan=plan,
         profile=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
     signature = signature_for(profile)
     rendered = []

@@ -2,11 +2,11 @@
 
 Two transaction invariants that had only been happy-path-validated live (2026-06):
 
-* ``_persist_runs_atomically`` — the SAVEPOINT the ``run_conditioned_execution``
+* ``SqlAlchemyConditionRuns.save_completed`` — the SAVEPOINT the conditioned worker
   worker relies on. A whole H1/H2 batch must land together; a failure anywhere in
   the batch must roll back every run already staged, never a partial condition grid
   (which would corrupt the results dashboard).
-* ``regenerate_condition`` — the ``retry_condition_run`` worker path. Retrying a
+* ``regenerate_failed_condition`` — the ``retry_condition_run`` worker path. Retrying a
   FAILED condition deletes the stale run and inserts a fresh succeeded run + linked
   artefact in one transaction, leaving frozen (succeeded) conditions untouched.
 
@@ -18,7 +18,7 @@ than only in production.
 from __future__ import annotations
 
 import uuid
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from sqlalchemy import func, select, text
@@ -26,29 +26,36 @@ from sqlalchemy.exc import IntegrityError
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.experiments.application.condition_retry import regenerate_failed_condition
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ConditionRunStatus,
     Hypothesis,
 )
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
-from app.domains.experiments.study_pack import runner as runner_mod
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import revision_pack_spec
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
+from app.domains.experiments.study_pack.conditions.profiles import profile_for
+from app.domains.experiments.study_pack.conditions.study_design import PILOT_ONE_LESSON_CONFIG
+from app.domains.experiments.study_pack.generation.prompt_provenance import PromptProvenance
+from app.domains.experiments.study_pack.infrastructure import (
+    sqlalchemy_condition_runs as runs_module,
+)
+from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
+    SqlAlchemyConditionRuns,
+)
+from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
+from app.domains.experiments.study_pack.request.schemas import (
     GenerationPolicyContext,
+    H1StudyPackRequest,
     LessonContextForGeneration,
+    SectionGenerationUnit,
+)
+from app.domains.experiments.study_pack.request.sources import LessonSources
+from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.runner import (
-    ConditionedExperimentRunner,
-    _RunPersistencePayload,
-)
-from app.domains.experiments.study_pack.service import ConditionedGenerationResult
-from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
+from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
 from app.shared.ids import PublicIdPrefix
 from app.shared.session_plan_view import SessionPlanView
 
@@ -57,10 +64,10 @@ pytestmark = pytest.mark.asyncio
 _OBJ = "obj-1"
 
 
-def _result() -> ConditionedGenerationResult:
+def _result() -> GeneratedStudyPack:
     """A minimal but real conditioned-generation result the persistence path accepts."""
-    return ConditionedGenerationResult(
-        request=StudyPackGenerationRequest(
+    return GeneratedStudyPack(
+        request=H1StudyPackRequest(
             artefact_spec=revision_pack_spec("JSS1"),
             experiment_id="EXP-1",
             lesson_id="LPV-1",
@@ -78,7 +85,7 @@ def _result() -> ConditionedGenerationResult:
                 lesson_objectives=["Add fractions"],
             ),
             units=[
-                StudyPackGenerationUnit(
+                SectionGenerationUnit(
                     unit_id="u1", lesson_objective_id=_OBJ, objective_text="Add fractions"
                 )
             ],
@@ -99,11 +106,12 @@ def _result() -> ConditionedGenerationResult:
             )
         ],
         validation=None,  # None -> the run persists as SUCCEEDED
+        prompt_provenance=PromptProvenance(components={"base_generation": "prompt-test-version"}),
     )
 
 
-def _payload(execution_db_id: uuid.UUID, code: ConditionCode) -> _RunPersistencePayload:
-    return _RunPersistencePayload(
+def _payload(execution_db_id: uuid.UUID, code: ConditionCode) -> CompletedConditionRun:
+    return CompletedConditionRun(
         execution_db_id=execution_db_id,
         hypothesis=Hypothesis.H1,
         condition_code=code,
@@ -119,7 +127,7 @@ def _payload(execution_db_id: uuid.UUID, code: ConditionCode) -> _RunPersistence
 class _FakeService:
     """generate_base returns a fixed real result — no LLM call."""
 
-    async def generate_base(self, **_kwargs: Any) -> ConditionedGenerationResult:
+    async def generate(self, **_kwargs: Any) -> GeneratedStudyPack:
         return _result()
 
 
@@ -144,21 +152,30 @@ async def _count_artefacts_for_execution(db: Any, execution_db_id: uuid.UUID) ->
     )
 
 
-# --- run_conditioned_execution SAVEPOINT path (_persist_runs_atomically) ---
+# --- conditioned-execution SAVEPOINT path ---
 
 
 async def test_savepoint_persists_full_batch(db) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    runner = ConditionedExperimentRunner(service=cast(Any, _FakeService()))
+    store = SqlAlchemyConditionRuns()
     execution_db_id = uuid.uuid4()
     payloads = [
         _payload(execution_db_id, ConditionCode.C0),
         _payload(execution_db_id, ConditionCode.C1),
     ]
 
-    runs = await runner._persist_runs_atomically(db=db, payloads=payloads)
+    runs = await store.save_completed(db=db, records=payloads)
 
     assert len(runs) == 2
+    expected_fingerprint = _result().prompt_provenance.composite_fingerprint
+    assert all(run.prompt_version == expected_fingerprint for run in runs)
+    assert all(
+        run.generated_pack["prompt_provenance"]
+        == {  # type: ignore[index]
+            "components": {"base_generation": "prompt-test-version"}
+        }
+        for run in runs
+    )
     assert await _count_runs(db, execution_db_id) == 2
     # Each run materialised exactly one linked artefact.
     assert await _count_artefacts_for_execution(db, execution_db_id) == 2
@@ -166,20 +183,20 @@ async def test_savepoint_persists_full_batch(db) -> None:
 
 async def test_savepoint_rolls_back_entire_batch_on_failure(db, monkeypatch) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    runner = ConditionedExperimentRunner(service=cast(Any, _FakeService()))
+    store = SqlAlchemyConditionRuns()
     execution_db_id = uuid.uuid4()
 
     # Force both runs to claim the SAME experiment_condition_run_id so the second
     # INSERT violates the unique index when the SAVEPOINT flushes — a real DB
     # failure mid-batch. Artefact ids keep their real (unique) values.
-    real_new_id = runner_mod.new_public_id
+    real_new_id = runs_module.new_public_id
 
     def _collide_run_ids(prefix: PublicIdPrefix) -> str:
         if prefix == PublicIdPrefix.EXPERIMENT_CONDITION_RUN:
             return "RUN-COLLIDE"
         return real_new_id(prefix)
 
-    monkeypatch.setattr(runner_mod, "new_public_id", _collide_run_ids)
+    monkeypatch.setattr(runs_module, "new_public_id", _collide_run_ids)
 
     payloads = [
         _payload(execution_db_id, ConditionCode.C0),
@@ -187,7 +204,7 @@ async def test_savepoint_rolls_back_entire_batch_on_failure(db, monkeypatch) -> 
     ]
 
     with pytest.raises(IntegrityError):
-        await runner._persist_runs_atomically(db=db, payloads=payloads)
+        await store.save_completed(db=db, records=payloads)
 
     # The SAVEPOINT rolled the whole batch back: neither the first run nor its
     # artefact survives, even though the first INSERT had succeeded before the
@@ -196,7 +213,7 @@ async def test_savepoint_rolls_back_entire_batch_on_failure(db, monkeypatch) -> 
     assert await _count_artefacts_for_execution(db, execution_db_id) == 0
 
 
-# --- retry_condition_run path (regenerate_condition) ---
+# --- retry_condition_run path ---
 
 
 async def test_regenerate_replaces_failed_condition_and_leaves_frozen_untouched(db) -> None:
@@ -223,8 +240,7 @@ async def test_regenerate_replaces_failed_condition_and_leaves_frozen_untouched(
     await db.flush()
     frozen_c1_pk = frozen_c1.id
 
-    runner = ConditionedExperimentRunner(service=cast(Any, _FakeService()))
-    all_ok = await runner.regenerate_condition(
+    all_ok = await regenerate_failed_condition(
         db=db,
         execution_db_id=execution_db_id,
         execution_id="EXE-1",
@@ -232,8 +248,10 @@ async def test_regenerate_replaces_failed_condition_and_leaves_frozen_untouched(
         lesson_id="LPV-1",
         plan_version_id="LPV-1",
         session_plan=SessionPlanView.model_validate({"subject": "Mathematics"}),
+        sources=LessonSources(),
         study_config=PILOT_ONE_LESSON_CONFIG,
         condition_code=ConditionCode.C0,
+        generator=_FakeService(),
     )
 
     assert all_ok is True  # no FAILED runs remain

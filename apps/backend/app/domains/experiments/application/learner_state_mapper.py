@@ -17,11 +17,11 @@ to an approximate percentage, and evidence stays empty.
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.request.schemas import (
     AnswerEvidenceItem,
     SessionSignals,
 )
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.request.schemas import (
     ObjectiveLearnerState as SpecObjectiveLearnerState,
 )
 from app.domains.learner_state.domain.models import (

@@ -2,8 +2,8 @@
 
 Replays a real H2 focal case (default: the dress-rehearsal case for Ngozi):
 
-  * v1 = the EXACT production path — ``StudyPackConditionRequestBuilder`` +
-    ``PersonaliseStudyPackSectionSignature`` with the distilled state card;
+  * v1 = the EXACT production path — ``H2StudyPackRequestBuilder`` +
+    ``SectionPersonalisation`` with the distilled state card;
   * v2 = the same policy / lesson context / base sections / model, but the
     learner state carries the spec's full internal LLM input (answer evidence,
     1-5 scores, plain-words misconception, session signals).
@@ -43,10 +43,15 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.experiments.study_pack.generation import ExperimentStudyPackPersonaliser
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
-from app.domains.experiments.study_pack.requests import StudyPackSectionOutput
+from app.domains.experiments.study_pack.conditions.profiles import profile_for
+from app.domains.experiments.study_pack.generation.personalise_section import (
+    PersonaliseSection,
+)
+from app.domains.experiments.study_pack.infrastructure.lesson_sources import (
+    resolve_lesson_sources,
+)
+from app.domains.experiments.study_pack.request.h2.builder import H2StudyPackRequestBuilder
+from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
 from app.domains.learner_state.domain.models import LearnerState, SessionSurvey
 from app.infra.dspy_lm import build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
@@ -114,7 +119,7 @@ async def _load_case(db, focal_case_id: str):
 
 async def run(focal_case_id: str, session: tuple[int, int], session_provenance: str) -> Path:
     profile = profile_for(Hypothesis.H2, ConditionCode.P1)
-    builder = StudyPackConditionRequestBuilder()
+    builder = H2StudyPackRequestBuilder()
 
     async with AsyncSessionLocal() as db:
         focal_case, experiment, session_plan, base_sections, p0_run = await _load_case(
@@ -126,6 +131,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
             student_id=focal_case.student_id,
             plan_version_id=experiment.plan_version_id,
         )
+        sources = await resolve_lesson_sources(db, session_plan)
 
     spec_states = {
         s.lesson_objective_id: to_spec_objective_state(s) for s in learner_state.objective_states
@@ -137,7 +143,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
         update={"session_survey": SessionSurvey(interest=session[0], affect=session[1])}
     )
     session_signals = to_session_signals(surveyed)
-    request = builder.build_h2_request(
+    request = builder.build(
         experiment_id=experiment.experiment_id,
         lesson_id=experiment.plan_version_id,
         session_plan=session_plan,
@@ -146,11 +152,12 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
         learner_states=spec_states,
         profile=profile,
         session_signals=session_signals,
+        sources=sources,
     )
     units_by_objective = {u.lesson_objective_id: u for u in request.units}
 
     # v1 — the exact production personaliser.
-    v1 = ExperimentStudyPackPersonaliser(lm=build_dspy_lm())
+    v1 = PersonaliseSection(lm=build_dspy_lm())
     # v2 — same model, evidence-rich signature.
     v2_lm = dspy.LM(model=CONFIG.dspy_model)
     v2_personalise = dspy.ChainOfThought(PersonaliseStudyPackSectionV2Signature)
@@ -209,7 +216,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
                 "plan_version_id": experiment.plan_version_id,
                 "model": CONFIG.dspy_model,
                 "provenance": {
-                    "v1": "production request builder + PersonaliseStudyPackSectionSignature",
+                    "v1": "production request builder + SectionPersonalisation",
                     "v2": "experiments.p1_evidence_prompt.requests_v2 (evidence-rich)",
                     "numeric_survey_scores": (
                         "bucket-era diagnostic; numerics derived via the production "

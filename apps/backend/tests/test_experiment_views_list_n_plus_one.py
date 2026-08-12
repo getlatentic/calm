@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.api.schemas import ExperimentResponse
 from app.domains.experiments.application.experiment_views import ExperimentViewBuilder
@@ -188,10 +189,11 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
     repo = _FakeRepo(experiments=experiments)
     builder = ExperimentViewBuilder(repository=cast(ExperimentRepositoryPort, repo))
 
-    responses = await builder.list_experiment_views(
-        db=cast(Any, object()),
-        filters=ExperimentListFilters(limit=200),
-    )
+    async with AsyncSession() as db:
+        responses = await builder.list_experiment_views(
+            db=db,
+            filters=ExperimentListFilters(limit=200),
+        )
 
     # No experiments will fully assemble (fake repo returns empty for every
     # lookup so each experiment's workspace/plan-version is missing →
@@ -277,10 +279,11 @@ async def test_list_experiment_views_focal_learner_calls_bounded(
     repo.list_workspaces_by_ids = _workspaces_with_one  # type: ignore[method-assign]
     builder = ExperimentViewBuilder(repository=cast(ExperimentRepositoryPort, repo))
 
-    await builder.list_experiment_views(
-        db=cast(Any, object()),
-        filters=ExperimentListFilters(limit=200),
-    )
+    async with AsyncSession() as db:
+        await builder.list_experiment_views(
+            db=db,
+            filters=ExperimentListFilters(limit=200),
+        )
 
     # ONE class, ONE plan_version, regardless of n_experiments_with_focals → 1 call each.
     assert repo.calls.get("list_all_learners_for_class") == 1

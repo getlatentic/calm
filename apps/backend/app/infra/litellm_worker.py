@@ -1,12 +1,21 @@
-"""litellm worker-hygiene shared by the Celery task modules.
-
-Each task module disables litellm telemetry at import time (an ordering-sensitive
-header that must run before litellm is first imported, so it stays inline per
-module). The logging-worker reset below, by contrast, runs at task start — it is
-import-order-independent, so it lives here and the task modules call it.
-"""
+"""Configure LiteLLM globals for isolated Celery worker event loops."""
 
 from __future__ import annotations
+
+import os
+
+
+def disable_litellm_telemetry() -> None:
+    """Disable telemetry before task modules import generation dependencies."""
+    os.environ["LITELLM_TELEMETRY"] = "False"
+    import litellm
+
+    # LiteLLM does not publish these module globals in its type surface. Keep
+    # that dynamic boundary isolated here instead of erasing caller types.
+    module_state = vars(litellm)
+    module_state["telemetry"] = False
+    module_state["success_callback"] = []
+    module_state["failure_callback"] = []
 
 
 def reset_litellm_logging_worker() -> None:

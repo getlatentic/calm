@@ -1,7 +1,6 @@
 """One-time script to migrate legacy student class_ids to proper UUIDs."""
 
 import uuid
-from typing import Any, cast
 
 from dotenv import load_dotenv
 
@@ -32,10 +31,10 @@ def migrate_class_ids():
         updated_count = 0
 
         for learner in learners:
-            old_id = cast(Any, learner.class_id)
-            if isinstance(old_id, str) and old_id in class_mapping:
+            old_id = str(learner.class_id)
+            if old_id in class_mapping:
                 new_id = class_mapping[old_id]
-                cast(Any, learner).class_id = new_id
+                learner.class_id = new_id
                 updated_count += 1
 
         if updated_count > 0:

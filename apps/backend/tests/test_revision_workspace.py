@@ -8,15 +8,15 @@ risk to check for but a state the workspace cannot express.
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.requests import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
-from app.domains.experiments.study_pack.revision_workspace import (
+from app.domains.experiments.study_pack.generation.edit_section import (
     editing_tools,
     file_to_section,
     locate,
     section_to_file,
+)
+from app.domains.experiments.study_pack.section.schemas import (
+    StudyPackBlock,
+    StudyPackSectionOutput,
 )
 
 

@@ -1,0 +1,2 @@
+app/domains/artefacts/types/lesson_plan/drafting/domain/instructional_events.py|error[invalid-argument-type] Argument to bound method `get` is incorrect: Expected `Never`, found `str`
+app/domains/artefacts/types/lesson_plan/drafting/schemas/session_plan.py|error[invalid-argument-type] Argument to bound method `get` is incorrect: Expected `Never`, found `Literal["activities"]`

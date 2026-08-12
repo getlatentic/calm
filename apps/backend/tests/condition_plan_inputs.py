@@ -39,7 +39,7 @@ from condition_canaries import (
 from hypothesis import strategies as st
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.profiles import (
+from app.domains.experiments.study_pack.conditions.profiles import (
     ConditionProfile,
     ContextPolicy,
     RetrievalPolicy,
@@ -47,11 +47,13 @@ from app.domains.experiments.study_pack.profiles import (
     h1_main_condition_codes,
     profile_for,
 )
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.h2.builder import H2StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.schemas import (
     ObjectiveLearnerState,
-    StudyPackGenerationRequest,
+    StudyPackRequest,
 )
+from app.domains.experiments.study_pack.request.sources import LessonSources
 from app.shared.session_plan_view import SessionPlanView
 
 MAX_OBJECTIVES = len(CORE_MINUTES)
@@ -83,22 +85,30 @@ def build_request(
     plan: SessionPlanView,
     profile: ConditionProfile,
     learner_states: dict[str, ObjectiveLearnerState] | None = None,
-    builder: StudyPackConditionRequestBuilder | None = None,
-) -> StudyPackGenerationRequest:
+    builder: H1StudyPackRequestBuilder | H2StudyPackRequestBuilder | None = None,
+) -> StudyPackRequest:
     """Build through the same builder entry point the runner uses for the hypothesis.
 
     ``builder`` is threadable so a test can reuse ONE instance across conditions,
     the way the service does.
     """
-    builder = builder or StudyPackConditionRequestBuilder()
+    if builder is None:
+        builder = (
+            H1StudyPackRequestBuilder()
+            if profile.hypothesis == Hypothesis.H1
+            else H2StudyPackRequestBuilder()
+        )
     if profile.hypothesis == Hypothesis.H1:
-        return builder.build_h1_request(
+        assert isinstance(builder, H1StudyPackRequestBuilder)
+        return builder.build(
             experiment_id="EXP-CANARY",
             lesson_id="LPV-CANARY",
             session_plan=plan,
             profile=profile,
+            sources=LessonSources.unresolved(plan.references),
         )
-    return builder.build_h2_request(
+    assert isinstance(builder, H2StudyPackRequestBuilder)
+    return builder.build(
         experiment_id="EXP-CANARY",
         lesson_id="LPV-CANARY",
         session_plan=plan,
@@ -106,6 +116,7 @@ def build_request(
         focal_learner_id="LEARNER-CANARY",
         learner_states=learner_states or {},
         profile=profile,
+        sources=LessonSources.unresolved(plan.references),
     )
 
 

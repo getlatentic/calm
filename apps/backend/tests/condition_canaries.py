@@ -19,8 +19,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from app.domains.experiments.study_pack.profiles import ConditionProfile
-from app.domains.experiments.study_pack.requests import StudyPackGenerationRequest
+from app.domains.experiments.study_pack.conditions.profiles import ConditionProfile
+from app.domains.experiments.study_pack.request.schemas import StudyPackRequest
 
 # Canary token per plan slice. No token may contain another (pinned by a test),
 # so a substring hit identifies exactly one class.
@@ -279,7 +279,7 @@ CANARY_CLASSES: tuple[CanaryClass, ...] = (
 )
 
 
-def request_probe(request: StudyPackGenerationRequest, probe: Probe) -> str:
+def request_probe(request: StudyPackRequest, probe: Probe) -> str:
     """The serialised slice of the request a canary class is judged on."""
     if probe == "lesson_context":
         return request.lesson_context.model_dump_json()

@@ -37,21 +37,29 @@ from condition_plan_inputs import (
 from hypothesis import given, settings
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import (
-    GenerateStudyPackSectionSignature,
-    PersonaliseStudyPackSectionSignature,
-    RepairStudyPackSectionSignature,
-    shared_inputs,
+from app.domains.experiments.study_pack.conditions.profiles import (
+    ConditionProfile,
+    ContextPolicy,
+    profile_for,
 )
-from app.domains.experiments.study_pack.profiles import ConditionProfile, ContextPolicy, profile_for
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.generation.contracts.personalise_section import (
+    SectionPersonalisation,
+)
+from app.domains.experiments.study_pack.generation.contracts.repair_section import (
+    RepairSection,
+)
+from app.domains.experiments.study_pack.generation.contracts.write_section import WriteSection
+from app.domains.experiments.study_pack.generation.prompt_projection import shared_inputs
+from app.domains.experiments.study_pack.request.schemas import (
     ObjectiveLearnerState,
+    SectionGenerationUnit,
+    StudyPackRequest,
+)
+from app.domains.experiments.study_pack.section.evidence import unit_for_p1_repair
+from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.service import _unit_for_p1_repair
 from app.shared.session_plan_view import SessionPlanView
 
 # Deterministic in CI: a fixed seed, and no per-example deadline (a cold import
@@ -127,7 +135,7 @@ def _prompt_probes(signature: type[dspy.Signature], inputs: dict) -> dict[Probe,
     return prompt_probes([str(message["content"]) for message in _render(signature, inputs)])
 
 
-def _generate_inputs(request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit) -> dict:
+def _generate_inputs(request: StudyPackRequest, unit: SectionGenerationUnit) -> dict:
     """What the generator passes — by calling the same mapper it does.
 
     Assembling this by hand is how a prompt check reads a prompt no run
@@ -224,7 +232,7 @@ def test_synthetic_profiles_reach_the_prompt_unchanged(
 ) -> None:
     request = build_request(plan, profile)
     for unit in request.units:
-        probes = _prompt_probes(GenerateStudyPackSectionSignature, _generate_inputs(request, unit))
+        probes = _prompt_probes(WriteSection, _generate_inputs(request, unit))
         assert_only_allowed(probes, profile, "synthetic prompt", rendered=True)
 
 
@@ -239,7 +247,7 @@ def test_edge_profiles_are_enforced(profile: ConditionProfile) -> None:
     assert_only_allowed(probes, profile, "edge request")
     for unit in request.units:
         assert_only_allowed(
-            _prompt_probes(GenerateStudyPackSectionSignature, _generate_inputs(request, unit)),
+            _prompt_probes(WriteSection, _generate_inputs(request, unit)),
             profile,
             "edge prompt",
             rendered=True,
@@ -283,9 +291,7 @@ def test_generate_prompt_carries_exactly_the_slices_the_profile_allows(
     for profile in h1_profiles():
         request = build_request(plan, profile)
         for unit in request.units:
-            probes = _prompt_probes(
-                GenerateStudyPackSectionSignature, _generate_inputs(request, unit)
-            )
+            probes = _prompt_probes(WriteSection, _generate_inputs(request, unit))
             assert_only_allowed(probes, profile, "generate prompt", rendered=True)
 
 
@@ -301,7 +307,7 @@ def test_repair_prompt_carries_exactly_the_slices_the_profile_allows(
         request = build_request(plan, profile)
         for unit in request.units:
             probes = _prompt_probes(
-                RepairStudyPackSectionSignature,
+                RepairSection,
                 {
                     **_generate_inputs(request, unit),
                     "failed_section": _neutral_section(unit.lesson_objective_id),
@@ -319,7 +325,7 @@ def test_p1_personalise_prompt_carries_no_lesson_plan_step_prose(plan: SessionPl
     for unit in request.units:
         base_section = _neutral_section(unit.lesson_objective_id)
         probes = _prompt_probes(
-            PersonaliseStudyPackSectionSignature,
+            SectionPersonalisation,
             {
                 "personalisation_policy": request.policy,
                 "lesson_context": request.lesson_context,
@@ -343,9 +349,9 @@ def test_p1_repair_unit_and_prompt_drop_every_step_prose_slice(plan: SessionPlan
     request = build_request(plan, P1_PROFILE)
     for unit in request.units:
         base_section = _neutral_section(unit.lesson_objective_id)
-        stripped = _unit_for_p1_repair(unit, base_section)
+        stripped = unit_for_p1_repair(unit, base_section)
         probes = _prompt_probes(
-            RepairStudyPackSectionSignature,
+            RepairSection,
             {
                 "policy": request.policy,
                 "lesson_context": request.lesson_context,

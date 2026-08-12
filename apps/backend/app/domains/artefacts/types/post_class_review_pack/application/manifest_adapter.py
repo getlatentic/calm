@@ -25,8 +25,8 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
     PostClassReviewPack,
     ReviewPackStep,
 )
-from app.domains.experiments.study_pack.requests import (
-    LessonContextForGeneration,
+from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
+from app.domains.experiments.study_pack.section.schemas import (
     PracticeItem,
     StudyPackBlock,
     StudyPackSectionOutput,

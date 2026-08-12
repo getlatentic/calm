@@ -1,0 +1,104 @@
+"""Project lesson-plan sources and figures into condition-scoped evidence."""
+
+from app.shared.session_plan_view import SessionPlanStepView
+
+from ..conditions.profiles import ConditionProfile
+from .schemas import SourceEvidenceItem, SourceFigure
+from .source_content import (
+    block_text,
+    drawings_as_references,
+    figures_in_text,
+    without_review_markup,
+)
+from .sources import LessonSources
+
+EVIDENCE_LABEL = "the lesson note"
+
+
+class SourceEvidenceProjector:
+    """Build source evidence and attached figures under the retrieval policy."""
+
+    def __init__(self, *, figures: str = "reference") -> None:
+        self._figures = figures
+
+    def for_step(
+        self,
+        step: SessionPlanStepView,
+        profile: ConditionProfile,
+    ) -> list[SourceEvidenceItem]:
+        """Build the step's own lesson-note evidence when its condition allows it."""
+        if not profile.retrieval.enabled or profile.retrieval.evidence_scope not in {
+            "objective",
+            "step",
+            "unit",
+        }:
+            return []
+        note = (step.note or "").strip() or "\n\n".join(
+            filter(None, (block_text(block) for block in step.blocks))
+        )
+        if not note:
+            return []
+        readable = without_review_markup(note)
+        excerpt = (
+            readable
+            if self._figures == "source"
+            else drawings_as_references(readable, step.step_id)
+        )
+        return [SourceEvidenceItem(source_ref=EVIDENCE_LABEL, excerpt=excerpt)]
+
+    @staticmethod
+    def for_plan(
+        sources: LessonSources,
+        profile: ConditionProfile,
+    ) -> list[SourceEvidenceItem]:
+        """Build plan-source evidence within the profile's item cap."""
+        if not profile.retrieval.provides_evidence:
+            return []
+        limit = profile.retrieval.max_evidence_items_per_unit
+        return [
+            SourceEvidenceItem(
+                source_ref=f"REF-{index}",
+                excerpt=source.content,
+                title=source.citation if source.content != source.citation else None,
+            )
+            for index, source in enumerate(sources.items[:limit], start=1)
+        ]
+
+    @staticmethod
+    def figures_for_step(
+        step: SessionPlanStepView,
+        profile: ConditionProfile,
+        objective_id: str,
+    ) -> list[SourceFigure]:
+        """Carry source-derived figures only into evidence-enabled conditions."""
+        if not profile.retrieval.provides_evidence:
+            return []
+        figures: list[SourceFigure] = [
+            SourceFigure(
+                figure_id=str(figure["id"]),
+                variant="diagram_tikz",
+                figure_ref=figure.get("figure_ref"),
+                caption=figure.get("caption"),
+                source_tikz=str(figure["source_tikz"]),
+            )
+            for figure in figures_in_text(step.note or "", step.step_id)
+        ]
+        seen: set[str] = set()
+        for index, block in enumerate(step.blocks):
+            if not isinstance(block, dict) or str(block.get("type") or "").strip() != "visual":
+                continue
+            url = str(block.get("url") or "").strip()
+            record_id = str(block.get("source_record_id") or "").strip()
+            if not url or not record_id or url in seen:
+                continue
+            seen.add(url)
+            figures.append(
+                SourceFigure(
+                    figure_id=str(block.get("id") or f"{step.step_id}:fig{index}"),
+                    variant="image",
+                    url=url,
+                    caption=(str(block.get("caption") or "").strip() or None),
+                    source_record_id=record_id,
+                )
+            )
+        return figures

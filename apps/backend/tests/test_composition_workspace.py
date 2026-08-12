@@ -9,31 +9,33 @@ from __future__ import annotations
 from recording_lm import RecordingLM
 
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.agentic_generation import evidence_toolset
-from app.domains.experiments.study_pack.composition_workspace import (
-    ComposingStudyPackSectionGenerator,
+from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.study_pack.generation.compose_section import (
+    ComposeSection,
+    composition_contract,
+)
+from app.domains.experiments.study_pack.generation.contracts.write_section import (
+    WriteGroundedSection,
+    WriteObjectiveSection,
+)
+from app.domains.experiments.study_pack.generation.prompt_projection import prompt_evidence
+from app.domains.experiments.study_pack.generation.tools.section_draft import (
     SectionDraft,
-    composition_signature,
     composition_tools,
 )
-from app.domains.experiments.study_pack.generation import prompt_evidence
-from app.domains.experiments.study_pack.level_signatures import (
-    GroundedSectionSignature,
-    SectionSignature,
-)
-from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import revision_pack_spec
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.generation.tools.source_reading import evidence_toolset
+from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
+from app.domains.experiments.study_pack.request.schemas import (
     GenerationPolicyContext,
+    H1StudyPackRequest,
     LessonContextForGeneration,
+    SectionGenerationUnit,
     SourceEvidenceItem,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
 )
 
 
-def _unit(with_evidence: bool = False) -> StudyPackGenerationUnit:
-    return StudyPackGenerationUnit(
+def _unit(with_evidence: bool = False) -> SectionGenerationUnit:
+    return SectionGenerationUnit(
         unit_id="unit:lo-1",
         lesson_objective_id="lo-1",
         objective_text="identify properties of cylinders",
@@ -45,8 +47,8 @@ def _unit(with_evidence: bool = False) -> StudyPackGenerationUnit:
     )
 
 
-def _request(code: ConditionCode, unit: StudyPackGenerationUnit) -> StudyPackGenerationRequest:
-    return StudyPackGenerationRequest(
+def _request(code: ConditionCode, unit: SectionGenerationUnit) -> H1StudyPackRequest:
+    return H1StudyPackRequest(
         artefact_spec=revision_pack_spec("JSS1"),
         experiment_id="EXP-1",
         lesson_id="t3-w05",
@@ -65,24 +67,28 @@ def _request(code: ConditionCode, unit: StudyPackGenerationUnit) -> StudyPackGen
 
 
 def test_derived_signature_keeps_the_levels_inputs_and_moves_the_output() -> None:
-    derived = composition_signature(GroundedSectionSignature)
-    assert list(derived.input_fields) == list(GroundedSectionSignature.input_fields)
+    derived = composition_contract(WriteGroundedSection)
+    assert list(derived.input_fields) == list(WriteGroundedSection.input_fields)
     assert "section" not in derived.output_fields
     assert "done" in derived.output_fields
-    assert GroundedSectionSignature.instructions in derived.instructions
+    assert WriteGroundedSection.instructions in derived.instructions
     assert "calling the tools" in derived.instructions
 
 
 def test_objective_level_composition_still_has_no_evidence_field() -> None:
-    derived = composition_signature(SectionSignature)
+    derived = composition_contract(WriteObjectiveSection)
     assert "lesson_content" not in derived.input_fields
 
 
 def test_evidence_less_level_is_passed_no_evidence() -> None:
-    generator = ComposingStudyPackSectionGenerator(lm=RecordingLM(), signature_mode="leveled")
+    lm = RecordingLM()
+    generator = ComposeSection(
+        lm=lm,
+        contract_mode="leveled",
+    )
     unit = _unit()
     request = _request(ConditionCode.C0, unit)
-    signature = generator.signature(request)
+    signature = generator.contract(request)
     inputs = generator.inputs(request, unit, signature)
     assert set(inputs) == set(signature.input_fields)
     assert "lesson_content" not in inputs
@@ -98,10 +104,14 @@ def test_grounded_level_is_passed_its_evidence_in_the_form_every_other_path_send
     ``prompt_evidence`` exists to strip — on this arm, which is the one the H1
     runs are made on.
     """
-    generator = ComposingStudyPackSectionGenerator(lm=RecordingLM(), signature_mode="leveled")
+    lm = RecordingLM()
+    generator = ComposeSection(
+        lm=lm,
+        contract_mode="leveled",
+    )
     unit = _unit(with_evidence=True)
     request = _request(ConditionCode.C2, unit)
-    signature = generator.signature(request)
+    signature = generator.contract(request)
     inputs = generator.inputs(request, unit, signature)
     assert inputs["lesson_content"] == prompt_evidence(unit.source_evidence)
     assert inputs["lesson_content"] == [
@@ -180,12 +190,15 @@ def test_untitled_draft_falls_back_to_the_objective() -> None:
 
 
 def test_reading_composer_swaps_packed_evidence_for_tools() -> None:
-    generator = ComposingStudyPackSectionGenerator(
-        lm=RecordingLM(), signature_mode="leveled", reader=evidence_toolset()
+    lm = RecordingLM()
+    generator = ComposeSection(
+        lm=lm,
+        contract_mode="leveled",
+        source_tools=evidence_toolset(),
     )
     unit = _unit(with_evidence=True)
     request = _request(ConditionCode.C2, unit)
-    signature = generator.signature(request)
+    signature = generator.contract(request)
 
     # Evidence is read, not packed: the field is gone and the task says so.
     assert "lesson_content" not in signature.input_fields
@@ -195,7 +208,11 @@ def test_reading_composer_swaps_packed_evidence_for_tools() -> None:
 
 
 def test_reading_composer_carries_both_toolsets() -> None:
-    generator = ComposingStudyPackSectionGenerator(lm=RecordingLM(), reader=evidence_toolset())
+    lm = RecordingLM()
+    generator = ComposeSection(
+        lm=lm,
+        source_tools=evidence_toolset(),
+    )
     unit = _unit(with_evidence=True)
     draft = SectionDraft(unit)
     names = [tool.__name__ for tool in composition_tools(draft)] + [
@@ -211,4 +228,4 @@ def test_reading_composer_carries_both_toolsets() -> None:
         "list_documents",
         "read_document",
     ]
-    assert generator.reader is not None
+    assert generator.source_tools is not None

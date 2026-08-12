@@ -19,7 +19,8 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 
-from app.domains.experiments import tasks
+from app.domains.experiments.application import execution_lifecycle
+from app.domains.experiments.application.condition_retry import retry_failed_condition
 from app.domains.experiments.domain.types import (
     ConditionedInputsMissingError,
     ExecutionStatus,
@@ -88,7 +89,7 @@ async def _partial_count(session_factory: Any, count_rows: Any, execution_id: st
 async def test_claim_skips_terminal_execution(session_factory) -> None:
     execution_id = await _seed(session_factory, ExecutionStatus.SUCCEEDED)
     async with session_factory() as s:
-        assert await tasks._claim_execution(s, execution_id) is None  # don't re-run a finished one
+        assert await execution_lifecycle.claim_execution(s, execution_id) is None
     assert await _status(session_factory, execution_id) == ExecutionStatus.SUCCEEDED
 
 
@@ -97,7 +98,7 @@ async def test_claim_flips_queued_to_running_and_clears_partial(
 ) -> None:
     execution_id = await _seed(session_factory, ExecutionStatus.QUEUED, with_partial=True)
     async with session_factory() as s:
-        claimed = await tasks._claim_execution(s, execution_id)
+        claimed = await execution_lifecycle.claim_execution(s, execution_id)
         assert claimed is not None and claimed.status == ExecutionStatus.RUNNING
     assert await _status(session_factory, execution_id) == ExecutionStatus.RUNNING
     # The stale condition run was cleared at claim so the re-run can't duplicate it.
@@ -126,7 +127,11 @@ async def test_finalize_discards_committed_runs_when_no_longer_running(
         await s.commit()
     # The worker tries to write SUCCEEDED — must detect status != RUNNING and discard.
     async with session_factory() as s:
-        await tasks._finalize_execution(s, execution_id, status=ExecutionStatus.SUCCEEDED)
+        await execution_lifecycle.finalize_execution(
+            s,
+            execution_id,
+            status=ExecutionStatus.SUCCEEDED,
+        )
     assert (
         await _status(session_factory, execution_id) == ExecutionStatus.FAILED
     )  # cancel preserved
@@ -184,7 +189,11 @@ async def test_clear_execution_generation_handles_h2_focal_case_fk(
 async def test_finalize_writes_terminal_when_still_running(session_factory) -> None:
     execution_id = await _seed(session_factory, ExecutionStatus.RUNNING)
     async with session_factory() as s:
-        await tasks._finalize_execution(s, execution_id, status=ExecutionStatus.SUCCEEDED)
+        await execution_lifecycle.finalize_execution(
+            s,
+            execution_id,
+            status=ExecutionStatus.SUCCEEDED,
+        )
     assert await _status(session_factory, execution_id) == ExecutionStatus.SUCCEEDED
 
 
@@ -223,10 +232,18 @@ async def test_ops_redispatch_clears_and_requeues(session_factory, count_rows, m
 
     monkeypatch.setattr(execution_ops.celery_ops, "find_task_for_execution", lambda _id: None)
     sent: list[list[str]] = []
+
+    def _record_enqueue(
+        _name: str,
+        args: list[str] | None = None,
+        queue: str | None = None,
+    ) -> None:
+        del queue
+        assert args is not None
+        sent.append(args)
+
     # Redispatch now publishes via the central enqueue_task seam (broker-down → 503); patch it.
-    monkeypatch.setattr(
-        execution_ops, "enqueue_task", lambda name, args=None, queue=None: sent.append(args)
-    )
+    monkeypatch.setattr(execution_ops, "enqueue_task", _record_enqueue)
     execution_id = await _seed(session_factory, ExecutionStatus.FAILED, with_partial=True)
     async with session_factory() as s:
         result = await execution_ops.redispatch(s, execution_id)
@@ -259,14 +276,14 @@ async def test_get_execution_for_update_returns_fresh_status(session_factory) ->
 
 
 async def test_retry_serializes_against_a_concurrent_lock_holder(session_factory) -> None:
-    # DEFECT 3: retry_condition_async must take the execution FOR UPDATE lock so its
+    # retry_failed_condition must take the execution FOR UPDATE lock so its
     # delete+reinsert can't interleave with an ops redispatch's clear + re-run on the SAME
     # execution (which would duplicate (execution_db_id, condition_code) rows — there's no DB
     # unique on that pair). Prove retry takes the lock: while a rival (the redispatch / the
     # worker) holds it, retry can't proceed; once released it does — then fails on the unseeded
     # experiment, which proves it got PAST the lock rather than skipping it (the old plain-read
     # retry would NOT have blocked).
-    # retry_condition_async opens the APP engine (AsyncSessionLocal) on this loop; dispose its
+    # retry_failed_condition opens the APP engine (AsyncSessionLocal) on this loop; dispose its
     # pool afterwards so a pooled connection can't leak into a later test's own event loop (the
     # run_in_worker loop-safety test), mirroring run_in_worker's per-task dispose.
     from app.db.session import engine
@@ -277,7 +294,7 @@ async def test_retry_serializes_against_a_concurrent_lock_holder(session_factory
             locked = await ExperimentRepository().get_execution_for_update(holder, execution_id)
             assert locked is not None  # rival holds the row lock in an open transaction
 
-            task = asyncio.create_task(tasks.retry_condition_async(execution_id, "C0"))
+            task = asyncio.create_task(retry_failed_condition(execution_id, "C0"))
             await asyncio.sleep(1.0)
             assert not task.done()  # blocked on the lock (the fix); a plain read would not block
 

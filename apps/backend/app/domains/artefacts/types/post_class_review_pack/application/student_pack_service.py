@@ -34,16 +34,22 @@ from app.domains.experiments.application.learner_state_mapper import (
     to_spec_objective_state,
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.requests import (
-    LessonContextForGeneration,
-    StudyPackSectionOutput,
+from app.domains.experiments.study_pack.conditions.profiles import profile_for
+from app.domains.experiments.study_pack.infrastructure.lesson_sources import (
+    resolve_lesson_sources,
 )
-from app.domains.experiments.study_pack.service import (
-    ConditionedStudyPackService,
-    live_study_pack_service,
+from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
+from app.domains.experiments.study_pack.request.sources import LessonSources
+from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
+from app.domains.experiments.study_pack.workflow.deps import (
+    build_live_study_pack_operations,
 )
-from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
+from app.domains.experiments.study_pack.workflow.h1.condition_pack import (
+    GenerateConditionPack,
+)
+from app.domains.experiments.study_pack.workflow.h2.personalised_pack import (
+    PersonaliseLearnerPack,
+)
 from app.domains.learner_state.application.service import LearnerStateService
 from app.domains.learners.models import LearnerProfile
 from app.domains.replay.application.recorder import replay_context
@@ -69,10 +75,16 @@ class StudentPackGenerationService:
 
     def __init__(
         self,
-        conditioned: ConditionedStudyPackService | None = None,
+        base_packs: GenerateConditionPack | None = None,
+        learner_packs: PersonaliseLearnerPack | None = None,
         learner_state_service: LearnerStateService | None = None,
     ) -> None:
-        self.conditioned = conditioned or live_study_pack_service()
+        if base_packs is None or learner_packs is None:
+            live = build_live_study_pack_operations()
+            base_packs = base_packs or live.condition_packs
+            learner_packs = learner_packs or live.learner_packs
+        self.condition_packs = base_packs
+        self.learner_packs = learner_packs
         self.learner_state_service = learner_state_service or LearnerStateService()
 
     async def generate_for_student(
@@ -122,7 +134,7 @@ class StudentPackGenerationService:
             for objective in learner_state.objective_states
         }
 
-        source_excerpts = await resolve_reference_excerpts(db, list(session_plan.references or []))
+        sources = await resolve_lesson_sources(db, session_plan)
         with replay_context(
             kind="student_pack",
             correlation_id=f"{plan_version_id}:{student_id}",
@@ -134,9 +146,9 @@ class StudentPackGenerationService:
                 plan_id=plan.plan_id,
                 plan_version_id=plan_version_id,
                 session_plan=session_plan,
-                source_excerpts=source_excerpts,
+                sources=sources,
             )
-            result = await self.conditioned.personalise(
+            result = await self.learner_packs.personalise(
                 experiment_id=plan.plan_id,
                 lesson_id=plan_version_id,
                 session_plan=session_plan,
@@ -146,7 +158,7 @@ class StudentPackGenerationService:
                 focal_learner_id=student_id,
                 profile=profile_for(Hypothesis.H2, ConditionCode.P1),
                 session_signals=to_session_signals(learner_state),
-                source_excerpts=source_excerpts,
+                sources=sources,
             )
 
         artefact = self._materialise(
@@ -207,18 +219,16 @@ class StudentPackGenerationService:
         plan_id: str,
         plan_version_id: str,
         session_plan: SessionPlanView,
-        source_excerpts: dict[str, str] | None = None,
+        sources: LessonSources | None = None,
     ) -> tuple[Artefact, list[StudyPackSectionOutput]]:
-        if source_excerpts is None:
-            source_excerpts = await resolve_reference_excerpts(
-                db, list(session_plan.references or [])
-            )
-        base = await self.conditioned.generate_base(
+        if sources is None:
+            sources = await resolve_lesson_sources(db, session_plan)
+        base = await self.condition_packs.generate(
             experiment_id=plan_id,
             lesson_id=plan_version_id,
             session_plan=session_plan,
             profile=profile_for(Hypothesis.H1, ConditionCode.C3),
-            source_excerpts=source_excerpts,
+            sources=sources,
         )
         # A new base lands as "pending": the teacher iterates on + approves it (step
         # 4a) before it's blessed as the class C3/P0 base. Per-student gen still
@@ -256,7 +266,7 @@ class StudentPackGenerationService:
         plan_id: str,
         plan_version_id: str,
         session_plan: SessionPlanView,
-        source_excerpts: dict[str, str] | None = None,
+        sources: LessonSources | None = None,
     ) -> list[StudyPackSectionOutput]:
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
         if existing is not None:
@@ -277,7 +287,7 @@ class StudentPackGenerationService:
             plan_id=plan_id,
             plan_version_id=plan_version_id,
             session_plan=session_plan,
-            source_excerpts=source_excerpts,
+            sources=sources,
         )
         # Commit the base now, releasing the lock before the (slow) student-pack
         # generation continues. Nothing student-specific is written before this.

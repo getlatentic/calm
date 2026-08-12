@@ -1,0 +1,85 @@
+"""Derive reproducible measurements from one generated H1 study pack."""
+
+import hashlib
+import re
+from typing import Any
+
+from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
+
+_INLINE_REF = re.compile(r"REF[-‐-―−\s]*\d+", re.IGNORECASE)
+_RAW_LATEX = re.compile(r"(?<!\\)\\\[|\\begin\{(align|array)\}|\\times|\\text\{")
+_EATEN_COMMAND = re.compile(r"[\t\b\f][a-zA-Z]")
+
+
+def evidence_record(units: list[Any]) -> list[dict[str, Any]]:
+    """Record the identity and digest of every evidence item given to a unit."""
+    return [
+        {
+            "unit_id": unit.unit_id,
+            "source_ref": item.source_ref,
+            "chars": len(item.excerpt),
+            "sha256": hashlib.sha256(item.excerpt.encode()).hexdigest()[:12],
+        }
+        for unit in units
+        for item in (unit.source_evidence or [])
+    ]
+
+
+def pack_metrics(sections: list[Any]) -> dict[str, int]:
+    """Measure section shape and prompt-leakage markers."""
+    blocks = [block for section in sections for block in section.blocks]
+    text = "\n".join(block.text or "" for block in blocks)
+    return {
+        "sections": len(sections),
+        "blocks": len(blocks),
+        "chars": len(text),
+        "blocks_with_source_refs": sum(1 for block in blocks if block.source_refs),
+        "inline_ref_markers": len(_INLINE_REF.findall(text)),
+        "raw_latex_markers": len(_RAW_LATEX.findall(text)),
+    }
+
+
+def validation_metrics(result: GeneratedStudyPack) -> dict[str, Any]:
+    """Measure what validation caught before repair and across later rounds."""
+    validation = result.validation_before_repair
+    if validation is None:
+        return {
+            "validated": False,
+            "passed": "",
+            "repaired": "",
+            "findings": 0,
+            "findings_text": [],
+        }
+    failed = [check for check in validation.checks if not check.passed]
+    findings = [item for check in failed for item in (check.details or {}).get("findings", [])]
+    per_round = [
+        [
+            item
+            for check in round_result.checks
+            if not check.passed
+            for item in (check.details or {}).get("findings", [])
+        ]
+        for round_result in result.validation_rounds
+    ]
+    return {
+        "validated": True,
+        "passed": result.validation.passed if result.validation else "",
+        "repaired": result.repaired,
+        "findings": len(findings),
+        "findings_text": findings,
+        "failed_checks": ", ".join(check.check for check in failed),
+        "repair_rounds": max(len(per_round) - 1, 0),
+        "findings_per_round": [len(items) for items in per_round],
+        "later_round_findings": [item for items in per_round[1:] for item in items],
+    }
+
+
+def eaten_latex_commands(rows: list[dict]) -> list[str]:
+    r"""Return cells whose prose contains a control character from malformed LaTeX."""
+    return [
+        f"{row['lesson']}/{row['condition']}"
+        for row in rows
+        for section in row.get("sections_json") or []
+        for block in section.get("blocks") or []
+        if _EATEN_COMMAND.search(block.get("text") or "")
+    ]

@@ -13,18 +13,17 @@ import re
 import pytest
 
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.generation import (
+from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.study_pack.generation.prompt_projection import (
     RECORD_KEYS,
-    normalise_section,
     prompt_lesson,
     prompt_unit,
 )
-from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import (
-    EVIDENCE_LABEL,
-    StudyPackConditionRequestBuilder,
-)
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.request.evidence import EVIDENCE_LABEL
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.sources import LessonSources
+from app.domains.experiments.study_pack.section.assembly import normalise_section
+from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
     StudyPackSectionOutput,
 )
@@ -37,11 +36,13 @@ RECORD_KEY = re.compile(r"\b(?:lo-|step-|unit:|objective:)[a-z0-9:\-]+", re.IGNO
 
 
 def _prompt_blob(lesson: str, plan: dict, code: ConditionCode) -> str:
-    request = StudyPackConditionRequestBuilder().build_h1_request(
+    session_plan = SessionPlanView.model_validate(plan)
+    request = H1StudyPackRequestBuilder().build(
         experiment_id="x",
         lesson_id=lesson,
-        session_plan=SessionPlanView.model_validate(plan),
+        session_plan=session_plan,
         profile=H1_CONDITION_PROFILES[code],
+        sources=LessonSources.unresolved(session_plan.references),
     )
     parts = []
     for unit in request.units:
@@ -58,11 +59,13 @@ def test_no_record_keys_reach_the_model(case: dict, code: ConditionCode) -> None
 
 @pytest.mark.parametrize("case", CASES, ids=[c["lesson"] for c in CASES])
 def test_the_citable_label_is_the_lessons_own_words(case: dict) -> None:
-    request = StudyPackConditionRequestBuilder().build_h1_request(
+    session_plan = SessionPlanView.model_validate(case["plan"])
+    request = H1StudyPackRequestBuilder().build(
         experiment_id="x",
         lesson_id=case["lesson"],
-        session_plan=SessionPlanView.model_validate(case["plan"]),
+        session_plan=session_plan,
         profile=H1_CONDITION_PROFILES[ConditionCode.C2],
+        sources=LessonSources.unresolved(session_plan.references),
     )
     for unit in request.units:
         for item in unit.source_evidence:
@@ -72,11 +75,13 @@ def test_the_citable_label_is_the_lessons_own_words(case: dict) -> None:
 
 def test_identity_is_restored_after_generation() -> None:
     """The ids are withheld from the prompt precisely because we stamp them."""
-    request = StudyPackConditionRequestBuilder().build_h1_request(
+    session_plan = SessionPlanView.model_validate(CASES[0]["plan"])
+    request = H1StudyPackRequestBuilder().build(
         experiment_id="x",
         lesson_id=CASES[0]["lesson"],
-        session_plan=SessionPlanView.model_validate(CASES[0]["plan"]),
+        session_plan=session_plan,
         profile=H1_CONDITION_PROFILES[ConditionCode.C2],
+        sources=LessonSources.unresolved(session_plan.references),
     )
     unit = request.units[0]
     stray = StudyPackSectionOutput(
@@ -128,11 +133,13 @@ def test_the_input_dump_prints_the_payload_itself(case: dict, code: ConditionCod
     was absent while the prompt carried it as null. It renders through the generator's
     own two functions now, and this fails if it stops.
     """
-    request = StudyPackConditionRequestBuilder().build_h1_request(
+    session_plan = SessionPlanView.model_validate(case["plan"])
+    request = H1StudyPackRequestBuilder().build(
         experiment_id="x",
         lesson_id=case["lesson"],
-        session_plan=SessionPlanView.model_validate(case["plan"]),
+        session_plan=session_plan,
         profile=H1_CONDITION_PROFILES[code],
+        sources=LessonSources.unresolved(session_plan.references),
     )
     dumped = json.loads(_dump_lesson_json(request))
     assert dumped == prompt_lesson(request.lesson_context)

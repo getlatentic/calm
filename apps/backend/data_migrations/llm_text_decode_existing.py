@@ -9,7 +9,7 @@ where the markdown converter prints them verbatim and raters see
 ``\n\n`` mid-paragraph.
 
 The generation seam is now patched in
-``app/domains/experiments/study_pack/generation.py::_normalise_section`` so
+``app/domains/experiments/study_pack/section/assembly.py::normalise_section`` so
 all new packs ship clean. This module handles the back-population: walk the
 existing rows, decode JSON escapes outside math regions
 (``decode_llm_json_escapes`` from ``app/shared/llm_text.py``), and write the

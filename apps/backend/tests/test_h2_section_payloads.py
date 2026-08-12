@@ -7,18 +7,25 @@ penalised under objective preservation.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
-from types import SimpleNamespace
-from typing import Any, cast
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.schemas import (
     PostClassReviewPack,
     ReviewPackStep,
 )
 from app.domains.evaluation.application.service import EvaluationApplicationService
+from app.shared.session_plan_view import SessionPlanView
+
+
+@dataclass(frozen=True)
+class _Runtime:
+    session_plan: SessionPlanView
 
 
 def _pack(steps: list[ReviewPackStep]) -> PostClassReviewPack:
@@ -51,17 +58,18 @@ async def test_h2_sections_iterate_base_and_flag_candidate_missing() -> None:
         ]
     )
     # source_artefact_plan_id=None short-circuits the plan lookup, so db is unused.
-    artefact = cast(Any, SimpleNamespace(source_artefact_plan_id=None))
-    runtime = cast(Any, SimpleNamespace(session_plan=SimpleNamespace(lesson_plan_objectives=[])))
+    artefact = Artefact(source_artefact_plan_id=None)
+    runtime = _Runtime(session_plan=SessionPlanView.model_validate({}))
 
-    sections = await service.validation.h2_section_payloads(
-        db=cast(Any, None),
-        runtime=runtime,
-        base_artefact=artefact,
-        base_manifest=base,
-        candidate_artefact=artefact,
-        candidate_manifest=candidate,
-    )
+    async with AsyncSession() as db:
+        sections = await service.validation.h2_section_payloads(
+            db=db,
+            runtime=runtime,
+            base_artefact=artefact,
+            base_manifest=base,
+            candidate_artefact=artefact,
+            candidate_manifest=candidate,
+        )
 
     # Sections come from the base pack, in base order.
     assert [s["section_id"] for s in sections] == ["step:step01", "step:step02"]

@@ -20,25 +20,27 @@ from typing import Any
 
 import dspy
 
-from app.domains.experiments.study_pack.generation import (
-    GenerateStudyPackSectionSignature,
-    prompt_unit,
+from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.study_pack.generation.contracts.write_section import (
+    WriteSection,
 )
-from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
-from app.domains.experiments.study_pack.requests import (
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
+from app.domains.experiments.study_pack.generation.prompt_projection import prompt_unit
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.schemas import (
+    H1StudyPackRequest,
+    SectionGenerationUnit,
 )
+from app.domains.experiments.study_pack.request.sources import LessonSources
 from app.shared.session_plan_view import SessionPlanView
+from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.runner import CONDITIONS, RUNS_DIR, fingerprint
+from experiments.h1_condition_eval.fingerprints import fingerprint
 
 
-def render_prompt(request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit) -> str:
+def render_prompt(request: H1StudyPackRequest, unit: SectionGenerationUnit) -> str:
     """The exact messages the generator sends for one unit."""
     messages = dspy.ChatAdapter().format(
-        GenerateStudyPackSectionSignature,
+        WriteSection,
         [],
         {
             "artefact_spec": request.artefact_spec,
@@ -77,19 +79,20 @@ def dump(label: str, lessons: list[str] | None) -> int:
     cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
     if lessons:
         cases = [case for case in cases if case["lesson"] in lessons]
-    builder = StudyPackConditionRequestBuilder()
+    builder = H1StudyPackRequestBuilder()
     out_root = RUNS_DIR / label / "inputs"
     summary: list[dict[str, Any]] = []
 
     for case in cases:
         plan = SessionPlanView.model_validate(case["plan"])
-        for code in CONDITIONS:
+        for code in H1_EVAL_CONDITIONS:
             profile = H1_CONDITION_PROFILES[code]
-            request = builder.build_h1_request(
+            request = builder.build(
                 experiment_id="h1-condition-eval",
                 lesson_id=case["lesson"],
                 session_plan=plan,
                 profile=profile,
+                sources=LessonSources.unresolved(plan.references),
             )
             out_dir = out_root / case["lesson"]
             out_dir.mkdir(parents=True, exist_ok=True)

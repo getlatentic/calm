@@ -3,7 +3,7 @@
 These are EXPERIMENT-ONLY contracts. Field names are chosen for the LM (clean,
 self-describing), mirroring how production handles LM-facing naming. If v2 wins
 the comparison, the production port goes through the real request schema +
-``PersonaliseStudyPackSectionSignature`` with proper aliases — not by importing
+``SectionPersonalisation`` with proper aliases — not by importing
 from here.
 """
 
@@ -12,12 +12,12 @@ from __future__ import annotations
 import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.request.schemas import (
     GenerationPolicyContext,
     LessonContextForGeneration,
     SourceEvidenceItem,
-    StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
 
 
 class AnswerEvidenceItem(BaseModel):

@@ -24,17 +24,34 @@ import json
 import os
 import random
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from typing import Protocol
 
-from app.domains.experiments.study_pack.generation import normalise_section
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.conditions.policies import ValidationCheck
+from app.domains.experiments.study_pack.generation.ports import (
+    SectionCritic,
+    SectionGenerator,
+    SectionPersonaliser,
+    SectionRepairer,
+    SectionReviser,
+)
+from app.domains.experiments.study_pack.request.schemas import (
     ObjectiveLearnerState,
+    SectionGenerationUnit,
+    StudyPackRequest,
+)
+from app.domains.experiments.study_pack.request.sources import LessonSource, LessonSources
+from app.domains.experiments.study_pack.section.assembly import normalise_section
+from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.validator import CheckResult
+from app.domains.experiments.study_pack.validation.schemas import CheckResult
+from app.domains.experiments.study_pack.validation.structural import StudyPackStructuralValidator
+from app.domains.experiments.study_pack.workflow.deps import (
+    StudyPackOperations,
+    build_study_pack_operations,
+)
 from app.shared.session_plan_view import SessionPlanView
 
 # Context classes a canary token can belong to.
@@ -61,10 +78,10 @@ def classes_in(payload: object) -> set[str]:
 
 @dataclass(frozen=True)
 class CanaryPlan:
-    """A lesson plan whose every field is traceable, plus its resolved excerpts."""
+    """A lesson plan whose every field and resolved source is traceable."""
 
     view: SessionPlanView
-    source_excerpts: dict[str, str] = field(default_factory=dict)
+    sources: LessonSources = LessonSources()
     figure_urls: tuple[str, ...] = ()
 
 
@@ -118,11 +135,18 @@ def build_canary_plan(rng: random.Random) -> CanaryPlan:
         }
     )
     references: list[str] = []
-    source_excerpts: dict[str, str] = {}
+    sources: list[LessonSource] = []
     for index in range(1, rng.randint(1, 3) + 1):
         record_id = f"ch01-b{index:03d}"
-        references.append(f"Chapter {token(EVIDENCE)} ({record_id})")
-        source_excerpts[record_id] = f"Passage {token(EVIDENCE)}"
+        citation = f"Chapter {token(EVIDENCE)} ({record_id})"
+        references.append(citation)
+        sources.append(
+            LessonSource(
+                citation=citation,
+                content=f"Passage {token(EVIDENCE)}",
+                record_id=record_id,
+            )
+        )
     view = SessionPlanView.model_validate(
         {
             "subject": f"Maths {token(GLOBAL)}",
@@ -143,7 +167,11 @@ def build_canary_plan(rng: random.Random) -> CanaryPlan:
             "references": references,
         }
     )
-    return CanaryPlan(view=view, source_excerpts=source_excerpts, figure_urls=tuple(figure_urls))
+    return CanaryPlan(
+        view=view,
+        sources=LessonSources(items=tuple(sources)),
+        figure_urls=tuple(figure_urls),
+    )
 
 
 def _canary_step(
@@ -218,13 +246,11 @@ class EchoModel:
         self.repaired: list[str] = []
         self.personalised: list[str] = []
 
-    async def generate_pack(
-        self, *, request: StudyPackGenerationRequest
-    ) -> list[StudyPackSectionOutput]:
+    async def generate_pack(self, *, request: StudyPackRequest) -> list[StudyPackSectionOutput]:
         return [await self.generate_section(request=request, unit=unit) for unit in request.units]
 
     async def generate_section(
-        self, *, request: StudyPackGenerationRequest, unit: StudyPackGenerationUnit
+        self, *, request: StudyPackRequest, unit: SectionGenerationUnit
     ) -> StudyPackSectionOutput:
         first = unit.unit_id not in self.generated
         self.generated.append(unit.unit_id)
@@ -240,8 +266,8 @@ class EchoModel:
     async def repair_section(
         self,
         *,
-        request: StudyPackGenerationRequest,
-        unit: StudyPackGenerationUnit,
+        request: StudyPackRequest,
+        unit: SectionGenerationUnit,
         failed_section: StudyPackSectionOutput,
         issues: list[str],
     ) -> StudyPackSectionOutput:
@@ -259,8 +285,8 @@ class EchoModel:
     async def personalise_section(
         self,
         *,
-        request: StudyPackGenerationRequest,
-        unit: StudyPackGenerationUnit,
+        request: StudyPackRequest,
+        unit: SectionGenerationUnit,
         base_section: StudyPackSectionOutput,
         learner_state: ObjectiveLearnerState,
     ) -> StudyPackSectionOutput:
@@ -303,7 +329,7 @@ class EchoModel:
         )
 
 
-def _refs(unit: StudyPackGenerationUnit) -> list[str]:
+def _refs(unit: SectionGenerationUnit) -> list[str]:
     return [item.source_ref for item in unit.source_evidence]
 
 
@@ -319,11 +345,38 @@ class SilentCritic:
     async def review(
         self,
         *,
-        request: object,
-        sections: object,
-        checks: tuple[str, ...],
+        request: StudyPackRequest,
+        sections: list[StudyPackSectionOutput],
+        checks: tuple[ValidationCheck, ...],
     ) -> list[CheckResult]:
-        return [CheckResult(check=check, passed=True) for check in checks]  # type: ignore[arg-type]
+        return [CheckResult(check=check, passed=True) for check in checks]
+
+
+class GenerationModelDouble(
+    SectionGenerator,
+    SectionRepairer,
+    SectionPersonaliser,
+    Protocol,
+):
+    """The three generation roles implemented by deterministic test models."""
+
+
+def conditioned_generation(
+    model: GenerationModelDouble,
+    *,
+    critic: SectionCritic | None = None,
+    validator: StudyPackStructuralValidator | None = None,
+    reviser: SectionReviser | None = None,
+) -> StudyPackOperations:
+    """Build split generation entrypoints over deterministic test collaborators."""
+    return build_study_pack_operations(
+        generator=model,
+        repairer=model,
+        personaliser=model,
+        critic=critic or SilentCritic(),
+        validator=validator,
+        reviser=reviser,
+    )
 
 
 def fuzz_seeds(*default: int) -> list[int]:

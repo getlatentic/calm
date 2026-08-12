@@ -17,23 +17,25 @@ import pytest
 from condition_plan_inputs import build_request, example_plan
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.generation import (
-    GenerateStudyPackSectionSignature,
-    PersonaliseStudyPackSectionSignature,
-    RepairStudyPackSectionSignature,
+from app.domains.experiments.study_pack.conditions.profiles import profile_for
+from app.domains.experiments.study_pack.generation.contracts.personalise_section import (
+    SectionPersonalisation,
+)
+from app.domains.experiments.study_pack.generation.contracts.repair_section import (
+    RepairSection,
+)
+from app.domains.experiments.study_pack.generation.contracts.write_section import (
+    LESSON_PLAN_FIELD_CONTRACT,
+    WriteSection,
+    signature_for,
+)
+from app.domains.experiments.study_pack.generation.prompt_projection import (
     personalise_inputs,
     repair_inputs,
     shared_inputs,
 )
-from app.domains.experiments.study_pack.level_signatures import (
-    LESSON_PLAN_FIELD_CONTRACT,
-    signature_for,
-)
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.requests import (
-    ObjectiveLearnerState,
-    StudyPackSectionOutput,
-)
+from app.domains.experiments.study_pack.request.schemas import ObjectiveLearnerState
+from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
 
 # Each rule, and why removing it would matter. The reason is the point: a rule
 # with no consequence does not belong here, and one with a consequence must not
@@ -103,7 +105,7 @@ def _generate_prompt(code: ConditionCode) -> str:
     request = build_request(example_plan(), profile_for(Hypothesis.H1, code))
     return _prose(
         dspy.ChatAdapter().format(
-            GenerateStudyPackSectionSignature,
+            WriteSection,
             demos=[],
             inputs=shared_inputs(request=request, unit=request.units[0]),
         )
@@ -121,7 +123,7 @@ def _personalise_prompt() -> str:
     )
     return _prose(
         dspy.ChatAdapter().format(
-            PersonaliseStudyPackSectionSignature,
+            SectionPersonalisation,
             demos=[],
             inputs=personalise_inputs(
                 request=request,
@@ -143,7 +145,7 @@ def _repair_prompt() -> str:
     )
     return _prose(
         dspy.ChatAdapter().format(
-            RepairStudyPackSectionSignature,
+            RepairSection,
             demos=[],
             inputs=repair_inputs(
                 request=request, unit=unit, failed_section=failed, issues=["scope_compliance: x"]
@@ -184,7 +186,7 @@ def test_the_lesson_plan_codebook_is_identical_across_signatures() -> None:
         for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
     }
     codebooks = {}
-    for signature in (GenerateStudyPackSectionSignature, *leveled):
+    for signature in (WriteSection, *leveled):
         rendered = " ".join(str(signature.instructions).split())
         assert marker in rendered, f"{signature.__name__} does not carry the codebook"
         # Compared to EACH OTHER, not to the constant: asserting every signature

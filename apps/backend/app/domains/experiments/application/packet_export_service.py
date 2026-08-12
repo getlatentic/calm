@@ -15,7 +15,7 @@ Per-hypothesis emit policy:
 Distinct from execution lifecycle (creation + Celery dispatch), C4 governance
 (decision recording + summary), and results summary (read-only DTO). Depends
 only on ``ExperimentRepositoryPort`` and the condition registry in
-``study_pack.profiles``.
+``study_pack.conditions.profiles``.
 """
 
 from __future__ import annotations
@@ -34,7 +34,10 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.profiles import h1_main_condition_codes, profile_for
+from app.domains.experiments.study_pack.conditions.profiles import (
+    h1_main_condition_codes,
+    profile_for,
+)
 from app.domains.learner_state.domain.models import misconception_codes_for_snapshot
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now

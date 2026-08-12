@@ -7,11 +7,9 @@ treated ``$…$`` as math and so mangled ``\(\frac{2}{5}\)`` into
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.generation import section_from_draft
-from app.domains.experiments.study_pack.requests import (
-    DraftSection,
-    StudyPackGenerationUnit,
-)
+from app.domains.experiments.study_pack.request.schemas import SectionGenerationUnit
+from app.domains.experiments.study_pack.section.assembly import section_from_draft
+from app.domains.experiments.study_pack.section.schemas import DraftSection
 from app.shared.llm_text import decode_llm_json_escapes, repair_math_control_chars
 
 
@@ -92,7 +90,7 @@ def test_the_generation_path_itself_restores_an_eaten_command() -> None:
     drives ``section_from_draft``, the path a real section takes, and is the only test
     here that would have gone red.
     """
-    unit = StudyPackGenerationUnit(
+    unit = SectionGenerationUnit(
         unit_id="objective:lop01",
         lesson_objective_id="lop01",
         objective_text="Find the perimeter of a rectangle",

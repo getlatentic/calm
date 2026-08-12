@@ -101,7 +101,7 @@ celery_app.conf.task_routes = {
 # Redis broker re-delivers any message not acked within ``visibility_timeout`` — kombu's default
 # is just 3600s, and a long LLM generation (no task time-limit; litellm's per-call default is
 # 6000s) can exceed it. Today that redelivery is harmless: the single ``--pool=solo`` worker runs
-# the copy AFTER the original, and ``_claim_execution`` skips the now-terminal execution. But under
+# the copy AFTER the original, and ``claim_execution`` skips the now-terminal execution. But under
 # ANY >1-worker topology (the deploy guide invites "scale by running more worker units") the two
 # copies run concurrently — duplicate generation racing the claim/clear. Set it well above the
 # worst-case task wall-time on BOTH the broker and the result backend (both use Redis), so

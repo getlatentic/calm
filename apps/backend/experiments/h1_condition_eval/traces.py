@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 
-from experiments.h1_condition_eval.runner import RUNS_DIR
+from experiments.h1_condition_eval.config import RUNS_DIR
 
 
 def _steps(trajectory: object):

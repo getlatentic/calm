@@ -1,0 +1,179 @@
+"""SQLAlchemy persistence for condition-run records and review artefacts."""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Sequence
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import CONFIG
+from app.domains.experiments.domain.types import (
+    ConditionCode,
+    ConditionRunStatus,
+    ExecutionStatus,
+)
+from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.time import utc_now
+
+from ..condition_runs.records import CompletedConditionRun, FailedConditionRun
+from .generated_pack_record import generated_pack_record
+from .review_pack_artefact import build_review_pack_artefact
+
+
+class SqlAlchemyConditionRuns:
+    """Persist and query condition runs through an explicit SQLAlchemy session."""
+
+    async def save_completed(
+        self,
+        *,
+        db: AsyncSession,
+        records: Sequence[CompletedConditionRun],
+    ) -> list[ExperimentConditionRun]:
+        """Stage a complete condition batch inside one SAVEPOINT."""
+        runs: list[ExperimentConditionRun] = []
+        async with db.begin_nested():
+            for record in records:
+                runs.append(self.add_completed(db=db, record=record))
+        return runs
+
+    def add_completed(
+        self,
+        *,
+        db: AsyncSession,
+        record: CompletedConditionRun,
+    ) -> ExperimentConditionRun:
+        """Stage one successful run and its linked artefact."""
+        validation = record.result.validation
+        status = (
+            ExecutionStatus.SUCCEEDED if validation is None or validation.passed else "needs_review"
+        )
+        run = ExperimentConditionRun(
+            experiment_condition_run_id=new_public_id(PublicIdPrefix.EXPERIMENT_CONDITION_RUN),
+            execution_db_id=record.execution_db_id,
+            focal_case_db_id=record.focal_case_db_id,
+            hypothesis=record.hypothesis.value,
+            condition_code=record.condition_code.value,
+            student_id=record.student_id,
+            status=status,
+            error_message=None,
+            condition_profile=record.profile.model_dump(mode="json"),
+            validation_result=(validation.model_dump(mode="json") if validation else None),
+            generated_pack=generated_pack_record(record.result),
+            model_name=CONFIG.dspy_model,
+            prompt_version=record.result.prompt_provenance.composite_fingerprint,
+            created_at=utc_now(),
+            updated_at=utc_now(),
+        )
+        db.add(run)
+        db.add(
+            build_review_pack_artefact(
+                condition_run=run,
+                result=record.result,
+                plan_version_id=record.plan_version_id,
+                scope=record.scope,
+                student_id=record.student_id,
+                profile=record.profile,
+            )
+        )
+        return run
+
+    def add_failed(
+        self,
+        *,
+        db: AsyncSession,
+        record: FailedConditionRun,
+    ) -> ExperimentConditionRun:
+        """Stage a failed condition run without an artefact."""
+        run = ExperimentConditionRun(
+            experiment_condition_run_id=new_public_id(PublicIdPrefix.EXPERIMENT_CONDITION_RUN),
+            execution_db_id=record.execution_db_id,
+            focal_case_db_id=record.focal_case_db_id,
+            hypothesis=record.hypothesis.value,
+            condition_code=record.condition_code.value,
+            student_id=record.student_id,
+            status=ConditionRunStatus.FAILED,
+            error_message=(record.error or "generation failed")[:2000],
+            condition_profile=record.profile.model_dump(mode="json"),
+            validation_result=None,
+            generated_pack=None,
+            model_name=CONFIG.dspy_model,
+            prompt_version=None,
+            created_at=utc_now(),
+            updated_at=utc_now(),
+        )
+        db.add(run)
+        return run
+
+    async def find(
+        self,
+        *,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+        condition_code: ConditionCode,
+    ) -> ExperimentConditionRun | None:
+        """Return one condition run for an execution, if present."""
+        return (
+            (
+                await db.execute(
+                    select(ExperimentConditionRun).where(
+                        ExperimentConditionRun.execution_db_id == execution_db_id,
+                        ExperimentConditionRun.condition_code == condition_code.value,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+
+    async def has_failures(
+        self,
+        *,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+    ) -> bool:
+        """Whether an execution still contains a failed condition."""
+        failed = (
+            (
+                await db.execute(
+                    select(ExperimentConditionRun.id).where(
+                        ExperimentConditionRun.execution_db_id == execution_db_id,
+                        ExperimentConditionRun.status == ConditionRunStatus.FAILED,
+                    )
+                )
+            )
+            .scalars()
+            .first()
+        )
+        return failed is not None
+
+    async def replace_family(
+        self,
+        *,
+        db: AsyncSession,
+        execution_db_id: uuid.UUID,
+        condition_codes: Sequence[ConditionCode],
+        records: Sequence[CompletedConditionRun],
+    ) -> None:
+        """Atomically replace one owning condition and every fork of it."""
+        values = [code.value for code in condition_codes]
+        async with db.begin_nested():
+            stale = (
+                (
+                    await db.execute(
+                        select(ExperimentConditionRun).where(
+                            ExperimentConditionRun.execution_db_id == execution_db_id,
+                            ExperimentConditionRun.condition_code.in_(values),
+                        )
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for run in stale:
+                await db.delete(run)
+            await db.flush()
+            for record in records:
+                self.add_completed(db=db, record=record)

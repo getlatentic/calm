@@ -41,7 +41,10 @@ from app.domains.evaluation.infrastructure.models import (
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.profiles import condition_codes, h1_main_condition_codes
+from app.domains.experiments.study_pack.conditions.profiles import (
+    condition_codes,
+    h1_main_condition_codes,
+)
 from app.shared.experiment_enums import Hypothesis
 from app.shared.json_types import JsonObject, JsonValue
 

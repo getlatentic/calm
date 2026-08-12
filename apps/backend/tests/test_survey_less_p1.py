@@ -10,15 +10,19 @@ from __future__ import annotations
 
 import dspy
 
-from app.domains.experiments.study_pack.generation import PersonaliseStudyPackSectionSignature
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.generation.contracts.personalise_section import (
+    SectionPersonalisation,
+)
+from app.domains.experiments.study_pack.request.schemas import (
     GenerationPolicyContext,
     LessonContextForGeneration,
     ObjectiveLearnerState,
+)
+from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.validator import StudyPackValidator
+from app.domains.experiments.study_pack.validation.structural import StudyPackStructuralValidator
 
 
 def _section(objective_id: str) -> StudyPackSectionOutput:
@@ -67,9 +71,7 @@ def test_p1_prompt_renders_survey_less_state_without_dangling_instructions() -> 
         "source_evidence": [],
     }
 
-    messages = dspy.ChatAdapter().format(
-        PersonaliseStudyPackSectionSignature, demos=[], inputs=inputs
-    )
+    messages = dspy.ChatAdapter().format(SectionPersonalisation, demos=[], inputs=inputs)
     user = "\n\n".join(message["content"] for message in messages if message["role"] == "user")
 
     # Band + misconception reach the model; the absent survey answers render as
@@ -81,7 +83,7 @@ def test_p1_prompt_renders_survey_less_state_without_dangling_instructions() -> 
 
 
 def test_objective_preservation_passes_independent_of_survey() -> None:
-    validator = StudyPackValidator()
+    validator = StudyPackStructuralValidator()
     # Same objective in base + candidate → preserved (survey never enters this check).
     preserved = validator._objective_preservation([_section("lop01")], [_section("lop01")])  # noqa: SLF001
     assert preserved.passed

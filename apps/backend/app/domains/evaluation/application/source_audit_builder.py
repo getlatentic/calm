@@ -36,7 +36,8 @@ _MAX_EXCERPT_CHARS = 700
 def reference_record_map(references: Sequence[str]) -> dict[str, str]:
     """Map ``REF-1``..``REF-N`` to the textbook ``record_id`` parsed from each reference.
 
-    Mirrors ``request_builder`` which assigns ``REF-{index}`` to ``references[index-1]``;
+    Mirrors ``SourceEvidenceProjector.for_plan`` which assigns ``REF-{index}``
+    to ``references[index-1]``;
     the record id is the parenthesised suffix, e.g. ``"Chapter 1 (ch01-b029)" -> "ch01-b029"``.
     """
     mapping: dict[str, str] = {}

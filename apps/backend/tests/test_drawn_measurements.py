@@ -13,8 +13,8 @@ import json
 
 import pytest
 
-from app.domains.experiments.study_pack.request_builder import (
-    _drawings_as_references,
+from app.domains.experiments.study_pack.request.source_content import (
+    drawings_as_references,
     drawn_labels,
 )
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
@@ -24,7 +24,7 @@ CASES = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
 
 def _model_sees(lesson: str) -> str:
     return "\n".join(
-        _drawings_as_references(step.get("note") or "", step["step_id"])
+        drawings_as_references(step.get("note") or "", step["step_id"])
         for step in CASES[lesson]["plan"]["steps"]
     )
 

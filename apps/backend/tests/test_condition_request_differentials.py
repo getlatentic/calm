@@ -18,9 +18,9 @@ from hypothesis import given, settings
 from pydantic import BaseModel
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.profiles import ConditionProfile, profile_for
-from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
-from app.domains.experiments.study_pack.requests import StudyPackGenerationRequest
+from app.domains.experiments.study_pack.conditions.profiles import ConditionProfile, profile_for
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.schemas import StudyPackRequest
 from app.shared.session_plan_view import SessionPlanView
 
 _EXAMPLES = int(os.environ.get("LEAKAGE_EXAMPLES", "30"))
@@ -65,7 +65,7 @@ def _changed_paths(left: object, right: object) -> set[str]:
     }
 
 
-def _body(request: StudyPackGenerationRequest) -> dict:
+def _body(request: StudyPackRequest) -> dict:
     """The request without its profile — the profile is the declaration, not the payload."""
     return request.model_dump(exclude={"profile"})
 
@@ -84,7 +84,7 @@ def _object_ids(value: object) -> set[int]:
     return set()
 
 
-def _mutable_ids(request: StudyPackGenerationRequest) -> set[int]:
+def _mutable_ids(request: StudyPackRequest) -> set[int]:
     """Identity of every mutable node in a request, minus the shared profile.
 
     Condition profiles are frozen registry singletons and are deliberately
@@ -98,7 +98,7 @@ def _mutable_ids(request: StudyPackGenerationRequest) -> set[int]:
     return found
 
 
-def _present_classes(request: StudyPackGenerationRequest) -> set[str]:
+def _present_classes(request: StudyPackRequest) -> set[str]:
     return {
         canary.name
         for canary in CANARY_CLASSES
@@ -189,7 +189,7 @@ def test_c2_to_c3_changes_nothing_but_the_validation_policy(plan: SessionPlanVie
 def test_build_order_never_changes_a_request(plan: SessionPlanView) -> None:
     """One builder, every condition: no condition may be contaminated by its siblings."""
     profiles = h1_profiles()
-    builder = StudyPackConditionRequestBuilder()
+    builder = H1StudyPackRequestBuilder()
     in_order = {
         profile.condition_code: build_request(plan, profile, builder=builder).model_dump_json()
         for profile in profiles

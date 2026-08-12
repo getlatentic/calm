@@ -1,0 +1,53 @@
+"""Application policy for classifying recorded experiment outcomes."""
+
+from app.domains.experiments.application.execution_outcome import completion_for
+from app.domains.experiments.domain.types import (
+    ConditionCode,
+    ExecutionErrorCategory,
+    ExecutionStatus,
+)
+from app.domains.experiments.study_pack.workflow.h1.outcomes import (
+    ConditionFailure,
+    H1Complete,
+    H1Partial,
+)
+from app.domains.experiments.study_pack.workflow.h2.outcomes import H2Complete
+
+
+def test_complete_h1_is_a_successful_execution() -> None:
+    completion = completion_for(
+        H1Complete(completed_conditions=(ConditionCode.C0, ConditionCode.C1))
+    )
+
+    assert completion.status == ExecutionStatus.SUCCEEDED
+    assert completion.error is None
+
+
+def test_complete_h2_is_a_successful_execution() -> None:
+    completion = completion_for(
+        H2Complete(
+            completed_learners=("STU-1",),
+            completed_conditions=(ConditionCode.P0, ConditionCode.P1),
+        )
+    )
+
+    assert completion.status == ExecutionStatus.SUCCEEDED
+    assert completion.error is None
+
+
+def test_partial_h1_is_currently_a_failed_execution() -> None:
+    completion = completion_for(
+        H1Partial(
+            completed_conditions=(ConditionCode.C0,),
+            failed_conditions=(
+                ConditionFailure(
+                    condition_code=ConditionCode.C1,
+                    message="LLM timeout",
+                ),
+            ),
+        )
+    )
+
+    assert completion.status == ExecutionStatus.FAILED
+    assert completion.error == "conditions failed to generate: C1"
+    assert completion.error_category == ExecutionErrorCategory.GENERATION.value

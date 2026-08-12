@@ -1,13 +1,19 @@
-"""Spec-faithful conditioned study-pack generation pipeline (eval-plan §8-23).
+"""Conditioned study-pack requests, model operations, and experiment workflows.
 
-The H1/H2 experiment ablation needs C0-C3 (and P0/P1) to be *real executable
-differences*, not labels. This subpackage encodes that as a clean pipeline:
+The executable story is deliberately narrow:
 
-    ConditionProfile  (source of truth — what context/evidence/validation is allowed)
-        -> StudyPackConditionRequestBuilder  (constructs only the allowed context)
-        -> StudyPackSectionGenerator / Personaliser  (DSPy generates from the request)
-        -> StudyPackValidator  (enforces C3/P1 checks, with retry/repair)
-        -> evaluation packet
+    condition profile -> request -> generation -> validation -> workflow -> condition run
 
-The DSPy layer never decides what a condition means — the profile does.
+Start with ``workflow.h1.experiment.H1Experiment.run`` or
+``workflow.h2.experiment.H2Experiment.run``. Those methods narrate each complete
+experiment execution. H1's entry point also owns its condition-family loop;
+``GenerateConditionPack.generate`` and ``FinaliseStudyPack.finalise`` narrate the
+one-pack and validation/revision operations at the next level down.
+
+``conditions`` owns experimental policy. ``request`` owns the condition-filtered
+inputs. ``generation`` owns every model call. ``section`` owns model-independent
+pack content. ``validation`` owns acceptance checks. ``workflow`` sequences H1,
+H2, and revision. ``condition_runs`` defines the observations and atomic write
+boundary produced by those workflows, while ``infrastructure`` implements the
+database-facing details.
 """

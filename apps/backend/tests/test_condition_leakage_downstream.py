@@ -5,7 +5,7 @@ reaches the generation request or the prompt. That guarantee is worth nothing if
 the context re-enters afterwards, so this suite audits the rest of the chain:
 
     generated section -> normalise_section / _append_grounded_figures
-                      -> pack_payload           (ExperimentConditionRun.generated_pack)
+                      -> generated_pack_record           (ExperimentConditionRun.generated_pack)
                       -> review_pack_manifest   (Artefact.manifest — what raters read)
                       -> flat rating rows       (the analysis dataset)
 
@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import random
 from datetime import datetime, timezone
-from typing import Any, cast
 
 import pytest
 
@@ -31,16 +30,15 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.export_schemas import H1RatingRow, H2RatingRow
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.artefact_projection import (
-    pack_payload,
+from app.domains.experiments.study_pack.conditions.profiles import profile_for
+from app.domains.experiments.study_pack.infrastructure.generated_pack_record import (
+    generated_pack_record,
+)
+from app.domains.experiments.study_pack.infrastructure.review_pack_artefact import (
     review_pack_manifest,
 )
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.requests import (
-    ObjectiveLearnerState,
-    StudyPackSectionOutput,
-)
-from app.domains.experiments.study_pack.service import ConditionedStudyPackService
+from app.domains.experiments.study_pack.request.schemas import ObjectiveLearnerState
+from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
 from tests.condition_leakage_support import (
     DESIGN,
     EVIDENCE,
@@ -53,9 +51,9 @@ from tests.condition_leakage_support import (
     STEP,
     CanaryPlan,
     EchoModel,
-    SilentCritic,
     build_canary_plan,
     classes_in,
+    conditioned_generation,
     fuzz_seeds,
 )
 
@@ -82,20 +80,16 @@ async def _run_condition(
 ) -> tuple[dict, dict, EchoModel]:
     """Generate + project one H1 condition exactly as the runner persists it."""
     echo = model or EchoModel()
-    service = ConditionedStudyPackService(
-        generator=cast(Any, echo),
-        personaliser=cast(Any, echo),
-        critic=cast(Any, SilentCritic()),
-    )
+    generator = conditioned_generation(echo).condition_packs
     # A forked condition (C4) never generates: it persists its source's result.
     profile = profile_for(Hypothesis.H1, code)
     source = profile_for(Hypothesis.H1, profile.reuses_generation_from or code)
-    result = await service.generate_base(
+    result = await generator.generate(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
         session_plan=plan.view,
         profile=source,
-        source_excerpts=plan.source_excerpts,
+        sources=plan.sources,
     )
     manifest = review_pack_manifest(
         result,
@@ -105,7 +99,7 @@ async def _run_condition(
         student_id=None,
         created_at=_CREATED_AT,
     )
-    return pack_payload(result), manifest, echo
+    return generated_pack_record(result), manifest, echo
 
 
 @pytest.mark.asyncio
@@ -189,12 +183,8 @@ async def test_p1_pack_carries_learner_state_but_no_extra_plan_context(seed: int
     base_sections = _sections_from(base_payload)
     objective_ids = sorted({section.lesson_objective_id for section in base_sections})
     echo = EchoModel(marker="p1-marker")
-    service = ConditionedStudyPackService(
-        generator=cast(Any, echo),
-        personaliser=cast(Any, echo),
-        critic=cast(Any, SilentCritic()),
-    )
-    result = await service.personalise(
+    personaliser = conditioned_generation(echo).learner_packs
+    result = await personaliser.personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
         session_plan=plan.view,
@@ -208,7 +198,7 @@ async def test_p1_pack_carries_learner_state_but_no_extra_plan_context(seed: int
         base_pack_id="AT-C3",
         focal_learner_id="STU-1",
         profile=profile_for(Hypothesis.H2, ConditionCode.P1),
-        source_excerpts=plan.source_excerpts,
+        sources=plan.sources,
     )
     manifest = review_pack_manifest(
         result,
@@ -289,12 +279,8 @@ async def test_p1_built_from_a_manifest_recovered_base_leaks_nothing_new(seed: i
 
     objective_ids = sorted({section.lesson_objective_id for section in recovered})
     echo = EchoModel(marker="p1-from-manifest")
-    service = ConditionedStudyPackService(
-        generator=cast(Any, echo),
-        personaliser=cast(Any, echo),
-        critic=cast(Any, SilentCritic()),
-    )
-    result = await service.personalise(
+    personaliser = conditioned_generation(echo).learner_packs
+    result = await personaliser.personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
         session_plan=plan.view,
@@ -308,7 +294,7 @@ async def test_p1_built_from_a_manifest_recovered_base_leaks_nothing_new(seed: i
         base_pack_id="AT-C3",
         focal_learner_id="STU-1",
         profile=profile_for(Hypothesis.H2, ConditionCode.P1),
-        source_excerpts=plan.source_excerpts,
+        sources=plan.sources,
     )
     manifest = review_pack_manifest(
         result,

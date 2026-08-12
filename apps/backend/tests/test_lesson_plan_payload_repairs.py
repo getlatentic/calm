@@ -4,7 +4,7 @@ import asyncio
 import json
 import uuid
 from pathlib import Path
-from typing import Any, cast
+from typing import cast
 
 import pytest
 import sqlalchemy as sa
@@ -17,6 +17,7 @@ from app.domains.artefacts.types.lesson_plan.domain.types import SessionContext
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import GeneratedLessonPlan
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
 from app.domains.artefacts.types.lesson_plan.infrastructure import repository
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.json_types import JsonObject
 from data_migrations.lesson_plan_payload_repairs import (
     PlanVersionPayloadSnapshot,
@@ -407,7 +408,7 @@ def test_persist_plan_version_stores_strict_session_plan(monkeypatch: pytest.Mon
     # persist_plan_version adds the PlanVersion plus the derived
     # PlanVersionObjective rows; pick the PlanVersion (the only added object
     # carrying a session_plan).
-    stored_version = next(cast(Any, o) for o in fake_db.added if hasattr(o, "session_plan"))
+    stored_version = next(item for item in fake_db.added if isinstance(item, PlanVersion))
     expected_session_plan = SessionPlan.model_validate(_valid_session_plan()).model_dump(
         mode="json",
         exclude_none=True,

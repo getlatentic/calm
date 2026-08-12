@@ -8,15 +8,13 @@ review. The async core is a plain function so it can be invoked directly in test
 from __future__ import annotations
 
 import logging
-import os
-from typing import Any, cast
 
-os.environ["LITELLM_TELEMETRY"] = "False"
-import litellm  # noqa: E402
+from app.infra.litellm_worker import (  # noqa: E402
+    disable_litellm_telemetry,
+    reset_litellm_logging_worker,
+)
 
-cast(Any, litellm).telemetry = False
-cast(Any, litellm).success_callback = []
-cast(Any, litellm).failure_callback = []
+disable_litellm_telemetry()
 
 from app.db.session import AsyncSessionLocal  # noqa: E402
 from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (  # noqa: E501,E402
@@ -30,7 +28,6 @@ from app.domains.artefacts.types.post_class_review_pack.domain.types import (  #
     StudentPackGenerationStatus,
 )
 from app.infra.celery_app import celery_app  # noqa: E402
-from app.infra.litellm_worker import reset_litellm_logging_worker  # noqa: E402
 from app.infra.worker_async import run_in_worker  # noqa: E402
 
 logger = logging.getLogger(__name__)

@@ -28,9 +28,9 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.repository import (
     StudentPackGenerationRepository,
 )
+from app.domains.experiments.application.execution_lifecycle import claim_execution
 from app.domains.experiments.domain.types import ExecutionStatus
 from app.domains.experiments.infrastructure.models import ExperimentExecution
-from app.domains.experiments.tasks import _claim_execution
 from app.infra.celery_app import MAX_TASK_DELIVERIES
 
 pytestmark = pytest.mark.asyncio
@@ -54,12 +54,12 @@ async def test_execution_claim_poison_bounds_after_max_deliveries(session_factor
     # Up to MAX_TASK_DELIVERIES crashed redeliveries are taken over and re-run.
     for attempt in range(1, MAX_TASK_DELIVERIES + 1):
         async with session_factory() as worker:
-            claimed = await _claim_execution(worker, execution_id)
+            claimed = await claim_execution(worker, execution_id)
             assert claimed is not None, f"delivery {attempt} should still run"
 
     # The next redelivery is poison: claim refuses it and marks the execution FAILED.
     async with session_factory() as worker:
-        assert await _claim_execution(worker, execution_id) is None
+        assert await claim_execution(worker, execution_id) is None
 
     async with session_factory() as check:
         row = (

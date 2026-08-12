@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
@@ -89,9 +90,8 @@ async def test_list_workspace_lessons_is_constant_queries(n_lessons: int) -> Non
     repo = _FakeLessonsRepo(workspace=workspace, lessons=lessons)
     service = ExperimentContextApplicationService(repository=cast(ExperimentRepositoryPort, repo))
 
-    candidates = await service.list_workspace_lessons(
-        db=cast(Any, object()), workspace_id=uuid.uuid4()
-    )
+    async with AsyncSession() as db:
+        candidates = await service.list_workspace_lessons(db=db, workspace_id=uuid.uuid4())
 
     assert len(candidates) == n_lessons
     # Per-element method MUST NOT have been called.
@@ -187,9 +187,8 @@ async def test_list_focal_learner_candidates_is_constant_queries(
         plan_version_id="LPV-test",
         focal_learner_ids=[],
     )
-    candidates = await service.list_focal_learner_candidates(
-        db=cast(Any, object()), experiment=experiment
-    )
+    async with AsyncSession() as db:
+        candidates = await service.list_focal_learner_candidates(db=db, experiment=experiment)
 
     assert len(candidates) == n_learners
     assert repo.calls.get("latest_diagnostic_for_learner__NPLUSONE_REGRESSION", 0) == 0, (

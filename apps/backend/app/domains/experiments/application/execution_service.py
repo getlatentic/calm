@@ -43,7 +43,8 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.expert_content.application.excerpt_resolver import resolve_reference_excerpts
+from app.domains.experiments.study_pack.infrastructure.lesson_sources import resolve_lesson_sources
+from app.domains.experiments.study_pack.workflow.h2.outcomes import H2Complete
 from app.domains.learner_state import LearnerStateService
 from app.domains.learner_state.domain.models import LearnerState
 from app.domains.learners.models import LearnerProfile
@@ -262,20 +263,22 @@ class ExecutionApplicationService:
         *,
         db: AsyncSession,
         execution: ExperimentExecution,
-    ) -> None:
+    ) -> H2Complete:
         """Spec-faithful H2: teacher-approved C4 base, then P0 (reuse) + P1.
 
         (objective-indexed personalisation) per selected focal learner.
         """
-        from app.domains.experiments.study_pack.runner import (
-            ConditionedExperimentRunner,
+        from app.domains.experiments.study_pack.conditions.study_design import (
+            PILOT_ONE_LESSON_CONFIG,
+        )
+        from app.domains.experiments.study_pack.workflow.deps import (
+            build_h2_experiment,
+        )
+        from app.domains.experiments.study_pack.workflow.h2.execution import (
             H2ExecutionContext,
+            H2ExperimentInput,
             H2LearnerContext,
         )
-        from app.domains.experiments.study_pack.service import (
-            live_study_pack_service,
-        )
-        from app.domains.experiments.study_pack.study_design import PILOT_ONE_LESSON_CONFIG
 
         experiment = await self.repository.get_experiment_by_db_id(db, execution.experiment_db_id)
         if experiment is None:
@@ -303,8 +306,7 @@ class ExecutionApplicationService:
         if not learners:
             raise ExperimentApplicationError(409, "focal_learners_not_selected")
 
-        pack_service = live_study_pack_service()
-        runner = ConditionedExperimentRunner(pack_service)
+        experiment_workflow = build_h2_experiment()
         # The teacher-validated C4 base pack, shared by every focal learner's P0
         # (reuse) and P1 (personalise). Raises h2_requires_approved_c4_base if the
         # teacher has not yet approved C4 — that gate is H2's precondition.
@@ -321,26 +323,31 @@ class ExecutionApplicationService:
             base_sections=base_sections,
             base_pack_id=base_pack_id,
             study_config=PILOT_ONE_LESSON_CONFIG,
-            source_excerpts=await resolve_reference_excerpts(
-                db, list(session_plan.references or [])
-            ),
+            sources=await resolve_lesson_sources(db, session_plan),
         )
+        learner_contexts: list[H2LearnerContext] = []
         for index, learner in enumerate(learners):
             learner_state, focal_case = await self._create_focal_case(
                 db=db, execution=execution, experiment=experiment, learner=learner, rank=index
             )
-            learner_ctx = H2LearnerContext(
-                focal_learner_id=learner.student_id,
-                focal_case_db_id=focal_case.id,
-                learner_states={
-                    objective.lesson_objective_id: to_spec_objective_state(objective)
-                    for objective in learner_state.objective_states
-                },
-                session_signals=to_session_signals(learner_state),
+            learner_contexts.append(
+                H2LearnerContext(
+                    focal_learner_id=learner.student_id,
+                    focal_case_db_id=focal_case.id,
+                    learner_states={
+                        objective.lesson_objective_id: to_spec_objective_state(objective)
+                        for objective in learner_state.objective_states
+                    },
+                    session_signals=to_session_signals(learner_state),
+                )
             )
-            await runner.run_h2_for_learner(
-                db=db, execution_ctx=execution_ctx, learner_ctx=learner_ctx
+        await db.commit()
+        return await experiment_workflow.run(
+            experiment_input=H2ExperimentInput(
+                execution=execution_ctx,
+                learners=tuple(learner_contexts),
             )
+        )
 
     async def _dispatch_conditioned(
         self,

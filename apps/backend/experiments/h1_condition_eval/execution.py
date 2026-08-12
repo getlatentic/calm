@@ -1,0 +1,329 @@
+"""Execute an H1 evaluation grid and persist its reproducibility record."""
+
+import asyncio
+import json
+from pathlib import Path
+from typing import Any
+
+import dspy
+from dotenv import load_dotenv
+from dspy.utils.exceptions import AdapterParseError
+
+from app.config import CONFIG
+from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.study_pack.generation import tracing
+from app.domains.experiments.study_pack.generation.critique_sections import CritiqueSections
+from app.domains.experiments.study_pack.generation.edit_section import EditSection
+from app.domains.experiments.study_pack.generation.repair_section import RepairGeneratedSection
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.sources import LessonSources
+from app.domains.experiments.study_pack.workflow.h1.condition_pack import GenerateConditionPack
+from app.domains.experiments.study_pack.workflow.revision.finalise_pack import FinaliseStudyPack
+from app.infra.dspy_lm import (
+    build_dspy_lm,
+    set_model_override,
+    set_provider_routing,
+    set_sampling_override,
+)
+from app.infra.openrouter_routing import pin_to
+from app.shared.session_plan_view import SessionPlanView
+from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR, RunConfig
+from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+from experiments.h1_condition_eval.fingerprints import fingerprint, write_fingerprint
+from experiments.h1_condition_eval.generator_arms import GENERATOR_ARMS
+from experiments.h1_condition_eval.log import append_run
+from experiments.h1_condition_eval.loop_observer import LoopObserver
+from experiments.h1_condition_eval.measurements import (
+    eaten_latex_commands,
+    evidence_record,
+    pack_metrics,
+    validation_metrics,
+)
+from experiments.h1_condition_eval.metrics import notes_by_lesson, score
+from experiments.h1_condition_eval.note_editorial import clean_plan
+
+_NOTES = notes_by_lesson(EVAL_SET_PATH) if EVAL_SET_PATH.exists() else {}
+
+
+async def run_case(
+    generator: GenerateConditionPack,
+    lesson: str,
+    plan_dict: dict[str, Any],
+    condition: ConditionCode,
+    arm: dict[str, str],
+) -> list[dict[str, Any]]:
+    """Generate and measure one lesson-condition cell."""
+    plan = SessionPlanView.model_validate(plan_dict)
+    sources = LessonSources.unresolved(plan.references)
+    profile = H1_CONDITION_PROFILES[condition]
+    units = (
+        H1StudyPackRequestBuilder(figures=arm.get("figures", "reference"))
+        .build(
+            experiment_id="h1-condition-eval",
+            lesson_id=lesson,
+            session_plan=plan,
+            profile=profile,
+            sources=sources,
+        )
+        .units
+    )
+    evidence = [item for unit in units for item in (unit.source_evidence or [])]
+    try:
+        result = await generator.generate(
+            experiment_id="h1-condition-eval",
+            lesson_id=lesson,
+            session_plan=plan,
+            profile=profile,
+            sources=sources,
+        )
+    except AdapterParseError as error:
+        print(f"  {lesson:8} {condition.value}  DREW A DUD: {type(error).__name__}: {error!s:.90}")
+        return []
+
+    row = {
+        "lesson": lesson,
+        "condition": condition.value,
+        **arm,
+        "units": len(units),
+        "evidence_items": len(evidence),
+        "evidence_chars": sum(len(item.excerpt) for item in evidence),
+        "evidence_record": evidence_record(units),
+        **pack_metrics(result.sections),
+        **validation_metrics(result),
+        **score(
+            _NOTES.get(lesson, ""),
+            [section.model_dump(mode="json") for section in result.sections],
+        ),
+        "sections_json": [section.model_dump(mode="json") for section in result.sections],
+    }
+    print(
+        f"  {lesson:8s} {condition.value}  "
+        + "  ".join(
+            f"{key}={row[key]}"
+            for key in (
+                "evidence_items",
+                "evidence_chars",
+                "chars",
+                "inline_ref_markers",
+                "findings",
+                "repaired",
+            )
+        )
+    )
+    for finding in row["findings_text"]:
+        print(f"           · {finding}")
+    return [row]
+
+
+def _selected_cases(config: RunConfig) -> list[dict[str, Any]]:
+    if not EVAL_SET_PATH.exists():
+        raise SystemExit("no frozen eval set — run experiments.h1_condition_eval.dataset first")
+    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    if config.lessons:
+        cases = [case for case in cases if case["lesson"] in config.lessons]
+    if config.note_source != "clean":
+        return cases
+
+    cleaned = []
+    for case in cases:
+        plan = dict(case["plan"])
+        plan["lesson_key"] = case["lesson"]
+        plan, edits = clean_plan(plan)
+        for edit in edits:
+            print(f"  {case['lesson']}/{edit}")
+        cleaned.append({**case, "plan": plan})
+    return cleaned
+
+
+def _selected_conditions(config: RunConfig) -> tuple[ConditionCode, ...]:
+    return tuple(
+        code
+        for code in H1_EVAL_CONDITIONS
+        if not config.conditions or code.value in config.conditions
+    )
+
+
+def _configure_model(config: RunConfig) -> None:
+    load_dotenv(override=False)
+    set_model_override(config.model)
+    if config.providers:
+        set_provider_routing(**pin_to(config.model or CONFIG.dspy_model, list(config.providers)))
+    else:
+        set_provider_routing(
+            ignore=list(config.ignored_providers) or None,
+            require_parameters=config.require_parameters or None,
+        )
+    set_sampling_override(cache=False, temperature=config.temperature)
+
+
+async def run_evaluation(config: RunConfig) -> int:
+    """Execute the configured lesson-condition grid and persist its records."""
+    cases = _selected_cases(config)
+    conditions = _selected_conditions(config)
+    _configure_model(config)
+    label = config.label or fingerprint(
+        config.model,
+        config.generator,
+        config.repair,
+        config.signatures,
+        config.note_source,
+        config.figures,
+    )
+    arm_record = {
+        "model": config.model or "config-default",
+        "generator": config.generator,
+        "repair": config.repair,
+        "signatures": config.signatures,
+        "note_source": config.note_source,
+        "figures": config.figures,
+    }
+    print(
+        f"run label: {label}   arm: {arm_record['generator']}/{arm_record['model']}   "
+        f"conditions: {[condition.value for condition in conditions]}   "
+        f"lessons: {[case['lesson'] for case in cases]}"
+    )
+    arm = GENERATOR_ARMS[config.generator]
+    unsupported = [
+        code.value for code in conditions if not arm.supports(H1_CONDITION_PROFILES[code])
+    ]
+    if unsupported:
+        raise SystemExit(
+            f"--generator {config.generator} reads evidence through tools, and "
+            f"{unsupported} have none. Use --generator compose for those conditions."
+        )
+
+    observer = LoopObserver()
+    dspy.configure(callbacks=[*(getattr(dspy.settings, "callbacks", None) or []), observer])
+    dspy.configure(lm=build_dspy_lm())
+    tracing.start_capture()
+    gate = asyncio.Semaphore(6)
+    lm = build_dspy_lm()
+
+    def generator_for(case: dict[str, Any], code: ConditionCode) -> GenerateConditionPack:
+        section_generator = arm.build(
+            profile=H1_CONDITION_PROFILES[code],
+            case=case,
+            workspace_root=RUNS_DIR / label / "workspace" / code.value / case["lesson"],
+            signatures=config.signatures,
+        )
+        return GenerateConditionPack(
+            request_builder=H1StudyPackRequestBuilder(figures=config.figures),
+            generator=section_generator,
+            finalise=FinaliseStudyPack(
+                generator=section_generator,
+                repairer=RepairGeneratedSection(lm=lm),
+                critic=CritiqueSections(lm=lm),
+                reviser=EditSection(lm=lm) if config.repair == "edit" else None,
+            ),
+        )
+
+    async def run_cell(case: dict[str, Any], code: ConditionCode) -> list[dict[str, Any]]:
+        async with gate:
+            try:
+                return await run_case(
+                    generator_for(case, code),
+                    case["lesson"],
+                    case["plan"],
+                    code,
+                    arm_record,
+                )
+            except Exception as error:  # noqa: BLE001 - one controlled stochastic redraw
+                print(f"  {case['lesson']:8s} {code.value}  re-drawing after {error!r}")
+                return await run_case(
+                    generator_for(case, code),
+                    case["lesson"],
+                    case["plan"],
+                    code,
+                    arm_record,
+                )
+
+    cell_rows = []
+    for repeat in range(1, config.repeats + 1):
+        if config.repeats > 1:
+            print(f"  --- repeat {repeat}/{config.repeats}")
+        batch = await asyncio.gather(
+            *(run_cell(case, code) for case in cases for code in conditions)
+        )
+        for cell in batch:
+            for row in cell:
+                row["repeat"] = repeat
+        cell_rows += batch
+
+    order = {code.value: index for index, code in enumerate(conditions)}
+    rows = sorted(
+        (row for cell in cell_rows for row in cell),
+        key=lambda row: (row.get("repeat", 1), row["lesson"], order[row["condition"]]),
+    )
+    run_dir = RUNS_DIR / label
+    run_dir.mkdir(parents=True, exist_ok=True)
+    _report_run_warnings(observer, rows)
+    write_fingerprint(
+        run_dir,
+        label,
+        note=config.notes,
+        model=config.model,
+        generator=config.generator,
+        repair=config.repair,
+        signatures=config.signatures,
+        note_source=config.note_source,
+        figures=config.figures,
+    )
+    _write_traces(run_dir)
+    _write_run(run_dir, label, rows)
+    log_path = append_run(
+        label,
+        [
+            {
+                key: value
+                for key, value in row.items()
+                if key not in ("sections_json", "evidence_record")
+            }
+            for row in rows
+        ],
+        notes=config.notes,
+    )
+    print(f"\nwrote {run_dir}/run.json and appended {len(rows)} rows to {log_path.name}")
+    return 0
+
+
+def _report_run_warnings(observer: LoopObserver, rows: list[dict[str, Any]]) -> None:
+    print(f"  loops: {observer.summary()}")
+    if observer.abandoned_loops:
+        print(
+            f"  WARNING {observer.abandoned_loops} loop(s) gave up without submitting. "
+            "Those sections are short, not failed."
+        )
+    eaten = eaten_latex_commands(rows)
+    if eaten:
+        print(
+            f"  WARNING {len(eaten)} block(s) carry a control character where a LaTeX "
+            f"command should be: {sorted(set(eaten))}."
+        )
+
+
+def _write_traces(run_dir: Path) -> None:
+    traces = tracing.drain()
+    if not traces:
+        return
+    (run_dir / "traces.jsonl").write_text(
+        "\n".join(json.dumps(trace, ensure_ascii=False) for trace in traces) + "\n",
+        encoding="utf-8",
+    )
+    print(f"captured {len(traces)} agent traces -> traces.jsonl")
+
+
+def _write_run(run_dir: Path, label: str, rows: list[dict[str, Any]]) -> None:
+    plans_used = {
+        case["lesson"]: case["plan_sha256"]
+        for case in json.loads(EVAL_SET_PATH.read_text())["cases"]
+    }
+    (run_dir / "run.json").write_text(
+        json.dumps(
+            {"label": label, "plans": plans_used, "cases": rows},
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
+        encoding="utf-8",
+    )

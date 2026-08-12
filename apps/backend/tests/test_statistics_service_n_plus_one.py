@@ -24,7 +24,9 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 import pytest
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.application.statistics_service import (
     StatisticsApplicationService,
 )
@@ -152,10 +154,11 @@ async def test_experiment_ratings_summary_is_constant_queries(n_executions: int)
     """
     experiment_repo, evaluation_repo = _make_repos(n_executions)
     service = StatisticsApplicationService(
-        repository=cast(Any, evaluation_repo),
+        repository=cast(EvaluationRepositoryPort, evaluation_repo),
         experiment_repository=cast(ExperimentRepositoryPort, experiment_repo),
     )
-    await service.experiment_ratings_summary(db=cast(Any, object()), experiment_id="EXP-test")
+    async with AsyncSession() as db:
+        await service.experiment_ratings_summary(db=db, experiment_id="EXP-test")
 
     # Per-execution methods MUST NOT have been called.
     assert experiment_repo.calls.get("list_packets__NPLUSONE_REGRESSION", 0) == 0, (

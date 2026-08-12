@@ -14,7 +14,7 @@ not-found policy in one place.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -28,6 +28,13 @@ from app.domains.evaluation.application.packet_payloads import PacketDetailPaylo
 from app.domains.evaluation.application.packet_runtime import PacketRuntimeContext
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.shared.json_types import JsonObject
+from app.shared.session_plan_view import SessionPlanView
+
+
+class SessionPlanRuntime(Protocol):
+    """The packet context required to shape H2 rating sections."""
+
+    session_plan: SessionPlanView
 
 
 def _stripped_text_or_none(value: object) -> str | None:
@@ -198,7 +205,7 @@ class RatingValidationService:
         self,
         *,
         db: AsyncSession,
-        runtime: PacketRuntimeContext,
+        runtime: SessionPlanRuntime,
         base_artefact: Artefact,
         base_manifest: PostClassReviewPack,
         candidate_artefact: Artefact,

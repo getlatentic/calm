@@ -7,34 +7,35 @@ routing and the repair plumbing, not a lexicon.
 
 from __future__ import annotations
 
-from typing import Any, cast
-
 import pytest
 from condition_leakage_support import EchoModel
 
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.critic import (
+from app.domains.experiments.study_pack.conditions.profiles import profile_for
+from app.domains.experiments.study_pack.generation.contracts.critique_sections import ContentFinding
+from app.domains.experiments.study_pack.generation.critique_sections import (
     CONTENT_CHECKS,
-    CriticFinding,
     _as_check_result,
 )
-from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import revision_pack_spec
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
+from app.domains.experiments.study_pack.request.schemas import (
     GenerationPolicyContext,
+    H2StudyPackRequest,
     LessonContextForGeneration,
+    SectionGenerationUnit,
+)
+from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
-    StudyPackGenerationRequest,
-    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.service import (
-    ConditionedStudyPackService,
-    _implicated_objectives,
-    _issue_messages,
-    _issues_for_section,
+from app.domains.experiments.study_pack.validation.schemas import ValidationResult
+from app.domains.experiments.study_pack.validation.structural import StudyPackStructuralValidator
+from app.domains.experiments.study_pack.workflow.revision.decisions import (
+    implicated_objectives,
+    issue_messages,
+    issues_for_section,
 )
-from app.domains.experiments.study_pack.validator import StudyPackValidator, ValidationResult
+from app.domains.experiments.study_pack.workflow.revision.finalise_pack import FinaliseStudyPack
 from app.shared.experiment_enums import Hypothesis
 
 # Every provenance leak observed in a real run: the first four grew the retired
@@ -70,8 +71,8 @@ def _section(
     )
 
 
-def _request(sections: list[StudyPackSectionOutput]) -> StudyPackGenerationRequest:
-    return StudyPackGenerationRequest(
+def _request(sections: list[StudyPackSectionOutput]) -> H2StudyPackRequest:
+    return H2StudyPackRequest(
         artefact_spec=revision_pack_spec("JSS1"),
         experiment_id="EXP-1",
         lesson_id="LPV-1",
@@ -86,20 +87,22 @@ def _request(sections: list[StudyPackSectionOutput]) -> StudyPackGenerationReque
             subject="Mathematics", grade_level="JSS1", topic="LCM", lesson_objectives=[]
         ),
         units=[
-            StudyPackGenerationUnit(
+            SectionGenerationUnit(
                 unit_id=f"unit:{section.lesson_objective_id}",
                 lesson_objective_id=section.lesson_objective_id,
                 objective_text="find the LCM",
             )
             for section in sections
         ],
+        base_pack_id="PACK-1",
+        focal_learner_id="LEARNER-1",
     )
 
 
 class _StubCritic:
     """Reports one queued round of findings, then nothing."""
 
-    def __init__(self, rounds: list[list[tuple[str, CriticFinding]]]) -> None:
+    def __init__(self, rounds: list[list[tuple[str, ContentFinding]]]) -> None:
         self.rounds = rounds
         self.calls = 0
 
@@ -115,8 +118,8 @@ class _StubCritic:
         ]
 
 
-def _finding(quote: str) -> CriticFinding:
-    return CriticFinding(
+def _finding(quote: str) -> ContentFinding:
+    return ContentFinding(
         defect="audience",
         quote=quote,
         problem="tells the reader where the content came from instead of teaching it",
@@ -132,7 +135,7 @@ def test_p1_routes_provenance_to_the_critic() -> None:
 
 def test_structural_validator_reads_no_prose() -> None:
     """Every check the deterministic validator still runs is id/field-shaped."""
-    result = StudyPackValidator().validate(
+    result = StudyPackStructuralValidator().validate(
         profile=profile_for(Hypothesis.H2, ConditionCode.P1),
         sections=[_section(text=PROVENANCE_CORPUS[0])],
         request=_request([_section()]),
@@ -153,12 +156,12 @@ def test_every_corpus_claim_reaches_repair_as_its_own_issue(claim: str) -> None:
     assert check.passed is False
 
     validation = ValidationResult(passed=False, checks=[check])
-    assert _implicated_objectives(validation, [_section(), _section("lop02")]) == {_OBJECTIVE}
+    assert implicated_objectives(validation, [_section(), _section("lop02")]) == {_OBJECTIVE}
 
-    issues = _issue_messages(validation)
+    issues = issue_messages(validation)
     assert len(issues) == 1
     assert claim in issues[0]
-    assert _issues_for_section(_OBJECTIVE, [_OBJECTIVE, "lop02"], issues) == issues
+    assert issues_for_section(_OBJECTIVE, [_OBJECTIVE, "lop02"], issues) == issues
 
 
 @pytest.mark.asyncio
@@ -166,9 +169,9 @@ async def test_provenance_finding_drives_a_repair_round(monkeypatch) -> None:  #
     leak = PROVENANCE_CORPUS[4]
     critic = _StubCritic([[(_OBJECTIVE, _finding(leak))], []])
     sections = [_section(text=leak)]
-    service = ConditionedStudyPackService(
-        generator=cast(Any, EchoModel()),
-        personaliser=cast(Any, EchoModel()),
+    revision = FinaliseStudyPack(
+        generator=EchoModel(),
+        repairer=EchoModel(),
         critic=critic,
     )
     repairs: list[str] = []
@@ -177,8 +180,8 @@ async def test_provenance_finding_drives_a_repair_round(monkeypatch) -> None:  #
         repairs.append("called")
         return kwargs["sections"]  # type: ignore[return-value]
 
-    monkeypatch.setattr(service, "_repair", _repair)
-    result = await service._finalise(
+    monkeypatch.setattr(revision, "_revise", _repair)
+    result = await revision.finalise(
         profile=profile_for(Hypothesis.H2, ConditionCode.P1),
         request=_request(sections),
         sections=sections,

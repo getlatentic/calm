@@ -7,18 +7,13 @@ load_dotenv(override=False)
 # Disable background logging/telemetry to prevent Uvicorn hang on shutdown
 import logging  # noqa: E402
 import os  # noqa: E402
-from typing import Any, cast  # noqa: E402
 
 import dspy  # noqa: E402
 
 os.environ["LITELLM_TELEMETRY"] = "False"
-import litellm  # noqa: E402
+from app.infra.litellm_worker import disable_litellm_telemetry  # noqa: E402
 
-# litellm ships no type stubs; cast to Any to monkeypatch its module attributes
-# (mirrors the same pattern in app/domains/experiments/tasks.py).
-cast(Any, litellm).telemetry = False
-cast(Any, litellm).success_callback = []
-cast(Any, litellm).failure_callback = []
+disable_litellm_telemetry()
 
 from collections.abc import AsyncIterator  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402

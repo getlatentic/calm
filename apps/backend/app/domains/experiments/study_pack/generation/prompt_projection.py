@@ -1,0 +1,147 @@
+"""Pure projections from persisted study-pack records to model-visible inputs."""
+
+from __future__ import annotations
+
+import dspy
+
+from ..request.schemas import (
+    H2StudyPackRequest,
+    LessonContextForGeneration,
+    ObjectiveLearnerState,
+    SectionGenerationUnit,
+    SessionSignals,
+    SourceEvidenceItem,
+    StudyPackRequest,
+)
+from ..section.schemas import StudyPackSectionOutput
+
+RECORD_KEYS = (
+    "unit_id",
+    "source_step_id",
+    "section_id",
+    "block_id",
+    "item_id",
+    "lesson_objective_id",
+    "curriculum_objective_id",
+    "source_refs",
+)
+FIGURE_PROMPT_KEYS = ("figure_ref", "caption")
+
+
+def prompt_unit(unit: SectionGenerationUnit) -> dict:
+    """Project one unit to meaning only: no record ids, nulls, or drawing source."""
+    data = unit.model_dump(exclude_none=True)
+    data.pop("source_evidence", None)
+    figures = [_prompt_figure(figure) for figure in data.get("source_figures", [])]
+    data["source_figures"] = [figure for figure in figures if figure]
+    return _without_record_keys(data)
+
+
+def prompt_section(section: StudyPackSectionOutput) -> dict:
+    """Project a finished section to model-authored content only."""
+    data = section.model_dump(exclude_none=True)
+    data["blocks"] = [
+        _without_record_keys(block)
+        for block in data.get("blocks", [])
+        if block.get("block_type") != "visual"
+    ]
+    data["practice"] = [_without_record_keys(item) for item in data.get("practice", [])]
+    return _without_record_keys(data)
+
+
+def prompt_state(state: ObjectiveLearnerState) -> dict:
+    """Project learner state without the objective record key or hollow fields."""
+    data = _without_record_keys(state.model_dump(exclude_none=True))
+    data["evidence_items"] = [_with_content(item) for item in data.get("evidence_items", [])]
+    return _with_content(data)
+
+
+def prompt_signals(signals: SessionSignals | None) -> dict:
+    """Project answered session signals; absent answers reveal no withheld fields."""
+    return _with_content(signals.model_dump(exclude_none=True)) if signals else {}
+
+
+def prompt_lesson(lesson: LessonContextForGeneration) -> dict:
+    """Project lesson context without announcing fields withheld by a condition."""
+    return _with_content(lesson.model_dump(exclude_none=True))
+
+
+def prompt_evidence(evidence: list[SourceEvidenceItem]) -> list[dict]:
+    """Project evidence to its source label and excerpt without hollow catalogue fields."""
+    return [_without_record_keys(item.model_dump(exclude_none=True)) for item in evidence]
+
+
+def leveled_inputs(
+    *,
+    request: StudyPackRequest,
+    unit: SectionGenerationUnit,
+    signature: type[dspy.Signature],
+) -> dict[str, object]:
+    """Build the exact inputs for one per-level C0-C3 model call."""
+    inputs: dict[str, object] = {
+        "artefact_spec": request.artefact_spec,
+        "lesson_context": prompt_lesson(request.lesson_context),
+        "unit_context": prompt_unit(unit),
+    }
+    if "lesson_content" in signature.input_fields:
+        inputs["lesson_content"] = prompt_evidence(unit.source_evidence)
+    return inputs
+
+
+def shared_inputs(*, request: StudyPackRequest, unit: SectionGenerationUnit) -> dict[str, object]:
+    """Build the exact inputs for one shared-signature C0-C3 model call."""
+    return {
+        "artefact_spec": request.artefact_spec,
+        "policy": request.policy,
+        "lesson_context": prompt_lesson(request.lesson_context),
+        "unit_context": prompt_unit(unit),
+        "source_evidence": prompt_evidence(unit.source_evidence),
+    }
+
+
+def repair_inputs(
+    *,
+    request: StudyPackRequest,
+    unit: SectionGenerationUnit,
+    failed_section: StudyPackSectionOutput,
+    issues: list[str],
+) -> dict[str, object]:
+    """Build the exact inputs for one packed repair call."""
+    return {
+        "policy": request.policy,
+        "lesson_context": prompt_lesson(request.lesson_context),
+        "unit_context": prompt_unit(unit),
+        "source_evidence": prompt_evidence(unit.source_evidence),
+        "failed_section": prompt_section(failed_section),
+        "validation_issues": issues,
+    }
+
+
+def personalise_inputs(
+    *,
+    request: H2StudyPackRequest,
+    unit: SectionGenerationUnit,
+    base_section: StudyPackSectionOutput,
+    learner_state: ObjectiveLearnerState,
+) -> dict[str, object]:
+    """Build the exact inputs for one P1 personalisation call."""
+    return {
+        "personalisation_policy": request.policy,
+        "lesson_context": prompt_lesson(request.lesson_context),
+        "base_section": prompt_section(base_section),
+        "learner_state": prompt_state(learner_state),
+        "session_signals": prompt_signals(request.session_signals),
+        "source_evidence": prompt_evidence(unit.source_evidence),
+    }
+
+
+def _prompt_figure(figure: dict) -> dict:
+    return {key: value for key, value in figure.items() if key in FIGURE_PROMPT_KEYS and value}
+
+
+def _without_record_keys(data: dict) -> dict:
+    return _with_content({key: value for key, value in data.items() if key not in RECORD_KEYS})
+
+
+def _with_content(data: dict) -> dict:
+    return {key: value for key, value in data.items() if value not in ([], {}, "")}

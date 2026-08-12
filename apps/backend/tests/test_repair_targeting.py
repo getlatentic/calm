@@ -8,17 +8,17 @@ smuggling the lesson plan back into the personalisation path.
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.requests import (
+from app.domains.experiments.study_pack.request.schemas import SectionGenerationUnit
+from app.domains.experiments.study_pack.section.evidence import unit_for_p1_repair
+from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
-    StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
-from app.domains.experiments.study_pack.service import (
-    _implicated_objectives,
-    _issues_for_section,
-    _unit_for_p1_repair,
+from app.domains.experiments.study_pack.validation.schemas import CheckResult, ValidationResult
+from app.domains.experiments.study_pack.workflow.revision.decisions import (
+    implicated_objectives,
+    issues_for_section,
 )
-from app.domains.experiments.study_pack.validator import CheckResult, ValidationResult
 
 
 def _section(objective_id: str, text: str = "x", refs: list[str] | None = None):
@@ -51,7 +51,7 @@ def test_implicated_objectives_points_at_failing_sections_only() -> None:
         ],
     )
     sections = [_section("lop01"), _section("lop02")]
-    assert _implicated_objectives(validation, sections) == {"lop02"}
+    assert implicated_objectives(validation, sections) == {"lop02"}
 
 
 def test_invalid_refs_implicate_the_citing_section() -> None:
@@ -66,7 +66,7 @@ def test_invalid_refs_implicate_the_citing_section() -> None:
         ],
     )
     sections = [_section("lop01", refs=["REF-9"]), _section("lop02", refs=["REF-1"])]
-    assert _implicated_objectives(validation, sections) == {"lop01"}
+    assert implicated_objectives(validation, sections) == {"lop01"}
 
 
 def test_unattributable_failure_falls_back_to_repair_all() -> None:
@@ -80,11 +80,11 @@ def test_unattributable_failure_falls_back_to_repair_all() -> None:
             )
         ],
     )
-    assert _implicated_objectives(validation, [_section("lop01")]) is None
+    assert implicated_objectives(validation, [_section("lop01")]) is None
 
 
 def test_p1_repair_unit_strips_lesson_plan_steps() -> None:
-    unit = StudyPackGenerationUnit(
+    unit = SectionGenerationUnit(
         unit_id="step:s1",
         lesson_objective_id="lop01",
         objective_text="Find the LCM",
@@ -98,7 +98,7 @@ def test_p1_repair_unit_strips_lesson_plan_steps() -> None:
             {"who": "student", "what": "listen"},
         ],
     )
-    stripped = _unit_for_p1_repair(unit, _section("lop01"))
+    stripped = unit_for_p1_repair(unit, _section("lop01"))
     assert stripped.step_content is None
     assert stripped.step_title is None
     assert stripped.activities == []
@@ -110,5 +110,5 @@ def test_issues_filtered_per_section() -> None:
         "generated content is attributed to the textbook/source — lop02: 'mirrors the textbook'",
         "refs not in provided evidence: ['REF-9']",  # unattributed -> everyone sees it
     ]
-    assert _issues_for_section("lop01", ["lop01", "lop02"], issues) == [issues[1]]
-    assert _issues_for_section("lop02", ["lop01", "lop02"], issues) == issues
+    assert issues_for_section("lop01", ["lop01", "lop02"], issues) == [issues[1]]
+    assert issues_for_section("lop02", ["lop01", "lop02"], issues) == issues

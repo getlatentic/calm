@@ -27,7 +27,7 @@ from app.domains.experiments.application.packet_export_service import (
 )
 from app.domains.experiments.domain.types import Hypothesis
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.profiles import condition_codes
+from app.domains.experiments.study_pack.conditions.profiles import condition_codes
 
 DB = cast(AsyncSession, object())
 H1_CODES = [code.value for code in condition_codes(Hypothesis.H1)]

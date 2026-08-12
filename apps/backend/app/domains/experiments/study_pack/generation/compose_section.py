@@ -1,0 +1,119 @@
+"""Compose one section through draft-editing tools, block by block."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from typing import cast
+
+import dspy
+
+from ..request.schemas import SectionGenerationUnit, StudyPackRequest
+from ..section.assembly import normalise_section
+from ..section.schemas import StudyPackSectionOutput
+from .agent_loop import run_agent_loop
+from .contracts.write_section import (
+    WriteGroundedSectionFromSources,
+    WriteSection,
+    signature_for,
+)
+from .prompt_projection import prompt_evidence, prompt_lesson, prompt_unit
+from .prompt_provenance import record_prompt
+from .tools.section_draft import SectionDraft, composition_tools
+from .tools.source_reading import Toolset
+from .tracing import record, termination_of, trajectory_of
+
+COMPOSITION_INSTRUCTIONS = """
+
+Write the section by calling the tools, not by describing it. Set the title, write
+the instructional support, then the worked examples, then the practice. Re-read your
+draft before you finish and revise anything that falls short: teach every part of
+what you were given, and never stop early because the draft already looks long enough.
+
+Each practice question is added with the answer it is checked against. You do not
+place the answers — they are collected after the activities for you.
+"""
+COMPOSITION_MAX_ITERATIONS = 16
+
+
+def composition_contract(base: type[dspy.Signature]) -> type[dspy.Signature]:
+    """Replace a returned section with completion after tool-based composition."""
+    contract = base.delete("section").append(
+        "done",
+        dspy.OutputField(desc="True once the whole section is written into the draft."),
+        type_=bool,
+    )
+    return cast(
+        "type[dspy.Signature]",
+        contract.with_instructions(base.instructions + COMPOSITION_INSTRUCTIONS),
+    )
+
+
+class ComposeSection(dspy.Module):
+    """Build one section through explicit title, block, and practice tools."""
+
+    def __init__(
+        self,
+        *,
+        lm: dspy.BaseLM,
+        contract_mode: str = "leveled",
+        source_tools: Toolset | None = None,
+        max_iterations: int = COMPOSITION_MAX_ITERATIONS,
+        loop: Callable[..., dspy.Module] = dspy.ReAct,
+    ) -> None:
+        super().__init__()
+        self.lm = lm
+        self.contract_mode = contract_mode
+        self.source_tools = source_tools
+        self.max_iterations = max_iterations
+        self.loop = loop
+
+    def contract(self, request: StudyPackRequest) -> type[dspy.Signature]:
+        if self.source_tools and request.profile.retrieval.enabled:
+            return composition_contract(WriteGroundedSectionFromSources)
+        base = signature_for(request.profile) if self.contract_mode == "leveled" else WriteSection
+        return composition_contract(base)
+
+    def inputs(
+        self,
+        request: StudyPackRequest,
+        unit: SectionGenerationUnit,
+        contract: type[dspy.Signature],
+    ) -> dict:
+        evidence = prompt_evidence(unit.source_evidence)
+        available = {
+            "artefact_spec": request.artefact_spec,
+            "policy": request.policy,
+            "lesson_context": prompt_lesson(request.lesson_context),
+            "unit_context": prompt_unit(unit),
+            "lesson_content": evidence,
+            "source_evidence": evidence,
+        }
+        return {name: available[name] for name in contract.input_fields if name in available}
+
+    async def aforward(
+        self, *, request: StudyPackRequest, unit: SectionGenerationUnit
+    ) -> StudyPackSectionOutput:
+        draft = SectionDraft(unit)
+        contract = self.contract(request)
+        tools = composition_tools(draft)
+        if self.source_tools:
+            tools += self.source_tools(request, unit)
+        agent = self.loop(contract, tools=tools, max_iters=self.max_iterations)
+        record_prompt(f"composition.{contract.__name__}", contract)
+        result = await run_agent_loop(agent, self.lm, self.inputs(request, unit, contract))
+        record(
+            {
+                "kind": "compose",
+                "unit_id": unit.unit_id,
+                "blocks_written": len(draft.blocks),
+                "termination": termination_of(result),
+                "trajectory": trajectory_of(result),
+            }
+        )
+        return normalise_section(draft.to_section(), unit)
+
+    async def generate_section(
+        self, *, request: StudyPackRequest, unit: SectionGenerationUnit
+    ) -> StudyPackSectionOutput:
+        with dspy.settings.context(lm=self.lm):
+            return await self.acall(request=request, unit=unit)

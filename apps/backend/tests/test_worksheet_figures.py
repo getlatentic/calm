@@ -21,8 +21,8 @@ from app.domains.artefacts.types.post_class_review_pack.application import manif
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.worksheet_html import renderer
 from app.domains.evaluation.application.worksheet_html.renderer import render_h1_worksheet_html
-from app.domains.experiments.study_pack.requests import (
-    LessonContextForGeneration,
+from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
+from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
     StudyPackSectionOutput,
 )

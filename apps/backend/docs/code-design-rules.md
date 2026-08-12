@@ -7,11 +7,11 @@ IDs cited below are defined in its Findings index)._
 
 Those two documents give the findings, the fixes, and the layer taxonomy. This one
 states the laws underneath them. Each finding and each TODO item is an instance of
-breaking, or keeping, one of six rules. The rules are the shared reason the fixes are
+breaking, or keeping, one of nine rules. The rules are the shared reason the fixes are
 worth doing, and the test you apply to new code before it earns a layer, a port, or a
 constant.
 
-There is one idea beneath all six. Abstraction and decoupling are paid for in a single
+There is one idea beneath all nine. Abstraction and decoupling are paid for in a single
 currency, which is change. You abstract to absorb a variation you can name, or to invert
 a dependency on something volatile. You decouple to keep a change in one place from
 forcing edits everywhere else. Anything that buys neither is ceremony, and ceremony at
@@ -230,8 +230,8 @@ correct mechanical form.
 - **Reaching past the interface into internals.** `experiments/api/routes.py` calls the
   private `service._workspace_name` and `service._baseline_version_label` (P3.1). Even with
   injection, reaching into privates re-couples to the implementation.
-- **Collaborators tangled with data.** `run_h2_for_learner` takes 13 positional arguments
-  (§5). The audit's fix, a context dataclass, is right; the rule adds one distinction:
+- **Collaborators tangled with data.** The former H2 runner took 13 positional arguments
+  (§5). Its context-dataclass fix illustrates the distinction:
   separate the *ports* (injected once at construction) from the *per-call data* (the
   dataclass). A long argument list usually hides both, conflated.
 
@@ -388,6 +388,40 @@ the AST test with a line-precise message.
 
 ---
 
+## Rule 9 — Paths name stories; symbols name operations
+
+A flat directory forces filenames to carry hierarchy as repeated prefixes. When
+`h1_condition_pack.py`, `h1_experiment.py`, and `h1_outcomes.py` appear as siblings,
+the missing concept is not a naming convention but an `h1/` package. Introduce that
+package, remove the repeated prefix, and let each filename name the responsibility that
+remains: `h1/condition_pack.py`, `h1/experiment.py`, `h1/outcomes.py`.
+
+The same discipline applies inside files. Framework roles and generic mechanisms do not
+name domain work: avoid `Service`, `Manager`, `Program`, `Command`, and `Signature` when
+the operation has an ordinary name such as `GenerateConditionPack`, `PersonaliseLearnerPack`,
+or `CritiqueSections`. Framework terms may remain at the framework boundary, but they do
+not leak into the public language of the subdomain.
+
+Packages must also earn their hierarchy. Do not create `dspy/`, `handlers/`, or
+`repositories/` merely to sort files by implementation shape. In conditioned study-pack
+generation, `generation/` is already the volatile model boundary; its useful internal
+groupings are `contracts/` (what the model must return) and `tools/` (what an agent may do).
+The library used to implement those operations is not the story.
+
+Finally, distinguish production subdomains from executable research harnesses. Code under
+`app/domains/experiments/` is production behavior used by the API and workers. Code under
+top-level `experiments/` is a reproducibility harness that may import production behavior,
+but production must never import the harness. This one-way edge lets evaluation scripts
+change without silently changing the deployed application.
+
+**The check.** At each directory level, can a developer explain the visible siblings as
+one coherent set? Do repeated filename prefixes duplicate their parent path? Can each
+public class be named as the operation it performs without a framework suffix? Does the
+research harness import production in one direction only? The study-pack architecture test
+enforces the root-index, hierarchy, and one-way-import parts of this rule.
+
+---
+
 ## Where your own documents are already in tension
 
 You asked which findings are already the antithesis. The honest list of internal tensions
@@ -424,9 +458,9 @@ across the three documents, each with its resolution:
 
 ---
 
-## The eight checks as a review gate
+## The nine checks as a review gate
 
-Before new code earns a layer, a port, or a constant, it should pass eight yes-or-no checks,
+Before new code earns a layer, a port, or a constant, it should pass nine yes-or-no checks,
 each one answerable without your narration: can you name the variation or the inverted
 dependency behind the seam (Rule 1); does the import graph stay acyclic and inward-pointing
 (Rule 2); can you describe the module's job with a verb that is not "delegate" (Rule 3); can
@@ -440,8 +474,9 @@ Several are already mechanized in `make quality`: ruff `C901`/`PLR0912`/`PLR0915
 trip-wire enforce the dense side of Rule 5, `pylint` cyclic-import and the `import-linter`
 forbidden contracts enforce Rule 2 and Rule 8's peer-domain half, `mypy`/`ty` confirm the
 port annotations that Rules 1 and 4 depend on, `tests/test_read_write_seam.py` enforces
-Rule 7, and `tests/test_api_does_not_import_models.py` enforces Rule 8's runtime-models
-half. The two that stay human are Rule 3's "name the verb" and Rule 6's "count the
-invariants," which is why they belong in review rather than in the gate. The per-item
+Rule 7, `tests/test_api_does_not_import_models.py` enforces Rule 8's runtime-models
+half, and `tests/test_study_pack_architecture.py` enforces Rule 9's package boundaries.
+The human parts are Rule 3's "name the verb," Rule 6's "count the invariants," and
+Rule 9's judgment about which stories deserve hierarchy. The per-item
 definition of done in the TODO already enforces much of this, so these rules are the reason
 beneath that gate, not a second gate stacked on top of it.

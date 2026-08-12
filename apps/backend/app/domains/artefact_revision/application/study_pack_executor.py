@@ -11,13 +11,14 @@ service records the ``RevisionTurn`` and commits.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
@@ -27,11 +28,37 @@ from app.shared.time import utc_now
 # eagerly runs experiments/__init__ and trips the experiments<->artefacts import
 # cycle. Deferring to request time (when both packages are fully loaded) avoids it.
 if TYPE_CHECKING:
-    from app.domains.experiments.study_pack.requests import (
-        LessonContextForGeneration,
-        StudyPackSectionOutput,
+    from app.domains.experiments.study_pack.generation.revise_study_pack import (
+        StudyPackRevisionResult,
     )
-    from app.domains.experiments.study_pack.revision import StudyPackSectionReviser
+    from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
+    from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
+
+
+class StudyPackRevision(Protocol):
+    """Apply one teacher instruction to the current study-pack sections."""
+
+    async def revise(
+        self,
+        *,
+        current_sections: list[StudyPackSectionOutput],
+        lesson_context: LessonContextForGeneration,
+        highlighted_part: str,
+        instruction: str,
+        conversation_summary: str,
+        correlation_id: str,
+        thread_id: str,
+    ) -> StudyPackRevisionResult: ...
+
+
+class StudyPackArtefacts(Protocol):
+    """Load the current study-pack artefact and lock it before mutation."""
+
+    async def get_artefact(self, db: AsyncSession, artefact_id: str) -> Artefact | None: ...
+
+    async def get_artefact_for_update(
+        self, db: AsyncSession, artefact_id: str
+    ) -> Artefact | None: ...
 
 
 def _opt_str(value: object) -> str | None:
@@ -41,7 +68,7 @@ def _opt_str(value: object) -> str | None:
 def _lesson_context_from_manifest(
     manifest: JsonObject, sections: list[StudyPackSectionOutput]
 ) -> LessonContextForGeneration:
-    from app.domains.experiments.study_pack.requests import LessonContextForGeneration
+    from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
 
     raw_objectives = manifest.get("lesson_plan_objectives", [])
     objectives = [
@@ -92,13 +119,16 @@ class StudyPackRevisionExecutor:
 
     def __init__(
         self,
-        reviser: StudyPackSectionReviser | None = None,
-        repository: ArtefactRepository | None = None,
+        reviser: StudyPackRevision | None = None,
+        repository: StudyPackArtefacts | None = None,
     ) -> None:
         if reviser is None:
-            from app.domains.experiments.study_pack.revision import StudyPackSectionReviser
+            from app.domains.experiments.study_pack.generation.revise_study_pack import (
+                ReviseStudyPack,
+            )
+            from app.infra.dspy_lm import build_dspy_lm
 
-            reviser = StudyPackSectionReviser()
+            reviser = ReviseStudyPack(lm=build_dspy_lm())
         self.reviser = reviser
         self.repository = repository or ArtefactRepository()
 

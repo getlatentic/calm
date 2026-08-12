@@ -14,12 +14,13 @@ import re
 import pytest
 
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
-    _drawings_as_references,
+from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.source_content import (
+    drawings_as_references,
     without_review_markup,
 )
+from app.domains.experiments.study_pack.request.sources import LessonSources
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import (
@@ -57,7 +58,7 @@ def _model_sees(lesson: str, cleaned: bool) -> str:
     if cleaned:
         plan, _ = clean_plan(plan)
     return "\n".join(
-        _drawings_as_references(without_review_markup(s.get("note") or ""), s["step_id"])
+        drawings_as_references(without_review_markup(s.get("note") or ""), s["step_id"])
         for s in plan["steps"]
     )
 
@@ -143,16 +144,18 @@ def test_the_model_reads_the_edited_file_minus_only_marked_commentary() -> None:
     that declare themselves commentary, which is structural and cannot take teaching
     text with it.
     """
-    builder = StudyPackConditionRequestBuilder(figures="source")
+    builder = H1StudyPackRequestBuilder(figures="source")
     for lesson, case in CASES.items():
         plan = dict(case["plan"])
         plan["lesson_key"] = lesson
         cleaned, _ = clean_plan(plan)
-        request = builder.build_h1_request(
+        session_plan = SessionPlanView.model_validate(cleaned)
+        request = builder.build(
             experiment_id="x",
             lesson_id=lesson,
-            session_plan=SessionPlanView.model_validate(cleaned),
+            session_plan=session_plan,
             profile=H1_CONDITION_PROFILES[ConditionCode.C2],
+            sources=LessonSources.unresolved(session_plan.references),
         )
         steps = [s for s in cleaned["steps"] if s.get("note") and s["step_kind"] == "core"]
         for unit, step in zip(request.units, steps, strict=True):
