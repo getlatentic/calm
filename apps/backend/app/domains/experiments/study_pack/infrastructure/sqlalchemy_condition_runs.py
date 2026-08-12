@@ -8,13 +8,12 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import CONFIG
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ConditionRunStatus,
-    ExecutionStatus,
 )
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.infra.dspy_lm import active_model_name
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
 
@@ -48,7 +47,9 @@ class SqlAlchemyConditionRuns:
         """Stage one successful run and its linked artefact."""
         validation = record.result.validation
         status = (
-            ExecutionStatus.SUCCEEDED if validation is None or validation.passed else "needs_review"
+            ConditionRunStatus.SUCCEEDED
+            if validation is None or validation.passed
+            else ConditionRunStatus.NEEDS_REVIEW
         )
         run = ExperimentConditionRun(
             experiment_condition_run_id=new_public_id(PublicIdPrefix.EXPERIMENT_CONDITION_RUN),
@@ -62,7 +63,7 @@ class SqlAlchemyConditionRuns:
             condition_profile=record.profile.model_dump(mode="json"),
             validation_result=(validation.model_dump(mode="json") if validation else None),
             generated_pack=generated_pack_record(record.result),
-            model_name=CONFIG.dspy_model,
+            model_name=active_model_name(),
             prompt_version=record.result.prompt_provenance.composite_fingerprint,
             created_at=utc_now(),
             updated_at=utc_now(),
@@ -79,6 +80,19 @@ class SqlAlchemyConditionRuns:
             )
         )
         return run
+
+    async def save_failed(
+        self,
+        *,
+        db: AsyncSession,
+        records: Sequence[FailedConditionRun],
+    ) -> list[ExperimentConditionRun]:
+        """Stage every failed condition inside one SAVEPOINT."""
+        runs: list[ExperimentConditionRun] = []
+        async with db.begin_nested():
+            for record in records:
+                runs.append(self.add_failed(db=db, record=record))
+        return runs
 
     def add_failed(
         self,
@@ -99,7 +113,7 @@ class SqlAlchemyConditionRuns:
             condition_profile=record.profile.model_dump(mode="json"),
             validation_result=None,
             generated_pack=None,
-            model_name=CONFIG.dspy_model,
+            model_name=active_model_name(),
             prompt_version=None,
             created_at=utc_now(),
             updated_at=utc_now(),

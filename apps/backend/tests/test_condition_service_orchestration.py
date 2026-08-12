@@ -20,7 +20,7 @@ from condition_leakage_support import (
     EchoModel,
     SilentCritic,
     build_canary_plan,
-    conditioned_generation,
+    stand_in_collaborators,
 )
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
@@ -46,8 +46,11 @@ from app.domains.experiments.study_pack.validation.structural import (
     ValidationResult,
 )
 from app.domains.experiments.study_pack.workflow.deps import (
-    StudyPackOperations,
+    build_condition_pack_generator,
+    build_learner_pack_personaliser,
 )
+from app.domains.experiments.study_pack.workflow.h1.condition_pack import GenerateConditionPack
+from app.domains.experiments.study_pack.workflow.h2.personalised_pack import PersonaliseLearnerPack
 from app.domains.experiments.study_pack.workflow.revision.finalise_pack import FinaliseStudyPack
 from app.shared.session_plan_view import SessionPlanView
 
@@ -117,12 +120,22 @@ class _UnitRecordingModel(EchoModel):
         )
 
 
-def _generation(
+def _condition_packs(
     *, model: EchoModel | None = None, validator: StudyPackStructuralValidator | None = None
-) -> StudyPackOperations:
-    engine = model or EchoModel()
-    return conditioned_generation(
-        engine,
+) -> GenerateConditionPack:
+    """The H1 pack maker over a deterministic model and the real validator."""
+    return build_condition_pack_generator(
+        stand_in_collaborators(model or EchoModel()),
+        validator=validator or StudyPackStructuralValidator(),
+    )
+
+
+def _learner_packs(
+    *, model: EchoModel | None = None, validator: StudyPackStructuralValidator | None = None
+) -> PersonaliseLearnerPack:
+    """The H2 pack maker over a deterministic model and the real validator."""
+    return build_learner_pack_personaliser(
+        stand_in_collaborators(model or EchoModel()),
         validator=validator or StudyPackStructuralValidator(),
     )
 
@@ -227,9 +240,7 @@ async def test_a_personaliser_that_writes_nothing_falls_back_to_the_approved_bas
     plan = _plan()
     objective_id = plan.lesson_plan_objectives[0].lesson_objective_id
     base = _base_section(objective_id, ["REF-1"])
-    personaliser = _generation(
-        model=_SilentPersonaliser(), validator=_PassingValidator()
-    ).learner_packs
+    personaliser = _learner_packs(model=_SilentPersonaliser(), validator=_PassingValidator())
     result = await personaliser.personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
@@ -274,7 +285,7 @@ async def test_only_validated_h1_conditions_reach_the_validator(code: ConditionC
     profile = profile_for(Hypothesis.H1, code)
     plan = _plan()
     validator = _RecordingValidator()
-    result = await _generation(validator=validator).condition_packs.generate(
+    result = await _condition_packs(validator=validator).generate(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
         session_plan=plan,
@@ -297,7 +308,7 @@ async def test_only_validated_h2_conditions_reach_the_validator(code: ConditionC
     plan = _plan()
     objective_id = plan.lesson_plan_objectives[0].lesson_objective_id
     validator = _RecordingValidator()
-    result = await _generation(validator=validator).learner_packs.personalise(
+    result = await _learner_packs(validator=validator).personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
         session_plan=plan,
@@ -410,7 +421,7 @@ async def test_p1_personalisation_sees_only_the_evidence_the_base_cites() -> Non
     plan = _multi_reference_plan()
     profile = profile_for(Hypothesis.H2, ConditionCode.P1)
     model = _UnitRecordingModel()
-    personaliser = _generation(model=model).learner_packs
+    personaliser = _learner_packs(model=model)
     objective_id = plan.lesson_plan_objectives[0].lesson_objective_id
     request = personaliser.build_request(
         experiment_id="EXP-1",

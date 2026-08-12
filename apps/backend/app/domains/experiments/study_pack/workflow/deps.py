@@ -1,4 +1,10 @@
-"""Dependency wiring for study-pack operations and hypothesis experiments."""
+"""Compose the study-pack workflows from their model-backed collaborators.
+
+The composition root for conditioned generation: the only place naming both a
+live DSPy module and the workflow that runs it. Pass ``collaborators`` to run the
+same workflow over stand-ins; omit it and every builder reaches for the live
+language model.
+"""
 
 from dataclasses import dataclass
 
@@ -15,96 +21,88 @@ from ..generation.ports import (
     SectionReviser,
 )
 from ..generation.repair_section import RepairGeneratedSection
-from ..infrastructure.sqlalchemy_condition_run_transaction import (
-    open_condition_run_transaction,
-)
-from ..request.h1.builder import H1StudyPackRequestBuilder
-from ..request.h2.builder import H2StudyPackRequestBuilder
+from ..infrastructure.sqlalchemy_experiment_store import open_experiment_store
 from ..validation.structural import StudyPackStructuralValidator
 from .h1.condition_pack import GenerateConditionPack
 from .h1.experiment import H1Experiment
 from .h2.experiment import H2Experiment
-from .h2.learner_conditions import GenerateLearnerConditions
 from .h2.personalised_pack import PersonaliseLearnerPack
 from .revision.finalise_pack import FinaliseStudyPack
 
 
 @dataclass(frozen=True)
-class StudyPackOperations:
-    """H1 and H2 pack operations sharing explicit model-backed collaborators."""
+class SectionCollaborators:
+    """Every model-backed seam a study pack is written through."""
 
-    condition_packs: GenerateConditionPack
-    learner_packs: PersonaliseLearnerPack
-
-
-def build_study_pack_operations(
-    *,
-    generator: SectionGenerator,
-    repairer: SectionRepairer,
-    personaliser: SectionPersonaliser,
-    critic: SectionCritic,
-    h1_builder: H1StudyPackRequestBuilder | None = None,
-    h2_builder: H2StudyPackRequestBuilder | None = None,
-    validator: StudyPackStructuralValidator | None = None,
-    reviser: SectionReviser | None = None,
-) -> StudyPackOperations:
-    """Wire explicit collaborators into the H1 and H2 workflow entrypoints."""
-    finalise = FinaliseStudyPack(
-        generator=generator,
-        repairer=repairer,
-        critic=critic,
-        validator=validator,
-        reviser=reviser,
-    )
-    return StudyPackOperations(
-        condition_packs=GenerateConditionPack(
-            generator=generator,
-            finalise=finalise,
-            request_builder=h1_builder,
-        ),
-        learner_packs=PersonaliseLearnerPack(
-            personaliser=personaliser,
-            finalise=finalise,
-            request_builder=h2_builder,
-        ),
-    )
+    generator: SectionGenerator
+    repairer: SectionRepairer
+    personaliser: SectionPersonaliser
+    critic: SectionCritic
+    reviser: SectionReviser | None = None
 
 
-def build_live_study_pack_operations(
-    *,
-    reviser: SectionReviser | None = None,
-    validator: StudyPackStructuralValidator | None = None,
-) -> StudyPackOperations:
-    """Build live entrypoints over one shared language model."""
+def live_section_collaborators() -> SectionCollaborators:
+    """The live DSPy modules, over one language model."""
     lm = build_dspy_lm()
-    generator = GenerateSection(lm=lm)
-    return build_study_pack_operations(
-        generator=generator,
+    return SectionCollaborators(
+        generator=GenerateSection(lm=lm),
         repairer=RepairGeneratedSection(lm=lm),
         personaliser=PersonaliseSection(lm=lm),
         critic=CritiqueSections(lm=lm),
-        validator=validator,
-        reviser=reviser,
     )
 
 
-def build_h1_experiment(
-    operations: StudyPackOperations | None = None,
-) -> H1Experiment:
-    """Build the complete H1 experiment workflow."""
-    components = operations or build_live_study_pack_operations()
+def build_condition_pack_generator(
+    collaborators: SectionCollaborators | None = None,
+    *,
+    validator: StudyPackStructuralValidator | None = None,
+) -> GenerateConditionPack:
+    """What writes one H1 condition's pack."""
+    collaborators = collaborators or live_section_collaborators()
+    return GenerateConditionPack(
+        generator=collaborators.generator,
+        finalise=_finalise(collaborators, validator),
+    )
+
+
+def build_learner_pack_personaliser(
+    collaborators: SectionCollaborators | None = None,
+    *,
+    validator: StudyPackStructuralValidator | None = None,
+) -> PersonaliseLearnerPack:
+    """What adapts one approved pack to one focal learner."""
+    collaborators = collaborators or live_section_collaborators()
+    return PersonaliseLearnerPack(
+        personaliser=collaborators.personaliser,
+        finalise=_finalise(collaborators, validator),
+    )
+
+
+def build_h1_experiment() -> H1Experiment:
+    """The live H1 experiment: model-written conditions, database-backed records."""
     return H1Experiment(
-        condition_packs=components.condition_packs,
-        open_transaction=open_condition_run_transaction,
+        generator=build_condition_pack_generator(),
+        open_store=open_experiment_store,
     )
 
 
-def build_h2_experiment(
-    operations: StudyPackOperations | None = None,
-) -> H2Experiment:
-    """Build the complete H2 experiment workflow."""
-    components = operations or build_live_study_pack_operations()
+def build_h2_experiment() -> H2Experiment:
+    """The live H2 experiment: model-personalised learners, database-backed records."""
     return H2Experiment(
-        learners=GenerateLearnerConditions(components.learner_packs),
-        open_transaction=open_condition_run_transaction,
+        personaliser=build_learner_pack_personaliser(),
+        open_store=open_experiment_store,
+    )
+
+
+def _finalise(
+    collaborators: SectionCollaborators,
+    validator: StudyPackStructuralValidator | None,
+) -> FinaliseStudyPack:
+    """Validate-and-revise, shared by both hypotheses' generation paths."""
+    return FinaliseStudyPack(
+        generator=collaborators.generator,
+        repairer=collaborators.repairer,
+        critic=collaborators.critic,
+        validator=validator,
+        reviser=collaborators.reviser,
     )

@@ -25,8 +25,8 @@ from condition_leakage_support import (
     EchoModel,
     build_canary_plan,
     classes_in,
-    conditioned_generation,
     fuzz_seeds,
+    stand_in_collaborators,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,6 +53,10 @@ from app.domains.experiments.study_pack.section.schemas import (
     StudyPackBlock,
     StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.workflow.deps import (
+    build_condition_pack_generator,
+    build_learner_pack_personaliser,
+)
 from app.shared.json_types import JsonObject
 
 _CREATED_AT = datetime(2026, 8, 11, tzinfo=timezone.utc)
@@ -70,7 +74,7 @@ def _sources_lines(manifest: JsonObject) -> list[int]:
 async def _approved_base(plan: CanaryPlan) -> JsonObject:
     """A C3 pack rendered to a manifest — what an approved artefact holds."""
     echo = EchoModel()
-    generator = conditioned_generation(echo).condition_packs
+    generator = build_condition_pack_generator(stand_in_collaborators(echo))
     result = await generator.generate(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
@@ -101,7 +105,7 @@ async def _student_pack(
     """The transformation ``generate_for_student`` performs, without its DB work."""
     sections = _recover(base)
     echo = EchoModel(marker=student_id)
-    personaliser = conditioned_generation(echo).learner_packs
+    personaliser = build_learner_pack_personaliser(stand_in_collaborators(echo))
     result = await personaliser.personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",

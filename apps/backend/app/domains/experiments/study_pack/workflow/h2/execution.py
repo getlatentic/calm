@@ -1,39 +1,26 @@
-"""Inputs required to run one H2 experiment."""
+"""What one H2 experiment is handed before it starts."""
 
 from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass
-from typing import ClassVar
 
-from app.domains.experiments.domain.types import Hypothesis
-from app.shared.session_plan_view import SessionPlanView
-
-from ...conditions.study_design import StudyDesignConfig
 from ...request.schemas import ObjectiveLearnerState, SessionSignals
-from ...request.sources import LessonSources
 from ...section.schemas import StudyPackSectionOutput
+from ..run import ExperimentRun, LessonUnderStudy
 
 
 @dataclass(frozen=True)
-class H2ExecutionContext:
-    """Lesson and approved-base data shared by every learner in an H2 execution."""
+class ApprovedBasePack:
+    """The teacher-approved C4 pack every H2 condition starts from."""
 
-    execution_db_id: uuid.UUID
-    execution_id: str
-    experiment_id: str
-    lesson_id: str
-    plan_version_id: str
-    session_plan: SessionPlanView
-    base_sections: list[StudyPackSectionOutput]
-    base_pack_id: str
-    study_config: StudyDesignConfig
-    sources: LessonSources
+    pack_id: str
+    sections: list[StudyPackSectionOutput]
 
 
 @dataclass(frozen=True)
-class H2LearnerContext:
-    """State belonging to one focal learner in an H2 execution."""
+class FocalLearner:
+    """One learner the experiment personalises for, and the state P1 adapts to."""
 
     focal_learner_id: str
     focal_case_db_id: uuid.UUID
@@ -43,8 +30,13 @@ class H2LearnerContext:
 
 @dataclass(frozen=True)
 class H2ExperimentInput:
-    """Run P0/P1 for every selected focal learner."""
+    """One H2 execution: which run, which lesson, whose approved base, which learners.
 
-    hypothesis: ClassVar[Hypothesis] = Hypothesis.H2
-    execution: H2ExecutionContext
-    learners: tuple[H2LearnerContext, ...]
+    No study design: H2 is the P0/P1 contrast itself, so its condition pair is
+    fixed where the packs are made rather than configured per run.
+    """
+
+    run: ExperimentRun
+    lesson: LessonUnderStudy
+    base_pack: ApprovedBasePack
+    learners: tuple[FocalLearner, ...]

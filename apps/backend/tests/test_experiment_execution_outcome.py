@@ -1,22 +1,22 @@
 """Application policy for classifying recorded experiment outcomes."""
 
-from app.domains.experiments.application.execution_outcome import completion_for
+from app.domains.experiments.application.execution_outcome import completion_status_for
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ExecutionErrorCategory,
     ExecutionStatus,
 )
 from app.domains.experiments.study_pack.workflow.h1.outcomes import (
+    AllConditionsGenerated,
     ConditionFailure,
-    H1Complete,
-    H1Partial,
+    SomeConditionsFailed,
 )
 from app.domains.experiments.study_pack.workflow.h2.outcomes import H2Complete
 
 
 def test_complete_h1_is_a_successful_execution() -> None:
-    completion = completion_for(
-        H1Complete(completed_conditions=(ConditionCode.C0, ConditionCode.C1))
+    completion = completion_status_for(
+        AllConditionsGenerated(completed_conditions=(ConditionCode.C0, ConditionCode.C1))
     )
 
     assert completion.status == ExecutionStatus.SUCCEEDED
@@ -24,7 +24,7 @@ def test_complete_h1_is_a_successful_execution() -> None:
 
 
 def test_complete_h2_is_a_successful_execution() -> None:
-    completion = completion_for(
+    completion = completion_status_for(
         H2Complete(
             completed_learners=("STU-1",),
             completed_conditions=(ConditionCode.P0, ConditionCode.P1),
@@ -36,8 +36,8 @@ def test_complete_h2_is_a_successful_execution() -> None:
 
 
 def test_partial_h1_is_currently_a_failed_execution() -> None:
-    completion = completion_for(
-        H1Partial(
+    completion = completion_status_for(
+        SomeConditionsFailed(
             completed_conditions=(ConditionCode.C0,),
             failed_conditions=(
                 ConditionFailure(

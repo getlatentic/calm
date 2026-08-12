@@ -140,4 +140,4 @@ class ConditionProfile(BaseModel):
     teacher_validation: TeacherValidationPolicy = Field(default_factory=TeacherValidationPolicy)
     personalisation: PersonalisationPolicy = Field(default_factory=PersonalisationPolicy)
     execution: GenerationExecutionPolicy = Field(default_factory=GenerationExecutionPolicy)
-    reuses_generation_from: ConditionCode | None = None
+    generated_by: ConditionCode

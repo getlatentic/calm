@@ -34,7 +34,8 @@ from app.shared.session_plan_view import SessionPlanView
 class SessionPlanRuntime(Protocol):
     """The packet context required to shape H2 rating sections."""
 
-    session_plan: SessionPlanView
+    @property
+    def session_plan(self) -> SessionPlanView: ...
 
 
 def _stripped_text_or_none(value: object) -> str | None:

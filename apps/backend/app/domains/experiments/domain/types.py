@@ -49,6 +49,8 @@ class ExecutionErrorCategory(str, Enum):
     PERSISTENCE = "persistence"
     #: Anything during the generation pipeline (LLM call, validation, etc.).
     GENERATION = "generation"
+    #: The attempt was interrupted (worker shutdown or task timeout), not failed.
+    CANCELLED = "cancelled"
 
 
 class ConditionedInputsMissingError(RuntimeError):

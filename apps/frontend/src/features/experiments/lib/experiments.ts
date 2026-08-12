@@ -427,7 +427,11 @@ export type EvaluationPacket = {
 };
 
 /** Structured failure category set by the backend worker (null unless failed). */
-export type ExecutionErrorCategory = "inputs_missing" | "persistence" | "generation";
+export type ExecutionErrorCategory =
+  | "inputs_missing"
+  | "persistence"
+  | "generation"
+  | "cancelled";
 
 /** Execution detail shown in the experiment page. */
 export type ExperimentExecution = {

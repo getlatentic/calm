@@ -15,6 +15,8 @@ const CATEGORY_MESSAGE: Record<string, string> = {
   persistence:
     "Couldn't save the generated packs — a database error. This is usually transient; try running the test again.",
   generation: "The generation pipeline failed. Try running the test again.",
+  cancelled:
+    "The run was interrupted before it finished (worker restart or timeout). Try running the test again.",
 };
 
 /** Whether an execution ended in failure — read from `status`, not the message. */

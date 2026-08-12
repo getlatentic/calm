@@ -3,24 +3,55 @@
 from typing import Protocol
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
-from app.domains.experiments.domain.types import Hypothesis
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.shared.session_plan_view import SessionPlanView
 
 from ...condition_runs.records import CompletedConditionRun
-from ...condition_runs.transaction import OpenConditionRunTransaction
-from ...conditions.profiles import profile_for
-from .execution import H2ExecutionContext, H2ExperimentInput, H2LearnerContext
-from .outcomes import H2Complete, H2LearnerOutcome, H2LearnerResult
+from ...condition_runs.store import ExperimentStoreFactory, record_condition_runs
+from ...conditions.policies import ConditionProfile
+from ...conditions.profiles import condition_codes, profile_for
+from ...request.schemas import H2StudyPackRequest, ObjectiveLearnerState, SessionSignals
+from ...request.sources import LessonSources
+from ...section.schemas import StudyPackSectionOutput
+from ..generated_pack import GeneratedStudyPack
+from ..progress import report_learner_packs
+from .execution import FocalLearner, H2ExperimentInput
+from .outcomes import H2Complete, LearnerPacks
+
+CohortPacks = list[tuple[FocalLearner, LearnerPacks]]
 
 
-class LearnerConditionGeneration(Protocol):
-    """Produce every H2 condition for one focal learner."""
+class LearnerPackPersonaliser(Protocol):
+    """Adapts the approved base to one learner, and builds the request it ran under."""
 
-    async def generate(
+    def build_request(
         self,
         *,
-        execution: H2ExecutionContext,
-        learner: H2LearnerContext,
-    ) -> H2LearnerResult: ...
+        experiment_id: str,
+        lesson_id: str,
+        session_plan: SessionPlanView,
+        learner_states: dict[str, ObjectiveLearnerState],
+        base_pack_id: str,
+        focal_learner_id: str,
+        profile: ConditionProfile,
+        session_signals: SessionSignals | None = None,
+        sources: LessonSources,
+    ) -> H2StudyPackRequest: ...
+
+    async def personalise(
+        self,
+        *,
+        experiment_id: str,
+        lesson_id: str,
+        session_plan: SessionPlanView,
+        base_sections: list[StudyPackSectionOutput],
+        learner_states: dict[str, ObjectiveLearnerState],
+        base_pack_id: str,
+        focal_learner_id: str,
+        profile: ConditionProfile,
+        session_signals: SessionSignals | None = None,
+        sources: LessonSources,
+    ) -> GeneratedStudyPack: ...
 
 
 class H2Experiment:
@@ -29,69 +60,99 @@ class H2Experiment:
     def __init__(
         self,
         *,
-        learners: LearnerConditionGeneration,
-        open_transaction: OpenConditionRunTransaction,
+        personaliser: LearnerPackPersonaliser,
+        open_store: ExperimentStoreFactory,
     ) -> None:
-        self._learners = learners
-        self._open_transaction = open_transaction
+        self._personaliser = personaliser
+        self._open_store = open_store
 
-    async def run(
-        self,
-        *,
-        experiment_input: H2ExperimentInput,
-    ) -> H2Complete:
-        """Generate every learner condition, record the batch, and return completion."""
-        learner_outcomes = await self._generate_learner_outcomes(experiment_input)
-        await self._record_condition_runs(
-            experiment_input=experiment_input,
-            outcomes=learner_outcomes,
-        )
+    async def run(self, *, experiment: H2ExperimentInput) -> H2Complete:
+        """Copy the approved base for P0, personalise it for P1, save the whole cohort."""
+        cohort_packs: CohortPacks = []
+        for learner in experiment.learners:
+            packs: LearnerPacks = {
+                ConditionCode.P0: self._copy_base_pack(experiment, learner),
+                ConditionCode.P1: await self._personalise_pack(experiment, learner),
+            }
+            report_learner_packs(learner.focal_learner_id)
+            cohort_packs.append((learner, packs))
+
+        await self._save_condition_runs(experiment, cohort_packs)
         return H2Complete(
-            completed_learners=tuple(
-                learner.focal_learner_id for learner in experiment_input.learners
-            ),
-            completed_conditions=tuple(experiment_input.execution.study_config.h2_conditions),
+            completed_learners=tuple(learner.focal_learner_id for learner in experiment.learners),
+            completed_conditions=condition_codes(Hypothesis.H2),
         )
 
-    async def _generate_learner_outcomes(
+    def _copy_base_pack(
         self,
-        experiment_input: H2ExperimentInput,
-    ) -> list[H2LearnerOutcome]:
-        """Finish every focal learner before allowing the condition batch to be recorded."""
-        return [
-            H2LearnerOutcome(
-                learner=learner,
-                result=await self._learners.generate(
-                    execution=experiment_input.execution,
-                    learner=learner,
-                ),
-            )
-            for learner in experiment_input.learners
-        ]
+        experiment: H2ExperimentInput,
+        learner: FocalLearner,
+    ) -> GeneratedStudyPack:
+        """P0: the approved base copied for this learner. No model runs.
 
-    async def _record_condition_runs(
+        It still builds its own request, so P0's condition run records the profile
+        P0 ran under rather than the one that personalised P1.
+        """
+        return GeneratedStudyPack(
+            request=self._personaliser.build_request(
+                experiment_id=experiment.run.experiment_id,
+                lesson_id=experiment.run.plan_version_id,
+                session_plan=experiment.lesson.session_plan,
+                base_pack_id=experiment.base_pack.pack_id,
+                focal_learner_id=learner.focal_learner_id,
+                learner_states=learner.learner_states,
+                profile=profile_for(Hypothesis.H2, ConditionCode.P0),
+                session_signals=learner.session_signals,
+                sources=experiment.lesson.sources,
+            ),
+            sections=_own_copy(experiment.base_pack.sections),
+        )
+
+    async def _personalise_pack(
         self,
-        *,
-        experiment_input: H2ExperimentInput,
-        outcomes: list[H2LearnerOutcome],
+        experiment: H2ExperimentInput,
+        learner: FocalLearner,
+    ) -> GeneratedStudyPack:
+        """P1: the approved base adapted to this learner's objective states."""
+        return await self._personaliser.personalise(
+            experiment_id=experiment.run.experiment_id,
+            lesson_id=experiment.run.plan_version_id,
+            session_plan=experiment.lesson.session_plan,
+            base_sections=_own_copy(experiment.base_pack.sections),
+            learner_states=learner.learner_states,
+            base_pack_id=experiment.base_pack.pack_id,
+            focal_learner_id=learner.focal_learner_id,
+            profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+            session_signals=learner.session_signals,
+            sources=experiment.lesson.sources,
+        )
+
+    async def _save_condition_runs(
+        self,
+        experiment: H2ExperimentInput,
+        cohort_packs: CohortPacks,
     ) -> None:
-        """Record every learner-condition result as one atomic observation batch."""
+        """Save every learner's conditions as one atomic observation batch."""
+        run = experiment.run
         completed = [
             CompletedConditionRun(
-                execution_db_id=experiment_input.execution.execution_db_id,
+                execution_db_id=run.execution_db_id,
                 hypothesis=Hypothesis.H2,
-                condition_code=code,
-                profile=profile_for(Hypothesis.H2, code),
-                result=outcome.result.results[code],
-                plan_version_id=experiment_input.execution.plan_version_id,
+                condition_code=condition,
+                profile=profile_for(Hypothesis.H2, condition),
+                result=pack,
+                plan_version_id=run.plan_version_id,
                 scope=ArtefactScope.LEARNER_LEVEL,
-                student_id=outcome.learner.focal_learner_id,
-                focal_case_db_id=outcome.learner.focal_case_db_id,
+                student_id=learner.focal_learner_id,
+                focal_case_db_id=learner.focal_case_db_id,
             )
-            for outcome in outcomes
-            for code in experiment_input.execution.study_config.h2_conditions
+            for learner, packs in cohort_packs
+            for condition, pack in packs.items()
         ]
 
-        async with self._open_transaction() as transaction:
-            await transaction.add_completed(runs=completed)
-            await transaction.commit()
+        await record_condition_runs(self._open_store, completed=completed)
+
+
+def _own_copy(sections: list[StudyPackSectionOutput]) -> list[StudyPackSectionOutput]:
+    """Deep copies, so one condition run can never write into another's sections."""
+    return [section.model_copy(deep=True) for section in sections]

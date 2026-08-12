@@ -24,12 +24,13 @@ from app.domains.experiments.study_pack.conditions.study_design import PILOT_ONE
 from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
 from app.domains.experiments.study_pack.request.sources import LessonSources
 from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
-from app.domains.experiments.study_pack.workflow.h1.execution import (
-    H1ExecutionContext,
-    H1ExperimentInput,
-)
+from app.domains.experiments.study_pack.workflow.h1.execution import H1ExperimentInput
 from app.domains.experiments.study_pack.workflow.h1.experiment import H1Experiment
-from app.domains.experiments.study_pack.workflow.h1.outcomes import H1Complete, H1Partial
+from app.domains.experiments.study_pack.workflow.h1.outcomes import (
+    AllConditionsGenerated,
+    SomeConditionsFailed,
+)
+from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
 from app.shared.session_plan_view import SessionPlanView
 
 
@@ -67,32 +68,29 @@ class _RecordingStore:
         self.successes: list[CompletedConditionRun] = []
         self.failures: list[tuple[ConditionCode, str]] = []
 
-    async def save_completed(
+    async def record(
         self,
         *,
-        records: Sequence[CompletedConditionRun],
+        completed: Sequence[CompletedConditionRun],
+        failed: Sequence[FailedConditionRun],
     ) -> None:
-        self.successes.extend(records)
-
-    def add_failed(
-        self,
-        *,
-        record: FailedConditionRun,
-    ) -> None:
-        self.failures.append((record.condition_code, record.error))
+        self.successes.extend(completed)
+        self.failures.extend((run.condition_code, run.error) for run in failed)
 
 
-class _RecordingUnitOfWork:
-    def __init__(self, store: _RecordingStore) -> None:
-        self._store = store
-        self.entries = 0
+class _RecordingStoreFactory:
+    """Stands in for ``open_experiment_store``, counting units of work and commits."""
+
+    def __init__(self, records: _RecordingStore) -> None:
+        self.condition_runs = records
+        self.opened = 0
         self.commits = 0
 
-    def __call__(self) -> _RecordingUnitOfWork:
+    def __call__(self) -> _RecordingStoreFactory:
         return self
 
-    async def __aenter__(self) -> _RecordingUnitOfWork:
-        self.entries += 1
+    async def __aenter__(self) -> _RecordingStoreFactory:
+        self.opened += 1
         return self
 
     async def __aexit__(
@@ -106,37 +104,37 @@ class _RecordingUnitOfWork:
     async def commit(self) -> None:
         self.commits += 1
 
-    async def add_completed(self, *, runs: Sequence[CompletedConditionRun]) -> None:
-        await self._store.save_completed(records=runs)
+    async def rollback(self) -> None:
+        raise AssertionError("these tests expect the batch to commit")
 
-    def add_failed(self, *, run: FailedConditionRun) -> None:
-        self._store.add_failed(record=run)
+
+def _h1_input() -> H1ExperimentInput:
+    return H1ExperimentInput(
+        run=ExperimentRun(
+            execution_db_id=uuid.uuid4(),
+            execution_id="EXE-1",
+            experiment_id="EXP-1",
+            plan_version_id="LPV-1",
+        ),
+        lesson=LessonUnderStudy(
+            session_plan=SessionPlanView.model_validate({"subject": "Mathematics"}),
+            sources=LessonSources(),
+        ),
+        design=PILOT_ONE_LESSON_CONFIG,
+    )
 
 
 @pytest.mark.asyncio
 async def test_run_h1_generates_c0_c3_once_and_forks_c4_from_c3() -> None:
     service = _FakeService()
     store = _RecordingStore()
-    unit_of_work = _RecordingUnitOfWork(store)
+    open_store = _RecordingStoreFactory(store)
     experiment = H1Experiment(
-        condition_packs=service,
-        open_transaction=unit_of_work,
+        generator=service,
+        open_store=open_store,
     )
 
-    outcome = await experiment.run(
-        experiment_input=H1ExperimentInput(
-            execution=H1ExecutionContext(
-                execution_db_id=uuid.uuid4(),
-                execution_id="EXE-1",
-                experiment_id="EXP-1",
-                lesson_id="LPV-1",
-                plan_version_id="LPV-1",
-                session_plan=SessionPlanView.model_validate({"subject": "Mathematics"}),
-                sources=LessonSources(),
-                study_config=PILOT_ONE_LESSON_CONFIG,
-            )
-        ),
-    )
+    outcome = await experiment.run(experiment=_h1_input())
 
     # Only C0-C3 generate (4 calls, not 5); C4 owns no generation.
     assert service.generated == [
@@ -157,9 +155,9 @@ async def test_run_h1_generates_c0_c3_once_and_forks_c4_from_c3() -> None:
     by_code = {write.condition_code: write.result for write in store.successes}
     assert by_code[ConditionCode.C4] is by_code[ConditionCode.C3]
     assert len(store.successes) == 5
-    assert isinstance(outcome, H1Complete)
-    assert unit_of_work.entries == 1
-    assert unit_of_work.commits == 1
+    assert isinstance(outcome, AllConditionsGenerated)
+    assert open_store.opened == 1
+    assert open_store.commits == 1
 
 
 @pytest.mark.asyncio
@@ -197,29 +195,16 @@ async def test_run_h1_persists_and_returns_partial_when_one_condition_fails() ->
 
     service = _FailC2Service()
     store = _RecordingStore()
-    unit_of_work = _RecordingUnitOfWork(store)
+    open_store = _RecordingStoreFactory(store)
     experiment = H1Experiment(
-        condition_packs=service,
-        open_transaction=unit_of_work,
+        generator=service,
+        open_store=open_store,
     )
 
-    outcome = await experiment.run(
-        experiment_input=H1ExperimentInput(
-            execution=H1ExecutionContext(
-                execution_db_id=uuid.uuid4(),
-                execution_id="EXE-1",
-                experiment_id="EXP-1",
-                lesson_id="LPV-1",
-                plan_version_id="LPV-1",
-                session_plan=SessionPlanView.model_validate({"subject": "Mathematics"}),
-                sources=LessonSources(),
-                study_config=PILOT_ONE_LESSON_CONFIG,
-            )
-        ),
-    )
+    outcome = await experiment.run(experiment=_h1_input())
 
     # Only C2 failed; the others persist as success (incl. C4, which forks C3).
-    assert isinstance(outcome, H1Partial)
+    assert isinstance(outcome, SomeConditionsFailed)
     assert [failure.condition_code for failure in outcome.failed_conditions] == [ConditionCode.C2]
     persisted_ok = [write.condition_code for write in store.successes]
     assert ConditionCode.C2 not in persisted_ok
@@ -230,5 +215,5 @@ async def test_run_h1_persists_and_returns_partial_when_one_condition_fails() ->
         ConditionCode.C4,
     }
     assert [code for code, _ in store.failures] == [ConditionCode.C2]
-    assert unit_of_work.entries == 1
-    assert unit_of_work.commits == 1
+    assert open_store.opened == 1
+    assert open_store.commits == 1

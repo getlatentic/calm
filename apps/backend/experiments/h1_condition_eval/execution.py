@@ -119,7 +119,7 @@ async def run_case(
 def _selected_cases(config: RunConfig) -> list[dict[str, Any]]:
     if not EVAL_SET_PATH.exists():
         raise SystemExit("no frozen eval set — run experiments.h1_condition_eval.dataset first")
-    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    cases: list[dict[str, Any]] = json.loads(EVAL_SET_PATH.read_text())["cases"]
     if config.lessons:
         cases = [case for case in cases if case["lesson"] in config.lessons]
     if config.note_source != "clean":

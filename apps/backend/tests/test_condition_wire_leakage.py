@@ -205,14 +205,14 @@ def test_the_leveled_signature_arm_sends_exactly_the_slices_the_profile_allows(
 ) -> None:
     """The other generation arm, which no leakage test reached.
 
-    ``signature_mode="leveled"`` swaps the shared signature for a per-level one
+    ``contract_mode="leveled"`` swaps the shared signature for a per-level one
     and swaps the input mapper with it — different fields, evidence under a
     different name. It is an arm of the published output-channel comparison, so
     a leak in it is a leak in a reported result.
     """
     request = build_request(example_plan(), profile)
     lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
-    generator = GenerateSection(lm=lm, signature_mode="leveled")
+    generator = GenerateSection(lm=lm, contract_mode="leveled")
 
     async def generate_all() -> None:
         await asyncio.gather(
@@ -228,13 +228,13 @@ def test_the_leveled_signature_arm_sends_exactly_the_slices_the_profile_allows(
         )
 
 
-def test_the_signature_mode_actually_selects_a_different_prompt() -> None:
+def test_the_contract_mode_actually_selects_a_different_prompt() -> None:
     """Otherwise the arm above would pass by generating the shared prompt twice."""
     request = build_request(example_plan(), profile_for(Hypothesis.H1, ConditionCode.C2))
     prompts = {}
     for mode in ("shared", "leveled"):
         lm = RecordingLM(completion(section=_draft()))
-        generator = GenerateSection(lm=lm, signature_mode=mode)
+        generator = GenerateSection(lm=lm, contract_mode=mode)
         asyncio.run(generator.generate_section(request=request, unit=request.units[0]))
         prompts[mode] = lm.prompt(0)
     assert prompts["shared"] != prompts["leveled"]

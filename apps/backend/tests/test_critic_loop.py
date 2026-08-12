@@ -97,6 +97,7 @@ def _profile(checks: tuple[str, ...], max_retries: int) -> ConditionProfile:
     return ConditionProfile(
         hypothesis="H1",
         condition_code="C3",
+        generated_by="C3",
         description="test",
         context=ContextPolicy(generation_unit="lesson_step"),
         validation=ValidationPolicy(

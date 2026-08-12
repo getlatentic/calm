@@ -307,6 +307,7 @@ def _synthetic(
     return ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C0,
+        generated_by=ConditionCode.C0,
         description=description,
         context=context,
         retrieval=retrieval or RetrievalPolicy(),
@@ -394,6 +395,7 @@ def condition_profiles(draw: st.DrawFn) -> ConditionProfile:
     return ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C0,
+        generated_by=ConditionCode.C0,
         description="synthetic",
         context=context,
         retrieval=retrieval,

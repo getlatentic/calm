@@ -161,4 +161,5 @@ class EditSection(dspy.Module):
     async def revise(
         self, *, section: StudyPackSectionOutput, findings: list[str]
     ) -> StudyPackSectionOutput:
-        return await self.acall(section=section, findings=findings)
+        edited: StudyPackSectionOutput = await self.acall(section=section, findings=findings)
+        return edited

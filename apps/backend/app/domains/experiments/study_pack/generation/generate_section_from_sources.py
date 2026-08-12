@@ -67,4 +67,5 @@ class GenerateSectionFromSources(dspy.Module):
         self, *, request: StudyPackRequest, unit: SectionGenerationUnit
     ) -> StudyPackSectionOutput:
         with dspy.settings.context(lm=self.lm):
-            return await self.acall(request=request, unit=unit)
+            section: StudyPackSectionOutput = await self.acall(request=request, unit=unit)
+        return section

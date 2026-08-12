@@ -36,9 +36,18 @@ LLM_REQUEST_TIMEOUT_SECONDS = 300
 LLM_RATE_LIMIT_RETRIES = 8
 
 
+def active_model_name() -> str:
+    """The model an LM built now would use — what a run records as its provenance.
+
+    Harness arms set an override per process, so the configured model is not
+    necessarily the one that answered.
+    """
+    return _MODEL_OVERRIDE or CONFIG.dspy_model
+
+
 def build_dspy_lm() -> dspy.LM:
     """The process-wide DSPy LM (model + OpenRouter provider routing + per-call timeout)."""
-    model = _MODEL_OVERRIDE or CONFIG.dspy_model
+    model = active_model_name()
     kwargs: dict[str, Any] = {
         "timeout": LLM_REQUEST_TIMEOUT_SECONDS,
         "num_retries": LLM_RATE_LIMIT_RETRIES,

@@ -27,18 +27,18 @@ class GenerateSection(dspy.Module):
         self,
         *,
         lm: dspy.BaseLM,
-        signature_mode: str = "shared",
+        contract_mode: str = "shared",
     ) -> None:
         super().__init__()
         self.lm = lm
-        self.signature_mode = signature_mode
+        self.contract_mode = contract_mode
         self.generate_predictor = dspy.ChainOfThought(WriteSection)
         self._leveled: dict[type, dspy.Module] = {}
 
     async def aforward(
         self, *, request: StudyPackRequest, unit: SectionGenerationUnit
     ) -> StudyPackSectionOutput:
-        if self.signature_mode == "leveled":
+        if self.contract_mode == "leveled":
             return await self._generate_leveled(request=request, unit=unit)
         record_prompt("base_generation", WriteSection)
         result = await self.generate_predictor.acall(**shared_inputs(request=request, unit=unit))
@@ -49,7 +49,8 @@ class GenerateSection(dspy.Module):
     ) -> StudyPackSectionOutput:
         """Run this DSPy program for one condition-filtered generation unit."""
         with dspy.settings.context(lm=self.lm):
-            return await self.acall(request=request, unit=unit)
+            section: StudyPackSectionOutput = await self.acall(request=request, unit=unit)
+        return section
 
     async def _generate_leveled(
         self, *, request: StudyPackRequest, unit: SectionGenerationUnit

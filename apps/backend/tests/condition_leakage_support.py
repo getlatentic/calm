@@ -47,11 +47,7 @@ from app.domains.experiments.study_pack.section.schemas import (
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.validation.schemas import CheckResult
-from app.domains.experiments.study_pack.validation.structural import StudyPackStructuralValidator
-from app.domains.experiments.study_pack.workflow.deps import (
-    StudyPackOperations,
-    build_study_pack_operations,
-)
+from app.domains.experiments.study_pack.workflow.deps import SectionCollaborators
 from app.shared.session_plan_view import SessionPlanView
 
 # Context classes a canary token can belong to.
@@ -361,20 +357,18 @@ class GenerationModelDouble(
     """The three generation roles implemented by deterministic test models."""
 
 
-def conditioned_generation(
+def stand_in_collaborators(
     model: GenerationModelDouble,
     *,
     critic: SectionCritic | None = None,
-    validator: StudyPackStructuralValidator | None = None,
     reviser: SectionReviser | None = None,
-) -> StudyPackOperations:
-    """Build split generation entrypoints over deterministic test collaborators."""
-    return build_study_pack_operations(
+) -> SectionCollaborators:
+    """Every model-backed seam answered by one deterministic stand-in."""
+    return SectionCollaborators(
         generator=model,
         repairer=model,
         personaliser=model,
         critic=critic or SilentCritic(),
-        validator=validator,
         reviser=reviser,
     )
 

@@ -108,18 +108,21 @@ H1_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
     ConditionCode.C0: ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C0,
+        generated_by=ConditionCode.C0,
         description="Objective-only baseline.",
         context=ContextPolicy(generation_unit="objective"),
     ),
     ConditionCode.C1: ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C1,
+        generated_by=ConditionCode.C1,
         description="Teacher-confirmed lesson-plan condition.",
         context=_FULL_LESSON_PLAN_CONTEXT,
     ),
     ConditionCode.C2: ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C2,
+        generated_by=ConditionCode.C2,
         description="Lesson-plan condition with explicit scoped textbook grounding.",
         context=_FULL_LESSON_PLAN_CONTEXT,
         retrieval=_SCOPED_RETRIEVAL,
@@ -127,6 +130,7 @@ H1_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
     ConditionCode.C3: ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C3,
+        generated_by=ConditionCode.C3,
         description=(
             "Full constrained condition: lesson plan, grounding, then automated "
             "validation — structural checks plus an LLM critic that reads the pack "
@@ -139,12 +143,12 @@ H1_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
     ConditionCode.C4: ConditionProfile(
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C4,
+        generated_by=ConditionCode.C3,
         description="C3's pack put through a teacher-validation gate before final acceptance.",
         context=_FULL_LESSON_PLAN_CONTEXT,
         retrieval=_SCOPED_RETRIEVAL,
         validation=_FULL_VALIDATION,
         teacher_validation=TeacherValidationPolicy(enabled=True),
-        reuses_generation_from=ConditionCode.C3,
     ),
 }
 
@@ -153,6 +157,7 @@ H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
     ConditionCode.P0: ConditionProfile(
         hypothesis=Hypothesis.H2,
         condition_code=ConditionCode.P0,
+        generated_by=ConditionCode.P0,
         description="Approved base pack reused unchanged for the focal learner.",
         context=_FULL_LESSON_PLAN_CONTEXT,
         personalisation=PersonalisationPolicy(mode="reuse_base"),
@@ -160,6 +165,7 @@ H2_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
     ConditionCode.P1: ConditionProfile(
         hypothesis=Hypothesis.H2,
         condition_code=ConditionCode.P1,
+        generated_by=ConditionCode.P1,
         description="Personalised pack from approved base pack + objective-indexed state.",
         context=_FULL_LESSON_PLAN_CONTEXT,
         retrieval=_SCOPED_RETRIEVAL,

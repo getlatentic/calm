@@ -26,8 +26,8 @@ def run_conditioned_execution(execution_id: str) -> None:
     disable_litellm_telemetry()
     reset_litellm_logging_worker()
 
-    from app.domains.experiments.application.conditioned_execution_worker import (
-        run_conditioned_execution as run_execution,
+    from app.domains.experiments.application.conditioned_execution import (
+        conduct_conditioned_execution,
     )
 
-    run_in_worker(run_execution(execution_id))
+    run_in_worker(conduct_conditioned_execution(execution_id))

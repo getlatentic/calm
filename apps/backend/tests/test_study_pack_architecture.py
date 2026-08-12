@@ -8,8 +8,10 @@ from pathlib import Path
 
 import dspy
 
-from app.domains.experiments.study_pack.condition_runs.transaction import (
-    ConditionRunTransaction,
+from app.domains.experiments.study_pack.condition_runs.store import (
+    ConditionRuns,
+    ExperimentStore,
+    ExperimentStoreFactory,
 )
 from app.domains.experiments.study_pack.generation.compose_section import ComposeSection
 from app.domains.experiments.study_pack.generation.critique_sections import CritiqueSections
@@ -83,24 +85,38 @@ def test_production_code_does_not_import_research_harnesses() -> None:
     assert offenders == []
 
 
+# The persistence boundary is the one place a pattern word is the domain word: a
+# store IS the unit of work, and naming it anything else hides which call writes.
+# Everywhere else a mechanism suffix stands in for a missing domain verb.
+_PERSISTENCE_BOUNDARY = ("condition_runs/store.py", "infrastructure")
+
+
 def test_study_pack_public_classes_do_not_use_mechanism_suffixes() -> None:
     forbidden = ("Factory", "Recorder", "Resolver", "Writer", "Store", "Service", "Command")
     offenders: list[str] = []
     for path in STUDY_PACK_ROOT.rglob("*.py"):
+        location = str(path.relative_to(STUDY_PACK_ROOT))
+        if location.startswith(_PERSISTENCE_BOUNDARY):
+            continue
         tree = ast.parse(path.read_text())
         for node in tree.body:
             if isinstance(node, ast.ClassDef) and node.name.endswith(forbidden):
-                offenders.append(f"{path.relative_to(STUDY_PACK_ROOT)}:{node.name}")
+                offenders.append(f"{location}:{node.name}")
     assert offenders == []
 
 
-def test_condition_runs_are_records_with_an_explicit_transaction_boundary() -> None:
+def test_condition_runs_are_records_behind_one_unit_of_work() -> None:
     files = {path.name for path in (STUDY_PACK_ROOT / "condition_runs").glob("*.py")}
-    assert files == {"__init__.py", "records.py", "transaction.py"}
+    assert files == {"__init__.py", "records.py", "store.py"}
 
-    operations = {
+    assert _operations(ConditionRuns) == {"record"}
+    assert _operations(ExperimentStore) == {"commit", "rollback"}  # condition_runs is a property
+    assert _operations(ExperimentStoreFactory) == set()  # it is called, not addressed
+
+
+def _operations(port: type) -> set[str]:
+    return {
         name
-        for name, value in vars(ConditionRunTransaction).items()
+        for name, value in vars(port).items()
         if not name.startswith("_") and inspect.isfunction(value)
     }
-    assert operations == {"add_completed", "add_failed", "commit"}

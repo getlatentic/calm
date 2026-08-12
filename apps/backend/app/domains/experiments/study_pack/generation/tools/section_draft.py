@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal, cast
+from typing import Literal, TypeGuard
 
 from ...request.schemas import (
     SectionGenerationUnit,
@@ -12,6 +12,11 @@ from ...section.schemas import PracticeItem, StudyPackBlock, StudyPackSectionOut
 # "visual" is absent: figures are attached from the lesson plan after generation.
 AuthorableBlockType = Literal["explanation", "worked_example"]
 AUTHORABLE: tuple[AuthorableBlockType, ...] = ("explanation", "worked_example")
+
+
+def _is_authorable(block_type: str) -> TypeGuard[AuthorableBlockType]:
+    """Narrow a model-supplied block type to the ones a section may author."""
+    return block_type in AUTHORABLE
 
 
 class SectionDraft:
@@ -94,11 +99,11 @@ def _instruction_tools(draft: SectionDraft) -> list:
         block_type is one of: explanation, worked_example. Practice is added with
         add_practice, which takes the answer alongside the question.
         """
-        if block_type not in AUTHORABLE:
+        if not _is_authorable(block_type):
             return f"Unknown block_type {block_type!r}. Use one of: {', '.join(AUTHORABLE)}."
         if not text.strip():
             return "Refused: a block must carry text."
-        return f"Added {draft.add(cast(AuthorableBlockType, block_type), text)}."
+        return f"Added {draft.add(block_type, text)}."
 
     def read_draft() -> str:
         """Read the whole draft as written so far."""

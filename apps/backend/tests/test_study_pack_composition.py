@@ -98,12 +98,14 @@ def test_live_composition_wires_each_collaborator_once(
     ):
         monkeypatch.setattr(deps_module, attribute, _stub(name))
 
-    components = deps_module.build_live_study_pack_operations()
+    collaborators = deps_module.live_section_collaborators()
+    condition_packs = deps_module.build_condition_pack_generator(collaborators)
+    learner_packs = deps_module.build_learner_pack_personaliser(collaborators)
 
-    assert components.condition_packs._generator is built["generator"]
-    assert components.learner_packs._personaliser is built["personaliser"]
-    assert components.condition_packs._finalise._critic is built["critic"]
-    assert components.condition_packs._finalise is components.learner_packs._finalise
+    assert condition_packs._generator is built["generator"]
+    assert learner_packs._personaliser is built["personaliser"]
+    assert condition_packs._finalise._critic is built["critic"]
+    assert learner_packs._finalise._critic is built["critic"]
 
 
 @pytest.mark.parametrize(
@@ -121,12 +123,13 @@ def test_live_composition_shares_one_language_model(
     marker = _Marker()
     monkeypatch.setattr(deps_module, "build_dspy_lm", lambda: marker)
 
-    components = deps_module.build_live_study_pack_operations()
+    collaborators = deps_module.live_section_collaborators()
 
     clients = {
-        id(components.condition_packs._generator.lm),
-        id(components.learner_packs._personaliser.lm),
-        id(components.condition_packs._finalise._critic.lm),
+        id(collaborators.generator.lm),
+        id(collaborators.repairer.lm),
+        id(collaborators.personaliser.lm),
+        id(collaborators.critic.lm),
     }
     assert clients == {id(marker)}
 

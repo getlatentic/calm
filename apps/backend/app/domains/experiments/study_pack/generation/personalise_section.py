@@ -58,9 +58,10 @@ class PersonaliseSection(dspy.Module):
         learner_state: ObjectiveLearnerState,
     ) -> StudyPackSectionOutput:
         with dspy.settings.context(lm=self.lm):
-            return await self.acall(
+            personalised: StudyPackSectionOutput = await self.acall(
                 request=request,
                 unit=unit,
                 base_section=base_section,
                 learner_state=learner_state,
             )
+        return personalised

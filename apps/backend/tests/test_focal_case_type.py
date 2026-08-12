@@ -9,7 +9,7 @@ with different types, and a learner with no remediate-level objective was tagged
 
 import pytest
 
-from app.domains.experiments.application.execution_service import focal_case_type_for_state
+from app.domains.experiments.application.focal_case_type import focal_case_type_for_state
 from app.domains.experiments.domain import FocalCaseType
 from app.domains.learner_state.domain.models import (
     LearnerState,

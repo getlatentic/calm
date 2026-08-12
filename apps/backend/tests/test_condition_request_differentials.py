@@ -179,6 +179,7 @@ def test_c2_to_c3_changes_nothing_but_the_validation_policy(plan: SessionPlanVie
     profile_changed = _changed_paths(c2.profile.model_dump(), c3.profile.model_dump())
     assert {path.split(".")[0].split("[")[0] for path in profile_changed} == {
         "condition_code",
+        "generated_by",
         "description",
         "validation",
     }

@@ -56,6 +56,8 @@ from app.domains.experiments.study_pack.section.schemas import (
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
+from app.domains.experiments.study_pack.workflow.h1.execution import H1ExperimentInput
+from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
 from app.shared.ids import PublicIdPrefix
 from app.shared.session_plan_view import SessionPlanView
 
@@ -242,14 +244,19 @@ async def test_regenerate_replaces_failed_condition_and_leaves_frozen_untouched(
 
     all_ok = await regenerate_failed_condition(
         db=db,
-        execution_db_id=execution_db_id,
-        execution_id="EXE-1",
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        plan_version_id="LPV-1",
-        session_plan=SessionPlanView.model_validate({"subject": "Mathematics"}),
-        sources=LessonSources(),
-        study_config=PILOT_ONE_LESSON_CONFIG,
+        experiment=H1ExperimentInput(
+            run=ExperimentRun(
+                execution_db_id=execution_db_id,
+                execution_id="EXE-1",
+                experiment_id="EXP-1",
+                plan_version_id="LPV-1",
+            ),
+            lesson=LessonUnderStudy(
+                session_plan=SessionPlanView.model_validate({"subject": "Mathematics"}),
+                sources=LessonSources(),
+            ),
+            design=PILOT_ONE_LESSON_CONFIG,
+        ),
         condition_code=ConditionCode.C0,
         generator=_FakeService(),
     )

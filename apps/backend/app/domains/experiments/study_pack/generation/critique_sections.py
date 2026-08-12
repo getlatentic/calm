@@ -122,7 +122,12 @@ class CritiqueSections(dspy.Module):
         setting: str,
     ) -> list[tuple[str, ContentFinding]]:
         with dspy.settings.context(lm=self.lm):
-            return await self.acall(unit=unit, section=section, setting=setting)
+            findings: list[tuple[str, ContentFinding]] = await self.acall(
+                unit=unit,
+                section=section,
+                setting=setting,
+            )
+        return findings
 
     async def aforward(
         self,

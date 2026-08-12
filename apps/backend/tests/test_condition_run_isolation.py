@@ -6,9 +6,9 @@ other half: can one condition run reach into another's record?
 
 Three places share mutable state by design:
 
-* the H2 learner executor reads ONE ``H2ExecutionContext.base_sections`` list for
-  every H2 condition AND every focal learner, and persists only after all of them
-  have generated.
+* the H2 experiment reads ONE ``ApprovedBasePack.sections`` list for every H2
+  condition AND every focal learner, and persists only after all of them have
+  been produced.
 * the H1 condition-family executor hands C4 the very same
   ``GeneratedStudyPack`` object as C3
   (the fork is deliberate — the teacher gate must be applied to C3's actual pack),
@@ -61,29 +61,25 @@ from app.domains.experiments.study_pack.section.schemas import (
     StudyPackSectionOutput,
 )
 from app.domains.experiments.study_pack.workflow.deps import (
-    StudyPackOperations,
+    build_condition_pack_generator,
+    build_learner_pack_personaliser,
 )
-from app.domains.experiments.study_pack.workflow.h1.execution import (
-    H1ExecutionContext,
-    H1ExperimentInput,
-)
+from app.domains.experiments.study_pack.workflow.h1.condition_pack import GenerateConditionPack
+from app.domains.experiments.study_pack.workflow.h1.execution import H1ExperimentInput
 from app.domains.experiments.study_pack.workflow.h1.experiment import H1Experiment
 from app.domains.experiments.study_pack.workflow.h2.execution import (
-    H2ExecutionContext,
+    ApprovedBasePack,
+    FocalLearner,
     H2ExperimentInput,
-    H2LearnerContext,
 )
 from app.domains.experiments.study_pack.workflow.h2.experiment import H2Experiment
-from app.domains.experiments.study_pack.workflow.h2.learner_conditions import (
-    GenerateLearnerConditions,
-)
-from app.domains.experiments.study_pack.workflow.h2.outcomes import H2LearnerResult
+from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
 from tests.condition_leakage_support import (
     CanaryPlan,
     EchoModel,
     build_canary_plan,
-    conditioned_generation,
     fuzz_seeds,
+    stand_in_collaborators,
 )
 
 _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
@@ -100,8 +96,8 @@ class _FakeDB:
         self.commits += 1
 
 
-def _generation(model: EchoModel) -> StudyPackOperations:
-    return conditioned_generation(model)
+def _condition_packs(model: EchoModel) -> GenerateConditionPack:
+    return build_condition_pack_generator(stand_in_collaborators(model))
 
 
 class _RecordingStore:
@@ -122,8 +118,15 @@ class _RecordingStore:
         self._capture(records)
         return [SimpleNamespace(condition_code=record.condition_code.value) for record in records]
 
-    def add_failed(self, **_kwargs: object) -> SimpleNamespace:
-        raise AssertionError("this test expects every condition to succeed")
+    async def record(
+        self,
+        *,
+        completed: Sequence[CompletedConditionRun],
+        failed: Sequence[FailedConditionRun],
+    ) -> None:
+        if failed:
+            raise AssertionError("this test expects every condition to succeed")
+        await self.save_completed(records=completed)
 
     async def find(
         self,
@@ -158,17 +161,19 @@ class _RecordingStore:
         self.captured.extend((write.condition_code, write.result) for write in writes)
 
 
-class _RecordingUnitOfWork:
-    def __init__(self, store: _RecordingStore) -> None:
-        self._store = store
-        self.entries = 0
+class _RecordingStoreFactory:
+    """Stands in for ``open_experiment_store``, counting units of work and commits."""
+
+    def __init__(self, records: _RecordingStore) -> None:
+        self.condition_runs = records
+        self.opened = 0
         self.commits = 0
 
-    def __call__(self) -> _RecordingUnitOfWork:
+    def __call__(self) -> _RecordingStoreFactory:
         return self
 
-    async def __aenter__(self) -> _RecordingUnitOfWork:
-        self.entries += 1
+    async def __aenter__(self) -> _RecordingStoreFactory:
+        self.opened += 1
         return self
 
     async def __aexit__(
@@ -182,11 +187,8 @@ class _RecordingUnitOfWork:
     async def commit(self) -> None:
         self.commits += 1
 
-    async def add_completed(self, *, runs: Sequence[CompletedConditionRun]) -> None:
-        await self._store.save_completed(records=runs)
-
-    def add_failed(self, *, run: FailedConditionRun) -> None:
-        self._store.add_failed(record=run)
+    async def rollback(self) -> None:
+        return None
 
 
 def _manifest(result: Any, artefact_id: str, *, student_id: str | None = None) -> dict:
@@ -239,7 +241,7 @@ class _ScribblingPersonaliser(EchoModel):
 
 async def _base_sections(plan: CanaryPlan) -> list[StudyPackSectionOutput]:
     """An approved C4-style base pack for the H2 runs to share."""
-    result = await _generation(EchoModel()).condition_packs.generate(
+    result = await _condition_packs(EchoModel()).generate(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
         session_plan=plan.view,
@@ -249,8 +251,8 @@ async def _base_sections(plan: CanaryPlan) -> list[StudyPackSectionOutput]:
     return result.sections
 
 
-def _learner_ctx(plan_sections: list[StudyPackSectionOutput], learner: str) -> H2LearnerContext:
-    return H2LearnerContext(
+def _learner_ctx(plan_sections: list[StudyPackSectionOutput], learner: str) -> FocalLearner:
+    return FocalLearner(
         focal_learner_id=learner,
         focal_case_db_id=uuid.uuid4(),
         learner_states={
@@ -262,6 +264,37 @@ def _learner_ctx(plan_sections: list[StudyPackSectionOutput], learner: str) -> H
     )
 
 
+def _run() -> ExperimentRun:
+    return ExperimentRun(
+        execution_db_id=uuid.uuid4(),
+        execution_id="EXE-1",
+        experiment_id="EXP-1",
+        plan_version_id="LPV-1",
+    )
+
+
+def _h1_input(plan: CanaryPlan) -> H1ExperimentInput:
+    return H1ExperimentInput(
+        run=_run(),
+        lesson=LessonUnderStudy(session_plan=plan.view, sources=plan.sources),
+        design=PILOT_ONE_LESSON_CONFIG,
+    )
+
+
+def _h2_input(
+    plan: CanaryPlan,
+    base_sections: list[StudyPackSectionOutput],
+    *,
+    learners: tuple[FocalLearner, ...],
+) -> H2ExperimentInput:
+    return H2ExperimentInput(
+        run=_run(),
+        lesson=LessonUnderStudy(session_plan=plan.view, sources=plan.sources),
+        base_pack=ApprovedBasePack(pack_id="AT-C4", sections=base_sections),
+        learners=learners,
+    )
+
+
 @pytest.mark.asyncio
 @pytest.mark.parametrize("seed", fuzz_seeds(11, 47))
 async def test_h2_runs_never_share_base_section_objects(
@@ -270,28 +303,18 @@ async def test_h2_runs_never_share_base_section_objects(
     plan = build_canary_plan(random.Random(seed))
     base_sections = await _base_sections(plan)
     pristine = [section.model_dump(mode="json") for section in base_sections]
-    execution_ctx = H2ExecutionContext(
-        execution_db_id=uuid.uuid4(),
-        execution_id="EXE-1",
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        plan_version_id="LPV-1",
-        session_plan=plan.view,
-        base_sections=base_sections,
-        base_pack_id="AT-C4",
-        study_config=PILOT_ONE_LESSON_CONFIG,
-        sources=plan.sources,
-    )
-
     store = _RecordingStore()
-    unit_of_work = _RecordingUnitOfWork(store)
+    open_store = _RecordingStoreFactory(store)
     experiment = H2Experiment(
-        learners=GenerateLearnerConditions(_generation(_ScribblingPersonaliser()).learner_packs),
-        open_transaction=unit_of_work,
+        personaliser=build_learner_pack_personaliser(
+            stand_in_collaborators(_ScribblingPersonaliser())
+        ),
+        open_store=open_store,
     )
     await experiment.run(
-        experiment_input=H2ExperimentInput(
-            execution=execution_ctx,
+        experiment=_h2_input(
+            plan,
+            base_sections,
             learners=tuple(_learner_ctx(base_sections, learner) for learner in ("STU-A", "STU-B")),
         ),
     )
@@ -304,8 +327,8 @@ async def test_h2_runs_never_share_base_section_objects(
         for learner in ("STU-A", "STU-B")
     }
     assert store.batch_sizes == [4]
-    assert unit_of_work.entries == 1
-    assert unit_of_work.commits == 1
+    assert open_store.opened == 1
+    assert open_store.commits == 1
 
     # The execution's approved base pack is untouched by any learner's run.
     assert [section.model_dump(mode="json") for section in base_sections] == pristine
@@ -348,41 +371,33 @@ async def test_h2_runs_never_share_base_section_objects(
 @pytest.mark.asyncio
 async def test_h2_does_not_record_or_commit_an_incomplete_learner_cohort() -> None:
     class _FailSecondLearner:
-        async def generate(
-            self,
-            *,
-            execution: H2ExecutionContext,
-            learner: H2LearnerContext,
-        ) -> H2LearnerResult:
-            if learner.focal_learner_id == "STU-B":
+        """The real personaliser, except that one learner never finishes."""
+
+        def __init__(self) -> None:
+            self._real = build_learner_pack_personaliser(stand_in_collaborators(EchoModel()))
+
+        def build_request(self, **kwargs: Any) -> Any:
+            return self._real.build_request(**kwargs)
+
+        async def personalise(self, **kwargs: Any) -> Any:
+            if kwargs["focal_learner_id"] == "STU-B":
                 raise RuntimeError("personalisation failed")
-            return H2LearnerResult(results={})
+            return await self._real.personalise(**kwargs)
 
     plan = build_canary_plan(random.Random(83))
     base_sections = await _base_sections(plan)
-    execution = H2ExecutionContext(
-        execution_db_id=uuid.uuid4(),
-        execution_id="EXE-1",
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        plan_version_id="LPV-1",
-        session_plan=plan.view,
-        base_sections=base_sections,
-        base_pack_id="AT-C4",
-        study_config=PILOT_ONE_LESSON_CONFIG,
-        sources=plan.sources,
-    )
     store = _RecordingStore()
-    unit_of_work = _RecordingUnitOfWork(store)
+    open_store = _RecordingStoreFactory(store)
     experiment = H2Experiment(
-        learners=_FailSecondLearner(),
-        open_transaction=unit_of_work,
+        personaliser=_FailSecondLearner(),
+        open_store=open_store,
     )
 
     with pytest.raises(RuntimeError, match="personalisation failed"):
         await experiment.run(
-            experiment_input=H2ExperimentInput(
-                execution=execution,
+            experiment=_h2_input(
+                plan,
+                base_sections,
                 learners=tuple(
                     _learner_ctx(base_sections, learner) for learner in ("STU-A", "STU-B")
                 ),
@@ -390,8 +405,8 @@ async def test_h2_does_not_record_or_commit_an_incomplete_learner_cohort() -> No
         )
 
     assert store.batch_sizes == []
-    assert unit_of_work.entries == 0
-    assert unit_of_work.commits == 0
+    assert open_store.opened == 0
+    assert open_store.commits == 0
 
 
 def test_grounded_figures_are_spliced_into_sections_as_copies() -> None:
@@ -440,25 +455,11 @@ async def test_c4_persist_cannot_reach_back_into_c3(
 ) -> None:
     plan = build_canary_plan(random.Random(seed))
     store = _RecordingStore()
-    unit_of_work = _RecordingUnitOfWork(store)
     experiment = H1Experiment(
-        condition_packs=_generation(EchoModel()).condition_packs,
-        open_transaction=unit_of_work,
+        generator=_condition_packs(EchoModel()),
+        open_store=_RecordingStoreFactory(store),
     )
-    await experiment.run(
-        experiment_input=H1ExperimentInput(
-            execution=H1ExecutionContext(
-                execution_db_id=uuid.uuid4(),
-                execution_id="EXE-1",
-                experiment_id="EXP-1",
-                lesson_id="LPV-1",
-                plan_version_id="LPV-1",
-                session_plan=plan.view,
-                sources=plan.sources,
-                study_config=PILOT_ONE_LESSON_CONFIG,
-            )
-        ),
-    )
+    await experiment.run(experiment=_h1_input(plan))
 
     by_code = dict(store.captured)
     c3_result = by_code[ConditionCode.C3]
@@ -500,16 +501,9 @@ async def test_regenerator_only_touches_the_forked_family() -> None:
     )
     complete = await regenerate_failed_condition(
         db=cast(AsyncSession, _FakeDB()),
-        execution_db_id=uuid.uuid4(),
-        execution_id="EXE-1",
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        plan_version_id="LPV-1",
-        session_plan=plan.view,
-        sources=plan.sources,
-        study_config=PILOT_ONE_LESSON_CONFIG,
+        experiment=_h1_input(plan),
         condition_code=ConditionCode.C3,
-        generator=_generation(EchoModel()).condition_packs,
+        generator=_condition_packs(EchoModel()),
         condition_runs=store,
     )
 

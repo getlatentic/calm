@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 
-from .profiles import condition_codes, h1_main_condition_codes
+from .profiles import H1_CONDITION_PROFILES, condition_codes, h1_main_condition_codes
 
 # Derived from the profile registry (the single source of truth): the default study design
 # runs whatever conditions exist, so adding/removing a condition needs no change here.
@@ -35,6 +35,24 @@ class StudyDesignConfig(BaseModel):
 
     require_blinding: bool = True
     randomise_packet_order: bool = True
+
+    def conditions_to_generate(self) -> tuple[ConditionCode, ...]:
+        """The configured H1 conditions that generate their own pack — C0–C3."""
+        return tuple(
+            code for code in self.h1_conditions if H1_CONDITION_PROFILES[code].generated_by == code
+        )
+
+    def conditions_to_fork(self) -> tuple[tuple[ConditionCode, ConditionCode], ...]:
+        """Each configured H1 condition that takes another's pack, with the one that made it.
+
+        C4 takes C3's: its only addition is the teacher-validation gate, so generating it
+        separately would make the C3-vs-C4 difference model noise rather than the gate.
+        """
+        return tuple(
+            (code, H1_CONDITION_PROFILES[code].generated_by)
+            for code in self.h1_conditions
+            if H1_CONDITION_PROFILES[code].generated_by != code
+        )
 
     def expected_h1_packets(self) -> int:
         """One H1 rater packet per lesson × main C-condition (C0–C3).

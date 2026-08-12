@@ -30,6 +30,7 @@ dependencies = [
     "casbin-async-sqlalchemy-adapter>=1.17.0",
     "matplotlib>=3.10.9",
     "python-multipart>=0.0.32",
+    "returns>=0.26.0",
 ]
 
 [dependency-groups]
@@ -129,6 +130,7 @@ extend-immutable-calls = [
 # wired via `npm run type-check`; mypy is the deeper second opinion.) ---
 [tool.mypy]
 python_version = "3.10"
+plugins = ["returns.contrib.mypy.returns_plugin"]
 # `experiments/h1_condition_eval` is in scope because it is a CALLER of app/, and an
 # unchecked caller rots silently: making the service's model-backed collaborators
 # required left both experiment runners passing the old argument list, and nothing said

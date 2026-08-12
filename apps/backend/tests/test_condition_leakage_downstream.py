@@ -39,6 +39,10 @@ from app.domains.experiments.study_pack.infrastructure.review_pack_artefact impo
 )
 from app.domains.experiments.study_pack.request.schemas import ObjectiveLearnerState
 from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
+from app.domains.experiments.study_pack.workflow.deps import (
+    build_condition_pack_generator,
+    build_learner_pack_personaliser,
+)
 from tests.condition_leakage_support import (
     DESIGN,
     EVIDENCE,
@@ -53,8 +57,8 @@ from tests.condition_leakage_support import (
     EchoModel,
     build_canary_plan,
     classes_in,
-    conditioned_generation,
     fuzz_seeds,
+    stand_in_collaborators,
 )
 
 _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
@@ -80,10 +84,10 @@ async def _run_condition(
 ) -> tuple[dict, dict, EchoModel]:
     """Generate + project one H1 condition exactly as the runner persists it."""
     echo = model or EchoModel()
-    generator = conditioned_generation(echo).condition_packs
+    generator = build_condition_pack_generator(stand_in_collaborators(echo))
     # A forked condition (C4) never generates: it persists its source's result.
     profile = profile_for(Hypothesis.H1, code)
-    source = profile_for(Hypothesis.H1, profile.reuses_generation_from or code)
+    source = profile_for(Hypothesis.H1, profile.generated_by)
     result = await generator.generate(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
@@ -183,7 +187,7 @@ async def test_p1_pack_carries_learner_state_but_no_extra_plan_context(seed: int
     base_sections = _sections_from(base_payload)
     objective_ids = sorted({section.lesson_objective_id for section in base_sections})
     echo = EchoModel(marker="p1-marker")
-    personaliser = conditioned_generation(echo).learner_packs
+    personaliser = build_learner_pack_personaliser(stand_in_collaborators(echo))
     result = await personaliser.personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",
@@ -279,7 +283,7 @@ async def test_p1_built_from_a_manifest_recovered_base_leaks_nothing_new(seed: i
 
     objective_ids = sorted({section.lesson_objective_id for section in recovered})
     echo = EchoModel(marker="p1-from-manifest")
-    personaliser = conditioned_generation(echo).learner_packs
+    personaliser = build_learner_pack_personaliser(stand_in_collaborators(echo))
     result = await personaliser.personalise(
         experiment_id="EXP-1",
         lesson_id="LPV-1",

@@ -106,7 +106,7 @@ class ReviseStudyPack(dspy.Module):
         correlation_id: str,
         thread_id: str,
     ) -> StudyPackRevisionResult:
-        return await self.acall(
+        revised: StudyPackRevisionResult = await self.acall(
             current_sections=current_sections,
             lesson_context=lesson_context,
             highlighted_part=highlighted_part,
@@ -115,3 +115,4 @@ class ReviseStudyPack(dspy.Module):
             correlation_id=correlation_id,
             thread_id=thread_id,
         )
+        return revised

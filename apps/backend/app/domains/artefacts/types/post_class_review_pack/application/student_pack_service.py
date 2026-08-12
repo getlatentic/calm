@@ -42,7 +42,9 @@ from app.domains.experiments.study_pack.request.schemas import LessonContextForG
 from app.domains.experiments.study_pack.request.sources import LessonSources
 from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
 from app.domains.experiments.study_pack.workflow.deps import (
-    build_live_study_pack_operations,
+    build_condition_pack_generator,
+    build_learner_pack_personaliser,
+    live_section_collaborators,
 )
 from app.domains.experiments.study_pack.workflow.h1.condition_pack import (
     GenerateConditionPack,
@@ -75,16 +77,17 @@ class StudentPackGenerationService:
 
     def __init__(
         self,
-        base_packs: GenerateConditionPack | None = None,
-        learner_packs: PersonaliseLearnerPack | None = None,
+        base_generator: GenerateConditionPack | None = None,
+        learner_personaliser: PersonaliseLearnerPack | None = None,
         learner_state_service: LearnerStateService | None = None,
     ) -> None:
-        if base_packs is None or learner_packs is None:
-            live = build_live_study_pack_operations()
-            base_packs = base_packs or live.condition_packs
-            learner_packs = learner_packs or live.learner_packs
-        self.condition_packs = base_packs
-        self.learner_packs = learner_packs
+        if base_generator is None or learner_personaliser is None:
+            # One set of collaborators, so both makers share a language model.
+            live = live_section_collaborators()
+            base_generator = base_generator or build_condition_pack_generator(live)
+            learner_personaliser = learner_personaliser or build_learner_pack_personaliser(live)
+        self.base_generator = base_generator
+        self.learner_personaliser = learner_personaliser
         self.learner_state_service = learner_state_service or LearnerStateService()
 
     async def generate_for_student(
@@ -148,7 +151,7 @@ class StudentPackGenerationService:
                 session_plan=session_plan,
                 sources=sources,
             )
-            result = await self.learner_packs.personalise(
+            result = await self.learner_personaliser.personalise(
                 experiment_id=plan.plan_id,
                 lesson_id=plan_version_id,
                 session_plan=session_plan,
@@ -223,7 +226,7 @@ class StudentPackGenerationService:
     ) -> tuple[Artefact, list[StudyPackSectionOutput]]:
         if sources is None:
             sources = await resolve_lesson_sources(db, session_plan)
-        base = await self.condition_packs.generate(
+        base = await self.base_generator.generate(
             experiment_id=plan_id,
             lesson_id=plan_version_id,
             session_plan=session_plan,

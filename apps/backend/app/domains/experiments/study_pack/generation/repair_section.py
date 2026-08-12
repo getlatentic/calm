@@ -48,9 +48,10 @@ class RepairGeneratedSection(dspy.Module):
         issues: list[str],
     ) -> StudyPackSectionOutput:
         with dspy.settings.context(lm=self.lm):
-            return await self.acall(
+            repaired: StudyPackSectionOutput = await self.acall(
                 request=request,
                 unit=unit,
                 failed_section=failed_section,
                 issues=issues,
             )
+        return repaired
