@@ -16,10 +16,8 @@ from dataclasses import dataclass
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
+from app.domains.experiments.application.condition_recovery import FailedConditionRunRecovery
 from app.domains.experiments.application.store import ExperimentStore
-from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
-    SqlAlchemyConditionRuns,
-)
 from app.domains.experiments.study_pack.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
@@ -35,11 +33,30 @@ class ExecutionContext:
     excerpts: ExcerptsPort
 
 
+@dataclass(frozen=True)
+class ConditionRetryContext:
+    """The collaborators one condition retry is conducted through."""
+
+    store: ExperimentStore
+    excerpts: ExcerptsPort
+    condition_runs: FailedConditionRunRecovery
+
+
 def bind_execution_context(session: AsyncSession) -> ExecutionContext:
     """Bind an attempt's collaborators to a session someone else owns."""
     return ExecutionContext(
-        store=SqlAlchemyExperimentStore(session, SqlAlchemyConditionRuns()),
+        store=SqlAlchemyExperimentStore(session),
         excerpts=SqlAlchemyExcerpts(session),
+    )
+
+
+def bind_condition_retry_context(session: AsyncSession) -> ConditionRetryContext:
+    """Bind a retry's collaborators, recovery included, to one session."""
+    store = SqlAlchemyExperimentStore(session)
+    return ConditionRetryContext(
+        store=store,
+        excerpts=SqlAlchemyExcerpts(session),
+        condition_runs=store.condition_runs,
     )
 
 
@@ -50,6 +67,20 @@ async def open_execution_context(
     """Open one attempt's collaborators: roll back on error, and never auto-commit."""
     async with sessions() as session:
         context = bind_execution_context(session)
+        try:
+            yield context
+        except BaseException:
+            await context.store.rollback()
+            raise
+
+
+@asynccontextmanager
+async def open_condition_retry_context(
+    sessions: Callable[[], AsyncSession] = AsyncSessionLocal,
+) -> AsyncIterator[ConditionRetryContext]:
+    """Open one retry's collaborators: roll back on error, and never auto-commit."""
+    async with sessions() as session:
+        context = bind_condition_retry_context(session)
         try:
             yield context
         except BaseException:

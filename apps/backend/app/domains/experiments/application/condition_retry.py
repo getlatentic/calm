@@ -1,34 +1,28 @@
 """Retry one failed H1 condition under the execution lock."""
 
 import logging
-import uuid
-from collections.abc import Sequence
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.experiments.application.condition_recovery import FailedConditionRunRecovery
 from app.domains.experiments.application.h1_execution import load_h1_experiment
+from app.domains.experiments.application.store import ExperimentStore
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ConditionRunStatus,
     ExecutionStatus,
     Hypothesis,
 )
-from app.domains.experiments.infrastructure.execution_context import bind_execution_context
-from app.domains.experiments.infrastructure.models import (
-    ExperimentConditionRun,
-    ExperimentExecution,
+from app.domains.experiments.infrastructure.execution_context import (
+    ConditionRetryContext,
+    open_condition_retry_context,
 )
 from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
 from app.domains.experiments.study_pack.conditions.profiles import profile_for
 from app.domains.experiments.study_pack.conditions.study_design import (
     PILOT_ONE_LESSON_CONFIG,
-)
-from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
-    SqlAlchemyConditionRuns,
 )
 from app.domains.experiments.study_pack.workflow.deps import build_condition_pack_generator
 from app.domains.experiments.study_pack.workflow.h1.condition_pack import GenerateConditionPack
@@ -38,40 +32,19 @@ from app.domains.replay.application.recorder import replay_context
 logger = logging.getLogger(__name__)
 
 
-class FailedConditionRunRecovery(Protocol):
-    """The stored-run operations required to retry one failed condition family."""
+class ConditionRetryContextFactory(Protocol):
+    """Open a retry's collaborators; nothing is written unless someone commits."""
 
-    async def find(
-        self,
-        *,
-        db: AsyncSession,
-        execution_db_id: uuid.UUID,
-        condition_code: ConditionCode,
-    ) -> ExperimentConditionRun | None: ...
-
-    async def has_failures(
-        self,
-        *,
-        db: AsyncSession,
-        execution_db_id: uuid.UUID,
-    ) -> bool: ...
-
-    async def replace_family(
-        self,
-        *,
-        db: AsyncSession,
-        execution_db_id: uuid.UUID,
-        condition_codes: Sequence[ConditionCode],
-        records: Sequence[CompletedConditionRun],
-    ) -> None: ...
+    def __call__(self) -> AbstractAsyncContextManager[ConditionRetryContext]: ...
 
 
-async def retry_failed_condition(execution_id: str, condition_code: str) -> None:
+async def retry_failed_condition(
+    execution_id: str,
+    condition_code: str,
+    contexts: ConditionRetryContextFactory = open_condition_retry_context,
+) -> None:
     """Regenerate one failed condition and complete the execution when all recover."""
-    async with AsyncSessionLocal() as db:
-        # The session is still named here: the condition-run recovery queries below
-        # take one, unlike the repository this reads the execution through.
-        context = bind_execution_context(db)
+    async with contexts() as context:
         execution = await context.store.experiments.get_execution_for_update(execution_id)
         if execution is None:
             logger.warning("retry: execution not found: %s", execution_id)
@@ -85,53 +58,42 @@ async def retry_failed_condition(execution_id: str, condition_code: str) -> None
         )
         try:
             all_ok = await regenerate_failed_condition(
-                db=db,
+                store=context.store,
+                condition_runs=context.condition_runs,
                 experiment=experiment,
                 condition_code=ConditionCode(condition_code),
             )
         except Exception:  # noqa: BLE001 - a re-failure must remain retryable
-            await db.rollback()
+            await context.store.rollback()
             logger.exception("condition retry failed: %s %s", execution_id, condition_code)
             return
 
         if not all_ok:
             return
-        refreshed = (
-            (
-                await db.execute(
-                    select(ExperimentExecution).where(
-                        ExperimentExecution.execution_id == execution_id
-                    )
-                )
-            )
-            .scalars()
-            .first()
-        )
+        refreshed = await context.store.experiments.get_execution(execution_id)
         if refreshed is not None:
             refreshed.status = ExecutionStatus.SUCCEEDED
             refreshed.error_message = None
             refreshed.error_category = None
-            await db.commit()
+            await context.store.commit()
 
 
 async def regenerate_failed_condition(
     *,
-    db: AsyncSession,
+    store: ExperimentStore,
+    condition_runs: FailedConditionRunRecovery,
     experiment: H1ExperimentInput,
     condition_code: ConditionCode,
-    generator: GenerateConditionPack | None = None,
-    condition_runs: FailedConditionRunRecovery | None = None,
+    generator: Callable[[], GenerateConditionPack] = build_condition_pack_generator,
 ) -> bool:
     """Replace one failed H1 condition and every condition that forks its generation."""
     run = experiment.run
-    runs = condition_runs or SqlAlchemyConditionRuns()
-    target = await runs.find(
-        db=db,
+    target = await condition_runs.find(
         execution_db_id=run.execution_db_id,
         condition_code=condition_code,
     )
     if target is not None and target.status != ConditionRunStatus.FAILED:
-        return not await runs.has_failures(db=db, execution_db_id=run.execution_db_id)
+        return not await condition_runs.has_failures(execution_db_id=run.execution_db_id)
 
     generated_by = profile_for(Hypothesis.H1, condition_code).generated_by
     with replay_context(
@@ -142,7 +104,9 @@ async def regenerate_failed_condition(
         hypothesis=Hypothesis.H1.value,
         condition_code=generated_by.value,
     ):
-        result = await (generator or build_condition_pack_generator()).generate(
+        # Built here, not above: constructing a generator opens a language model, and
+        # the early return above is reached without ever generating.
+        result = await generator().generate(
             experiment_id=run.experiment_id,
             lesson_id=run.plan_version_id,
             session_plan=experiment.lesson.session_plan,
@@ -155,8 +119,7 @@ async def regenerate_failed_condition(
         for code in experiment.design.h1_conditions
         if profile_for(Hypothesis.H1, code).generated_by == generated_by
     ]
-    await runs.replace_family(
-        db=db,
+    await condition_runs.replace_family(
         execution_db_id=run.execution_db_id,
         condition_codes=family,
         records=[
@@ -174,5 +137,5 @@ async def regenerate_failed_condition(
             for code in family
         ],
     )
-    await db.commit()
-    return not await runs.has_failures(db=db, execution_db_id=run.execution_db_id)
+    await store.commit()
+    return not await condition_runs.has_failures(execution_db_id=run.execution_db_id)

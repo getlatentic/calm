@@ -43,6 +43,9 @@ from app.domains.experiments.study_pack.infrastructure import (
 from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
     SqlAlchemyConditionRuns,
 )
+from app.domains.experiments.study_pack.infrastructure.sqlalchemy_experiment_store import (
+    SqlAlchemyExperimentStore,
+)
 from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
 from app.domains.experiments.study_pack.request.schemas import (
     GenerationPolicyContext,
@@ -159,14 +162,14 @@ async def _count_artefacts_for_execution(db: Any, execution_db_id: uuid.UUID) ->
 
 async def test_savepoint_persists_full_batch(db) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    store = SqlAlchemyConditionRuns()
+    store = SqlAlchemyConditionRuns(db)
     execution_db_id = uuid.uuid4()
     payloads = [
         _payload(execution_db_id, ConditionCode.C0),
         _payload(execution_db_id, ConditionCode.C1),
     ]
 
-    runs = await store.save_completed(db=db, records=payloads)
+    runs = await store.save_completed(records=payloads)
 
     assert len(runs) == 2
     expected_fingerprint = _result().prompt_provenance.composite_fingerprint
@@ -185,7 +188,7 @@ async def test_savepoint_persists_full_batch(db) -> None:
 
 async def test_savepoint_rolls_back_entire_batch_on_failure(db, monkeypatch) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    store = SqlAlchemyConditionRuns()
+    store = SqlAlchemyConditionRuns(db)
     execution_db_id = uuid.uuid4()
 
     # Force both runs to claim the SAME experiment_condition_run_id so the second
@@ -206,7 +209,7 @@ async def test_savepoint_rolls_back_entire_batch_on_failure(db, monkeypatch) -> 
     ]
 
     with pytest.raises(IntegrityError):
-        await store.save_completed(db=db, records=payloads)
+        await store.save_completed(records=payloads)
 
     # The SAVEPOINT rolled the whole batch back: neither the first run nor its
     # artefact survives, even though the first INSERT had succeeded before the
@@ -243,7 +246,8 @@ async def test_regenerate_replaces_failed_condition_and_leaves_frozen_untouched(
     frozen_c1_pk = frozen_c1.id
 
     all_ok = await regenerate_failed_condition(
-        db=db,
+        store=SqlAlchemyExperimentStore(db),
+        condition_runs=SqlAlchemyConditionRuns(db),
         experiment=H1ExperimentInput(
             run=ExperimentRun(
                 execution_db_id=execution_db_id,
@@ -258,7 +262,7 @@ async def test_regenerate_replaces_failed_condition_and_leaves_frozen_untouched(
             design=PILOT_ONE_LESSON_CONFIG,
         ),
         condition_code=ConditionCode.C0,
-        generator=_FakeService(),
+        generator=_FakeService,
     )
 
     assert all_ok is True  # no FAILED runs remain

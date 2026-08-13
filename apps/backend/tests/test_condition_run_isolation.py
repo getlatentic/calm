@@ -30,10 +30,10 @@ from types import SimpleNamespace, TracebackType
 from typing import Any, cast
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.experiments.application.condition_retry import regenerate_failed_condition
+from app.domains.experiments.application.store import ExperimentStore
 from app.domains.experiments.domain.types import ConditionCode, ConditionRunStatus, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.study_pack.condition_runs.records import (
@@ -86,8 +86,8 @@ _CREATED_AT = datetime(2026, 8, 10, tzinfo=timezone.utc)
 _MUTATION_MARK = "SCRIBBLED-BY-P1"
 
 
-class _FakeDB:
-    """Session stand-in used when persistence is replaced by a recording store."""
+class _FakeStore:
+    """Unit-of-work stand-in used when persistence is replaced by a recording store."""
 
     def __init__(self) -> None:
         self.commits = 0
@@ -131,7 +131,6 @@ class _RecordingStore:
     async def find(
         self,
         *,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
         condition_code: ConditionCode,
     ) -> ExperimentConditionRun | None:
@@ -140,7 +139,6 @@ class _RecordingStore:
     async def has_failures(
         self,
         *,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
     ) -> bool:
         return False
@@ -148,7 +146,6 @@ class _RecordingStore:
     async def replace_family(
         self,
         *,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
         condition_codes: Sequence[ConditionCode],
         records: Sequence[CompletedConditionRun],
@@ -499,11 +496,12 @@ async def test_regenerator_only_touches_the_forked_family() -> None:
             status=ConditionRunStatus.FAILED,
         )
     )
+    generator = _condition_packs(EchoModel())
     complete = await regenerate_failed_condition(
-        db=cast(AsyncSession, _FakeDB()),
+        store=cast(ExperimentStore, _FakeStore()),
         experiment=_h1_input(plan),
         condition_code=ConditionCode.C3,
-        generator=_condition_packs(EchoModel()),
+        generator=lambda: generator,
         condition_runs=store,
     )
 

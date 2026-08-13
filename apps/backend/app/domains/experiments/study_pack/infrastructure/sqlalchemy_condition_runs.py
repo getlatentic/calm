@@ -23,25 +23,36 @@ from .review_pack_artefact import build_review_pack_artefact
 
 
 class SqlAlchemyConditionRuns:
-    """Persist and query condition runs through an explicit SQLAlchemy session."""
+    """Persist and query one session's condition runs; the store ends the write."""
+
+    def __init__(self, session: AsyncSession) -> None:
+        self._db = session
+
+    async def record(
+        self,
+        *,
+        completed: Sequence[CompletedConditionRun],
+        failed: Sequence[FailedConditionRun],
+    ) -> None:
+        """Stage every generated and failed run; the store's commit makes them durable."""
+        await self.save_completed(records=completed)
+        await self.save_failed(records=failed)
 
     async def save_completed(
         self,
         *,
-        db: AsyncSession,
         records: Sequence[CompletedConditionRun],
     ) -> list[ExperimentConditionRun]:
         """Stage a complete condition batch inside one SAVEPOINT."""
         runs: list[ExperimentConditionRun] = []
-        async with db.begin_nested():
+        async with self._db.begin_nested():
             for record in records:
-                runs.append(self.add_completed(db=db, record=record))
+                runs.append(self.add_completed(record=record))
         return runs
 
     def add_completed(
         self,
         *,
-        db: AsyncSession,
         record: CompletedConditionRun,
     ) -> ExperimentConditionRun:
         """Stage one successful run and its linked artefact."""
@@ -68,8 +79,8 @@ class SqlAlchemyConditionRuns:
             created_at=utc_now(),
             updated_at=utc_now(),
         )
-        db.add(run)
-        db.add(
+        self._db.add(run)
+        self._db.add(
             build_review_pack_artefact(
                 condition_run=run,
                 result=record.result,
@@ -84,20 +95,18 @@ class SqlAlchemyConditionRuns:
     async def save_failed(
         self,
         *,
-        db: AsyncSession,
         records: Sequence[FailedConditionRun],
     ) -> list[ExperimentConditionRun]:
         """Stage every failed condition inside one SAVEPOINT."""
         runs: list[ExperimentConditionRun] = []
-        async with db.begin_nested():
+        async with self._db.begin_nested():
             for record in records:
-                runs.append(self.add_failed(db=db, record=record))
+                runs.append(self.add_failed(record=record))
         return runs
 
     def add_failed(
         self,
         *,
-        db: AsyncSession,
         record: FailedConditionRun,
     ) -> ExperimentConditionRun:
         """Stage a failed condition run without an artefact."""
@@ -118,20 +127,19 @@ class SqlAlchemyConditionRuns:
             created_at=utc_now(),
             updated_at=utc_now(),
         )
-        db.add(run)
+        self._db.add(run)
         return run
 
     async def find(
         self,
         *,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
         condition_code: ConditionCode,
     ) -> ExperimentConditionRun | None:
         """Return one condition run for an execution, if present."""
         return (
             (
-                await db.execute(
+                await self._db.execute(
                     select(ExperimentConditionRun).where(
                         ExperimentConditionRun.execution_db_id == execution_db_id,
                         ExperimentConditionRun.condition_code == condition_code.value,
@@ -145,13 +153,12 @@ class SqlAlchemyConditionRuns:
     async def has_failures(
         self,
         *,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
     ) -> bool:
         """Whether an execution still contains a failed condition."""
         failed = (
             (
-                await db.execute(
+                await self._db.execute(
                     select(ExperimentConditionRun.id).where(
                         ExperimentConditionRun.execution_db_id == execution_db_id,
                         ExperimentConditionRun.status == ConditionRunStatus.FAILED,
@@ -166,17 +173,16 @@ class SqlAlchemyConditionRuns:
     async def replace_family(
         self,
         *,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
         condition_codes: Sequence[ConditionCode],
         records: Sequence[CompletedConditionRun],
     ) -> None:
         """Atomically replace one owning condition and every fork of it."""
         values = [code.value for code in condition_codes]
-        async with db.begin_nested():
+        async with self._db.begin_nested():
             stale = (
                 (
-                    await db.execute(
+                    await self._db.execute(
                         select(ExperimentConditionRun).where(
                             ExperimentConditionRun.execution_db_id == execution_db_id,
                             ExperimentConditionRun.condition_code.in_(values),
@@ -187,7 +193,7 @@ class SqlAlchemyConditionRuns:
                 .all()
             )
             for run in stale:
-                await db.delete(run)
-            await db.flush()
+                await self._db.delete(run)
+            await self._db.flush()
             for record in records:
-                self.add_completed(db=db, record=record)
+                self.add_completed(record=record)
