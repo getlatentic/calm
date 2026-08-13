@@ -2,7 +2,8 @@
 
 The record deliberately excludes generation units because they contain the
 condition-filtered prompt context. Analysis needs the generated sections,
-policy, repair state, and prompt provenance—not another copy of model inputs.
+policy, repair state, prompt provenance, and which sections a personalised pack
+actually adapted—not another copy of model inputs.
 """
 
 from __future__ import annotations
@@ -24,4 +25,5 @@ def generated_pack_record(result: GeneratedStudyPack) -> JsonObject:
         "repaired": result.repaired,
         "request_policy": result.request.policy.model_dump(mode="json"),
         "prompt_provenance": result.prompt_provenance.model_dump(mode="json"),
+        "personalisation": [record.model_dump(mode="json") for record in result.personalisation],
     }
