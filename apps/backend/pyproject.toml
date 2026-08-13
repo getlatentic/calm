@@ -407,6 +407,22 @@ type = "forbidden"
 source_modules = ["app.domains.experiments.study_pack"]
 forbidden_modules = ["app.domains.artefacts.types.post_class_review_pack"]
 
+# The rule the condition ladder rests on, made mechanical. A condition's prompt may
+# differ ONLY in the data it is entitled to, so ``generation`` reads
+# ``ConditionProfile`` — what a condition provides — and never ``ConditionCode``, the
+# label itself. Forbidding the module that declares that label is what stops
+# ``if condition == "C2"`` reappearing inside a DSPy module, where it would make a
+# condition something you can no longer diff.
+#
+# Direct imports only: ``ConditionProfile`` carries a ``ConditionCode`` field, so every
+# generation module reaches the enum indirectly through the profile it is handed.
+[[tool.importlinter.contracts]]
+name = "generation reads condition profiles, never condition labels"
+type = "forbidden"
+allow_indirect_imports = true
+source_modules = ["app.domains.experiments.study_pack.generation"]
+forbidden_modules = ["app.domains.experiments.domain"]
+
 [[tool.importlinter.contracts]]
 name = "application does not import infrastructure directly"
 type = "forbidden"
