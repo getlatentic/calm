@@ -48,9 +48,7 @@ def test_a_cohort_missing_one_learner_is_a_failed_execution() -> None:
         SomeLearnersFailed(
             completed_learners=("STU-1", "STU-2"),
             completed_conditions=(ConditionCode.P0, ConditionCode.P1),
-            failed_learners=(
-                LearnerFailure(focal_learner_id="STU-3", message="LLM timeout"),
-            ),
+            failed_learners=(LearnerFailure(focal_learner_id="STU-3", message="LLM timeout"),),
         )
     )
 

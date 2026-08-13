@@ -47,8 +47,9 @@ uv run python -m experiments.h1_condition_eval.runner --lessons ... --conditions
 
 The harness skips Celery and the execution row entirely and drives the same workflow
 objects in-process. What it varies is the **composition**, not the workflow's inputs:
-`--model`, `--signatures`, `--repeats` and `--temperature` decide which collaborators
-`generator_arms.py` builds, exactly where `deps.py` builds the live ones for production.
+`--generator`, `--signatures`, `--model`, `--repeats` and `--temperature` decide which
+collaborators `generator_arms.py` builds, exactly where `deps.py` builds the live ones for
+production. The first two decide which signature reaches the model — see §3.
 Neither path can reach a treatment the other cannot express through those constructors,
 and the arms that change what the model is shown are typed (`ContractMode`,
 `FigureSource`) rather than passed as loose strings. **Everything below the workflow
@@ -139,12 +140,52 @@ GenerateSection.generate_section(request, unit)       generation/generate_sectio
      section_from_draft(result.section, unit) → StudyPackSectionOutput
 ```
 
-`signature_for` is chosen **by what the profile provides, never by condition label** —
-which is the property that keeps the ladder honest.
+### Which signature each condition actually uses
 
-Two consumers read that policy independently, and `grounded_lesson_content` is what stops
-them disagreeing quietly: `signature_for` branches on `retrieval.enabled`, while the
-request builder fills evidence under `retrieval.provides_evidence` and the evidence scope.
+Two contract modes exist, and they answer this differently. Production always runs `shared`
+(`deps.py` builds `GenerateSection(lm=lm)` and takes the default); `leveled` is reachable
+only through the harness's `--signatures leveled`.
+
+| condition | `shared` — production | `leveled` — harness only | input fields of the leveled contract                                      |
+| --------- | --------------------- | ------------------------ | ------------------------------------------------------------------------- |
+| **C0**    | `WriteSection`        | `WriteObjectiveSection`  | `artefact_spec`, `lesson_context`, `unit_context`                          |
+| **C1**    | `WriteSection`        | `WriteObjectiveSection`  | `artefact_spec`, `lesson_context`, `unit_context`                          |
+| **C2**    | `WriteSection`        | `WriteGroundedSection`   | + `lesson_content`                                                        |
+| **C3**    | `WriteSection`        | `WriteGroundedSection`   | + `lesson_content`                                                        |
+| **C4**    | — no generation call: forks C3's pack | — | — |
+
+So in shared mode **all four conditions send the same signature**: one instruction text and
+the same five input fields (`artefact_spec`, `policy`, `lesson_context`, `unit_context`,
+`source_evidence`). What a condition changes is the *values* — C0 and C1 are handed an empty
+`source_evidence` list, C0 also an objective-only `unit_context`. In leveled mode the split
+is by evidence and nothing else: C0/C1 get the objective contract, C2/C3 the grounded one,
+which adds one field and states the same task (`LESSON_PLAN_FIELD_CONTRACT` is appended to
+every level, C0 included, so no level carries instructional-design prose another lacks).
+
+`signature_for` is chosen **by what the profile provides, never by condition label** —
+`profile.retrieval.enabled` — which is the property that keeps the ladder honest. C2 and C3
+share a signature because they share `_SCOPED_RETRIEVAL`; C3 differs after generation, not
+in it.
+
+Both columns assume the `packed` generator — `GenerateSection`, the only one production
+wires. The harness's other `--generator` arms replace the contract again, so the table above
+is the answer for production and for `--generator packed` only:
+
+| `--generator`             | signature sent                                                          | provenance component      |
+| ------------------------- | ----------------------------------------------------------------------- | ------------------------- |
+| `packed` (default)        | as the table above                                                      | `base_generation[.<Name>]` |
+| `compose`, `compose-v2`   | `composition_contract(<that same signature>)` — `section` output replaced by a `done` flag, the section written through tools | `composition.<Name>`      |
+| `compose-read`            | `composition_contract(WriteGroundedSectionFromSources)` when the profile enables retrieval | `composition.<Name>`      |
+| `agentic`, `agentic2`, `agentic-file`, `agentic-notebook` | `WriteSectionFromSources` — no evidence field at all; the note is read with tools | `source_reading`          |
+
+To read the answer off a *finished* run rather than off any of these tables, look at the
+condition run's `prompt_provenance.components` key, per the right-hand column:
+`base_generation` means shared mode, `base_generation.WriteGroundedSection` (or
+`.WriteObjectiveSection`) means leveled.
+
+Two consumers read the retrieval policy independently, and `grounded_lesson_content` is
+what stops them disagreeing quietly: `signature_for` branches on `retrieval.enabled`, while
+the request builder fills evidence under `retrieval.provides_evidence` and the scope.
 A grounded contract with an empty `lesson_content` raises instead of sending — it would
 otherwise teach from nothing while claiming to teach only from evidence, and read back as
 a weak evidence condition rather than a broken one. A step with no note therefore fails
@@ -157,7 +198,7 @@ its condition in leveled mode; shared mode tolerates empty evidence by contract
 | ------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | **C0** | `context=ContextPolicy(generation_unit="objective")`       | units are objectives; `lesson_context`/`unit_context` carry no plan design                |
 | **C1** | `context=_FULL_LESSON_PLAN_CONTEXT`                        | + entry behaviour, materials, step order, Gagné events, tasks and questions               |
-| **C2** | `+ retrieval=_SCOPED_RETRIEVAL`                            | + `source_evidence` populated from the teacher's note; leveled mode swaps in `WriteGroundedSection` |
+| **C2** | `+ retrieval=_SCOPED_RETRIEVAL`                            | + `source_evidence` populated from the teacher's note (and the grounded contract in leveled mode)   |
 | **C3** | `+ validation=_FULL_VALIDATION`                            | **same generation call**, then `FinaliseStudyPack` runs — extra calls, see below          |
 | **C4** | `+ teacher_validation=TeacherValidationPolicy(enabled=True)` | **no call at all** — forks C3's pack object; the artefact is written PENDING              |
 
@@ -182,14 +223,21 @@ FinaliseStudyPack.finalise(...)                       workflow/revision/finalise
        └─ per section, select_repair_strategy(...) → one of:
             preserve     — untouched, no call
             regenerate   — GenerateSection again, objective_text carrying the findings   ← MODEL CALL
-            edit         — SectionReviser.revise(...)  (EditSection)                     ← MODEL CALL
+                           whichever signature the table above gives this condition
+            edit         — EditSection.revise(...)                                      ← MODEL CALL
+                           dspy.ChainOfThought(ResolveSectionFindings)  ("section_editing")
             repair       — RepairGeneratedSection.repair_section(...)                    ← MODEL CALL
-                           dspy.ChainOfThought(RepairSectionContract)
+                           dspy.ChainOfThought(RepairSectionContract)   ("section_repair")
 ```
 
 So C3 = C2 + a critic pass + a bounded repair loop. That is the step the 2026-08-11 blind
 review found actually separates the arms: C3 topped all four rubric dimensions and was the
 only arm with no mathematical error in any pack.
+
+Which means the full set of signatures a condition can reach is: C0–C2 exactly one (the
+generation contract), C3 up to four (generation, `SectionCritique`, and per flagged section
+one of the three repair strategies above). Every one is recorded under its own
+`prompt_provenance` component, so a run says which of them it actually used.
 
 ### C4 later: the teacher's revision
 

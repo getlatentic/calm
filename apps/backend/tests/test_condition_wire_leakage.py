@@ -33,11 +33,15 @@ from recording_lm import RecordingLM, completion
 
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.conditions.profiles import ConditionProfile, profile_for
+from app.domains.experiments.study_pack.generation.contracts.write_section import ContractMode
 from app.domains.experiments.study_pack.generation.generate_section import GenerateSection
 from app.domains.experiments.study_pack.generation.personalise_section import (
     PersonaliseSection,
 )
 from app.domains.experiments.study_pack.generation.prompt_projection import RECORD_KEYS
+from app.domains.experiments.study_pack.generation.prompt_provenance import (
+    capture_prompt_provenance,
+)
 from app.domains.experiments.study_pack.generation.repair_section import RepairGeneratedSection
 from app.domains.experiments.study_pack.request.schemas import (
     AnswerEvidenceItem,
@@ -253,6 +257,57 @@ def test_a_grounded_level_refuses_to_render_without_the_evidence_it_teaches_from
     # Positive control: the same call is sent once the evidence is there.
     asyncio.run(generator.generate_section(request=request, unit=request.units[0]))
     assert len(lm.sent) == 1
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected"),
+    [
+        (
+            "shared",
+            {
+                ConditionCode.C0: "base_generation",
+                ConditionCode.C1: "base_generation",
+                ConditionCode.C2: "base_generation",
+                ConditionCode.C3: "base_generation",
+            },
+        ),
+        (
+            "leveled",
+            {
+                ConditionCode.C0: "base_generation.WriteObjectiveSection",
+                ConditionCode.C1: "base_generation.WriteObjectiveSection",
+                ConditionCode.C2: "base_generation.WriteGroundedSection",
+                ConditionCode.C3: "base_generation.WriteGroundedSection",
+            },
+        ),
+    ],
+)
+def test_which_signature_each_condition_sends(
+    mode: ContractMode,
+    expected: dict[ConditionCode, str],
+) -> None:
+    """The table in docs/generation-call-stack.md, pinned at the call boundary.
+
+    Production runs ``shared``, where all four conditions send one signature and a
+    condition changes only the values in it — so the fingerprints are identical too.
+    """
+    recorded: dict[ConditionCode, dict[str, str]] = {}
+    for code in expected:
+        request = build_request(example_plan(), profile_for(Hypothesis.H1, code))
+        lm = RecordingLM(completion(section=_draft()))
+        generator = GenerateSection(lm=lm, contract_mode=mode)
+        with capture_prompt_provenance() as trace:
+            asyncio.run(generator.generate_section(request=request, unit=request.units[0]))
+        recorded[code] = trace.snapshot().components
+
+    assert {code: next(iter(components)) for code, components in recorded.items()} == expected
+    fingerprints = {code: next(iter(components.values())) for code, components in recorded.items()}
+    if mode == "shared":
+        assert len(set(fingerprints.values())) == 1
+    else:
+        assert fingerprints[ConditionCode.C1] != fingerprints[ConditionCode.C2]
+        assert fingerprints[ConditionCode.C0] == fingerprints[ConditionCode.C1]
+        assert fingerprints[ConditionCode.C2] == fingerprints[ConditionCode.C3]
 
 
 def test_the_contract_mode_actually_selects_a_different_prompt() -> None:
