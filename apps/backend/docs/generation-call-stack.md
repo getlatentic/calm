@@ -90,13 +90,26 @@ run_h1_execution(...)                                 application/h1_execution.p
   ├─ load_h1_experiment(...)  → H1ExperimentInput(run, lesson, design)
   └─ H1Experiment.run(experiment=...)                 study_pack/workflow/h1/experiment.py
        │
-       ├─ for condition in design.conditions_to_generate():        # C0, C1, C2, C3
-       │     └─ self._generate(experiment, condition)
+       ├─ OUTER LOOP — one condition at a time, awaited before the next
+       │  for condition in design.conditions_to_generate():        # C0, C1, C2, C3
+       │     └─ self._generate(experiment, condition)              # wrapped in a Result
        │          └─ GenerateConditionPack.generate(profile=profile_for(H1, condition), ...)
+       │               └─ INNER LOOP — every unit of THIS condition, concurrently
        │
        ├─ _forked_packs(packs, design.conditions_to_fork())        # C4 ← C3's pack OBJECT
        └─ record_condition_runs(...)                               # 5 rows, one atomic batch
 ```
+
+**Two nested loops, and they run differently.** The outer one is sequential — a condition's
+pack is complete before the next condition starts, so C0…C3 are four separate passes over
+the lesson. The inner one is an `asyncio.gather`, so a condition's sections are written
+concurrently, one model call per unit. A six-objective lesson under C0–C3 is therefore four
+rounds of six concurrent generation calls, not twenty-four at once — plus C3's critic and
+repair passes on top of its own round.
+
+The harness is the exception: it gathers every (lesson × condition) cell at once behind
+`asyncio.Semaphore(6)`, so there the outer loop fans out too. Nothing below the cell
+changes — each still gathers its own units.
 
 `conditions_to_generate()` / `conditions_to_fork()` are derived from each profile's
 `generated_by` field, not from a hardcoded list. C4's profile says
@@ -113,12 +126,32 @@ GenerateConditionPack.generate(...)                   workflow/h1/condition_pack
   │     └─► the profile decides WHAT GOES IN the request        ← the only place conditions differ
   │
   ├─ capture_prompt_provenance()                      records every signature used
-  ├─ asyncio.gather(                                  all sections concurrently
-  │     SectionGenerator.generate_section(request=request, unit=unit)
+  ├─ asyncio.gather(                                  ← THE INNER LOOP: all sections concurrently
+  │     SectionGenerator.generate_section(request=request, unit=unit)   ← a PORT, not a class
   │     for unit in request.units
   │  )
   └─ FinaliseStudyPack.finalise(profile=..., request=..., sections=...)
 ```
+
+### Why that call appears twice
+
+`SectionGenerator.generate_section` and `GenerateSection.generate_section` are the same call
+seen from either side of one seam — the port and the thing plugged into it:
+
+- **`SectionGenerator`** (`generation/ports.py`) is a `Protocol`. It is what the workflow
+  depends on and all it knows: one unit in, one section out.
+- **`GenerateSection`** (`generation/generate_section.py`) is the live `dspy.Module` that
+  satisfies it, and the only one production wires (`deps.py`).
+
+The seam exists because everything behind it needs a language model: constructing one of
+these opens a provider client, so a test could not run the workflow at all without a way to
+answer the call offline. It also carries the `--generator` arms — `ComposeSection` and
+`GenerateSectionFromSources` implement the same protocol, which is how an arm swaps the whole
+generation strategy without `GenerateConditionPack` knowing an arm exists. `EchoModel` in
+`tests/condition_leakage_support.py` is the fourth implementation.
+
+So: read `SectionGenerator` wherever the workflow calls it, and `GenerateSection` when you
+want to know what actually happens on the wire — the next section.
 
 ### …and the model call itself
 
@@ -260,14 +293,21 @@ Four generations happen across H1; five condition runs are recorded.
 ```
 run_h2_execution(...)                                 application/h2_execution.py
   └─ H2Experiment.run(experiment=...)                 study_pack/workflow/h2/experiment.py
-       ├─ for learner in experiment.learners:
+       ├─ OUTER LOOP — one learner at a time
+       │  for learner in experiment.learners:
        │    └─ _learner_packs(...) → Result[LearnerPacks, str]
        │         ├─ P0 = _copy_base_pack(...)         NO model call — copies approved base sections
        │         │        …but still builds its own request: the rater-visible manifest
        │         │        is projected from it (condition_run_artefact.py)
        │         └─ P1 = await _personalise_pack(...)
+       │              └─ INNER LOOP — one section at a time, NOT gathered
        └─ record_condition_runs(...)                  one atomic batch, then verdict_for(...)
 ```
+
+The same two-level shape as H1 — learners where H1 has conditions — with one difference:
+H2's inner loop is sequential. `PersonaliseLearnerPack` awaits each section before starting
+the next, where `GenerateConditionPack` gathers them, so a cohort of five learners over six
+objectives is thirty calls end to end.
 
 Each learner is wrapped in a `Result`, so **one learner failing does not lose the cohort** —
 the verdict is `AllLearnersPersonalised | SomeLearnersFailed`, and a partial cohort ends the
