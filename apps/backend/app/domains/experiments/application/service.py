@@ -29,7 +29,6 @@ from app.domains.experiments.domain import (
 from app.domains.experiments.infrastructure.models import (
     Experiment,
 )
-from app.domains.learner_state import LearnerStateService
 from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.shared.auth import ROLE_TEACHER, Actor
@@ -38,13 +37,8 @@ from app.shared.time import utc_now
 
 
 class ExperimentApplicationService:
-    def __init__(
-        self,
-        repository: ExperimentRepositoryPort,
-        learner_state_service: LearnerStateService | None = None,
-    ) -> None:
+    def __init__(self, repository: ExperimentRepositoryPort) -> None:
         self.repository = repository
-        self.learner_state_service = learner_state_service or LearnerStateService()
 
     async def create_experiment(
         self,

@@ -54,7 +54,7 @@ async def test_end_study_cascades_to_member_experiments(db) -> None:
     await db.flush()
 
     result = await InvestigationApplicationService(ExperimentRepository(db)).end_investigation(
-        db=db, investigation_id="INV-CASCADE", ended_by="researcher"
+        investigation_id="INV-CASCADE", ended_by="researcher"
     )
 
     assert result.status == InvestigationStatus.ENDED

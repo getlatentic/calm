@@ -12,7 +12,7 @@ Where each filter is applied
 
 - ``school_id`` — applied in ``ExperimentApplicationService.list_experiments``
   (post-filter: it loads each experiment's workspace and checks the school).
-- ``query`` — applied in ``ExperimentViewBuilder.list_experiment_views``
+- ``query`` — applied in ``experiment_views.list_experiment_views``
   (post-filter: free-text match against the rendered DTO).
 - ``teacher_id`` / ``workspace_id`` / ``plan_version_id`` /
   ``experiment_code`` / ``hypothesis`` / ``status`` / ``limit`` — pushed

@@ -95,7 +95,7 @@ async def create_investigation(
             title=payload.title,
             description=payload.description,
         )
-        detail = await service.build_detail(db=db, investigation=investigation)
+        detail = await service.build_detail(investigation=investigation)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return _detail(investigation, detail)
@@ -103,7 +103,6 @@ async def create_investigation(
 
 @router.get("", response_model=list[InvestigationSummaryResponse])
 async def list_investigations(
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="study:*", act="read")),
 ) -> list[InvestigationSummaryResponse]:
@@ -115,14 +114,13 @@ async def list_investigations(
 @router.get("/{investigation_id}", response_model=InvestigationDetailResponse)
 async def get_investigation(
     investigation_id: str,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="study:*", act="read")),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService(repository)
     try:
         investigation = await service.get_investigation(investigation_id=investigation_id)
-        detail = await service.build_detail(db=db, investigation=investigation)
+        detail = await service.build_detail(investigation=investigation)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return _detail(investigation, detail)
@@ -132,16 +130,15 @@ async def get_investigation(
 async def end_investigation(
     investigation_id: str,
     payload: InvestigationEndRequest,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="study:*", act="end")),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService(repository)
     try:
         investigation = await service.end_investigation(
-            db=db, investigation_id=investigation_id, ended_by=payload.ended_by
+            investigation_id=investigation_id, ended_by=payload.ended_by
         )
-        detail = await service.build_detail(db=db, investigation=investigation)
+        detail = await service.build_detail(investigation=investigation)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return _detail(investigation, detail)

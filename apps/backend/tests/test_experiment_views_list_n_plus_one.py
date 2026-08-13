@@ -1,4 +1,4 @@
-"""Regression guard: ``ExperimentViewBuilder.list_experiment_views`` must NOT
+"""Regression guard: ``list_experiment_views`` must NOT
 fan out per experiment.
 
 Before this fix the LIST path called ``build_experiment_view`` once per
@@ -27,7 +27,7 @@ from typing import Any, cast
 import pytest
 
 from app.domains.experiments.api.schemas import ExperimentResponse
-from app.domains.experiments.application.experiment_views import ExperimentViewBuilder
+from app.domains.experiments.application.experiment_views import list_experiment_views
 from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import Hypothesis
@@ -176,9 +176,8 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
         for i in range(n_experiments)
     ]
     repo = _FakeRepo(experiments=experiments)
-    builder = ExperimentViewBuilder(repository=cast(ExperimentRepositoryPort, repo))
-
-    responses = await builder.list_experiment_views(
+    responses = await list_experiment_views(
+        cast(ExperimentRepositoryPort, repo),
         filters=ExperimentListFilters(limit=200),
     )
 
@@ -264,9 +263,8 @@ async def test_list_experiment_views_focal_learner_calls_bounded(
         return [fake_workspace]
 
     repo.list_workspaces_by_ids = _workspaces_with_one  # type: ignore[method-assign]
-    builder = ExperimentViewBuilder(repository=cast(ExperimentRepositoryPort, repo))
-
-    await builder.list_experiment_views(
+    await list_experiment_views(
+        cast(ExperimentRepositoryPort, repo),
         filters=ExperimentListFilters(limit=200),
     )
 

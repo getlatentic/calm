@@ -77,7 +77,7 @@ class InvestigationApplicationService:
         return out
 
     async def end_investigation(
-        self, *, db: AsyncSession, investigation_id: str, ended_by: str | None
+        self, *, investigation_id: str, ended_by: str | None
     ) -> Investigation:
         """End a study AND cascade to its member experiments.
 
@@ -101,17 +101,17 @@ class InvestigationApplicationService:
         # Commits the investigation AND the mutated member experiments in one transaction.
         return await self.repository.save_investigation(investigation)
 
-    async def build_detail(self, *, db: AsyncSession, investigation: Investigation) -> JsonObject:
+    async def build_detail(self, *, investigation: Investigation) -> JsonObject:
         """Project each member experiment for the study dashboard."""
         # Imported here to avoid an application-layer import cycle.
-        from app.domains.experiments.application.experiment_views import ExperimentViewBuilder
+        from app.domains.experiments.application.experiment_views import build_experiment_view
 
         experiments = await self.repository.list_experiments_for_investigation(investigation.id)
-        builder = ExperimentViewBuilder(self.repository)
         rows: list[JsonObject] = []
         experiment_count = 0
         for experiment in experiments:
-            response, _selected = await builder.build_experiment_view(experiment=experiment)
+            view = await build_experiment_view(self.repository, experiment=experiment)
+            response = view.response
             if not response.is_sandbox:
                 experiment_count += 1
             lifecycle = response.lifecycle_status

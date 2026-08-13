@@ -4,7 +4,7 @@ The two view paths differ only in how they obtain these. The detail endpoint
 loads one experiment's set directly (four round-trips); the list endpoint
 batch-loads all N sets in a constant number of queries (see
 ``experiment_list_loader``). Both then render through the same
-``ExperimentViewBuilder._view_response``, so this dataclass is where the
+``experiment_views.experiment_view``, so this dataclass is where the
 "what does a view need?" question has one answer.
 """
 

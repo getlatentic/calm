@@ -493,7 +493,7 @@ class StatisticsApplicationService:
 
         investigations = InvestigationApplicationService(self.experiment_repository)
         investigation = await investigations.get_investigation(investigation_id=investigation_id)
-        detail = await investigations.build_detail(db=db, investigation=investigation)
+        detail = await investigations.build_detail(investigation=investigation)
         raw_experiments = detail.get("experiments", [])
         experiment_ids = [
             str(row["experiment_id"])

@@ -53,7 +53,12 @@ import pytest
 # that it has no write calls and will keep it that way.
 VIEW_SERVICE_FILES = (
     # experiments domain
-    "app/domains/experiments/application/experiment_views.py",
+    "app/domains/experiments/application/experiment_views/execution.py",
+    "app/domains/experiments/application/experiment_views/experiment.py",
+    "app/domains/experiments/application/experiment_views/experiment_response.py",
+    "app/domains/experiments/application/experiment_views/options.py",
+    "app/domains/experiments/application/experiment_views/readiness.py",
+    "app/domains/experiments/application/experiment_views/synthetic_students.py",
     "app/domains/experiments/application/experiment_context_service.py",
     "app/domains/experiments/application/experiment_story_service.py",
     "app/domains/experiments/application/results_summary_service.py",

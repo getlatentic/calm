@@ -46,7 +46,7 @@ from app.domains.experiments.api.workflow_schemas import (
     WorkflowSummaryResponse,
 )
 from app.domains.experiments.application.authorization import ExperimentAuthorization
-from app.domains.experiments.application.experiment_views import ExperimentViewBuilder
+from app.domains.experiments.application.experiment_views import build_experiment_detail_view
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.shared.auth import Actor
 
@@ -598,9 +598,7 @@ class WorkflowApplicationService:
         experiment = await authorization.load_and_authorize_experiment(
             db=db, actor=actor, experiment_id=experiment_id
         )
-        detail = await ExperimentViewBuilder(self.repository).build_experiment_detail_view(
-            experiment=experiment
-        )
+        detail = await build_experiment_detail_view(self.repository, experiment=experiment)
         stats = await self.statistics_service.experiment_statistics(
             db=db, experiment_id=experiment_id
         )

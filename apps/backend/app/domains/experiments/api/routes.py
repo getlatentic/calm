@@ -40,8 +40,16 @@ from app.domains.experiments.application.experiment_story_service import (
     ExperimentStoryApplicationService,
 )
 from app.domains.experiments.application.experiment_views import (
-    ExperimentViewBuilder,
+    build_execution_detail_view,
+    build_experiment_detail_view,
+    build_experiment_view,
+    execution_payload,
+    list_experiment_views,
+    list_workspace_lesson_approved_versions,
+    list_workspace_lesson_options,
+    list_workspace_options,
     render_evaluation_packet_response,
+    resolve_synthetic_students_context,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.lookups import execution_or_error
@@ -88,8 +96,8 @@ async def list_experiment_workspaces(
     actor — callers can't widen it by guessing UUIDs.
     """
     teacher_id_filter = None if actor.is_research_manager else actor.teacher_id
-    return await ExperimentViewBuilder(repository).list_workspace_options(
-        school_id=school_id, teacher_id=teacher_id_filter
+    return await list_workspace_options(
+        repository, school_id=school_id, teacher_id=teacher_id_filter
     )
 
 
@@ -105,9 +113,7 @@ async def list_workspace_lessons(
 ) -> list[ExperimentLessonOptionResponse]:
     """List runnable lessons for a workspace + their under-research flag."""
     try:
-        return await ExperimentViewBuilder(repository).list_workspace_lesson_options(
-            workspace_id=workspace_id
-        )
+        return await list_workspace_lesson_options(repository, workspace_id=workspace_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -125,8 +131,8 @@ async def list_workspace_lesson_versions(
 ) -> list[ExperimentApprovedVersionResponse]:
     """List approved plan versions for a specific workspace + lesson pair."""
     try:
-        return await ExperimentViewBuilder(repository).list_workspace_lesson_approved_versions(
-            workspace_id=workspace_id, lesson_period_id=lesson_period_id
+        return await list_workspace_lesson_approved_versions(
+            repository, workspace_id=workspace_id, lesson_period_id=lesson_period_id
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
@@ -158,10 +164,8 @@ async def create_experiment(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    response, _selected = await ExperimentViewBuilder(repository).build_experiment_view(
-        experiment=experiment
-    )
-    return response
+    view = await build_experiment_view(repository, experiment=experiment)
+    return view.response
 
 
 @router.post("/{experiment_id}/plan", response_model=ExperimentResponse)
@@ -183,10 +187,8 @@ async def author_experiment_plan(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    response, _selected = await ExperimentViewBuilder(repository).build_experiment_view(
-        experiment=experiment
-    )
-    return response
+    view = await build_experiment_view(repository, experiment=experiment)
+    return view.response
 
 
 @router.post("/{experiment_id}/plan/manual", response_model=ExperimentResponse)
@@ -214,10 +216,8 @@ async def author_experiment_plan_manual(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    response, _selected = await ExperimentViewBuilder(repository).build_experiment_view(
-        experiment=experiment
-    )
-    return response
+    view = await build_experiment_view(repository, experiment=experiment)
+    return view.response
 
 
 @router.post("/{experiment_id}/plan/freeze", response_model=ExperimentResponse)
@@ -244,10 +244,8 @@ async def freeze_experiment_plan(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    response, _selected = await ExperimentViewBuilder(repository).build_experiment_view(
-        experiment=experiment
-    )
-    return response
+    view = await build_experiment_view(repository, experiment=experiment)
+    return view.response
 
 
 @router.post("/{experiment_id}/review-note", response_model=ExperimentResponse)
@@ -270,10 +268,8 @@ async def create_experiment_review_note(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    response, _selected = await ExperimentViewBuilder(repository).build_experiment_view(
-        experiment=experiment
-    )
-    return response
+    view = await build_experiment_view(repository, experiment=experiment)
+    return view.response
 
 
 @router.post("/{experiment_id}/classwork/manual", response_model=ClassworkCoverageResponse)
@@ -347,7 +343,7 @@ async def list_experiments(
         query=query,
         limit=limit,
     )
-    return await ExperimentViewBuilder(repository).list_experiment_views(filters=filters)
+    return await list_experiment_views(repository, filters=filters)
 
 
 @router.put(
@@ -371,13 +367,11 @@ async def update_focal_learners(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    _response, selected_focal_learners = await ExperimentViewBuilder(
-        service.repository
-    ).build_experiment_view(experiment=experiment)
+    view = await build_experiment_view(service.repository, experiment=experiment)
     return ExperimentFocalLearnerSelectionResponse(
         experiment_id=experiment.experiment_id,
         learner_ids=list(experiment.focal_learner_ids or []),
-        candidates=selected_focal_learners,
+        candidates=view.selected_focal_learners,
     )
 
 
@@ -397,10 +391,8 @@ async def end_experiment(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    response, _selected = await ExperimentViewBuilder(repository).build_experiment_view(
-        experiment=experiment
-    )
-    return response
+    view = await build_experiment_view(repository, experiment=experiment)
+    return view.response
 
 
 @router.post("/{experiment_id}/sandbox", response_model=ExperimentResponse)
@@ -419,10 +411,8 @@ async def set_experiment_sandbox(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    response, _selected = await ExperimentViewBuilder(repository).build_experiment_view(
-        experiment=experiment
-    )
-    return response
+    view = await build_experiment_view(repository, experiment=experiment)
+    return view.response
 
 
 # C4 governance is the classroom teacher's base-pack review + approval (the
@@ -495,9 +485,7 @@ async def get_experiment(
         experiment = await ExperimentAuthorization(
             service.repository
         ).load_and_authorize_experiment(db=db, actor=actor, experiment_id=experiment_id)
-        return await ExperimentViewBuilder(repository).build_experiment_detail_view(
-            experiment=experiment
-        )
+        return await build_experiment_detail_view(repository, experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -527,12 +515,10 @@ async def get_experiment_summary(
         experiment = await ExperimentAuthorization(
             service.repository
         ).load_and_authorize_experiment(db=db, actor=actor, experiment_id=experiment_id)
-        response, _selected = await ExperimentViewBuilder(repository).build_experiment_view(
-            experiment=experiment
-        )
+        view = await build_experiment_view(repository, experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    return response
+    return view.response
 
 
 @router.get("/{experiment_id}/workflow", response_model=WorkflowSnapshotResponse)
@@ -576,9 +562,11 @@ async def create_experiment_execution(
             hypothesis=payload.hypothesis,
             runtime_snapshot=payload.runtime_snapshot,
         )
-        return await ExperimentViewBuilder(
-            service.repository, service.learner_state_service
-        ).build_execution_view_for(experiment_id=experiment.experiment_id, execution=execution)
+        return await execution_payload(
+            service.repository,
+            experiment_id=experiment.experiment_id,
+            execution=execution,
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -607,9 +595,11 @@ async def retry_experiment_condition(
             experiment_id=experiment_id,
             condition_code=condition_code,
         )
-        return await ExperimentViewBuilder(
-            service.repository, service.learner_state_service
-        ).build_execution_view_for(experiment_id=experiment.experiment_id, execution=execution)
+        return await execution_payload(
+            service.repository,
+            experiment_id=experiment.experiment_id,
+            execution=execution,
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -629,9 +619,9 @@ async def trigger_synthetic_students(
     service = ExperimentApplicationService(repository)
     try:
         experiment = await service.get_experiment(experiment_id=experiment_id)
-        plan_version_id, class_id = await ExperimentViewBuilder(
-            service.repository
-        ).resolve_synthetic_students_context(experiment=experiment)
+        plan_version_id, class_id = await resolve_synthetic_students_context(
+            service.repository, experiment=experiment
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -718,9 +708,7 @@ async def get_execution(
 ) -> ExperimentExecutionResponse:
     """Return the detail DTO for one execution (runs + focal cases + packets)."""
     try:
-        return await ExperimentViewBuilder(repository).build_execution_detail_view(
-            execution_id=execution_id
-        )
+        return await build_execution_detail_view(repository, execution_id=execution_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
