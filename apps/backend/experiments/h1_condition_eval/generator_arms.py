@@ -9,6 +9,7 @@ import dspy
 
 from app.domains.experiments.study_pack.conditions.policies import ConditionProfile
 from app.domains.experiments.study_pack.generation.compose_section import ComposeSection
+from app.domains.experiments.study_pack.generation.contracts.write_section import ContractMode
 from app.domains.experiments.study_pack.generation.generate_section import GenerateSection
 from app.domains.experiments.study_pack.generation.generate_section_from_sources import (
     GenerateSectionFromSources,
@@ -63,7 +64,7 @@ class GeneratorArm:
         profile: ConditionProfile,
         case: dict[str, Any],
         workspace_root: Path,
-        signatures: str,
+        signatures: ContractMode,
     ) -> Any:  # noqa: ANN401
         root = (
             materialize_workspace(self.notes(profile, case), workspace_root) if self.notes else None
@@ -71,17 +72,17 @@ class GeneratorArm:
         return self.build_generator(root=root, signatures=signatures)
 
 
-def _packed(*, root: Path | None, signatures: str) -> GenerateSection:
+def _packed(*, root: Path | None, signatures: ContractMode) -> GenerateSection:
     del root
     return GenerateSection(lm=build_dspy_lm(), contract_mode=signatures)
 
 
-def _composing(*, root: Path | None, signatures: str) -> ComposeSection:
+def _composing(*, root: Path | None, signatures: ContractMode) -> ComposeSection:
     del root
     return ComposeSection(lm=build_dspy_lm(), contract_mode=signatures)
 
 
-def _composing_v2(*, root: Path | None, signatures: str) -> ComposeSection:
+def _composing_v2(*, root: Path | None, signatures: ContractMode) -> ComposeSection:
     del root
     return ComposeSection(
         lm=build_dspy_lm(),
@@ -90,7 +91,7 @@ def _composing_v2(*, root: Path | None, signatures: str) -> ComposeSection:
     )
 
 
-def _composing_reader(*, root: Path | None, signatures: str) -> ComposeSection:
+def _composing_reader(*, root: Path | None, signatures: ContractMode) -> ComposeSection:
     del root
     return ComposeSection(
         lm=build_dspy_lm(),
@@ -100,7 +101,7 @@ def _composing_reader(*, root: Path | None, signatures: str) -> ComposeSection:
 
 
 def _reader(loop: type[dspy.Module], label: str) -> Callable[..., GenerateSectionFromSources]:
-    def build(*, root: Path | None, signatures: str) -> GenerateSectionFromSources:
+    def build(*, root: Path | None, signatures: ContractMode) -> GenerateSectionFromSources:
         del root, signatures
         return GenerateSectionFromSources(
             lm=build_dspy_lm(),
@@ -113,7 +114,7 @@ def _reader(loop: type[dspy.Module], label: str) -> Callable[..., GenerateSectio
 
 
 def _workspace_reader(label: str) -> Callable[..., GenerateSectionFromSources]:
-    def build(*, root: Path | None, signatures: str) -> GenerateSectionFromSources:
+    def build(*, root: Path | None, signatures: ContractMode) -> GenerateSectionFromSources:
         del signatures
         if root is None:
             raise ValueError(f"{label} needs a materialized workspace")

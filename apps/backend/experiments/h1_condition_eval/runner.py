@@ -9,7 +9,10 @@ Examples:
 
 import argparse
 import asyncio
+from typing import get_args
 
+from app.domains.experiments.study_pack.generation.contracts.write_section import ContractMode
+from app.domains.experiments.study_pack.request.evidence import FigureSource
 from experiments.h1_condition_eval.config import RunConfig
 from experiments.h1_condition_eval.execution import run_evaluation
 from experiments.h1_condition_eval.fingerprints import diff_fingerprints
@@ -50,7 +53,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--figures",
         default="source",
-        choices=("reference", "source"),
+        choices=get_args(FigureSource),
         help="source keeps note drawings; reference replaces them with pointers",
     )
     parser.add_argument(
@@ -83,7 +86,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--signatures",
         default="shared",
-        choices=("shared", "leveled"),
+        choices=get_args(ContractMode),
         help="shared contract or per-condition-level contracts",
     )
     return parser

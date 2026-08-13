@@ -16,6 +16,7 @@ from app.domains.experiments.study_pack.generation import tracing
 from app.domains.experiments.study_pack.generation.critique_sections import CritiqueSections
 from app.domains.experiments.study_pack.generation.edit_section import EditSection
 from app.domains.experiments.study_pack.generation.repair_section import RepairGeneratedSection
+from app.domains.experiments.study_pack.request.evidence import FigureSource
 from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
 from app.domains.experiments.study_pack.request.sources import LessonSources
 from app.domains.experiments.study_pack.workflow.h1.condition_pack import GenerateConditionPack
@@ -52,13 +53,15 @@ async def run_case(
     plan_dict: dict[str, Any],
     condition: ConditionCode,
     arm: dict[str, str],
+    *,
+    figures: FigureSource,
 ) -> list[dict[str, Any]]:
     """Generate and measure one lesson-condition cell."""
     plan = SessionPlanView.model_validate(plan_dict)
     sources = LessonSources.unresolved(plan.references)
     profile = H1_CONDITION_PROFILES[condition]
     units = (
-        H1StudyPackRequestBuilder(figures=arm.get("figures", "reference"))
+        H1StudyPackRequestBuilder(figures=figures)
         .build(
             experiment_id="h1-condition-eval",
             lesson_id=lesson,
@@ -227,6 +230,7 @@ async def run_evaluation(config: RunConfig) -> int:
                     case["plan"],
                     code,
                     arm_record,
+                    figures=config.figures,
                 )
             except Exception as error:  # noqa: BLE001 - one controlled stochastic redraw
                 print(f"  {case['lesson']:8s} {code.value}  re-drawing after {error!r}")
@@ -236,6 +240,7 @@ async def run_evaluation(config: RunConfig) -> int:
                     case["plan"],
                     code,
                     arm_record,
+                    figures=config.figures,
                 )
 
     cell_rows = []

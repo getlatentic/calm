@@ -10,7 +10,7 @@ from ..request.schemas import (
 )
 from ..section.assembly import section_from_draft
 from ..section.schemas import StudyPackSectionOutput
-from .contracts.write_section import WriteSection, signature_for
+from .contracts.write_section import ContractMode, WriteSection, signature_for
 from .prompt_projection import leveled_inputs, shared_inputs
 from .prompt_provenance import record_prompt
 
@@ -27,7 +27,7 @@ class GenerateSection(dspy.Module):
         self,
         *,
         lm: dspy.BaseLM,
-        contract_mode: str = "shared",
+        contract_mode: ContractMode = "shared",
     ) -> None:
         super().__init__()
         self.lm = lm

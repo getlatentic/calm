@@ -3,6 +3,7 @@
 from app.shared.session_plan_view import SessionPlanView
 
 from ...conditions.policies import ConditionProfile
+from ..evidence import FigureSource
 from ..projection import project_condition_request_fields
 from ..schemas import H1StudyPackRequest
 from ..sources import LessonSources
@@ -11,7 +12,7 @@ from ..sources import LessonSources
 class H1StudyPackRequestBuilder:
     """Construct the request used by the H1 C0-C3 generation path."""
 
-    def __init__(self, *, figures: str = "reference") -> None:
+    def __init__(self, *, figures: FigureSource = "reference") -> None:
         self._figures = figures
 
     def build(

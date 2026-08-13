@@ -4,6 +4,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.study_pack.generation.contracts.write_section import ContractMode
+from app.domains.experiments.study_pack.request.evidence import FigureSource
 
 RUNS_DIR = Path(__file__).parent / "runs"
 H1_EVAL_CONDITIONS = (
@@ -25,9 +27,9 @@ class RunConfig:
     generator: str = "packed"
     conditions: tuple[str, ...] = ()
     repair: str = "rewrite"
-    signatures: str = "shared"
+    signatures: ContractMode = "shared"
     note_source: str = "raw"
-    figures: str = "reference"
+    figures: FigureSource = "reference"
     repeats: int = 1
     temperature: float = 0.0
     providers: tuple[str, ...] = ()

@@ -1,5 +1,7 @@
 """Project lesson-plan sources and figures into condition-scoped evidence."""
 
+from typing import Literal
+
 from app.domains.artefacts.types.lesson_plan.drafting.domain.note_figures import figures_in_text
 from app.shared.session_plan_view import SessionPlanStepView
 
@@ -14,11 +16,14 @@ from .sources import LessonSources
 
 EVIDENCE_LABEL = "the lesson note"
 
+FigureSource = Literal["reference", "source"]
+"""Whether a drawing reaches the model as a reference label or as its own source."""
+
 
 class SourceEvidenceProjector:
     """Build source evidence and attached figures under the retrieval policy."""
 
-    def __init__(self, *, figures: str = "reference") -> None:
+    def __init__(self, *, figures: FigureSource = "reference") -> None:
         self._figures = figures
 
     def for_step(

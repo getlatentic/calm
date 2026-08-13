@@ -3,6 +3,7 @@
 from app.shared.session_plan_view import SessionPlanView
 
 from ...conditions.policies import ConditionProfile
+from ..evidence import FigureSource
 from ..projection import project_condition_request_fields
 from ..schemas import (
     H2StudyPackRequest,
@@ -15,7 +16,7 @@ from ..sources import LessonSources
 class H2StudyPackRequestBuilder:
     """Construct the request used by H2/P0 and H2/P1."""
 
-    def __init__(self, *, figures: str = "reference") -> None:
+    def __init__(self, *, figures: FigureSource = "reference") -> None:
         self._figures = figures
 
     def build(

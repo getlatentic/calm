@@ -17,6 +17,7 @@ costume of a task description.
 from __future__ import annotations
 
 import inspect
+from typing import Literal
 
 import dspy
 
@@ -24,6 +25,11 @@ from ...conditions.policies import ConditionProfile
 from ...request.schemas import ArtefactSpec, GenerationPolicyContext
 from ...section.schemas import DraftSection
 from .lesson_context import LESSON_PLAN_FIELD_CONTRACT
+
+ContractMode = Literal["shared", "leveled"]
+"""Which contract family a generator renders: one signature for every condition, or
+one per level. A mode is a treatment the harness varies, never a condition's own
+property — every mode presents C0-C3 the same task."""
 
 
 class WriteSection(dspy.Signature):

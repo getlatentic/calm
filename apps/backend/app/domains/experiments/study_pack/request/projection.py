@@ -6,7 +6,7 @@ from app.shared.session_plan_view import SessionPlanView
 
 from ..conditions.policies import ConditionProfile
 from .artefact import revision_pack_spec
-from .evidence import SourceEvidenceProjector
+from .evidence import FigureSource, SourceEvidenceProjector
 from .lesson import project_lesson_context
 from .policy import build_generation_policy
 from .schemas import (
@@ -40,7 +40,7 @@ def project_condition_request_fields(
     profile: ConditionProfile,
     learner_states: dict[str, ObjectiveLearnerState],
     sources: LessonSources,
-    figures: str = "reference",
+    figures: FigureSource = "reference",
 ) -> ConditionRequestFields:
     """Assemble common fields without choosing an H1 or H2 request type."""
     units = SectionGenerationUnitProjector(SourceEvidenceProjector(figures=figures)).project(
