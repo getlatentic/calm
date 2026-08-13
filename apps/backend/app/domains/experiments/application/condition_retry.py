@@ -5,7 +5,6 @@ from collections.abc import Callable
 from contextlib import AbstractAsyncContextManager
 from typing import Protocol
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.experiments.application.condition_recovery import FailedConditionRunRecovery
 from app.domains.experiments.application.h1_execution import load_h1_experiment
 from app.domains.experiments.application.store import ExperimentStore
@@ -19,7 +18,10 @@ from app.domains.experiments.infrastructure.execution_context import (
     ConditionRetryContext,
     open_condition_retry_context,
 )
-from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
+from app.domains.experiments.study_pack.condition_runs.records import (
+    ClassLevelSubject,
+    CompletedConditionRun,
+)
 from app.domains.experiments.study_pack.conditions.profiles import profile_for
 from app.domains.experiments.study_pack.conditions.study_design import (
     PILOT_ONE_LESSON_CONFIG,
@@ -125,14 +127,10 @@ async def regenerate_failed_condition(
         records=[
             CompletedConditionRun(
                 execution_db_id=run.execution_db_id,
-                hypothesis=Hypothesis.H1,
                 condition_code=code,
-                profile=profile_for(Hypothesis.H1, code),
+                subject=ClassLevelSubject(),
                 result=result,
                 plan_version_id=run.plan_version_id,
-                scope=ArtefactScope.CLASS_LEVEL,
-                student_id=None,
-                focal_case_db_id=None,
             )
             for code in family
         ],

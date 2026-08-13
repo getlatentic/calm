@@ -5,13 +5,12 @@ from typing import Protocol
 from returns.pipeline import is_successful
 from returns.result import Failure, Result, Success
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.replay.application.recorder import replay_context
 from app.shared.session_plan_view import SessionPlanView
 
-from ...condition_runs.records import CompletedConditionRun, FailedConditionRun
+from ...condition_runs.records import ClassLevelSubject, CompletedConditionRun, FailedConditionRun
 from ...condition_runs.store import record_condition_runs
 from ...conditions.policies import ConditionProfile
 from ...conditions.profiles import profile_for
@@ -98,14 +97,10 @@ class H1Experiment:
         completed = [
             CompletedConditionRun(
                 execution_db_id=run.execution_db_id,
-                hypothesis=Hypothesis.H1,
                 condition_code=condition,
-                profile=profile_for(Hypothesis.H1, condition),
+                subject=ClassLevelSubject(),
                 result=pack.unwrap(),
                 plan_version_id=run.plan_version_id,
-                scope=ArtefactScope.CLASS_LEVEL,
-                student_id=None,
-                focal_case_db_id=None,
             )
             for condition, pack in packs.items()
             if is_successful(pack)
@@ -113,9 +108,8 @@ class H1Experiment:
         failed = [
             FailedConditionRun(
                 execution_db_id=run.execution_db_id,
-                hypothesis=Hypothesis.H1,
                 condition_code=condition,
-                profile=profile_for(Hypothesis.H1, condition),
+                subject=ClassLevelSubject(),
                 error=pack.failure(),
             )
             for condition, pack in packs.items()

@@ -14,10 +14,12 @@ from typing import cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
-from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
+from app.domains.experiments.study_pack.condition_runs.records import (
+    ClassLevelSubject,
+    CompletedConditionRun,
+)
 from app.domains.experiments.study_pack.conditions.profiles import profile_for
 from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
     SqlAlchemyConditionRuns,
@@ -54,9 +56,8 @@ def _completed_run() -> CompletedConditionRun:
     session_plan = SessionPlanView.model_validate({"subject": "Mathematics"})
     return CompletedConditionRun(
         execution_db_id=uuid.uuid4(),
-        hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C0,
-        profile=profile,
+        subject=ClassLevelSubject(),
         result=GeneratedStudyPack(
             request=H1StudyPackRequestBuilder().build(
                 experiment_id="EXP-1",
@@ -68,9 +69,6 @@ def _completed_run() -> CompletedConditionRun:
             sections=[],
         ),
         plan_version_id="LPV-1",
-        scope=ArtefactScope.CLASS_LEVEL,
-        student_id=None,
-        focal_case_db_id=None,
     )
 
 

@@ -24,7 +24,6 @@ import pytest
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.experiments.application.condition_retry import regenerate_failed_condition
 from app.domains.experiments.domain.types import (
@@ -33,7 +32,10 @@ from app.domains.experiments.domain.types import (
     Hypothesis,
 )
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
-from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
+from app.domains.experiments.study_pack.condition_runs.records import (
+    ClassLevelSubject,
+    CompletedConditionRun,
+)
 from app.domains.experiments.study_pack.conditions.profiles import profile_for
 from app.domains.experiments.study_pack.conditions.study_design import PILOT_ONE_LESSON_CONFIG
 from app.domains.experiments.study_pack.generation.prompt_provenance import PromptProvenance
@@ -118,14 +120,10 @@ def _result() -> GeneratedStudyPack:
 def _payload(execution_db_id: uuid.UUID, code: ConditionCode) -> CompletedConditionRun:
     return CompletedConditionRun(
         execution_db_id=execution_db_id,
-        hypothesis=Hypothesis.H1,
         condition_code=code,
-        profile=profile_for(Hypothesis.H1, code),
+        subject=ClassLevelSubject(),
         result=_result(),
         plan_version_id="LPV-1",
-        scope=ArtefactScope.CLASS_LEVEL,
-        student_id=None,
-        focal_case_db_id=None,
     )
 
 

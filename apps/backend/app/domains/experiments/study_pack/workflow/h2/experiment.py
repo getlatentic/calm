@@ -2,12 +2,11 @@
 
 from typing import Protocol
 
-from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.shared.session_plan_view import SessionPlanView
 
-from ...condition_runs.records import CompletedConditionRun
+from ...condition_runs.records import CompletedConditionRun, FocalLearnerSubject
 from ...condition_runs.store import record_condition_runs
 from ...conditions.policies import ConditionProfile
 from ...conditions.profiles import condition_codes, profile_for
@@ -138,14 +137,13 @@ class H2Experiment:
         completed = [
             CompletedConditionRun(
                 execution_db_id=run.execution_db_id,
-                hypothesis=Hypothesis.H2,
                 condition_code=condition,
-                profile=profile_for(Hypothesis.H2, condition),
+                subject=FocalLearnerSubject(
+                    student_id=learner.focal_learner_id,
+                    focal_case_db_id=learner.focal_case_db_id,
+                ),
                 result=pack,
                 plan_version_id=run.plan_version_id,
-                scope=ArtefactScope.LEARNER_LEVEL,
-                student_id=learner.focal_learner_id,
-                focal_case_db_id=learner.focal_case_db_id,
             )
             for learner, packs in cohort_packs
             for condition, pack in packs.items()
