@@ -72,7 +72,6 @@ async def start_execution(
 
 async def retry_condition(
     repository: ExperimentRepositoryPort,
-    db: AsyncSession,
     *,
     experiment_id: str,
     condition_code: str,

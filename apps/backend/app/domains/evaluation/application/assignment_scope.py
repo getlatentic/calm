@@ -76,7 +76,7 @@ class AssignmentScope:
         kept: list[EvaluationPacket] = []
         for packet in packets:
             scope_id = await self._packet_scope_id(
-                db=db, packet=packet, hypothesis=hypothesis, cache=cache
+                packet=packet, hypothesis=hypothesis, cache=cache
             )
             if scope_id is not None and scope_id in scope_ids:
                 kept.append(packet)
@@ -91,9 +91,7 @@ class AssignmentScope:
         rater_db_id: uuid.UUID,
     ) -> bool:
         """Whether this rater holds the assignment covering this packet's scope."""
-        scope_id = await self._packet_scope_id(
-            db=db, packet=packet, hypothesis=hypothesis, cache={}
-        )
+        scope_id = await self._packet_scope_id(packet=packet, hypothesis=hypothesis, cache={})
         if scope_id is None:
             return False
         scope_ids = await self.assigned_scope_ids(
@@ -104,7 +102,6 @@ class AssignmentScope:
     async def _packet_scope_id(
         self,
         *,
-        db: AsyncSession,
         packet: EvaluationPacket,
         hypothesis: Hypothesis,
         cache: dict[uuid.UUID, str | None],

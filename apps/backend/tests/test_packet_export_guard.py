@@ -142,7 +142,7 @@ async def test_reexport_blocked_end_to_end_when_real_rating_exists(db) -> None:
 
     with pytest.raises(ExperimentApplicationError) as excinfo:
         await PacketExportApplicationService(ExperimentRepository(db)).export_packets(
-            db=db, execution_id=execution.execution_id
+            execution_id=execution.execution_id
         )
     assert excinfo.value.status_code == 409
     assert excinfo.value.detail == "reexport_blocked_expert_ratings_exist"

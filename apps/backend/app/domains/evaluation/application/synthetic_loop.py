@@ -41,7 +41,6 @@ def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
 
 async def _export_all_executions(
     service: ExperimentApplicationService,
-    db: AsyncSession,
     *,
     experiment_id: str,
     on_progress: ProgressFn | None,
@@ -54,7 +53,7 @@ async def _export_all_executions(
     for execution in executions:
         try:
             packets = await PacketExportApplicationService(service.repository).export_packets(
-                db=db, execution_id=execution.execution_id
+                execution_id=execution.execution_id
             )
             exported += len(packets)
         except ExperimentApplicationError as error:
@@ -97,7 +96,7 @@ async def run_synthetic_loop(
         db, experiment_id=experiment_id, max_rounds=max_rounds, on_progress=on_progress
     )
     exported, skipped = await _export_all_executions(
-        service, db, experiment_id=experiment_id, on_progress=on_progress
+        service, experiment_id=experiment_id, on_progress=on_progress
     )
     rating = await rate_experiment(
         db, experiment_id=experiment_id, personas=personas, on_progress=on_progress

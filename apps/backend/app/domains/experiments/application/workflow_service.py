@@ -600,7 +600,7 @@ class WorkflowApplicationService:
         """
         authorization = ExperimentAuthorization(self.repository)
         experiment = await authorization.load_and_authorize_experiment(
-            db=db, actor=actor, experiment_id=experiment_id
+            actor=actor, experiment_id=experiment_id
         )
         detail = await build_experiment_detail_view(self.repository, experiment=experiment)
         stats = await self.statistics_service.experiment_statistics(

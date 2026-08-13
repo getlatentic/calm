@@ -17,8 +17,6 @@ the route must not leak the existence of another tenant's row.
 
 from __future__ import annotations
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Experiment
@@ -34,7 +32,6 @@ class ExperimentAuthorization:
     async def load_and_authorize_experiment(
         self,
         *,
-        db: AsyncSession,
         actor: Actor,
         experiment_id: str,
     ) -> Experiment:

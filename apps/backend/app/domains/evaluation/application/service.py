@@ -255,7 +255,7 @@ class EvaluationApplicationService:
         )
         if packet.hypothesis != hypothesis.value:
             raise EvaluationApplicationError(409, "packet_hypothesis_mismatch")
-        runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
+        runtime = await self.runtime.load_packet_runtime(packet=packet)
         rating = await self.repository.get_rating(
             db, evaluation_packet_db_id=packet.id, rater_db_id=rater.id
         )
@@ -337,7 +337,7 @@ class EvaluationApplicationService:
             normalized_section_scores: JsonObject | None = None
             normalized_diagnostic_scores: JsonObject | None = None
         else:
-            runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
+            runtime = await self.runtime.load_packet_runtime(packet=packet)
             (
                 normalized_rubric_scores,
                 normalized_section_scores,
@@ -481,7 +481,7 @@ class EvaluationApplicationService:
             packet = await self.runtime.packet_or_error(
                 db=db, evaluation_packet_id=evaluation_packet_id
             )
-            runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
+            runtime = await self.runtime.load_packet_runtime(packet=packet)
             primary_run = self.validation.primary_run_or_error(runtime=runtime, packet=packet)
             base_run = self.validation.h2_base_run_or_error(runtime=runtime, packet=packet)
             p0_run_id = base_run.experiment_condition_run_id
@@ -528,7 +528,7 @@ class EvaluationApplicationService:
     ) -> bool:
         """Whether the packet's artefacts + manifests + (H2) sections all resolve cleanly."""
         try:
-            runtime = await self.runtime.load_packet_runtime(db=db, packet=packet)
+            runtime = await self.runtime.load_packet_runtime(packet=packet)
             primary_run = self.validation.primary_run_or_error(runtime=runtime, packet=packet)
             await self.validation.artefact_for_run(db=db, run=primary_run)
             if packet.hypothesis == Hypothesis.H2.value:

@@ -45,7 +45,7 @@ class _FakePacketExportService:
     def __init__(self, calls: list[str]) -> None:
         self._calls = calls
 
-    async def export_packets(self, *, db: AsyncSession, execution_id: str) -> list[object]:
+    async def export_packets(self, *, execution_id: str) -> list[object]:
         self._calls.append(f"export:{execution_id}")
         if execution_id == "E-not-ready":
             raise ExperimentApplicationError(409, "execution_packets_not_ready")

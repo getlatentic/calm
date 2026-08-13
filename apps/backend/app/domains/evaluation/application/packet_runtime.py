@@ -68,7 +68,6 @@ class PacketRuntime:
     async def load_packet_runtime(
         self,
         *,
-        db: AsyncSession,
         packet: EvaluationPacket,
     ) -> PacketRuntimeContext:
         execution = await self.experiment_repository.get_execution_by_db_id(

@@ -42,7 +42,6 @@ def _execution(
 async def _retry(repo: _FakeRepo, enqueued: list[tuple[str, str]]) -> Any:
     return await retry_condition(
         repo,  # type: ignore[arg-type]
-        None,  # type: ignore[arg-type]
         experiment_id="EXP-test",
         condition_code="C1",
         enqueue=lambda execution_id, condition_code: enqueued.append(

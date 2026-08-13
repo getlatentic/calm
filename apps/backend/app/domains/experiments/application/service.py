@@ -440,7 +440,6 @@ class ExperimentApplicationService:
     async def end_experiment(
         self,
         *,
-        db: AsyncSession,
         experiment_id: str,
         ended_by: str | None,
     ) -> Experiment:
@@ -454,7 +453,6 @@ class ExperimentApplicationService:
     async def set_sandbox(
         self,
         *,
-        db: AsyncSession,
         experiment_id: str,
         is_sandbox: bool,
     ) -> Experiment:
@@ -466,7 +464,6 @@ class ExperimentApplicationService:
     async def update_focal_learners(
         self,
         *,
-        db: AsyncSession,
         experiment_id: str,
         learner_ids: list[str],
     ) -> Experiment:

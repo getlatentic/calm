@@ -85,7 +85,6 @@ def _raise_http_error(error: ExperimentApplicationError) -> NoReturn:
 @router.get("/workspaces", response_model=list[ExperimentWorkspaceOptionResponse])
 async def list_experiment_workspaces(
     school_id: uuid.UUID | None = None,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     actor: Actor = Depends(requires(obj="workspace:*", act="read")),
 ) -> list[ExperimentWorkspaceOptionResponse]:
@@ -107,7 +106,6 @@ async def list_experiment_workspaces(
 )
 async def list_workspace_lessons(
     workspace_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="workspace:*", act="read")),
 ) -> list[ExperimentLessonOptionResponse]:
@@ -125,7 +123,6 @@ async def list_workspace_lessons(
 async def list_workspace_lesson_versions(
     workspace_id: uuid.UUID,
     lesson_period_id: uuid.UUID,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="workspace:*", act="read")),
 ) -> list[ExperimentApprovedVersionResponse]:
@@ -307,7 +304,6 @@ async def list_experiments(
     hypothesis: Hypothesis | None = None,
     status: str | None = None,
     limit: int = Query(50, ge=1, le=200),
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> list[ExperimentResponse]:
@@ -353,7 +349,6 @@ async def list_experiments(
 async def update_focal_learners(
     experiment_id: str,
     payload: ExperimentFocalLearnerUpdateRequest,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="experiment:*", act="update_focal_learners")),
 ) -> ExperimentFocalLearnerSelectionResponse:
@@ -361,7 +356,6 @@ async def update_focal_learners(
     service = ExperimentApplicationService(repository)
     try:
         experiment = await service.update_focal_learners(
-            db=db,
             experiment_id=experiment_id,
             learner_ids=payload.learner_ids,
         )
@@ -379,7 +373,6 @@ async def update_focal_learners(
 async def end_experiment(
     experiment_id: str,
     payload: ExperimentEndRequest,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="experiment:*", act="end")),
 ) -> ExperimentResponse:
@@ -387,7 +380,7 @@ async def end_experiment(
     service = ExperimentApplicationService(repository)
     try:
         experiment = await service.end_experiment(
-            db=db, experiment_id=experiment_id, ended_by=payload.ended_by
+            experiment_id=experiment_id, ended_by=payload.ended_by
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
@@ -399,7 +392,6 @@ async def end_experiment(
 async def set_experiment_sandbox(
     experiment_id: str,
     payload: ExperimentSandboxRequest,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="experiment:*", act="set_sandbox")),
 ) -> ExperimentResponse:
@@ -407,7 +399,7 @@ async def set_experiment_sandbox(
     service = ExperimentApplicationService(repository)
     try:
         experiment = await service.set_sandbox(
-            db=db, experiment_id=experiment_id, is_sandbox=payload.is_sandbox
+            experiment_id=experiment_id, is_sandbox=payload.is_sandbox
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
@@ -452,7 +444,7 @@ async def get_experiment_story(
     service = ExperimentApplicationService(repository)
     try:
         await ExperimentAuthorization(service.repository).load_and_authorize_experiment(
-            db=db, actor=actor, experiment_id=experiment_id
+            actor=actor, experiment_id=experiment_id
         )
         story = await ExperimentStoryApplicationService(repository).build_experiment_story(
             db=db, experiment_id=experiment_id
@@ -469,7 +461,6 @@ async def get_experiment_story(
 async def get_experiment(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentDetailResponse:
@@ -484,7 +475,7 @@ async def get_experiment(
     try:
         experiment = await ExperimentAuthorization(
             service.repository
-        ).load_and_authorize_experiment(db=db, actor=actor, experiment_id=experiment_id)
+        ).load_and_authorize_experiment(actor=actor, experiment_id=experiment_id)
         return await build_experiment_detail_view(repository, experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
@@ -494,7 +485,6 @@ async def get_experiment(
 async def get_experiment_summary(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> ExperimentResponse:
@@ -514,7 +504,7 @@ async def get_experiment_summary(
     try:
         experiment = await ExperimentAuthorization(
             service.repository
-        ).load_and_authorize_experiment(db=db, actor=actor, experiment_id=experiment_id)
+        ).load_and_authorize_experiment(actor=actor, experiment_id=experiment_id)
         view = await build_experiment_view(repository, experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
@@ -577,7 +567,6 @@ async def create_experiment_execution(
 async def retry_experiment_condition(
     experiment_id: str,
     condition_code: str,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="execution:*", act="retry")),
 ) -> ExperimentExecutionResponse:
@@ -590,7 +579,6 @@ async def retry_experiment_condition(
         experiment = await service.get_experiment(experiment_id=experiment_id)
         execution = await retry_condition(
             service.repository,
-            db,
             experiment_id=experiment_id,
             condition_code=condition_code,
         )
@@ -610,7 +598,6 @@ async def retry_experiment_condition(
 async def trigger_synthetic_students(
     experiment_id: str,
     n: int = Query(default=6, ge=1, le=30),
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
@@ -633,7 +620,6 @@ async def trigger_synthetic_students(
 @router.post("/{experiment_id}/synthetic-rate")
 async def trigger_synthetic_rate(
     experiment_id: str,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
@@ -652,7 +638,6 @@ async def trigger_synthetic_rate(
 async def trigger_synthetic_teacher(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
@@ -671,7 +656,6 @@ async def trigger_synthetic_teacher(
 async def trigger_synthetic_loop(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
@@ -701,7 +685,6 @@ async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> Non
 @router.get("/executions/{execution_id}", response_model=ExperimentExecutionResponse)
 async def get_execution(
     execution_id: str,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentExecutionResponse:
@@ -718,7 +701,6 @@ async def get_execution(
 )
 async def export_execution_packets(
     execution_id: str,
-    db: AsyncSession = Depends(get_db),
     repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="execution:*", act="export")),
 ) -> EvaluationPacketExportResponse:
@@ -727,7 +709,7 @@ async def export_execution_packets(
     try:
         execution = await execution_or_error(service.repository, execution_id)
         packets = await PacketExportApplicationService(repository).export_packets(
-            db=db, execution_id=execution_id
+            execution_id=execution_id
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)

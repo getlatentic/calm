@@ -22,8 +22,6 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
@@ -64,7 +62,6 @@ class PacketExportApplicationService:
     async def export_packets(
         self,
         *,
-        db: AsyncSession,
         execution_id: str,
     ) -> list[EvaluationPacket]:
         """Return the rater packets for the execution — re-use if fresh, else rebuild."""
