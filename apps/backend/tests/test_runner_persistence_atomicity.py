@@ -25,6 +25,9 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501
+    ReviewPackArtefacts,
+)
 from app.domains.experiments.application.condition_retry import regenerate_failed_condition
 from app.domains.experiments.domain.types import (
     ConditionCode,
@@ -32,6 +35,9 @@ from app.domains.experiments.domain.types import (
     Hypothesis,
 )
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
+    SqlAlchemyExperimentStore,
+)
 from app.domains.experiments.study_pack.condition_runs.records import (
     ClassLevelSubject,
     CompletedConditionRun,
@@ -44,9 +50,6 @@ from app.domains.experiments.study_pack.infrastructure import (
 )
 from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
     SqlAlchemyConditionRuns,
-)
-from app.domains.experiments.study_pack.infrastructure.sqlalchemy_experiment_store import (
-    SqlAlchemyExperimentStore,
 )
 from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
 from app.domains.experiments.study_pack.request.schemas import (
@@ -160,7 +163,7 @@ async def _count_artefacts_for_execution(db: Any, execution_db_id: uuid.UUID) ->
 
 async def test_savepoint_persists_full_batch(db) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    store = SqlAlchemyConditionRuns(db)
+    store = SqlAlchemyConditionRuns(db, ReviewPackArtefacts())
     execution_db_id = uuid.uuid4()
     payloads = [
         _payload(execution_db_id, ConditionCode.C0),
@@ -186,7 +189,7 @@ async def test_savepoint_persists_full_batch(db) -> None:
 
 async def test_savepoint_rolls_back_entire_batch_on_failure(db, monkeypatch) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    store = SqlAlchemyConditionRuns(db)
+    store = SqlAlchemyConditionRuns(db, ReviewPackArtefacts())
     execution_db_id = uuid.uuid4()
 
     # Force both runs to claim the SAME experiment_condition_run_id so the second
@@ -245,7 +248,7 @@ async def test_regenerate_replaces_failed_condition_and_leaves_frozen_untouched(
 
     all_ok = await regenerate_failed_condition(
         store=SqlAlchemyExperimentStore(db),
-        condition_runs=SqlAlchemyConditionRuns(db),
+        condition_runs=SqlAlchemyConditionRuns(db, ReviewPackArtefacts()),
         experiment=H1ExperimentInput(
             run=ExperimentRun(
                 execution_db_id=execution_db_id,

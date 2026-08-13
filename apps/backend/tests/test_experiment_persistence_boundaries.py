@@ -9,11 +9,11 @@ from __future__ import annotations
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
-from app.domains.experiments.study_pack.condition_runs.store import record_condition_runs
-from app.domains.experiments.study_pack.infrastructure.sqlalchemy_experiment_store import (
+from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     open_experiment_store,
 )
+from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
+from app.domains.experiments.study_pack.condition_runs.store import record_condition_runs
 
 
 class _FakeSession(AsyncSession):

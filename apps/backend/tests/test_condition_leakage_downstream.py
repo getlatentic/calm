@@ -27,15 +27,15 @@ from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     review_pack_manifest_to_sections,
 )
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501
+    review_pack_manifest,
+)
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.export_schemas import H1RatingRow, H2RatingRow
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.conditions.profiles import profile_for
 from app.domains.experiments.study_pack.infrastructure.generated_pack_record import (
     generated_pack_record,
-)
-from app.domains.experiments.study_pack.infrastructure.review_pack_artefact import (
-    review_pack_manifest,
 )
 from app.domains.experiments.study_pack.request.schemas import ObjectiveLearnerState
 from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput

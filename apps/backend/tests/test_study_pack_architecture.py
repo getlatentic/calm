@@ -9,6 +9,9 @@ from pathlib import Path
 import dspy
 
 from app.domains.experiments.application.store import ExperimentStore, ExperimentStoreFactory
+from app.domains.experiments.study_pack.condition_runs.artefacts_port import (
+    ConditionRunArtefacts,
+)
 from app.domains.experiments.study_pack.condition_runs.store import ConditionRuns
 from app.domains.experiments.study_pack.generation.compose_section import ComposeSection
 from app.domains.experiments.study_pack.generation.critique_sections import CritiqueSections
@@ -104,9 +107,12 @@ def test_study_pack_public_classes_do_not_use_mechanism_suffixes() -> None:
 
 def test_condition_runs_are_records_behind_one_unit_of_work() -> None:
     files = {path.name for path in (STUDY_PACK_ROOT / "condition_runs").glob("*.py")}
-    assert files == {"__init__.py", "records.py", "store.py"}
+    # ``artefacts_port`` is the review pack a run materialises, stated as a port so
+    # the builder can live in the artefacts domain (refactor-backlog §3.1).
+    assert files == {"__init__.py", "artefacts_port.py", "records.py", "store.py"}
 
     assert _operations(ConditionRuns) == {"record"}
+    assert _operations(ConditionRunArtefacts) == {"stage"}
     # experiments + condition_runs are properties, so only the lifetime verbs are operations.
     assert _operations(ExperimentStore) == {"commit", "rollback"}
     assert _operations(ExperimentStoreFactory) == set()  # it is called, not addressed

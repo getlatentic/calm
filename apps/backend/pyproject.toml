@@ -395,6 +395,18 @@ allow_indirect_imports = true
 #     records of its own; that is a real design change, not an import fix.
 #   * 48 are ADAPTER constructions — a use case reaching for a concrete repository. These
 #     close the way `experiments/` just did: required collaborator + composition root.
+# The review-pack cycle, closed (refactor-backlog §3.1). ``artefacts`` reads the
+# pack schemas ``experiments.study_pack`` owns, so the artefact builder lives on
+# the artefacts side and ``study_pack`` names only a port
+# (``condition_runs/artefacts_port.py``). The adapter is wired in
+# ``experiments/infrastructure/sqlalchemy_experiment_store.py`` — deliberately
+# outside ``study_pack``, which is what this contract keeps true.
+[[tool.importlinter.contracts]]
+name = "study_pack does not import the review-pack package it feeds"
+type = "forbidden"
+source_modules = ["app.domains.experiments.study_pack"]
+forbidden_modules = ["app.domains.artefacts.types.post_class_review_pack"]
+
 [[tool.importlinter.contracts]]
 name = "application does not import infrastructure directly"
 type = "forbidden"

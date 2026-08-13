@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.session import AsyncSessionLocal
 from app.domains.experiments.application.condition_recovery import FailedConditionRunRecovery
 from app.domains.experiments.application.store import ExperimentStore
-from app.domains.experiments.study_pack.infrastructure.sqlalchemy_experiment_store import (
+from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
 from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts

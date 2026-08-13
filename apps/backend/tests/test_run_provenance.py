@@ -14,6 +14,9 @@ from typing import cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501
+    ReviewPackArtefacts,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.study_pack.condition_runs.records import (
@@ -80,7 +83,7 @@ def test_the_active_model_is_the_overridden_one(arm_model: str) -> None:
 def test_a_condition_run_records_the_model_that_answered_it(arm_model: str) -> None:
     session = _StagingSession()
 
-    run = SqlAlchemyConditionRuns(cast(AsyncSession, session)).add_completed(
+    run = SqlAlchemyConditionRuns(cast(AsyncSession, session), ReviewPackArtefacts()).add_completed(
         record=_completed_run(),
     )
 

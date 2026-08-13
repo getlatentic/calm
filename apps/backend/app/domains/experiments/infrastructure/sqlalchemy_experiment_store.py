@@ -1,4 +1,10 @@
-"""Open short-lived SQLAlchemy units of work for one condition-run batch."""
+"""Open short-lived SQLAlchemy units of work for one condition-run batch.
+
+The composition root for the experiments store, which is why this is the one
+module on this side that names the artefacts adapter. Keeping it out of
+``study_pack`` matters: artefacts reads ``study_pack``'s pack schemas, so a
+review-pack import from inside ``study_pack`` would close a cycle.
+"""
 
 from __future__ import annotations
 
@@ -8,10 +14,14 @@ from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501
+    ReviewPackArtefacts,
+)
 from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-
-from .sqlalchemy_condition_runs import SqlAlchemyConditionRuns
+from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
+    SqlAlchemyConditionRuns,
+)
 
 
 class SqlAlchemyExperimentStore:
@@ -20,7 +30,7 @@ class SqlAlchemyExperimentStore:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
         self._experiments = ExperimentRepository(session)
-        self._condition_runs = SqlAlchemyConditionRuns(session)
+        self._condition_runs = SqlAlchemyConditionRuns(session, ReviewPackArtefacts())
 
     @property
     def experiments(self) -> ExperimentRepository:

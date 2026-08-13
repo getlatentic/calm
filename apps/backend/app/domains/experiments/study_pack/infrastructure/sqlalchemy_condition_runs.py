@@ -17,16 +17,17 @@ from app.infra.dspy_lm import active_model_name
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
 
+from ..condition_runs.artefacts_port import ConditionRunArtefacts
 from ..condition_runs.records import CompletedConditionRun, FailedConditionRun
 from .generated_pack_record import generated_pack_record
-from .review_pack_artefact import build_review_pack_artefact
 
 
 class SqlAlchemyConditionRuns:
     """Persist and query one session's condition runs; the store ends the write."""
 
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: AsyncSession, artefacts: ConditionRunArtefacts) -> None:
         self._db = session
+        self._artefacts = artefacts
 
     async def record(
         self,
@@ -80,16 +81,7 @@ class SqlAlchemyConditionRuns:
             updated_at=utc_now(),
         )
         self._db.add(run)
-        self._db.add(
-            build_review_pack_artefact(
-                condition_run=run,
-                result=record.result,
-                plan_version_id=record.plan_version_id,
-                scope=record.scope,
-                student_id=record.student_id,
-                profile=record.profile,
-            )
-        )
+        self._artefacts.stage(self._db, condition_run=run, record=record)
         return run
 
     async def save_failed(

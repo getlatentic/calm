@@ -32,6 +32,9 @@ from typing import Any, cast
 import pytest
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501
+    review_pack_manifest,
+)
 from app.domains.experiments.application.condition_retry import regenerate_failed_condition
 from app.domains.experiments.application.store import ExperimentStore
 from app.domains.experiments.domain.types import ConditionCode, ConditionRunStatus, Hypothesis
@@ -44,9 +47,6 @@ from app.domains.experiments.study_pack.conditions.profiles import profile_for
 from app.domains.experiments.study_pack.conditions.study_design import PILOT_ONE_LESSON_CONFIG
 from app.domains.experiments.study_pack.infrastructure.generated_pack_record import (
     generated_pack_record,
-)
-from app.domains.experiments.study_pack.infrastructure.review_pack_artefact import (
-    review_pack_manifest,
 )
 from app.domains.experiments.study_pack.request.schemas import (
     H2StudyPackRequest,

@@ -1,6 +1,13 @@
-"""Materialise a successful condition run as a review-pack artefact."""
+"""Materialise a successful condition run as a review-pack artefact.
+
+Lives here, not in ``experiments``, because it needs this domain's manifest
+adapter and the ``Artefact`` row — and experiments already supplies the pack
+schemas the adapter reads, so building it on that side would close a cycle.
+"""
 
 from datetime import datetime
+
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.types import (
     ArtefactReviewStatus,
@@ -12,12 +19,12 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
     sections_to_review_pack_manifest,
 )
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
+from app.domains.experiments.study_pack.conditions.policies import ConditionProfile
+from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
-
-from ..conditions.policies import ConditionProfile
-from ..workflow.generated_pack import GeneratedStudyPack
 
 
 def build_review_pack_artefact(
@@ -87,3 +94,26 @@ def review_pack_manifest(
             if unit.objective_learner_state is not None
         },
     )
+
+
+class ReviewPackArtefacts:
+    """Stage the review pack a condition run produced, for the store to commit."""
+
+    def stage(
+        self,
+        db: AsyncSession,
+        *,
+        condition_run: ExperimentConditionRun,
+        record: CompletedConditionRun,
+    ) -> None:
+        """Build the artefact for one completed run and stage it on the session."""
+        db.add(
+            build_review_pack_artefact(
+                condition_run=condition_run,
+                result=record.result,
+                plan_version_id=record.plan_version_id,
+                scope=record.scope,
+                student_id=record.student_id,
+                profile=record.profile,
+            )
+        )

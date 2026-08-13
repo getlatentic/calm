@@ -8,6 +8,9 @@ language model.
 
 from dataclasses import dataclass
 
+from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
+    open_experiment_store,
+)
 from app.infra.dspy_lm import build_dspy_lm
 
 from ..generation.critique_sections import CritiqueSections
@@ -21,7 +24,6 @@ from ..generation.ports import (
     SectionReviser,
 )
 from ..generation.repair_section import RepairGeneratedSection
-from ..infrastructure.sqlalchemy_experiment_store import open_experiment_store
 from ..validation.structural import StudyPackStructuralValidator
 from .h1.condition_pack import GenerateConditionPack
 from .h1.experiment import H1Experiment
