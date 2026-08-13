@@ -20,6 +20,8 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.experiments.domain import Hypothesis
+from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
 
 
@@ -31,6 +33,44 @@ def safe_uuid(value: str | None) -> uuid.UUID | None:
         return uuid.UUID(value)
     except ValueError:
         return None
+
+
+async def experiment_or_error(
+    repository: ExperimentRepositoryPort,
+    db: AsyncSession,
+    experiment_id: str,
+) -> Experiment:
+    """Fetch an experiment by public id; raise 404 if absent."""
+    experiment = await repository.get_experiment(db, experiment_id)
+    if experiment is None:
+        raise ExperimentApplicationError(404, "experiment_not_found")
+    return experiment
+
+
+async def execution_or_error(
+    repository: ExperimentRepositoryPort,
+    db: AsyncSession,
+    execution_id: str,
+) -> ExperimentExecution:
+    """Fetch an execution by public id; raise 404 if absent."""
+    execution = await repository.get_execution(db, execution_id)
+    if execution is None:
+        raise ExperimentApplicationError(404, "execution_not_found")
+    return execution
+
+
+async def executions_for_hypothesis(
+    repository: ExperimentRepositoryPort,
+    db: AsyncSession,
+    experiment_db_id: UUID,
+    hypothesis: Hypothesis,
+) -> list[ExperimentExecution]:
+    """List one experiment's executions for a single hypothesis, latest first."""
+    return [
+        execution
+        for execution in await repository.list_executions_for_experiment(db, experiment_db_id)
+        if execution.hypothesis == hypothesis.value
+    ]
 
 
 async def workspace_or_error(

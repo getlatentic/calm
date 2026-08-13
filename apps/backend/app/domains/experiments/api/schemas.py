@@ -232,7 +232,6 @@ class EvaluationPacketExportResponse(BaseModel):
 class ExperimentExecutionCreateRequest(StrictRequest):
     hypothesis: Hypothesis
     runtime_snapshot: JsonObject | None = None
-    focal_case_count: int = Field(4, ge=1, le=8)
 
 
 class ExperimentExecutionResponse(BaseModel):

@@ -406,19 +406,15 @@ class ExperimentApplicationService:
             if not owns:
                 raise ExperimentApplicationError(403, "not_your_lesson")
 
-        from app.domains.experiments.application.execution_service import (
-            ExecutionApplicationService,
-        )
+        from app.domains.experiments.application.execution_launch import start_execution
         from app.domains.experiments.domain import Hypothesis
 
-        await ExecutionApplicationService(
-            self.repository, self.learner_state_service
-        ).start_execution(
-            db=db,
+        await start_execution(
+            self.repository,
+            db,
             experiment_id=experiment.experiment_id,
             hypothesis=Hypothesis.H1,
             runtime_snapshot={"trigger": "teacher_create_review_note"},
-            focal_case_count=1,
         )
         return experiment
 

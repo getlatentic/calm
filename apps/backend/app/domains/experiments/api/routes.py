@@ -34,7 +34,7 @@ from app.domains.experiments.api.schemas import (
 from app.domains.experiments.api.workflow_schemas import WorkflowSnapshotResponse
 from app.domains.experiments.application.authorization import ExperimentAuthorization
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.execution_service import ExecutionApplicationService
+from app.domains.experiments.application.execution_launch import retry_condition, start_execution
 from app.domains.experiments.application.experiment_story_service import (
     ExperimentStoryApplicationService,
 )
@@ -43,6 +43,7 @@ from app.domains.experiments.application.experiment_views import (
     render_evaluation_packet_response,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
+from app.domains.experiments.application.lookups import execution_or_error
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
 )
@@ -548,14 +549,12 @@ async def create_experiment_execution(
     service = ExperimentApplicationService()
     try:
         experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
-        execution = await ExecutionApplicationService(
-            service.repository, service.learner_state_service
-        ).start_execution(
-            db=db,
+        execution = await start_execution(
+            service.repository,
+            db,
             experiment_id=experiment_id,
             hypothesis=payload.hypothesis,
             runtime_snapshot=payload.runtime_snapshot,
-            focal_case_count=payload.focal_case_count,
         )
         return await ExperimentViewBuilder(
             service.repository, service.learner_state_service
@@ -583,10 +582,9 @@ async def retry_experiment_condition(
     service = ExperimentApplicationService()
     try:
         experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
-        execution = await ExecutionApplicationService(
-            service.repository, service.learner_state_service
-        ).retry_condition(
-            db=db,
+        execution = await retry_condition(
+            service.repository,
+            db,
             experiment_id=experiment_id,
             condition_code=condition_code,
         )
@@ -716,12 +714,8 @@ async def export_execution_packets(
 ) -> EvaluationPacketExportResponse:
     """Build (or re-use) the rater packets for one execution."""
     service = ExperimentApplicationService()
-    execution_service = ExecutionApplicationService(
-        service.repository, service.learner_state_service
-    )
     try:
-        execution = await execution_service.get_execution(db=db, execution_id=execution_id)
-        execution = await execution_service.sync_execution_progress(db=db, execution=execution)
+        execution = await execution_or_error(service.repository, db, execution_id)
         packets = await PacketExportApplicationService(service.repository).export_packets(
             db=db, execution_id=execution_id
         )

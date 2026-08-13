@@ -382,7 +382,6 @@ export type DiagnosticQuestions = {
 /** Execution launch payload. */
 export type ExperimentExecutionCreateRequest = {
   hypothesis: Hypothesis;
-  focal_case_count?: number;
   runtime_snapshot?: Record<string, unknown>;
 };
 

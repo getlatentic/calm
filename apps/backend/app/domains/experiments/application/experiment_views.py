@@ -42,7 +42,6 @@ from app.domains.experiments.application.c4_governance_service import (
     C4GovernanceApplicationService,
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.execution_service import ExecutionApplicationService
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContext,
     ExperimentContextApplicationService,
@@ -50,6 +49,7 @@ from app.domains.experiments.application.experiment_context_service import (
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.loaded_experiment import LoadedExperiment
+from app.domains.experiments.application.lookups import execution_or_error
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.results_summary_service import (
     ResultsSummaryApplicationService,
@@ -116,7 +116,6 @@ class ExperimentViewBuilder:
         self.learner_state_service = learner_state_service or LearnerStateService()
         # All collaborators share the same repo so the seam stays one composition root.
         self._context = ExperimentContextApplicationService(self.repository)
-        self._executions = ExecutionApplicationService(self.repository, self.learner_state_service)
         self._c4 = C4GovernanceApplicationService(self.repository)
 
     # ===== Per-experiment view =====
@@ -129,7 +128,7 @@ class ExperimentViewBuilder:
     ) -> tuple[ExperimentResponse, list[ExperimentFocalLearnerOptionResponse]]:
         """Assemble the ``ExperimentResponse`` + selected-focal-learner DTOs for the dashboard."""
         context = await self._context.get_experiment_context(db=db, experiment=experiment)
-        executions = await self._synced_executions(db=db, experiment=experiment)
+        executions = await self.repository.list_executions_for_experiment(db, experiment.id)
         focal_learners = await self._context.list_selected_focal_learner_candidates(
             db=db, experiment=experiment
         )
@@ -180,7 +179,7 @@ class ExperimentViewBuilder:
         experiment: Experiment,
     ) -> ExperimentDetailResponse:
         """Assemble the ``ExperimentDetailResponse`` for the GET ``/{experiment_id}`` handler."""
-        executions = await self._synced_executions(db=db, experiment=experiment)
+        executions = await self.repository.list_executions_for_experiment(db, experiment.id)
         execution_payloads = [
             await self._execution_payload(
                 db=db,
@@ -226,8 +225,7 @@ class ExperimentViewBuilder:
         execution_id: str,
     ) -> ExperimentExecutionResponse:
         """Fetch one execution + its rows + render the ``ExperimentExecutionResponse``."""
-        execution = await self._executions.get_execution(db=db, execution_id=execution_id)
-        execution = await self._executions.sync_execution_progress(db=db, execution=execution)
+        execution = await execution_or_error(self.repository, db, execution_id)
         experiment = await self.repository.get_experiment_by_db_id(db, execution.experiment_db_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
@@ -470,18 +468,6 @@ class ExperimentViewBuilder:
             experiment_response.investigation_code = parent.investigation_code
 
     # ===== Private orchestration =====
-
-    async def _synced_executions(
-        self,
-        *,
-        db: AsyncSession,
-        experiment: Experiment,
-    ) -> list[ExperimentExecution]:
-        """List executions for an experiment, syncing each one's progress in place."""
-        return [
-            await self._executions.sync_execution_progress(db=db, execution=execution)
-            for execution in await self.repository.list_executions_for_experiment(db, experiment.id)
-        ]
 
     async def _execution_payload(
         self,

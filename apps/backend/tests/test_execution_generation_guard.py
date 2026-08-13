@@ -1,4 +1,4 @@
-"""Guard on ``ExecutionApplicationService.start_execution``:
+"""Guard on ``start_execution``:
 
 - Only ONE generation per experiment+hypothesis may be in flight at a time —
   a second launch while one is queued/running/created is rejected (409).
@@ -20,7 +20,7 @@ import pytest
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.execution_service import ExecutionApplicationService
+from app.domains.experiments.application.execution_launch import start_execution
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
 
 
@@ -47,18 +47,32 @@ class _FakeRepo:
         return []
 
 
+class _RecordingDispatch:
+    """Stands in for "commit, then send_task", capturing what the worker would see."""
+
+    def __init__(self) -> None:
+        self.statuses: list[ExecutionStatus] = []
+
+    async def __call__(self, db: Any, execution: Any) -> None:
+        self.statuses.append(execution.status)
+
+
 def _execution(status: ExecutionStatus, hypothesis: Hypothesis = Hypothesis.H1) -> Any:
-    return SimpleNamespace(status=status, hypothesis=hypothesis.value)
+    return SimpleNamespace(id=uuid.uuid4(), status=status, hypothesis=hypothesis.value)
 
 
-async def _start(repo: _FakeRepo, hypothesis: Hypothesis) -> Any:
-    service = ExecutionApplicationService(repository=repo)  # type: ignore[arg-type]
-    return await service.start_execution(
-        db=None,  # type: ignore[arg-type]
+async def _start(
+    repo: _FakeRepo,
+    hypothesis: Hypothesis,
+    dispatch: _RecordingDispatch | None = None,
+) -> Any:
+    return await start_execution(
+        repo,  # type: ignore[arg-type]
+        None,  # type: ignore[arg-type]
         experiment_id="EXP-test",
         hypothesis=hypothesis,
         runtime_snapshot=None,
-        focal_case_count=1,
+        dispatch=dispatch or _RecordingDispatch(),
     )
 
 
@@ -88,25 +102,11 @@ async def test_queued_in_flight_also_blocks() -> None:
     assert exc.value.detail == "generation_already_in_progress"
 
 
-@pytest.mark.asyncio
-async def test_failed_h1_does_not_freeze() -> None:
-    """A *failed* H1 run must not freeze — retry has to get past the guard.
-
-    The guard raises neither rejection; the call then proceeds to dispatch
-    (a TypeError on the None db, NOT an ExperimentApplicationError), which is
-    enough to prove the freeze/in-flight guards did not fire.
-    """
-    repo = _FakeRepo([_execution(ExecutionStatus.FAILED)])
-    with pytest.raises(Exception) as exc:
-        await _start(repo, Hypothesis.H1)
-    assert not isinstance(exc.value, ExperimentApplicationError)
-
-
 class _RecordingRepo(_FakeRepo):
     """Fake repo that records the execution save + any post-dispatch status write."""
 
-    def __init__(self) -> None:
-        super().__init__([])  # no prior executions → the in-flight/freeze guards pass
+    def __init__(self, executions: list[Any] | None = None) -> None:
+        super().__init__(executions or [])
         self.update_execution_calls = 0
 
     async def next_attempt_number(
@@ -123,31 +123,28 @@ class _RecordingRepo(_FakeRepo):
 
 
 @pytest.mark.asyncio
+async def test_failed_h1_does_not_freeze() -> None:
+    """A *failed* H1 run must not freeze — retry has to get past the guard."""
+    repo = _RecordingRepo([_execution(ExecutionStatus.FAILED)])
+    dispatch = _RecordingDispatch()
+
+    execution = await _start(repo, Hypothesis.H1, dispatch)
+
+    assert dispatch.statuses == [ExecutionStatus.QUEUED]
+    assert execution.status == ExecutionStatus.QUEUED
+
+
+@pytest.mark.asyncio
 async def test_execution_is_queued_before_dispatch_and_not_rewritten_after() -> None:
     """#3: the execution must be QUEUED *at dispatch time*, and the request must not
     write the execution status again AFTER dispatch — a late write can land on top of
     the worker's terminal SUCCEEDED/FAILED and strand the run at QUEUED forever.
     """
     repo = _RecordingRepo()
-    service = ExecutionApplicationService(repository=repo)  # type: ignore[arg-type]
+    dispatch = _RecordingDispatch()
 
-    status_at_dispatch: list[ExecutionStatus] = []
+    result = await _start(repo, Hypothesis.H1, dispatch)
 
-    async def _capture_dispatch(*, db: Any, execution: Any) -> None:
-        # Stand-in for the real dispatch's "commit then send_task": capture the status
-        # that WOULD be committed/visible to the worker at this point.
-        status_at_dispatch.append(execution.status)
-
-    service._dispatch_conditioned = _capture_dispatch  # type: ignore[assignment, method-assign]
-
-    result = await service.start_execution(
-        db=None,  # type: ignore[arg-type]
-        experiment_id="EXP-test",
-        hypothesis=Hypothesis.H1,
-        runtime_snapshot=None,
-        focal_case_count=1,
-    )
-
-    assert status_at_dispatch == [ExecutionStatus.QUEUED]  # QUEUED is committed before send_task
+    assert dispatch.statuses == [ExecutionStatus.QUEUED]  # QUEUED is committed before send_task
     assert result.status == ExecutionStatus.QUEUED
     assert repo.update_execution_calls == 0  # the worker is the sole writer after dispatch

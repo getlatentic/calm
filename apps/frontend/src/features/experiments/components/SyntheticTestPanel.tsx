@@ -147,7 +147,7 @@ export function SyntheticTestPanel({
           5,
           () =>
             launch.mutate(
-              { hypothesis: "H2", focal_case_count: 4 },
+              { hypothesis: "H2" },
               { onSuccess: () => note("H2 execution queued."), onError: fail }
             ),
           launch.isPending
