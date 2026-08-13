@@ -201,20 +201,40 @@ share a signature because they share `_SCOPED_RETRIEVAL`; C3 differs after gener
 in it.
 
 Both columns assume the `packed` generator — `GenerateSection`, the only one production
-wires. The harness's other `--generator` arms replace the contract again, so the table above
-is the answer for production and for `--generator packed` only:
+wires. The harness's `--generator` arms replace the contract again, so the table above is
+the answer for production and for `--generator packed` only. **Arms that send the same
+signature are not doing the same thing**: what varies down the last two groups is how the
+teacher's note reaches the model, which is the treatment those arms exist to compare.
 
-| `--generator`             | signature sent                                                          | provenance component      |
-| ------------------------- | ----------------------------------------------------------------------- | ------------------------- |
-| `packed` (default)        | as the table above                                                      | `base_generation[.<Name>]` |
-| `compose`, `compose-v2`   | `composition_contract(<that same signature>)` — `section` output replaced by a `done` flag, the section written through tools | `composition.<Name>`      |
-| `compose-read`            | `composition_contract(WriteGroundedSectionFromSources)` when the profile enables retrieval | `composition.<Name>`      |
-| `agentic`, `agentic2`, `agentic-file`, `agentic-notebook` | `WriteSectionFromSources` — no evidence field at all; the note is read with tools | `source_reading`          |
+| `--generator`      | how the note reaches the model                          | signature sent                                    | provenance          |
+| ------------------ | ------------------------------------------------------- | ------------------------------------------------- | ------------------- |
+| `packed`           | serialised into the prompt, section returned in one shot | as the table above                                 | `base_generation[.<Name>]` |
+| `compose`          | in the prompt; section built through tools, **prompt-parsed `ReAct`** | `composition_contract(<that signature>)` — `section` output replaced by a `done` flag | `composition.Compose<Name>` |
+| `compose-v2`       | as `compose`, but **native tool calling (`ReActV2`)**     | same                                              | same                |
+| `compose-read`     | read with tools instead of being sent                    | `composition_contract(WriteGroundedSectionFromSources)`, when the profile enables retrieval | same |
+| `agentic`          | read with tools over the in-memory note, `ReAct`         | `WriteSectionFromSources` — no evidence field at all | `source_reading`   |
+| `agentic2`         | as `agentic`, `ReActV2`                                  | same                                              | same                |
+| `agentic-file`     | one note **file per step**, read off disk                | same                                              | same                |
+| `agentic-notebook` | one note **per lesson**, read off disk                   | same                                              | same                |
+
+Two of those pairs are a dspy upgrade rather than a design: `compose`/`agentic` run the
+prompt-parsed `ReAct` loop, which on this workload failed 5 of 6 cells, against `ReActV2`'s
+0 of 6 (`experiments/h1_condition_eval/STATUS.md` §3.1). `compose` is kept as that finding's
+control and must not be used to generate anything — every `compose` number predating
+2026-08-04 is self-selected.
+
+**Which arm the reported results came from — not this one.** Every retained run in
+`experiments/h1_condition_eval/runs/` was generated with `--generator compose-v2
+--signatures leveled`, including the 2026-08-11 blind review. Production is `packed` +
+`shared`. So the two tables above describe two real paths, and the evaluated path is the
+right-hand column of the first table plus the `compose-v2` row of the second — not what a
+teacher clicking "run" gets. Anything read off a run's numbers is a statement about that
+arm.
 
 To read the answer off a *finished* run rather than off any of these tables, look at the
 condition run's `prompt_provenance.components` key, per the right-hand column:
 `base_generation` means shared mode, `base_generation.WriteGroundedSection` (or
-`.WriteObjectiveSection`) means leveled.
+`.WriteObjectiveSection`) means leveled, and `composition.*` means a compose arm.
 
 Two consumers read the retrieval policy independently, and `grounded_lesson_content` is
 what stops them disagreeing quietly: `signature_for` branches on `retrieval.enabled`, while
