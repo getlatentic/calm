@@ -42,7 +42,13 @@ COMPOSITION_MAX_ITERATIONS = 16
 
 
 def composition_contract(base: type[dspy.Signature]) -> type[dspy.Signature]:
-    """Replace a returned section with completion after tool-based composition."""
+    """Replace a returned section with completion after tool-based composition.
+
+    Named after the contract it wraps: ``with_instructions`` rebuilds the class
+    through ``Signature(fields, instructions)``, which takes dspy's default
+    ``StringSignature``, and the provenance component is that name — so every
+    composed arm would record the same key whatever level it wrapped.
+    """
     contract = base.delete("section").append(
         "done",
         dspy.OutputField(desc="True once the whole section is written into the draft."),
@@ -50,7 +56,11 @@ def composition_contract(base: type[dspy.Signature]) -> type[dspy.Signature]:
     )
     return cast(
         "type[dspy.Signature]",
-        contract.with_instructions(base.instructions + COMPOSITION_INSTRUCTIONS),
+        dspy.make_signature(
+            contract.fields,
+            base.instructions + COMPOSITION_INSTRUCTIONS,
+            signature_name=f"Compose{base.__name__}",
+        ),
     )
 
 

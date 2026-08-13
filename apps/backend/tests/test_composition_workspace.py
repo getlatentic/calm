@@ -75,6 +75,16 @@ def test_derived_signature_keeps_the_levels_inputs_and_moves_the_output() -> Non
     assert "calling the tools" in derived.instructions
 
 
+def test_a_derived_signature_says_which_contract_it_wrapped() -> None:
+    """The provenance component is this name, and it is the only place it appears.
+
+    ``with_instructions`` rebuilds the class as dspy's default ``StringSignature``,
+    which recorded every composed arm — objective or grounded — under one key.
+    """
+    assert composition_contract(WriteGroundedSection).__name__ == "ComposeWriteGroundedSection"
+    assert composition_contract(WriteObjectiveSection).__name__ == "ComposeWriteObjectiveSection"
+
+
 def test_objective_level_composition_still_has_no_evidence_field() -> None:
     derived = composition_contract(WriteObjectiveSection)
     assert "lesson_content" not in derived.input_fields
