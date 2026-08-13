@@ -2,25 +2,17 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefact_revision.application.diagnostic_executor import (
-    DiagnosticRevisionExecutor,
-)
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import (
     RevisionExecutionOutcome,
     RevisionExecutor,
-)
-from app.domains.artefact_revision.application.lesson_plan_executor import (
-    LessonPlanRevisionExecutor,
-)
-from app.domains.artefact_revision.application.study_pack_executor import (
-    StudyPackRevisionExecutor,
 )
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -41,12 +33,7 @@ class ThreadView:
 class ArtefactRevisionService:
     """One chat-style revision conversation per artefact, dispatched by type."""
 
-    def __init__(self) -> None:
-        executors: tuple[RevisionExecutor, ...] = (
-            LessonPlanRevisionExecutor(),
-            StudyPackRevisionExecutor(),
-            DiagnosticRevisionExecutor(),
-        )
+    def __init__(self, executors: Sequence[RevisionExecutor]) -> None:
         self._executors: dict[str, RevisionExecutor] = {
             executor.artefact_type: executor for executor in executors
         }

@@ -20,7 +20,6 @@ from app.domains.artefacts.core.api.schemas import (
 )
 from app.domains.artefacts.core.application.build_jobs import (
     ArtefactLifecycleError,
-    ArtefactLifecycleManager,
 )
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
@@ -31,16 +30,17 @@ if TYPE_CHECKING:
 # Read-only ownership query — lives with the lesson-plan models (PlanVersion /
 # LessonPlan) it joins; a sibling artefact type reusing it beats duplicating the
 # join. Gates the teacher pack-review gate to the class the teacher actually owns.
+from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
 from app.domains.artefacts.types.lesson_plan.application.ownership import (
     teacher_owned_plan_version_ids,
     teacher_owns_plan_version,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501
-    ReviewPackWorkflowService,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationError,
-    StudentPackGenerationService,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
+    build_review_pack_workflow,
+    build_student_pack_service,
 )
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.authz import requires
@@ -111,7 +111,7 @@ async def list_pending_review_packs(
         owned_plan_version_ids = await teacher_owned_plan_version_ids(
             db, teacher_id=actor.teacher_id
         )
-    manager = ArtefactLifecycleManager()
+    manager = build_lifecycle_manager()
     artefacts = await manager.list_pending_learner_packs(
         db=db,
         plan_version_id=plan_version_id,
@@ -133,7 +133,7 @@ async def ensure_base_review_pack(
     """
     await _assert_owns_plan(actor, db, payload.plan_version_id)
     try:
-        artefact = await StudentPackGenerationService().ensure_base_artefact(
+        artefact = await build_student_pack_service().ensure_base_artefact(
             db=db, plan_version_id=payload.plan_version_id
         )
     except StudentPackGenerationError as error:
@@ -150,7 +150,7 @@ async def list_students_missing_pack(
 
     (generation pending or failed) — the teacher's per-student regenerate queue.
     """
-    rows = await StudentPackGenerationService().list_students_missing_pack(
+    rows = await build_student_pack_service().list_students_missing_pack(
         db=db, plan_version_id=plan_version_id
     )
     return [
@@ -171,7 +171,7 @@ async def regenerate_student_pack(
     submitted but has no pack. Each enqueued pack lands as ``pending`` for review.
     """
     await _assert_owns_plan(actor, db, payload.plan_version_id)
-    queued = await ReviewPackWorkflowService().regenerate_packs(
+    queued = await build_review_pack_workflow().regenerate_packs(
         db=db,
         plan_version_id=payload.plan_version_id,
         student_id=payload.student_id,
@@ -191,7 +191,7 @@ async def list_review_pack_statuses(
     Lets the student be shown 'awaiting review' vs 'ready' without seeing an
     unapproved pack.
     """
-    manager = ArtefactLifecycleManager()
+    manager = build_lifecycle_manager()
     artefacts = await manager.list_learner_artefacts(
         db=db,
         learner_id=learner_id,
@@ -222,7 +222,7 @@ async def list_generation_statuses(
     own classes.
     """
     await _assert_owns_plan(actor, db, plan_version_id)
-    rows = await ReviewPackWorkflowService().generation_statuses(
+    rows = await build_review_pack_workflow().generation_statuses(
         db=db, plan_version_id=plan_version_id
     )
     return [
@@ -244,7 +244,7 @@ async def get_review_pack(
     artefact_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
-    manager = ArtefactLifecycleManager()
+    manager = build_lifecycle_manager()
     try:
         artefact = await manager.get_artefact(db=db, artefact_id=artefact_id)
     except ArtefactLifecycleError as error:
@@ -268,7 +268,7 @@ async def approve_review_pack(
     the teacher re-reviews the current content rather than blessing a manifest they
     never saw.
     """
-    manager = ArtefactLifecycleManager()
+    manager = build_lifecycle_manager()
     try:
         artefact = await manager.get_artefact(db=db, artefact_id=artefact_id)
     except ArtefactLifecycleError as error:
@@ -299,7 +299,7 @@ async def list_review_packs(
     for learner queries; pass ``review_status="all"`` to opt out). The teacher
     review queue uses ``GET /pending``, not this route.
     """
-    artefacts = await ReviewPackWorkflowService().list_learner_packs(
+    artefacts = await build_review_pack_workflow().list_learner_packs(
         db=db,
         learner_id=learner_id,
         plan_version_id=plan_version_id,
@@ -314,7 +314,7 @@ async def export_review_pack(
     artefact_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactExportResponse:
-    manager = ArtefactLifecycleManager()
+    manager = build_lifecycle_manager()
     try:
         artefact = await manager.export_artefact(db=db, artefact_id=artefact_id)
     except (ArtefactLifecycleError, ArtefactApplicationError) as error:
@@ -335,7 +335,7 @@ async def download_review_pack_pdf(
 
     from app.domains.evaluation.application.worksheet_html.pack_renderer import render_pack_pdf
 
-    manager = ArtefactLifecycleManager()
+    manager = build_lifecycle_manager()
     try:
         artefact = await manager.get_artefact(db=db, artefact_id=artefact_id)
     except ArtefactLifecycleError as error:
@@ -356,7 +356,7 @@ async def download_review_pack(
     artefact_id: str,
     db: AsyncSession = Depends(get_db),
 ) -> FileResponse:
-    manager = ArtefactLifecycleManager()
+    manager = build_lifecycle_manager()
     try:
         artefact, manifest_path = await manager.resolve_download_manifest_path(
             db=db,

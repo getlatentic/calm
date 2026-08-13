@@ -19,7 +19,6 @@ from app.domains.artefact_revision.application.executor import RevisionExecution
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
@@ -119,8 +118,8 @@ class StudyPackRevisionExecutor:
 
     def __init__(
         self,
+        repository: StudyPackArtefacts,
         reviser: StudyPackRevision | None = None,
-        repository: StudyPackArtefacts | None = None,
     ) -> None:
         if reviser is None:
             from app.domains.experiments.study_pack.generation.revise_study_pack import (
@@ -130,7 +129,7 @@ class StudyPackRevisionExecutor:
 
             reviser = ReviseStudyPack(lm=build_dspy_lm())
         self.reviser = reviser
-        self.repository = repository or ArtefactRepository()
+        self.repository = repository
 
     async def current_artefact(
         self,

@@ -1,0 +1,41 @@
+"""Composition root for the review-pack surface.
+
+Generation opens a language model, so the pack service is built only where one
+is actually wanted — never as a constructor default on a use case that might
+only be listing rows.
+"""
+
+from __future__ import annotations
+
+from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
+from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
+    StudentPackGenerationJobService,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501
+    ReviewPackWorkflowService,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
+    StudentPackGenerationService,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.repository import (
+    StudentPackGenerationRepository,
+)
+
+
+def build_generation_job_service() -> StudentPackGenerationJobService:
+    """The queue behind per-student pack generation."""
+    return StudentPackGenerationJobService(StudentPackGenerationRepository())
+
+
+def build_student_pack_service() -> StudentPackGenerationService:
+    """Generation itself — constructing this opens a language model."""
+    return StudentPackGenerationService()
+
+
+def build_review_pack_workflow() -> ReviewPackWorkflowService:
+    """The learner-pack visibility policy and the regenerate workflow."""
+    return ReviewPackWorkflowService(
+        build_lifecycle_manager(),
+        build_student_pack_service(),
+        build_generation_job_service(),
+    )

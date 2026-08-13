@@ -16,9 +16,6 @@ import uuid
 import pytest
 from sqlalchemy import select, text
 
-from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
-    StudentPackGenerationJobService,
-)
 from app.domains.artefacts.types.post_class_review_pack.domain.types import (
     StudentPackGenerationStatus,
 )
@@ -27,6 +24,9 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.repository import (
     StudentPackGenerationRepository,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
+    build_generation_job_service,
 )
 from app.domains.experiments.application.execution_lifecycle import claim_execution
 from app.domains.experiments.domain.types import ExecutionStatus
@@ -83,7 +83,7 @@ async def test_execution_claim_poison_bounds_after_max_deliveries(session_factor
 
 
 async def test_student_pack_claim_poison_bounds_after_max_deliveries(session_factory) -> None:
-    jobs = StudentPackGenerationJobService()
+    jobs = build_generation_job_service()
     async with session_factory() as seed:
         await seed.execute(text("SET FOREIGN_KEY_CHECKS=0"))
         seed.add(

@@ -20,10 +20,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.artefact_revision.application.service import ArtefactRevisionService
-from app.domains.artefacts.core.application.service import ArtefactApplicationService
+from app.domains.artefact_revision.infrastructure.wiring import (
+    build_artefact_revision_service,
+)
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.core.infrastructure.wiring import build_artefact_service
 from app.domains.evaluation.application.synthetic_rater import _pack_text
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.json_types import JsonObject
@@ -170,8 +172,8 @@ async def review_experiment(
     reviewer = dspy.ChainOfThought(TeacherReviewPack)
     lm = dspy.LM(model=CONFIG.dspy_model)
     persona_text = persona or DEFAULT_TEACHER_PERSONA
-    revision = ArtefactRevisionService()
-    artefacts = ArtefactApplicationService()
+    revision = build_artefact_revision_service()
+    artefacts = build_artefact_service()
 
     pending_ids = await _pending_experiment_artefact_ids(db, experiment_id)
     total = len(pending_ids)

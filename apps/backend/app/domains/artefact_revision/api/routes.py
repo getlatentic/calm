@@ -20,6 +20,9 @@ from app.domains.artefact_revision.application import (
     ArtefactRevisionError,
     ArtefactRevisionService,
 )
+from app.domains.artefact_revision.infrastructure.wiring import (
+    build_artefact_revision_service,
+)
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -56,7 +59,7 @@ async def create_thread(
     _actor: Actor = Depends(_requires_revise),
 ) -> RevisionThreadResponse:
     """Get or create the revision thread for an artefact, with the current artefact seed."""
-    service = ArtefactRevisionService()
+    service = build_artefact_revision_service()
     try:
         await service.get_or_create_thread(
             db=db,
@@ -77,7 +80,7 @@ async def get_thread(
     _actor: Actor = Depends(_requires_revise),
 ) -> RevisionThreadResponse:
     """Fetch a thread: its turns + the current artefact (chat seed)."""
-    service = ArtefactRevisionService()
+    service = build_artefact_revision_service()
     try:
         view = await service.get_thread_view(db=db, thread_id=thread_id)
     except ArtefactRevisionError as error:
@@ -100,7 +103,7 @@ async def submit_turn(
     _actor: Actor = Depends(_requires_revise),
 ) -> SubmitTurnResponse:
     """Submit a teacher instruction (+ optional highlight); returns the revised artefact."""
-    service = ArtefactRevisionService()
+    service = build_artefact_revision_service()
     try:
         turn, outcome = await service.submit_turn(
             db=db,

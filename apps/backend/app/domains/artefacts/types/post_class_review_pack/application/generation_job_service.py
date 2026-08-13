@@ -42,8 +42,8 @@ _GENERATE_TASK_NAME = "assessments.generate_student_pack"
 class StudentPackGenerationJobService:
     """Create/claim/finalize student-pack generation jobs."""
 
-    def __init__(self, repository: StudentPackGenerationRepository | None = None) -> None:
-        self.repository = repository or StudentPackGenerationRepository()
+    def __init__(self, repository: StudentPackGenerationRepository) -> None:
+        self.repository = repository
 
     async def enqueue(
         self, db: AsyncSession, *, student_id: str, plan_version_id: str

@@ -43,11 +43,8 @@ class ArtefactLifecycleManager:
     build-job orchestration here.
     """
 
-    def __init__(
-        self,
-        artefact_service: ArtefactApplicationService | None = None,
-    ) -> None:
-        self.artefact_service = artefact_service or ArtefactApplicationService()
+    def __init__(self, artefact_service: ArtefactApplicationService) -> None:
+        self.artefact_service = artefact_service
 
     async def get_artefact(
         self,

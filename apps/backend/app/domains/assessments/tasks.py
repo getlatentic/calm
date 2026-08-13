@@ -17,15 +17,15 @@ from app.infra.litellm_worker import (  # noqa: E402
 disable_litellm_telemetry()
 
 from app.db.session import AsyncSessionLocal  # noqa: E402
-from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (  # noqa: E501,E402
-    StudentPackGenerationJobService,
-)
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501,E402
     StudentPackGenerationError,
-    StudentPackGenerationService,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.types import (  # noqa: E402
     StudentPackGenerationStatus,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (  # noqa: E402
+    build_generation_job_service,
+    build_student_pack_service,
 )
 from app.infra.celery_app import celery_app  # noqa: E402
 from app.infra.worker_async import run_in_worker  # noqa: E402
@@ -43,7 +43,7 @@ async def generate_student_pack_async(generation_id: str) -> None:
     records the failure too.
     """
     async with AsyncSessionLocal() as db:
-        jobs = StudentPackGenerationJobService()
+        jobs = build_generation_job_service()
         claimed = await jobs.claim(db, generation_id)
         if claimed is None:
             return
@@ -51,7 +51,7 @@ async def generate_student_pack_async(generation_id: str) -> None:
         student_id = claimed.student_id
         plan_version_id = claimed.plan_version_id
         try:
-            artefact = await StudentPackGenerationService().generate_for_student(
+            artefact = await build_student_pack_service().generate_for_student(
                 db=db, student_id=student_id, plan_version_id=plan_version_id
             )
         except Exception as exc:

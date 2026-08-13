@@ -9,6 +9,9 @@ from datetime import datetime, timezone
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
+    build_generation_job_service,
+)
 from app.domains.assessments.application.diagnostic_service import (
     DiagnosticGenerationError,
     DiagnosticGenerationService,
@@ -369,11 +372,8 @@ class AssessmentApplicationService:
         stays decoupled from the pack-generation module (no cross-domain import cycle).
         """
         try:
-            from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (  # noqa: E501
-                StudentPackGenerationJobService,
-            )
 
-            await StudentPackGenerationJobService().enqueue(
+            await build_generation_job_service().enqueue(
                 db, student_id=student_id, plan_version_id=plan_version_id
             )
         except Exception:  # noqa: BLE001 - enqueue failure must not fail the submit

@@ -36,7 +36,7 @@ _FORBIDDEN_MODEL_PACKAGES = (
     "app.domains.artefact_revision.models",
     "app.domains.artefacts.core.infrastructure.models",
     "app.domains.artefacts.types.lesson_plan.infrastructure.models",
-    "app.domains.artefacts.types.post_class_review_pack.infrastructure",
+    "app.domains.artefacts.types.post_class_review_pack.infrastructure.models",
     "app.domains.assessments.models",
     "app.domains.curriculum.models",
     "app.domains.evaluation.infrastructure.models",

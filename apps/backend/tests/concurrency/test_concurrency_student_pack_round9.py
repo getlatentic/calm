@@ -17,14 +17,16 @@ from __future__ import annotations
 import pytest
 from sqlalchemy import text
 
-from app.domains.artefacts.core.application.build_jobs import ArtefactLifecycleManager
 from app.domains.artefacts.core.application.service import (
     ArtefactApplicationError,
-    ArtefactApplicationService,
 )
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.artefacts.core.infrastructure.wiring import (
+    build_artefact_service,
+    build_lifecycle_manager,
+)
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
     StudentPackGenerationJobService,
@@ -37,6 +39,9 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.repository import (
     StudentPackGenerationRepository,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
+    build_generation_job_service,
 )
 from app.domains.learners.models import LearnerProfile
 from app.shared.time import utc_now
@@ -101,7 +106,7 @@ async def test_concurrent_enqueue_creates_one_job(
     await _seed_student_and_plan(session_factory, student_id="ST-1", plan_version_id="LPV-1")
 
     async def op(session, _i):
-        job = await StudentPackGenerationJobService().enqueue(
+        job = await build_generation_job_service().enqueue(
             session, student_id="ST-1", plan_version_id="LPV-1"
         )
         return job.generation_id if job is not None else None
@@ -117,7 +122,7 @@ async def test_concurrent_enqueue_creates_one_job(
 async def test_enqueue_skips_when_already_in_flight(session_factory, monkeypatch) -> None:
     monkeypatch.setattr(StudentPackGenerationJobService, "_dispatch", _noop_dispatch)
     await _seed_student_and_plan(session_factory, student_id="ST-2", plan_version_id="LPV-2")
-    jobs = StudentPackGenerationJobService()
+    jobs = build_generation_job_service()
 
     async with session_factory() as a:
         first = await jobs.enqueue(a, student_id="ST-2", plan_version_id="LPV-2")
@@ -131,7 +136,7 @@ async def test_enqueue_skips_when_already_in_flight(session_factory, monkeypatch
 async def test_claim_then_finalize_succeeded_and_no_reclaim(session_factory) -> None:
     await _seed_student_and_plan(session_factory, student_id="ST-3", plan_version_id="LPV-3")
     repo = StudentPackGenerationRepository()
-    jobs = StudentPackGenerationJobService()
+    jobs = build_generation_job_service()
     async with session_factory() as seed:
         job = await repo.save(
             seed,
@@ -167,7 +172,7 @@ async def test_claim_then_finalize_succeeded_and_no_reclaim(session_factory) -> 
 async def test_finalize_failed_records_error(session_factory) -> None:
     await _seed_student_and_plan(session_factory, student_id="ST-4", plan_version_id="LPV-4")
     repo = StudentPackGenerationRepository()
-    jobs = StudentPackGenerationJobService()
+    jobs = build_generation_job_service()
     async with session_factory() as seed:
         await repo.save(
             seed,
@@ -218,7 +223,7 @@ async def test_keep_versions_read_returns_latest_only(session_factory) -> None:
     )
 
     async with session_factory() as check:
-        rows = await ArtefactLifecycleManager().list_learner_artefacts(
+        rows = await build_lifecycle_manager().list_learner_artefacts(
             db=check, learner_id="ST-5", plan_version_id=None, limit=50, review_status=None
         )
     assert [a.artefact_id for a in rows] == ["AT-new"]  # current = latest; older kept but hidden
@@ -233,7 +238,7 @@ async def test_stale_approve_is_409_then_current_version_approves(session_factor
     await _seed_pending_pack(
         session_factory, artefact_id="AT-9", plan_version_id="LPV-9", student_id="ST-9", version=1
     )
-    service = ArtefactApplicationService()
+    service = build_artefact_service()
 
     # The pack was revised since the teacher loaded v1 (version is now 2).
     async with session_factory() as revise:
@@ -271,7 +276,7 @@ async def test_concurrent_approve_one_wins_rest_409(run_race, session_factory) -
     async def op(session, _i):
         artefact = await ArtefactRepository().get_artefact(session, "AT-10")
         # Every teacher loaded version 1; only the first approve should land.
-        return await ArtefactApplicationService().approve_artefact(
+        return await build_artefact_service().approve_artefact(
             db=session, artefact=artefact, reviewed_by="t", expected_version=1
         )
 

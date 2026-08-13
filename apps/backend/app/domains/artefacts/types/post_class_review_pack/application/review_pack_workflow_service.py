@@ -37,13 +37,13 @@ class ReviewPackWorkflowService:
 
     def __init__(
         self,
-        lifecycle: ArtefactLifecycleManager | None = None,
-        student_pack_service: StudentPackGenerationService | None = None,
-        job_service: StudentPackGenerationJobService | None = None,
+        lifecycle: ArtefactLifecycleManager,
+        student_pack_service: StudentPackGenerationService,
+        job_service: StudentPackGenerationJobService,
     ) -> None:
-        self.lifecycle = lifecycle or ArtefactLifecycleManager()
-        self.student_pack_service = student_pack_service or StudentPackGenerationService()
-        self.job_service = job_service or StudentPackGenerationJobService()
+        self.lifecycle = lifecycle
+        self.student_pack_service = student_pack_service
+        self.job_service = job_service
 
     async def list_learner_packs(
         self,

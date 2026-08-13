@@ -6,6 +6,10 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.application.ports import (
+    ArtefactReadPort,
+    ReviewPackExportPort,
+)
 from app.domains.artefacts.core.domain.definitions import (
     AuthoredArtefactDefinition,
 )
@@ -16,9 +20,7 @@ from app.domains.artefacts.core.domain.types import (
     ArtefactScope,
     ArtefactType,
 )
-from app.domains.artefacts.core.infrastructure.artefact_store import ArtefactStore
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.shared.time import utc_now
 
 MANIFEST_PATH_KEY = "manifest_path"
@@ -39,13 +41,13 @@ class ArtefactApplicationService:
 
     def __init__(
         self,
-        repository: ArtefactRepository | None = None,
+        repository: ArtefactReadPort,
+        artefact_store: ReviewPackExportPort,
         registry: ArtefactTypeRegistry | None = None,
-        artefact_store: ArtefactStore | None = None,
     ) -> None:
-        self.repository = repository or ArtefactRepository()
+        self.repository = repository
+        self.artefact_store = artefact_store
         self.registry = registry or self._default_registry()
-        self.artefact_store = artefact_store or ArtefactStore()
 
     def _default_registry(self) -> ArtefactTypeRegistry:
         registry = ArtefactTypeRegistry()
