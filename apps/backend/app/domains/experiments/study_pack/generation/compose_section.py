@@ -12,11 +12,17 @@ from ..section.assembly import normalise_section
 from ..section.schemas import StudyPackSectionOutput
 from .agent_loop import run_agent_loop
 from .contracts.write_section import (
+    ContractMode,
     WriteGroundedSectionFromSources,
     WriteSection,
     signature_for,
 )
-from .prompt_projection import prompt_evidence, prompt_lesson, prompt_unit
+from .prompt_projection import (
+    grounded_lesson_content,
+    prompt_evidence,
+    prompt_lesson,
+    prompt_unit,
+)
 from .prompt_provenance import record_prompt
 from .tools.section_draft import SectionDraft, composition_tools
 from .tools.source_reading import Toolset
@@ -55,7 +61,7 @@ class ComposeSection(dspy.Module):
         self,
         *,
         lm: dspy.BaseLM,
-        contract_mode: str = "leveled",
+        contract_mode: ContractMode = "leveled",
         source_tools: Toolset | None = None,
         max_iterations: int = COMPOSITION_MAX_ITERATIONS,
         loop: Callable[..., dspy.Module] = dspy.ReAct,
@@ -80,14 +86,15 @@ class ComposeSection(dspy.Module):
         contract: type[dspy.Signature],
     ) -> dict:
         evidence = prompt_evidence(unit.source_evidence)
-        available = {
+        available: dict[str, object] = {
             "artefact_spec": request.artefact_spec,
             "policy": request.policy,
             "lesson_context": prompt_lesson(request.lesson_context),
             "unit_context": prompt_unit(unit),
-            "lesson_content": evidence,
             "source_evidence": evidence,
         }
+        if "lesson_content" in contract.input_fields:
+            available["lesson_content"] = grounded_lesson_content(unit=unit, signature=contract)
         return {name: available[name] for name in contract.input_fields if name in available}
 
     async def aforward(

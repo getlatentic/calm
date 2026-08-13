@@ -228,6 +228,33 @@ def test_the_leveled_signature_arm_sends_exactly_the_slices_the_profile_allows(
         )
 
 
+def test_a_grounded_level_refuses_to_render_without_the_evidence_it_teaches_from() -> None:
+    """Two readings of the retrieval policy must agree, or nothing may be sent.
+
+    ``signature_for`` picks the grounded contract from ``retrieval.enabled``; the
+    request builder fills evidence under ``provides_evidence`` and the evidence
+    scope. Disagreeing would tell the model to teach nothing beyond
+    ``lesson_content`` and hand it none — an ungrounded section inside the
+    evidence arm, which reads back as a weak C2 rather than a broken one.
+    """
+    request = build_request(example_plan(), profile_for(Hypothesis.H1, ConditionCode.C2))
+    stripped = request.model_copy(
+        update={
+            "units": [unit.model_copy(update={"source_evidence": []}) for unit in request.units]
+        }
+    )
+    lm = RecordingLM(completion(section=_draft()))
+    generator = GenerateSection(lm=lm, contract_mode="leveled")
+
+    with pytest.raises(ValueError, match="teaches only from lesson_content"):
+        asyncio.run(generator.generate_section(request=stripped, unit=stripped.units[0]))
+
+    assert lm.sent == [], "the ungrounded call reached the wire before it was refused"
+    # Positive control: the same call is sent once the evidence is there.
+    asyncio.run(generator.generate_section(request=request, unit=request.units[0]))
+    assert len(lm.sent) == 1
+
+
 def test_the_contract_mode_actually_selects_a_different_prompt() -> None:
     """Otherwise the arm above would pass by generating the shared prompt twice."""
     request = build_request(example_plan(), profile_for(Hypothesis.H1, ConditionCode.C2))

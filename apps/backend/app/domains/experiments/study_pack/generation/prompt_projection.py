@@ -71,6 +71,32 @@ def prompt_evidence(evidence: list[SourceEvidenceItem]) -> list[dict]:
     return [_without_record_keys(item.model_dump(exclude_none=True)) for item in evidence]
 
 
+def grounded_lesson_content(
+    *,
+    unit: SectionGenerationUnit,
+    signature: type[dspy.Signature],
+) -> list[dict]:
+    """The evidence a grounded contract teaches from, refusing to render it empty.
+
+    Two consumers read the retrieval policy independently: ``signature_for``
+    selects a grounded contract from ``retrieval.enabled``, while the request
+    builder populates evidence under ``provides_evidence`` and the evidence
+    scope. When they disagree, the model is told to teach nothing beyond
+    ``lesson_content`` and handed nothing — which reads back as a weak evidence
+    condition rather than a broken one.
+
+    Raises:
+        ValueError: when a contract that teaches only from evidence has none.
+    """
+    evidence = prompt_evidence(unit.source_evidence)
+    if not evidence:
+        raise ValueError(
+            f"{signature.__name__} teaches only from lesson_content, "
+            f"and unit {unit.unit_id} carries no source evidence"
+        )
+    return evidence
+
+
 def leveled_inputs(
     *,
     request: StudyPackRequest,
@@ -84,7 +110,7 @@ def leveled_inputs(
         "unit_context": prompt_unit(unit),
     }
     if "lesson_content" in signature.input_fields:
-        inputs["lesson_content"] = prompt_evidence(unit.source_evidence)
+        inputs["lesson_content"] = grounded_lesson_content(unit=unit, signature=signature)
     return inputs
 
 
