@@ -18,7 +18,6 @@ from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.application.result_schemas import RatingImportResult
 from app.domains.evaluation.infrastructure.models import EvaluationRater, EvaluationRating
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
@@ -38,8 +37,8 @@ class OfflineRatingRow:
 class RatingImportApplicationService:
     """Own the bulk offline-import workflow (per-row resolve + upsert + error rollup)."""
 
-    def __init__(self, repository: EvaluationRepositoryPort | None = None) -> None:
-        self.repository = repository or EvaluationRepository()
+    def __init__(self, repository: EvaluationRepositoryPort) -> None:
+        self.repository = repository
 
     async def import_ratings(
         self,

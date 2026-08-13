@@ -581,9 +581,13 @@ class WorkflowApplicationService:
     without dragging the database surface along.
     """
 
-    def __init__(self, repository: ExperimentRepositoryPort) -> None:
+    def __init__(
+        self,
+        repository: ExperimentRepositoryPort,
+        statistics_service: StatisticsApplicationService,
+    ) -> None:
         self.repository: ExperimentRepositoryPort = repository
-        self.statistics_service = StatisticsApplicationService(experiment_repository=repository)
+        self.statistics_service = statistics_service
 
     async def compute(
         self, db: AsyncSession, actor: Actor, experiment_id: str

@@ -20,7 +20,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.evaluation.api.schemas import (
     H1PacketRatingSaveRequest,
     H2PacketRatingSaveRequest,
@@ -51,6 +50,7 @@ from app.domains.evaluation.application.packet_runtime import (
     PacketRuntime,
     PacketRuntimeContext,
 )
+from app.domains.evaluation.application.peer_ports import PackArtefactsPort
 from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.application.rating_validation import (
     RatingValidationService,
@@ -67,7 +67,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRater,
     EvaluationRating,
 )
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
@@ -102,18 +101,16 @@ class EvaluationApplicationService:
 
     def __init__(
         self,
-        repository: EvaluationRepositoryPort | None = None,
+        repository: EvaluationRepositoryPort,
         *,
         experiment_repository: ExperimentRepositoryPort,
-        experiment_context_service: ExperimentContextApplicationService | None = None,
-        artefact_repository: ArtefactRepository | None = None,
+        experiment_context_service: ExperimentContextApplicationService,
+        artefact_repository: PackArtefactsPort,
     ) -> None:
-        self.repository = repository or EvaluationRepository()
+        self.repository = repository
         self.experiment_repository = experiment_repository
-        self.experiment_context_service = (
-            experiment_context_service or ExperimentContextApplicationService(experiment_repository)
-        )
-        self.artefact_repository = artefact_repository or ArtefactRepository()
+        self.experiment_context_service = experiment_context_service
+        self.artefact_repository = artefact_repository
         self.payloads = PacketDetailPayloads()
         self.runtime = PacketRuntime(
             self.repository,

@@ -20,12 +20,12 @@ from pydantic import ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.application.constants import H1_RUBRIC, H2_RUBRIC
 from app.domains.evaluation.application.errors import EvaluationApplicationError, bounded_int
 from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
 from app.domains.evaluation.application.packet_runtime import PacketRuntimeContext
+from app.domains.evaluation.application.peer_ports import PackArtefactsPort
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
@@ -65,8 +65,8 @@ def mean_score(values: list[float]) -> float:
 class RatingValidationService:
     """Own the H1/H2 score validation + the sections + not-found policies they need."""
 
-    def __init__(self, artefact_repository: ArtefactRepository | None = None) -> None:
-        self.artefact_repository = artefact_repository or ArtefactRepository()
+    def __init__(self, artefact_repository: PackArtefactsPort) -> None:
+        self.artefact_repository = artefact_repository
         self.payloads = PacketDetailPayloads()
 
     # ===== Score validation =====

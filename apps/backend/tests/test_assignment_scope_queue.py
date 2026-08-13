@@ -16,11 +16,15 @@ from typing import Any
 import pytest
 
 from app.domains.evaluation.application.assignment_scope import AssignmentScope
-from app.domains.evaluation.application.audit_service import AuditApplicationService
 from app.domains.evaluation.application.errors import EvaluationApplicationError
-from app.domains.evaluation.application.service import EvaluationApplicationService
 from app.domains.evaluation.infrastructure.models import RaterAssignment
 from app.shared.experiment_enums import Hypothesis
+from tests.evaluation_collaborators import (
+    audit_service as build_audit_service,
+)
+from tests.evaluation_collaborators import (
+    evaluation_service as build_evaluation_service,
+)
 
 _LESSON_A = uuid.UUID(int=101)
 _LESSON_B = uuid.UUID(int=102)
@@ -242,8 +246,8 @@ async def test_audit_assigned_rater_sees_only_assigned_items() -> None:
         ],
         audit_items=[_audit_item(audit_item_id="SGA-1"), _audit_item(audit_item_id="SGA-2")],
     )
-    service = AuditApplicationService(
-        repository=repo, experiment_repository=_FakeExperimentRepository()
+    service = build_audit_service(
+        repository=repo, experiments=_FakeExperimentRepository()
     )
     queue = await service.list_audit_queue(db=None, rater_id=rater.rater_id)
     assert [item["audit_item_id"] for item in queue] == ["SGA-1"]
@@ -257,8 +261,8 @@ async def test_audit_unassigned_rater_sees_empty_queue() -> None:
         assignments=[],
         audit_items=[_audit_item(audit_item_id="SGA-1"), _audit_item(audit_item_id="SGA-2")],
     )
-    service = AuditApplicationService(
-        repository=repo, experiment_repository=_FakeExperimentRepository()
+    service = build_audit_service(
+        repository=repo, experiments=_FakeExperimentRepository()
     )
     queue = await service.list_audit_queue(db=None, rater_id=rater.rater_id)
     assert queue == []
@@ -275,8 +279,8 @@ async def test_save_h2_rating_rejects_unassigned_packet() -> None:
         assignments=[],  # rater holds no H2 assignment
         packets=[_h2_packet(code="P0-1", focal_case_id="EFC-1")],
     )
-    service = EvaluationApplicationService(
-        repository=repo, experiment_repository=_FakeExperimentRepository()
+    service = build_evaluation_service(
+        repository=repo, experiments=_FakeExperimentRepository()
     )
     with pytest.raises(EvaluationApplicationError) as info:
         await service.save_rating(
@@ -301,8 +305,8 @@ async def test_save_audit_rating_rejects_unassigned_item() -> None:
         assignments=[],  # rater holds no audit assignment
         audit_items=[_audit_item(audit_item_id="SGA-1")],
     )
-    service = AuditApplicationService(
-        repository=repo, experiment_repository=_FakeExperimentRepository()
+    service = build_audit_service(
+        repository=repo, experiments=_FakeExperimentRepository()
     )
     payload = SimpleNamespace(
         source_relevance=2,

@@ -22,6 +22,7 @@ from app.domains.evaluation.api.deps import (
     evaluation_service,
     export_service,
     rater_assignment_service,
+    rating_import_service,
     statistics_service,
 )
 from app.domains.evaluation.api.schemas import (
@@ -382,6 +383,7 @@ async def investigation_results_rollup(
 async def import_ratings(
     payload: RatingImportRequest,
     db: AsyncSession = Depends(get_db),
+    service: RatingImportApplicationService = Depends(rating_import_service),
     _actor: Actor = Depends(requires(obj="rating:*", act="import")),
 ) -> RatingImportResult:
     """Bulk-import offline rater ratings (research-manager action)."""
@@ -395,7 +397,7 @@ async def import_ratings(
         )
         for row in payload.ratings
     ]
-    return await RatingImportApplicationService().import_ratings(db=db, rows=rows)
+    return await service.import_ratings(db=db, rows=rows)
 
 
 @router.get(

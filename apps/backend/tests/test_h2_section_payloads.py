@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from typing import cast
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,8 +20,10 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
     PostClassReviewPack,
     ReviewPackStep,
 )
+from app.domains.evaluation.application.peer_ports import PackArtefactsPort
 from app.domains.evaluation.application.rating_validation import RatingValidationService
 from app.shared.session_plan_view import SessionPlanView
+from tests.evaluation_collaborators import NoPackArtefacts
 
 
 @dataclass(frozen=True)
@@ -41,7 +44,7 @@ def _pack(steps: list[ReviewPackStep]) -> PostClassReviewPack:
 @pytest.mark.asyncio
 async def test_h2_sections_iterate_base_and_flag_candidate_missing() -> None:
     """A base section the personalised candidate drops is surfaced and flagged."""
-    validation = RatingValidationService()
+    validation = RatingValidationService(cast(PackArtefactsPort, NoPackArtefacts()))
     base = _pack(
         [
             ReviewPackStep(step_id="step:step01", title="Multiples", lesson_objective_id="lop01"),

@@ -20,6 +20,10 @@ from app.domains.evaluation.application.rater_assignment_service import (
     RaterAssignmentService,
 )
 from app.domains.evaluation.infrastructure.models import RaterAssignment
+from tests.evaluation_collaborators import NoLearnerNames
+from tests.evaluation_collaborators import (
+    rater_assignment_service as build_rater_assignment_service,
+)
 
 
 @dataclass
@@ -114,7 +118,7 @@ def _make_rater(*, rater_id: str = "EVR-1"):
 
 
 def _service_with(eval_repo: _FakeEvaluationRepository, exp_repo: _FakeExperimentRepository):
-    return RaterAssignmentService(repository=eval_repo, experiment_repository=exp_repo)
+    return build_rater_assignment_service(repository=eval_repo, experiments=exp_repo)
 
 
 # ===== H1 =====
@@ -233,7 +237,9 @@ async def test_h2_refuses_fourth_rater_per_focal_case() -> None:
     )
     exp_repo = _FakeExperimentRepository(experiments={"EXP-1": experiment})
     svc = _RaterAssignmentServiceWithStubbedFocal(
-        repository=eval_repo, experiment_repository=exp_repo
+        eval_repo,
+        experiment_repository=exp_repo,
+        learner_repository=NoLearnerNames(),
     )
 
     for rid in rater_ids[:3]:

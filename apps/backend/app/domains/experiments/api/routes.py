@@ -12,7 +12,7 @@ from app.domains.assessments.classwork_schemas import (
     ClassworkCoverageResponse,
     ManualClassworkCreateRequest,
 )
-from app.domains.experiments.api.deps import experiment_repository
+from app.domains.experiments.api.deps import experiment_repository, workflow_service
 from app.domains.experiments.api.progress_stream import stream_channel_to_websocket
 from app.domains.experiments.api.schemas import (
     EvaluationPacketExportResponse,
@@ -526,7 +526,7 @@ async def get_experiment_workflow(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    service: WorkflowApplicationService = Depends(workflow_service),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> WorkflowSnapshotResponse:
     """Return the 7-phase / 18-row workflow snapshot for the Overview.
@@ -536,7 +536,6 @@ async def get_experiment_workflow(
     derivation now lives in ``workflow_service.build_snapshot`` so any other
     consumer (CLI, automation, thesis appendix export) sees the same shape.
     """
-    service = WorkflowApplicationService(repository)
     try:
         return await service.compute(db=db, actor=actor, experiment_id=experiment_id)
     except ExperimentApplicationError as error:

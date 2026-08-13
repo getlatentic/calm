@@ -32,7 +32,6 @@ from app.domains.evaluation.application.experiment_packets import (
     load_executions_packets_run_codes,
 )
 from app.domains.evaluation.application.ports import EvaluationRepositoryPort
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.shared.experiment_enums import Hypothesis
 
@@ -192,11 +191,11 @@ class BlindingKeyService:
 
     def __init__(
         self,
-        repository: EvaluationRepositoryPort | None = None,
+        repository: EvaluationRepositoryPort,
         *,
         experiment_repository: ExperimentRepositoryPort,
     ) -> None:
-        self.repository = repository or EvaluationRepository()
+        self.repository = repository
         self.experiment_repository = experiment_repository
 
     async def experiment_blinding_key(

@@ -22,13 +22,14 @@ from sqlalchemy import select, text
 
 from app.db.retry import commit_with_unique_retry
 from app.domains.evaluation.application.errors import EvaluationApplicationError
-from app.domains.evaluation.application.rater_assignment_service import (
-    RaterAssignmentService,
-)
 from app.domains.evaluation.infrastructure.models import EvaluationRater, RaterAssignment
+from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.school.models.structure import School
+from tests.evaluation_collaborators import (
+    rater_assignment_service as build_rater_assignment_service,
+)
 
 pytestmark = pytest.mark.asyncio
 
@@ -64,7 +65,9 @@ async def test_concurrent_h1_rater_cap_holds_at_limit(
 
     async def op(session, i):
         # The experiments repo is session-bound, so each racer builds its own.
-        service = RaterAssignmentService(experiment_repository=ExperimentRepository(session))
+        service = build_rater_assignment_service(
+            repository=EvaluationRepository(), experiments=ExperimentRepository(session)
+        )
         # Distinct raters → no idempotent short-circuit; the cap is the only gate.
         return await service.assign_h1(
             db=session,

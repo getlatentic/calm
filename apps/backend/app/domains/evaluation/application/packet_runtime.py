@@ -23,7 +23,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
     EvaluationRater,
 )
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContext,
     ExperimentContextApplicationService,
@@ -57,16 +56,14 @@ class PacketRuntimeContext:
 class PacketRuntime:
     def __init__(
         self,
-        repository: EvaluationRepositoryPort | None = None,
+        repository: EvaluationRepositoryPort,
         *,
         experiment_repository: ExperimentRepositoryPort,
-        experiment_context_service: ExperimentContextApplicationService | None = None,
+        experiment_context_service: ExperimentContextApplicationService,
     ) -> None:
-        self.repository = repository or EvaluationRepository()
+        self.repository = repository
         self.experiment_repository = experiment_repository
-        self.experiment_context_service = (
-            experiment_context_service or ExperimentContextApplicationService(experiment_repository)
-        )
+        self.experiment_context_service = experiment_context_service
 
     async def load_packet_runtime(
         self,

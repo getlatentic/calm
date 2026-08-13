@@ -26,7 +26,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
     EvaluationRating,
 )
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.shared.experiment_enums import Hypothesis
 
@@ -129,11 +128,11 @@ def _h2_rows(
 class ExportApplicationService:
     def __init__(
         self,
-        repository: EvaluationRepositoryPort | None = None,
+        repository: EvaluationRepositoryPort,
         *,
         experiment_repository: ExperimentRepositoryPort,
     ) -> None:
-        self.repository = repository or EvaluationRepository()
+        self.repository = repository
         self.experiment_repository = experiment_repository
 
     async def export_experiment_dataset(

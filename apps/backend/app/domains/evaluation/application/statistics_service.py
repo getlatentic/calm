@@ -38,7 +38,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
     EvaluationRating,
 )
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.study_pack.conditions.profiles import (
     condition_codes,
@@ -243,11 +242,11 @@ def _underpowered_notes(
 class StatisticsApplicationService:
     def __init__(
         self,
-        repository: EvaluationRepositoryPort | None = None,
+        repository: EvaluationRepositoryPort,
         *,
         experiment_repository: ExperimentRepositoryPort,
     ) -> None:
-        self.repository = repository or EvaluationRepository()
+        self.repository = repository
         self.experiment_repository = experiment_repository
 
     async def _batched_packets_and_expert_ratings_by_experiment(

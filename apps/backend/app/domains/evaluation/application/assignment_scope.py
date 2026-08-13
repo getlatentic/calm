@@ -27,7 +27,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.application.rater_assignment_service import HYPOTHESIS_AUDIT
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.shared.experiment_enums import Hypothesis
 
@@ -37,11 +36,11 @@ class AssignmentScope:
 
     def __init__(
         self,
-        repository: EvaluationRepositoryPort | None = None,
+        repository: EvaluationRepositoryPort,
         *,
         experiment_repository: ExperimentRepositoryPort,
     ) -> None:
-        self.repository = repository or EvaluationRepository()
+        self.repository = repository
         self.experiment_repository = experiment_repository
 
     async def assigned_scope_ids(

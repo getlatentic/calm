@@ -15,7 +15,6 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
-from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.api.schemas import SourceAuditRatingSaveRequest
 from app.domains.evaluation.application import source_audit_builder
@@ -25,6 +24,7 @@ from app.domains.evaluation.application.constants import (
     SOURCE_AUDIT_CRITERIA,
 )
 from app.domains.evaluation.application.errors import EvaluationApplicationError, bounded_int
+from app.domains.evaluation.application.peer_ports import PackArtefactsPort
 from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.application.source_record_format import friendly_source_record_id
 
@@ -41,7 +41,6 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationAuditRating,
 )
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
@@ -89,18 +88,16 @@ def _strip_audit_excerpt(text: str | None) -> str | None:
 class AuditApplicationService:
     def __init__(
         self,
-        repository: EvaluationRepositoryPort | None = None,
+        repository: EvaluationRepositoryPort,
         *,
         experiment_repository: ExperimentRepositoryPort,
-        experiment_context_service: ExperimentContextApplicationService | None = None,
-        artefact_repository: ArtefactRepository | None = None,
+        experiment_context_service: ExperimentContextApplicationService,
+        artefact_repository: PackArtefactsPort,
     ) -> None:
-        self.repository = repository or EvaluationRepository()
+        self.repository = repository
         self.experiment_repository = experiment_repository
-        self.experiment_context_service = (
-            experiment_context_service or ExperimentContextApplicationService(experiment_repository)
-        )
-        self.artefact_repository = artefact_repository or ArtefactRepository()
+        self.experiment_context_service = experiment_context_service
+        self.artefact_repository = artefact_repository
         self.assignment_scope = AssignmentScope(
             self.repository, experiment_repository=self.experiment_repository
         )

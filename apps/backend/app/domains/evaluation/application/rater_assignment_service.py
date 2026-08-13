@@ -25,16 +25,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
+from app.domains.evaluation.application.peer_ports import LearnerNamesPort
 from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.infrastructure.models import (
     EvaluationAuditItem,
     EvaluationRater,
     RaterAssignment,
 )
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentFocalCase
-from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.shared.ids import PublicIdPrefix, new_public_id
 
@@ -120,14 +119,14 @@ class RaterAssignmentService:
 
     def __init__(
         self,
-        repository: EvaluationRepositoryPort | None = None,
+        repository: EvaluationRepositoryPort,
         *,
         experiment_repository: ExperimentRepositoryPort,
-        learner_repository: LearnerRepository | None = None,
+        learner_repository: LearnerNamesPort,
     ) -> None:
-        self.repository = repository or EvaluationRepository()
+        self.repository = repository
         self.experiment_repository = experiment_repository
-        self.learner_repository = learner_repository or LearnerRepository()
+        self.learner_repository = learner_repository
 
     # ---------- writes ----------
 
