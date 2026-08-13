@@ -9,9 +9,13 @@ from app.domains.experiments.study_pack.workflow.h1.outcomes import (
     H1Verdict,
     SomeConditionsFailed,
 )
-from app.domains.experiments.study_pack.workflow.h2.outcomes import H2Complete
+from app.domains.experiments.study_pack.workflow.h2.outcomes import (
+    AllLearnersPersonalised,
+    H2Verdict,
+    SomeLearnersFailed,
+)
 
-ExperimentOutcome = H1Verdict | H2Complete
+ExperimentOutcome = H1Verdict | H2Verdict
 
 _CANCELLED = "execution cancelled before it finished"
 
@@ -46,7 +50,18 @@ def completion_status_for(outcome: ExperimentOutcome) -> CompletionStatus:
                 status=ExecutionStatus.SUCCEEDED,
                 summary=f"{len(conditions)} study pack(s) generated",
             )
-        case H2Complete(completed_learners=learners):
+        case SomeLearnersFailed(completed_learners=learners, failed_learners=failures):
+            failed_ids = [failure.focal_learner_id for failure in failures]
+            return CompletionStatus(
+                status=ExecutionStatus.FAILED,
+                summary=(
+                    f"{len(learners)} of {len(learners) + len(failed_ids)} "
+                    "learner(s) personalised (P0/P1)"
+                ),
+                error=f"learners failed to personalise: {', '.join(failed_ids)}",
+                error_category=ExecutionErrorCategory.GENERATION,
+            )
+        case AllLearnersPersonalised(completed_learners=learners):
             return CompletionStatus(
                 status=ExecutionStatus.SUCCEEDED,
                 summary=f"{len(learners)} learner(s) personalised (P0/P1)",

@@ -37,7 +37,7 @@ from app.domains.experiments.study_pack.workflow.h2.execution import (
     H2ExperimentInput,
 )
 from app.domains.experiments.study_pack.workflow.h2.experiment import H2Experiment
-from app.domains.experiments.study_pack.workflow.h2.outcomes import H2Complete
+from app.domains.experiments.study_pack.workflow.h2.outcomes import H2Verdict
 from app.domains.experiments.study_pack.workflow.progress import ProgressSink, watch_generation
 from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
 from app.domains.expert_content.application.excerpts_port import ExcerptsPort
@@ -60,7 +60,7 @@ async def run_h2_execution(
     execution: ExperimentExecution,
     runner: H2Experiment,
     on_progress: ProgressSink | None = None,
-) -> H2Complete:
+) -> H2Verdict:
     """Check the gate, record the focal cases, commit, then generate."""
     experiments = store.experiments
     inputs = await validated_h2_inputs(experiments=experiments, execution=execution)

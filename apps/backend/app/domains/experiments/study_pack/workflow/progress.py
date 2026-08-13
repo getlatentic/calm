@@ -66,6 +66,11 @@ def report_learner_packs(focal_learner_id: str) -> None:
     _report(f"P0/P1 ready for {focal_learner_id}")
 
 
+def report_learner_failed(focal_learner_id: str) -> None:
+    """Report one learner's failed pair only while someone is watching."""
+    _report(f"P0/P1 failed for {focal_learner_id}")
+
+
 def _report(message: str) -> None:
     watcher = _ACTIVE_PROGRESS.get()
     if watcher is not None:

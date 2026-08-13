@@ -73,6 +73,7 @@ from app.domains.experiments.study_pack.workflow.h2.execution import (
     H2ExperimentInput,
 )
 from app.domains.experiments.study_pack.workflow.h2.experiment import H2Experiment
+from app.domains.experiments.study_pack.workflow.h2.outcomes import SomeLearnersFailed
 from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
 from tests.condition_leakage_support import (
     CanaryPlan,
@@ -105,6 +106,7 @@ class _RecordingStore:
         self.target = target
         self.captured: list[tuple[ConditionCode, Any]] = []
         self.writes: list[CompletedConditionRun] = []
+        self.failed_writes: list[FailedConditionRun] = []
         self.batch_sizes: list[int] = []
         self.replaced_codes: list[ConditionCode] = []
 
@@ -124,8 +126,7 @@ class _RecordingStore:
         completed: Sequence[CompletedConditionRun],
         failed: Sequence[FailedConditionRun],
     ) -> None:
-        if failed:
-            raise AssertionError("this test expects every condition to succeed")
+        self.failed_writes.extend(failed)
         await self.save_completed(records=completed)
 
     async def find(
@@ -366,7 +367,16 @@ async def test_h2_runs_never_share_base_section_objects(
 
 
 @pytest.mark.asyncio
-async def test_h2_does_not_record_or_commit_an_incomplete_learner_cohort() -> None:
+async def test_h2_records_the_learners_it_finished_when_one_learner_fails() -> None:
+    """A learner's failure costs that learner, not the cohort.
+
+    Every learner already produced is minutes of model calls, and nothing about a
+    later learner's failure makes them unusable. The write is still one batch and
+    the execution still ends FAILED (``SomeLearnersFailed``), so no partial cohort
+    is ever read as complete. The failed learner is recorded as failed at BOTH
+    conditions: H2's observation is the pair.
+    """
+
     class _FailSecondLearner:
         """The real personaliser, except that one learner never finishes."""
 
@@ -390,20 +400,31 @@ async def test_h2_does_not_record_or_commit_an_incomplete_learner_cohort() -> No
         open_store=open_store,
     )
 
-    with pytest.raises(RuntimeError, match="personalisation failed"):
-        await experiment.run(
-            experiment=_h2_input(
-                plan,
-                base_sections,
-                learners=tuple(
-                    _learner_ctx(base_sections, learner) for learner in ("STU-A", "STU-B")
-                ),
-            ),
-        )
+    verdict = await experiment.run(
+        experiment=_h2_input(
+            plan,
+            base_sections,
+            learners=tuple(_learner_ctx(base_sections, learner) for learner in ("STU-A", "STU-B")),
+        ),
+    )
 
-    assert store.batch_sizes == []
-    assert open_store.opened == 0
-    assert open_store.commits == 0
+    assert isinstance(verdict, SomeLearnersFailed)
+    assert verdict.completed_learners == ("STU-A",)
+    assert [failure.focal_learner_id for failure in verdict.failed_learners] == ["STU-B"]
+    assert verdict.failed_learners[0].message == "personalisation failed"
+
+    # One batch, one commit — the cohort is still written as a single observation.
+    assert store.batch_sizes == [2]
+    assert open_store.opened == 1
+    assert open_store.commits == 1
+    assert {(write.student_id, write.condition_code) for write in store.writes} == {
+        ("STU-A", ConditionCode.P0),
+        ("STU-A", ConditionCode.P1),
+    }
+    assert {(write.student_id, write.condition_code) for write in store.failed_writes} == {
+        ("STU-B", ConditionCode.P0),
+        ("STU-B", ConditionCode.P1),
+    }
 
 
 def test_grounded_figures_are_spliced_into_sections_as_copies() -> None:
