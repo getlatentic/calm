@@ -46,10 +46,14 @@ uv run python -m experiments.h1_condition_eval.runner --lessons ... --conditions
 ```
 
 The harness skips Celery and the execution row entirely and drives the same workflow
-objects in-process. That is deliberate: it can vary `--model`, `--signatures`,
-`--repeats`, `--temperature` per run, which the production path has no way to express.
-**Everything below the workflow boundary is shared**, so a harness result and a production
-result come out of the same code.
+objects in-process. What it varies is the **composition**, not the workflow's inputs:
+`--model`, `--signatures`, `--repeats` and `--temperature` decide which collaborators
+`generator_arms.py` builds, exactly where `deps.py` builds the live ones for production.
+Neither path can reach a treatment the other cannot express through those constructors,
+and the arms that change what the model is shown are typed (`ContractMode`,
+`FigureSource`) rather than passed as loose strings. **Everything below the workflow
+boundary is shared**, so a harness result and a production result come out of the same
+code.
 
 ---
 
@@ -138,6 +142,15 @@ GenerateSection.generate_section(request, unit)       generation/generate_sectio
 `signature_for` is chosen **by what the profile provides, never by condition label** —
 which is the property that keeps the ladder honest.
 
+Two consumers read that policy independently, and `grounded_lesson_content` is what stops
+them disagreeing quietly: `signature_for` branches on `retrieval.enabled`, while the
+request builder fills evidence under `retrieval.provides_evidence` and the evidence scope.
+A grounded contract with an empty `lesson_content` raises instead of sending — it would
+otherwise teach from nothing while claiming to teach only from evidence, and read back as
+a weak evidence condition rather than a broken one. A step with no note therefore fails
+its condition in leveled mode; shared mode tolerates empty evidence by contract
+(`WriteSection`: *"May be empty — then do not cite any sources"*).
+
 ### What each rung actually changes
 
 | rung   | `ConditionProfile` field that differs                      | effect on the model call                                                                 |
@@ -171,12 +184,8 @@ FinaliseStudyPack.finalise(...)                       workflow/revision/finalise
             regenerate   — GenerateSection again, objective_text carrying the findings   ← MODEL CALL
             edit         — SectionReviser.revise(...)  (EditSection)                     ← MODEL CALL
             repair       — RepairGeneratedSection.repair_section(...)                    ← MODEL CALL
-                           dspy.ChainOfThought(RepairSection)   contracts/repair_section.py
+                           dspy.ChainOfThought(RepairSectionContract)
 ```
-
-C3's checks, from `_FULL_VALIDATION`: `objective_coverage`, `scope_compliance`,
-`source_refs_present`, `source_refs_valid`, `practice_is_checkable`, `content_grounding`,
-`internal_consistency`, `learner_facing_register`.
 
 So C3 = C2 + a critic pass + a bounded repair loop. That is the step the 2026-08-11 blind
 review found actually separates the arms: C3 topped all four rubric dimensions and was the
@@ -203,25 +212,38 @@ Four generations happen across H1; five condition runs are recorded.
 ```
 run_h2_execution(...)                                 application/h2_execution.py
   └─ H2Experiment.run(experiment=...)                 study_pack/workflow/h2/experiment.py
-       └─ for learner in experiment.learners:
-            ├─ P0 = _copy_base_pack(...)              NO model call — copies approved base sections
-            │        …but still builds its own request, so P0's condition run records
-            │        the profile P0 ran under rather than P1's
-            └─ P1 = await _personalise_pack(...)
+       ├─ for learner in experiment.learners:
+       │    └─ _learner_packs(...) → Result[LearnerPacks, str]
+       │         ├─ P0 = _copy_base_pack(...)         NO model call — copies approved base sections
+       │         │        …but still builds its own request: the rater-visible manifest
+       │         │        is projected from it (condition_run_artefact.py)
+       │         └─ P1 = await _personalise_pack(...)
+       └─ record_condition_runs(...)                  one atomic batch, then verdict_for(...)
 ```
 
-An incomplete cohort is **not** recorded: H2 has no per-learner `Result`, unlike H1.
+Each learner is wrapped in a `Result`, so **one learner failing does not lose the cohort** —
+the verdict is `AllLearnersPersonalised | SomeLearnersFailed`, and a partial cohort ends the
+execution FAILED. A failed learner is recorded as failed at *both* conditions: the
+observation H2 makes is the pair, so a base copy with no personalisation beside it is not
+one.
+
+The condition run's `condition_profile` is **not** read off that request — `records.py`
+derives it from `profile_for(hypothesis, condition_code)`, never a caller's copy. P0 builds
+a request because every pack carries one and the manifest is projected from it; building it
+under P0's own profile keeps that record describing what the reuse arm was given.
 
 ```
 PersonaliseLearnerPack.personalise(...)               workflow/h2/personalised_pack.py
   ├─ H2StudyPackRequestBuilder.build(...)             base_pack_id, learner_states, sources
-  └─ for base_section in base_sections:
+  └─ for base_section in base_sections:               → (section, PersonalisationOutcome)
        ├─ no learner state for this objective → keep the base section, no call
+       │                                        NO_LEARNER_STATE
        └─ else:
             scope_unit_evidence(unit, base_section)
             PersonaliseSection.personalise_section(...)                                  ← MODEL CALL
               dspy.ChainOfThought(<contract>)  record_prompt(f"personalisation.{contract}")
-            └─ if the result wrote nothing but visuals → fall back to the base section
+            ├─ wrote a learner-facing block    → PERSONALISED
+            └─ nothing but visuals             → keep the base section, EMPTY_RESULT
   └─ FinaliseStudyPack.finalise(profile=P1, ..., base_sections=base_sections)
        checks: objective_preservation, source_refs_valid, learner_facing_register
        retry_on_failure=True, max_retries=1                                              ← MODEL CALLS
@@ -230,6 +252,12 @@ PersonaliseLearnerPack.personalise(...)               workflow/h2/personalised_p
 P1 passes `base_sections` into `finalise`, which C0–C3 never do — that is what lets
 `objective_preservation` compare the personalised pack against what it started from, and
 what routes repair through `unit_for_p1_repair`.
+
+Both fallbacks keep a base section whose prose is indistinguishable from an adapted one, in
+the arm whose whole measurement is personalisation. So each section's outcome is recorded on
+the pack (`section/personalisation.py`) and persisted by `generated_pack_record`: analysis
+reads which sections P1 actually adapted rather than inferring it, and `EMPTY_RESULT` also
+logs a warning where it happens.
 
 ---
 
@@ -246,3 +274,11 @@ what routes repair through `unit_for_p1_repair`.
 **One rule to keep**: the DSPy modules carry no condition logic. If you find yourself
 adding `if condition ==` inside `generation/`, the change belongs in a `ConditionProfile`
 field instead — otherwise a condition stops being something you can diff.
+
+CI holds both halves of that rule, so neither depends on a reader remembering it:
+
+| the rule                                       | what enforces it                                                          |
+| ---------------------------------------------- | ------------------------------------------------------------------------- |
+| `generation/` names no condition **label**      | import-linter: *"generation reads condition profiles, never condition labels"* — the contract forbids `experiments.domain`, where `ConditionCode` lives |
+| the prompt text is identical across C0–C3       | `test_level_signatures.py::test_c0_and_c1_are_told_exactly_the_same_thing`, `test_prompt_instructions.py::test_the_two_h1a_arms_are_told_the_same_thing`, `::test_the_lesson_plan_codebook_is_identical_across_signatures` |
+| only permitted fields reach the wire            | `test_condition_wire_leakage.py` — asserts on the bytes each arm sent      |
