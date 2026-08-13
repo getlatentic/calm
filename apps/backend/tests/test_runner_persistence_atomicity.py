@@ -163,7 +163,7 @@ async def _count_artefacts_for_execution(db: Any, execution_db_id: uuid.UUID) ->
 
 async def test_savepoint_persists_full_batch(db) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    store = SqlAlchemyConditionRuns(db, ReviewPackArtefacts())
+    store = SqlAlchemyConditionRuns(db, ReviewPackArtefacts(db))
     execution_db_id = uuid.uuid4()
     payloads = [
         _payload(execution_db_id, ConditionCode.C0),
@@ -189,7 +189,7 @@ async def test_savepoint_persists_full_batch(db) -> None:
 
 async def test_savepoint_rolls_back_entire_batch_on_failure(db, monkeypatch) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    store = SqlAlchemyConditionRuns(db, ReviewPackArtefacts())
+    store = SqlAlchemyConditionRuns(db, ReviewPackArtefacts(db))
     execution_db_id = uuid.uuid4()
 
     # Force both runs to claim the SAME experiment_condition_run_id so the second
@@ -248,7 +248,7 @@ async def test_regenerate_replaces_failed_condition_and_leaves_frozen_untouched(
 
     all_ok = await regenerate_failed_condition(
         store=SqlAlchemyExperimentStore(db),
-        condition_runs=SqlAlchemyConditionRuns(db, ReviewPackArtefacts()),
+        condition_runs=SqlAlchemyConditionRuns(db, ReviewPackArtefacts(db)),
         experiment=H1ExperimentInput(
             run=ExperimentRun(
                 execution_db_id=execution_db_id,

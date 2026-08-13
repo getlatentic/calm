@@ -81,7 +81,7 @@ class SqlAlchemyConditionRuns:
             updated_at=utc_now(),
         )
         self._db.add(run)
-        self._artefacts.stage(self._db, condition_run=run, record=record)
+        self._artefacts.stage(condition_run=run, record=record)
         return run
 
     async def save_failed(

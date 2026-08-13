@@ -83,7 +83,9 @@ def test_the_active_model_is_the_overridden_one(arm_model: str) -> None:
 def test_a_condition_run_records_the_model_that_answered_it(arm_model: str) -> None:
     session = _StagingSession()
 
-    run = SqlAlchemyConditionRuns(cast(AsyncSession, session), ReviewPackArtefacts()).add_completed(
+    run = SqlAlchemyConditionRuns(
+        cast(AsyncSession, session), ReviewPackArtefacts(cast(AsyncSession, session))
+    ).add_completed(
         record=_completed_run(),
     )
 

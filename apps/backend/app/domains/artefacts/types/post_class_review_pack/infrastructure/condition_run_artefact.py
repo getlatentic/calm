@@ -99,15 +99,17 @@ def review_pack_manifest(
 class ReviewPackArtefacts:
     """Stage the review pack a condition run produced, for the store to commit."""
 
+    def __init__(self, session: AsyncSession) -> None:
+        self._db = session
+
     def stage(
         self,
-        db: AsyncSession,
         *,
         condition_run: ExperimentConditionRun,
         record: CompletedConditionRun,
     ) -> None:
         """Build the artefact for one completed run and stage it on the session."""
-        db.add(
+        self._db.add(
             build_review_pack_artefact(
                 condition_run=condition_run,
                 result=record.result,

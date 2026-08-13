@@ -30,7 +30,7 @@ class SqlAlchemyExperimentStore:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
         self._experiments = ExperimentRepository(session)
-        self._condition_runs = SqlAlchemyConditionRuns(session, ReviewPackArtefacts())
+        self._condition_runs = SqlAlchemyConditionRuns(session, ReviewPackArtefacts(session))
 
     @property
     def experiments(self) -> ExperimentRepository:

@@ -10,8 +10,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 if TYPE_CHECKING:
     from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 
@@ -23,10 +21,13 @@ class ConditionRunArtefacts(Protocol):
 
     def stage(
         self,
-        db: AsyncSession,
         *,
         condition_run: ExperimentConditionRun,
         record: CompletedConditionRun,
     ) -> None:
-        """Stage the artefact linked to this run; the store's commit persists it."""
+        """Stage the artefact linked to this run; the store's commit persists it.
+
+        Bound to the same session as the run it links to, so there is no session
+        to pass and no way to stage the pair across two.
+        """
         ...
