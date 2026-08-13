@@ -46,13 +46,13 @@ async def start_execution(
     dispatch: ConditionedDispatch = dispatch_conditioned_execution,
 ) -> ExperimentExecution:
     """Start one generation: H1's C0–C3, or H2's P0/P1 per focal learner."""
-    experiment = await experiment_or_error(repository, db, experiment_id)
-    await ensure_plan_is_approved(repository, db, experiment)
+    experiment = await experiment_or_error(repository, experiment_id)
+    await ensure_plan_is_approved(repository, experiment)
 
-    prior = await executions_for_hypothesis(repository, db, experiment.id, hypothesis)
+    prior = await executions_for_hypothesis(repository, experiment.id, hypothesis)
     ensure_no_generation_in_flight(prior)
     if hypothesis is Hypothesis.H1:
-        await ensure_h1_conditions_unfrozen(repository, db, prior)
+        await ensure_h1_conditions_unfrozen(repository, prior)
 
     execution = await create_execution(
         repository,
@@ -83,8 +83,8 @@ async def retry_condition(
     Only that condition regenerates — the worker refuses to touch a frozen,
     succeeded one.
     """
-    experiment = await experiment_or_error(repository, db, experiment_id)
-    h1_executions = await executions_for_hypothesis(repository, db, experiment.id, Hypothesis.H1)
+    experiment = await experiment_or_error(repository, experiment_id)
+    h1_executions = await executions_for_hypothesis(repository, experiment.id, Hypothesis.H1)
     if not h1_executions:
         raise ExperimentApplicationError(404, "no_h1_execution")
 

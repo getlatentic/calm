@@ -28,7 +28,6 @@ from app.domains.evaluation.infrastructure.models import (
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.experiment_enums import Hypothesis
 
 
@@ -131,10 +130,11 @@ class ExportApplicationService:
     def __init__(
         self,
         repository: EvaluationRepositoryPort | None = None,
-        experiment_repository: ExperimentRepositoryPort | None = None,
+        *,
+        experiment_repository: ExperimentRepositoryPort,
     ) -> None:
         self.repository = repository or EvaluationRepository()
-        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_repository = experiment_repository
 
     async def export_experiment_dataset(
         self,
@@ -148,7 +148,7 @@ class ExportApplicationService:
         export); a ``synthetic`` flag lets the analyst exclude dry-run proxy ratings.
         """
         _experiment, executions, packets, run_code = await load_executions_packets_run_codes(
-            self.experiment_repository, db, experiment_id
+            self.experiment_repository, experiment_id
         )
         packet_by_id = {packet.id: packet for packet in packets}
         ratings = await self.repository.list_all_ratings_for_packets(

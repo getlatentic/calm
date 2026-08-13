@@ -163,14 +163,14 @@ async def rate_experiment(
     lm = dspy.LM(model=CONFIG.dspy_model)
     chosen = [p for p in (personas or list(PERSONAS)) if p in PERSONAS]
 
-    repository = ExperimentRepository()
-    executions = await load_experiment_executions(db, experiment_id, repository=repository)
+    repository = ExperimentRepository(db)
+    executions = await load_experiment_executions(experiment_id, repository=repository)
     if executions is None:
         return {"created": 0, "note": "experiment not found"}
     run_by_id: dict[str, ExperimentConditionRun] = {}
     packets: list[EvaluationPacket] = []
     for execution in executions:
-        for run in await repository.list_condition_runs(db, execution.id):
+        for run in await repository.list_condition_runs(execution.id):
             run_by_id[run.experiment_condition_run_id] = run
         packets += (
             (

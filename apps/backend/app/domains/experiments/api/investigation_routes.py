@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.experiments.api.deps import experiment_repository
 from app.domains.experiments.api.schemas import (
     InvestigationCreateRequest,
     InvestigationDetailResponse,
@@ -19,10 +20,11 @@ from app.domains.experiments.api.schemas import (
     InvestigationExperimentRow,
     InvestigationSummaryResponse,
 )
+from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.investigation_service import (
     InvestigationApplicationService,
 )
-from app.domains.experiments.application.service import ExperimentApplicationError
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -83,9 +85,10 @@ def _detail(investigation: Investigation, detail: JsonObject) -> InvestigationDe
 async def create_investigation(
     payload: InvestigationCreateRequest,
     db: AsyncSession = Depends(get_db),
+    repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="study:*", act="create")),
 ) -> InvestigationDetailResponse:
-    service = InvestigationApplicationService()
+    service = InvestigationApplicationService(repository)
     try:
         investigation = await service.create_investigation(
             db=db,
@@ -101,10 +104,11 @@ async def create_investigation(
 @router.get("", response_model=list[InvestigationSummaryResponse])
 async def list_investigations(
     db: AsyncSession = Depends(get_db),
+    repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="study:*", act="read")),
 ) -> list[InvestigationSummaryResponse]:
-    service = InvestigationApplicationService()
-    rows = await service.list_investigations(db=db)
+    service = InvestigationApplicationService(repository)
+    rows = await service.list_investigations()
     return [_summary(investigation, count) for investigation, count in rows]
 
 
@@ -112,11 +116,12 @@ async def list_investigations(
 async def get_investigation(
     investigation_id: str,
     db: AsyncSession = Depends(get_db),
+    repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="study:*", act="read")),
 ) -> InvestigationDetailResponse:
-    service = InvestigationApplicationService()
+    service = InvestigationApplicationService(repository)
     try:
-        investigation = await service.get_investigation(db=db, investigation_id=investigation_id)
+        investigation = await service.get_investigation(investigation_id=investigation_id)
         detail = await service.build_detail(db=db, investigation=investigation)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
@@ -128,9 +133,10 @@ async def end_investigation(
     investigation_id: str,
     payload: InvestigationEndRequest,
     db: AsyncSession = Depends(get_db),
+    repository: ExperimentRepositoryPort = Depends(experiment_repository),
     _actor: Actor = Depends(requires(obj="study:*", act="end")),
 ) -> InvestigationDetailResponse:
-    service = InvestigationApplicationService()
+    service = InvestigationApplicationService(repository)
     try:
         investigation = await service.end_investigation(
             db=db, investigation_id=investigation_id, ended_by=payload.ended_by

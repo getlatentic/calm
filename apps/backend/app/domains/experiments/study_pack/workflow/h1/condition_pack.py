@@ -4,7 +4,7 @@ import asyncio
 
 from app.shared.session_plan_view import SessionPlanView
 
-from ...conditions.profiles import ConditionProfile
+from ...conditions.policies import ConditionProfile
 from ...generation.ports import SectionGenerator
 from ...generation.prompt_provenance import capture_prompt_provenance
 from ...request.h1.builder import H1StudyPackRequestBuilder

@@ -3,11 +3,12 @@
 from typing import Protocol
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.shared.session_plan_view import SessionPlanView
 
 from ...condition_runs.records import CompletedConditionRun
-from ...condition_runs.store import ExperimentStoreFactory, record_condition_runs
+from ...condition_runs.store import record_condition_runs
 from ...conditions.policies import ConditionProfile
 from ...conditions.profiles import condition_codes, profile_for
 from ...request.schemas import H2StudyPackRequest, ObjectiveLearnerState, SessionSignals

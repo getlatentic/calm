@@ -33,7 +33,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.study_pack.conditions.profiles import (
     h1_main_condition_codes,
     profile_for,
@@ -59,8 +58,8 @@ def _h1_condition_is_teacher_gated(condition_code: str) -> bool:
 class PacketExportApplicationService:
     """Own the idempotent packet-export policy for an execution (H1 main / H2 paired)."""
 
-    def __init__(self, repository: ExperimentRepositoryPort | None = None) -> None:
-        self.repository: ExperimentRepositoryPort = repository or ExperimentRepository()
+    def __init__(self, repository: ExperimentRepositoryPort) -> None:
+        self.repository: ExperimentRepositoryPort = repository
 
     async def export_packets(
         self,
@@ -73,17 +72,17 @@ class PacketExportApplicationService:
         # statement so the transaction's read view forms after it (and after any
         # rival export has committed); otherwise two exports both read "stale" and
         # double-delete each other's freshly-inserted packets.
-        await self.repository.lock_execution_by_public_id(db, execution_id)
-        execution = await self.repository.get_execution(db, execution_id)
+        await self.repository.lock_execution_by_public_id(execution_id)
+        execution = await self.repository.get_execution(execution_id)
         if execution is None:
             raise ExperimentApplicationError(404, "execution_not_found")
-        existing_packets = await self.repository.list_packets(db, execution.id)
-        condition_runs = await self.repository.list_condition_runs(db, execution.id)
+        existing_packets = await self.repository.list_packets(execution.id)
+        condition_runs = await self.repository.list_condition_runs(execution.id)
         # Resolve each run's current pack once via the back-pointer; the rest of
         # the export keys off this map instead of a stored id on the run. A run
         # absent from the map has no generated pack yet (export not ready).
         packs = await self.repository.current_artefacts_by_condition_run(
-            db, [run.experiment_condition_run_id for run in condition_runs]
+            [run.experiment_condition_run_id for run in condition_runs]
         )
         pack_ids = {run_id: artefact.artefact_id for run_id, artefact in packs.items()}
         if existing_packets and self._packets_match_execution(
@@ -98,20 +97,19 @@ class PacketExportApplicationService:
             # dry-run ratings (rater.user_id IS NULL) are disposable and get cleared;
             # a real rating blocks the rebuild so the researcher decides explicitly.
             real_ratings = await self.repository.count_real_ratings_for_packets(
-                db, packet_ids=[packet.id for packet in existing_packets]
+                packet_ids=[packet.id for packet in existing_packets]
             )
             if real_ratings:
                 raise ExperimentApplicationError(409, "reexport_blocked_expert_ratings_exist")
             await self.repository.delete_packets(
-                db, packet_ids=[packet.id for packet in existing_packets]
+                packet_ids=[packet.id for packet in existing_packets]
             )
         if execution.hypothesis == Hypothesis.H1.value:
             return await self._export_h1_packets(
-                db=db, execution=execution, condition_runs=condition_runs, pack_ids=pack_ids
+                execution=execution, condition_runs=condition_runs, pack_ids=pack_ids
             )
-        focal_cases = await self.repository.list_focal_cases(db, execution.id)
+        focal_cases = await self.repository.list_focal_cases(execution.id)
         return await self._export_h2_packets(
-            db=db,
             execution=execution,
             condition_runs=condition_runs,
             focal_cases=focal_cases,
@@ -121,7 +119,6 @@ class PacketExportApplicationService:
     async def _export_h1_packets(
         self,
         *,
-        db: AsyncSession,
         execution: ExperimentExecution,
         condition_runs: list[ExperimentConditionRun],
         pack_ids: dict[str, str],
@@ -165,12 +162,11 @@ class PacketExportApplicationService:
                     updated_at=utc_now(),
                 )
             )
-        return await self.repository.save_packets(db, packets=packets)
+        return await self.repository.save_packets(packets=packets)
 
     async def _export_h2_packets(
         self,
         *,
-        db: AsyncSession,
         execution: ExperimentExecution,
         condition_runs: list[ExperimentConditionRun],
         focal_cases: list[ExperimentFocalCase],
@@ -231,7 +227,7 @@ class PacketExportApplicationService:
 
         if len(packets) != len(focal_case_by_id):
             raise ExperimentApplicationError(409, "h2_packet_export_count_mismatch")
-        return await self.repository.save_packets(db, packets=packets)
+        return await self.repository.save_packets(packets=packets)
 
     def _packets_match_execution(
         self,

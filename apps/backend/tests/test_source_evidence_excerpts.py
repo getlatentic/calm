@@ -8,18 +8,16 @@ missing.
 
 from __future__ import annotations
 
-from typing import cast
+from collections.abc import Sequence
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.infrastructure import lesson_sources as sources_module
-from app.domains.experiments.study_pack.infrastructure.lesson_sources import (
+from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.lesson_sources import (
     resolve_lesson_sources,
 )
-from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
 from app.domains.experiments.study_pack.request.sources import LessonSource, LessonSources
 from app.domains.expert_content.application.excerpt_resolver import reference_record_id
 from app.shared.experiment_enums import Hypothesis
@@ -55,19 +53,19 @@ def _plan(references: list[str]) -> SessionPlanView:
     )
 
 
-@pytest.mark.asyncio
-async def test_lesson_sources_keep_citation_and_resolved_content(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    plan = _plan([_CITATION, "Teacher handout"])
+class _FakeExcerpts:
+    """``ExcerptsPort`` stand-in — resolves the one reference that has a record."""
 
-    async def _resolve(db: AsyncSession, references: list[str]) -> dict[str, str]:
-        assert references == [_CITATION, "Teacher handout"]
+    async def excerpts_for(self, references: Sequence[str]) -> dict[str, str]:
+        assert list(references) == [_CITATION, "Teacher handout"]
         return {"ch02-b029": "The resolved textbook passage."}
 
-    monkeypatch.setattr(sources_module, "resolve_reference_excerpts", _resolve)
 
-    sources = await resolve_lesson_sources(cast(AsyncSession, object()), plan)
+@pytest.mark.asyncio
+async def test_lesson_sources_keep_citation_and_resolved_content() -> None:
+    plan = _plan([_CITATION, "Teacher handout"])
+
+    sources = await resolve_lesson_sources(_FakeExcerpts(), plan)
 
     assert sources.items == (
         LessonSource(

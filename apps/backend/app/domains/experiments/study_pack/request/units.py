@@ -6,7 +6,7 @@ from app.shared.session_plan_view import (
     SessionPlanView,
 )
 
-from ..conditions.profiles import ConditionProfile
+from ..conditions.policies import ConditionProfile
 from .evidence import SourceEvidenceProjector
 from .schemas import (
     ObjectiveLearnerState,

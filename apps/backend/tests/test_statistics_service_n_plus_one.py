@@ -55,24 +55,24 @@ class _FakeExperimentRepository:
     def _tick(self, name: str) -> None:
         self.calls[name] = self.calls.get(name, 0) + 1
 
-    async def get_experiment(self, db: object, experiment_id: str) -> Experiment | None:
+    async def get_experiment(self, experiment_id: str) -> Experiment | None:
         self._tick("get_experiment")
         return self.experiment if experiment_id == self.experiment.experiment_id else None
 
     async def list_executions_for_experiment(
-        self, db: object, experiment_db_id: uuid.UUID
+        self, experiment_db_id: uuid.UUID
     ) -> list[ExperimentExecution]:
         self._tick("list_executions_for_experiment")
         return list(self.executions)
 
     async def list_packets_for_executions(
-        self, db: object, execution_db_ids: Sequence[uuid.UUID]
+        self, *, execution_db_ids: Sequence[uuid.UUID]
     ) -> list[Any]:
         self._tick("list_packets_for_executions")
         return []
 
     async def list_condition_runs_for_executions(
-        self, db: object, execution_db_ids: Sequence[uuid.UUID]
+        self, *, execution_db_ids: Sequence[uuid.UUID]
     ) -> list[ExperimentConditionRun]:
         self._tick("list_condition_runs_for_executions")
         return [
@@ -81,14 +81,12 @@ class _FakeExperimentRepository:
             for run in self.condition_runs_by_execution.get(execution_db_id, [])
         ]
 
-    async def list_packets(self, db: object, execution_db_id: uuid.UUID) -> list[Any]:
+    async def list_packets(self, execution_db_id: uuid.UUID) -> list[Any]:
         # ANY call to this is a regression — the N+1 we just retired.
         self._tick("list_packets__NPLUSONE_REGRESSION")
         return []
 
-    async def list_condition_runs(
-        self, db: object, execution_db_id: uuid.UUID
-    ) -> list[ExperimentConditionRun]:
+    async def list_condition_runs(self, execution_db_id: uuid.UUID) -> list[ExperimentConditionRun]:
         # Same — any call here is the per-execution N+1 we retired.
         self._tick("list_condition_runs__NPLUSONE_REGRESSION")
         return []

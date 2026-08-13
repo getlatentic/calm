@@ -34,6 +34,8 @@ from app.domains.experiments.api.schemas import (
     ExperimentConditionRunResponse,
     ExperimentDetailResponse,
     ExperimentExecutionResponse,
+    ExperimentReadinessResponse,
+    ExperimentResponse,
 )
 from app.domains.experiments.api.workflow_schemas import (
     WorkflowItemResponse,
@@ -45,7 +47,7 @@ from app.domains.experiments.api.workflow_schemas import (
 )
 from app.domains.experiments.application.authorization import ExperimentAuthorization
 from app.domains.experiments.application.experiment_views import ExperimentViewBuilder
-from app.domains.experiments.application.service import ExperimentApplicationService
+from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.shared.auth import Actor
 
 H1_CONDITIONS = ("C0", "C1", "C2", "C3")
@@ -200,7 +202,9 @@ def _p0p1_row(executions: list[ExperimentExecutionResponse]) -> _WorkflowItem:
     )
 
 
-def _plan_phase(experiment, readiness) -> _WorkflowPhase:  # noqa: ANN001
+def _plan_phase(
+    experiment: ExperimentResponse, readiness: ExperimentReadinessResponse
+) -> _WorkflowPhase:
     has_plan = bool(experiment.plan_version_id)
     plan_href = "/lesson-plan" if has_plan else None
     return _WorkflowPhase(
@@ -265,7 +269,7 @@ def _h1_gen_phase(
     )
 
 
-def _teacher_phase(readiness) -> _WorkflowPhase:  # noqa: ANN001
+def _teacher_phase(readiness: ExperimentReadinessResponse) -> _WorkflowPhase:
     """Build the teacher-governance (C4) phase from the experiment's readiness.
 
     C4 is the classroom teacher's gate ONLY: they review + edit the C3 base pack
@@ -302,7 +306,9 @@ def _teacher_phase(readiness) -> _WorkflowPhase:  # noqa: ANN001
     )
 
 
-def _assessment_phase(experiment, readiness) -> _WorkflowPhase:  # noqa: ANN001
+def _assessment_phase(
+    experiment: ExperimentResponse, readiness: ExperimentReadinessResponse
+) -> _WorkflowPhase:
     learner_count = experiment.learner_count
     diagnostic_count = experiment.diagnostic_count
     focal_count = experiment.focal_learner_count
@@ -575,13 +581,9 @@ class WorkflowApplicationService:
     without dragging the database surface along.
     """
 
-    def __init__(
-        self,
-        experiment_service: ExperimentApplicationService | None = None,
-        statistics_service: StatisticsApplicationService | None = None,
-    ) -> None:
-        self.experiment_service = experiment_service or ExperimentApplicationService()
-        self.statistics_service = statistics_service or StatisticsApplicationService()
+    def __init__(self, repository: ExperimentRepositoryPort) -> None:
+        self.repository: ExperimentRepositoryPort = repository
+        self.statistics_service = StatisticsApplicationService(experiment_repository=repository)
 
     async def compute(
         self, db: AsyncSession, actor: Actor, experiment_id: str
@@ -592,13 +594,13 @@ class WorkflowApplicationService:
         ``ExperimentAuthorization`` gateway, then build the detail view, then
         compute statistics, then derive the workflow purely.
         """
-        authorization = ExperimentAuthorization(self.experiment_service.repository)
+        authorization = ExperimentAuthorization(self.repository)
         experiment = await authorization.load_and_authorize_experiment(
             db=db, actor=actor, experiment_id=experiment_id
         )
-        detail = await ExperimentViewBuilder(
-            self.experiment_service.repository
-        ).build_experiment_detail_view(db=db, experiment=experiment)
+        detail = await ExperimentViewBuilder(self.repository).build_experiment_detail_view(
+            experiment=experiment
+        )
         stats = await self.statistics_service.experiment_statistics(
             db=db, experiment_id=experiment_id
         )

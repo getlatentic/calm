@@ -29,7 +29,6 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.auth import Actor
 from app.shared.session_plan_view import SessionPlanView
 
@@ -59,13 +58,14 @@ class PacketRuntime:
     def __init__(
         self,
         repository: EvaluationRepositoryPort | None = None,
-        experiment_repository: ExperimentRepositoryPort | None = None,
+        *,
+        experiment_repository: ExperimentRepositoryPort,
         experiment_context_service: ExperimentContextApplicationService | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
-        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_repository = experiment_repository
         self.experiment_context_service = (
-            experiment_context_service or ExperimentContextApplicationService()
+            experiment_context_service or ExperimentContextApplicationService(experiment_repository)
         )
 
     async def load_packet_runtime(
@@ -75,19 +75,16 @@ class PacketRuntime:
         packet: EvaluationPacket,
     ) -> PacketRuntimeContext:
         execution = await self.experiment_repository.get_execution_by_db_id(
-            db,
             packet.execution_db_id,
         )
         if execution is None:
             raise EvaluationApplicationError(404, "execution_not_found")
         experiment = await self.experiment_repository.get_experiment_by_db_id(
-            db,
             execution.experiment_db_id,
         )
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
         experiment_context = await self.experiment_context_service.get_experiment_context(
-            db=db,
             experiment=experiment,
         )
         if experiment_context.plan_version is None:
@@ -95,8 +92,8 @@ class PacketRuntime:
         session_plan = SessionPlanView.model_validate(
             experiment_context.plan_version.session_plan or {}
         )
-        condition_runs = await self.experiment_repository.list_condition_runs(db, execution.id)
-        focal_cases = await self.experiment_repository.list_focal_cases(db, execution.id)
+        condition_runs = await self.experiment_repository.list_condition_runs(execution.id)
+        focal_cases = await self.experiment_repository.list_focal_cases(execution.id)
         return PacketRuntimeContext(
             execution=execution,
             experiment_context=experiment_context,

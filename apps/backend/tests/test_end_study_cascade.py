@@ -21,6 +21,7 @@ from app.domains.experiments.domain.types import (
     InvestigationStatus,
 )
 from app.domains.experiments.infrastructure.models import Experiment, Investigation
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 
 pytestmark = pytest.mark.asyncio
 
@@ -52,7 +53,7 @@ async def test_end_study_cascades_to_member_experiments(db) -> None:
     db.add_all([member_one, member_two, other_study])
     await db.flush()
 
-    result = await InvestigationApplicationService().end_investigation(
+    result = await InvestigationApplicationService(ExperimentRepository(db)).end_investigation(
         db=db, investigation_id="INV-CASCADE", ended_by="researcher"
     )
 

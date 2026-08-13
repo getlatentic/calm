@@ -1,5 +1,7 @@
 """Register Celery transport entrypoints for experiment worker use cases."""
 
+from celery import Task
+
 from app.infra.celery_app import celery_app
 from app.infra.litellm_worker import disable_litellm_telemetry, reset_litellm_logging_worker
 from app.infra.worker_async import run_in_worker
@@ -17,11 +19,12 @@ def retry_condition_run(execution_id: str, condition_code: str) -> None:
 
 
 @celery_app.task(
+    bind=True,
     name="experiments.run_conditioned_execution",
     acks_late=True,
     reject_on_worker_lost=True,
 )
-def run_conditioned_execution(execution_id: str) -> None:
+def run_conditioned_execution(self: Task, execution_id: str) -> None:
     """Run one conditioned execution in an isolated worker event loop."""
     disable_litellm_telemetry()
     reset_litellm_logging_worker()
@@ -30,4 +33,7 @@ def run_conditioned_execution(execution_id: str) -> None:
         conduct_conditioned_execution,
     )
 
-    run_in_worker(conduct_conditioned_execution(execution_id))
+    # The broker only restores a message once its previous owner is gone, which is
+    # what entitles the claim to take over an execution still marked RUNNING.
+    redelivered = bool((self.request.delivery_info or {}).get("redelivered"))
+    run_in_worker(conduct_conditioned_execution(execution_id, redelivered=redelivered))

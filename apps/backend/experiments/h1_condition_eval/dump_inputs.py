@@ -23,6 +23,7 @@ from app.domains.experiments.study_pack.generation.prompt_projection import (
     prompt_unit,
 )
 from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.schemas import H1StudyPackRequest
 from app.domains.experiments.study_pack.request.sources import LessonSources
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
@@ -57,7 +58,9 @@ explain a C1 advantage. C0 receives the legend and never receives the field.
 """
 
 
-def _request(builder: H1StudyPackRequestBuilder, plan: SessionPlanView, code):
+def _request(
+    builder: H1StudyPackRequestBuilder, plan: SessionPlanView, code: ConditionCode
+) -> H1StudyPackRequest:
     return builder.build(
         experiment_id="dump",
         lesson_id="dump",
@@ -67,12 +70,12 @@ def _request(builder: H1StudyPackRequestBuilder, plan: SessionPlanView, code):
     )
 
 
-def _dump_lesson_json(request, indent: int | None = None) -> str:
+def _dump_lesson_json(request: H1StudyPackRequest, indent: int | None = None) -> str:
     """The one place this file serialises a lesson, so it cannot drift from the prompt."""
     return json.dumps(prompt_lesson(request.lesson_context), indent=indent)
 
 
-def _prompt_chars(request) -> int:
+def _prompt_chars(request: H1StudyPackRequest) -> int:
     return len(_dump_lesson_json(request)) + sum(
         len(json.dumps(prompt_unit(unit))) for unit in request.units
     )
@@ -98,7 +101,7 @@ def _contract(builder: H1StudyPackRequestBuilder, plan: SessionPlanView) -> list
     return lines
 
 
-def _lesson(builder: H1StudyPackRequestBuilder, plan: SessionPlanView, key: str):
+def _lesson(builder: H1StudyPackRequestBuilder, plan: SessionPlanView, key: str) -> list[str]:
     lines = [f"---\n\n## {key} — {plan.topic}\n"]
     for code in CONDITIONS:
         request = _request(builder, plan, code)

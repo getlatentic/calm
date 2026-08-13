@@ -30,6 +30,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.repositor
 )
 from app.domains.experiments.application.execution_lifecycle import claim_execution
 from app.domains.experiments.domain.types import ExecutionStatus
+from app.domains.experiments.infrastructure.execution_context import bind_execution_context
 from app.domains.experiments.infrastructure.models import ExperimentExecution
 from app.infra.celery_app import MAX_TASK_DELIVERIES
 
@@ -51,15 +52,24 @@ async def test_execution_claim_poison_bounds_after_max_deliveries(session_factor
         )
         await seed.commit()
 
-    # Up to MAX_TASK_DELIVERIES crashed redeliveries are taken over and re-run.
+    # Up to MAX_TASK_DELIVERIES crashed redeliveries are taken over and re-run. Only the
+    # first is a fresh delivery; the rest find the row RUNNING and are entitled to take it
+    # over because the broker restored the message (its previous owner crashed).
     for attempt in range(1, MAX_TASK_DELIVERIES + 1):
         async with session_factory() as worker:
-            claimed = await claim_execution(worker, execution_id)
+            claimed = await claim_execution(
+                bind_execution_context(worker).store, execution_id, redelivered=attempt > 1
+            )
             assert claimed is not None, f"delivery {attempt} should still run"
 
     # The next redelivery is poison: claim refuses it and marks the execution FAILED.
     async with session_factory() as worker:
-        assert await claim_execution(worker, execution_id) is None
+        assert (
+            await claim_execution(
+                bind_execution_context(worker).store, execution_id, redelivered=True
+            )
+            is None
+        )
 
     async with session_factory() as check:
         row = (

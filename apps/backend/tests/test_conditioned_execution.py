@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
 
@@ -31,40 +32,59 @@ from app.domains.experiments.study_pack.workflow.h1.outcomes import (
 _EXECUTION_ID = "EXE-1"
 
 
-class _Session:
-    """An async-context session that records nothing but its own identity."""
+class _Repository:
+    """The one read the worker makes through the store, for the progress channel."""
 
-    async def __aenter__(self) -> _Session:
-        return self
+    async def get_experiment_by_db_id(self, _db_id: Any) -> SimpleNamespace:
+        return SimpleNamespace(experiment_id="EXP-1")
 
-    async def __aexit__(self, *_exc: object) -> None:
+
+class _Store:
+    """A unit of work that records nothing but its own identity."""
+
+    def __init__(self) -> None:
+        self.experiments = _Repository()
+
+    async def commit(self) -> None:
         return None
+
+    async def rollback(self) -> None:
+        return None
+
+
+class _Context:
+    """One attempt's collaborators, over one (fake) unit of work."""
+
+    def __init__(self) -> None:
+        self.store = _Store()
+        self.excerpts = object()
 
 
 class _Worker:
     """The worker's collaborators, replaced and recorded."""
 
     def __init__(self) -> None:
-        self.sessions: list[_Session] = []
-        self.finalized: list[tuple[_Session, ExecutionStatus, str | None, str | None]] = []
+        self.contexts: list[_Context] = []
+        self.finalized: list[tuple[_Store, ExecutionStatus, str | None, Any]] = []
         self.events: list[dict[str, Any]] = []
 
-    def open_session(self) -> _Session:
-        session = _Session()
-        self.sessions.append(session)
-        return session
+    @asynccontextmanager
+    async def open_context(self):
+        context = _Context()
+        self.contexts.append(context)
+        yield context
 
     async def finalize(
         self,
-        db: Any,
+        store: Any,
         execution_id: str,
         *,
         status: ExecutionStatus,
         error: str | None = None,
-        error_category: str | None = None,
+        error_category: Any = None,
     ) -> None:
         assert execution_id == _EXECUTION_ID
-        self.finalized.append((db, status, error, error_category))
+        self.finalized.append((store, status, error, error_category))
 
     def publish(self, _experiment_id: str, event: dict[str, Any]) -> None:
         self.events.append(event)
@@ -72,6 +92,14 @@ class _Worker:
     @property
     def terminal_events(self) -> list[dict[str, Any]]:
         return [event for event in self.events if event["type"] in {"done", "error"}]
+
+    @property
+    def run_store(self) -> _Store:
+        return self.contexts[0].store
+
+    @property
+    def terminal_store(self) -> _Store:
+        return self.contexts[1].store
 
 
 @pytest.fixture
@@ -84,18 +112,16 @@ def worker_double(monkeypatch: pytest.MonkeyPatch) -> _Worker:
         hypothesis=Hypothesis.H1.value,
     )
 
-    async def _claim(_db: Any, _execution_id: str) -> SimpleNamespace:
+    async def _claim(_store: Any, _execution_id: str, *, redelivered: bool) -> SimpleNamespace:
+        del redelivered
         return execution
 
-    class _Repository:
-        async def get_experiment_by_db_id(self, _db: Any, _db_id: Any) -> SimpleNamespace:
-            return SimpleNamespace(experiment_id="EXP-1")
-
-    monkeypatch.setattr(worker, "AsyncSessionLocal", double.open_session)
+    monkeypatch.setattr(worker, "open_execution_context", double.open_context)
     monkeypatch.setattr(worker, "claim_execution", _claim)
     monkeypatch.setattr(worker, "finalize_execution", double.finalize)
-    monkeypatch.setattr(worker, "ExperimentRepository", _Repository)
     monkeypatch.setattr(worker, "publish_synthetic_progress", double.publish)
+    # Building the real runner opens a language model; the use case is replaced below.
+    monkeypatch.setattr(worker, "build_h1_experiment", lambda: None)
     return double
 
 
@@ -131,6 +157,21 @@ async def test_a_successful_run_ends_in_exactly_one_done_event(
 
 
 @pytest.mark.asyncio
+async def test_a_successful_run_is_also_finalized_through_a_fresh_unit_of_work(
+    monkeypatch: pytest.MonkeyPatch,
+    worker_double: _Worker,
+) -> None:
+    """The attempt's own store sat idle across generation; the terminal write never uses it."""
+    _h1_returns(monkeypatch, AllConditionsGenerated(completed_conditions=(ConditionCode.C0,)))
+
+    await worker.conduct_conditioned_execution(_EXECUTION_ID)
+
+    finalized_on, _, _, _ = worker_double.finalized[0]
+    assert finalized_on is worker_double.terminal_store
+    assert finalized_on is not worker_double.run_store
+
+
+@pytest.mark.asyncio
 async def test_a_partial_run_reports_error_and_never_also_done(
     monkeypatch: pytest.MonkeyPatch,
     worker_double: _Worker,
@@ -152,26 +193,25 @@ async def test_a_partial_run_reports_error_and_never_also_done(
     _, status, error, category = worker_double.finalized[0]
     assert status == ExecutionStatus.FAILED
     assert error == "conditions failed to generate: C2"
-    assert category == ExecutionErrorCategory.GENERATION.value
+    assert category == ExecutionErrorCategory.GENERATION
 
 
 @pytest.mark.asyncio
-async def test_a_failed_run_is_finalized_through_a_fresh_session(
+async def test_a_failed_run_is_finalized_through_a_fresh_unit_of_work(
     monkeypatch: pytest.MonkeyPatch,
     worker_double: _Worker,
 ) -> None:
-    """Whatever failed may have poisoned the session, and this write cannot be lost."""
+    """Whatever failed may have poisoned the store, and this write cannot be lost."""
     _h1_raises(monkeypatch, RuntimeError("the model went away"))
 
     await worker.conduct_conditioned_execution(_EXECUTION_ID)
 
-    run_session, terminal_session = worker_double.sessions
     finalized_on, status, error, category = worker_double.finalized[0]
-    assert finalized_on is terminal_session
-    assert finalized_on is not run_session
+    assert finalized_on is worker_double.terminal_store
+    assert finalized_on is not worker_double.run_store
     assert status == ExecutionStatus.FAILED
     assert error == "the model went away"
-    assert category == ExecutionErrorCategory.GENERATION.value
+    assert category == ExecutionErrorCategory.GENERATION
 
 
 @pytest.mark.asyncio
@@ -187,5 +227,5 @@ async def test_cancellation_is_recorded_before_it_unwinds(
 
     _, status, _, category = worker_double.finalized[0]
     assert status == ExecutionStatus.FAILED
-    assert category == ExecutionErrorCategory.CANCELLED.value
+    assert category == ExecutionErrorCategory.CANCELLED
     assert [event["type"] for event in worker_double.terminal_events] == ["error"]

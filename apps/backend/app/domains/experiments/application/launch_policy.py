@@ -7,7 +7,6 @@ that passes them all may create an execution row.
 from __future__ import annotations
 
 from pydantic import ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.experiments.application.errors import ExperimentApplicationError
@@ -25,13 +24,12 @@ IN_FLIGHT_STATUSES: frozenset[ExecutionStatus] = frozenset(
 
 async def ensure_plan_is_approved(
     repository: ExperimentRepositoryPort,
-    db: AsyncSession,
     experiment: Experiment,
 ) -> None:
     """Refuse a generation whose lesson plan is unauthored, absent, unapproved or empty."""
     if experiment.plan_version_id is None:
         raise ExperimentApplicationError(409, "experiment_plan_not_authored")
-    plan_version = await repository.get_plan_version(db, experiment.plan_version_id)
+    plan_version = await repository.get_plan_version(experiment.plan_version_id)
     if plan_version is None:
         raise ExperimentApplicationError(404, "plan_version_not_found")
     if plan_version.status != PlanVersionStatus.APPROVED:
@@ -50,7 +48,6 @@ def ensure_no_generation_in_flight(executions: list[ExperimentExecution]) -> Non
 
 async def ensure_h1_conditions_unfrozen(
     repository: ExperimentRepositoryPort,
-    db: AsyncSession,
     prior: list[ExperimentExecution],
 ) -> None:
     """Refuse a fresh H1 generation once any H1 condition has succeeded.
@@ -65,7 +62,7 @@ async def ensure_h1_conditions_unfrozen(
     if not prior:
         return
     runs = await repository.list_condition_runs_for_executions(
-        db, [execution.id for execution in prior]
+        [execution.id for execution in prior]
     )
     if any(run.status == ConditionRunStatus.SUCCEEDED for run in runs):
         raise ExperimentApplicationError(409, "h1_conditions_frozen")

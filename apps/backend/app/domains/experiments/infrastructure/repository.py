@@ -5,7 +5,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from typing import cast
 
-from sqlalchemy import and_, case, delete, func, or_, select
+from sqlalchemy import and_, case, delete, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
@@ -25,7 +25,11 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRating,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
-from app.domains.experiments.domain.types import Hypothesis
+from app.domains.experiments.domain.types import (
+    ExecutionErrorCategory,
+    ExecutionStatus,
+    Hypothesis,
+)
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
@@ -41,12 +45,20 @@ from app.shared.time import utc_now
 
 
 class ExperimentRepository:
+    """Queries over experiments; the caller owns the transaction.
+
+    Bound to one session for its whole life — there is no per-call session
+    argument. Whoever opened that session decides when it commits.
+    """
+
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
     async def get_workspace(
         self,
-        db: AsyncSession,
         workspace_id: uuid.UUID,
     ) -> TeacherWorkspace | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(TeacherWorkspace)
             .where(TeacherWorkspace.id == workspace_id)
             .options(
@@ -66,12 +78,11 @@ class ExperimentRepository:
 
     async def list_workspaces_by_ids(
         self,
-        db: AsyncSession,
         workspace_ids: Sequence[uuid.UUID],
     ) -> list[TeacherWorkspace]:
         if not workspace_ids:
             return []
-        result = await db.execute(
+        result = await self._db.execute(
             select(TeacherWorkspace)
             .where(TeacherWorkspace.id.in_(workspace_ids))
             .options(
@@ -91,7 +102,6 @@ class ExperimentRepository:
 
     async def list_researcher_workspaces(
         self,
-        db: AsyncSession,
         *,
         school_id: uuid.UUID | None = None,
     ) -> Sequence[TeacherWorkspace]:
@@ -116,16 +126,15 @@ class ExperimentRepository:
         )
         if school_id is not None:
             stmt = stmt.where(Class.school_id == school_id)
-        result = await db.execute(stmt)
+        result = await self._db.execute(stmt)
         return result.scalars().unique().all()
 
     async def list_lessons_for_term_class_subject(
         self,
-        db: AsyncSession,
         *,
         term_class_subject_id: uuid.UUID,
     ) -> list[LessonPeriod]:
-        result = await db.execute(
+        result = await self._db.execute(
             select(LessonPeriod)
             .join(LessonPeriod.scheme_of_work)
             .where(SchemeOfWork.term_class_subject_id == term_class_subject_id)
@@ -139,12 +148,11 @@ class ExperimentRepository:
 
     async def list_lesson_periods_by_ids(
         self,
-        db: AsyncSession,
         lesson_period_ids: Sequence[uuid.UUID],
     ) -> list[LessonPeriod]:
         if not lesson_period_ids:
             return []
-        result = await db.execute(
+        result = await self._db.execute(
             select(LessonPeriod)
             .where(LessonPeriod.id.in_(lesson_period_ids))
             .options(
@@ -156,10 +164,9 @@ class ExperimentRepository:
 
     async def get_lesson_period(
         self,
-        db: AsyncSession,
         lesson_period_id: uuid.UUID,
     ) -> LessonPeriod | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(LessonPeriod)
             .where(LessonPeriod.id == lesson_period_id)
             .options(
@@ -171,11 +178,10 @@ class ExperimentRepository:
 
     async def list_approved_plan_versions_for_session(
         self,
-        db: AsyncSession,
         *,
         lesson_period_id: uuid.UUID,
     ) -> list[tuple[PlanVersion, LessonPlan]]:
-        result = await db.execute(
+        result = await self._db.execute(
             select(PlanVersion, LessonPlan)
             .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
             .where(
@@ -192,7 +198,6 @@ class ExperimentRepository:
 
     async def list_approved_plan_versions_for_lesson_periods(
         self,
-        db: AsyncSession,
         *,
         lesson_period_ids: Sequence[uuid.UUID],
     ) -> list[tuple[PlanVersion, LessonPlan]]:
@@ -204,7 +209,7 @@ class ExperimentRepository:
         """
         if not lesson_period_ids:
             return []
-        result = await db.execute(
+        result = await self._db.execute(
             select(PlanVersion, LessonPlan)
             .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
             .where(
@@ -221,21 +226,19 @@ class ExperimentRepository:
 
     async def get_plan_version(
         self,
-        db: AsyncSession,
         plan_version_id: str,
     ) -> PlanVersion | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(PlanVersion).where(PlanVersion.version_id == plan_version_id)
         )
         return result.scalars().first()
 
     async def get_plan_version_plan(
         self,
-        db: AsyncSession,
         *,
         plan_version_id: str,
     ) -> tuple[PlanVersion, LessonPlan] | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(PlanVersion, LessonPlan)
             .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
             .where(PlanVersion.version_id == plan_version_id)
@@ -245,34 +248,32 @@ class ExperimentRepository:
 
     async def list_plan_version_plans_by_ids(
         self,
-        db: AsyncSession,
         plan_version_ids: Sequence[str],
     ) -> list[tuple[PlanVersion, LessonPlan]]:
         if not plan_version_ids:
             return []
-        result = await db.execute(
+        result = await self._db.execute(
             select(PlanVersion, LessonPlan)
             .join(LessonPlan, PlanVersion.plan_id == LessonPlan.plan_id)
             .where(PlanVersion.version_id.in_(plan_version_ids))
         )
         return cast(list[tuple[PlanVersion, LessonPlan]], list(result.all()))
 
-    async def save_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment:
-        db.add(experiment)
-        await db.commit()
-        await db.refresh(experiment)
+    async def save_experiment(self, experiment: Experiment) -> Experiment:
+        self._db.add(experiment)
+        await self._db.commit()
+        await self._db.refresh(experiment)
         return experiment
 
-    async def update_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment:
-        db.add(experiment)
-        await db.commit()
-        await db.refresh(experiment)
+    async def update_experiment(self, experiment: Experiment) -> Experiment:
+        self._db.add(experiment)
+        await self._db.commit()
+        await self._db.refresh(experiment)
         return experiment
 
     async def is_workspace_owned_by_teacher(
         self,
         *,
-        db: AsyncSession,
         workspace_id: uuid.UUID,
         teacher_id: uuid.UUID,
     ) -> bool:
@@ -281,7 +282,7 @@ class ExperimentRepository:
         Used by ``ExperimentAuthorization`` to gate per-id reads. Returns
         ``True`` iff ``workspace_id`` exists AND is owned by ``teacher_id``.
         """
-        result = await db.execute(
+        result = await self._db.execute(
             select(TeacherWorkspace.id).where(
                 TeacherWorkspace.id == workspace_id,
                 TeacherWorkspace.teacher_id == teacher_id,
@@ -291,35 +292,32 @@ class ExperimentRepository:
 
     async def get_experiment(
         self,
-        db: AsyncSession,
         experiment_id: str,
     ) -> Experiment | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(Experiment).where(Experiment.experiment_id == experiment_id)
         )
         return result.scalars().first()
 
     async def list_experiments_by_public_ids(
         self,
-        db: AsyncSession,
         experiment_ids: Sequence[str],
     ) -> list[Experiment]:
         """Batch variant: one ``WHERE experiment_id IN (...)`` query."""
         if not experiment_ids:
             return []
-        result = await db.execute(
+        result = await self._db.execute(
             select(Experiment).where(Experiment.experiment_id.in_(experiment_ids))
         )
         return list(result.scalars().all())
 
     async def get_experiment_for_workspace_plan(
         self,
-        db: AsyncSession,
         *,
         teacher_workspace_id: uuid.UUID,
         plan_version_id: str,
     ) -> Experiment | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(Experiment).where(
                 Experiment.teacher_workspace_id == teacher_workspace_id,
                 Experiment.plan_version_id == plan_version_id,
@@ -329,20 +327,18 @@ class ExperimentRepository:
 
     async def set_experiment_plan_version(
         self,
-        db: AsyncSession,
         experiment: Experiment,
         plan_version_id: str,
     ) -> Experiment:
         """Bind the experiment's own (freshly authored) plan version."""
         experiment.plan_version_id = plan_version_id
-        db.add(experiment)
-        await db.commit()
-        await db.refresh(experiment)
+        self._db.add(experiment)
+        await self._db.commit()
+        await self._db.refresh(experiment)
         return experiment
 
     async def list_experiments(
         self,
-        db: AsyncSession,
         *,
         filters: ExperimentListFilters,
     ) -> Sequence[Experiment]:
@@ -379,11 +375,11 @@ class ExperimentRepository:
                 # explicit status filter stays strict (no un-run experiments).
                 match = or_(match, ExperimentExecution.id.is_(None))
             stmt = stmt.where(match)
-        result = await db.execute(stmt.limit(filters.limit))
+        result = await self._db.execute(stmt.limit(filters.limit))
         return result.scalars().unique().all()
 
     async def evaluation_modes_for_experiments(
-        self, db: AsyncSession, experiment_db_ids: Sequence[uuid.UUID]
+        self, experiment_db_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, str]:
         """Per-experiment evaluation mode derived from its ratings.
 
@@ -397,7 +393,7 @@ class ExperimentRepository:
         # ``max(case(... 1 else 0))`` collapses to 1 if any row matches, else 0.
         synth_marker = EvaluationRating.notes["synthetic"].as_string() == "true"
         live_marker = EvaluationRating.notes["synthetic"].as_string().is_distinct_from("true")
-        rows = await db.execute(
+        rows = await self._db.execute(
             select(
                 ExperimentExecution.experiment_db_id,
                 func.max(case((synth_marker, 1), else_=0)).label("has_synth"),
@@ -424,47 +420,42 @@ class ExperimentRepository:
 
     async def get_experiment_by_db_id(
         self,
-        db: AsyncSession,
         experiment_db_id: uuid.UUID,
     ) -> Experiment | None:
-        result = await db.execute(select(Experiment).where(Experiment.id == experiment_db_id))
+        result = await self._db.execute(select(Experiment).where(Experiment.id == experiment_db_id))
         return result.scalars().first()
 
     async def save_execution(
         self,
-        db: AsyncSession,
         execution: ExperimentExecution,
     ) -> ExperimentExecution:
-        db.add(execution)
-        await db.commit()
-        await db.refresh(execution)
+        self._db.add(execution)
+        await self._db.commit()
+        await self._db.refresh(execution)
         return execution
 
     async def save_focal_case(
         self,
-        db: AsyncSession,
         focal_case: ExperimentFocalCase,
     ) -> ExperimentFocalCase:
-        db.add(focal_case)
-        await db.commit()
-        await db.refresh(focal_case)
+        self._db.add(focal_case)
+        await self._db.commit()
+        await self._db.refresh(focal_case)
         return focal_case
 
     async def save_packets(
         self,
-        db: AsyncSession,
         *,
         packets: list[EvaluationPacket],
     ) -> list[EvaluationPacket]:
-        db.add_all(packets)
-        await db.commit()
+        self._db.add_all(packets)
+        await self._db.commit()
         for packet in packets:
-            await db.refresh(packet)
+            await self._db.refresh(packet)
         return packets
 
     async def delete_packets(
         self,
-        db: AsyncSession,
         *,
         packet_ids: list[uuid.UUID],
     ) -> None:
@@ -474,21 +465,21 @@ class ExperimentRepository:
         # after regeneration, or when a condition leaves the rater queue), so clear
         # the dependent ratings first — they belong to the replaced packet and are
         # stale once it is gone. Without this the delete hits a FK violation.
-        await db.execute(
+        await self._db.execute(
             delete(EvaluationRating).where(EvaluationRating.evaluation_packet_db_id.in_(packet_ids))
         )
-        result = await db.execute(
+        result = await self._db.execute(
             select(EvaluationPacket).where(EvaluationPacket.id.in_(packet_ids))
         )
         for packet in result.scalars().all():
-            await db.delete(packet)
+            await self._db.delete(packet)
         # Flush, don't commit: the caller (export_packets) re-inserts the new packet
         # set in the SAME transaction, so the replace is atomic — no window where the
         # execution has zero packets, and a failure before the re-insert rolls the
         # delete back too.
-        await db.flush()
+        await self._db.flush()
 
-    async def lock_execution_by_public_id(self, db: AsyncSession, execution_id: str) -> None:
+    async def lock_execution_by_public_id(self, execution_id: str) -> None:
         """Row-lock the execution to serialize packet export (``FOR UPDATE``).
 
         Called as export's FIRST statement on purpose: a locking read does not open
@@ -497,15 +488,13 @@ class ExperimentRepository:
         read taken first would miss the rival's packets and double-delete them (the
         same trap fixed in the rater-cap count).
         """
-        await db.execute(
+        await self._db.execute(
             select(ExperimentExecution.id)
             .where(ExperimentExecution.execution_id == execution_id)
             .with_for_update()
         )
 
-    async def count_real_ratings_for_packets(
-        self, db: AsyncSession, *, packet_ids: list[uuid.UUID]
-    ) -> int:
+    async def count_real_ratings_for_packets(self, *, packet_ids: list[uuid.UUID]) -> int:
         """Count ratings on these packets that come from REAL (onboarded) raters.
 
         Synthetic dry-run raters have ``user_id IS NULL`` and their ratings are
@@ -524,26 +513,83 @@ class ExperimentRepository:
                 EvaluationRater.user_id.isnot(None),
             )
         )
-        return int((await db.execute(stmt)).scalar_one())
+        return int((await self._db.execute(stmt)).scalar_one())
 
-    async def update_execution(self, db: AsyncSession, execution: ExperimentExecution) -> None:
-        db.add(execution)
-        await db.commit()
-        await db.refresh(execution)
+    async def update_execution(self, execution: ExperimentExecution) -> None:
+        self._db.add(execution)
+        await self._db.commit()
+        await self._db.refresh(execution)
+
+    async def mark_execution_running(
+        self,
+        execution_db_id: uuid.UUID,
+        *,
+        deliveries: int,
+    ) -> None:
+        """Record this delivery as the attempt that owns the execution."""
+        await self._set_execution(
+            execution_db_id,
+            status=ExecutionStatus.RUNNING,
+            delivery_count=deliveries,
+            error_message=None,
+            error_category=None,
+        )
+
+    async def mark_execution_poisoned(
+        self,
+        execution_db_id: uuid.UUID,
+        *,
+        deliveries: int,
+        error: str,
+    ) -> None:
+        """Fail an execution that has been delivered more often than the bound allows."""
+        await self._set_execution(
+            execution_db_id,
+            status=ExecutionStatus.FAILED,
+            delivery_count=deliveries,
+            error_message=error,
+            error_category=ExecutionErrorCategory.POISON.value,
+        )
+
+    async def record_terminal_status(
+        self,
+        execution_db_id: uuid.UUID,
+        *,
+        status: ExecutionStatus,
+        error: str | None,
+        error_category: ExecutionErrorCategory | None,
+    ) -> None:
+        """Write how an attempt ended, leaving its delivery count as claimed."""
+        await self._set_execution(
+            execution_db_id,
+            status=status,
+            error_message=error,
+            error_category=error_category.value if error_category else None,
+        )
+
+    async def _set_execution(
+        self,
+        execution_db_id: uuid.UUID,
+        **values: object,
+    ) -> None:
+        """Stage one execution-row status write; the caller's store commits it."""
+        await self._db.execute(
+            update(ExperimentExecution)
+            .where(ExperimentExecution.id == execution_db_id)
+            .values(updated_at=utc_now(), **values)
+        )
 
     async def get_execution(
         self,
-        db: AsyncSession,
         execution_id: str,
     ) -> ExperimentExecution | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExperimentExecution).where(ExperimentExecution.execution_id == execution_id)
         )
         return result.scalars().first()
 
     async def get_execution_for_update(
         self,
-        db: AsyncSession,
         execution_id: str,
     ) -> ExperimentExecution | None:
         """Row-lock + return the execution, to serialize status transitions.
@@ -554,7 +600,7 @@ class ExperimentRepository:
         (a cancel clobbered by the worker's SUCCEEDED, a redispatch's clear racing the
         worker's inserts, etc.).
         """
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExperimentExecution)
             .where(ExperimentExecution.execution_id == execution_id)
             .with_for_update()
@@ -567,7 +613,6 @@ class ExperimentRepository:
 
     async def clear_execution_generation(
         self,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
     ) -> None:
         """Delete a prior attempt's partial output so a re-run is idempotent.
@@ -583,7 +628,7 @@ class ExperimentRepository:
         """
         run_ids = (
             (
-                await db.execute(
+                await self._db.execute(
                     select(ExperimentConditionRun.experiment_condition_run_id).where(
                         ExperimentConditionRun.execution_db_id == execution_db_id
                     )
@@ -593,15 +638,15 @@ class ExperimentRepository:
             .all()
         )
         if run_ids:
-            await db.execute(
+            await self._db.execute(
                 delete(Artefact).where(Artefact.experiment_condition_run_id.in_(run_ids))
             )
-        await db.execute(
+        await self._db.execute(
             delete(ExperimentConditionRun).where(
                 ExperimentConditionRun.execution_db_id == execution_db_id
             )
         )
-        await db.execute(
+        await self._db.execute(
             delete(ExperimentFocalCase).where(
                 ExperimentFocalCase.execution_db_id == execution_db_id
             )
@@ -609,20 +654,18 @@ class ExperimentRepository:
 
     async def get_execution_by_db_id(
         self,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
     ) -> ExperimentExecution | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExperimentExecution).where(ExperimentExecution.id == execution_db_id)
         )
         return result.scalars().first()
 
     async def list_executions_for_experiment(
         self,
-        db: AsyncSession,
         experiment_db_id: uuid.UUID,
     ) -> list[ExperimentExecution]:
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExperimentExecution)
             .where(ExperimentExecution.experiment_db_id == experiment_db_id)
             .order_by(ExperimentExecution.created_at.desc())
@@ -631,13 +674,12 @@ class ExperimentRepository:
 
     async def list_executions_for_experiments(
         self,
-        db: AsyncSession,
         experiment_db_ids: Sequence[uuid.UUID],
     ) -> list[ExperimentExecution]:
         """Batch variant: one ``WHERE experiment_db_id IN (...)`` query."""
         if not experiment_db_ids:
             return []
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExperimentExecution)
             .where(ExperimentExecution.experiment_db_id.in_(experiment_db_ids))
             .order_by(ExperimentExecution.created_at.desc())
@@ -646,10 +688,9 @@ class ExperimentRepository:
 
     async def list_condition_runs(
         self,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
     ) -> list[ExperimentConditionRun]:
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExperimentConditionRun)
             .where(ExperimentConditionRun.execution_db_id == execution_db_id)
             .order_by(ExperimentConditionRun.created_at.asc())
@@ -658,13 +699,12 @@ class ExperimentRepository:
 
     async def list_condition_runs_for_executions(
         self,
-        db: AsyncSession,
         execution_db_ids: Sequence[uuid.UUID],
     ) -> list[ExperimentConditionRun]:
         """Batch variant: one ``WHERE execution_db_id IN (...)`` query."""
         if not execution_db_ids:
             return []
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExperimentConditionRun)
             .where(ExperimentConditionRun.execution_db_id.in_(execution_db_ids))
             .order_by(ExperimentConditionRun.created_at.asc())
@@ -673,10 +713,9 @@ class ExperimentRepository:
 
     async def list_focal_cases(
         self,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
     ) -> list[ExperimentFocalCase]:
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExperimentFocalCase)
             .where(ExperimentFocalCase.execution_db_id == execution_db_id)
             .order_by(ExperimentFocalCase.created_at.asc())
@@ -685,7 +724,6 @@ class ExperimentRepository:
 
     async def list_student_ids_for_experiment(
         self,
-        db: AsyncSession,
         experiment_public_id: str,
     ) -> set[str]:
         """Public student_ids that participated in any execution of this experiment.
@@ -695,19 +733,19 @@ class ExperimentRepository:
         (H1/H2) without being focal. Returns empty set if the experiment, its
         executions, or both participation tables are empty.
         """
-        experiment = await self.get_experiment(db, experiment_public_id)
+        experiment = await self.get_experiment(experiment_public_id)
         if experiment is None:
             return set()
-        executions = await self.list_executions_for_experiment(db, experiment.id)
+        executions = await self.list_executions_for_experiment(experiment.id)
         execution_db_ids = [execution.id for execution in executions]
         if not execution_db_ids:
             return set()
-        focal_result = await db.execute(
+        focal_result = await self._db.execute(
             select(ExperimentFocalCase.student_id).where(
                 ExperimentFocalCase.execution_db_id.in_(execution_db_ids)
             )
         )
-        run_result = await db.execute(
+        run_result = await self._db.execute(
             select(ExperimentConditionRun.student_id).where(
                 ExperimentConditionRun.execution_db_id.in_(execution_db_ids),
                 ExperimentConditionRun.student_id.is_not(None),
@@ -724,10 +762,9 @@ class ExperimentRepository:
 
     async def list_packets(
         self,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
     ) -> list[EvaluationPacket]:
-        result = await db.execute(
+        result = await self._db.execute(
             select(EvaluationPacket)
             .where(EvaluationPacket.execution_db_id == execution_db_id)
             .order_by(EvaluationPacket.created_at.desc())
@@ -736,13 +773,12 @@ class ExperimentRepository:
 
     async def list_packets_for_executions(
         self,
-        db: AsyncSession,
         execution_db_ids: Sequence[uuid.UUID],
     ) -> list[EvaluationPacket]:
         """Batch variant: one ``WHERE execution_db_id IN (...)`` query."""
         if not execution_db_ids:
             return []
-        result = await db.execute(
+        result = await self._db.execute(
             select(EvaluationPacket)
             .where(EvaluationPacket.execution_db_id.in_(execution_db_ids))
             .order_by(EvaluationPacket.created_at.desc())
@@ -751,12 +787,11 @@ class ExperimentRepository:
 
     async def next_attempt_number(
         self,
-        db: AsyncSession,
         *,
         experiment_db_id: uuid.UUID,
         hypothesis: Hypothesis,
     ) -> int:
-        result = await db.execute(
+        result = await self._db.execute(
             select(func.coalesce(func.max(ExperimentExecution.attempt_number), 0)).where(
                 ExperimentExecution.experiment_db_id == experiment_db_id,
                 ExperimentExecution.hypothesis == hypothesis.value,
@@ -766,11 +801,10 @@ class ExperimentRepository:
 
     async def next_experiment_code_sequence(
         self,
-        db: AsyncSession,
         *,
         code_prefix: str,
     ) -> int:
-        result = await db.execute(
+        result = await self._db.execute(
             select(Experiment.experiment_code).where(
                 Experiment.experiment_code.like(f"{code_prefix}-%")
             )
@@ -785,11 +819,10 @@ class ExperimentRepository:
 
     async def list_all_learners_for_class(
         self,
-        db: AsyncSession,
         *,
         class_id: uuid.UUID,
     ) -> list[LearnerProfile]:
-        result = await db.execute(
+        result = await self._db.execute(
             select(LearnerProfile)
             .where(LearnerProfile.class_id == class_id)
             .order_by(LearnerProfile.full_name.asc())
@@ -798,24 +831,22 @@ class ExperimentRepository:
 
     async def count_learners_for_class(
         self,
-        db: AsyncSession,
         *,
         class_id: uuid.UUID,
     ) -> int:
-        result = await db.execute(
+        result = await self._db.execute(
             select(func.count(LearnerProfile.student_id)).where(LearnerProfile.class_id == class_id)
         )
         return int(result.scalar() or 0)
 
     async def count_learners_per_class(
         self,
-        db: AsyncSession,
         *,
         class_ids: Sequence[uuid.UUID],
     ) -> dict[uuid.UUID, int]:
         if not class_ids:
             return {}
-        result = await db.execute(
+        result = await self._db.execute(
             select(LearnerProfile.class_id, func.count(LearnerProfile.student_id))
             .where(LearnerProfile.class_id.in_(class_ids))
             .group_by(LearnerProfile.class_id)
@@ -824,12 +855,11 @@ class ExperimentRepository:
 
     async def count_diagnostics_for_class_plan(
         self,
-        db: AsyncSession,
         *,
         class_id: uuid.UUID,
         plan_version_id: str,
     ) -> int:
-        result = await db.execute(
+        result = await self._db.execute(
             select(func.count(ExitTicketSubmission.id))
             .join(
                 LearnerProfile,
@@ -844,7 +874,6 @@ class ExperimentRepository:
 
     async def count_diagnostics_per_class_plan(
         self,
-        db: AsyncSession,
         *,
         pairs: Sequence[tuple[uuid.UUID, str]],
     ) -> dict[tuple[uuid.UUID, str], int]:
@@ -859,7 +888,7 @@ class ExperimentRepository:
             return {}
         class_ids = {pair[0] for pair in pairs}
         plan_version_ids = {pair[1] for pair in pairs}
-        result = await db.execute(
+        result = await self._db.execute(
             select(
                 LearnerProfile.class_id,
                 ExitTicketSubmission.plan_version_id,
@@ -882,12 +911,11 @@ class ExperimentRepository:
 
     async def latest_diagnostic_for_learner(
         self,
-        db: AsyncSession,
         *,
         student_id: str,
         plan_version_id: str,
     ) -> ExitTicketSubmission | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExitTicketSubmission)
             .where(
                 ExitTicketSubmission.student_id == student_id,
@@ -899,7 +927,6 @@ class ExperimentRepository:
 
     async def latest_diagnostic_per_student(
         self,
-        db: AsyncSession,
         *,
         student_ids: Sequence[str],
         plan_version_id: str,
@@ -914,7 +941,7 @@ class ExperimentRepository:
         """
         if not student_ids:
             return {}
-        result = await db.execute(
+        result = await self._db.execute(
             select(ExitTicketSubmission)
             .where(
                 ExitTicketSubmission.student_id.in_(student_ids),
@@ -931,25 +958,24 @@ class ExperimentRepository:
 
     async def get_artefact(
         self,
-        db: AsyncSession,
         artefact_id: str,
     ) -> Artefact | None:
-        result = await db.execute(select(Artefact).where(Artefact.artefact_id == artefact_id))
+        result = await self._db.execute(select(Artefact).where(Artefact.artefact_id == artefact_id))
         return result.scalars().first()
 
     async def list_artefacts_by_ids(
         self,
-        db: AsyncSession,
         artefact_ids: Sequence[str],
     ) -> list[Artefact]:
         if not artefact_ids:
             return []
-        result = await db.execute(select(Artefact).where(Artefact.artefact_id.in_(artefact_ids)))
+        result = await self._db.execute(
+            select(Artefact).where(Artefact.artefact_id.in_(artefact_ids))
+        )
         return list(result.scalars().all())
 
     async def current_artefacts_by_condition_run(
         self,
-        db: AsyncSession,
         run_ids: Sequence[str],
     ) -> dict[str, Artefact]:
         """Map each condition-run business id to its CURRENT pack artefact.
@@ -962,7 +988,7 @@ class ExperimentRepository:
         ids = [run_id for run_id in run_ids if run_id]
         if not ids:
             return {}
-        result = await db.execute(
+        result = await self._db.execute(
             select(Artefact)
             .where(Artefact.experiment_condition_run_id.in_(ids))
             .order_by(Artefact.created_at.asc())
@@ -982,15 +1008,13 @@ class ExperimentRepository:
 
     async def current_artefact_for_condition_run(
         self,
-        db: AsyncSession,
         run_id: str,
     ) -> Artefact | None:
         """The single current pack artefact for one condition run (see bulk variant)."""
-        return (await self.current_artefacts_by_condition_run(db, [run_id])).get(run_id)
+        return (await self.current_artefacts_by_condition_run([run_id])).get(run_id)
 
     async def set_artefact_review_status(
         self,
-        db: AsyncSession,
         *,
         artefact_id: str,
         review_status: ArtefactReviewStatus,
@@ -1004,7 +1028,7 @@ class ExperimentRepository:
         """
         artefact = (
             (
-                await db.execute(
+                await self._db.execute(
                     select(Artefact)
                     .where(Artefact.artefact_id == artefact_id)
                     .with_for_update()
@@ -1019,42 +1043,40 @@ class ExperimentRepository:
         artefact.review_status = review_status
         artefact.reviewed_at = utc_now()
         artefact.reviewed_by = reviewed_by
-        await db.commit()
-        await db.refresh(artefact)
+        await self._db.commit()
+        await self._db.refresh(artefact)
         return artefact
 
     # --- Investigations (the study: explicit parent of its experiments) ---
 
-    async def save_investigation(
-        self, db: AsyncSession, investigation: Investigation
-    ) -> Investigation:
-        db.add(investigation)
-        await db.commit()
-        await db.refresh(investigation)
+    async def save_investigation(self, investigation: Investigation) -> Investigation:
+        self._db.add(investigation)
+        await self._db.commit()
+        await self._db.refresh(investigation)
         return investigation
 
-    async def get_investigation(
-        self, db: AsyncSession, investigation_id: str
-    ) -> Investigation | None:
-        result = await db.execute(
+    async def get_investigation(self, investigation_id: str) -> Investigation | None:
+        result = await self._db.execute(
             select(Investigation).where(Investigation.investigation_id == investigation_id)
         )
         return result.scalars().first()
 
     async def get_investigation_by_db_id(
-        self, db: AsyncSession, investigation_db_id: uuid.UUID
+        self, investigation_db_id: uuid.UUID
     ) -> Investigation | None:
-        result = await db.execute(
+        result = await self._db.execute(
             select(Investigation).where(Investigation.id == investigation_db_id)
         )
         return result.scalars().first()
 
-    async def list_investigations(self, db: AsyncSession) -> Sequence[Investigation]:
-        result = await db.execute(select(Investigation).order_by(Investigation.created_at.desc()))
+    async def list_investigations(self) -> Sequence[Investigation]:
+        result = await self._db.execute(
+            select(Investigation).order_by(Investigation.created_at.desc())
+        )
         return result.scalars().all()
 
-    async def next_investigation_code_sequence(self, db: AsyncSession) -> int:
-        result = await db.execute(select(Investigation.investigation_code))
+    async def next_investigation_code_sequence(self) -> int:
+        result = await self._db.execute(select(Investigation.investigation_code))
         sequences = []
         for value in result.scalars().all():
             try:
@@ -1064,10 +1086,10 @@ class ExperimentRepository:
         return (max(sequences) if sequences else 0) + 1
 
     async def list_experiments_for_investigation(
-        self, db: AsyncSession, investigation_db_id: uuid.UUID
+        self, investigation_db_id: uuid.UUID
     ) -> Sequence[Experiment]:
         """Member experiments of a study, oldest first."""
-        result = await db.execute(
+        result = await self._db.execute(
             select(Experiment)
             .where(Experiment.investigation_db_id == investigation_db_id)
             .order_by(Experiment.created_at.asc())
@@ -1075,7 +1097,7 @@ class ExperimentRepository:
         return result.scalars().all()
 
     async def count_experiments_for_investigation(
-        self, db: AsyncSession, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
+        self, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
     ) -> int:
         """Count a study's member experiments (real ones only, unless asked)."""
         stmt = select(func.count(Experiment.id)).where(
@@ -1083,14 +1105,14 @@ class ExperimentRepository:
         )
         if not include_sandbox:
             stmt = stmt.where(Experiment.is_sandbox.is_(False))
-        result = await db.execute(stmt)
+        result = await self._db.execute(stmt)
         return int(result.scalar_one())
 
     async def list_lesson_period_ids_with_experiments(
-        self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID
+        self, *, teacher_workspace_id: uuid.UUID
     ) -> set[uuid.UUID]:
         """Lesson_period ids in this workspace that already have ≥1 experiment."""
-        result = await db.execute(
+        result = await self._db.execute(
             select(Experiment.lesson_period_id)
             .where(Experiment.teacher_workspace_id == teacher_workspace_id)
             .where(Experiment.lesson_period_id.is_not(None))

@@ -112,16 +112,16 @@ def _lesson_context(manifest: object) -> str:
 
 async def _experiment_condition_run_ids(db: AsyncSession, experiment_id: str) -> set[str]:
     """Every condition-run id belonging to one experiment (across its executions)."""
-    repository = ExperimentRepository()
-    experiment = await repository.get_experiment(db, experiment_id)
+    repository = ExperimentRepository(db)
+    experiment = await repository.get_experiment(experiment_id)
     if experiment is None:
         return set()
-    executions = await repository.list_executions_for_experiment(db, experiment.id)
+    executions = await repository.list_executions_for_experiment(experiment.id)
     if not executions:
         return set()
     run_ids: set[str] = set()
     for execution in executions:
-        for run in await repository.list_condition_runs(db, execution.id):
+        for run in await repository.list_condition_runs(execution.id):
             if run.experiment_condition_run_id:
                 run_ids.add(run.experiment_condition_run_id)
     return run_ids

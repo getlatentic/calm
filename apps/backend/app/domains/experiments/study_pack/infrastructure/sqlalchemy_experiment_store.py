@@ -8,9 +8,10 @@ from contextlib import asynccontextmanager
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import AsyncSessionLocal
+from app.domains.experiments.application.store import ExperimentStoreFactory
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 
 from ..condition_runs.records import CompletedConditionRun, FailedConditionRun
-from ..condition_runs.store import ExperimentStoreFactory
 from .sqlalchemy_condition_runs import SqlAlchemyConditionRuns
 
 
@@ -37,7 +38,12 @@ class SqlAlchemyExperimentStore:
 
     def __init__(self, session: AsyncSession, records: SqlAlchemyConditionRuns) -> None:
         self._session = session
+        self._experiments = ExperimentRepository(session)
         self._condition_runs = SessionBoundConditionRuns(session, records)
+
+    @property
+    def experiments(self) -> ExperimentRepository:
+        return self._experiments
 
     @property
     def condition_runs(self) -> SessionBoundConditionRuns:

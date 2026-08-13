@@ -34,7 +34,6 @@ from app.domains.evaluation.application.experiment_packets import (
 from app.domains.evaluation.application.ports import EvaluationRepositoryPort
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.experiment_enums import Hypothesis
 
 if TYPE_CHECKING:
@@ -194,16 +193,17 @@ class BlindingKeyService:
     def __init__(
         self,
         repository: EvaluationRepositoryPort | None = None,
-        experiment_repository: ExperimentRepositoryPort | None = None,
+        *,
+        experiment_repository: ExperimentRepositoryPort,
     ) -> None:
         self.repository = repository or EvaluationRepository()
-        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_repository = experiment_repository
 
     async def experiment_blinding_key(
         self, *, db: AsyncSession, experiment_id: str
     ) -> list[BlindingKeyRow]:
         experiment, executions, packets, run_code = await load_executions_packets_run_codes(
-            self.experiment_repository, db, experiment_id
+            self.experiment_repository, experiment_id
         )
         assignments = await self.repository.list_assignments_for_experiment(
             db, experiment_db_id=experiment.id

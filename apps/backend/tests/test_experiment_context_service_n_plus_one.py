@@ -19,7 +19,6 @@ from dataclasses import dataclass, field
 from typing import Any, cast
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
@@ -43,24 +42,24 @@ class _FakeLessonsRepo:
     def _tick(self, name: str) -> None:
         self.calls[name] = self.calls.get(name, 0) + 1
 
-    async def get_workspace(self, db: object, workspace_id: uuid.UUID) -> Any:
+    async def get_workspace(self, workspace_id: uuid.UUID) -> Any:
         self._tick("get_workspace")
         return self.workspace
 
     async def list_lessons_for_term_class_subject(
-        self, db: object, *, term_class_subject_id: uuid.UUID
+        self, *, term_class_subject_id: uuid.UUID
     ) -> list[Any]:
         self._tick("list_lessons_for_term_class_subject")
         return list(self.lessons)
 
     async def list_approved_plan_versions_for_lesson_periods(
-        self, db: object, *, lesson_period_ids: Sequence[uuid.UUID]
+        self, *, lesson_period_ids: Sequence[uuid.UUID]
     ) -> list[tuple[Any, Any]]:
         self._tick("list_approved_plan_versions_for_lesson_periods")
         return []
 
     async def list_approved_plan_versions_for_session(
-        self, db: object, *, lesson_period_id: uuid.UUID
+        self, *, lesson_period_id: uuid.UUID
     ) -> list[tuple[Any, Any]]:
         # ANY call here is the N+1 we retired.
         self._tick("list_approved_plan_versions_for_session__NPLUSONE_REGRESSION")
@@ -90,8 +89,7 @@ async def test_list_workspace_lessons_is_constant_queries(n_lessons: int) -> Non
     repo = _FakeLessonsRepo(workspace=workspace, lessons=lessons)
     service = ExperimentContextApplicationService(repository=cast(ExperimentRepositoryPort, repo))
 
-    async with AsyncSession() as db:
-        candidates = await service.list_workspace_lessons(db=db, workspace_id=uuid.uuid4())
+    candidates = await service.list_workspace_lessons(workspace_id=uuid.uuid4())
 
     assert len(candidates) == n_lessons
     # Per-element method MUST NOT have been called.
@@ -125,19 +123,17 @@ class _FakeFocalRepo:
     def _tick(self, name: str) -> None:
         self.calls[name] = self.calls.get(name, 0) + 1
 
-    async def list_all_learners_for_class(self, db: object, *, class_id: uuid.UUID) -> list[Any]:
+    async def list_all_learners_for_class(self, *, class_id: uuid.UUID) -> list[Any]:
         self._tick("list_all_learners_for_class")
         return list(self.learners)
 
     async def latest_diagnostic_per_student(
-        self, db: object, *, student_ids: Sequence[str], plan_version_id: str
+        self, *, student_ids: Sequence[str], plan_version_id: str
     ) -> dict[str, Any]:
         self._tick("latest_diagnostic_per_student")
         return {}
 
-    async def latest_diagnostic_for_learner(
-        self, db: object, *, student_id: str, plan_version_id: str
-    ) -> Any:
+    async def latest_diagnostic_for_learner(self, *, student_id: str, plan_version_id: str) -> Any:
         # ANY call here is the N+1.
         self._tick("latest_diagnostic_for_learner__NPLUSONE_REGRESSION")
         return None
@@ -174,7 +170,7 @@ async def test_list_focal_learner_candidates_is_constant_queries(
 
     # Short-circuit get_experiment_context — its own query fan-out is a
     # separate concern. Inject the pre-built context.
-    async def _fake_context(*, db: object, experiment: Any) -> _FakeContext:
+    async def _fake_context(*, experiment: Any) -> _FakeContext:
         return _FakeContext(workspace=workspace)
 
     monkeypatch.setattr(service, "get_experiment_context", _fake_context)
@@ -187,8 +183,7 @@ async def test_list_focal_learner_candidates_is_constant_queries(
         plan_version_id="LPV-test",
         focal_learner_ids=[],
     )
-    async with AsyncSession() as db:
-        candidates = await service.list_focal_learner_candidates(db=db, experiment=experiment)
+    candidates = await service.list_focal_learner_candidates(experiment=experiment)
 
     assert len(candidates) == n_learners
     assert repo.calls.get("latest_diagnostic_for_learner__NPLUSONE_REGRESSION", 0) == 0, (

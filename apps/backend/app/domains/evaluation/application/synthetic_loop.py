@@ -23,13 +23,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.synthetic_rater import rate_experiment
 from app.domains.evaluation.application.synthetic_teacher import review_experiment
+from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
 )
-from app.domains.experiments.application.service import (
-    ExperimentApplicationError,
-    ExperimentApplicationService,
-)
+from app.domains.experiments.application.service import ExperimentApplicationService
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.json_types import JsonObject
 
 ProgressFn = Callable[[JsonObject], None]
@@ -48,8 +47,8 @@ async def _export_all_executions(
     on_progress: ProgressFn | None,
 ) -> tuple[int, int]:
     """Export packets for every execution; skip (don't fail) ones that aren't ready."""
-    experiment = await service.get_experiment(db=db, experiment_id=experiment_id)
-    executions = await service.repository.list_executions_for_experiment(db, experiment.id)
+    experiment = await service.get_experiment(experiment_id=experiment_id)
+    executions = await service.repository.list_executions_for_experiment(experiment.id)
     exported = 0
     skipped = 0
     for execution in executions:
@@ -88,7 +87,7 @@ async def run_synthetic_loop(
     on_progress: ProgressFn | None = None,
 ) -> JsonObject:
     """Run teacher-review -> export -> rate for one experiment, in order."""
-    service = ExperimentApplicationService()
+    service = ExperimentApplicationService(ExperimentRepository(db))
     _emit(
         on_progress,
         {"type": "start", "phase": "loop", "message": "Synthetic evaluation loop starting…"},

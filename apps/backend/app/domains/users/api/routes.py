@@ -149,9 +149,7 @@ async def list_users(
     if role:
         users = [u for u in users if u.role == role]
     if experiment_id:
-        student_ids = await ExperimentRepository().list_student_ids_for_experiment(
-            db, experiment_id
-        )
+        student_ids = await ExperimentRepository(db).list_student_ids_for_experiment(experiment_id)
         allowed_user_ids = await LearnerRepository().list_user_ids_for_student_ids(db, student_ids)
         users = [u for u in users if u.id in allowed_user_ids]
     # Batched lookups for the role-linked public ids — keeps it one trip per

@@ -6,13 +6,15 @@ from returns.pipeline import is_successful
 from returns.result import Failure, Result, Success
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
+from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.replay.application.recorder import replay_context
 from app.shared.session_plan_view import SessionPlanView
 
 from ...condition_runs.records import CompletedConditionRun, FailedConditionRun
-from ...condition_runs.store import ExperimentStoreFactory, record_condition_runs
-from ...conditions.profiles import ConditionProfile, profile_for
+from ...condition_runs.store import record_condition_runs
+from ...conditions.policies import ConditionProfile
+from ...conditions.profiles import profile_for
 from ...request.sources import LessonSources
 from ..generated_pack import GeneratedStudyPack
 from ..progress import report_generated, report_generation_failed

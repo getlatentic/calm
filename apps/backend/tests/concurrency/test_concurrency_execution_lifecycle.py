@@ -26,6 +26,7 @@ from app.domains.experiments.domain.types import (
     ExecutionStatus,
     Hypothesis,
 )
+from app.domains.experiments.infrastructure.execution_context import bind_execution_context
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 
@@ -69,7 +70,7 @@ async def _seed(
 
 async def _status(session_factory: Any, execution_id: str) -> ExecutionStatus | None:
     async with session_factory() as s:
-        execution = await ExperimentRepository().get_execution(s, execution_id)
+        execution = await ExperimentRepository(s).get_execution(execution_id)
         return execution.status if execution is not None else None
 
 
@@ -89,7 +90,11 @@ async def _partial_count(session_factory: Any, count_rows: Any, execution_id: st
 async def test_claim_skips_terminal_execution(session_factory) -> None:
     execution_id = await _seed(session_factory, ExecutionStatus.SUCCEEDED)
     async with session_factory() as s:
-        assert await execution_lifecycle.claim_execution(s, execution_id) is None
+        store = bind_execution_context(s).store
+        assert (
+            await execution_lifecycle.claim_execution(store, execution_id, redelivered=False)
+            is None
+        )
     assert await _status(session_factory, execution_id) == ExecutionStatus.SUCCEEDED
 
 
@@ -98,11 +103,45 @@ async def test_claim_flips_queued_to_running_and_clears_partial(
 ) -> None:
     execution_id = await _seed(session_factory, ExecutionStatus.QUEUED, with_partial=True)
     async with session_factory() as s:
-        claimed = await execution_lifecycle.claim_execution(s, execution_id)
+        claimed = await execution_lifecycle.claim_execution(
+            bind_execution_context(s).store, execution_id, redelivered=False
+        )
         assert claimed is not None and claimed.status == ExecutionStatus.RUNNING
     assert await _status(session_factory, execution_id) == ExecutionStatus.RUNNING
     # The stale condition run was cleared at claim so the re-run can't duplicate it.
     assert await _partial_count(session_factory, count_rows, execution_id) == 0
+
+
+async def test_a_fresh_delivery_never_takes_over_a_running_execution(
+    session_factory, count_rows
+) -> None:
+    # A second dispatch of a still-RUNNING execution must NOT claim it: claiming clears the
+    # generated output, so two workers generating at once lose each other's condition runs
+    # and the survivor finalizes SUCCEEDED with nothing recorded. Only a redelivery may take
+    # over, because the broker restores a message only once its owner is gone.
+    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING, with_partial=True)
+    async with session_factory() as s:
+        assert (
+            await execution_lifecycle.claim_execution(
+                bind_execution_context(s).store, execution_id, redelivered=False
+            )
+            is None
+        )
+    assert await _partial_count(session_factory, count_rows, execution_id) == 1  # left alone
+
+
+async def test_a_redelivery_takes_over_a_running_execution(session_factory, count_rows) -> None:
+    # The other half of the rule: the previous owner crashed (acks_late + reject_on_worker_lost
+    # redelivered the message), so the row is RUNNING with nobody behind it. Taking it over is
+    # what recovers a SIGKILLed worker's execution instead of stranding it.
+    execution_id = await _seed(session_factory, ExecutionStatus.RUNNING, with_partial=True)
+    async with session_factory() as s:
+        claimed = await execution_lifecycle.claim_execution(
+            bind_execution_context(s).store, execution_id, redelivered=True
+        )
+        assert claimed is not None
+    assert await _status(session_factory, execution_id) == ExecutionStatus.RUNNING
+    assert await _partial_count(session_factory, count_rows, execution_id) == 0  # cleared
 
 
 # --- worker terminal-write guard ---
@@ -128,7 +167,7 @@ async def test_finalize_discards_committed_runs_when_no_longer_running(
     # The worker tries to write SUCCEEDED — must detect status != RUNNING and discard.
     async with session_factory() as s:
         await execution_lifecycle.finalize_execution(
-            s,
+            bind_execution_context(s).store,
             execution_id,
             status=ExecutionStatus.SUCCEEDED,
         )
@@ -174,7 +213,7 @@ async def test_clear_execution_generation_handles_h2_focal_case_fk(
         await s.commit()
 
     async with session_factory() as s:
-        await ExperimentRepository().clear_execution_generation(s, uuid.UUID(db_id))
+        await ExperimentRepository(s).clear_execution_generation(uuid.UUID(db_id))
         await s.commit()
 
     assert await _partial_count(session_factory, count_rows, execution_id) == 0  # run gone
@@ -190,7 +229,7 @@ async def test_finalize_writes_terminal_when_still_running(session_factory) -> N
     execution_id = await _seed(session_factory, ExecutionStatus.RUNNING)
     async with session_factory() as s:
         await execution_lifecycle.finalize_execution(
-            s,
+            bind_execution_context(s).store,
             execution_id,
             status=ExecutionStatus.SUCCEEDED,
         )
@@ -256,10 +295,10 @@ async def test_ops_redispatch_clears_and_requeues(session_factory, count_rows, m
 async def test_get_execution_for_update_returns_fresh_status(session_factory) -> None:
     # populate_existing: a cached RUNNING object must reflect the DB's current status on the
     # next locked read in the SAME session (the worker's finalize guard relies on this).
-    repo = ExperimentRepository()
     execution_id = await _seed(session_factory, ExecutionStatus.RUNNING)
     async with session_factory() as worker:
-        cached = await repo.get_execution_for_update(worker, execution_id)
+        repo = ExperimentRepository(worker)
+        cached = await repo.get_execution_for_update(execution_id)
         assert cached is not None and cached.status == ExecutionStatus.RUNNING
         await worker.commit()  # release the lock so the rival can update
         async with session_factory() as rival:
@@ -268,7 +307,7 @@ async def test_get_execution_for_update_returns_fresh_status(session_factory) ->
                 {"e": execution_id},
             )
             await rival.commit()
-        refreshed = await repo.get_execution_for_update(worker, execution_id)
+        refreshed = await repo.get_execution_for_update(execution_id)
         assert refreshed is not None and refreshed.status == ExecutionStatus.FAILED
 
 
@@ -291,7 +330,7 @@ async def test_retry_serializes_against_a_concurrent_lock_holder(session_factory
     execution_id = await _seed(session_factory, ExecutionStatus.FAILED)
     try:
         async with session_factory() as holder:
-            locked = await ExperimentRepository().get_execution_for_update(holder, execution_id)
+            locked = await ExperimentRepository(holder).get_execution_for_update(execution_id)
             assert locked is not None  # rival holds the row lock in an open transaction
 
             task = asyncio.create_task(retry_failed_condition(execution_id, "C0"))

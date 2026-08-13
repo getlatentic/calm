@@ -16,7 +16,7 @@ from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
-from ..conditions.profiles import ConditionProfile
+from ..conditions.policies import ConditionProfile
 from ..workflow.generated_pack import GeneratedStudyPack
 
 

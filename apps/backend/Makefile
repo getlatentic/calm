@@ -24,9 +24,10 @@ lint:
 	uv run ruff check .
 	uv run ruff format --check .
 
-# Enforce dependency DIRECTION. Only contracts that pass today are active; the
-# aspirational ones (pending P3.10/P4.3) are noted in [tool.importlinter] and
-# docs/audit-remediation-todo.md (P0.5).
+# Enforce dependency DIRECTION. Every contract passes today; the
+# application-does-not-import-infrastructure one passes against a SHRINK-ONLY
+# baseline of pre-existing imports (see [tool.importlinter]) — a new one fails
+# here, and so does a baseline line left behind after its import is fixed.
 imports:
 	uv run lint-imports
 

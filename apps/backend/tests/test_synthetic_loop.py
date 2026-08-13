@@ -24,7 +24,7 @@ class _FakeRepo:
         self._executions = executions
 
     async def list_executions_for_experiment(
-        self, db: AsyncSession, experiment_db_id: object
+        self, experiment_db_id: object
     ) -> list[SimpleNamespace]:
         return self._executions
 
@@ -35,7 +35,7 @@ class _FakeService:
     def __init__(self, executions: list[SimpleNamespace]) -> None:
         self.repository = _FakeRepo(executions)
 
-    async def get_experiment(self, *, db: AsyncSession, experiment_id: str) -> SimpleNamespace:
+    async def get_experiment(self, *, experiment_id: str) -> SimpleNamespace:
         return SimpleNamespace(id="exp-db-id")
 
 
@@ -66,7 +66,7 @@ def _patch(monkeypatch: pytest.MonkeyPatch, *, executions: list[str]) -> list[st
 
     monkeypatch.setattr(sl, "review_experiment", _review)
     monkeypatch.setattr(sl, "rate_experiment", _rate)
-    monkeypatch.setattr(sl, "ExperimentApplicationService", lambda: _FakeService(exec_objs))
+    monkeypatch.setattr(sl, "ExperimentApplicationService", lambda _repo: _FakeService(exec_objs))
     monkeypatch.setattr(
         sl, "PacketExportApplicationService", lambda _repo: _FakePacketExportService(calls)
     )

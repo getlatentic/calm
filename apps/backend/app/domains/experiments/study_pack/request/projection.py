@@ -4,7 +4,7 @@ from typing import TypedDict
 
 from app.shared.session_plan_view import SessionPlanView
 
-from ..conditions.profiles import ConditionProfile
+from ..conditions.policies import ConditionProfile
 from .artefact import revision_pack_spec
 from .evidence import SourceEvidenceProjector
 from .lesson import project_lesson_context

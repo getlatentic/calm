@@ -27,6 +27,7 @@ from app.domains.evaluation.application.rater_assignment_service import (
 )
 from app.domains.evaluation.infrastructure.models import EvaluationRater, RaterAssignment
 from app.domains.experiments.infrastructure.models import Experiment
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.school.models.structure import School
 
 pytestmark = pytest.mark.asyncio
@@ -61,9 +62,9 @@ async def test_concurrent_h1_rater_cap_holds_at_limit(
         )
         await seed.commit()
 
-    service = RaterAssignmentService()
-
     async def op(session, i):
+        # The experiments repo is session-bound, so each racer builds its own.
+        service = RaterAssignmentService(experiment_repository=ExperimentRepository(session))
         # Distinct raters → no idempotent short-circuit; the cap is the only gate.
         return await service.assign_h1(
             db=session,

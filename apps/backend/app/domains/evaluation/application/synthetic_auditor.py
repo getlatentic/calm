@@ -80,11 +80,11 @@ async def audit_experiment(
     on_progress: ProgressFn | None = None,
 ) -> JsonObject:
     """Build (if needed) and synthetically score every source-audit item of an experiment."""
-    service = AuditApplicationService()
+    service = AuditApplicationService(experiment_repository=ExperimentRepository(db))
     await service.build_source_audit_items(db=db, experiment_id=experiment_id)
 
     executions = await load_experiment_executions(
-        db, experiment_id, repository=ExperimentRepository()
+        experiment_id, repository=ExperimentRepository(db)
     )
     if executions is None:
         return {"created": 0, "note": "experiment not found"}

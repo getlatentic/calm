@@ -77,7 +77,7 @@ async def test_guard_counts_only_real_rater_ratings(db) -> None:
     await _rating(db, packet, _rater(real=True))
     await _rating(db, packet, _rater(real=False))  # synthetic — must be ignored
 
-    count = await ExperimentRepository().count_real_ratings_for_packets(db, packet_ids=[packet.id])
+    count = await ExperimentRepository(db).count_real_ratings_for_packets(packet_ids=[packet.id])
     assert count == 1
 
 
@@ -85,7 +85,7 @@ async def test_guard_zero_when_only_synthetic(db) -> None:
     packet = await _seed_packet(db)
     await _rating(db, packet, _rater(real=False))
 
-    count = await ExperimentRepository().count_real_ratings_for_packets(db, packet_ids=[packet.id])
+    count = await ExperimentRepository(db).count_real_ratings_for_packets(packet_ids=[packet.id])
     assert count == 0  # disposable dry-run ratings → re-export stays allowed
 
 
@@ -141,7 +141,7 @@ async def test_reexport_blocked_end_to_end_when_real_rating_exists(db) -> None:
     await db.flush()
 
     with pytest.raises(ExperimentApplicationError) as excinfo:
-        await PacketExportApplicationService().export_packets(
+        await PacketExportApplicationService(ExperimentRepository(db)).export_packets(
             db=db, execution_id=execution.execution_id
         )
     assert excinfo.value.status_code == 409

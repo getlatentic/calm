@@ -31,18 +31,16 @@ class _FakeRepo:
         self._executions = executions
         self._experiment_db_id = uuid.uuid4()
 
-    async def get_experiment(self, db: Any, experiment_id: str) -> Any:
+    async def get_experiment(self, experiment_id: str) -> Any:
         return SimpleNamespace(id=self._experiment_db_id, plan_version_id="LPV-test")
 
-    async def get_plan_version(self, db: Any, plan_version_id: str) -> Any:
+    async def get_plan_version(self, plan_version_id: str) -> Any:
         return SimpleNamespace(status=PlanVersionStatus.APPROVED, session_plan={})
 
-    async def list_executions_for_experiment(
-        self, db: Any, experiment_db_id: uuid.UUID
-    ) -> list[Any]:
+    async def list_executions_for_experiment(self, experiment_db_id: uuid.UUID) -> list[Any]:
         return self._executions
 
-    async def list_condition_runs_for_executions(self, db: Any, execution_db_ids: Any) -> list[Any]:
+    async def list_condition_runs_for_executions(self, execution_db_ids: Any) -> list[Any]:
         # No partial/succeeded condition runs in these guard fixtures.
         return []
 
@@ -109,15 +107,13 @@ class _RecordingRepo(_FakeRepo):
         super().__init__(executions or [])
         self.update_execution_calls = 0
 
-    async def next_attempt_number(
-        self, db: Any, *, experiment_db_id: uuid.UUID, hypothesis: Any
-    ) -> int:
+    async def next_attempt_number(self, *, experiment_db_id: uuid.UUID, hypothesis: Any) -> int:
         return 1
 
-    async def save_execution(self, db: Any, execution: Any) -> Any:
+    async def save_execution(self, execution: Any) -> Any:
         return execution
 
-    async def update_execution(self, db: Any, execution: Any) -> Any:
+    async def update_execution(self, execution: Any) -> Any:
         self.update_execution_calls += 1
         return execution
 

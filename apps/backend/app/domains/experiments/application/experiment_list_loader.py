@@ -18,8 +18,8 @@ Three stages, in dependency order:
 3. **Joining** — ``experiment_list_assembly`` turns the id-keyed ``BatchedRows``
    back into one ``LoadedExperiment`` per experiment, in memory.
 
-The reads run one after another, not concurrently: they share the request's
-``AsyncSession``, and gathering two queries on one session raises
+The reads run one after another, not concurrently: they share the repository's
+session, and gathering two queries on one session raises
 ``IllegalStateChangeError``. Sequential is the constraint, not an oversight.
 
 ``tests/test_experiment_views_list_n_plus_one.py`` pins the resulting call
@@ -35,8 +35,6 @@ from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, TypeAlias, TypeVar
-
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.experiment_list_assembly import (
     BatchedRows,
@@ -178,54 +176,53 @@ def focal_students_by_plan(
 
 @dataclass(frozen=True)
 class _BatchedReads:
-    """The repository, session and experiment set every batched read needs.
+    """The repository and experiment set every batched read needs.
 
-    One instance per ``list_experiment_views`` request. Holding the three here
+    One instance per ``list_experiment_views`` request. Holding the pair here
     is what lets ``_read_all`` read as a chain of reads rather than
     re-threading the same arguments through every layer.
     """
 
     repository: ExperimentRepositoryPort
-    db: AsyncSession
     experiments: Sequence[Experiment]
 
     async def workspaces(self) -> dict[uuid.UUID, TeacherWorkspace]:
         ids = {experiment.teacher_workspace_id for experiment in self.experiments}
-        rows = await self.repository.list_workspaces_by_ids(self.db, list(ids))
+        rows = await self.repository.list_workspaces_by_ids(list(ids))
         return {row.id: row for row in rows}
 
     async def plans(self) -> dict[str, PlanPair]:
         rows = await self.repository.list_plan_version_plans_by_ids(
-            self.db, list(plan_version_ids(self.experiments))
+            list(plan_version_ids(self.experiments))
         )
         return {version.version_id: (version, plan) for version, plan in rows}
 
     async def lesson_periods(self, plans: Mapping[str, PlanPair]) -> dict[uuid.UUID, LessonPeriod]:
         rows = await self.repository.list_lesson_periods_by_ids(
-            self.db, list(lesson_period_ids(self.experiments, plans))
+            list(lesson_period_ids(self.experiments, plans))
         )
         return {row.id: row for row in rows}
 
     async def learner_counts(self, workspaces: Workspaces) -> dict[uuid.UUID, int]:
         return await self.repository.count_learners_per_class(
-            self.db, class_ids=list(class_ids(self.experiments, workspaces))
+            class_ids=list(class_ids(self.experiments, workspaces))
         )
 
     async def diagnostic_counts(self, workspaces: Workspaces) -> dict[tuple[uuid.UUID, str], int]:
         return await self.repository.count_diagnostics_per_class_plan(
-            self.db, pairs=list(class_plan_pairs(self.experiments, workspaces))
+            pairs=list(class_plan_pairs(self.experiments, workspaces))
         )
 
     async def executions(self) -> list[ExperimentExecution]:
         return await self.repository.list_executions_for_experiments(
-            self.db, experiment_db_ids=[experiment.id for experiment in self.experiments]
+            experiment_db_ids=[experiment.id for experiment in self.experiments]
         )
 
     async def condition_runs(
         self, executions: Sequence[ExperimentExecution]
     ) -> list[ExperimentConditionRun]:
         return await self.repository.list_condition_runs_for_executions(
-            self.db, execution_db_ids=[execution.id for execution in executions]
+            execution_db_ids=[execution.id for execution in executions]
         )
 
     async def c4_packs(
@@ -237,14 +234,12 @@ class _BatchedReads:
             for run in condition_runs
             if run.condition_code == ConditionCode.C4.value
         ]
-        return await self.repository.current_artefacts_by_condition_run(self.db, run_ids)
+        return await self.repository.current_artefacts_by_condition_run(run_ids)
 
     async def focal_rosters(self, workspaces: Workspaces) -> dict[uuid.UUID, list[LearnerProfile]]:
         """One roster read per class holding a focal selection."""
         return {
-            class_id: list(
-                await self.repository.list_all_learners_for_class(self.db, class_id=class_id)
-            )
+            class_id: list(await self.repository.list_all_learners_for_class(class_id=class_id))
             for class_id in focal_class_ids(self.experiments, workspaces)
         }
 
@@ -255,7 +250,7 @@ class _BatchedReads:
         latest: dict[tuple[str, str], ExitTicketSubmission] = {}
         for plan_id, students in focal_students_by_plan(self.experiments, workspaces).items():
             per_plan = await self.repository.latest_diagnostic_per_student(
-                self.db, student_ids=list(students), plan_version_id=plan_id
+                student_ids=list(students), plan_version_id=plan_id
             )
             for student_id, diagnostic in per_plan.items():
                 latest[(student_id, plan_id)] = diagnostic
@@ -265,7 +260,6 @@ class _BatchedReads:
 async def load_experiment_list(
     *,
     repository: ExperimentRepositoryPort,
-    db: AsyncSession,
     experiments: Sequence[Experiment],
 ) -> list[LoadedExperiment]:
     """Load every experiment's view inputs in a constant number of queries.
@@ -274,7 +268,7 @@ async def load_experiment_list(
     is what the LIST view does instead of failing the whole call — so the
     result may be shorter than ``experiments``.
     """
-    rows = await _read_all(repository=repository, db=db, experiments=experiments)
+    rows = await _read_all(repository=repository, experiments=experiments)
     return [
         loaded
         for experiment in experiments
@@ -285,7 +279,6 @@ async def load_experiment_list(
 async def _read_all(
     *,
     repository: ExperimentRepositoryPort,
-    db: AsyncSession,
     experiments: Sequence[Experiment],
 ) -> BatchedRows:
     """Issue every batched read once, in dependency order.
@@ -293,7 +286,7 @@ async def _read_all(
     One line per round-trip: the lesson periods key off the plans, the condition
     runs off the executions, and the packs off the runs.
     """
-    read = _BatchedReads(repository=repository, db=db, experiments=experiments)
+    read = _BatchedReads(repository=repository, experiments=experiments)
     workspaces = await read.workspaces()
     plans = await read.plans()
     lesson_periods = await read.lesson_periods(plans)

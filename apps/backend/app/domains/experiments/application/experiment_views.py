@@ -18,8 +18,6 @@ import uuid
 from collections.abc import Callable
 from typing import TypeVar
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
@@ -39,7 +37,8 @@ from app.domains.experiments.api.schemas import (
 )
 from app.domains.experiments.application import experiment_naming
 from app.domains.experiments.application.c4_governance_service import (
-    C4GovernanceApplicationService,
+    c4_pack_approved,
+    current_c4_artefact,
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.experiment_context_service import (
@@ -62,7 +61,6 @@ from app.domains.experiments.domain import (
     PacketStatus,
 )
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learner_state import LearnerStateService
 from app.domains.learner_state.domain.models import misconception_codes_for_snapshot
 
@@ -109,30 +107,28 @@ class ExperimentViewBuilder:
 
     def __init__(
         self,
-        repository: ExperimentRepositoryPort | None = None,
+        repository: ExperimentRepositoryPort,
         learner_state_service: LearnerStateService | None = None,
     ) -> None:
-        self.repository: ExperimentRepositoryPort = repository or ExperimentRepository()
+        self.repository: ExperimentRepositoryPort = repository
         self.learner_state_service = learner_state_service or LearnerStateService()
         # All collaborators share the same repo so the seam stays one composition root.
         self._context = ExperimentContextApplicationService(self.repository)
-        self._c4 = C4GovernanceApplicationService(self.repository)
 
     # ===== Per-experiment view =====
 
     async def build_experiment_view(
         self,
         *,
-        db: AsyncSession,
         experiment: Experiment,
     ) -> tuple[ExperimentResponse, list[ExperimentFocalLearnerOptionResponse]]:
         """Assemble the ``ExperimentResponse`` + selected-focal-learner DTOs for the dashboard."""
-        context = await self._context.get_experiment_context(db=db, experiment=experiment)
-        executions = await self.repository.list_executions_for_experiment(db, experiment.id)
+        context = await self._context.get_experiment_context(experiment=experiment)
+        executions = await self.repository.list_executions_for_experiment(experiment.id)
         focal_learners = await self._context.list_selected_focal_learner_candidates(
-            db=db, experiment=experiment
+            experiment=experiment
         )
-        base_pack = await self._c4.current_c4_artefact(db=db, experiment=experiment)
+        base_pack = await current_c4_artefact(experiments=self.repository, experiment=experiment)
         return self._view_response(
             LoadedExperiment(
                 experiment=experiment,
@@ -175,14 +171,12 @@ class ExperimentViewBuilder:
     async def build_experiment_detail_view(
         self,
         *,
-        db: AsyncSession,
         experiment: Experiment,
     ) -> ExperimentDetailResponse:
         """Assemble the ``ExperimentDetailResponse`` for the GET ``/{experiment_id}`` handler."""
-        executions = await self.repository.list_executions_for_experiment(db, experiment.id)
+        executions = await self.repository.list_executions_for_experiment(experiment.id)
         execution_payloads = [
             await self._execution_payload(
-                db=db,
                 experiment_id=experiment.experiment_id,
                 execution=execution,
             )
@@ -192,20 +186,20 @@ class ExperimentViewBuilder:
         if executions:
             latest_summary = await ResultsSummaryApplicationService(
                 self.repository
-            ).build_results_summary(db=db, execution_id=executions[0].execution_id)
+            ).build_results_summary(execution_id=executions[0].execution_id)
         experiment_response, selected_focal_learners = await self.build_experiment_view(
-            db=db, experiment=experiment
+            experiment=experiment
         )
         await self._annotate_evaluation_mode(
-            db=db, experiment=experiment, experiment_response=experiment_response
+            experiment=experiment, experiment_response=experiment_response
         )
         await self._annotate_investigation_parent(
-            db=db, experiment=experiment, experiment_response=experiment_response
+            experiment=experiment, experiment_response=experiment_response
         )
         focal_learner_candidates = [
             _focal_candidate_response(candidate)
             for candidate in await self._context.list_focal_learner_candidates(
-                db=db, experiment=experiment
+                experiment=experiment
             )
         ]
         return ExperimentDetailResponse(
@@ -221,36 +215,31 @@ class ExperimentViewBuilder:
     async def build_execution_detail_view(
         self,
         *,
-        db: AsyncSession,
         execution_id: str,
     ) -> ExperimentExecutionResponse:
         """Fetch one execution + its rows + render the ``ExperimentExecutionResponse``."""
-        execution = await execution_or_error(self.repository, db, execution_id)
-        experiment = await self.repository.get_experiment_by_db_id(db, execution.experiment_db_id)
+        execution = await execution_or_error(self.repository, execution_id)
+        experiment = await self.repository.get_experiment_by_db_id(execution.experiment_db_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
         return await self._execution_payload(
-            db=db, experiment_id=experiment.experiment_id, execution=execution
+            experiment_id=experiment.experiment_id, execution=execution
         )
 
     async def build_execution_view_for(
         self,
         *,
-        db: AsyncSession,
         experiment_id: str,
         execution: ExperimentExecution,
     ) -> ExperimentExecutionResponse:
         """Build the execution-detail view from an execution already in hand (variant of ``build_execution_detail_view``)."""  # noqa: E501
-        return await self._execution_payload(
-            db=db, experiment_id=experiment_id, execution=execution
-        )
+        return await self._execution_payload(experiment_id=experiment_id, execution=execution)
 
     # ===== List-endpoint view builders =====
 
     async def list_experiment_views(
         self,
         *,
-        db: AsyncSession,
         filters: ExperimentListFilters,
     ) -> list[ExperimentResponse]:
         """Render every matching experiment, loading all N sets of view inputs at once.
@@ -265,13 +254,13 @@ class ExperimentViewBuilder:
         from app.domains.experiments.application.service import ExperimentApplicationService
 
         experiments = await ExperimentApplicationService(self.repository).list_experiments(
-            db=db, filters=filters
+            filters=filters
         )
         modes = await self.repository.evaluation_modes_for_experiments(
-            db, [experiment.id for experiment in experiments]
+            [experiment.id for experiment in experiments]
         )
         loaded_experiments = await load_experiment_list(
-            repository=self.repository, db=db, experiments=experiments
+            repository=self.repository, experiments=experiments
         )
         responses: list[ExperimentResponse] = []
         for loaded in loaded_experiments:
@@ -287,7 +276,6 @@ class ExperimentViewBuilder:
     async def list_workspace_options(
         self,
         *,
-        db: AsyncSession,
         school_id: uuid.UUID | None,
         teacher_id: uuid.UUID | None = None,
     ) -> list[ExperimentWorkspaceOptionResponse]:
@@ -296,7 +284,7 @@ class ExperimentViewBuilder:
         When ``teacher_id`` is provided, only workspaces taught by that user are
         returned — the actor-derived scope filter for non-researcher callers.
         """
-        workspaces = await self._context.list_workspace_options(db=db, school_id=school_id)
+        workspaces = await self._context.list_workspace_options(school_id=school_id)
         responses: list[ExperimentWorkspaceOptionResponse] = []
         for workspace in workspaces:
             if workspace.term_class_subject is None or workspace.term_class_subject.course is None:
@@ -342,13 +330,12 @@ class ExperimentViewBuilder:
     async def list_workspace_lesson_options(
         self,
         *,
-        db: AsyncSession,
         workspace_id: uuid.UUID,
     ) -> list[ExperimentLessonOptionResponse]:
         """Lessons for a workspace + the under-research flag, rendered as option DTOs."""
-        lessons = await self._context.list_workspace_lessons(db=db, workspace_id=workspace_id)
+        lessons = await self._context.list_workspace_lessons(workspace_id=workspace_id)
         under_study = await self.repository.list_lesson_period_ids_with_experiments(
-            db, teacher_workspace_id=workspace_id
+            teacher_workspace_id=workspace_id
         )
         return [
             ExperimentLessonOptionResponse(
@@ -387,13 +374,11 @@ class ExperimentViewBuilder:
     async def list_workspace_lesson_approved_versions(
         self,
         *,
-        db: AsyncSession,
         workspace_id: uuid.UUID,
         lesson_period_id: uuid.UUID,
     ) -> list[ExperimentApprovedVersionResponse]:
         """Approved versions for a workspace+lesson, rendered as the API response DTO."""
         versions = await self._context.list_approved_versions_for_workspace_lesson(
-            db=db,
             workspace_id=workspace_id,
             lesson_period_id=lesson_period_id,
         )
@@ -417,7 +402,6 @@ class ExperimentViewBuilder:
     async def resolve_synthetic_students_context(
         self,
         *,
-        db: AsyncSession,
         experiment: Experiment,
     ) -> tuple[str, str | None]:
         """Verify the synthetic-students precondition and return ``(plan_version_id, class_id)``.
@@ -425,13 +409,13 @@ class ExperimentViewBuilder:
         Raises ``ExperimentApplicationError(409)`` if the class-level base pack is not
         approved yet (synthetic students must answer a teacher-approved diagnostic).
         """
-        context = await self._context.get_experiment_context(db=db, experiment=experiment)
+        context = await self._context.get_experiment_context(experiment=experiment)
         if experiment.plan_version_id is None:
             raise ExperimentApplicationError(409, "experiment_plan_not_authored")
         # The base pack is the teacher-validated C4 condition-run artefact — gate on
         # its approval, not the auto-approved C3 (which would let students answer an
         # unvalidated diagnostic).
-        if not await self._c4.c4_pack_approved(db=db, experiment=experiment):
+        if not await c4_pack_approved(experiments=self.repository, experiment=experiment):
             raise ExperimentApplicationError(
                 409, "Approve the class-level base pack before running synthetic students."
             )
@@ -444,25 +428,21 @@ class ExperimentViewBuilder:
     async def _annotate_evaluation_mode(
         self,
         *,
-        db: AsyncSession,
         experiment: Experiment,
         experiment_response: ExperimentResponse,
     ) -> None:
         """Look up the evaluation mode for this experiment and attach it to the response."""
-        modes = await self.repository.evaluation_modes_for_experiments(db, [experiment.id])
+        modes = await self.repository.evaluation_modes_for_experiments([experiment.id])
         experiment_response.evaluation_mode = modes.get(experiment.id)
 
     async def _annotate_investigation_parent(
         self,
         *,
-        db: AsyncSession,
         experiment: Experiment,
         experiment_response: ExperimentResponse,
     ) -> None:
         """Attach the parent study's id + code (every experiment has one)."""
-        parent = await self.repository.get_investigation_by_db_id(
-            db, experiment.investigation_db_id
-        )
+        parent = await self.repository.get_investigation_by_db_id(experiment.investigation_db_id)
         if parent is not None:
             experiment_response.investigation_id = parent.investigation_id
             experiment_response.investigation_code = parent.investigation_code
@@ -472,17 +452,16 @@ class ExperimentViewBuilder:
     async def _execution_payload(
         self,
         *,
-        db: AsyncSession,
         experiment_id: str,
         execution: ExperimentExecution,
     ) -> ExperimentExecutionResponse:
         """Fetch an execution's rows (runs + focal cases + packets) and render the response."""
-        condition_runs = await self.repository.list_condition_runs(db, execution.id)
-        focal_cases = await self.repository.list_focal_cases(db, execution.id)
-        packets = await self.repository.list_packets(db, execution.id)
+        condition_runs = await self.repository.list_condition_runs(execution.id)
+        focal_cases = await self.repository.list_focal_cases(execution.id)
+        packets = await self.repository.list_packets(execution.id)
         # Each run's current pack id, resolved via the back-pointer (one query).
         packs = await self.repository.current_artefacts_by_condition_run(
-            db, [run.experiment_condition_run_id for run in condition_runs]
+            [run.experiment_condition_run_id for run in condition_runs]
         )
         pack_ids = {run_id: artefact.artefact_id for run_id, artefact in packs.items()}
         return _execution_response(

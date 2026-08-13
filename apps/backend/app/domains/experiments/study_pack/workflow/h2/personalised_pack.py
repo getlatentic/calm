@@ -2,7 +2,7 @@
 
 from app.shared.session_plan_view import SessionPlanView
 
-from ...conditions.profiles import ConditionProfile
+from ...conditions.policies import ConditionProfile
 from ...generation.ports import SectionPersonaliser
 from ...generation.prompt_provenance import capture_prompt_provenance
 from ...request.h2.builder import H2StudyPackRequestBuilder

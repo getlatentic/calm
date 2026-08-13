@@ -67,15 +67,15 @@ async def redispatch(db: AsyncSession, execution_id: str) -> dict[str, Any]:
     attempt finds the status is no longer RUNNING at its terminal write and discards its
     result, so this safely recovers even a genuinely-running (or crashed-running) one.
     """
-    repo = ExperimentRepository()
-    execution = await repo.get_execution_for_update(db, execution_id)
+    repo = ExperimentRepository(db)
+    execution = await repo.get_execution_for_update(execution_id)
     if execution is None:
         return {"ok": False, "detail": "execution_not_found"}
     # Kill any in-flight task for the old attempt before clearing its output.
     task_id = await asyncio.to_thread(celery_ops.find_task_for_execution, execution_id)
     if task_id:
         await asyncio.to_thread(celery_ops.revoke_task, task_id)
-    await repo.clear_execution_generation(db, execution.id)
+    await repo.clear_execution_generation(execution.id)
     execution.status = ExecutionStatus.QUEUED
     execution.error_message = None
     execution.error_category = None
@@ -101,8 +101,8 @@ async def cancel(db: AsyncSession, execution_id: str) -> dict[str, Any]:
     incrementally), so a cancelled execution carries no leftover/orphaned rows — the same
     discard the worker's finalize performs, done here under the same lock.
     """
-    repo = ExperimentRepository()
-    execution = await repo.get_execution_for_update(db, execution_id)
+    repo = ExperimentRepository(db)
+    execution = await repo.get_execution_for_update(execution_id)
     if execution is None:
         return {"ok": False, "detail": "execution_not_found"}
     status = execution.status
@@ -120,7 +120,7 @@ async def cancel(db: AsyncSession, execution_id: str) -> dict[str, Any]:
     # under the lock — downstream reads condition runs with no status filter, and a committed
     # SUCCEEDED H1 run would otherwise re-freeze H1 (409 h1_conditions_frozen). Runs the worker
     # commits AFTER this are cleared by its own finalize (it sees status != RUNNING).
-    await repo.clear_execution_generation(db, execution.id)
+    await repo.clear_execution_generation(execution.id)
     execution.status = ExecutionStatus.FAILED
     execution.error_category = "cancelled"
     execution.error_message = "Cancelled by admin from the ops panel."

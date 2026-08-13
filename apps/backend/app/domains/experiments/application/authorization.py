@@ -45,17 +45,16 @@ class ExperimentAuthorization:
         leaking the existence of another tenant's row to an unauthorized
         caller.
         """
-        experiment = await self._repository.get_experiment(db, experiment_id)
+        experiment = await self._repository.get_experiment(experiment_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
-        if await self._is_authorized(db=db, actor=actor, experiment=experiment):
+        if await self._is_authorized(actor=actor, experiment=experiment):
             return experiment
         raise ExperimentApplicationError(404, "experiment_not_found")
 
     async def _is_authorized(
         self,
         *,
-        db: AsyncSession,
         actor: Actor,
         experiment: Experiment,
     ) -> bool:
@@ -68,7 +67,6 @@ class ExperimentAuthorization:
         if actor.teacher_id is None:
             return False
         return await self._repository.is_workspace_owned_by_teacher(
-            db=db,
             workspace_id=experiment.teacher_workspace_id,
             teacher_id=actor.teacher_id,
         )

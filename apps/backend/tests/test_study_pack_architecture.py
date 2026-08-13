@@ -8,11 +8,8 @@ from pathlib import Path
 
 import dspy
 
-from app.domains.experiments.study_pack.condition_runs.store import (
-    ConditionRuns,
-    ExperimentStore,
-    ExperimentStoreFactory,
-)
+from app.domains.experiments.application.store import ExperimentStore, ExperimentStoreFactory
+from app.domains.experiments.study_pack.condition_runs.store import ConditionRuns
 from app.domains.experiments.study_pack.generation.compose_section import ComposeSection
 from app.domains.experiments.study_pack.generation.critique_sections import CritiqueSections
 from app.domains.experiments.study_pack.generation.edit_section import EditSection
@@ -110,7 +107,8 @@ def test_condition_runs_are_records_behind_one_unit_of_work() -> None:
     assert files == {"__init__.py", "records.py", "store.py"}
 
     assert _operations(ConditionRuns) == {"record"}
-    assert _operations(ExperimentStore) == {"commit", "rollback"}  # condition_runs is a property
+    # experiments + condition_runs are properties, so only the lifetime verbs are operations.
+    assert _operations(ExperimentStore) == {"commit", "rollback"}
     assert _operations(ExperimentStoreFactory) == set()  # it is called, not addressed
 
 

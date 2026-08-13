@@ -19,7 +19,8 @@ import pytest
 
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.experiments.application.c4_governance_service import (
-    C4GovernanceApplicationService,
+    c4_pack_approved,
+    current_c4_artefact,
 )
 
 
@@ -31,13 +32,13 @@ class _FakeRepo:
         self._runs = runs
         self._artefact_by_run = artefact_by_run
 
-    async def list_executions_for_experiment(self, db: Any, experiment_db_id: uuid.UUID):
+    async def list_executions_for_experiment(self, experiment_db_id: uuid.UUID):
         return [self._execution]
 
-    async def list_condition_runs(self, db: Any, execution_db_id: uuid.UUID):
+    async def list_condition_runs(self, execution_db_id: uuid.UUID):
         return self._runs
 
-    async def current_artefact_for_condition_run(self, db: Any, run_id: str):
+    async def current_artefact_for_condition_run(self, run_id: str):
         return self._artefact_by_run.get(run_id)
 
 
@@ -56,10 +57,9 @@ _EXPERIMENT = SimpleNamespace(id=uuid.uuid4())
 async def test_no_c4_run_means_no_base_pack() -> None:
     """Before H1 forks C4, there is no base pack and the gate is closed."""
     repo = _FakeRepo(runs=[_run("C3", "ECR-c3")], artefact_by_run={})
-    service = C4GovernanceApplicationService(repo)  # type: ignore[arg-type]
 
-    assert await service.current_c4_artefact(db=None, experiment=_EXPERIMENT) is None
-    assert await service.c4_pack_approved(db=None, experiment=_EXPERIMENT) is False
+    assert await current_c4_artefact(experiments=repo, experiment=_EXPERIMENT) is None
+    assert await c4_pack_approved(experiments=repo, experiment=_EXPERIMENT) is False
 
 
 @pytest.mark.asyncio
@@ -70,11 +70,9 @@ async def test_pending_c4_pack_is_resolvable_but_not_approved() -> None:
         runs=[_run("C3", "ECR-c3"), _run("C4", "ECR-c4")],
         artefact_by_run={"ECR-c4": pending},
     )
-    service = C4GovernanceApplicationService(repo)  # type: ignore[arg-type]
 
-    resolved = await service.current_c4_artefact(db=None, experiment=_EXPERIMENT)
-    assert resolved is pending
-    assert await service.c4_pack_approved(db=None, experiment=_EXPERIMENT) is False
+    assert await current_c4_artefact(experiments=repo, experiment=_EXPERIMENT) is pending
+    assert await c4_pack_approved(experiments=repo, experiment=_EXPERIMENT) is False
 
 
 @pytest.mark.asyncio
@@ -85,10 +83,9 @@ async def test_approving_the_c4_pack_opens_the_gate() -> None:
         runs=[_run("C3", "ECR-c3"), _run("C4", "ECR-c4")],
         artefact_by_run={"ECR-c4": approved},
     )
-    service = C4GovernanceApplicationService(repo)  # type: ignore[arg-type]
 
-    assert await service.current_c4_artefact(db=None, experiment=_EXPERIMENT) is approved
-    assert await service.c4_pack_approved(db=None, experiment=_EXPERIMENT) is True
+    assert await current_c4_artefact(experiments=repo, experiment=_EXPERIMENT) is approved
+    assert await c4_pack_approved(experiments=repo, experiment=_EXPERIMENT) is True
 
 
 @pytest.mark.asyncio
@@ -101,9 +98,8 @@ async def test_approved_c3_does_not_satisfy_the_c4_gate() -> None:
             "ECR-c4": _artefact("AT-c4", ArtefactReviewStatus.PENDING),
         },
     )
-    service = C4GovernanceApplicationService(repo)  # type: ignore[arg-type]
 
     # The gate reads the C4 run only — C3's approval is irrelevant.
-    assert await service.c4_pack_approved(db=None, experiment=_EXPERIMENT) is False
-    resolved = await service.current_c4_artefact(db=None, experiment=_EXPERIMENT)
+    assert await c4_pack_approved(experiments=repo, experiment=_EXPERIMENT) is False
+    resolved = await current_c4_artefact(experiments=repo, experiment=_EXPERIMENT)
     assert resolved is not None and resolved.artefact_id == "AT-c4"

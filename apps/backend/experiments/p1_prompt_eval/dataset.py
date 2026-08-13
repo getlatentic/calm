@@ -34,7 +34,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.experiments.study_pack.infrastructure.lesson_sources import (
+from app.domains.experiments.study_pack.request.lesson_sources import (
     resolve_lesson_sources,
 )
 from app.domains.learner_state.application.service import LearnerStateService

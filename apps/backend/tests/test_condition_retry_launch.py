@@ -24,12 +24,10 @@ class _FakeRepo:
     def __init__(self, executions: list[Any]) -> None:
         self._executions = executions
 
-    async def get_experiment(self, db: Any, experiment_id: str) -> Any:
+    async def get_experiment(self, experiment_id: str) -> Any:
         return SimpleNamespace(id=uuid.uuid4())
 
-    async def list_executions_for_experiment(
-        self, db: Any, experiment_db_id: uuid.UUID
-    ) -> list[Any]:
+    async def list_executions_for_experiment(self, experiment_db_id: uuid.UUID) -> list[Any]:
         return self._executions
 
 

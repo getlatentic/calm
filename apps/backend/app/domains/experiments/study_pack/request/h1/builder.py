@@ -2,7 +2,7 @@
 
 from app.shared.session_plan_view import SessionPlanView
 
-from ...conditions.profiles import ConditionProfile
+from ...conditions.policies import ConditionProfile
 from ..projection import project_condition_request_fields
 from ..schemas import H1StudyPackRequest
 from ..sources import LessonSources

@@ -12,6 +12,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from app.domains.expert_content.domain.types import AoTextbookLinkageStatus
+
 # Local permissive JSON-object alias used throughout the linkage workflow.
 # Distinct from ``app.shared.json_types.JsonObject`` (which is strict and
 # recursive); this one stays permissive so the many cast()s in the loader path
@@ -20,8 +22,8 @@ JsonObject = dict[str, Any]
 
 # ----- Literal aliases (the closed-set strings that flow through the linkage row) -----
 
-# Re-exported from shared so the curriculum-grammar literal is defined once.
-LinkageStatus = Literal["mapped", "needs_review", "no_records"]
+# Row status is the domain enum (``AoTextbookLinkageStatus``), not a local literal,
+# so the curated rows and the ``ao_textbook_linkage`` table share one vocabulary.
 LinkageRole = Literal["foundation", "instruction", "worked_example", "exercise"]
 LinkageMethod = Literal["rule_type", "rule_heading", "judgment"]
 BlockType = Literal["explanation", "worked_example", "practice"]
@@ -214,7 +216,7 @@ class ManualSubtopicLinkageRow(StrictModel):
 
     subtopic_id: str = Field(..., min_length=1)
     subtopic_title: str = Field(..., min_length=1)
-    status: LinkageStatus
+    status: AoTextbookLinkageStatus
     status_reasons: list[str] = Field(default_factory=list)
     shared_foundation_record_ids: list[str] = Field(default_factory=list)
     excluded_records: list[ExcludedRecord] = Field(default_factory=list)

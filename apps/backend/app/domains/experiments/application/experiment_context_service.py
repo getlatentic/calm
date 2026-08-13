@@ -17,8 +17,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from uuid import UUID
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -33,7 +31,6 @@ from app.domains.experiments.application.lookups import (
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Experiment
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
 from app.shared.session_plan_view import SessionPlanView
@@ -149,36 +146,34 @@ class ExperimentContext:
 class ExperimentContextApplicationService:
     """Own the read-side context lookups for the experiments domain."""
 
-    def __init__(self, repository: ExperimentRepositoryPort | None = None) -> None:
-        self.repository: ExperimentRepositoryPort = repository or ExperimentRepository()
+    def __init__(self, repository: ExperimentRepositoryPort) -> None:
+        self.repository: ExperimentRepositoryPort = repository
 
     async def list_workspace_options(
         self,
         *,
-        db: AsyncSession,
         school_id: UUID | None = None,
     ) -> list[TeacherWorkspace]:
         """List teacher workspaces flagged for researcher access (optionally scoped to a school)."""
-        return list(await self.repository.list_researcher_workspaces(db, school_id=school_id))
+        return list(await self.repository.list_researcher_workspaces(school_id=school_id))
 
     async def list_workspace_lessons(
         self,
         *,
-        db: AsyncSession,
         workspace_id: UUID,
     ) -> list[ExperimentLessonCandidate]:
         """Lessons the workspace can run, each with its approved plan versions."""
-        workspace = await workspace_or_error(self.repository, db, workspace_id)
+        workspace = await workspace_or_error(self.repository, workspace_id)
         if workspace.term_class_subject is None:
             raise ExperimentApplicationError(409, "workspace_term_class_subject_missing")
 
         lessons = await self.repository.list_lessons_for_term_class_subject(
-            db, term_class_subject_id=workspace.term_class_subject.id
+            term_class_subject_id=workspace.term_class_subject.id
         )
         # Batched: one query for ALL approved plan-versions across the lessons (was N+1).
         all_approved_versions = (
             await self.repository.list_approved_plan_versions_for_lesson_periods(
-                db, lesson_period_ids=[lesson.id for lesson in lessons]
+                lesson_period_ids=[lesson.id for lesson in lessons]
             )
         )
         # Re-group in memory by lesson_period_id while preserving the original
@@ -199,13 +194,12 @@ class ExperimentContextApplicationService:
     async def list_approved_versions_for_workspace_lesson(
         self,
         *,
-        db: AsyncSession,
         workspace_id: UUID,
         lesson_period_id: UUID,
     ) -> list[tuple[PlanVersion, LessonPlan, LessonPeriod]]:
         """Approved plan versions for a specific lesson within a workspace (membership-checked)."""
-        workspace = await workspace_or_error(self.repository, db, workspace_id)
-        lesson_period = await self.repository.get_lesson_period(db, lesson_period_id)
+        workspace = await workspace_or_error(self.repository, workspace_id)
+        lesson_period = await self.repository.get_lesson_period(lesson_period_id)
         if lesson_period is None or lesson_period.scheme_of_work is None:
             raise ExperimentApplicationError(404, "lesson_period_not_found")
         if (
@@ -215,7 +209,7 @@ class ExperimentContextApplicationService:
             raise ExperimentApplicationError(409, "lesson_not_in_workspace")
 
         approved_versions = await self.repository.list_approved_plan_versions_for_session(
-            db, lesson_period_id=lesson_period.id
+            lesson_period_id=lesson_period.id
         )
         return [
             (plan_version, lesson_plan, lesson_period)
@@ -225,15 +219,14 @@ class ExperimentContextApplicationService:
     async def get_experiment_context(
         self,
         *,
-        db: AsyncSession,
         experiment: Experiment,
     ) -> ExperimentContext:
         """Assemble the composite ``ExperimentContext`` DTO for the dashboard."""
-        workspace = await workspace_or_error(self.repository, db, experiment.teacher_workspace_id)
+        workspace = await workspace_or_error(self.repository, experiment.teacher_workspace_id)
         learner_count = 0
         if workspace.term_class_subject is not None:
             learner_count = await self.repository.count_learners_for_class(
-                db, class_id=workspace.term_class_subject.class_id
+                class_id=workspace.term_class_subject.class_id
             )
 
         # The experiment hasn't been given its own plan yet (the teacher authors +
@@ -241,7 +234,7 @@ class ExperimentContextApplicationService:
         # lesson_period, with all plan-derived fields empty.
         if experiment.plan_version_id is None:
             lesson_period = (
-                await resolve_lesson_period(self.repository, db, experiment.lesson_period_id)
+                await resolve_lesson_period(self.repository, experiment.lesson_period_id)
                 if experiment.lesson_period_id is not None
                 else None
             )
@@ -252,15 +245,12 @@ class ExperimentContextApplicationService:
             )
 
         plan_version, lesson_plan = await plan_version_record_or_error(
-            self.repository, db, experiment.plan_version_id
+            self.repository, experiment.plan_version_id
         )
-        lesson_period = await resolve_lesson_period(
-            self.repository, db, lesson_plan.lesson_period_id
-        )
+        lesson_period = await resolve_lesson_period(self.repository, lesson_plan.lesson_period_id)
         diagnostic_count = 0
         if workspace.term_class_subject is not None:
             diagnostic_count = await self.repository.count_diagnostics_for_class_plan(
-                db,
                 class_id=workspace.term_class_subject.class_id,
                 plan_version_id=experiment.plan_version_id,
             )
@@ -276,16 +266,15 @@ class ExperimentContextApplicationService:
     async def list_focal_learner_candidates(
         self,
         *,
-        db: AsyncSession,
         experiment: Experiment,
     ) -> list[ExperimentFocalLearnerCandidate]:
         """Every learner in the workspace's class paired with their latest diagnostic."""
-        context = await self.get_experiment_context(db=db, experiment=experiment)
+        context = await self.get_experiment_context(experiment=experiment)
         if context.workspace.term_class_subject is None:
             return []
 
         learners = await self.repository.list_all_learners_for_class(
-            db, class_id=context.workspace.term_class_subject.class_id
+            class_id=context.workspace.term_class_subject.class_id
         )
         # No experiment plan yet → no diagnostics possible; every learner has none
         # (focal selection stays blocked until the plan is frozen + assessed).
@@ -296,7 +285,6 @@ class ExperimentContextApplicationService:
             ]
         # Batched: one query for the latest diagnostic per student (was N+1).
         diagnostic_by_student = await self.repository.latest_diagnostic_per_student(
-            db,
             student_ids=[learner.student_id for learner in learners],
             plan_version_id=experiment.plan_version_id,
         )
@@ -311,7 +299,6 @@ class ExperimentContextApplicationService:
     async def list_selected_focal_learner_candidates(
         self,
         *,
-        db: AsyncSession,
         experiment: Experiment,
     ) -> list[ExperimentFocalLearnerCandidate]:
         """Return the subset of focal-learner candidates the teacher has selected (in order)."""
@@ -321,7 +308,7 @@ class ExperimentContextApplicationService:
 
         candidate_map = {
             candidate.learner.student_id: candidate
-            for candidate in await self.list_focal_learner_candidates(db=db, experiment=experiment)
+            for candidate in await self.list_focal_learner_candidates(experiment=experiment)
         }
         return [
             candidate_map[learner_id] for learner_id in selected_ids if learner_id in candidate_map

@@ -34,7 +34,6 @@ from app.domains.evaluation.infrastructure.models import (
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentFocalCase
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learners.infrastructure.repository import LearnerRepository
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -122,11 +121,12 @@ class RaterAssignmentService:
     def __init__(
         self,
         repository: EvaluationRepositoryPort | None = None,
-        experiment_repository: ExperimentRepositoryPort | None = None,
+        *,
+        experiment_repository: ExperimentRepositoryPort,
         learner_repository: LearnerRepository | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
-        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_repository = experiment_repository
         self.learner_repository = learner_repository or LearnerRepository()
 
     # ---------- writes ----------
@@ -203,7 +203,7 @@ class RaterAssignmentService:
         experiment via its execution.
         """
         audit_item = await self._audit_item_or_error(db, audit_item_id=audit_item_id)
-        experiment = await self._experiment_for_audit_item(db, audit_item=audit_item)
+        experiment = await self._experiment_for_audit_item(audit_item=audit_item)
         rater = await self._rater_or_error(db, rater_public_id=rater_public_id)
         cap = _AUDIT_MAX_ADJUDICATORS_PER_ITEM if is_adjudicator else _AUDIT_MAX_RATERS_PER_ITEM
         # Counts are partitioned by adjudicator-vs-primary, so each role-slot has
@@ -256,14 +256,10 @@ class RaterAssignmentService:
                 assigned_by=assigned_by,
             )
             counts["h1"] = 1
-        executions = await self.experiment_repository.list_executions_for_experiment(
-            db, experiment.id
-        )
+        executions = await self.experiment_repository.list_executions_for_experiment(experiment.id)
         execution_db_ids = [execution.id for execution in executions]
         for execution_db_id in execution_db_ids:
-            for focal_case in await self.experiment_repository.list_focal_cases(
-                db, execution_db_id
-            ):
+            for focal_case in await self.experiment_repository.list_focal_cases(execution_db_id):
                 await self.assign_h2(
                     db=db,
                     experiment_id=experiment_id,
@@ -299,18 +295,14 @@ class RaterAssignmentService:
         from every audit item. Existing assignments are joined to each slot so
         the picker can render "Rater 1 / 2 / 3 of 3" inline.
         """
-        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        experiment = await self.experiment_repository.get_experiment(experiment_id)
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
-        executions = await self.experiment_repository.list_executions_for_experiment(
-            db, experiment.id
-        )
+        executions = await self.experiment_repository.list_executions_for_experiment(experiment.id)
         execution_db_ids = [execution.id for execution in executions]
         focal_cases: list[ExperimentFocalCase] = []
         for execution_db_id in execution_db_ids:
-            focal_cases.extend(
-                await self.experiment_repository.list_focal_cases(db, execution_db_id)
-            )
+            focal_cases.extend(await self.experiment_repository.list_focal_cases(execution_db_id))
         audit_items = await self.repository.list_audit_items_for_executions(
             db, execution_db_ids=execution_db_ids
         )
@@ -495,7 +487,7 @@ class RaterAssignmentService:
     async def _resolve_experiment_and_rater(
         self, db: AsyncSession, *, experiment_id: str, rater_public_id: str
     ) -> tuple[Experiment, EvaluationRater]:
-        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        experiment = await self.experiment_repository.get_experiment(experiment_id)
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
         rater = await self._rater_or_error(db, rater_public_id=rater_public_id)
@@ -515,16 +507,14 @@ class RaterAssignmentService:
             raise EvaluationApplicationError(404, "audit_item_not_found")
         return item
 
-    async def _experiment_for_audit_item(
-        self, db: AsyncSession, *, audit_item: EvaluationAuditItem
-    ) -> Experiment:
+    async def _experiment_for_audit_item(self, *, audit_item: EvaluationAuditItem) -> Experiment:
         execution = await self.experiment_repository.get_execution_by_db_id(
-            db, audit_item.execution_db_id
+            audit_item.execution_db_id
         )
         if execution is None:
             raise EvaluationApplicationError(409, "audit_item_execution_missing")
         experiment = await self.experiment_repository.get_experiment_by_db_id(
-            db, execution.experiment_db_id
+            execution.experiment_db_id
         )
         if experiment is None:
             raise EvaluationApplicationError(409, "audit_item_experiment_missing")

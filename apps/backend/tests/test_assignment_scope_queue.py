@@ -118,10 +118,10 @@ class _FakeExperimentRepository:
     executions_by_db_id: dict[uuid.UUID, Any] = field(default_factory=dict)
     experiments_by_db_id: dict[uuid.UUID, Any] = field(default_factory=dict)
 
-    async def get_execution_by_db_id(self, db, execution_db_id):
+    async def get_execution_by_db_id(self, execution_db_id):
         return self.executions_by_db_id.get(execution_db_id)
 
-    async def get_experiment_by_db_id(self, db, experiment_db_id):
+    async def get_experiment_by_db_id(self, experiment_db_id):
         return self.experiments_by_db_id.get(experiment_db_id)
 
 

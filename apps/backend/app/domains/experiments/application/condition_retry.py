@@ -17,11 +17,11 @@ from app.domains.experiments.domain.types import (
     ExecutionStatus,
     Hypothesis,
 )
+from app.domains.experiments.infrastructure.execution_context import bind_execution_context
 from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
 )
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
 from app.domains.experiments.study_pack.conditions.profiles import profile_for
 from app.domains.experiments.study_pack.conditions.study_design import (
@@ -69,13 +69,17 @@ class FailedConditionRunRecovery(Protocol):
 async def retry_failed_condition(execution_id: str, condition_code: str) -> None:
     """Regenerate one failed condition and complete the execution when all recover."""
     async with AsyncSessionLocal() as db:
-        execution = await ExperimentRepository().get_execution_for_update(db, execution_id)
+        # The session is still named here: the condition-run recovery queries below
+        # take one, unlike the repository this reads the execution through.
+        context = bind_execution_context(db)
+        execution = await context.store.experiments.get_execution_for_update(execution_id)
         if execution is None:
             logger.warning("retry: execution not found: %s", execution_id)
             return
 
         experiment = await load_h1_experiment(
-            db=db,
+            experiments=context.store.experiments,
+            excerpts=context.excerpts,
             execution=execution,
             study_config=PILOT_ONE_LESSON_CONFIG,
         )

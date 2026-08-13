@@ -20,7 +20,7 @@ import inspect
 
 import dspy
 
-from ...conditions.profiles import ConditionProfile
+from ...conditions.policies import ConditionProfile
 from ...request.schemas import ArtefactSpec, GenerationPolicyContext
 from ...section.schemas import DraftSection
 from .lesson_context import LESSON_PLAN_FIELD_CONTRACT

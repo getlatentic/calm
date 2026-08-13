@@ -11,6 +11,7 @@ actual passage lives in ``textbook_records``; this resolver fetches it so
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -24,6 +25,16 @@ def reference_record_id(reference: str) -> str | None:
     """The trailing ``(record-id)`` of a citation string, if present."""
     match = _RECORD_ID_SUFFIX.search(reference or "")
     return match.group(1) if match else None
+
+
+class SqlAlchemyExcerpts:
+    """``ExcerptsPort`` over one session; the caller owns the transaction."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self._db = db
+
+    async def excerpts_for(self, references: Sequence[str]) -> dict[str, str]:
+        return await resolve_reference_excerpts(self._db, list(references))
 
 
 async def resolve_reference_excerpts(db: AsyncSession, references: list[str]) -> dict[str, str]:

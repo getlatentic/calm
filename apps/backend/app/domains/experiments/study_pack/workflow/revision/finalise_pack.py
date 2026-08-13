@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ...conditions.profiles import ConditionProfile
+from ...conditions.policies import ConditionProfile
 from ...generation.ports import SectionCritic, SectionGenerator, SectionRepairer, SectionReviser
 from ...request.schemas import StudyPackRequest
 from ...section.evidence import unit_for_p1_repair

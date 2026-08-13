@@ -47,10 +47,10 @@ from app.domains.experiments.study_pack.conditions.profiles import profile_for
 from app.domains.experiments.study_pack.generation.personalise_section import (
     PersonaliseSection,
 )
-from app.domains.experiments.study_pack.infrastructure.lesson_sources import (
+from app.domains.experiments.study_pack.request.h2.builder import H2StudyPackRequestBuilder
+from app.domains.experiments.study_pack.request.lesson_sources import (
     resolve_lesson_sources,
 )
-from app.domains.experiments.study_pack.request.h2.builder import H2StudyPackRequestBuilder
 from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
 from app.domains.learner_state.domain.models import LearnerState, SessionSurvey
 from app.infra.dspy_lm import build_dspy_lm

@@ -19,7 +19,7 @@ from app.domains.artefacts.types.post_class_review_pack.schemas import (
     PostClassReviewPack,
     ReviewPackStep,
 )
-from app.domains.evaluation.application.service import EvaluationApplicationService
+from app.domains.evaluation.application.rating_validation import RatingValidationService
 from app.shared.session_plan_view import SessionPlanView
 
 
@@ -41,7 +41,7 @@ def _pack(steps: list[ReviewPackStep]) -> PostClassReviewPack:
 @pytest.mark.asyncio
 async def test_h2_sections_iterate_base_and_flag_candidate_missing() -> None:
     """A base section the personalised candidate drops is surfaced and flagged."""
-    service = EvaluationApplicationService()
+    validation = RatingValidationService()
     base = _pack(
         [
             ReviewPackStep(step_id="step:step01", title="Multiples", lesson_objective_id="lop01"),
@@ -62,7 +62,7 @@ async def test_h2_sections_iterate_base_and_flag_candidate_missing() -> None:
     runtime = _Runtime(session_plan=SessionPlanView.model_validate({}))
 
     async with AsyncSession() as db:
-        sections = await service.validation.h2_section_payloads(
+        sections = await validation.h2_section_payloads(
             db=db,
             runtime=runtime,
             base_artefact=artefact,

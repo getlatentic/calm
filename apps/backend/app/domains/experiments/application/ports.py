@@ -5,8 +5,7 @@ The application services depend on these Protocols, not on
 concrete SQLAlchemy implementation in ``infrastructure/repository.py``
 structurally satisfies the port; tests substitute a fake.
 
-Surface limited to the methods called externally (44/50 — six methods are
-internal-only or currently unused).
+Surface limited to the methods called outside the repository itself.
 """
 
 from __future__ import annotations
@@ -14,8 +13,6 @@ from __future__ import annotations
 import uuid
 from collections.abc import Sequence
 from typing import Protocol
-
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
@@ -26,7 +23,11 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application.filters import ExperimentListFilters
-from app.domains.experiments.domain.types import Hypothesis
+from app.domains.experiments.domain.types import (
+    ExecutionErrorCategory,
+    ExecutionStatus,
+    Hypothesis,
+)
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
@@ -42,11 +43,9 @@ class ExperimentRepositoryPort(Protocol):
     """The persistence surface the experiments application services depend on."""
 
     # --- Workspace / lessons / plan-versions (read-side) ---
-    async def get_workspace(
-        self, db: AsyncSession, workspace_id: uuid.UUID
-    ) -> TeacherWorkspace | None: ...
+    async def get_workspace(self, workspace_id: uuid.UUID) -> TeacherWorkspace | None: ...
     async def list_workspaces_by_ids(
-        self, db: AsyncSession, workspace_ids: Sequence[uuid.UUID]
+        self, workspace_ids: Sequence[uuid.UUID]
     ) -> list[TeacherWorkspace]:
         """Batch variant of ``get_workspace`` — same joinedload fan-out across many.
 
@@ -56,18 +55,16 @@ class ExperimentRepositoryPort(Protocol):
         ...
 
     async def list_researcher_workspaces(
-        self, db: AsyncSession, *, school_id: uuid.UUID | None = None
+        self, *, school_id: uuid.UUID | None = None
     ) -> Sequence[TeacherWorkspace]: ...
 
     async def list_lessons_for_term_class_subject(
-        self, db: AsyncSession, *, term_class_subject_id: uuid.UUID
+        self, *, term_class_subject_id: uuid.UUID
     ) -> list[LessonPeriod]: ...
 
-    async def get_lesson_period(
-        self, db: AsyncSession, lesson_period_id: uuid.UUID
-    ) -> LessonPeriod | None: ...
+    async def get_lesson_period(self, lesson_period_id: uuid.UUID) -> LessonPeriod | None: ...
     async def list_lesson_periods_by_ids(
-        self, db: AsyncSession, lesson_period_ids: Sequence[uuid.UUID]
+        self, lesson_period_ids: Sequence[uuid.UUID]
     ) -> list[LessonPeriod]:
         """Batch variant of ``get_lesson_period`` — one ``IN(...)`` query.
 
@@ -77,10 +74,10 @@ class ExperimentRepositoryPort(Protocol):
         ...
 
     async def list_approved_plan_versions_for_session(
-        self, db: AsyncSession, *, lesson_period_id: uuid.UUID
+        self, *, lesson_period_id: uuid.UUID
     ) -> list[tuple[PlanVersion, LessonPlan]]: ...
     async def list_approved_plan_versions_for_lesson_periods(
-        self, db: AsyncSession, *, lesson_period_ids: Sequence[uuid.UUID]
+        self, *, lesson_period_ids: Sequence[uuid.UUID]
     ) -> list[tuple[PlanVersion, LessonPlan]]:
         """Batch variant: ALL approved plan-versions across the given lesson periods.
 
@@ -89,15 +86,13 @@ class ExperimentRepositoryPort(Protocol):
         """
         ...
 
-    async def get_plan_version(
-        self, db: AsyncSession, plan_version_id: str
-    ) -> PlanVersion | None: ...
+    async def get_plan_version(self, plan_version_id: str) -> PlanVersion | None: ...
 
     async def get_plan_version_plan(
-        self, db: AsyncSession, *, plan_version_id: str
+        self, *, plan_version_id: str
     ) -> tuple[PlanVersion, LessonPlan] | None: ...
     async def list_plan_version_plans_by_ids(
-        self, db: AsyncSession, plan_version_ids: Sequence[str]
+        self, plan_version_ids: Sequence[str]
     ) -> list[tuple[PlanVersion, LessonPlan]]:
         """Batch variant of ``get_plan_version_plan`` — one ``IN(...)`` query.
 
@@ -110,17 +105,16 @@ class ExperimentRepositoryPort(Protocol):
     async def is_workspace_owned_by_teacher(
         self,
         *,
-        db: AsyncSession,
         workspace_id: uuid.UUID,
         teacher_id: uuid.UUID,
     ) -> bool: ...
 
     # --- Experiment CRUD ---
-    async def save_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment: ...
-    async def update_experiment(self, db: AsyncSession, experiment: Experiment) -> Experiment: ...
-    async def get_experiment(self, db: AsyncSession, experiment_id: str) -> Experiment | None: ...
+    async def save_experiment(self, experiment: Experiment) -> Experiment: ...
+    async def update_experiment(self, experiment: Experiment) -> Experiment: ...
+    async def get_experiment(self, experiment_id: str) -> Experiment | None: ...
     async def list_experiments_by_public_ids(
-        self, db: AsyncSession, experiment_ids: Sequence[str]
+        self, experiment_ids: Sequence[str]
     ) -> list[Experiment]:
         """Batch variant: one ``WHERE experiment_id IN (...)`` query.
 
@@ -129,59 +123,61 @@ class ExperimentRepositoryPort(Protocol):
         """
         ...
 
-    async def get_experiment_by_db_id(
-        self, db: AsyncSession, experiment_db_id: uuid.UUID
-    ) -> Experiment | None: ...
+    async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
     async def get_experiment_for_workspace_plan(
         self,
-        db: AsyncSession,
         *,
         teacher_workspace_id: uuid.UUID,
         plan_version_id: str,
     ) -> Experiment | None: ...
     async def set_experiment_plan_version(
         self,
-        db: AsyncSession,
         experiment: Experiment,
         plan_version_id: str,
     ) -> Experiment: ...
     async def list_experiments(
         self,
-        db: AsyncSession,
         *,
         filters: ExperimentListFilters,
     ) -> Sequence[Experiment]: ...
     async def evaluation_modes_for_experiments(
-        self, db: AsyncSession, experiment_db_ids: Sequence[uuid.UUID]
+        self, experiment_db_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, str]: ...
 
     # --- Execution + condition-run + focal-case + packet writes/reads ---
-    async def save_execution(
-        self, db: AsyncSession, execution: ExperimentExecution
-    ) -> ExperimentExecution: ...
-    async def update_execution(self, db: AsyncSession, execution: ExperimentExecution) -> None: ...
-    async def save_focal_case(
-        self, db: AsyncSession, focal_case: ExperimentFocalCase
-    ) -> ExperimentFocalCase: ...
-    async def save_packets(
-        self, db: AsyncSession, *, packets: list[EvaluationPacket]
-    ) -> list[EvaluationPacket]: ...
-    async def delete_packets(self, db: AsyncSession, *, packet_ids: list[uuid.UUID]) -> None: ...
-    async def lock_execution_by_public_id(self, db: AsyncSession, execution_id: str) -> None: ...
-    async def count_real_ratings_for_packets(
-        self, db: AsyncSession, *, packet_ids: list[uuid.UUID]
-    ) -> int: ...
-    async def get_execution(
-        self, db: AsyncSession, execution_id: str
-    ) -> ExperimentExecution | None: ...
+    async def save_execution(self, execution: ExperimentExecution) -> ExperimentExecution: ...
+    async def update_execution(self, execution: ExperimentExecution) -> None: ...
+    async def save_focal_case(self, focal_case: ExperimentFocalCase) -> ExperimentFocalCase: ...
+    async def save_packets(self, *, packets: list[EvaluationPacket]) -> list[EvaluationPacket]: ...
+    async def delete_packets(self, *, packet_ids: list[uuid.UUID]) -> None: ...
+    async def lock_execution_by_public_id(self, execution_id: str) -> None: ...
+    async def count_real_ratings_for_packets(self, *, packet_ids: list[uuid.UUID]) -> int: ...
+    async def get_execution(self, execution_id: str) -> ExperimentExecution | None: ...
+    async def get_execution_for_update(self, execution_id: str) -> ExperimentExecution | None: ...
     async def get_execution_by_db_id(
-        self, db: AsyncSession, execution_db_id: uuid.UUID
+        self, execution_db_id: uuid.UUID
     ) -> ExperimentExecution | None: ...
+    async def clear_execution_generation(self, execution_db_id: uuid.UUID) -> None: ...
+    async def mark_execution_running(
+        self, execution_db_id: uuid.UUID, *, deliveries: int
+    ) -> None: ...
+    async def mark_execution_poisoned(
+        self, execution_db_id: uuid.UUID, *, deliveries: int, error: str
+    ) -> None: ...
+    async def record_terminal_status(
+        self,
+        execution_db_id: uuid.UUID,
+        *,
+        status: ExecutionStatus,
+        error: str | None,
+        error_category: ExecutionErrorCategory | None,
+    ) -> None: ...
+    async def list_student_ids_for_experiment(self, experiment_public_id: str) -> set[str]: ...
     async def list_executions_for_experiment(
-        self, db: AsyncSession, experiment_db_id: uuid.UUID
+        self, experiment_db_id: uuid.UUID
     ) -> list[ExperimentExecution]: ...
     async def list_executions_for_experiments(
-        self, db: AsyncSession, experiment_db_ids: Sequence[uuid.UUID]
+        self, experiment_db_ids: Sequence[uuid.UUID]
     ) -> list[ExperimentExecution]:
         """Batch variant: one ``WHERE experiment_db_id IN (...)`` query.
 
@@ -190,10 +186,10 @@ class ExperimentRepositoryPort(Protocol):
         ...
 
     async def list_condition_runs(
-        self, db: AsyncSession, execution_db_id: uuid.UUID
+        self, execution_db_id: uuid.UUID
     ) -> list[ExperimentConditionRun]: ...
     async def list_condition_runs_for_executions(
-        self, db: AsyncSession, execution_db_ids: Sequence[uuid.UUID]
+        self, execution_db_ids: Sequence[uuid.UUID]
     ) -> list[ExperimentConditionRun]:
         """Batch variant: ALL condition runs for the given executions in one query.
 
@@ -203,14 +199,10 @@ class ExperimentRepositoryPort(Protocol):
         """
         ...
 
-    async def list_focal_cases(
-        self, db: AsyncSession, execution_db_id: uuid.UUID
-    ) -> list[ExperimentFocalCase]: ...
-    async def list_packets(
-        self, db: AsyncSession, execution_db_id: uuid.UUID
-    ) -> list[EvaluationPacket]: ...
+    async def list_focal_cases(self, execution_db_id: uuid.UUID) -> list[ExperimentFocalCase]: ...
+    async def list_packets(self, execution_db_id: uuid.UUID) -> list[EvaluationPacket]: ...
     async def list_packets_for_executions(
-        self, db: AsyncSession, execution_db_ids: Sequence[uuid.UUID]
+        self, execution_db_ids: Sequence[uuid.UUID]
     ) -> list[EvaluationPacket]:
         """Batch variant: ALL packets for the given executions in one query.
 
@@ -221,17 +213,15 @@ class ExperimentRepositoryPort(Protocol):
 
     # --- Sequences ---
     async def next_attempt_number(
-        self, db: AsyncSession, *, experiment_db_id: uuid.UUID, hypothesis: Hypothesis
+        self, *, experiment_db_id: uuid.UUID, hypothesis: Hypothesis
     ) -> int: ...
-    async def next_experiment_code_sequence(self, db: AsyncSession, *, code_prefix: str) -> int: ...
+    async def next_experiment_code_sequence(self, *, code_prefix: str) -> int: ...
 
     # --- Learner reads / diagnostics ---
-    async def list_all_learners_for_class(
-        self, db: AsyncSession, *, class_id: uuid.UUID
-    ) -> list[LearnerProfile]: ...
-    async def count_learners_for_class(self, db: AsyncSession, *, class_id: uuid.UUID) -> int: ...
+    async def list_all_learners_for_class(self, *, class_id: uuid.UUID) -> list[LearnerProfile]: ...
+    async def count_learners_for_class(self, *, class_id: uuid.UUID) -> int: ...
     async def count_learners_per_class(
-        self, db: AsyncSession, *, class_ids: Sequence[uuid.UUID]
+        self, *, class_ids: Sequence[uuid.UUID]
     ) -> dict[uuid.UUID, int]:
         """Batch variant: one ``GROUP BY class_id`` query.
 
@@ -242,11 +232,10 @@ class ExperimentRepositoryPort(Protocol):
         ...
 
     async def count_diagnostics_for_class_plan(
-        self, db: AsyncSession, *, class_id: uuid.UUID, plan_version_id: str
+        self, *, class_id: uuid.UUID, plan_version_id: str
     ) -> int: ...
     async def count_diagnostics_per_class_plan(
         self,
-        db: AsyncSession,
         *,
         pairs: Sequence[tuple[uuid.UUID, str]],
     ) -> dict[tuple[uuid.UUID, str], int]:
@@ -258,10 +247,10 @@ class ExperimentRepositoryPort(Protocol):
         ...
 
     async def latest_diagnostic_for_learner(
-        self, db: AsyncSession, *, student_id: str, plan_version_id: str
+        self, *, student_id: str, plan_version_id: str
     ) -> ExitTicketSubmission | None: ...
     async def latest_diagnostic_per_student(
-        self, db: AsyncSession, *, student_ids: Sequence[str], plan_version_id: str
+        self, *, student_ids: Sequence[str], plan_version_id: str
     ) -> dict[str, ExitTicketSubmission]:
         """Batch variant: latest diagnostic per student in one query.
 
@@ -270,10 +259,8 @@ class ExperimentRepositoryPort(Protocol):
         ...
 
     # --- Artefacts (read + status writes) ---
-    async def get_artefact(self, db: AsyncSession, artefact_id: str) -> Artefact | None: ...
-    async def list_artefacts_by_ids(
-        self, db: AsyncSession, artefact_ids: Sequence[str]
-    ) -> list[Artefact]:
+    async def get_artefact(self, artefact_id: str) -> Artefact | None: ...
+    async def list_artefacts_by_ids(self, artefact_ids: Sequence[str]) -> list[Artefact]:
         """Batch variant: one ``WHERE artefact_id IN (...)`` query.
 
         Retires the per-execution ``get_artefact`` loop in C4-governance
@@ -282,7 +269,7 @@ class ExperimentRepositoryPort(Protocol):
         ...
 
     async def current_artefacts_by_condition_run(
-        self, db: AsyncSession, run_ids: Sequence[str]
+        self, run_ids: Sequence[str]
     ) -> dict[str, Artefact]:
         """Map each condition-run id to its current pack via the back-pointer.
 
@@ -292,15 +279,12 @@ class ExperimentRepositoryPort(Protocol):
         """
         ...
 
-    async def current_artefact_for_condition_run(
-        self, db: AsyncSession, run_id: str
-    ) -> Artefact | None:
+    async def current_artefact_for_condition_run(self, run_id: str) -> Artefact | None:
         """Single-run variant of ``current_artefacts_by_condition_run``."""
         ...
 
     async def set_artefact_review_status(
         self,
-        db: AsyncSession,
         *,
         artefact_id: str,
         review_status: ArtefactReviewStatus,
@@ -308,23 +292,19 @@ class ExperimentRepositoryPort(Protocol):
     ) -> Artefact | None: ...
 
     # --- Investigations (the study: explicit parent of its experiments) ---
-    async def save_investigation(
-        self, db: AsyncSession, investigation: Investigation
-    ) -> Investigation: ...
-    async def get_investigation(
-        self, db: AsyncSession, investigation_id: str
-    ) -> Investigation | None: ...
+    async def save_investigation(self, investigation: Investigation) -> Investigation: ...
+    async def get_investigation(self, investigation_id: str) -> Investigation | None: ...
     async def get_investigation_by_db_id(
-        self, db: AsyncSession, investigation_db_id: uuid.UUID
+        self, investigation_db_id: uuid.UUID
     ) -> Investigation | None: ...
-    async def list_investigations(self, db: AsyncSession) -> Sequence[Investigation]: ...
-    async def next_investigation_code_sequence(self, db: AsyncSession) -> int: ...
+    async def list_investigations(self) -> Sequence[Investigation]: ...
+    async def next_investigation_code_sequence(self) -> int: ...
     async def list_experiments_for_investigation(
-        self, db: AsyncSession, investigation_db_id: uuid.UUID
+        self, investigation_db_id: uuid.UUID
     ) -> Sequence[Experiment]: ...
     async def count_experiments_for_investigation(
-        self, db: AsyncSession, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
+        self, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
     ) -> int: ...
     async def list_lesson_period_ids_with_experiments(
-        self, db: AsyncSession, *, teacher_workspace_id: uuid.UUID
+        self, *, teacher_workspace_id: uuid.UUID
     ) -> set[uuid.UUID]: ...

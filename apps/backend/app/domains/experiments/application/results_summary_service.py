@@ -8,26 +8,22 @@ export, and the C4 governance summary — those each own their own concern.
 
 from __future__ import annotations
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.result_schemas import ExperimentResultSummary
 from app.domains.experiments.infrastructure.models import ExperimentExecution
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learner_state.domain.models import misconception_codes_for_snapshot
 
 
 class ResultsSummaryApplicationService:
     """Own the execution-results summary DTO (read-only, presentation-shaped)."""
 
-    def __init__(self, repository: ExperimentRepositoryPort | None = None) -> None:
-        self.repository: ExperimentRepositoryPort = repository or ExperimentRepository()
+    def __init__(self, repository: ExperimentRepositoryPort) -> None:
+        self.repository: ExperimentRepositoryPort = repository
 
     async def build_results_summary(
         self,
         *,
-        db: AsyncSession,
         experiment_id: str | None = None,
         execution_id: str | None = None,
     ) -> ExperimentResultSummary:
@@ -37,16 +33,15 @@ class ResultsSummaryApplicationService:
         execution for ``experiment_id`` is used.
         """
         execution = await self._resolve_execution(
-            db=db,
             experiment_id=experiment_id,
             execution_id=execution_id,
         )
-        condition_runs = await self.repository.list_condition_runs(db, execution.id)
-        focal_cases = await self.repository.list_focal_cases(db, execution.id)
-        packets = await self.repository.list_packets(db, execution.id)
+        condition_runs = await self.repository.list_condition_runs(execution.id)
+        focal_cases = await self.repository.list_focal_cases(execution.id)
+        packets = await self.repository.list_packets(execution.id)
         # Each run's current pack id via the back-pointer (one query).
         packs = await self.repository.current_artefacts_by_condition_run(
-            db, [run.experiment_condition_run_id for run in condition_runs]
+            [run.experiment_condition_run_id for run in condition_runs]
         )
         pack_ids = {run_id: artefact.artefact_id for run_id, artefact in packs.items()}
 
@@ -104,22 +99,21 @@ class ResultsSummaryApplicationService:
     async def _resolve_execution(
         self,
         *,
-        db: AsyncSession,
         experiment_id: str | None,
         execution_id: str | None,
     ) -> ExperimentExecution:
         """Pin a specific execution by id, or fall back to the latest for the experiment."""
         if execution_id is not None:
-            execution = await self.repository.get_execution(db, execution_id)
+            execution = await self.repository.get_execution(execution_id)
             if execution is None:
                 raise ExperimentApplicationError(404, "execution_not_found")
             return execution
         if experiment_id is None:
             raise ExperimentApplicationError(422, "experiment_or_execution_required")
-        experiment = await self.repository.get_experiment(db, experiment_id)
+        experiment = await self.repository.get_experiment(experiment_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
-        executions = await self.repository.list_executions_for_experiment(db, experiment.id)
+        executions = await self.repository.list_executions_for_experiment(experiment.id)
         if not executions:
             raise ExperimentApplicationError(404, "experiment_execution_not_found")
         return executions[0]

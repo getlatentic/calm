@@ -72,7 +72,6 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.experiment_enums import Hypothesis
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
@@ -104,22 +103,27 @@ class EvaluationApplicationService:
     def __init__(
         self,
         repository: EvaluationRepositoryPort | None = None,
-        experiment_repository: ExperimentRepositoryPort | None = None,
+        *,
+        experiment_repository: ExperimentRepositoryPort,
         experiment_context_service: ExperimentContextApplicationService | None = None,
         artefact_repository: ArtefactRepository | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
-        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_repository = experiment_repository
         self.experiment_context_service = (
-            experiment_context_service or ExperimentContextApplicationService()
+            experiment_context_service or ExperimentContextApplicationService(experiment_repository)
         )
         self.artefact_repository = artefact_repository or ArtefactRepository()
         self.payloads = PacketDetailPayloads()
         self.runtime = PacketRuntime(
-            self.repository, self.experiment_repository, self.experiment_context_service
+            self.repository,
+            experiment_repository=self.experiment_repository,
+            experiment_context_service=self.experiment_context_service,
         )
         self.validation = RatingValidationService(self.artefact_repository)
-        self.assignment_scope = AssignmentScope(self.repository, self.experiment_repository)
+        self.assignment_scope = AssignmentScope(
+            self.repository, experiment_repository=self.experiment_repository
+        )
 
     async def identify_rater(
         self,

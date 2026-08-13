@@ -24,7 +24,6 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.session_plan_view import SessionPlanView
 
 _NOT_RECORDED = "Trace not recorded (generated before logging was enabled)."
@@ -41,8 +40,8 @@ class _StageTrace:
 class ExperimentStoryApplicationService:
     """Own the story-DTO assembly for one experiment (read-only, replay-sourced)."""
 
-    def __init__(self, repository: ExperimentRepositoryPort | None = None) -> None:
-        self.repository: ExperimentRepositoryPort = repository or ExperimentRepository()
+    def __init__(self, repository: ExperimentRepositoryPort) -> None:
+        self.repository: ExperimentRepositoryPort = repository
 
     async def build_experiment_story(
         self,
@@ -53,11 +52,11 @@ class ExperimentStoryApplicationService:
         """Assemble the 6-stage story for the dashboard, tagged with replay traces."""
         from app.domains.replay.application.service import ReplayApplicationService
 
-        experiment = await self.repository.get_experiment(db, experiment_id)
+        experiment = await self.repository.get_experiment(experiment_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
         context = await ExperimentContextApplicationService(self.repository).get_experiment_context(
-            db=db, experiment=experiment
+            experiment=experiment
         )
         if context.plan_version is None:
             raise ExperimentApplicationError(409, "experiment_plan_not_authored")

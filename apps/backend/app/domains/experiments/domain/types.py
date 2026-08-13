@@ -51,6 +51,8 @@ class ExecutionErrorCategory(str, Enum):
     GENERATION = "generation"
     #: The attempt was interrupted (worker shutdown or task timeout), not failed.
     CANCELLED = "cancelled"
+    #: Delivered more times than the poison bound allows; refused rather than re-run.
+    POISON = "poison"
 
 
 class ConditionedInputsMissingError(RuntimeError):

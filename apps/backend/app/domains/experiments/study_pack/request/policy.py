@@ -1,6 +1,6 @@
 """Translate a condition profile into model-facing generation policy."""
 
-from ..conditions.profiles import ConditionProfile
+from ..conditions.policies import ConditionProfile
 from .schemas import GenerationPolicyContext
 
 

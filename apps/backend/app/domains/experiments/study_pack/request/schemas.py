@@ -250,7 +250,7 @@ StudyPackRequest: TypeAlias = H1StudyPackRequest | H2StudyPackRequest
 
 
 # Resolve the forward reference to the rich profile model.
-from ..conditions.profiles import ConditionProfile  # noqa: E402
+from ..conditions.policies import ConditionProfile  # noqa: E402
 
 H1StudyPackRequest.model_rebuild()
 H2StudyPackRequest.model_rebuild()

@@ -1,13 +1,13 @@
 """Project lesson-plan sources and figures into condition-scoped evidence."""
 
+from app.domains.artefacts.types.lesson_plan.drafting.domain.note_figures import figures_in_text
 from app.shared.session_plan_view import SessionPlanStepView
 
-from ..conditions.profiles import ConditionProfile
+from ..conditions.policies import ConditionProfile
 from .schemas import SourceEvidenceItem, SourceFigure
 from .source_content import (
     block_text,
     drawings_as_references,
-    figures_in_text,
     without_review_markup,
 )
 from .sources import LessonSources

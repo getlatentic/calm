@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 
-from ..conditions.profiles import ConditionProfile
+from ..conditions.policies import ConditionProfile
 from ..workflow.generated_pack import GeneratedStudyPack
 
 

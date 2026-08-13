@@ -46,7 +46,6 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.expert_content.models.textbook import TextbookRecord
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
@@ -91,17 +90,20 @@ class AuditApplicationService:
     def __init__(
         self,
         repository: EvaluationRepositoryPort | None = None,
-        experiment_repository: ExperimentRepositoryPort | None = None,
+        *,
+        experiment_repository: ExperimentRepositoryPort,
         experiment_context_service: ExperimentContextApplicationService | None = None,
         artefact_repository: ArtefactRepository | None = None,
     ) -> None:
         self.repository = repository or EvaluationRepository()
-        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_repository = experiment_repository
         self.experiment_context_service = (
-            experiment_context_service or ExperimentContextApplicationService()
+            experiment_context_service or ExperimentContextApplicationService(experiment_repository)
         )
         self.artefact_repository = artefact_repository or ArtefactRepository()
-        self.assignment_scope = AssignmentScope(self.repository, self.experiment_repository)
+        self.assignment_scope = AssignmentScope(
+            self.repository, experiment_repository=self.experiment_repository
+        )
 
     async def build_source_audit_items(
         self,
@@ -114,12 +116,12 @@ class AuditApplicationService:
         Idempotent per execution: executions that already have items are skipped, so
         this is safe to call repeatedly (e.g. before a synthetic-audit dry run).
         """
-        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        experiment = await self.experiment_repository.get_experiment(experiment_id)
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
 
         experiment_context = await self.experiment_context_service.get_experiment_context(
-            db=db, experiment=experiment
+            experiment=experiment
         )
         if experiment_context.plan_version is None:
             raise EvaluationApplicationError(409, "experiment_plan_not_authored")
@@ -137,9 +139,7 @@ class AuditApplicationService:
         scope_boundary = session_plan.subtopic or session_plan.topic
         lesson_id = getattr(experiment_context.plan_version, "version_id", None)
 
-        executions = await self.experiment_repository.list_executions_for_experiment(
-            db, experiment.id
-        )
+        executions = await self.experiment_repository.list_executions_for_experiment(experiment.id)
         created = 0
         dropped = 0
         skipped_executions = 0
@@ -149,7 +149,7 @@ class AuditApplicationService:
             # otherwise both read "0 existing" off their own snapshots and double-insert the
             # audit items (there's no unique on EvaluationAuditItem). The FOR UPDATE lock taken
             # before the count makes the second builder wait, then see the first's committed rows.
-            await self.experiment_repository.lock_execution_by_public_id(db, execution.execution_id)
+            await self.experiment_repository.lock_execution_by_public_id(execution.execution_id)
             existing = await self.repository.count_audit_items_for_execution(
                 db, execution_db_id=execution.id
             )
@@ -162,7 +162,7 @@ class AuditApplicationService:
             # C2-C4 artefact so the per-item loop below can attach the figure
             # by resolved record_id (same key the snippet lookup uses).
             figures: dict[str, dict[str, str | None]] = {}
-            for run in await self.experiment_repository.list_condition_runs(db, execution.id):
+            for run in await self.experiment_repository.list_condition_runs(execution.id):
                 if run.condition_code not in source_audit_builder.AUDIT_CONDITIONS:
                     continue
                 artefact = await self.artefact_repository.current_artefact_for_condition_run(
@@ -225,12 +225,10 @@ class AuditApplicationService:
         experiment_id: str,
     ) -> tuple[bytes, str]:
         """Render the offline source-grounding audit pack PDF for an experiment."""
-        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        experiment = await self.experiment_repository.get_experiment(experiment_id)
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
-        executions = await self.experiment_repository.list_executions_for_experiment(
-            db, experiment.id
-        )
+        executions = await self.experiment_repository.list_executions_for_experiment(experiment.id)
         items = await self.repository.list_audit_items_for_executions(
             db, execution_db_ids=[execution.id for execution in executions]
         )

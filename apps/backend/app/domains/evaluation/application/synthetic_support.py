@@ -67,13 +67,12 @@ async def get_or_create_rater(db: AsyncSession, display_name: str) -> Evaluation
 
 
 async def load_experiment_executions(
-    db: AsyncSession,
     experiment_id: str,
     *,
     repository: ExperimentRepositoryPort,
 ) -> list[ExperimentExecution] | None:
     """Return the executions for an experiment, or ``None`` if the experiment does not exist."""
-    experiment = await repository.get_experiment(db, experiment_id)
+    experiment = await repository.get_experiment(experiment_id)
     if experiment is None:
         return None
-    return list(await repository.list_executions_for_experiment(db, experiment.id))
+    return list(await repository.list_executions_for_experiment(experiment.id))

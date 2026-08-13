@@ -16,7 +16,6 @@ from app.domains.experiments.application.errors import ExperimentApplicationErro
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus, InvestigationStatus
 from app.domains.experiments.infrastructure.models import Investigation
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
@@ -34,9 +33,9 @@ class InvestigationApplicationService:
 
     def __init__(
         self,
-        repository: ExperimentRepositoryPort | None = None,
+        repository: ExperimentRepositoryPort,
     ) -> None:
-        self.repository: ExperimentRepositoryPort = repository or ExperimentRepository()
+        self.repository: ExperimentRepositoryPort = repository
 
     async def create_investigation(
         self,
@@ -49,7 +48,7 @@ class InvestigationApplicationService:
             # Re-derive the sequence on every attempt so concurrent creators that
             # collide on investigation_code each take the next number rather than
             # surfacing a duplicate-key 500 (commit_with_unique_retry).
-            sequence = await self.repository.next_investigation_code_sequence(db)
+            sequence = await self.repository.next_investigation_code_sequence()
             investigation = Investigation(
                 investigation_id=new_public_id(PublicIdPrefix.INVESTIGATION),
                 investigation_code=f"INV-{sequence:04d}",
@@ -63,17 +62,17 @@ class InvestigationApplicationService:
 
         return await commit_with_unique_retry(db, _build, conflict_token="investigation_code")
 
-    async def get_investigation(self, *, db: AsyncSession, investigation_id: str) -> Investigation:
-        investigation = await self.repository.get_investigation(db, investigation_id)
+    async def get_investigation(self, *, investigation_id: str) -> Investigation:
+        investigation = await self.repository.get_investigation(investigation_id)
         if investigation is None:
             raise ExperimentApplicationError(404, "investigation_not_found")
         return investigation
 
-    async def list_investigations(self, *, db: AsyncSession) -> list[tuple[Investigation, int]]:
-        investigations = await self.repository.list_investigations(db)
+    async def list_investigations(self) -> list[tuple[Investigation, int]]:
+        investigations = await self.repository.list_investigations()
         out: list[tuple[Investigation, int]] = []
         for investigation in investigations:
-            count = await self.repository.count_experiments_for_investigation(db, investigation.id)
+            count = await self.repository.count_experiments_for_investigation(investigation.id)
             out.append((investigation, count))
         return out
 
@@ -88,9 +87,9 @@ class InvestigationApplicationService:
         session-tracked (loaded via the repo), so mutating them and committing once via
         ``save_investigation`` persists the whole cascade atomically.
         """
-        investigation = await self.get_investigation(db=db, investigation_id=investigation_id)
+        investigation = await self.get_investigation(investigation_id=investigation_id)
         ended_at = utc_now()
-        experiments = await self.repository.list_experiments_for_investigation(db, investigation.id)
+        experiments = await self.repository.list_experiments_for_investigation(investigation.id)
         for experiment in experiments:
             if experiment.lifecycle_status != ExperimentLifecycleStatus.ENDED:
                 experiment.lifecycle_status = ExperimentLifecycleStatus.ENDED
@@ -100,19 +99,19 @@ class InvestigationApplicationService:
         investigation.ended_at = ended_at
         investigation.ended_by = ended_by
         # Commits the investigation AND the mutated member experiments in one transaction.
-        return await self.repository.save_investigation(db, investigation)
+        return await self.repository.save_investigation(investigation)
 
     async def build_detail(self, *, db: AsyncSession, investigation: Investigation) -> JsonObject:
         """Project each member experiment for the study dashboard."""
         # Imported here to avoid an application-layer import cycle.
         from app.domains.experiments.application.experiment_views import ExperimentViewBuilder
 
-        experiments = await self.repository.list_experiments_for_investigation(db, investigation.id)
+        experiments = await self.repository.list_experiments_for_investigation(investigation.id)
         builder = ExperimentViewBuilder(self.repository)
         rows: list[JsonObject] = []
         experiment_count = 0
         for experiment in experiments:
-            response, _selected = await builder.build_experiment_view(db=db, experiment=experiment)
+            response, _selected = await builder.build_experiment_view(experiment=experiment)
             if not response.is_sandbox:
                 experiment_count += 1
             lifecycle = response.lifecycle_status

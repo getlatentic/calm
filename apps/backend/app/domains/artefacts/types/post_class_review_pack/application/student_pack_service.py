@@ -35,7 +35,7 @@ from app.domains.experiments.application.learner_state_mapper import (
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.infrastructure.lesson_sources import (
+from app.domains.experiments.study_pack.request.lesson_sources import (
     resolve_lesson_sources,
 )
 from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
@@ -52,6 +52,7 @@ from app.domains.experiments.study_pack.workflow.h1.condition_pack import (
 from app.domains.experiments.study_pack.workflow.h2.personalised_pack import (
     PersonaliseLearnerPack,
 )
+from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
 from app.domains.learner_state.application.service import LearnerStateService
 from app.domains.learners.models import LearnerProfile
 from app.domains.replay.application.recorder import replay_context
@@ -137,7 +138,7 @@ class StudentPackGenerationService:
             for objective in learner_state.objective_states
         }
 
-        sources = await resolve_lesson_sources(db, session_plan)
+        sources = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
         with replay_context(
             kind="student_pack",
             correlation_id=f"{plan_version_id}:{student_id}",
@@ -225,7 +226,7 @@ class StudentPackGenerationService:
         sources: LessonSources | None = None,
     ) -> tuple[Artefact, list[StudyPackSectionOutput]]:
         if sources is None:
-            sources = await resolve_lesson_sources(db, session_plan)
+            sources = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
         base = await self.base_generator.generate(
             experiment_id=plan_id,
             lesson_id=plan_version_id,

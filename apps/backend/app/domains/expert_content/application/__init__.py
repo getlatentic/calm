@@ -10,13 +10,13 @@ from app.domains.expert_content.application.linkage_inference import (
 )
 from app.domains.expert_content.application.linkage_models import (
     ManualLinkageValidationReport,
+    ReviewCategory,
 )
 from app.domains.expert_content.application.linkage_validation import (
     validate_manual_linkage_row,
 )
 from app.domains.expert_content.application.manual_ao_textbook_linkage_triage import (
     REVIEW_CATEGORY_DESCRIPTIONS,
-    ReviewCategory,
     build_atomic_objective_rollup,
     build_candidate_atomic_objective_rollup,
     build_manual_linkage_review_triage_report,

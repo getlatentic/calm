@@ -26,11 +26,10 @@ async def create_execution(
 ) -> ExperimentExecution:
     """Save a CREATED execution row under the next attempt number."""
     attempt_number = await repository.next_attempt_number(
-        db, experiment_db_id=experiment_db_id, hypothesis=hypothesis
+        experiment_db_id=experiment_db_id, hypothesis=hypothesis
     )
     try:
         return await repository.save_execution(
-            db,
             ExperimentExecution(
                 execution_id=new_public_id(PublicIdPrefix.EXPERIMENT_EXECUTION),
                 experiment_db_id=experiment_db_id,

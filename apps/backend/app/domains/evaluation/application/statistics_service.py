@@ -40,7 +40,6 @@ from app.domains.evaluation.infrastructure.models import (
 )
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.study_pack.conditions.profiles import (
     condition_codes,
     h1_main_condition_codes,
@@ -245,10 +244,11 @@ class StatisticsApplicationService:
     def __init__(
         self,
         repository: EvaluationRepositoryPort | None = None,
-        experiment_repository: ExperimentRepositoryPort | None = None,
+        *,
+        experiment_repository: ExperimentRepositoryPort,
     ) -> None:
         self.repository = repository or EvaluationRepository()
-        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_repository = experiment_repository
 
     async def _batched_packets_and_expert_ratings_by_experiment(
         self,
@@ -265,11 +265,11 @@ class StatisticsApplicationService:
         out here.
         """
         experiments = await self.experiment_repository.list_experiments_by_public_ids(
-            db, experiment_ids
+            experiment_ids
         )
         experiment_by_db_id = {experiment.id: experiment for experiment in experiments}
         executions = await self.experiment_repository.list_executions_for_experiments(
-            db, experiment_db_ids=list(experiment_by_db_id.keys())
+            experiment_db_ids=list(experiment_by_db_id.keys())
         )
         execution_to_experiment_public_id = {
             execution.id: experiment_by_db_id[execution.experiment_db_id].experiment_id
@@ -277,7 +277,7 @@ class StatisticsApplicationService:
             if execution.experiment_db_id in experiment_by_db_id
         }
         packets = await self.experiment_repository.list_packets_for_executions(
-            db, execution_db_ids=[execution.id for execution in executions]
+            execution_db_ids=[execution.id for execution in executions]
         )
         packet_to_experiment_public_id = {
             packet.id: execution_to_experiment_public_id[packet.execution_db_id]
@@ -305,15 +305,13 @@ class StatisticsApplicationService:
     async def _experiment_packets_and_ratings(
         self, db: AsyncSession, experiment_id: str
     ) -> tuple[list[EvaluationPacket], list[EvaluationRating], list[ExperimentExecution]]:
-        experiment = await self.experiment_repository.get_experiment(db, experiment_id)
+        experiment = await self.experiment_repository.get_experiment(experiment_id)
         if experiment is None:
             raise EvaluationApplicationError(404, "experiment_not_found")
-        executions = await self.experiment_repository.list_executions_for_experiment(
-            db, experiment.id
-        )
+        executions = await self.experiment_repository.list_executions_for_experiment(experiment.id)
         # Batched: one query for ALL packets across the executions (was N+1).
         packets = await self.experiment_repository.list_packets_for_executions(
-            db, execution_db_ids=[execution.id for execution in executions]
+            execution_db_ids=[execution.id for execution in executions]
         )
         ratings = await self.repository.list_all_ratings_for_packets(
             db, evaluation_packet_db_ids=[packet.id for packet in packets]
@@ -322,7 +320,6 @@ class StatisticsApplicationService:
 
     async def _packet_condition_codes(
         self,
-        db: AsyncSession,
         packets: list[EvaluationPacket],
         executions: list[ExperimentExecution],
     ) -> dict[object, str | None]:
@@ -331,7 +328,7 @@ class StatisticsApplicationService:
         Batched: one query for ALL condition runs across the executions (was N+1).
         """
         condition_runs = await self.experiment_repository.list_condition_runs_for_executions(
-            db, execution_db_ids=[execution.id for execution in executions]
+            execution_db_ids=[execution.id for execution in executions]
         )
         run_code = {run.experiment_condition_run_id: run.condition_code for run in condition_runs}
         return {packet.id: run_code.get(packet.primary_condition_run_id) for packet in packets}
@@ -368,7 +365,7 @@ class StatisticsApplicationService:
 
         synthetic_block: JsonObject | None = None
         if synthetic:
-            packet_code = await self._packet_condition_codes(db, packets, executions)
+            packet_code = await self._packet_condition_codes(packets, executions)
             by_condition: dict[str, list[float]] = {}
             for rating in synthetic:
                 code = packet_code.get(rating.evaluation_packet_db_id)
@@ -407,7 +404,7 @@ class StatisticsApplicationService:
         rater x packet overall-score matrix. Underpowered until the full corpus is rated.
         """
         experiment, executions, packets, run_code = await load_executions_packets_run_codes(
-            self.experiment_repository, db, experiment_id
+            self.experiment_repository, experiment_id
         )
         all_ratings = await self.repository.list_all_ratings_for_packets(
             db, evaluation_packet_db_ids=[packet.id for packet in packets]
@@ -495,9 +492,7 @@ class StatisticsApplicationService:
         )
 
         investigations = InvestigationApplicationService(self.experiment_repository)
-        investigation = await investigations.get_investigation(
-            db=db, investigation_id=investigation_id
-        )
+        investigation = await investigations.get_investigation(investigation_id=investigation_id)
         detail = await investigations.build_detail(db=db, investigation=investigation)
         raw_experiments = detail.get("experiments", [])
         experiment_ids = [

@@ -31,6 +31,7 @@ from app.domains.assessments.application.service import (
 from app.domains.evaluation.application.rater_assignment_service import RaterAssignmentService
 from app.domains.evaluation.infrastructure.models import EvaluationRater, RaterAssignment
 from app.domains.experiments.infrastructure.models import Experiment
+from app.domains.experiments.infrastructure.repository import ExperimentRepository
 
 pytestmark = pytest.mark.asyncio
 
@@ -124,9 +125,9 @@ async def test_concurrent_same_rater_assign_converges(
         seed.add(EvaluationRater(rater_id="EVR-IDEM", display_name="Idem Rater"))
         await seed.commit()
 
-    service = RaterAssignmentService()
-
     async def op(session, _i):
+        # The experiments repo is session-bound, so each racer builds its own.
+        service = RaterAssignmentService(experiment_repository=ExperimentRepository(session))
         # SAME rater + scope every time → must converge to one assignment, not 500 on the
         # uq_rater_assignments_unique race between find_assignment and the insert.
         return await service.assign_h1(

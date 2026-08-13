@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 
+from app.domains.experiments.application.execution_errors import classify_execution_error
 from app.domains.experiments.domain.types import ExecutionErrorCategory, ExecutionStatus
 from app.domains.experiments.study_pack.workflow.h1.outcomes import (
     AllConditionsGenerated,
@@ -12,6 +13,8 @@ from app.domains.experiments.study_pack.workflow.h2.outcomes import H2Complete
 
 ExperimentOutcome = H1Verdict | H2Complete
 
+_CANCELLED = "execution cancelled before it finished"
+
 
 @dataclass(frozen=True)
 class CompletionStatus:
@@ -20,7 +23,7 @@ class CompletionStatus:
     status: ExecutionStatus
     summary: str
     error: str | None = None
-    error_category: str | None = None
+    error_category: ExecutionErrorCategory | None = None
 
 
 def completion_status_for(outcome: ExperimentOutcome) -> CompletionStatus:
@@ -36,7 +39,7 @@ def completion_status_for(outcome: ExperimentOutcome) -> CompletionStatus:
                 status=ExecutionStatus.FAILED,
                 summary=f"{len(failed_codes)} condition(s) failed — retry available",
                 error=f"conditions failed to generate: {', '.join(failed_codes)}",
-                error_category=ExecutionErrorCategory.GENERATION.value,
+                error_category=ExecutionErrorCategory.GENERATION,
             )
         case AllConditionsGenerated(completed_conditions=conditions):
             return CompletionStatus(
@@ -48,3 +51,24 @@ def completion_status_for(outcome: ExperimentOutcome) -> CompletionStatus:
                 status=ExecutionStatus.SUCCEEDED,
                 summary=f"{len(learners)} learner(s) personalised (P0/P1)",
             )
+
+
+def cancelled_completion() -> CompletionStatus:
+    """How an interrupted attempt is stored: failed, so nothing waits on a dead claim."""
+    return CompletionStatus(
+        status=ExecutionStatus.FAILED,
+        summary=_CANCELLED,
+        error=_CANCELLED,
+        error_category=ExecutionErrorCategory.CANCELLED,
+    )
+
+
+def failed_completion(exc: BaseException) -> CompletionStatus:
+    """How a raised failure is stored, under the category its exception type implies."""
+    message = str(exc)
+    return CompletionStatus(
+        status=ExecutionStatus.FAILED,
+        summary=message,
+        error=message,
+        error_category=classify_execution_error(exc),
+    )

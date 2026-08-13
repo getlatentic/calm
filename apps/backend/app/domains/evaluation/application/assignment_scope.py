@@ -29,7 +29,6 @@ from app.domains.evaluation.application.rater_assignment_service import HYPOTHES
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.experiment_enums import Hypothesis
 
 
@@ -39,10 +38,11 @@ class AssignmentScope:
     def __init__(
         self,
         repository: EvaluationRepositoryPort | None = None,
-        experiment_repository: ExperimentRepositoryPort | None = None,
+        *,
+        experiment_repository: ExperimentRepositoryPort,
     ) -> None:
         self.repository = repository or EvaluationRepository()
-        self.experiment_repository = experiment_repository or ExperimentRepository()
+        self.experiment_repository = experiment_repository
 
     async def assigned_scope_ids(
         self, *, db: AsyncSession, rater_db_id: uuid.UUID, hypothesis: str
@@ -114,14 +114,11 @@ class AssignmentScope:
         if hypothesis == Hypothesis.H2:
             return packet.experiment_focal_case_id
         # H1 — the scope is the experiment's lesson period, shared by C0–C3.
-        return await self._lesson_period_id(
-            db=db, execution_db_id=packet.execution_db_id, cache=cache
-        )
+        return await self._lesson_period_id(execution_db_id=packet.execution_db_id, cache=cache)
 
     async def _lesson_period_id(
         self,
         *,
-        db: AsyncSession,
         execution_db_id: uuid.UUID,
         cache: dict[uuid.UUID, str | None],
     ) -> str | None:
@@ -129,10 +126,10 @@ class AssignmentScope:
         if execution_db_id in cache:
             return cache[execution_db_id]
         lesson_period_id: str | None = None
-        execution = await self.experiment_repository.get_execution_by_db_id(db, execution_db_id)
+        execution = await self.experiment_repository.get_execution_by_db_id(execution_db_id)
         if execution is not None:
             experiment = await self.experiment_repository.get_experiment_by_db_id(
-                db, execution.experiment_db_id
+                execution.experiment_db_id
             )
             if experiment is not None and experiment.lesson_period_id is not None:
                 lesson_period_id = str(experiment.lesson_period_id)
