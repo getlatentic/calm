@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import uuid
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from types import SimpleNamespace
 from typing import Any
@@ -69,7 +70,7 @@ class _Worker:
         self.events: list[dict[str, Any]] = []
 
     @asynccontextmanager
-    async def open_context(self):
+    async def open_context(self) -> AsyncGenerator[_Context]:
         context = _Context()
         self.contexts.append(context)
         yield context
