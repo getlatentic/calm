@@ -39,7 +39,7 @@ function splitBaselineLabel(
 
 function lastActivityIso(experiment: ExperimentDetail): string | undefined {
   const candidates = (experiment.executions ?? [])
-    .flatMap((execution) => [execution.finished_at, execution.started_at])
+    .flatMap((execution) => [execution.updated_at, execution.created_at])
     .filter((value): value is string => Boolean(value));
   if (candidates.length === 0) return undefined;
   return candidates.sort().slice(-1)[0];

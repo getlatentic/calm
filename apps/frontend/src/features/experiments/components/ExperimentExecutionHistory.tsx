@@ -92,9 +92,7 @@ export function ExperimentExecutionHistory({
                 </button>
                 <div className="px-4 pb-3 text-xs text-[color:var(--muted)]">
                   <div className="flex flex-wrap items-center gap-3">
-                    <span>Focal cases: {execution.focal_case_count ?? 0}</span>
-                    {execution.started_at ? <span>Started {execution.started_at}</span> : null}
-                    {execution.finished_at ? <span>Finished {execution.finished_at}</span> : null}
+                    <span>Focal cases: {execution.focal_cases?.length ?? 0}</span>
                   </div>
                   {errorMessage ? (
                     <div className="mt-2 space-y-1">

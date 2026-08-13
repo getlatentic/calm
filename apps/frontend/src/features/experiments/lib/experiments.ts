@@ -439,9 +439,8 @@ export type ExperimentExecution = {
   hypothesis: Hypothesis;
   attempt_number: number;
   status: ExecutionStatus | string;
-  focal_case_count?: number | null;
-  started_at?: string | null;
-  finished_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
   error_message?: string | null;
   /** Why it failed, classified server-side by exception type. */
   error_category?: ExecutionErrorCategory | string | null;
