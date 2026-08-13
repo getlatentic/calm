@@ -15,7 +15,7 @@ from app.infra.litellm_worker import disable_litellm_telemetry  # noqa: E402
 
 disable_litellm_telemetry()
 
-from collections.abc import AsyncIterator  # noqa: E402
+from collections.abc import AsyncGenerator  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 from pathlib import Path  # noqa: E402
 
@@ -89,7 +89,7 @@ if CONFIG.lesson_plan.rlm_verbose:
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
     async with AsyncSessionLocal() as db:
         await ensure_runtime_schema(session=db)
     yield

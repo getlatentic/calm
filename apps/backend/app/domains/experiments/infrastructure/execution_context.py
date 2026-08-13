@@ -9,7 +9,7 @@ adapter; below it nothing decides when a transaction ends.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 
@@ -63,7 +63,7 @@ def bind_condition_retry_context(session: AsyncSession) -> ConditionRetryContext
 @asynccontextmanager
 async def open_execution_context(
     sessions: Callable[[], AsyncSession] = AsyncSessionLocal,
-) -> AsyncIterator[ExecutionContext]:
+) -> AsyncGenerator[ExecutionContext]:
     """Open one attempt's collaborators: roll back on error, and never auto-commit."""
     async with sessions() as session:
         context = bind_execution_context(session)
@@ -77,7 +77,7 @@ async def open_execution_context(
 @asynccontextmanager
 async def open_condition_retry_context(
     sessions: Callable[[], AsyncSession] = AsyncSessionLocal,
-) -> AsyncIterator[ConditionRetryContext]:
+) -> AsyncGenerator[ConditionRetryContext]:
     """Open one retry's collaborators: roll back on error, and never auto-commit."""
     async with sessions() as session:
         context = bind_condition_retry_context(session)

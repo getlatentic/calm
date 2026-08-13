@@ -8,7 +8,7 @@ review-pack import from inside ``study_pack`` would close a cycle.
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -50,7 +50,7 @@ class SqlAlchemyExperimentStore:
 @asynccontextmanager
 async def open_experiment_store(
     sessions: Callable[[], AsyncSession] = AsyncSessionLocal,
-) -> AsyncIterator[SqlAlchemyExperimentStore]:
+) -> AsyncGenerator[SqlAlchemyExperimentStore]:
     """Open one session for a batch: roll back on error, and never auto-commit."""
     async with sessions() as session:
         store = SqlAlchemyExperimentStore(session)
