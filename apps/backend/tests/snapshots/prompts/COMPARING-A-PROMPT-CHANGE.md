@@ -38,7 +38,7 @@ Colour is only applied where a direction was actually measured:
 
 | Metric | Scored? | Floor | Why |
 | --- | --- | --- | --- |
-| `recall` | yes | **0.094** | Median same-condition movement across four runs on unchanged data; t3-w09 moved 0.182 |
+| `recall` | yes | **0.094** | A regression screen on the prose, not a quality score — see below. Floor is the median same-condition movement across four runs on unchanged data; t3-w09 moved 0.182 |
 | `inline_ref_markers` | yes | 0 | A blinding leak, not a score — one marker is one too many |
 | `invention` | no | — | Shares recall's scale but its own spread was never measured, so it is not given a borrowed floor |
 | `evidence_items`, `evidence_chars`, `chars`, `blocks` | no | — | These say what a run did, not whether it did better |
@@ -50,6 +50,30 @@ the floor.
 `findings` is not in the sheet at all: it moved sd 2.03 on a mean of 1.53 across fifteen
 identical draws, which makes it unusable for comparing anything. Read findings text
 qualitatively instead.
+
+### What recall is not
+
+It is textual overlap with one document, and nothing else. It is a **regression screen**:
+it catches a change that made the prose stop drawing on its source. It is not a measure of
+quality, and it is not curriculum alignment.
+
+Two limits to hold it to, both structural rather than statistical:
+
+- **It scores the prose only.** `pack_text` collects section titles, block text and block
+  captions — never `practice`. In the run H1a was judged on, the quantities living only in
+  practice were 45.4% of C0's pack, 33.8% of C1's, 19.6% of C2's and 22.8% of C3's. The
+  unmeasured share is arm-correlated, so an arm comparison on recall compares different
+  fractions of the artefact.
+- **It rewards copying.** A revision pack whose practice reuses the lesson's own numbers
+  lets the learner recall an answer instead of running the method. Producing an isomorphic
+  item instead — same objective, same procedure, new operands — lowers recall and raises
+  invention at once, if practice were scored at all.
+
+**Quality lives in the rating instrument, not here.** Curriculum alignment is
+`objective_curriculum_alignment` in `H1_RUBRIC`; unsupported claims are `faithfulness` and
+`support_sufficiency` in `SOURCE_AUDIT_CRITERIA`. Do not build a deterministic proxy for
+either — a proxy that disagrees with the rubric is a second, unblinded instrument measuring
+the same construct worse.
 
 ## 4. Know which arms your metric can speak for
 
