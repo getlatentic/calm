@@ -69,8 +69,6 @@ def _parse(path: Path) -> ast.Module:
     return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
 
 
-
-
 def _protocols(tree: ast.Module) -> list[ast.ClassDef]:
     return [
         node
@@ -99,9 +97,7 @@ def orm_model_names() -> set[str]:
     for path in _python_files(BACKEND_DIR / "app"):
         if "models" not in path.parts and path.stem != "models":
             continue
-        names.update(
-            node.name for node in ast.walk(_parse(path)) if isinstance(node, ast.ClassDef)
-        )
+        names.update(node.name for node in ast.walk(_parse(path)) if isinstance(node, ast.ClassDef))
     return names
 
 
@@ -202,9 +198,7 @@ def port_modules() -> list[Path]:
 
 def domain_wide_port_buckets() -> set[str]:
     """Port modules named exactly `ports.py` — scoped to a domain rather than a capability."""
-    return {
-        str(path.relative_to(DOMAINS)) for path in port_modules() if path.name == "ports.py"
-    }
+    return {str(path.relative_to(DOMAINS)) for path in port_modules() if path.name == "ports.py"}
 
 
 def _contract_exemptions(name: str) -> int:
