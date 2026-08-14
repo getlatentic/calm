@@ -115,7 +115,11 @@ LESSONS: dict[str, dict] = {
                 "sel-rich-01",
                 "sel-rich-obj-1",
                 "A multiple of a number is what you get when you multiply it by a whole "
-                "number.\nExample: the multiples of 4 are 4, 8, 12, 16.",
+                "number.\nExample: the multiples of 4 are 4, 8, 12, 16, 20, 24, 28.\n"
+                "The multiples of 7 are 7, 14, 21, 28, 35, 42.\n"
+                "28 appears in both lists, so 28 is a common multiple of 4 and 7.\n"
+                "The lowest common multiple of 6 and 9 is 18, because the multiples of 6 "
+                "are 6, 12, 18 and the multiples of 9 are 9, 18.",
                 blocks=[
                     {"type": "explanation", "text": "Multiples come from multiplying."},
                     {"type": "practice", "question": "List the first four multiples of 6."},
@@ -125,7 +129,9 @@ LESSONS: dict[str, dict] = {
                 "sel-rich-02",
                 "sel-rich-obj-2",
                 "A factor divides a number exactly.\nExample: the factors of 12 are 1, 2, 3, "
-                "4, 6 and 12.",
+                "4, 6 and 12.\nThe factors of 18 are 1, 2, 3, 6, 9 and 18.\n"
+                "The common factors of 12 and 18 are 1, 2, 3 and 6, so their highest "
+                "common factor is 6.\n30 = 2 x 3 x 5, which is its prime factorisation.",
                 blocks=[
                     {"type": "worked_example", "text": "12 = 3 x 4, so 3 and 4 are factors."},
                     {"type": "practice", "question": "List all the factors of 18."},
@@ -141,14 +147,18 @@ LESSONS: dict[str, dict] = {
                 "sel-noprac-01",
                 "sel-noprac-obj-1",
                 "Each digit has a value that depends on its position.\n"
-                "In 4 528, the 5 stands for 5 hundreds.",
+                "In 4 528, the 5 stands for 5 hundreds, the 2 stands for 2 tens and the 8 "
+                "stands for 8 units.\nIn 70 316 the 7 stands for 70 000 and the 3 stands "
+                "for 300.\nThe value of 9 in 9 041 is 9 000.",
                 blocks=[{"type": "explanation", "text": "Position decides value."}],
             ),
             _step(
                 "sel-noprac-02",
                 "sel-noprac-obj-2",
                 "To write a number in expanded form, split it by place value.\n"
-                "4 528 = 4000 + 500 + 20 + 8.",
+                "4 528 = 4000 + 500 + 20 + 8.\n70 316 = 70000 + 300 + 10 + 6.\n"
+                "9 041 = 9000 + 40 + 1.\nAdding them back gives the original number, so "
+                "4000 + 500 + 20 + 8 = 4528.",
                 blocks=[{"type": "worked_example", "text": "4 528 = 4000 + 500 + 20 + 8."}],
             ),
         ],
@@ -161,7 +171,11 @@ LESSONS: dict[str, dict] = {
                 "sel-noeval-01",
                 "sel-noeval-obj-1",
                 "To round to the nearest ten, look at the units digit.\n"
-                "47 rounds to 50 because 7 is 5 or more.",
+                "47 rounds to 50 because 7 is 5 or more.\n"
+                "23 rounds to 20, 85 rounds to 90 and 61 rounds to 60.\n"
+                "To round 3 472 to the nearest hundred, look at the tens digit: 7 is 5 or "
+                "more, so 3 472 rounds to 3 500.\n"
+                "To the nearest thousand, 3 472 rounds to 3 000 because 4 is less than 5.",
                 blocks=[{"type": "explanation", "text": "Look at the digit to the right."}],
             ),
         ],
@@ -174,7 +188,12 @@ LESSONS: dict[str, dict] = {
             _step(
                 "sel-drawn-01",
                 "sel-drawn-obj-1",
-                "A right angle measures 90 degrees.\n\n"
+                "A right angle measures 90 degrees.\nA straight angle measures 180 "
+                "degrees and a full turn measures 360 degrees.\nAn acute angle is less "
+                "than 90 degrees, so 35 degrees and 72 degrees are acute.\nAn obtuse "
+                "angle is between 90 and 180 degrees, so 115 degrees is obtuse.\n"
+                "Two angles on a straight line add to 180, so if one is 55 the other is "
+                "125.\n\n"
                 "**fig-01.** Two lines meeting at a right angle, with the square mark shown.\n\n"
                 "\\begin{center}\n\\begin{tikzpicture}\n  \\draw (0,0) -- (3,0);\n"
                 "  \\draw (0,0) -- (0,3);\n  \\draw (0,0.3) -- (0.3,0.3) -- (0.3,0);\n"
