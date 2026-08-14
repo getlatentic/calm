@@ -74,3 +74,7 @@ CLAUDE.md
 # three failures in the ReActV2 migration came from guessing at code that was one
 # `cat` away. Refresh with the clone command in docs/ when the pin moves.
 /repos/
+
+# Prompt/response pairings are regenerated from run.json and the frozen eval set:
+# `uv run python -m scripts.prompt_snapshots.pairing <label>`. Derived, and large.
+apps/backend/experiments/h1_condition_eval/runs/*/prompt-response-pairs/
