@@ -328,7 +328,7 @@ and it duplicates in the path what each package's own name already says.
 **Current tree.** The three kinds still sit under `artefacts/types/`. Every
 path written in these documents is the real one, and stays real until
 `ART-003` moves them — see
-[`refactor-backlog.md` §16](refactor-backlog.md#16-drop-the-artefact-types-sorting-level).
+`.internal/docs/refactor-backlog.md` (untracked).
 The `artefact_types_under_a_sorting_dir` census row holds the count at three
 and fails if a fourth kind is added under it.
 

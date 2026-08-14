@@ -4,7 +4,7 @@ _Stack: FastAPI · Pydantic · SQLAlchemy · Alembic. Companion to
 [`domain-architecture-baseline.md`](domain-architecture-baseline.md) (layer taxonomy) and
 [`application-boundaries.md`](application-boundaries.md) (transport-neutral callable and
 module granularity), and
-[`audit-remediation-todo.md`](audit-remediation-todo.md) (findings + fixes; the `§N` finding
+`.internal/docs/audit-remediation-todo.md` (untracked) (findings + fixes; the `§N` finding
 IDs cited below are defined in its Findings index)._
 
 Those companion documents give the findings, the fixes, the layer taxonomy, and the

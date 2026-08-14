@@ -8,7 +8,7 @@ The short version: **the code path is identical for C0–C3.** No branch anywher
 changes the pack by changing what the *request builder* is allowed to put in the request
 and whether the *finalise* step runs. C4 and P0 make no model call at all.
 
-Companion to [`h1-story-refactor-handoff.md`](h1-story-refactor-handoff.md) (why the code
+Companion to `.internal/docs/h1-story-refactor-handoff.md` (untracked) (why the code
 is shaped this way) and
 [`experiments/h1_condition_eval/HANDOFF.md`](../experiments/h1_condition_eval/HANDOFF.md)
 (how to run an evaluation).
