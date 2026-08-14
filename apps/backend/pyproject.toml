@@ -463,13 +463,13 @@ forbidden_modules = [
 ]
 ignore_imports = [
     # EXP-003A and EXP-003B replace these with launch stores returning domain records.
+    "app.domains.experiments.application.launch_ports -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.condition_recovery -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.condition_retry -> app.domains.experiments.infrastructure.execution_context",
     "app.domains.experiments.application.conditioned_execution -> app.domains.experiments.infrastructure.execution_context",
     "app.domains.experiments.application.conditioned_execution -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.conditioned_plan -> app.domains.artefacts.types.lesson_plan.infrastructure.models.plans",
     "app.domains.experiments.application.create_execution -> app.domains.experiments.infrastructure.models",
-    "app.domains.experiments.application.execution_dispatch -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.execution_launch -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.execution_lifecycle -> app.domains.experiments.infrastructure.models",
     "app.domains.experiments.application.execution_progress -> app.domains.experiments.infrastructure.models",

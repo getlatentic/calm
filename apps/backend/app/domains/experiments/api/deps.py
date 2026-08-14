@@ -19,8 +19,6 @@ from app.domains.evaluation.application.experiment_statistics import (
 )
 from app.domains.evaluation.application.result_schemas import ExperimentStatistics
 from app.domains.experiments.application.authorization import ExperimentAccessReader
-from app.domains.experiments.application.create_execution import ExecutionCreationWriter
-from app.domains.experiments.application.execution_launch import ExecutionLaunchQuery
 from app.domains.experiments.application.experiment_administration_store import (
     ExperimentAdministrationStore,
 )
@@ -42,15 +40,18 @@ from app.domains.experiments.application.experiment_views import (
 )
 from app.domains.experiments.application.investigation_service import InvestigationQueryReader
 from app.domains.experiments.application.investigation_store import InvestigationStore
-from app.domains.experiments.application.launch_policy import (
-    ConditionFreezeReader,
-    PlanApprovalReader,
+from app.domains.experiments.application.launch_ports import (
+    ExecutionLaunchStore,
+    LaunchExperiments,
 )
 from app.domains.experiments.application.lookups import ExecutionIdentityReader
 from app.domains.experiments.application.packet_export_store import PacketExportStore
 from app.domains.experiments.application.service import ExperimentApplicationQueries
 from app.domains.experiments.application.workflow_query import ExperimentWorkflowQuery
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.domains.experiments.infrastructure.sqlalchemy_execution_launch_store import (
+    SqlAlchemyExecutionLaunchStore,
+)
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
@@ -117,28 +118,18 @@ def experiment_application_queries(
     return repository
 
 
-def execution_launch_query(
-    repository: ExperimentRepository = Depends(experiment_repository),
-) -> ExecutionLaunchQuery:
-    return repository
+def execution_launch_store(
+    db: AsyncSession = Depends(get_db),
+) -> ExecutionLaunchStore:
+    """The one transaction a launch reads its preconditions in and commits QUEUED to."""
+    return SqlAlchemyExecutionLaunchStore(db)
 
 
-def launch_plan_approval_reader(
-    repository: ExperimentRepository = Depends(experiment_repository),
-) -> PlanApprovalReader:
-    return repository
-
-
-def launch_condition_freeze_reader(
-    repository: ExperimentRepository = Depends(experiment_repository),
-) -> ConditionFreezeReader:
-    return repository
-
-
-def execution_creation_writer(
-    repository: ExperimentRepository = Depends(experiment_repository),
-) -> ExecutionCreationWriter:
-    return repository
+def launch_experiments(
+    store: ExecutionLaunchStore = Depends(execution_launch_store),
+) -> LaunchExperiments:
+    """Retry needs the launch reads without the transaction they normally wrap."""
+    return store.experiments
 
 
 def experiment_execution_view_reader(

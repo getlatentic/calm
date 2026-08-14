@@ -7,90 +7,92 @@ the work to the worker. What the worker then runs lives in
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
-from typing import Protocol
-from uuid import UUID
+from collections.abc import Callable
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.experiments.application.create_execution import (
-    ExecutionCreationWriter,
-    create_execution,
-)
+from app.domains.experiments.application.create_execution import create_execution
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.execution_dispatch import (
-    dispatch_conditioned_execution,
     enqueue_condition_retry,
+    publish_conditioned_execution,
 )
 from app.domains.experiments.application.launch_policy import (
-    ConditionFreezeReader,
-    PlanApprovalReader,
     ensure_h1_conditions_unfrozen,
     ensure_no_generation_in_flight,
     ensure_plan_is_approved,
+)
+from app.domains.experiments.application.launch_ports import (
+    ExecutionLaunchStore,
+    LaunchExperiments,
 )
 from app.domains.experiments.application.lookups import (
     executions_for_hypothesis,
     experiment_or_error,
 )
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
-from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
+from app.domains.experiments.infrastructure.models import ExperimentExecution
+from app.infra.celery_dispatch import BrokerUnavailableError
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
-ConditionedDispatch = Callable[[AsyncSession, ExperimentExecution], Awaitable[None]]
+ConditionedPublication = Callable[[str], None]
 ConditionRetryDispatch = Callable[[str, str], None]
 
 
-class ExecutionLaunchQuery(Protocol):
-    """Experiment identity and history read together by launch and retry."""
-
-    async def get_experiment(self, experiment_id: str) -> Experiment | None: ...
-
-    async def list_executions_for_experiment(
-        self, experiment_db_id: UUID
-    ) -> list[ExperimentExecution]: ...
-
-
 async def start_execution(
-    query: ExecutionLaunchQuery,
-    plan_approval: PlanApprovalReader,
-    condition_freeze: ConditionFreezeReader,
-    writer: ExecutionCreationWriter,
-    db: AsyncSession,
+    store: ExecutionLaunchStore,
     *,
     experiment_id: str,
     hypothesis: Hypothesis,
     runtime_snapshot: JsonObject | None,
-    dispatch: ConditionedDispatch = dispatch_conditioned_execution,
+    publish: ConditionedPublication = publish_conditioned_execution,
 ) -> ExperimentExecution:
     """Start one generation: H1's C0–C3, or H2's P0/P1 per focal learner."""
-    experiment = await experiment_or_error(query, experiment_id)
-    await ensure_plan_is_approved(plan_approval, experiment)
+    experiment = await experiment_or_error(store.experiments, experiment_id)
+    await ensure_plan_is_approved(store.plan_approvals, experiment)
 
-    prior = await executions_for_hypothesis(query, experiment.id, hypothesis)
+    prior = await executions_for_hypothesis(store.experiments, experiment.id, hypothesis)
     ensure_no_generation_in_flight(prior)
     if hypothesis is Hypothesis.H1:
-        await ensure_h1_conditions_unfrozen(condition_freeze, prior)
+        await ensure_h1_conditions_unfrozen(store.condition_freezes, prior)
 
     execution = await create_execution(
-        writer,
-        db,
+        store,
         experiment_db_id=experiment.id,
         hypothesis=hypothesis,
         runtime_snapshot=runtime_snapshot,
     )
-    # QUEUED is written here and persisted by the dispatch's own commit, so the row the
-    # worker reads is already QUEUED. Written AFTER dispatch instead, a fast worker's
-    # terminal SUCCEEDED/FAILED loses to it and the execution strands at QUEUED forever.
+    # QUEUED is committed before the message is published, so the row the worker reads is
+    # already QUEUED. Committed after publication instead, a fast worker's terminal
+    # SUCCEEDED/FAILED loses to it and the execution strands at QUEUED forever.
     execution.status = ExecutionStatus.QUEUED
     execution.updated_at = utc_now()
-    await dispatch(db, execution)
+    await store.commit()
+
+    try:
+        publish(execution.execution_id)
+    except BrokerUnavailableError:
+        await _mark_dispatch_failed(store, execution)
+        raise
     return execution
 
 
+async def _mark_dispatch_failed(
+    store: ExecutionLaunchStore, execution: ExperimentExecution
+) -> None:
+    """Record a launch the broker never accepted.
+
+    There is no reconcile sweep until EXP-005B, so an execution left at QUEUED would
+    strand. A retry mints a fresh attempt once the broker is back.
+    """
+    execution.status = ExecutionStatus.FAILED
+    execution.error_message = "broker unavailable; generation not dispatched"
+    execution.error_category = "dispatch"
+    execution.updated_at = utc_now()
+    await store.commit()
+
+
 async def retry_condition(
-    query: ExecutionLaunchQuery,
+    experiments: LaunchExperiments,
     *,
     experiment_id: str,
     condition_code: str,
@@ -101,8 +103,8 @@ async def retry_condition(
     Only that condition regenerates — the worker refuses to touch a frozen,
     succeeded one.
     """
-    experiment = await experiment_or_error(query, experiment_id)
-    h1_executions = await executions_for_hypothesis(query, experiment.id, Hypothesis.H1)
+    experiment = await experiment_or_error(experiments, experiment_id)
+    h1_executions = await executions_for_hypothesis(experiments, experiment.id, Hypothesis.H1)
     if not h1_executions:
         raise ExperimentApplicationError(404, "no_h1_execution")
 

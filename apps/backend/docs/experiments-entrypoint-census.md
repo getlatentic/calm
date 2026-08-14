@@ -14,14 +14,15 @@ operation shaped as one input to one output.
 
 Four gaps recur, in the order they need fixing:
 
-1. **Eight transports receive the request session** and pass it down, so the transaction
-   boundary is decided below the operation rather than inside it.
-2. **Five transports receive four or more application roles** and sequence the use case
-   themselves. `create_experiment_review_note` and `create_experiment_execution` take seven
-   each; the review-note handler goes further and builds a launch closure in the route body.
-3. **The launch operation returns an ORM row.** `start_execution` takes nine per-call
-   parameters, one of them `AsyncSession`, and hands back `ExperimentExecution` — so no
-   caller can invoke it without a live session and the SQLAlchemy identity map.
+1. **Seven transports receive the request session** and pass it down, so the transaction
+   boundary is decided below the operation rather than inside it. `EXP-003A` removed the
+   eighth by giving launch its own store.
+2. **Four transports receive four or more application roles** and sequence the use case
+   themselves. `create_experiment_review_note` still builds a launch closure in the route
+   body; `EXP-003B` and `APP-002E` remove it.
+3. **The launch operation returns an ORM row.** `start_execution` no longer takes a session,
+   but it still takes five per-call parameters and hands back `ExperimentExecution`, so no
+   caller can use it without the SQLAlchemy identity map. `EXP-003B` replaces both ends.
 4. **Four synthetic-trigger routes call no application operation at all.** Each resolves the
    experiment and enqueues a Celery task from the handler body, so the trigger's rules live
    in the transport. `get_research_defaults` and `synthetic_progress_ws` also have no
@@ -71,7 +72,7 @@ marks a handler that correctly needs no application operation.
 | `GET /experiments/{experiment_id}` | `get_experiment` | `ExperimentViewQuery.build_detail` | |
 | `GET /experiments/{experiment_id}/summary` | `get_experiment_summary` | `ExperimentViewQuery.build_view` | |
 | `GET /experiments/{experiment_id}/workflow` | `get_experiment_workflow` | `ExperimentWorkflowQuery.compute` | |
-| `POST /experiments/{experiment_id}/executions` | `create_experiment_execution` | `start_execution` | session, assembly |
+| `POST /experiments/{experiment_id}/executions` | `create_experiment_execution` | `start_execution` | |
 | `POST /experiments/{experiment_id}/conditions/{condition_code}/retry` | `retry_experiment_condition` | `retry_condition` | |
 | `POST /experiments/{experiment_id}/synthetic-students` | `trigger_synthetic_students` | `none` | dispatch |
 | `POST /experiments/{experiment_id}/synthetic-rate` | `trigger_synthetic_rate` | `none` | dispatch |
@@ -101,10 +102,10 @@ launch-path callables are pinned with the reasons they fail, for example:
 
 ```text
 start_execution
-  - takes 9 per-call parameters; an operation takes one input
-  - parameter 'db' carries AsyncSession from sqlalchemy.ext.asyncio
+  - takes 5 per-call parameters; an operation takes one input
   - output carries ExperimentExecution from app.domains.experiments.infrastructure.models
 ```
 
-`EXP-003A` and `EXP-003B` convert launch first, and it becomes the first entry in the
-recognized set.
+`EXP-003A` removed that operation's `AsyncSession` parameter by giving launch its own
+store; `EXP-003B` replaces the remaining parameters with one input and the ORM row with an
+output, making it the first entry in the recognized set.

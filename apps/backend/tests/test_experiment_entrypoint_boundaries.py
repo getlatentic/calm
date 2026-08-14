@@ -69,7 +69,6 @@ RAW_SESSION_ENTRYPOINTS = {
     "author_experiment_plan",
     "author_experiment_plan_manual",
     "create_experiment",
-    "create_experiment_execution",
     "create_experiment_review_note",
     "freeze_experiment_plan",
     "get_experiment_story",
@@ -82,7 +81,6 @@ CONCRETE_PERSISTENCE_ENTRYPOINTS: set[str] = set()
 WORKFLOW_ASSEMBLY_ENTRYPOINTS = {
     "author_experiment_plan",
     "author_experiment_plan_manual",
-    "create_experiment_execution",
     "create_experiment_review_note",
     "freeze_experiment_plan",
 }
@@ -207,11 +205,11 @@ def test_recognized_application_operations_match_the_baseline() -> None:
     assert recognized == RECOGNIZED_OPERATIONS
 
 
-def test_launch_carries_the_session_and_an_orm_row_across_the_boundary() -> None:
+def test_launch_no_longer_carries_the_session_but_still_returns_an_orm_row() -> None:
+    """EXP-003A removed the session; EXP-003B replaces the parameters and the output."""
     shape = operation_shape(APPLICATION / "execution_launch.py", "start_execution")
     assert shape.reasons == (
-        "takes 9 per-call parameters; an operation takes one input",
-        "parameter 'db' carries AsyncSession from sqlalchemy.ext.asyncio",
+        "takes 5 per-call parameters; an operation takes one input",
         "output carries ExperimentExecution from app.domains.experiments.infrastructure.models",
     )
 
@@ -236,5 +234,5 @@ def test_the_ratchet_rejects_per_call_collaborators_and_mechanism_contracts(
 
 
 def test_the_ratchet_does_not_mistake_a_protocol_for_an_operation() -> None:
-    shape = operation_shape(APPLICATION / "execution_launch.py", "ExecutionLaunchQuery")
+    shape = operation_shape(APPLICATION / "launch_ports.py", "ExecutionLaunchStore")
     assert shape.reasons == ("is a Protocol; it describes a collaborator, not an operation",)

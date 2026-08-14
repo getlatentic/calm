@@ -13,9 +13,8 @@ from app.domains.assessments.classwork_schemas import (
     ManualClassworkCreateRequest,
 )
 from app.domains.experiments.api.deps import (
-    execution_creation_writer,
     execution_identity_reader,
-    execution_launch_query,
+    execution_launch_store,
     experiment_access_reader,
     experiment_administration_store,
     experiment_application_queries,
@@ -27,8 +26,7 @@ from app.domains.experiments.api.deps import (
     experiment_view_query,
     experiment_workflow_query,
     experiment_workspace_catalogue_reader,
-    launch_condition_freeze_reader,
-    launch_plan_approval_reader,
+    launch_experiments,
     packet_export_store,
     synthetic_student_context_query,
 )
@@ -56,10 +54,8 @@ from app.domains.experiments.application.authorization import (
     ExperimentAccessReader,
     ExperimentAuthorization,
 )
-from app.domains.experiments.application.create_execution import ExecutionCreationWriter
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.execution_launch import (
-    ExecutionLaunchQuery,
     retry_condition,
     start_execution,
 )
@@ -97,9 +93,9 @@ from app.domains.experiments.application.experiment_views import (
     render_evaluation_packet_response,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
-from app.domains.experiments.application.launch_policy import (
-    ConditionFreezeReader,
-    PlanApprovalReader,
+from app.domains.experiments.application.launch_ports import (
+    ExecutionLaunchStore,
+    LaunchExperiments,
 )
 from app.domains.experiments.application.lookups import (
     ExecutionIdentityReader,
@@ -319,10 +315,7 @@ async def create_experiment_review_note(
     db: AsyncSession = Depends(get_db),
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
     view_query: ExperimentViewQuery = Depends(experiment_view_query),
-    launch_query: ExecutionLaunchQuery = Depends(execution_launch_query),
-    plan_approval: PlanApprovalReader = Depends(launch_plan_approval_reader),
-    condition_freeze: ConditionFreezeReader = Depends(launch_condition_freeze_reader),
-    execution_writer: ExecutionCreationWriter = Depends(execution_creation_writer),
+    launch_store: ExecutionLaunchStore = Depends(execution_launch_store),
     actor: Actor = Depends(requires(obj="pack:*", act="create")),
 ) -> ExperimentResponse:
     """Teacher action: generate the class review note for an accepted lesson.
@@ -341,11 +334,7 @@ async def create_experiment_review_note(
             runtime_snapshot: JsonObject | None,
         ) -> object:
             return await start_execution(
-                launch_query,
-                plan_approval,
-                condition_freeze,
-                execution_writer,
-                db,
+                launch_store,
                 experiment_id=experiment_id,
                 hypothesis=hypothesis,
                 runtime_snapshot=runtime_snapshot,
@@ -633,12 +622,8 @@ async def get_experiment_workflow(
 async def create_experiment_execution(
     experiment_id: str,
     payload: ExperimentExecutionCreateRequest,
-    db: AsyncSession = Depends(get_db),
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
-    launch_query: ExecutionLaunchQuery = Depends(execution_launch_query),
-    plan_approval: PlanApprovalReader = Depends(launch_plan_approval_reader),
-    condition_freeze: ConditionFreezeReader = Depends(launch_condition_freeze_reader),
-    execution_writer: ExecutionCreationWriter = Depends(execution_creation_writer),
+    launch_store: ExecutionLaunchStore = Depends(execution_launch_store),
     execution_reader: ExperimentExecutionViewReader = Depends(experiment_execution_view_reader),
     _actor: Actor = Depends(requires(obj="execution:*", act="create")),
 ) -> ExperimentExecutionResponse:
@@ -647,11 +632,7 @@ async def create_experiment_execution(
     try:
         experiment = await service.get_experiment(experiment_id=experiment_id)
         execution = await start_execution(
-            launch_query,
-            plan_approval,
-            condition_freeze,
-            execution_writer,
-            db,
+            launch_store,
             experiment_id=experiment_id,
             hypothesis=payload.hypothesis,
             runtime_snapshot=payload.runtime_snapshot,
@@ -673,7 +654,7 @@ async def retry_experiment_condition(
     experiment_id: str,
     condition_code: str,
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
-    launch_query: ExecutionLaunchQuery = Depends(execution_launch_query),
+    experiments: LaunchExperiments = Depends(launch_experiments),
     execution_reader: ExperimentExecutionViewReader = Depends(experiment_execution_view_reader),
     _actor: Actor = Depends(requires(obj="execution:*", act="retry")),
 ) -> ExperimentExecutionResponse:
@@ -685,7 +666,7 @@ async def retry_experiment_condition(
     try:
         experiment = await service.get_experiment(experiment_id=experiment_id)
         execution = await retry_condition(
-            launch_query,
+            experiments,
             experiment_id=experiment_id,
             condition_code=condition_code,
         )

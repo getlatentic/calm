@@ -56,6 +56,24 @@ class _StaleAttemptRepository(ExperimentRepository):
         return self._attempt_number
 
 
+class _StaleAttemptStore:
+    """The launch unit of work over a session whose attempt number is already stale."""
+
+    def __init__(self, session: Any, attempt_number: int) -> None:
+        self._session = session
+        self._repository = _StaleAttemptRepository(session, attempt_number)
+
+    @property
+    def executions(self) -> _StaleAttemptRepository:
+        return self._repository
+
+    async def commit(self) -> None:
+        await self._session.commit()
+
+    async def rollback(self) -> None:
+        await self._session.rollback()
+
+
 async def test_stale_attempt_conflict_rolls_back_as_generation_in_progress(
     session_factory, count_rows
 ) -> None:
@@ -85,8 +103,7 @@ async def test_stale_attempt_conflict_rolls_back_as_generation_in_progress(
         assert winner_attempt == loser_attempt == 1
 
         await create_execution(
-            _StaleAttemptRepository(winner, winner_attempt),
-            winner,
+            _StaleAttemptStore(winner, winner_attempt),
             experiment_db_id=experiment_db_id,
             hypothesis=Hypothesis.H1,
             runtime_snapshot=None,
@@ -95,8 +112,7 @@ async def test_stale_attempt_conflict_rolls_back_as_generation_in_progress(
 
         with pytest.raises(ExperimentApplicationError) as raised:
             await create_execution(
-                _StaleAttemptRepository(loser, loser_attempt),
-                loser,
+                _StaleAttemptStore(loser, loser_attempt),
                 experiment_db_id=experiment_db_id,
                 hypothesis=Hypothesis.H1,
                 runtime_snapshot=None,
