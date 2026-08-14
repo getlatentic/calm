@@ -1,4 +1,4 @@
-"""Guard on ``start_execution``:
+"""Guard on ``LaunchExecution``:
 
 - Only ONE generation per experiment+hypothesis may be in flight at a time —
   a second launch while one is queued/running/created is rejected (409).
@@ -19,7 +19,10 @@ from typing import Any
 import pytest
 
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.execution_launch import start_execution
+from app.domains.experiments.application.execution_launch import (
+    LaunchExecution,
+    LaunchExecutionInput,
+)
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
 from app.infra.celery_dispatch import BrokerUnavailableError
 from tests.launch_collaborators import FakeLaunchStore
@@ -49,12 +52,16 @@ async def _start(
     hypothesis: Hypothesis,
     publish: _RecordingPublication | None = None,
 ) -> Any:
-    return await start_execution(
+    launch = LaunchExecution(
         store,  # type: ignore[arg-type]
-        experiment_id="EXP-test",
-        hypothesis=hypothesis,
-        runtime_snapshot=None,
         publish=publish or _RecordingPublication(store),
+    )
+    return await launch(
+        LaunchExecutionInput(
+            experiment_id="EXP-test",
+            hypothesis=hypothesis,
+            runtime_snapshot=None,
+        )
     )
 
 

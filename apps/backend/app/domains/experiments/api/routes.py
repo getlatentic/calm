@@ -14,7 +14,6 @@ from app.domains.assessments.classwork_schemas import (
 )
 from app.domains.experiments.api.deps import (
     execution_identity_reader,
-    execution_launch_store,
     experiment_access_reader,
     experiment_administration_store,
     experiment_application_queries,
@@ -26,6 +25,7 @@ from app.domains.experiments.api.deps import (
     experiment_view_query,
     experiment_workflow_query,
     experiment_workspace_catalogue_reader,
+    launch_execution,
     launch_experiments,
     packet_export_store,
     synthetic_student_context_query,
@@ -56,8 +56,9 @@ from app.domains.experiments.application.authorization import (
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.execution_launch import (
+    LaunchExecution,
+    LaunchExecutionInput,
     retry_condition,
-    start_execution,
 )
 from app.domains.experiments.application.experiment_administration import (
     end_experiment as end_experiment_command,
@@ -94,7 +95,6 @@ from app.domains.experiments.application.experiment_views import (
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.launch_ports import (
-    ExecutionLaunchStore,
     LaunchExperiments,
 )
 from app.domains.experiments.application.lookups import (
@@ -315,7 +315,7 @@ async def create_experiment_review_note(
     db: AsyncSession = Depends(get_db),
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
     view_query: ExperimentViewQuery = Depends(experiment_view_query),
-    launch_store: ExecutionLaunchStore = Depends(execution_launch_store),
+    launch: LaunchExecution = Depends(launch_execution),
     actor: Actor = Depends(requires(obj="pack:*", act="create")),
 ) -> ExperimentResponse:
     """Teacher action: generate the class review note for an accepted lesson.
@@ -326,25 +326,11 @@ async def create_experiment_review_note(
     """
     service = ExperimentApplicationService(queries)
     try:
-
-        async def launch_review_note(
-            *,
-            experiment_id: str,
-            hypothesis: Hypothesis,
-            runtime_snapshot: JsonObject | None,
-        ) -> object:
-            return await start_execution(
-                launch_store,
-                experiment_id=experiment_id,
-                hypothesis=hypothesis,
-                runtime_snapshot=runtime_snapshot,
-            )
-
         experiment = await service.create_review_note(
             db=db,
             experiment_id=experiment_id,
             actor=actor,
-            launch=launch_review_note,
+            launch=launch,
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
@@ -623,7 +609,7 @@ async def create_experiment_execution(
     experiment_id: str,
     payload: ExperimentExecutionCreateRequest,
     queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
-    launch_store: ExecutionLaunchStore = Depends(execution_launch_store),
+    launch: LaunchExecution = Depends(launch_execution),
     execution_reader: ExperimentExecutionViewReader = Depends(experiment_execution_view_reader),
     _actor: Actor = Depends(requires(obj="execution:*", act="create")),
 ) -> ExperimentExecutionResponse:
@@ -631,11 +617,12 @@ async def create_experiment_execution(
     service = ExperimentApplicationService(queries)
     try:
         experiment = await service.get_experiment(experiment_id=experiment_id)
-        execution = await start_execution(
-            launch_store,
-            experiment_id=experiment_id,
-            hypothesis=payload.hypothesis,
-            runtime_snapshot=payload.runtime_snapshot,
+        execution = await launch(
+            LaunchExecutionInput(
+                experiment_id=experiment_id,
+                hypothesis=payload.hypothesis,
+                runtime_snapshot=payload.runtime_snapshot,
+            )
         )
         return await execution_payload(
             execution_reader,

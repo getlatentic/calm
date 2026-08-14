@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.experiments.application import experiment_naming, lookups
 from app.domains.experiments.application.errors import ExperimentApplicationError
+from app.domains.experiments.application.execution_launch import LaunchExecutionInput
 from app.domains.experiments.application.experiment_authoring import (
     bind_experiment_plan_version,
 )
@@ -33,7 +34,6 @@ from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.json_types import JsonObject
 
 
 class InvestigationIdentity(Protocol):
@@ -71,13 +71,9 @@ class ExperimentApplicationQueries(Protocol):
 
 
 class ReviewNoteLauncher(Protocol):
-    async def __call__(
-        self,
-        *,
-        experiment_id: str,
-        hypothesis: Hypothesis,
-        runtime_snapshot: JsonObject | None,
-    ) -> object: ...
+    """The launch operation, as the review-note flow calls it."""
+
+    async def __call__(self, request: LaunchExecutionInput) -> object: ...
 
 
 class ExperimentApplicationService:
@@ -458,9 +454,11 @@ class ExperimentApplicationService:
                 raise ExperimentApplicationError(403, "not_your_lesson")
 
         await launch(
-            experiment_id=experiment.experiment_id,
-            hypothesis=Hypothesis.H1,
-            runtime_snapshot={"trigger": "teacher_create_review_note"},
+            LaunchExecutionInput(
+                experiment_id=experiment.experiment_id,
+                hypothesis=Hypothesis.H1,
+                runtime_snapshot={"trigger": "teacher_create_review_note"},
+            )
         )
         return experiment
 

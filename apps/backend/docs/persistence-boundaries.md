@@ -83,7 +83,7 @@ can name the single role it depends on without gaining unrelated capabilities.
 - Repositories execute queries and stage changes. They do not independently commit a
   transaction owned by a wider use case.
 - Cross-domain writes that must be atomic are exposed through capabilities bound to the same
-  store/session; do not pass the session between domain services.
+  store/session; do not pass the session across a domain boundary.
 - Queue publication coupled to a database state transition uses a transactional outbox;
   `commit()` followed by direct broker publication is not an atomic handoff.
 - FastAPI dependency functions and worker wiring are composition roots. Routes and task use

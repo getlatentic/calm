@@ -9,8 +9,9 @@ repaired one must be struck from the baseline in the same change.
 
 ## What the census found
 
-31 HTTP handlers and 2 Celery tasks start an experiments use case. Not one of them calls an
-operation shaped as one input to one output.
+31 HTTP handlers and 2 Celery tasks start an experiments use case. One of them — the
+execution route — now calls an operation shaped as one input to one output; the rest do not
+yet.
 
 Four gaps recur, in the order they need fixing:
 
@@ -20,9 +21,9 @@ Four gaps recur, in the order they need fixing:
 2. **Four transports receive four or more application roles** and sequence the use case
    themselves. `create_experiment_review_note` still builds a launch closure in the route
    body; `EXP-003B` and `APP-002E` remove it.
-3. **The launch operation returns an ORM row.** `start_execution` no longer takes a session,
-   but it still takes five per-call parameters and hands back `ExperimentExecution`, so no
-   caller can use it without the SQLAlchemy identity map. `EXP-003B` replaces both ends.
+3. ~~**The launch operation returns an ORM row.**~~ Closed by `EXP-003B`: `LaunchExecution`
+   takes `LaunchExecutionInput`, returns `LaunchExecutionOutput`, and binds its store at
+   construction, so a CLI or worker can call it with no session in sight.
 4. **Four synthetic-trigger routes call no application operation at all.** Each resolves the
    experiment and enqueues a Celery task from the handler body, so the trigger's rules live
    in the transport. `get_research_defaults` and `synthetic_progress_ws` also have no
@@ -72,7 +73,7 @@ marks a handler that correctly needs no application operation.
 | `GET /experiments/{experiment_id}` | `get_experiment` | `ExperimentViewQuery.build_detail` | |
 | `GET /experiments/{experiment_id}/summary` | `get_experiment_summary` | `ExperimentViewQuery.build_view` | |
 | `GET /experiments/{experiment_id}/workflow` | `get_experiment_workflow` | `ExperimentWorkflowQuery.compute` | |
-| `POST /experiments/{experiment_id}/executions` | `create_experiment_execution` | `start_execution` | |
+| `POST /experiments/{experiment_id}/executions` | `create_experiment_execution` | `LaunchExecution` | |
 | `POST /experiments/{experiment_id}/conditions/{condition_code}/retry` | `retry_experiment_condition` | `retry_condition` | |
 | `POST /experiments/{experiment_id}/synthetic-students` | `trigger_synthetic_students` | `none` | dispatch |
 | `POST /experiments/{experiment_id}/synthetic-rate` | `trigger_synthetic_rate` | `none` | dispatch |
@@ -97,15 +98,10 @@ class LaunchExecution:
     async def __call__(self, request: LaunchExecutionInput) -> LaunchExecutionOutput: ...
 ```
 
-Nothing in the domain satisfies that today, so the recognized set starts empty. The five
-launch-path callables are pinned with the reasons they fail, for example:
+One operation satisfies it today:
 
-```text
-start_execution
-  - takes 5 per-call parameters; an operation takes one input
-  - output carries ExperimentExecution from app.domains.experiments.infrastructure.models
-```
-
-`EXP-003A` removed that operation's `AsyncSession` parameter by giving launch its own
-store; `EXP-003B` replaces the remaining parameters with one input and the ORM row with an
-output, making it the first entry in the recognized set.
+`LaunchExecution` is the first entry in that set. `EXP-003A` removed its `AsyncSession`
+parameter by giving launch its own store; `EXP-003B` replaced the remaining parameters with
+one input and the ORM row with an output. The remaining launch-path callables — `retry_condition`,
+`create_execution`, `retry_failed_condition`, `conduct_conditioned_execution` — are still
+pinned with the reasons they fail.

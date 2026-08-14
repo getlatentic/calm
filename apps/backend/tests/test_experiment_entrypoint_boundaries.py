@@ -50,7 +50,7 @@ CENSUS: dict[str, str] = {
     "get_experiment": "ExperimentViewQuery.build_detail",
     "get_experiment_summary": "ExperimentViewQuery.build_view",
     "get_experiment_workflow": "ExperimentWorkflowQuery.compute",
-    "create_experiment_execution": "start_execution",
+    "create_experiment_execution": "LaunchExecution",
     "retry_experiment_condition": "retry_condition",
     "trigger_synthetic_students": "none",
     "trigger_synthetic_rate": "none",
@@ -86,7 +86,7 @@ WORKFLOW_ASSEMBLY_ENTRYPOINTS = {
 }
 
 # Application callables already shaped as one input to one output.
-RECOGNIZED_OPERATIONS: set[str] = set()
+RECOGNIZED_OPERATIONS = {"LaunchExecution"}
 
 # Scripts and harnesses reaching into experiments persistence for want of an operation to call.
 PERSISTENCE_READING_HARNESSES = {
@@ -96,7 +96,7 @@ PERSISTENCE_READING_HARNESSES = {
 }
 
 LAUNCH_OPERATIONS = {
-    "start_execution": APPLICATION / "execution_launch.py",
+    "LaunchExecution": APPLICATION / "execution_launch.py",
     "retry_condition": APPLICATION / "execution_launch.py",
     "create_execution": APPLICATION / "create_execution.py",
     "retry_failed_condition": APPLICATION / "condition_retry.py",
@@ -205,13 +205,10 @@ def test_recognized_application_operations_match_the_baseline() -> None:
     assert recognized == RECOGNIZED_OPERATIONS
 
 
-def test_launch_no_longer_carries_the_session_but_still_returns_an_orm_row() -> None:
-    """EXP-003A removed the session; EXP-003B replaces the parameters and the output."""
-    shape = operation_shape(APPLICATION / "execution_launch.py", "start_execution")
-    assert shape.reasons == (
-        "takes 5 per-call parameters; an operation takes one input",
-        "output carries ExperimentExecution from app.domains.experiments.infrastructure.models",
-    )
+def test_launch_is_the_first_transport_neutral_operation() -> None:
+    """One input, one output, store bound at construction — no mechanism type in either."""
+    shape = operation_shape(APPLICATION / "execution_launch.py", "LaunchExecution")
+    assert shape.reasons == ()
 
 
 def test_the_ratchet_recognizes_the_canonical_operation(tmp_path: Path) -> None:

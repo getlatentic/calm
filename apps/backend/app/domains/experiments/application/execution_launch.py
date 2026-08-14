@@ -7,7 +7,10 @@ the work to the worker. What the worker then runs lives in
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
 
 from app.domains.experiments.application.create_execution import create_execution
 from app.domains.experiments.application.errors import ExperimentApplicationError
@@ -38,57 +41,101 @@ ConditionedPublication = Callable[[str], None]
 ConditionRetryDispatch = Callable[[str, str], None]
 
 
-async def start_execution(
-    store: ExecutionLaunchStore,
-    *,
-    experiment_id: str,
-    hypothesis: Hypothesis,
-    runtime_snapshot: JsonObject | None,
-    publish: ConditionedPublication = publish_conditioned_execution,
-) -> ExperimentExecution:
-    """Start one generation: H1's C0–C3, or H2's P0/P1 per focal learner."""
-    experiment = await experiment_or_error(store.experiments, experiment_id)
-    await ensure_plan_is_approved(store.plan_approvals, experiment)
+@dataclass(frozen=True)
+class LaunchExecutionInput:
+    """What any transport must supply to start one generation."""
 
-    prior = await executions_for_hypothesis(store.experiments, experiment.id, hypothesis)
-    ensure_no_generation_in_flight(prior)
-    if hypothesis is Hypothesis.H1:
-        await ensure_h1_conditions_unfrozen(store.condition_freezes, prior)
+    experiment_id: str
+    hypothesis: Hypothesis
+    runtime_snapshot: JsonObject | None
 
-    execution = await create_execution(
-        store,
-        experiment_db_id=experiment.id,
-        hypothesis=hypothesis,
-        runtime_snapshot=runtime_snapshot,
+
+@dataclass(frozen=True)
+class LaunchExecutionOutput:
+    """The attempt a launch created, with nothing a database session is needed to read."""
+
+    id: uuid.UUID
+    execution_id: str
+    hypothesis: Hypothesis
+    attempt_number: int
+    status: ExecutionStatus
+    runtime_snapshot: JsonObject | None
+    error_message: str | None
+    error_category: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class LaunchExecution:
+    """Start one generation: H1's C0-C3, or H2's P0/P1 per focal learner."""
+
+    def __init__(
+        self,
+        store: ExecutionLaunchStore,
+        publish: ConditionedPublication = publish_conditioned_execution,
+    ) -> None:
+        self._store = store
+        self._publish = publish
+
+    async def __call__(self, request: LaunchExecutionInput) -> LaunchExecutionOutput:
+        store = self._store
+        experiment = await experiment_or_error(store.experiments, request.experiment_id)
+        await ensure_plan_is_approved(store.plan_approvals, experiment)
+
+        prior = await executions_for_hypothesis(
+            store.experiments, experiment.id, request.hypothesis
+        )
+        ensure_no_generation_in_flight(prior)
+        if request.hypothesis is Hypothesis.H1:
+            await ensure_h1_conditions_unfrozen(store.condition_freezes, prior)
+
+        execution = await create_execution(
+            store,
+            experiment_db_id=experiment.id,
+            hypothesis=request.hypothesis,
+            runtime_snapshot=request.runtime_snapshot,
+        )
+        # QUEUED is committed before the message is published, so the row the worker reads
+        # is already QUEUED. Committed after publication instead, a fast worker's terminal
+        # SUCCEEDED/FAILED loses to it and the execution strands at QUEUED forever.
+        execution.status = ExecutionStatus.QUEUED
+        execution.updated_at = utc_now()
+        await store.commit()
+
+        try:
+            self._publish(execution.execution_id)
+        except BrokerUnavailableError:
+            await self._record_undispatched(execution)
+            raise
+        return _to_output(execution)
+
+    async def _record_undispatched(self, execution: ExperimentExecution) -> None:
+        """Record a launch the broker never accepted.
+
+        There is no reconcile sweep until EXP-005B, so an execution left at QUEUED would
+        strand. A retry mints a fresh attempt once the broker is back.
+        """
+        execution.status = ExecutionStatus.FAILED
+        execution.error_message = "broker unavailable; generation not dispatched"
+        execution.error_category = "dispatch"
+        execution.updated_at = utc_now()
+        await self._store.commit()
+
+
+def _to_output(execution: ExperimentExecution) -> LaunchExecutionOutput:
+    """Copy the staged row's fields out, so no caller holds the row itself."""
+    return LaunchExecutionOutput(
+        id=execution.id,
+        execution_id=execution.execution_id,
+        hypothesis=Hypothesis(execution.hypothesis),
+        attempt_number=execution.attempt_number,
+        status=execution.status,
+        runtime_snapshot=execution.runtime_snapshot,
+        error_message=execution.error_message,
+        error_category=execution.error_category,
+        created_at=execution.created_at,
+        updated_at=execution.updated_at,
     )
-    # QUEUED is committed before the message is published, so the row the worker reads is
-    # already QUEUED. Committed after publication instead, a fast worker's terminal
-    # SUCCEEDED/FAILED loses to it and the execution strands at QUEUED forever.
-    execution.status = ExecutionStatus.QUEUED
-    execution.updated_at = utc_now()
-    await store.commit()
-
-    try:
-        publish(execution.execution_id)
-    except BrokerUnavailableError:
-        await _mark_dispatch_failed(store, execution)
-        raise
-    return execution
-
-
-async def _mark_dispatch_failed(
-    store: ExecutionLaunchStore, execution: ExperimentExecution
-) -> None:
-    """Record a launch the broker never accepted.
-
-    There is no reconcile sweep until EXP-005B, so an execution left at QUEUED would
-    strand. A retry mints a fresh attempt once the broker is back.
-    """
-    execution.status = ExecutionStatus.FAILED
-    execution.error_message = "broker unavailable; generation not dispatched"
-    execution.error_category = "dispatch"
-    execution.updated_at = utc_now()
-    await store.commit()
 
 
 async def retry_condition(

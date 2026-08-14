@@ -71,7 +71,7 @@ Allowed responsibilities:
 
 - expose a transport-neutral operation with one explicit input and output
 - run a business workflow from validated application inputs
-- call ports, repositories, validators, and domain services
+- call ports, repositories, validators, and other domains' use cases
 - coordinate transactions and side effects at the use-case level
 
 Not allowed:
@@ -104,13 +104,13 @@ Allowed responsibilities:
 - SQLAlchemy repositories and ORM models
 - DSPy modules and signatures
 - filesystem cache adapters
-- service adapters around external libraries
+- adapters around external libraries
 
 Infrastructure should serve the application layer, not own the use-case.
 
 ### `validation/`
 
-Validation services and typed validation results.
+Validation operations and typed validation results.
 
 Use this when validation deserves its own package and is used by multiple
 application flows. Keep validation behavior separate from HTTP and separate from
@@ -358,8 +358,9 @@ Owns:
 
 ### Cross-domain interaction
 
-Cross-domain calls should go through application-facing ports or services, not
-route imports and not direct coupling to another domain's transport layer.
+Cross-domain calls should go through an application-facing port or another domain's
+use case, not route imports and not direct coupling to another domain's transport
+layer.
 
 `artefacts/types/lesson_plan/application` talks to
 `artefacts/types/lesson_plan/drafting/application` through explicit ports.
@@ -452,7 +453,7 @@ Routes and HTTP schemas only.
 
 ### `application/`
 
-Use cases, orchestration services, and ports.
+Use cases and the role protocols they depend on.
 
 ### `domain/`
 
@@ -460,7 +461,7 @@ Plan-specific internal typed records and plan-specific business helpers.
 
 ### `infrastructure/`
 
-Repositories, ORM models, and persistence-oriented services.
+Repositories, ORM models, and adapters.
 
 ## Module Quality Baseline
 

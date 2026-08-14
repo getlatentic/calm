@@ -172,9 +172,24 @@ several callers accumulates their union of methods and becomes the read-side meg
 Name it for the operation it serves, not the entity it reads — `PlanApprovalReader`, not
 `ExperimentReader`.
 
+A store is self-limiting: it is scoped to one transaction, so it cannot grow a method
+without someone noticing the workflow changed. A reader has no such ceiling, and
+one-per-operation trades the mega-port for unbounded proliferation. The pressure valve is
+the capability package, not a shared reader. When three or more readers in one domain
+declare the same method against the same records, the duplication is evidence that their
+operations share a collaborator set — which is already the trigger for a capability package,
+whose `roles.py` those siblings may then share. Merging the *readers* while the operations
+stay apart is the mega-port arriving under a new name; merging the *operations* is the fix.
+
 Stores and readers return persistence-neutral records, not ORM rows. That is what lets a
 pure rule live in `domain/` instead of being stranded in `application/` by its parameter
 types, and what lets an application output stop being a database row.
+
+A reader and a store capability are the same protocol shape; only reachability separates
+them. A reader is injected into a query directly and carries the `Reader` suffix. A
+capability is reached through a store, so its name is bare and the property that returns it
+supplies the context — `store.ratings`. Nothing mechanical enforces that split today, so
+when a role could be reached either way, name it for how the caller actually gets it.
 
 ## How application logic reaches domain and infrastructure
 

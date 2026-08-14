@@ -25,6 +25,7 @@ from app.domains.experiments.domain import (
     Hypothesis,
     PacketStatus,
 )
+from app.domains.experiments.domain.records import ExecutionRecord
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
@@ -83,7 +84,7 @@ async def execution_payload(
     experiments: ExperimentExecutionViewReader,
     *,
     experiment_id: str,
-    execution: ExperimentExecution,
+    execution: ExecutionRecord,
 ) -> ExperimentExecutionResponse:
     """Fetch an execution's rows (runs + focal cases + packets) and render the response."""
     condition_runs = await experiments.list_condition_runs(execution.id)
@@ -121,7 +122,7 @@ def render_evaluation_packet_response(packet: EvaluationPacket) -> EvaluationPac
 def execution_response(
     *,
     experiment_id: str,
-    execution: ExperimentExecution,
+    execution: ExecutionRecord,
     condition_runs: list,
     focal_cases: list,
     packets: list,

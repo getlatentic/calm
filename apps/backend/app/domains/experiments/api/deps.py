@@ -19,6 +19,7 @@ from app.domains.evaluation.application.experiment_statistics import (
 )
 from app.domains.evaluation.application.result_schemas import ExperimentStatistics
 from app.domains.experiments.application.authorization import ExperimentAccessReader
+from app.domains.experiments.application.execution_launch import LaunchExecution
 from app.domains.experiments.application.experiment_administration_store import (
     ExperimentAdministrationStore,
 )
@@ -123,6 +124,13 @@ def execution_launch_store(
 ) -> ExecutionLaunchStore:
     """The one transaction a launch reads its preconditions in and commits QUEUED to."""
     return SqlAlchemyExecutionLaunchStore(db)
+
+
+def launch_execution(
+    store: ExecutionLaunchStore = Depends(execution_launch_store),
+) -> LaunchExecution:
+    """The finished launch operation; HTTP, worker and CLI all receive this."""
+    return LaunchExecution(store)
 
 
 def launch_experiments(
