@@ -178,3 +178,82 @@ async def test_a_poison_event_stops_at_the_attempt_bound(session_factory) -> Non
     async with session_factory() as session:
         relay = RelayLaunchEvents(SqlAlchemyLaunchRelayStore(session), _Broker())
         assert (await relay(RelayLaunchEventsInput(batch_size=10))).claimed == 0
+
+
+async def test_a_crash_between_commit_and_publish_is_recovered(session_factory) -> None:
+    """The relay died holding a claim: reconciliation returns it and the next pass sends it."""
+    from datetime import timedelta
+
+    from app.domains.experiments.application.launch_relay import ReconcileLaunchEvents
+    from app.domains.experiments.domain.launch_events import CLAIM_LEASE_SECONDS
+
+    async with session_factory() as session:
+        ids = await _seed_pending(session, 1)
+
+    # A relay claims, then the process dies before publishing.
+    async with session_factory() as session:
+        await SqlAlchemyLaunchRelayStore(session).claim_pending(limit=1)
+        await session.commit()
+
+    async with session_factory() as session:
+        row = await _state(session, ids[0])
+        assert row.delivery_state == DeliveryState.CLAIMED
+        # Age the claim past its lease, as wall-clock would.
+        row.claimed_at = row.claimed_at - timedelta(seconds=CLAIM_LEASE_SECONDS + 1)
+        await session.commit()
+
+    async with session_factory() as session:
+        store = SqlAlchemyLaunchRelayStore(session)
+        broker = _Broker()
+        reconcile = ReconcileLaunchEvents(store, RelayLaunchEvents(store, broker))
+        result = await reconcile(RelayLaunchEventsInput(batch_size=10))
+
+        assert result.released == 1
+        assert result.relayed.delivered == 1
+        assert broker.published
+
+    async with session_factory() as session:
+        assert (await _state(session, ids[0])).delivery_state == DeliveryState.DELIVERED
+
+
+async def test_a_live_claim_is_not_stolen_mid_flight(session_factory) -> None:
+    """A fresh claim is inside its lease, so reconciliation leaves it alone."""
+    from app.domains.experiments.application.launch_relay import ReconcileLaunchEvents
+
+    async with session_factory() as session:
+        ids = await _seed_pending(session, 1)
+
+    async with session_factory() as session:
+        await SqlAlchemyLaunchRelayStore(session).claim_pending(limit=1)
+        await session.commit()
+
+    async with session_factory() as session:
+        store = SqlAlchemyLaunchRelayStore(session)
+        reconcile = ReconcileLaunchEvents(store, RelayLaunchEvents(store, _Broker()))
+        result = await reconcile(RelayLaunchEventsInput(batch_size=10))
+        assert result.released == 0
+        assert result.relayed.claimed == 0
+
+    async with session_factory() as session:
+        assert (await _state(session, ids[0])).delivery_state == DeliveryState.CLAIMED
+
+
+async def test_the_broker_recovering_drains_what_it_refused(session_factory) -> None:
+    async with session_factory() as session:
+        ids = await _seed_pending(session, 3)
+
+    async with session_factory() as session:
+        relay = RelayLaunchEvents(SqlAlchemyLaunchRelayStore(session), _Broker(fails=True))
+        assert (await relay(RelayLaunchEventsInput(batch_size=10))).retried == 3
+
+    async with session_factory() as session:
+        broker = _Broker()
+        relay = RelayLaunchEvents(SqlAlchemyLaunchRelayStore(session), broker)
+        assert (await relay(RelayLaunchEventsInput(batch_size=10))).delivered == 3
+        assert len(broker.published) == 3
+
+    async with session_factory() as session:
+        for launch_event_id in ids:
+            row = await _state(session, launch_event_id)
+            assert row.delivery_state == DeliveryState.DELIVERED
+            assert row.last_error is None

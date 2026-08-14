@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.launch_relay import ClaimedLaunchEvent
-from app.domains.experiments.domain.launch_events import DeliveryState
+from app.domains.experiments.domain.launch_events import DeliveryState, claim_expired
 from app.domains.experiments.infrastructure.models import ExperimentLaunchEvent
 from app.shared.time import utc_now
 
@@ -35,6 +35,7 @@ class SqlAlchemyLaunchRelayStore:
         claimed: list[ClaimedLaunchEvent] = []
         for row in rows:
             row.delivery_state = DeliveryState.CLAIMED
+            row.claimed_at = utc_now()
             row.attempt_count += 1
             claimed.append(
                 ClaimedLaunchEvent(
@@ -47,6 +48,28 @@ class SqlAlchemyLaunchRelayStore:
         await self._session.flush()
         return claimed
 
+    async def release_abandoned_claims(self) -> int:
+        """Return claims older than the lease to PENDING so another relay may take them.
+
+        A relay that died between claiming and publishing left its row CLAIMED. The lease is
+        longer than any publish should take, so a live relay is never overtaken mid-flight.
+        """
+        statement = (
+            select(ExperimentLaunchEvent)
+            .where(ExperimentLaunchEvent.delivery_state == DeliveryState.CLAIMED)
+            .with_for_update(skip_locked=True)
+        )
+        now = utc_now()
+        released = 0
+        for row in (await self._session.execute(statement)).scalars():
+            if not claim_expired(row.claimed_at, now):
+                continue
+            row.delivery_state = DeliveryState.PENDING
+            row.claimed_at = None
+            released += 1
+        await self._session.flush()
+        return released
+
     async def record_delivered(self, *, launch_event_id: str) -> None:
         """Mark one event delivered and free its execution for a later dispatch.
 
@@ -57,6 +80,7 @@ class SqlAlchemyLaunchRelayStore:
         row.delivery_state = DeliveryState.DELIVERED
         row.pending_execution_db_id = None
         row.delivered_at = utc_now()
+        row.claimed_at = None
         row.last_error = None
 
     async def record_failed_attempt(

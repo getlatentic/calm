@@ -12,6 +12,7 @@ the sole writer of the status afterwards.
 from __future__ import annotations
 
 from app.infra.celery_dispatch import enqueue_task
+from app.shared.json_types import JsonObject
 
 RUN_CONDITIONED_EXECUTION = "experiments.run_conditioned_execution"
 
@@ -29,3 +30,8 @@ def enqueue_condition_retry(execution_id: str, condition_code: str) -> None:
     route as a 503 and leaves no trace.
     """
     enqueue_task("experiments.retry_condition_run", args=[execution_id, condition_code])
+
+
+def publish_launch_event(event_type: str, payload: JsonObject) -> None:
+    """Publish one relayed launch intent by the task name the event carries."""
+    enqueue_task(event_type, args=[payload["execution_id"]])

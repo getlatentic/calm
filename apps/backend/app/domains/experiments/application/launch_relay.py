@@ -39,6 +39,8 @@ class LaunchRelayStore(Protocol):
 
     async def claim_pending(self, *, limit: int) -> list[ClaimedLaunchEvent]: ...
 
+    async def release_abandoned_claims(self) -> int: ...
+
     async def record_delivered(self, *, launch_event_id: str) -> None: ...
 
     async def record_failed_attempt(
@@ -118,3 +120,30 @@ class RelayLaunchEvents:
         await self._store.record_delivered(launch_event_id=event.launch_event_id)
         await self._store.commit()
         return DeliveryState.DELIVERED
+
+
+@dataclass(frozen=True)
+class ReconcileLaunchEventsOutput:
+    """What one reconciliation pass recovered and then relayed."""
+
+    released: int
+    relayed: RelayLaunchEventsOutput
+
+
+class ReconcileLaunchEvents:
+    """Recover abandoned claims, then relay whatever is now pending.
+
+    This is what makes a crash between commit and publish survivable: the execution is
+    QUEUED with a durable intent, and the intent is either still PENDING or was left
+    CLAIMED by the process that died. Replaying is safe because the worker's execution
+    claim refuses a first delivery that finds RUNNING.
+    """
+
+    def __init__(self, store: LaunchRelayStore, relay: RelayLaunchEvents) -> None:
+        self._store = store
+        self._relay = relay
+
+    async def __call__(self, request: RelayLaunchEventsInput) -> ReconcileLaunchEventsOutput:
+        released = await self._store.release_abandoned_claims()
+        await self._store.commit()
+        return ReconcileLaunchEventsOutput(released=released, relayed=await self._relay(request))

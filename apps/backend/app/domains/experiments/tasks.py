@@ -37,3 +37,20 @@ def run_conditioned_execution(self: Task, execution_id: str) -> None:
     # what entitles the claim to take over an execution still marked RUNNING.
     redelivered = bool((self.request.delivery_info or {}).get("redelivered"))
     run_in_worker(conduct_conditioned_execution(execution_id, redelivered=redelivered))
+
+
+@celery_app.task(name="experiments.reconcile_launch_events", acks_late=True)
+def reconcile_launch_events(batch_size: int = 50) -> None:
+    """Recover abandoned claims and publish whatever launch intents are still pending.
+
+    Scheduled rather than triggered: the intents this drains were committed by a request
+    that deliberately published nothing, so nothing else would ever send them.
+    """
+    disable_litellm_telemetry()
+    reset_litellm_logging_worker()
+
+    from app.domains.experiments.infrastructure.launch_relay_wiring import (
+        reconcile_launch_events_once,
+    )
+
+    run_in_worker(reconcile_launch_events_once(batch_size))
