@@ -16,6 +16,7 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
 )
 
 from .contracts.write_section import ContractMode, WriteSection, signature_for
+from .prepared_call import PreparedCall
 from .prompt_fingerprint import record_prompt
 from .prompt_projection import leveled_inputs, shared_inputs
 
@@ -40,13 +41,26 @@ class GenerateSection(dspy.Module):
         self.generate_predictor = dspy.ChainOfThought(WriteSection)
         self._leveled: dict[type, dspy.Module] = {}
 
+    def prepared_call(
+        self, *, request: ReviewPackRequest, unit: SectionGenerationUnit
+    ) -> PreparedCall:
+        """The call this generator will make for one unit, before making it.
+
+        Rendering a prompt and sending one read this, so a snapshot cannot describe a
+        call the generator would not make.
+        """
+        if self.contract_mode == "leveled":
+            return self._leveled_call(request=request, unit=unit)
+        return PreparedCall(
+            WriteSection, self.generate_predictor, shared_inputs(request=request, unit=unit)
+        )
+
     async def aforward(
         self, *, request: ReviewPackRequest, unit: SectionGenerationUnit
     ) -> ReviewPackSection:
-        if self.contract_mode == "leveled":
-            return await self._generate_leveled(request=request, unit=unit)
-        record_prompt("base_generation", WriteSection)
-        result = await self.generate_predictor.acall(**shared_inputs(request=request, unit=unit))
+        prepared = self.prepared_call(request=request, unit=unit)
+        record_prompt(self._component(prepared.contract), prepared.contract)
+        result = await prepared.predictor.acall(**prepared.inputs)
         return section_from_draft(result.section, unit)
 
     async def generate_section(
@@ -57,16 +71,21 @@ class GenerateSection(dspy.Module):
             section: ReviewPackSection = await self.acall(request=request, unit=unit)
         return section
 
-    async def _generate_leveled(
+    def _leveled_call(
         self, *, request: ReviewPackRequest, unit: SectionGenerationUnit
-    ) -> ReviewPackSection:
+    ) -> PreparedCall:
         """Per-level signature: only the fields this level uses, its task stated once."""
         signature = signature_for(request.generation_policy)
         module = self._leveled.get(signature)
         if module is None:
             module = dspy.ChainOfThought(signature)
             self._leveled[signature] = module
-        inputs = leveled_inputs(request=request, unit=unit, signature=signature)
-        record_prompt(f"base_generation.{signature.__name__}", signature)
-        result = await module.acall(**inputs)
-        return section_from_draft(result.section, unit)
+        return PreparedCall(
+            signature, module, leveled_inputs(request=request, unit=unit, signature=signature)
+        )
+
+    def _component(self, contract: type[dspy.Signature]) -> str:
+        """The provenance name this generator records its prompt under."""
+        if self.contract_mode == "leveled":
+            return f"base_generation.{contract.__name__}"
+        return "base_generation"
