@@ -15,8 +15,8 @@ from datetime import datetime
 from app.domains.experiments.application.create_execution import create_execution
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.execution_dispatch import (
+    RUN_CONDITIONED_EXECUTION,
     enqueue_condition_retry,
-    publish_conditioned_execution,
 )
 from app.domains.experiments.application.launch_policy import (
     ensure_h1_conditions_unfrozen,
@@ -32,12 +32,15 @@ from app.domains.experiments.application.lookups import (
     experiment_or_error,
 )
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
-from app.domains.experiments.infrastructure.models import ExperimentExecution
-from app.infra.celery_dispatch import BrokerUnavailableError
+from app.domains.experiments.domain.launch_events import DeliveryState
+from app.domains.experiments.infrastructure.models import (
+    ExperimentExecution,
+    ExperimentLaunchEvent,
+)
+from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
-ConditionedPublication = Callable[[str], None]
 ConditionRetryDispatch = Callable[[str, str], None]
 
 
@@ -67,15 +70,15 @@ class LaunchExecutionOutput:
 
 
 class LaunchExecution:
-    """Start one generation: H1's C0-C3, or H2's P0/P1 per focal learner."""
+    """Start one generation: H1's C0-C3, or H2's P0/P1 per focal learner.
 
-    def __init__(
-        self,
-        store: ExecutionLaunchStore,
-        publish: ConditionedPublication = publish_conditioned_execution,
-    ) -> None:
+    The QUEUED execution and its dispatch intent are staged together and committed once,
+    so a committed launch always has a recoverable intent. Nothing is published here —
+    the relay owns broker I/O, which is what makes a crash after commit survivable.
+    """
+
+    def __init__(self, store: ExecutionLaunchStore) -> None:
         self._store = store
-        self._publish = publish
 
     async def __call__(self, request: LaunchExecutionInput) -> LaunchExecutionOutput:
         store = self._store
@@ -95,31 +98,29 @@ class LaunchExecution:
             hypothesis=request.hypothesis,
             runtime_snapshot=request.runtime_snapshot,
         )
-        # QUEUED is committed before the message is published, so the row the worker reads
-        # is already QUEUED. Committed after publication instead, a fast worker's terminal
-        # SUCCEEDED/FAILED loses to it and the execution strands at QUEUED forever.
         execution.status = ExecutionStatus.QUEUED
         execution.updated_at = utc_now()
+        await store.launch_events.stage_launch_event(_pending_event(execution))
         await store.commit()
-
-        try:
-            self._publish(execution.execution_id)
-        except BrokerUnavailableError:
-            await self._record_undispatched(execution)
-            raise
         return _to_output(execution)
 
-    async def _record_undispatched(self, execution: ExperimentExecution) -> None:
-        """Record a launch the broker never accepted.
 
-        There is no reconcile sweep until EXP-005B, so an execution left at QUEUED would
-        strand. A retry mints a fresh attempt once the broker is back.
-        """
-        execution.status = ExecutionStatus.FAILED
-        execution.error_message = "broker unavailable; generation not dispatched"
-        execution.error_category = "dispatch"
-        execution.updated_at = utc_now()
-        await self._store.commit()
+def _pending_event(execution: ExperimentExecution) -> ExperimentLaunchEvent:
+    """The dispatch intent for one QUEUED execution, undelivered until the relay sends it."""
+    return ExperimentLaunchEvent(
+        launch_event_id=new_public_id(PublicIdPrefix.EXPERIMENT_LAUNCH_EVENT),
+        execution_db_id=execution.id,
+        # Non-NULL while undelivered: this is what the unique index counts.
+        pending_execution_db_id=execution.id,
+        dispatch_kind=RUN_CONDITIONED_EXECUTION,
+        event_type=RUN_CONDITIONED_EXECUTION,
+        payload={"execution_id": execution.execution_id},
+        delivery_state=DeliveryState.PENDING,
+        attempt_count=0,
+        last_error=None,
+        created_at=utc_now(),
+        delivered_at=None,
+    )
 
 
 def _to_output(execution: ExperimentExecution) -> LaunchExecutionOutput:

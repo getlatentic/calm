@@ -24,38 +24,16 @@ from app.domains.experiments.application.execution_launch import (
     LaunchExecutionInput,
 )
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
-from app.infra.celery_dispatch import BrokerUnavailableError
+from app.domains.experiments.domain.launch_events import DeliveryState
 from tests.launch_collaborators import FakeLaunchStore
-
-
-class _RecordingPublication:
-    """Stands in for the broker, capturing the status the worker would read."""
-
-    def __init__(self, store: FakeLaunchStore, *, unavailable: bool = False) -> None:
-        self._store = store
-        self._unavailable = unavailable
-        self.execution_ids: list[str] = []
-
-    def __call__(self, execution_id: str) -> None:
-        self.execution_ids.append(execution_id)
-        self._store.events.append("publish")
-        if self._unavailable:
-            raise BrokerUnavailableError("broker down")
 
 
 def _execution(status: ExecutionStatus, hypothesis: Hypothesis = Hypothesis.H1) -> Any:
     return SimpleNamespace(id=uuid.uuid4(), status=status, hypothesis=hypothesis.value)
 
 
-async def _start(
-    store: FakeLaunchStore,
-    hypothesis: Hypothesis,
-    publish: _RecordingPublication | None = None,
-) -> Any:
-    launch = LaunchExecution(
-        store,  # type: ignore[arg-type]
-        publish=publish or _RecordingPublication(store),
-    )
+async def _start(store: FakeLaunchStore, hypothesis: Hypothesis) -> Any:
+    launch = LaunchExecution(store)  # type: ignore[arg-type]
     return await launch(
         LaunchExecutionInput(
             experiment_id="EXP-test",
@@ -104,34 +82,28 @@ async def test_failed_h1_does_not_freeze() -> None:
 
 
 @pytest.mark.asyncio
-async def test_queued_is_committed_once_before_publication() -> None:
-    """The worker must read a committed QUEUED row.
-
-    Publishing first lets a fast worker's terminal SUCCEEDED/FAILED be overwritten by
-    this request's own commit, stranding the run at QUEUED forever.
-    """
+async def test_queued_and_its_intent_commit_together_exactly_once() -> None:
+    """A committed QUEUED execution always has a recoverable dispatch intent beside it."""
     store = FakeLaunchStore()
-    publish = _RecordingPublication(store)
 
-    result = await _start(store, Hypothesis.H1, publish)
+    result = await _start(store, Hypothesis.H1)
 
-    assert store.events == ["stage", "commit", "publish"]
-    assert publish.execution_ids == [result.execution_id]
+    assert store.events == ["stage", "stage_event", "commit"]
     assert result.status == ExecutionStatus.QUEUED
+    event = store.staged_events[0]
+    assert event.payload == {"execution_id": result.execution_id}
+    assert event.pending_execution_db_id == result.id
+    assert event.delivery_state is DeliveryState.PENDING
 
 
 @pytest.mark.asyncio
-async def test_broker_outage_records_a_failed_launch_and_reraises() -> None:
+async def test_launch_publishes_nothing_on_the_request_path() -> None:
+    """The relay owns broker I/O; a broker outage cannot reach a launching caller."""
     store = FakeLaunchStore()
-    publish = _RecordingPublication(store, unavailable=True)
 
-    with pytest.raises(BrokerUnavailableError):
-        await _start(store, Hypothesis.H1, publish)
+    await _start(store, Hypothesis.H1)
 
-    assert store.events == ["stage", "commit", "publish", "commit"]
-    execution = store.staged[0]
-    assert execution.status is ExecutionStatus.FAILED
-    assert execution.error_category == "dispatch"
+    assert "publish" not in store.events
 
 
 @pytest.mark.asyncio

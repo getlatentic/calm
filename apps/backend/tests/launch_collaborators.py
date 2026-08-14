@@ -25,6 +25,7 @@ class FakeLaunchStore:
         self.experiment_db_id = uuid.uuid4()
         self.events: list[str] = []
         self.staged: list[Any] = []
+        self.staged_events: list[Any] = []
 
     @property
     def experiments(self) -> FakeLaunchStore:
@@ -40,6 +41,10 @@ class FakeLaunchStore:
 
     @property
     def executions(self) -> FakeLaunchStore:
+        return self
+
+    @property
+    def launch_events(self) -> FakeLaunchStore:
         return self
 
     async def get_experiment(self, experiment_id: str) -> Any:
@@ -70,6 +75,10 @@ class FakeLaunchStore:
         if self._conflict:
             raise IntegrityError("INSERT", {}, RuntimeError("duplicate attempt"))
         return execution
+
+    async def stage_launch_event(self, event: Any) -> None:
+        self.staged_events.append(event)
+        self.events.append("stage_event")
 
     async def commit(self) -> None:
         self.events.append("commit")

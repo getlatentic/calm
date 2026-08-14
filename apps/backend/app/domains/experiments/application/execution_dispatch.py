@@ -4,19 +4,21 @@ Tasks are enqueued by NAME rather than by importing the task module, so
 ``application -> tasks`` stays acyclic. The worker re-reads the plan version, so
 no payload travels with the task.
 
-Publication only: the caller commits before publishing, so the row the worker
-reads is already QUEUED and the worker is the sole writer of the status afterwards.
-EXP-004B replaces this direct publication with a relayed outbox event.
+Publication only, and no longer on the request path: launch stages a durable intent and
+EXP-005A's relay calls this. The row the worker reads is already QUEUED, and the worker is
+the sole writer of the status afterwards.
 """
 
 from __future__ import annotations
 
 from app.infra.celery_dispatch import enqueue_task
 
+RUN_CONDITIONED_EXECUTION = "experiments.run_conditioned_execution"
+
 
 def publish_conditioned_execution(execution_id: str) -> None:
     """Enqueue the conditioned generation for an already committed QUEUED execution."""
-    enqueue_task("experiments.run_conditioned_execution", args=[execution_id])
+    enqueue_task(RUN_CONDITIONED_EXECUTION, args=[execution_id])
 
 
 def enqueue_condition_retry(execution_id: str, condition_code: str) -> None:

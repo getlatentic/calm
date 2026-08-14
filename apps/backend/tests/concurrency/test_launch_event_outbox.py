@@ -121,3 +121,42 @@ async def test_delivered_events_do_not_block_a_later_launch(session_factory, cou
         await session.commit()
 
     assert await count_rows(ExperimentLaunchEvent, execution_db_id=execution_db_id) == 3
+
+
+async def test_execution_and_intent_are_all_or_nothing(session_factory, count_rows) -> None:
+    """A failure before commit leaves neither the execution row nor its intent."""
+    experiment_db_id = uuid.uuid4()
+    execution_db_id = uuid.uuid4()
+    async with session_factory() as session:
+        await session.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        session.add(
+            Experiment(
+                id=experiment_db_id,
+                experiment_id=f"EXP-{uuid.uuid4().hex[:8]}",
+                experiment_code=f"ATOMIC-{uuid.uuid4().hex[:8]}",
+                investigation_db_id=uuid.uuid4(),
+                teacher_workspace_id=uuid.uuid4(),
+            )
+        )
+        await session.commit()
+
+    async with session_factory() as session:
+        repository = ExperimentRepository(session)
+        await repository.stage_execution(
+            ExperimentExecution(
+                id=execution_db_id,
+                execution_id=f"EXE-{uuid.uuid4().hex[:8]}",
+                experiment_db_id=experiment_db_id,
+                hypothesis=Hypothesis.H1.value,
+                attempt_number=1,
+                status=ExecutionStatus.QUEUED,
+                created_at=utc_now(),
+                updated_at=utc_now(),
+            )
+        )
+        await repository.stage_launch_event(_event(execution_db_id, pending=True))
+        # Whatever fails between staging and commit — a crash, a rollback — takes both.
+        await session.rollback()
+
+    assert await count_rows(ExperimentExecution, id=execution_db_id) == 0
+    assert await count_rows(ExperimentLaunchEvent, execution_db_id=execution_db_id) == 0
