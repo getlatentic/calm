@@ -122,7 +122,7 @@ def test_the_entrypoint_does_not_import_the_web_or_worker_stack() -> None:
         "import app.entrypoints.relay_tick as m;"
         "contextlib.suppress(Exception).__enter__();"
         "\ntry:\n m.main()\nexcept Exception: pass\n"
-        "print(','.join(n for n in ('fastapi','dspy','litellm','weasyprint') if n in sys.modules))"
+        "print(','.join(n for n in ('fastapi','dspy','litellm','weasyprint','celery.app.base') if n in sys.modules))"
     )
     result = subprocess.run(
         [sys.executable, "-c", probe], cwd=BACKEND, capture_output=True, text=True, timeout=120
@@ -130,3 +130,4 @@ def test_the_entrypoint_does_not_import_the_web_or_worker_stack() -> None:
     # Import hygiene is the assertion; a database failure still proves what was imported.
     loaded = result.stdout.strip().splitlines()[-1] if result.stdout.strip() else ""
     assert "dspy" not in loaded and "litellm" not in loaded and "weasyprint" not in loaded
+    assert "fastapi" not in loaded, "the relay is not a web process"

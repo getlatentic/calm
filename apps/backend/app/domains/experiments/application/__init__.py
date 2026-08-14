@@ -1,4 +1,5 @@
-from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.service import ExperimentApplicationService
+"""Experiments application layer.
 
-__all__ = ["ExperimentApplicationError", "ExperimentApplicationService"]
+No eager re-exports: importing this package must not drag FastAPI into the relay tick,
+which runs every ten seconds.
+"""
