@@ -76,13 +76,24 @@ must be injected. Do not introduce a class merely to hold one stateless function
 | HTTP request/response | `api/` | Pydantic body, query parameters, HTTP response schema |
 | CLI arguments/rendering | CLI adapter | argparse/Typer options, terminal table, exit code |
 | Worker message envelope | worker adapter | Celery task arguments, acknowledgement policy |
-| Use-case input/output | `application/` | frozen dataclass or persistence-neutral record |
+| Use-case input/output | `application/` | frozen dataclass — an application record |
 | Business value/rule | `domain/` | `Hypothesis`, status transition, freeze policy |
 | External mechanism | `infrastructure/` | SQLAlchemy store, Celery publisher, DSPy adapter |
 
 An application output is not an ORM row and not an HTTP response model. It contains the
 information every transport may use. A transport may enrich its own response through a
 separate application query, but it must not reach into a repository to do so.
+
+Two kinds of immutable record cross these seams, and they are not interchangeable because
+they change for different reasons. An **application record** is a use-case input or output;
+it is shaped by the operation's contract and changes when the operation's contract changes.
+A **persistence-neutral record** is what a store or reader returns; it is shaped by what the
+query can produce and changes when the query does. One frequently feeds the other, and where
+a use case returns a loaded record unchanged the same class may serve both — but the reason
+to change still differs, so a record that must follow the query does not also get to define
+the operation's output. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, Celery, or
+DSPy type, and both are what `types.py` means by *internal typed record*: that phrase is the
+location rule for the file, not a third kind of record.
 
 ### Read-side queries
 
@@ -261,12 +272,18 @@ experiments/application/execution_launch/
   launch.py        # LaunchExecution input, output, and callable
   retry.py         # RetryCondition input, output, and callable
   policy.py        # launch-specific preconditions
-  roles.py         # roles shared by launch and retry only
+  launch_ports.py  # ports shared by launch and retry only
 ```
 
-Do not create `services/`, `managers/`, `handlers/`, or a domain-wide `ports.py` sorting
-bucket. A role protocol belongs beside its caller. Use `roles.py` only when multiple sibling
-operations in the same capability genuinely share the role.
+Do not create `services/`, `managers/`, or `handlers/`. A port belongs beside its caller,
+declared in the module that uses it.
+
+The one shared-port module is named for its capability — `launch_ports.py`,
+`rating_ports.py` — and is earned only when multiple sibling operations in that capability
+genuinely share the port. What is banned is the bare domain-wide `ports.py`: a module whose
+scope is a whole domain sorts unrelated caller roles into one bucket, which is the mega-port
+with a directory instead of a class. The suffix is the same in both cases; the prefix is what
+says whether a boundary or a filing cabinet is being named.
 
 ### File rule
 

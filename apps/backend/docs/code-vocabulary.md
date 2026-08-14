@@ -147,15 +147,23 @@ Searching for a name in the left column should land you here.
 
 The vocabulary above is the target. Where the code has not caught up, a story owns the gap.
 
-| Term | Live now | Gap |
+Every number below is recomputed from the tree by
+`tests/test_code_vocabulary_census.py`. Lowering one is the work; raising one means the gap
+grew and should be argued for in the same change.
+
+| Count | Value | What it means |
 | --- | --- | --- |
-| Store | 11 protocols; `commit`/`rollback` restricted to `*Store` by test | none |
-| Reader | 41 `*Reader` protocols | none |
-| Capability | 62 bare role names (`Assignments`, `AuditItems`) | none |
-| Port | 8 names still carry the suffix, 67 references in 31 files | rename pending |
-| Persistence | 1 survivor, `UserOnboardingPersistence` | the ban is written evaluation-only |
-| Application record | 55 application files use frozen dataclasses; 114 exemptions still let ORM rows cross | sprints 10 and 11 |
-| domain-wide `ports.py` | 2 of 9 port modules are the banned bucket | split to callers |
+| `store_protocols` | 11 | units of work; `commit`/`rollback` restricted to these by test |
+| `reader_protocols` | 41 | read-only ports scoped to one operation |
+| `bare_name_protocols` | 52 | capability groups reached through a Store |
+| `port_suffixed_names` | 8 | names still carrying the redundant suffix — APP-003D |
+| `port_suffixed_references` | 67 | what that rename touches |
+| `port_suffixed_files` | 25 | files it touches |
+| `persistence_suffixed_protocols` | 1 | `UserOnboardingPersistence`; the ban is written evaluation-only |
+| `port_modules` | 9 | modules holding role protocols |
+| `domain_wide_port_modules` | 2 | of those, the banned sorting bucket — APP-003D |
+| `store_to_use_case_orm_exemptions` | 114 | ORM rows still crossing into `application/` — sprint 11 |
+| `use_case_to_transport_exemptions` | 11 | `application/` still importing `api/` schemas — APP-002F, APP-002H |
 
 `ExperimentRepositoryPort` is already gone; `test_application_protocol_architecture.py`
 asserts its absence across `app/`, `tests/`, `scripts/` and `experiments/`.

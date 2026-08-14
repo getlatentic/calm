@@ -19,6 +19,18 @@ appear in the thesis or the dashboard the researcher sees?** That's the
 canonical glossary. **Does the term appear only in a file path, a class
 name suffix, or a code review rule?** That's this doc.
 
+**Some terms answer yes to both, and the heuristic does not break the tie —
+the two senses do.** `Policy` is the standing case: the thesis names a
+research input (`ContextPolicy`, `RetrievalPolicy`,
+`SectionPersonalisationPolicy` — a frozen, serialisable config that *defines*
+a condition), while the code names a code shape (`policy.py` — a pure
+precondition that answers a question without I/O). These are different
+concepts wearing one word, not one concept documented twice. A term like this
+is defined in **both** glossaries, each entry stating its own sense and naming
+the other, and neither claims the word outright. Do not resolve the collision
+by deleting one entry; a reader arriving from the thesis and a reader arriving
+from a route both need to land somewhere correct.
+
 [`docs/project/DOMAIN-GLOSSARY.md`](../../../docs/project/DOMAIN-GLOSSARY.md)
 is an older domain glossary, **superseded** by `docs/source-of-truth/glossary.md`
 (the canonical glossary's "Naming divergences" section explicitly notes the
