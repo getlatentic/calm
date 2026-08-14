@@ -329,30 +329,70 @@ The two groups are asserted differently, because they are not the same kind of n
 holds each row to a ceiling it may not exceed and requires the ceiling be tightened in the
 commit that earns it. **Population** grows with the product and has no target, so those rows
 are regenerated and never asserted — a branch that adds a reader owes this table nothing.
+Every row is one or the other; a row that is neither, or both, fails.
+
+### The rule these tables follow
+
+Three levels, one shape: **a measured number, a ceiling, and a named owner.** Copy it rather
+than reinvent it.
+
+| Level | Measured by | Owner it must name |
+| --- | --- | --- |
+| One import exemption | `test_import_contract_ceilings.py` | the story that deletes it, in a `pyproject.toml` comment |
+| One debt row | this table | the story that deletes it, in the Gap column |
+| One sprint | `census_rows_closed` in the backlog | the rows it drives to zero |
+
+A number with no owner is reported forever, and reporting without ownership is how a metric
+becomes decoration — so the owner is asserted, not merely encouraged. A sprint states which
+rows it closes, which turns "are we done" into a query rather than a judgement. Both
+directions are checked: every debt row names a story, and every story it names exists in the
+backlog. Debt rows are ordered largest-first, and that order is generated — counts move, so a
+hand-kept ranking goes wrong the moment one row shrinks past its neighbour.
+
+**A row that reaches zero stays.** It is closed, not deleted: the story is done, the ceiling
+is zero, and the row becomes the regression guard that stops the debt coming back. The
+precedent is `ExperimentRepositoryPort`, gone from the tree for months and still asserted
+absent by `test_application_protocol_architecture.py`. A zero row costs one line and one
+assertion; deleting it trades that for a silent reintroduction. The table therefore grows a
+tail of zeros over time, and that tail is the record of what this vocabulary has already won.
+The generated ordering sinks them to the bottom on its own, so the live work stays at the
+top without anyone maintaining the arrangement, and ties break by name so a long tail does
+not churn the diff on unrelated commits.
+
+Two consequences of keeping closed rows, both settled here rather than at the first failure:
+
+- **A closed row still names its story, but that story need not still be plannable.** An open
+  row names work someone can pick up, so the guard requires it to exist in the backlog. A row
+  at zero names the story that closed it — history. Archiving that story must not fail CI on a
+  table that is more correct than it was the day before, so the backlog check applies only
+  while the count is above zero.
+- **The ceiling goes to zero with the count.** That is what converts the row from a tally into
+  the regression guard, and it is the same commit: the story that empties a row lowers its
+  ceiling in the change that earns it.
 
 Population — how much of each shape exists:
 
 | Census key | Count | What it counts |
 | --- | --- | --- |
-| `store_protocols` | 11 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
+| `store_protocols` | 12 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
 | `reader_protocols` | 41 | `*Reader` protocols |
-| `bare_name_protocols` | 61 | application protocols carrying no role suffix |
+| `bare_name_protocols` | 63 | application protocols carrying no role suffix |
 | `port_modules` | 9 | modules ending `ports.py` |
 
 Debt — what the vocabulary has not finished:
 
 | Census key | Count | What it counts | Gap |
 | --- | --- | --- | --- |
-| `application_signatures_returning_orm` | 278 | public application callables naming an ORM type in their return annotation — a floor, not a total | unenforced; see below |
-| `application_to_infrastructure_exemptions` | 114 | `application/` importing `infrastructure/` | sprints 10 and 11 |
-| `port_suffixed_references` | 67 | references to `Port`-suffixed names | rename pending |
-| `port_suffixed_files` | 25 | files holding those references | rename pending |
-| `duplicated_reader_signatures` | 16 | read signatures repeated across 3+ readers in one domain | consolidation pending |
-| `application_to_transport_exemptions` | 11 | `application/` importing `api/` | sprints 10 and 11 |
-| `port_suffixed_names` | 8 | classes still carrying the `Port` suffix | rename pending |
-| `domain_wide_port_modules` | 2 | port modules named bare `ports.py` | split to callers |
+| `application_signatures_returning_orm` | 278 | public application callables naming an ORM type in their return annotation — a floor, not a total | `APP-003E` |
+| `application_to_infrastructure_exemptions` | 114 | `application/` importing `infrastructure/` | `APP-003C` |
+| `port_suffixed_references` | 67 | references to `Port`-suffixed names | `LANG-001` |
+| `port_suffixed_files` | 25 | files holding those references | `LANG-001` |
+| `duplicated_reader_signatures` | 16 | read signatures repeated across 3+ readers in one domain | `APP-003D` |
+| `application_to_transport_exemptions` | 11 | `application/` importing `api/` | `APP-002H` |
+| `port_suffixed_names` | 8 | classes still carrying the `Port` suffix | `LANG-001` |
 | `artefact_types_under_a_sorting_dir` | 3 | artefact kinds filed under `artefacts/types/` rather than named directly | `ART-003` |
-| `persistence_suffixed_protocols` | 1 | `UserOnboardingPersistence` | the ban is written evaluation-only |
+| `domain_wide_port_modules` | 2 | port modules named bare `ports.py` | `LANG-001` |
+| `persistence_suffixed_protocols` | 1 | `UserOnboardingPersistence` | `LANG-001` |
 
 Three rows need reading with care.
 
@@ -370,7 +410,9 @@ but that establishes only that transport does not *name* model classes. A use ca
 return an ORM row that a route consumes through attribute access without importing anything,
 and 278 public application callables do exactly that. Treat the outward direction as
 unenforced, not clean; the api-import test is a necessary check, not a sufficient one. The 114
-inward exemptions are the contained direction and the subject of sprints 10 and 11.
+inward exemptions are the contained direction, closed by `APP-003C`. Closing the outward
+direction is `APP-003E`, which also adds the test that turns this row into a regression
+guard.
 
 **278 is a floor.** It counts the crossings a return annotation makes visible. Of 838 public
 application callables every one is annotated, so nothing hides behind a bare `def`, but six

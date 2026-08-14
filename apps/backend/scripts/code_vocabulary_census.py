@@ -30,6 +30,10 @@ VOCABULARY = BACKEND_DIR / "docs" / "code-vocabulary.md"
 PYPROJECT = BACKEND_DIR / "pyproject.toml"
 
 CENSUS_ROW = re.compile(r"^\|\s*`(?P<key>[a-z_]+)`\s*\|\s*(?P<value>\d+)\s*\|")
+# A debt row carries a fourth column naming the story that deletes it.
+DEBT_ROW = re.compile(r"^\|\s*`(?P<key>[a-z_]+)`\s*\|\s*\d+\s*\|[^|]*\|(?P<exit>[^|]*)\|")
+STORY_ID = re.compile(r"\b(?:[A-Z]{3,6}-\d{3}[A-Z]?)\b")
+BACKLOG = BACKEND_DIR.parent.parent / ".internal" / "backlog.yaml"
 
 # Debt still carried, and the ceiling each may not exceed. Lower these; never raise them.
 DEBT_CEILINGS = {
@@ -241,6 +245,45 @@ def census() -> dict[str, int]:
     return dict(_measured())
 
 
+def documented_exit_stories() -> dict[str, list[str]]:
+    """Debt row -> the story IDs its Gap column names.
+
+    A measured number with no owner is reported forever, which is how a metric becomes
+    decoration. Every debt row names the story that deletes it, the same rule
+    `test_import_contract_ceilings.py` already applies to each import exemption.
+    """
+    exits: dict[str, list[str]] = {}
+    for line in VOCABULARY.read_text(encoding="utf-8").splitlines():
+        row = DEBT_ROW.match(line)
+        if row is not None and row["key"] in DEBT_CEILINGS:
+            exits[row["key"]] = STORY_ID.findall(row["exit"])
+    return exits
+
+
+def exit_story_must_be_plannable(count: int) -> bool:
+    """Whether a row's exit story still has to exist in the backlog.
+
+    A row still carrying debt names work someone can pick up, so that story must be there. A
+    row at zero names the story that closed it — history, not a plan. Requiring the closed
+    story to stay in the backlog forever would make archiving it fail CI on a table that is
+    more correct than it was the day before.
+    """
+    return count > 0
+
+
+def backlog_story_ids() -> set[str] | None:
+    """Every story ID in the backlog, or None when it is not checked out.
+
+    The backlog is untracked, so a clone without it skips the cross-check rather than failing.
+    """
+    if not BACKLOG.exists():
+        return None
+    import yaml
+
+    document = yaml.safe_load(BACKLOG.read_text(encoding="utf-8"))
+    return {story["id"] for sprint in document["sprints"] for story in sprint.get("stories", [])}
+
+
 def documented_census() -> dict[str, int]:
     lines = VOCABULARY.read_text(encoding="utf-8").splitlines()
     rows = (CENSUS_ROW.match(line) for line in lines)
@@ -248,20 +291,40 @@ def documented_census() -> dict[str, int]:
 
 
 def rewrite_table() -> list[str]:
-    """Rewrite each census row in the doc to the measured count. Returns the changed keys."""
+    """Rewrite each census row to its measured count, and re-sort debt by size.
+
+    Debt rows read largest-first so the table ranks what is worth attention. Counts move, so
+    the order is generated rather than typed — a hand-kept order drifts the moment a row
+    shrinks past its neighbour.
+    """
     measured = census()
     changed: list[str] = []
     lines = VOCABULARY.read_text(encoding="utf-8").splitlines(keepends=True)
+
+    debt_slots: list[int] = []
     for index, line in enumerate(lines):
         row = CENSUS_ROW.match(line)
         if row is None or row["key"] not in measured:
             continue
+        if row["key"] in DEBT_CEILINGS:
+            debt_slots.append(index)
         current = int(row["value"])
         if current == measured[row["key"]]:
             continue
         head, _, tail = line.partition(f"| {current} |")
         lines[index] = f"{head}| {measured[row['key']]} |{tail}"
         changed.append(f"{row['key']}: {current} -> {measured[row['key']]}")
+
+    def rank(line: str) -> tuple[int, str]:
+        key = CENSUS_ROW.match(line)["key"]  # type: ignore[index]
+        return -measured[key], key  # name breaks ties, so a tail of zeros stops churning
+
+    ranked = sorted((lines[slot] for slot in debt_slots), key=rank)
+    if [lines[slot] for slot in debt_slots] != ranked:
+        changed.append("debt rows re-sorted by count")
+    for slot, line in zip(debt_slots, ranked, strict=True):
+        lines[slot] = line
+
     VOCABULARY.write_text("".join(lines), encoding="utf-8")
     return changed
 
