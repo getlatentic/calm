@@ -11,24 +11,25 @@ is what the model was taught from.
 
 from __future__ import annotations
 
-import json
-import re
-
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prepared_call import (
     PreparedCall,
 )
+from scripts.prompt_snapshots.rendered import field_blocks, json_value
 
 EVIDENCE_FIELDS = ("source_evidence", "lesson_content")
 """Every input field that carries teaching evidence: the shared contract's, and the
 grounded per-level contract's."""
 
-_FIELD_MARKER = re.compile(r"\[\[ ## (\w+) ## \]\]")
-
 
 def rendered_evidence(call: PreparedCall) -> list[dict]:
     """Every evidence item in the call's rendered user message, whichever field carries it."""
-    blocks = _blocks(call)
-    return [item for field in EVIDENCE_FIELDS if field in blocks for item in _json(blocks[field])]
+    blocks = field_blocks(call)
+    return [
+        item
+        for field in EVIDENCE_FIELDS
+        if field in blocks
+        for item in _items(json_value(blocks[field]))
+    ]
 
 
 def label_leaks(items: list[dict], *, citations: list[str]) -> list[str]:
@@ -59,14 +60,5 @@ def _matching(excerpt: str, citations: list[str]) -> str | None:
     return next((c for c in citations if excerpt == c.strip()), None)
 
 
-def _blocks(call: PreparedCall) -> dict[str, str]:
-    """The user message split on its field markers."""
-    user = next(m["content"] for m in call.messages() if m["role"] == "user")
-    parts = _FIELD_MARKER.split(user)
-    return dict(zip(parts[1::2], parts[2::2], strict=True))
-
-
-def _json(block: str) -> list[dict]:
-    """The leading JSON value of a block, ignoring the adapter's trailing instruction."""
-    value, _ = json.JSONDecoder().raw_decode(block.strip())
-    return value if isinstance(value, list) else [value]
+def _items(value: object) -> list[dict]:
+    return value if isinstance(value, list) else [value]  # type: ignore[return-value]
