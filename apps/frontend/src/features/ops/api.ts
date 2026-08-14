@@ -10,7 +10,21 @@ export type WorkerInfo = {
 
 export type QueueDepth = { queue: string; depth: number };
 
-export type OpsHealth = { workers: WorkerInfo[]; queues: QueueDepth[] };
+/**
+ * Whether launches are still being dispatched. A launch commits its intent and publishes
+ * nothing, so the relay timer is the only thing that turns it into a Celery message.
+ */
+export type LaunchRelayStatus = {
+  last_success_at: string | null;
+  last_error_at: string | null;
+  oldest_pending_age_seconds: number | null;
+};
+
+export type OpsHealth = {
+  workers: WorkerInfo[];
+  queues: QueueDepth[];
+  launch_relay: LaunchRelayStatus;
+};
 
 export type TaskInfo = {
   task_id: string | null;

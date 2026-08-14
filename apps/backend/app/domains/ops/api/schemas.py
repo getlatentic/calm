@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from pydantic import BaseModel
 
 
@@ -18,9 +20,23 @@ class QueueDepth(BaseModel):
     depth: int
 
 
+class LaunchRelayStatus(BaseModel):
+    """Whether launches are still being dispatched.
+
+    A stale ``last_success_at`` with no ``last_error_at`` means the timer stopped — nothing
+    ran, so nothing failed. A fresh error beside a rising pending age means the relay is
+    running and failing.
+    """
+
+    last_success_at: datetime | None
+    last_error_at: datetime | None
+    oldest_pending_age_seconds: float | None
+
+
 class OpsHealthResponse(BaseModel):
     workers: list[WorkerInfo]
     queues: list[QueueDepth]
+    launch_relay: LaunchRelayStatus
 
 
 class TaskInfo(BaseModel):

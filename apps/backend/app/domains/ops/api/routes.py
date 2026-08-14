@@ -14,24 +14,47 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.ops.api.deps import launch_relay_heartbeat, pending_launch_events
 from app.domains.ops.api.schemas import (
     ExecutionRow,
+    LaunchRelayStatus,
     OpsActionResponse,
     OpsHealthResponse,
+    QueueDepth,
     TaskInfo,
+    WorkerInfo,
 )
 from app.domains.ops.application import celery_ops, execution_ops
+from app.domains.ops.application.launch_relay_health import (
+    LaunchRelayHeartbeat,
+    PendingLaunchEvents,
+    read_launch_relay_health,
+)
 from app.shared.auth import Actor
 from app.shared.authz import requires
+from app.shared.time import utc_now
 
 router = APIRouter(prefix="/ops", tags=["ops"])
 
 
 @router.get("/health", response_model=OpsHealthResponse)
-async def ops_health(_: Actor = Depends(requires(obj="ops:*", act="read"))) -> OpsHealthResponse:
+async def ops_health(
+    heartbeat: LaunchRelayHeartbeat = Depends(launch_relay_heartbeat),
+    pending: PendingLaunchEvents = Depends(pending_launch_events),
+    _: Actor = Depends(requires(obj="ops:*", act="read")),
+) -> OpsHealthResponse:
     workers = await asyncio.to_thread(celery_ops.worker_health)
     queues = await asyncio.to_thread(celery_ops.queue_depths)
-    return OpsHealthResponse.model_validate({"workers": workers, "queues": queues})
+    relay = await read_launch_relay_health(heartbeat, pending, now=utc_now())
+    return OpsHealthResponse(
+        workers=[WorkerInfo.model_validate(worker) for worker in workers],
+        queues=[QueueDepth.model_validate(queue) for queue in queues],
+        launch_relay=LaunchRelayStatus(
+            last_success_at=relay.last_success_at,
+            last_error_at=relay.last_error_at,
+            oldest_pending_age_seconds=relay.oldest_pending_age_seconds,
+        ),
+    )
 
 
 @router.get("/tasks", response_model=list[TaskInfo])

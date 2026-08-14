@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
+from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -13,11 +14,13 @@ from app.domains.experiments.infrastructure.launch_relay_wiring import (
     RELAY_LAST_SUCCESS_KEY,
 )
 from app.domains.experiments.infrastructure.models import ExperimentLaunchEvent
-from app.infra.redis_client import get_async_redis_client
 
 
 class RedisLaunchRelayHeartbeat:
     """The stamps the relay writes after each completed pass."""
+
+    def __init__(self, client: Redis) -> None:
+        self._client = client
 
     async def last_success_at(self) -> datetime | None:
         return await self._read(RELAY_LAST_SUCCESS_KEY)
@@ -26,12 +29,8 @@ class RedisLaunchRelayHeartbeat:
         return await self._read(RELAY_LAST_ERROR_KEY)
 
     async def _read(self, key: str) -> datetime | None:
-        client = get_async_redis_client()
-        raw = await client.get(key)
-        if raw is None:
-            return None
-        text = raw.decode() if isinstance(raw, bytes) else raw
-        return datetime.fromisoformat(text)
+        stamped = await self._client.get(key)
+        return None if stamped is None else datetime.fromisoformat(stamped)
 
 
 class SqlAlchemyPendingLaunchEvents:
