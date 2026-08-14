@@ -12,7 +12,26 @@ from app.domains.assessments.classwork_schemas import (
     ClassworkCoverageResponse,
     ManualClassworkCreateRequest,
 )
-from app.domains.experiments.api.deps import experiment_repository, workflow_service
+from app.domains.experiments.api.deps import (
+    execution_creation_writer,
+    execution_identity_reader,
+    execution_launch_query,
+    experiment_access_reader,
+    experiment_administration_store,
+    experiment_application_queries,
+    experiment_authoring_store,
+    experiment_execution_view_query,
+    experiment_execution_view_reader,
+    experiment_list_query,
+    experiment_story_query,
+    experiment_view_query,
+    experiment_workflow_query,
+    experiment_workspace_catalogue_reader,
+    launch_condition_freeze_reader,
+    launch_plan_approval_reader,
+    packet_export_store,
+    synthetic_student_context_query,
+)
 from app.domains.experiments.api.progress_stream import stream_channel_to_websocket
 from app.domains.experiments.api.schemas import (
     EvaluationPacketExportResponse,
@@ -33,34 +52,71 @@ from app.domains.experiments.api.schemas import (
     ExperimentWorkspaceOptionResponse,
 )
 from app.domains.experiments.api.workflow_schemas import WorkflowSnapshotResponse
-from app.domains.experiments.application.authorization import ExperimentAuthorization
+from app.domains.experiments.application.authorization import (
+    ExperimentAccessReader,
+    ExperimentAuthorization,
+)
+from app.domains.experiments.application.create_execution import ExecutionCreationWriter
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.execution_launch import retry_condition, start_execution
+from app.domains.experiments.application.execution_launch import (
+    ExecutionLaunchQuery,
+    retry_condition,
+    start_execution,
+)
+from app.domains.experiments.application.experiment_administration import (
+    end_experiment as end_experiment_command,
+)
+from app.domains.experiments.application.experiment_administration import (
+    set_sandbox as set_sandbox_command,
+)
+from app.domains.experiments.application.experiment_administration import (
+    update_focal_learners as update_focal_learners_command,
+)
+from app.domains.experiments.application.experiment_administration_store import (
+    ExperimentAdministrationStore,
+)
+from app.domains.experiments.application.experiment_authoring_store import (
+    ExperimentAuthoringStore,
+)
+from app.domains.experiments.application.experiment_context_service import (
+    ExperimentWorkspaceCatalogueReader,
+)
 from app.domains.experiments.application.experiment_story_service import (
     ExperimentStoryApplicationService,
 )
 from app.domains.experiments.application.experiment_views import (
-    build_execution_detail_view,
-    build_experiment_detail_view,
-    build_experiment_view,
+    ExperimentExecutionViewQuery,
+    ExperimentExecutionViewReader,
+    ExperimentListQuery,
+    ExperimentViewQuery,
+    SyntheticStudentContextQuery,
     execution_payload,
-    list_experiment_views,
     list_workspace_lesson_approved_versions,
     list_workspace_lesson_options,
     list_workspace_options,
     render_evaluation_packet_response,
-    resolve_synthetic_students_context,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
-from app.domains.experiments.application.lookups import execution_or_error
+from app.domains.experiments.application.launch_policy import (
+    ConditionFreezeReader,
+    PlanApprovalReader,
+)
+from app.domains.experiments.application.lookups import (
+    ExecutionIdentityReader,
+    execution_or_error,
+    experiment_or_error,
+)
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
 )
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.application.service import ExperimentApplicationService
+from app.domains.experiments.application.packet_export_store import PacketExportStore
+from app.domains.experiments.application.service import (
+    ExperimentApplicationQueries,
+    ExperimentApplicationService,
+)
 from app.domains.experiments.application.synthetic_progress import synthetic_channel
-from app.domains.experiments.application.workflow_service import (
-    WorkflowApplicationService,
+from app.domains.experiments.application.workflow_query import (
+    ExperimentWorkflowQuery,
 )
 from app.domains.experiments.domain.types import Hypothesis
 from app.infra.celery_dispatch import enqueue_task
@@ -85,7 +141,7 @@ def _raise_http_error(error: ExperimentApplicationError) -> NoReturn:
 @router.get("/workspaces", response_model=list[ExperimentWorkspaceOptionResponse])
 async def list_experiment_workspaces(
     school_id: uuid.UUID | None = None,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    repository: ExperimentWorkspaceCatalogueReader = Depends(experiment_workspace_catalogue_reader),
     actor: Actor = Depends(requires(obj="workspace:*", act="read")),
 ) -> list[ExperimentWorkspaceOptionResponse]:
     """List teacher workspaces eligible for experiment use.
@@ -106,7 +162,7 @@ async def list_experiment_workspaces(
 )
 async def list_workspace_lessons(
     workspace_id: uuid.UUID,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    repository: ExperimentWorkspaceCatalogueReader = Depends(experiment_workspace_catalogue_reader),
     _actor: Actor = Depends(requires(obj="workspace:*", act="read")),
 ) -> list[ExperimentLessonOptionResponse]:
     """List runnable lessons for a workspace + their under-research flag."""
@@ -123,7 +179,7 @@ async def list_workspace_lessons(
 async def list_workspace_lesson_versions(
     workspace_id: uuid.UUID,
     lesson_period_id: uuid.UUID,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    repository: ExperimentWorkspaceCatalogueReader = Depends(experiment_workspace_catalogue_reader),
     _actor: Actor = Depends(requires(obj="workspace:*", act="read")),
 ) -> list[ExperimentApprovedVersionResponse]:
     """List approved plan versions for a specific workspace + lesson pair."""
@@ -142,7 +198,8 @@ async def list_workspace_lesson_versions(
 async def create_experiment(
     payload: ExperimentCreateRequest,
     db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    view_query: ExperimentViewQuery = Depends(experiment_view_query),
     _actor: Actor = Depends(requires(obj="experiment:*", act="create")),
 ) -> ExperimentResponse:
     """Create an experiment for one (workspace, lesson) inside a study.
@@ -151,7 +208,7 @@ async def create_experiment(
     Multiple experiments per lesson are allowed. The assigned teacher authors +
     freezes its own plan afterwards (see the plan routes below).
     """
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
         experiment = await service.create_experiment(
             db=db,
@@ -161,7 +218,7 @@ async def create_experiment(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await build_experiment_view(repository, experiment=experiment)
+    view = await view_query.build_view(experiment=experiment)
     return view.response
 
 
@@ -169,7 +226,9 @@ async def create_experiment(
 async def author_experiment_plan(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    view_query: ExperimentViewQuery = Depends(experiment_view_query),
+    authoring_store: ExperimentAuthoringStore = Depends(experiment_authoring_store),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> ExperimentResponse:
     """Author the experiment's OWN plan — the assigned teacher's action.
@@ -177,14 +236,17 @@ async def author_experiment_plan(
     Mints a fresh plan on the experiment's lesson (separate from production), gated
     to a teacher who teaches the class (a research-manager bypasses).
     """
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
         experiment = await service.author_experiment_plan(
-            db=db, experiment_id=experiment_id, actor=actor
+            db=db,
+            authoring_store=authoring_store,
+            experiment_id=experiment_id,
+            actor=actor,
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await build_experiment_view(repository, experiment=experiment)
+    view = await view_query.build_view(experiment=experiment)
     return view.response
 
 
@@ -193,7 +255,9 @@ async def author_experiment_plan_manual(
     experiment_id: str,
     payload: ExperimentManualPlanRequest,
     db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    view_query: ExperimentViewQuery = Depends(experiment_view_query),
+    authoring_store: ExperimentAuthoringStore = Depends(experiment_authoring_store),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> ExperimentResponse:
     """Author the experiment's plan from hand-entered content (FD-01).
@@ -202,10 +266,11 @@ async def author_experiment_plan_manual(
     drafting, the teacher/researcher supplies the plan content. Gated to a teacher
     who teaches the class (a research-manager bypasses); 422 on a validation gap.
     """
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
         experiment = await service.author_experiment_plan_manual(
             db=db,
+            authoring_store=authoring_store,
             experiment_id=experiment_id,
             actor=actor,
             session_plan_content=payload.session_plan,
@@ -213,7 +278,7 @@ async def author_experiment_plan_manual(
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await build_experiment_view(repository, experiment=experiment)
+    view = await view_query.build_view(experiment=experiment)
     return view.response
 
 
@@ -222,7 +287,9 @@ async def freeze_experiment_plan(
     experiment_id: str,
     payload: ExperimentPlanFreezeRequest | None = None,
     db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    view_query: ExperimentViewQuery = Depends(experiment_view_query),
+    authoring_store: ExperimentAuthoringStore = Depends(experiment_authoring_store),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="freeze_plan")),
 ) -> ExperimentResponse:
     """Freeze the experiment's plan — the teacher's approval, which triggers C0–C3.
@@ -231,17 +298,18 @@ async def freeze_experiment_plan(
     ``accepted_version_id`` re-binds the experiment to a revised head version
     (from the feedback loop) before approving, so revisions aren't lost.
     """
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
         experiment = await service.freeze_experiment_plan(
             db=db,
+            authoring_store=authoring_store,
             experiment_id=experiment_id,
             actor=actor,
             accepted_version_id=payload.accepted_version_id if payload else None,
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await build_experiment_view(repository, experiment=experiment)
+    view = await view_query.build_view(experiment=experiment)
     return view.response
 
 
@@ -249,7 +317,12 @@ async def freeze_experiment_plan(
 async def create_experiment_review_note(
     experiment_id: str,
     db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    view_query: ExperimentViewQuery = Depends(experiment_view_query),
+    launch_query: ExecutionLaunchQuery = Depends(execution_launch_query),
+    plan_approval: PlanApprovalReader = Depends(launch_plan_approval_reader),
+    condition_freeze: ConditionFreezeReader = Depends(launch_condition_freeze_reader),
+    execution_writer: ExecutionCreationWriter = Depends(execution_creation_writer),
     actor: Actor = Depends(requires(obj="pack:*", act="create")),
 ) -> ExperimentResponse:
     """Teacher action: generate the class review note for an accepted lesson.
@@ -258,14 +331,35 @@ async def create_experiment_review_note(
     note the teacher reviews). Gated to the owning teacher (a research-manager
     bypasses). Idempotent — re-clicking is rejected by the execution guard.
     """
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
+
+        async def launch_review_note(
+            *,
+            experiment_id: str,
+            hypothesis: Hypothesis,
+            runtime_snapshot: JsonObject | None,
+        ) -> object:
+            return await start_execution(
+                launch_query,
+                plan_approval,
+                condition_freeze,
+                execution_writer,
+                db,
+                experiment_id=experiment_id,
+                hypothesis=hypothesis,
+                runtime_snapshot=runtime_snapshot,
+            )
+
         experiment = await service.create_review_note(
-            db=db, experiment_id=experiment_id, actor=actor
+            db=db,
+            experiment_id=experiment_id,
+            actor=actor,
+            launch=launch_review_note,
         )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await build_experiment_view(repository, experiment=experiment)
+    view = await view_query.build_view(experiment=experiment)
     return view.response
 
 
@@ -274,7 +368,7 @@ async def author_experiment_classwork_manual(
     experiment_id: str,
     payload: ManualClassworkCreateRequest,
     db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> ClassworkCoverageResponse:
     """Enter the experiment lesson's real classwork by hand (FD-02).
@@ -283,7 +377,7 @@ async def author_experiment_classwork_manual(
     teacher who teaches the class (a research-manager bypasses); returns the
     items-per-objective coverage report so the UI flags objectives with no items.
     """
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
         return await service.author_experiment_classwork_manual(
             db=db, experiment_id=experiment_id, actor=actor, items=payload.items
@@ -304,7 +398,7 @@ async def list_experiments(
     hypothesis: Hypothesis | None = None,
     status: str | None = None,
     limit: int = Query(50, ge=1, le=200),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    query_service: ExperimentListQuery = Depends(experiment_list_query),
     actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> list[ExperimentResponse]:
     """List experiments matching the filters + optional free-text query.
@@ -339,7 +433,7 @@ async def list_experiments(
         query=query,
         limit=limit,
     )
-    return await list_experiment_views(repository, filters=filters)
+    return await query_service.list_experiments(filters=filters)
 
 
 @router.put(
@@ -349,19 +443,23 @@ async def list_experiments(
 async def update_focal_learners(
     experiment_id: str,
     payload: ExperimentFocalLearnerUpdateRequest,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    view_query: ExperimentViewQuery = Depends(experiment_view_query),
+    store: ExperimentAdministrationStore = Depends(experiment_administration_store),
     _actor: Actor = Depends(requires(obj="experiment:*", act="update_focal_learners")),
 ) -> ExperimentFocalLearnerSelectionResponse:
     """Update the teacher's H2 focal-learner selection (validated against class roster)."""
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
-        experiment = await service.update_focal_learners(
+        await update_focal_learners_command(
+            store,
             experiment_id=experiment_id,
             learner_ids=payload.learner_ids,
         )
+        experiment = await service.get_experiment(experiment_id=experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await build_experiment_view(service.repository, experiment=experiment)
+    view = await view_query.build_view(experiment=experiment)
     return ExperimentFocalLearnerSelectionResponse(
         experiment_id=experiment.experiment_id,
         learner_ids=list(experiment.focal_learner_ids or []),
@@ -373,18 +471,19 @@ async def update_focal_learners(
 async def end_experiment(
     experiment_id: str,
     payload: ExperimentEndRequest,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    view_query: ExperimentViewQuery = Depends(experiment_view_query),
+    store: ExperimentAdministrationStore = Depends(experiment_administration_store),
     _actor: Actor = Depends(requires(obj="experiment:*", act="end")),
 ) -> ExperimentResponse:
     """End a study (research-manager action) so it stops accepting new executions."""
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
-        experiment = await service.end_experiment(
-            experiment_id=experiment_id, ended_by=payload.ended_by
-        )
+        await end_experiment_command(store, experiment_id=experiment_id, ended_by=payload.ended_by)
+        experiment = await service.get_experiment(experiment_id=experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await build_experiment_view(repository, experiment=experiment)
+    view = await view_query.build_view(experiment=experiment)
     return view.response
 
 
@@ -392,18 +491,19 @@ async def end_experiment(
 async def set_experiment_sandbox(
     experiment_id: str,
     payload: ExperimentSandboxRequest,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    view_query: ExperimentViewQuery = Depends(experiment_view_query),
+    store: ExperimentAdministrationStore = Depends(experiment_administration_store),
     _actor: Actor = Depends(requires(obj="experiment:*", act="set_sandbox")),
 ) -> ExperimentResponse:
     """Mark/unmark an experiment as a throwaway sandbox (never counts as real)."""
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
-        experiment = await service.set_sandbox(
-            experiment_id=experiment_id, is_sandbox=payload.is_sandbox
-        )
+        await set_sandbox_command(store, experiment_id=experiment_id, is_sandbox=payload.is_sandbox)
+        experiment = await service.get_experiment(experiment_id=experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
-    view = await build_experiment_view(repository, experiment=experiment)
+    view = await view_query.build_view(experiment=experiment)
     return view.response
 
 
@@ -437,18 +537,16 @@ async def get_experiment_story(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
     db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    access: ExperimentAccessReader = Depends(experiment_access_reader),
+    story_query: ExperimentStoryApplicationService = Depends(experiment_story_query),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentStoryResponse:
     """Render the experiment's pipeline as an ordered, log-traceable story (per-step trace)."""
-    service = ExperimentApplicationService(repository)
     try:
-        await ExperimentAuthorization(service.repository).load_and_authorize_experiment(
+        await ExperimentAuthorization(access).load_and_authorize_experiment(
             actor=actor, experiment_id=experiment_id
         )
-        story = await ExperimentStoryApplicationService(repository).build_experiment_story(
-            db=db, experiment_id=experiment_id
-        )
+        story = await story_query.build_experiment_story(db=db, experiment_id=experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return ExperimentStoryResponse.model_validate(story)
@@ -461,7 +559,8 @@ async def get_experiment_story(
 async def get_experiment(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    access: ExperimentAccessReader = Depends(experiment_access_reader),
+    query_service: ExperimentViewQuery = Depends(experiment_view_query),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentDetailResponse:
     """Return the full experiment detail view (header + executions + focal candidates + summary).
@@ -471,12 +570,11 @@ async def get_experiment(
     ``pack:*``); ``load_and_authorize_experiment`` adds row-level isolation
     for roles that do pass the gate.
     """
-    service = ExperimentApplicationService(repository)
     try:
-        experiment = await ExperimentAuthorization(
-            service.repository
-        ).load_and_authorize_experiment(actor=actor, experiment_id=experiment_id)
-        return await build_experiment_detail_view(repository, experiment=experiment)
+        experiment = await ExperimentAuthorization(access).load_and_authorize_experiment(
+            actor=actor, experiment_id=experiment_id
+        )
+        return await query_service.build_detail(experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -485,7 +583,8 @@ async def get_experiment(
 async def get_experiment_summary(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    access: ExperimentAccessReader = Depends(experiment_access_reader),
+    query_service: ExperimentViewQuery = Depends(experiment_view_query),
     _actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
 ) -> ExperimentResponse:
     """Return just the experiment header — the teacher's lesson-prep view.
@@ -500,12 +599,11 @@ async def get_experiment_summary(
     mirrors ``list_experiments`` so the teacher can reach a single experiment in
     their own plan queue without reopening the broader experiment-read surface.
     """
-    service = ExperimentApplicationService(repository)
     try:
-        experiment = await ExperimentAuthorization(
-            service.repository
-        ).load_and_authorize_experiment(actor=actor, experiment_id=experiment_id)
-        view = await build_experiment_view(repository, experiment=experiment)
+        experiment = await ExperimentAuthorization(access).load_and_authorize_experiment(
+            actor=actor, experiment_id=experiment_id
+        )
+        view = await query_service.build_view(experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return view.response
@@ -515,19 +613,18 @@ async def get_experiment_summary(
 async def get_experiment_workflow(
     experiment_id: str,
     actor: Actor = Depends(get_actor),
-    db: AsyncSession = Depends(get_db),
-    service: WorkflowApplicationService = Depends(workflow_service),
+    query: ExperimentWorkflowQuery = Depends(experiment_workflow_query),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> WorkflowSnapshotResponse:
     """Return the 7-phase / 18-row workflow snapshot for the Overview.
 
     This is the CQRS read-model port — the frontend previously derived these
     rows client-side from the detail + statistics payloads. The same
-    derivation now lives in ``workflow_service.build_snapshot`` so any other
+    derivation now lives in ``workflow_query.build_snapshot`` so any other
     consumer (CLI, automation, thesis appendix export) sees the same shape.
     """
     try:
-        return await service.compute(db=db, actor=actor, experiment_id=experiment_id)
+        return await query.compute(actor=actor, experiment_id=experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -537,22 +634,30 @@ async def create_experiment_execution(
     experiment_id: str,
     payload: ExperimentExecutionCreateRequest,
     db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    launch_query: ExecutionLaunchQuery = Depends(execution_launch_query),
+    plan_approval: PlanApprovalReader = Depends(launch_plan_approval_reader),
+    condition_freeze: ConditionFreezeReader = Depends(launch_condition_freeze_reader),
+    execution_writer: ExecutionCreationWriter = Depends(execution_creation_writer),
+    execution_reader: ExperimentExecutionViewReader = Depends(experiment_execution_view_reader),
     _actor: Actor = Depends(requires(obj="execution:*", act="create")),
 ) -> ExperimentExecutionResponse:
     """Start a new execution for an experiment + return the resolved execution DTO."""
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
         experiment = await service.get_experiment(experiment_id=experiment_id)
         execution = await start_execution(
-            service.repository,
+            launch_query,
+            plan_approval,
+            condition_freeze,
+            execution_writer,
             db,
             experiment_id=experiment_id,
             hypothesis=payload.hypothesis,
             runtime_snapshot=payload.runtime_snapshot,
         )
         return await execution_payload(
-            service.repository,
+            execution_reader,
             experiment_id=experiment.experiment_id,
             execution=execution,
         )
@@ -567,23 +672,25 @@ async def create_experiment_execution(
 async def retry_experiment_condition(
     experiment_id: str,
     condition_code: str,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    queries: ExperimentApplicationQueries = Depends(experiment_application_queries),
+    launch_query: ExecutionLaunchQuery = Depends(execution_launch_query),
+    execution_reader: ExperimentExecutionViewReader = Depends(experiment_execution_view_reader),
     _actor: Actor = Depends(requires(obj="execution:*", act="retry")),
 ) -> ExperimentExecutionResponse:
     """Retry one FAILED H1 condition (research-admin only).
 
     Regenerates just that pack; the succeeded (frozen) conditions are untouched.
     """
-    service = ExperimentApplicationService(repository)
+    service = ExperimentApplicationService(queries)
     try:
         experiment = await service.get_experiment(experiment_id=experiment_id)
         execution = await retry_condition(
-            service.repository,
+            launch_query,
             experiment_id=experiment_id,
             condition_code=condition_code,
         )
         return await execution_payload(
-            service.repository,
+            execution_reader,
             experiment_id=experiment.experiment_id,
             execution=execution,
         )
@@ -598,16 +705,14 @@ async def retry_experiment_condition(
 async def trigger_synthetic_students(
     experiment_id: str,
     n: int = Query(default=6, ge=1, le=30),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    access: ExperimentAccessReader = Depends(experiment_access_reader),
+    context_query: SyntheticStudentContextQuery = Depends(synthetic_student_context_query),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue N synthetic LLM students to answer this lesson's diagnostic (seeds H2)."""
-    service = ExperimentApplicationService(repository)
     try:
-        experiment = await service.get_experiment(experiment_id=experiment_id)
-        plan_version_id, class_id = await resolve_synthetic_students_context(
-            service.repository, experiment=experiment
-        )
+        experiment = await experiment_or_error(access, experiment_id)
+        plan_version_id, class_id = await context_query.resolve(experiment=experiment)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -620,13 +725,12 @@ async def trigger_synthetic_students(
 @router.post("/{experiment_id}/synthetic-rate")
 async def trigger_synthetic_rate(
     experiment_id: str,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    access: ExperimentAccessReader = Depends(experiment_access_reader),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue synthetic expert-teacher raters to score every packet of this experiment."""
-    service = ExperimentApplicationService(repository)
     try:
-        await service.get_experiment(experiment_id=experiment_id)
+        await experiment_or_error(access, experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -638,13 +742,12 @@ async def trigger_synthetic_rate(
 async def trigger_synthetic_teacher(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    access: ExperimentAccessReader = Depends(experiment_access_reader),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue the synthetic teacher to review/approve every pending pack of this experiment."""
-    service = ExperimentApplicationService(repository)
     try:
-        await service.get_experiment(experiment_id=experiment_id)
+        await experiment_or_error(access, experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -656,13 +759,12 @@ async def trigger_synthetic_teacher(
 async def trigger_synthetic_loop(
     experiment_id: str,
     max_rounds: int = Query(default=2, ge=0, le=5),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    access: ExperimentAccessReader = Depends(experiment_access_reader),
     _actor: Actor = Depends(requires(obj="synthetic:*", act="trigger")),
 ) -> JsonObject:
     """Queue the full synthetic evaluation loop: teacher-review -> export packets -> rate."""
-    service = ExperimentApplicationService(repository)
     try:
-        await service.get_experiment(experiment_id=experiment_id)
+        await experiment_or_error(access, experiment_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -685,12 +787,12 @@ async def synthetic_progress_ws(websocket: WebSocket, experiment_id: str) -> Non
 @router.get("/executions/{execution_id}", response_model=ExperimentExecutionResponse)
 async def get_execution(
     execution_id: str,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    query_service: ExperimentExecutionViewQuery = Depends(experiment_execution_view_query),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentExecutionResponse:
     """Return the detail DTO for one execution (runs + focal cases + packets)."""
     try:
-        return await build_execution_detail_view(repository, execution_id=execution_id)
+        return await query_service.build_detail(execution_id=execution_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
 
@@ -701,16 +803,16 @@ async def get_execution(
 )
 async def export_execution_packets(
     execution_id: str,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    executions: ExecutionIdentityReader = Depends(execution_identity_reader),
+    store: PacketExportStore = Depends(packet_export_store),
     _actor: Actor = Depends(requires(obj="execution:*", act="export")),
 ) -> EvaluationPacketExportResponse:
     """Build (or re-use) the rater packets for one execution."""
-    service = ExperimentApplicationService(repository)
     try:
-        execution = await execution_or_error(service.repository, execution_id)
-        packets = await PacketExportApplicationService(repository).export_packets(
+        packets = await PacketExportApplicationService(store).export_packets(
             execution_id=execution_id
         )
+        execution = await execution_or_error(executions, execution_id)
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return EvaluationPacketExportResponse(

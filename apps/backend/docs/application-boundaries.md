@@ -1,0 +1,255 @@
+# Backend Application Boundaries
+
+This is the canonical rule for transport-facing use cases under `apps/backend/`.
+It answers one question: **what is the stable callable that HTTP, CLI, workers, and tests
+invoke?**
+
+[`domain-architecture-baseline.md`](domain-architecture-baseline.md) defines layer meanings.
+[`persistence-boundaries.md`](persistence-boundaries.md) defines transaction ownership. This
+document defines the interface between a transport and one application use case, plus the
+granularity rules inside `application/`, `domain/`, and `infrastructure/`.
+
+## The callable boundary
+
+The reusable operation lives in `application/`, not in `api/` or a CLI module.
+
+```text
+HTTP request                     CLI arguments                    worker message
+     |                                |                                |
+     +-------- transport-specific parsing and authentication ----------+
+                                      |
+                              ApplicationInput
+                                      |
+                    Application operation: Input -> Output
+                                      |
+                              ApplicationOutput
+                                      |
+     +---------- transport-specific rendering and error mapping -------+
+     |                                |                                |
+HTTP response                    stdout/exit code                 acknowledgement
+```
+
+The application operation is the common interface. HTTP and CLI inputs are not the common
+interface: FastAPI/Pydantic and argparse/Typer are transport mechanisms and may change
+independently.
+
+### Contract shape
+
+Use one immutable input and one explicit output for each public operation:
+
+```python
+@dataclass(frozen=True)
+class LaunchExecutionInput:
+    experiment_id: str
+    hypothesis: Hypothesis
+    runtime_snapshot: JsonObject | None
+
+
+@dataclass(frozen=True)
+class LaunchExecutionOutput:
+    execution_id: str
+    status: ExecutionStatus
+
+
+class LaunchExecution:
+    def __init__(self, store: ExecutionLaunchStore, clock: Clock) -> None:
+        self._store = store
+        self._clock = clock
+
+    async def __call__(self, request: LaunchExecutionInput) -> LaunchExecutionOutput:
+        ...
+```
+
+The exact operation name is the business verb. Do not add `Service`, `Manager`, `Handler`,
+or `Command` when `LaunchExecution`, `AuthorExperimentPlan`, or `ListExperiments` names the
+work directly.
+
+Use a function when the operation is pure or has no injected collaborators. Use a callable
+class when adapters, a store, a clock, an identifier source, or another application role
+must be injected. Do not introduce a class merely to hold one stateless function.
+
+## Where each contract lives
+
+| Contract | Owner | Examples |
+| --- | --- | --- |
+| HTTP request/response | `api/` | Pydantic body, query parameters, HTTP response schema |
+| CLI arguments/rendering | CLI adapter | argparse/Typer options, terminal table, exit code |
+| Worker message envelope | worker adapter | Celery task arguments, acknowledgement policy |
+| Use-case input/output | `application/` | frozen dataclass or persistence-neutral record |
+| Business value/rule | `domain/` | `Hypothesis`, status transition, freeze policy |
+| External mechanism | `infrastructure/` | SQLAlchemy store, Celery publisher, DSPy adapter |
+
+An application output is not an ORM row and not an HTTP response model. It contains the
+information every transport may use. A transport may enrich its own response through a
+separate application query, but it must not reach into a repository to do so.
+
+Application failures use application/domain errors or explicit failure outcomes. The API
+maps them to HTTP status codes; a CLI maps them to messages and exit codes. `HTTPException`
+and CLI exit behavior do not cross into `application/`.
+
+## Dependency injection and composition
+
+Concrete infrastructure is selected at a composition root:
+
+- FastAPI: `api/deps.py`
+- CLI: `main()` or a dedicated CLI wiring module
+- worker: task/worker wiring
+- tests: the test fixture
+
+The composition root constructs the application operation with its collaborators. The
+transport receives the finished callable and passes only the per-call input.
+
+```python
+def launch_execution(
+    db: AsyncSession = Depends(get_db),
+) -> LaunchExecution:
+    return LaunchExecution(SqlAlchemyExecutionLaunchStore(db), utc_clock)
+
+
+@router.post("/{experiment_id}/executions")
+async def create_execution(
+    payload: ExecutionRequest,
+    launch: LaunchExecution = Depends(launch_execution),
+) -> ExecutionResponse:
+    result = await launch(to_application_input(payload))
+    return to_http_response(result)
+```
+
+The route does not receive four repository roles and assemble the workflow itself. The
+application operation does not construct SQLAlchemy, Celery, Redis, DSPy, or HTTP objects.
+Dependencies are bound once; per-call data travels through the input value.
+
+## How application logic reaches domain and infrastructure
+
+The direction is deterministic:
+
+```text
+transport adapter
+  -> application operation
+       -> load persistence-neutral records through an injected reader/store
+       -> construct domain values
+       -> invoke pure domain rules and transitions
+       -> stage resulting state through the store
+       -> commit at the business transaction boundary
+       -> return an application output
+  -> transport response
+```
+
+Use `domain/` when the code expresses business meaning and can execute with plain values:
+
+- invariants and allowed state transitions
+- calculations and classifications
+- policies whose answer does not depend on performing I/O
+- business values and persistence-neutral records
+
+Use `application/` when the code expresses a use-case sequence:
+
+- which records must be loaded
+- which domain rules run and in what order
+- authorization at the use-case boundary
+- transaction timing
+- coordination of multiple domain or external capabilities
+- mapping the result into an application output
+
+Use `infrastructure/` when the code performs an external mechanism:
+
+- SQLAlchemy statements and ORM mapping
+- database transaction implementation
+- broker, filesystem, network, DSPy, or third-party calls
+- translation between external payloads and application/domain records
+
+A pure helper currently sitting in `application/` is not automatically worth moving. Move
+it to `domain/` when it names a stable business rule, is reusable independently of the use
+case, or protects an invariant. Do not create a domain layer for CRUD with no domain rules.
+
+## Package and file granularity
+
+Organize the repository by business domain first, then by layer inside that domain:
+
+```text
+domains/experiments/
+  api/
+  application/
+  domain/
+  infrastructure/
+```
+
+Within a layer, organize by business capability rather than framework mechanism. A flat
+folder is acceptable while its siblings remain a coherent set. Introduce a capability
+package when either condition is true:
+
+- three or more modules repeat the same business prefix; or
+- two or more public operations share a collaborator set, transaction boundary, or policy
+  vocabulary that other operations do not share.
+
+Example after the execution-launch capability earns a package:
+
+```text
+experiments/application/execution_launch/
+  launch.py        # LaunchExecution input, output, and callable
+  retry.py         # RetryCondition input, output, and callable
+  policy.py        # launch-specific preconditions
+  roles.py         # roles shared by launch and retry only
+```
+
+Do not create `services/`, `managers/`, `handlers/`, or a domain-wide `ports.py` sorting
+bucket. A role protocol belongs beside its caller. Use `roles.py` only when multiple sibling
+operations in the same capability genuinely share the role.
+
+### File rule
+
+One file owns one public operation or one tightly coupled operation family. Keeping a
+protocol, its input/output records, the operation, and small private helpers together is
+cohesive. Split the file when its public operations have different actors, collaborators,
+transaction boundaries, outputs, or reasons to change.
+
+File size is a signal, not the rule. A 70-line pass-through can still be an empty layer; a
+250-line policy table may still have one reason to change.
+
+### Class rule
+
+Create a class for one of these reasons:
+
+- injected collaborators or configuration must be retained;
+- an object protects state or a lifecycle;
+- multiple implementations vary behind a named strategy.
+
+Otherwise prefer a function or immutable record. A class must not become a namespace for
+unrelated methods.
+
+### Function rule
+
+The public application function or `__call__` reads as orchestration. Private functions own
+one policy decision, transformation, or translation. Extracting every line into a helper is
+not decomposition; helpers must make the public sequence easier to read and be named for
+the decision they hide.
+
+### Internal ordering
+
+Use this default order when it fits:
+
+1. module documentation and imports
+2. immutable input/output records
+3. caller-owned role protocols
+4. public operation
+5. private policies, transformations, and mappers
+
+Constants stay near the rule that gives them meaning. Move them to a shared module only
+when multiple sibling operations own the same contract.
+
+## Review checklist
+
+1. Can HTTP, CLI, a worker, and a unit test call the same application operation?
+2. Does the public operation accept one application input and return one explicit output?
+3. Are collaborators injected at a composition root rather than passed as per-call data?
+4. Are FastAPI, CLI, SQLAlchemy, Celery, and DSPy types absent from the application
+   input/output contract?
+5. Does the application operation own sequencing and transaction timing?
+6. Are pure invariants expressed as domain rules rather than persistence branches?
+7. Does each file have one actor, collaborator set, transaction boundary, and reason to
+   change?
+8. Does every class justify its state, lifecycle, or strategy role?
+9. Do package names describe business capabilities rather than framework categories?
+
+If a caller must know which repository methods to invoke, when to commit, or how to combine
+several roles, the application boundary is incomplete.

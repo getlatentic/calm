@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from app.domains.experiments.study_pack.request.source_content import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
     drawings_as_references,
     drawn_labels,
 )

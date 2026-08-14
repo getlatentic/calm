@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, cast
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
 from app.domains.learner_state.domain.models import humanise_misconception_code
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
@@ -16,7 +17,7 @@ from app.domains.learner_state.domain.models import humanise_misconception_code
 # no ``■`` missing-glyph boxes. The reportlab modules (``audit_pack_pdf``,
 # ``h1_worksheet_pdf``) are kept in place as a fallback; ``H1_MAJOR_ISSUE_FLAGS``
 # still lives in (and is imported from) ``h1_worksheet_pdf`` as its source of truth.
-from app.shared.experiment_enums import FocalCaseType
+from app.shared.experiment_enums import FocalCaseType, Hypothesis
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
@@ -74,6 +75,31 @@ if TYPE_CHECKING:
 
 
 _REFERENCE_IDENTITY_FIELDS = ("subject", "grade", "term", "week", "topic", "subtopic", "theme")
+
+
+def rating_payload(
+    rating: EvaluationRating | None,
+    *,
+    rater_id: str | None,
+    packet: EvaluationPacket,
+) -> dict[str, object] | None:
+    """Render a stored rating to the rater-facing packet payload."""
+    if rating is None:
+        return None
+    return {
+        "rating_id": rating.rating_id,
+        "evaluation_packet_id": packet.evaluation_packet_id,
+        "rater_id": rater_id or "",
+        "hypothesis": Hypothesis(rating.hypothesis),
+        "overall_score": rating.overall_score,
+        "rubric_scores": dict(rating.rubric_scores or {}),
+        "section_scores": rating.section_scores,
+        "diagnostic_scores": rating.diagnostic_scores,
+        "notes": rating.notes,
+        "created_at": rating.created_at,
+        "updated_at": rating.updated_at,
+        "submitted_at": rating.submitted_at,
+    }
 
 
 def _coalesced_identity(

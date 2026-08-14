@@ -8,25 +8,30 @@ exactly how it was produced; non-LLM stages carry an explanatory note.
 
 Distinct from CRUD/lifecycle (main service), execution (Celery dispatch + H2
 run), context assembly, packet export, results summary, and C4 governance —
-this is a presentation concern over the replay log. Depends on
-``ExperimentRepositoryPort``, the context service (for plan/lesson lookup),
-and the replay service (for the generation-log events).
+this is a presentation concern over the replay log. Depends on its experiment
+identity and context roles plus the replay service (for generation-log events).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
+    ExperimentContextReader,
 )
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.experiments.domain.records import ExperimentAdministrationRecord
 from app.shared.session_plan_view import SessionPlanView
 
 _NOT_RECORDED = "Trace not recorded (generated before logging was enabled)."
+
+
+class ExperimentStoryReader(Protocol):
+    async def get_experiment(self, experiment_id: str) -> ExperimentAdministrationRecord | None: ...
 
 
 @dataclass(frozen=True)
@@ -40,8 +45,13 @@ class _StageTrace:
 class ExperimentStoryApplicationService:
     """Own the story-DTO assembly for one experiment (read-only, replay-sourced)."""
 
-    def __init__(self, repository: ExperimentRepositoryPort) -> None:
-        self.repository: ExperimentRepositoryPort = repository
+    def __init__(
+        self,
+        experiments: ExperimentStoryReader,
+        context: ExperimentContextReader,
+    ) -> None:
+        self.experiments = experiments
+        self.context = context
 
     async def build_experiment_story(
         self,
@@ -52,10 +62,10 @@ class ExperimentStoryApplicationService:
         """Assemble the 6-stage story for the dashboard, tagged with replay traces."""
         from app.domains.replay.application.service import ReplayApplicationService
 
-        experiment = await self.repository.get_experiment(experiment_id)
+        experiment = await self.experiments.get_experiment(experiment_id)
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
-        context = await ExperimentContextApplicationService(self.repository).get_experiment_context(
+        context = await ExperimentContextApplicationService(self.context).get_experiment_context(
             experiment=experiment
         )
         if context.plan_version is None:

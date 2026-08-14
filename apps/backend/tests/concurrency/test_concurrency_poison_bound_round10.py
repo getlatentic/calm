@@ -32,7 +32,7 @@ from app.domains.experiments.application.execution_lifecycle import claim_execut
 from app.domains.experiments.domain.types import ExecutionStatus
 from app.domains.experiments.infrastructure.execution_context import bind_execution_context
 from app.domains.experiments.infrastructure.models import ExperimentExecution
-from app.infra.celery_app import MAX_TASK_DELIVERIES
+from app.shared.worker_delivery import MAX_TASK_DELIVERIES
 
 pytestmark = pytest.mark.asyncio
 

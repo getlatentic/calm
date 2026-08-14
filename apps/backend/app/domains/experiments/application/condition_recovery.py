@@ -15,7 +15,9 @@ from app.domains.experiments.domain.types import ConditionCode
 
 if TYPE_CHECKING:
     from app.domains.experiments.infrastructure.models import ExperimentConditionRun
-    from app.domains.experiments.study_pack.condition_runs.records import CompletedConditionRun
+    from app.domains.experiments.review_pack_study.condition_runs.records import (
+        CompletedConditionRun,
+    )
 
 
 class FailedConditionRunRecovery(Protocol):

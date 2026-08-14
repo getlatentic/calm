@@ -1,10 +1,8 @@
 """The experiments unit of work: who owns a transaction, and what it holds.
 
 A repository defines queries and owns no lifetime; a store owns the session and
-ends it. They are separated because transaction boundaries and query definitions
-change for different reasons — a read-only consumer depends on
-``ExperimentRepositoryPort`` and so cannot commit, which is a guarantee in the
-signature rather than a convention.
+ends it. Each use case sees a role-specific property rather than the repository's
+full surface, so unrelated worker operations are unavailable by construction.
 
 H1 spans two stores deliberately. Its inputs are read and committed through the
 first, which is released *before* generation because generation is minutes of
@@ -19,18 +17,40 @@ from contextlib import AbstractAsyncContextManager
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
-    from app.domains.experiments.application.ports import ExperimentRepositoryPort
-    from app.domains.experiments.study_pack.condition_runs.store import ConditionRuns
+    from app.domains.experiments.application.condition_recovery import (
+        FailedConditionRunRecovery,
+    )
+    from app.domains.experiments.application.execution_lifecycle import ExecutionLifecycle
+    from app.domains.experiments.application.execution_progress import ExecutionProgressReader
+    from app.domains.experiments.application.focal_case_records import FocalCaseWriter
+    from app.domains.experiments.application.h1_execution import H1InputReader
+    from app.domains.experiments.application.h2_execution import H2InputReader
+    from app.domains.experiments.review_pack_study.condition_runs.store import ConditionRuns
 
 
 class ExperimentStore(Protocol):
     """One open unit of work over an experiment's records."""
 
     @property
-    def experiments(self) -> ExperimentRepositoryPort: ...
+    def execution_lifecycle(self) -> ExecutionLifecycle: ...
+
+    @property
+    def h1_inputs(self) -> H1InputReader: ...
+
+    @property
+    def h2_inputs(self) -> H2InputReader: ...
+
+    @property
+    def focal_cases(self) -> FocalCaseWriter: ...
+
+    @property
+    def execution_progress(self) -> ExecutionProgressReader: ...
 
     @property
     def condition_runs(self) -> ConditionRuns: ...
+
+    @property
+    def condition_recovery(self) -> FailedConditionRunRecovery: ...
 
     async def commit(self) -> None: ...
 

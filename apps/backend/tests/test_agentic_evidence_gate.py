@@ -13,22 +13,26 @@ import dspy
 import pytest
 from recording_lm import RecordingLM
 
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.generation.generate_section_from_sources import (
-    GenerateSectionFromSources,
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    revision_pack_spec,
 )
-from app.domains.experiments.study_pack.generation.tools.source_reading import (
-    reading_tools,
+from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+    build_generation_policy,
 )
-from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
-from app.domains.experiments.study_pack.request.policy import build_generation_policy
-from app.domains.experiments.study_pack.request.schemas import (
-    H1StudyPackRequest,
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    BaseReviewPackRequest,
     LessonContextForGeneration,
     SectionGenerationUnit,
 )
-from app.domains.experiments.study_pack.section.schemas import DraftSection
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import DraftSection
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section_from_sources import (  # noqa: E501
+    GenerateSectionFromSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
+    reading_tools,
+)
+from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from experiments.h1_condition_eval.generator_arms import (
     GENERATOR_ARMS,
     notes_per_lesson,
@@ -154,11 +158,9 @@ async def test_agentic_loop_uses_the_persisted_condition_iteration_budget() -> N
         lesson_objective_id="o1",
         objective_text="Describe a cylinder",
     )
-    request = H1StudyPackRequest(
+    request = BaseReviewPackRequest(
         artefact_spec=revision_pack_spec("JSS1"),
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        profile=profile,
+        generation_policy=profile.generation_policy(),
         policy=build_generation_policy(profile),
         lesson_context=LessonContextForGeneration(
             subject="Mathematics",

@@ -12,12 +12,16 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
-from app.domains.evaluation.application.ports import EvaluationRepositoryPort
+from app.domains.evaluation.application.rater_identity import (
+    RaterIdentityConflictError,
+    stage_rater_identity,
+)
+from app.domains.evaluation.application.rating_ports import RatingImportStore
 from app.domains.evaluation.application.result_schemas import RatingImportResult
-from app.domains.evaluation.infrastructure.models import EvaluationRater, EvaluationRating
+from app.domains.evaluation.domain.records import RaterIdentity
+from app.domains.evaluation.infrastructure.models import EvaluationRating
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
@@ -37,13 +41,12 @@ class OfflineRatingRow:
 class RatingImportApplicationService:
     """Own the bulk offline-import workflow (per-row resolve + upsert + error rollup)."""
 
-    def __init__(self, repository: EvaluationRepositoryPort) -> None:
-        self.repository = repository
+    def __init__(self, store: RatingImportStore) -> None:
+        self.store = store
 
     async def import_ratings(
         self,
         *,
-        db: AsyncSession,
         rows: list[OfflineRatingRow],
     ) -> RatingImportResult:
         """Process every row, returning ``(imported, updated, skipped, errors)``."""
@@ -53,8 +56,9 @@ class RatingImportApplicationService:
         errors: list[str] = []
         for index, row in enumerate(rows):
             try:
-                outcome = await self._upsert_row(db=db, row=row, row_index=index)
+                outcome = await self._upsert_row(row=row, row_index=index)
             except EvaluationApplicationError as error:
+                await self.store.rollback()
                 skipped += 1
                 errors.append(f"row {index + 1}: {error.detail}")
                 continue
@@ -63,11 +67,12 @@ class RatingImportApplicationService:
                 # _upsert_row's own conflict handling didn't absorb it. Roll back so
                 # the session is usable for the next row — never let one row poison
                 # the whole batch (the loop must complete + report).
-                await db.rollback()
+                await self.store.rollback()
                 skipped += 1
                 errors.append(f"row {index + 1}: concurrent write conflict")
                 continue
             if outcome is None:
+                await self.store.rollback()
                 skipped += 1
                 errors.append(f"row {index + 1}: unknown packet_code {row.packet_code}")
             elif outcome == "imported":
@@ -84,13 +89,13 @@ class RatingImportApplicationService:
     async def _upsert_row(
         self,
         *,
-        db: AsyncSession,
         row: OfflineRatingRow,
         row_index: int,
     ) -> str | None:
         """Resolve packet + rater for one row and upsert; ``None`` if the packet is unknown."""
         del row_index  # carried for symmetry with the caller's error-prefix concern
-        packet = await self.repository.get_packet_by_code(db, packet_code=row.packet_code)
+        persistence = self.store.rating_imports
+        packet = await persistence.get_packet_by_code(packet_code=row.packet_code)
         if packet is None:
             return None
         # Snapshot packet fields to plain values BEFORE any rollback. _identify_rater
@@ -99,15 +104,14 @@ class RatingImportApplicationService:
         # then trigger a refresh (async I/O under sync attribute access = MissingGreenlet).
         packet_id = packet.id
         packet_hypothesis = packet.hypothesis
-        rater_id = (await self._identify_rater(db=db, display_name=row.rater_name)).id
+        rater_id = (await self._identify_rater(display_name=row.rater_name)).id
         notes = self._build_notes(row.notes)
-        existing = await self.repository.get_rating(
-            db, evaluation_packet_db_id=packet_id, rater_db_id=rater_id
+        existing = await persistence.get_rating(
+            evaluation_packet_db_id=packet_id, rater_db_id=rater_id
         )
         if existing is None:
             try:
-                await self.repository.save_rating(
-                    db,
+                await persistence.stage_rating(
                     EvaluationRating(
                         rating_id=new_public_id(PublicIdPrefix.EVALUATION_RATING),
                         evaluation_packet_db_id=packet_id,
@@ -121,14 +125,15 @@ class RatingImportApplicationService:
                         submitted_at=utc_now(),
                     ),
                 )
+                await self.store.commit()
                 return "imported"
             except IntegrityError:
                 # Concurrent writer inserted this (packet, rater) rating first
                 # (uq_evaluation_ratings_packet_rater) — roll back and fall through to
                 # update the winner's row instead of failing the import.
-                await db.rollback()
-                existing = await self.repository.get_rating(
-                    db, evaluation_packet_db_id=packet_id, rater_db_id=rater_id
+                await self.store.rollback()
+                existing = await persistence.get_rating(
+                    evaluation_packet_db_id=packet_id, rater_db_id=rater_id
                 )
                 if existing is None:
                     raise
@@ -137,36 +142,27 @@ class RatingImportApplicationService:
         existing.notes = notes
         existing.updated_at = utc_now()
         existing.submitted_at = utc_now()
-        await self.repository.save_rating(db, existing)
+        await persistence.stage_rating(existing)
+        await self.store.commit()
         return "updated"
 
     async def _identify_rater(
         self,
         *,
-        db: AsyncSession,
         display_name: str,
-    ) -> EvaluationRater:
+    ) -> RaterIdentity:
         """Find or create the rater for an offline import row (display-name keyed)."""
         normalized = display_name.strip()
         if len(normalized) < 2:
             raise EvaluationApplicationError(422, "rater_name_too_short")
-        existing = await self.repository.get_rater_by_name(db, display_name=normalized)
-        if existing is not None:
-            existing.updated_at = utc_now()
-            return await self.repository.save_rater(db, existing)
-        rater = EvaluationRater(
-            rater_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
-            display_name=normalized,
-            created_at=utc_now(),
-            updated_at=utc_now(),
-        )
+        persistence = self.store.rating_imports
         try:
-            return await self.repository.save_rater(db, rater)
-        except IntegrityError:
+            return await stage_rater_identity(persistence, display_name=normalized)
+        except RaterIdentityConflictError:
             # Concurrent import created the same-named rater first (display_name is
             # unique) — roll back and return the winner so both converge on one rater.
-            await db.rollback()
-            existing = await self.repository.get_rater_by_name(db, display_name=normalized)
+            await self.store.rollback()
+            existing = await persistence.rater_identity_by_name(display_name=normalized)
             if existing is None:
                 raise
             return existing

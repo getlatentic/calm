@@ -23,12 +23,20 @@ import re
 import dspy
 import pytest
 
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    signature_for,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    leveled_inputs,
+)
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.generation.contracts.write_section import signature_for
-from app.domains.experiments.study_pack.generation.prompt_projection import leveled_inputs
-from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
-from app.domains.experiments.study_pack.request.sources import LessonSources
+from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
@@ -53,14 +61,12 @@ def _serialised_inputs(lesson: str, code: ConditionCode) -> list[str]:
     case = next(c for c in CASES if c["lesson"] == lesson)
     profile = H1_CONDITION_PROFILES[code]
     plan = SessionPlanView.model_validate(case["plan"])
-    request = H1StudyPackRequestBuilder(figures="source").build(
-        experiment_id="x",
-        lesson_id=lesson,
+    request = BaseReviewPackRequestBuilder(figures="source").build(
         session_plan=plan,
-        profile=profile,
+        policy=profile,
         sources=LessonSources.unresolved(plan.references),
     )
-    signature = signature_for(profile)
+    signature = signature_for(profile.generation_policy())
     rendered = []
     for unit in request.units:
         inputs = leveled_inputs(request=request, unit=unit, signature=signature)

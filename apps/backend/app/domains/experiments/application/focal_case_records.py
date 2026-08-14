@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
+from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.experiments.application.focal_case_type import focal_case_type_for_state
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.infrastructure.models import (
     Experiment,
@@ -30,9 +31,24 @@ class RecordedFocalCase:
     focal_case: ExperimentFocalCase
 
 
+class FocalCaseEvidenceReader(Protocol):
+    """Diagnostic evidence used to snapshot one selected learner's state."""
+
+    async def latest_diagnostic_for_learner(
+        self, *, student_id: str, plan_version_id: str
+    ) -> ExitTicketSubmission | None: ...
+
+
+class FocalCaseWriter(Protocol):
+    """Stage one focal-case row inside the H2 input transaction."""
+
+    async def save_focal_case(self, focal_case: ExperimentFocalCase) -> ExperimentFocalCase: ...
+
+
 async def record_focal_cases(
     *,
-    experiments: ExperimentRepositoryPort,
+    experiments: FocalCaseEvidenceReader,
+    focal_cases: FocalCaseWriter,
     execution: ExperimentExecution,
     experiment: Experiment,
     learners: Sequence[LearnerProfile],
@@ -42,6 +58,7 @@ async def record_focal_cases(
     recorded = [
         await _record_one(
             experiments=experiments,
+            focal_cases=focal_cases,
             learner_states=learner_states,
             execution=execution,
             experiment=experiment,
@@ -55,7 +72,8 @@ async def record_focal_cases(
 
 async def _record_one(
     *,
-    experiments: ExperimentRepositoryPort,
+    experiments: FocalCaseEvidenceReader,
+    focal_cases: FocalCaseWriter,
     learner_states: LearnerStateService,
     execution: ExperimentExecution,
     experiment: Experiment,
@@ -80,7 +98,7 @@ async def _record_one(
         diagnostic_id=diagnostic.diagnostic_id if diagnostic is not None else None,
         diagnostic_results=diagnostic_results,
     )
-    focal_case = await experiments.save_focal_case(
+    focal_case = await focal_cases.save_focal_case(
         ExperimentFocalCase(
             experiment_focal_case_id=new_public_id(PublicIdPrefix.EXPERIMENT_FOCAL_CASE),
             execution_db_id=execution.id,

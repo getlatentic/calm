@@ -20,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import CONFIG
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.evaluation.application.identity_ports import RaterRegistrationStore
 from app.domains.evaluation.application.synthetic_support import (
     get_or_create_rater,
     load_experiment_executions,
@@ -154,6 +155,7 @@ class SyntheticRatingResult(BaseModel):
 async def rate_experiment(
     db: AsyncSession,
     *,
+    identity_store: RaterRegistrationStore,
     experiment_id: str,
     personas: list[str] | None = None,
     on_progress: ProgressFn | None = None,
@@ -183,7 +185,8 @@ async def rate_experiment(
         )
 
     raters = {
-        persona: await get_or_create_rater(db, f"Synthetic Judge — {persona}") for persona in chosen
+        persona: await get_or_create_rater(identity_store, f"Synthetic Judge — {persona}")
+        for persona in chosen
     }
     total = len(packets) * len(chosen)
     _emit(

@@ -20,11 +20,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
-from app.domains.evaluation.application.constants import H2_RUBRIC
-from app.domains.evaluation.application.service import (
-    EvaluationApplicationService,
-    _rubric_for_display,
-)
+from app.domains.evaluation.api import routes as evaluation_routes
+from app.domains.evaluation.application.constants import H2_RUBRIC, rubric_for_display
 from app.main import app
 from app.shared import authz
 from app.shared.auth import Actor, get_actor
@@ -62,7 +59,7 @@ def _h2_detail() -> dict[str, object]:
 
     Two anonymous candidates in a scrambled display order; two sections preserved by
     both candidates plus one that Candidate A has no content for. The rubric carries
-    ``display_label`` via the real ``_rubric_for_display(H2_RUBRIC)`` so the §4.4
+    ``display_label`` via the real ``rubric_for_display(H2_RUBRIC)`` so the §4.4
     column headers + key render.
     """
     base_step_1 = _explanation_step(
@@ -221,7 +218,7 @@ def _h2_detail() -> dict[str, object]:
                 "candidate_steps": {"run-p0": base_step_3, "run-p1": None},
             },
         ],
-        "rubric": _rubric_for_display(H2_RUBRIC),
+        "rubric": rubric_for_display(H2_RUBRIC),
         "existing_rating": None,
     }
 
@@ -460,7 +457,7 @@ def test_download_h2_packet_worksheet_returns_pdf_attachment(monkeypatch: Any) -
         yield SimpleNamespace()
 
     async def _fake_export(
-        self: Any, *, db: Any, evaluation_packet_id: str, rater_id: str
+        _packets: Any, *, evaluation_packet_id: str, rater_id: str
     ) -> tuple[bytes, str]:
         return b"%PDF-1.4\n%h2-worksheet", "EPK-H2-TEST-h2-worksheet.pdf"
 
@@ -470,11 +467,7 @@ def test_download_h2_packet_worksheet_returns_pdf_attachment(monkeypatch: Any) -
     app.dependency_overrides[get_actor] = lambda: _TEST_RATER
     monkeypatch.setattr(authz, "enforce", _noop_enforce)
     app.dependency_overrides[get_db] = _fake_db
-    monkeypatch.setattr(
-        EvaluationApplicationService,
-        "export_h2_packet_worksheet",
-        _fake_export,
-    )
+    monkeypatch.setattr(evaluation_routes, "generate_h2_worksheet", _fake_export)
 
     response = client.get(
         "/evaluation/h2/packets/EPK-H2-TEST/worksheet.pdf",

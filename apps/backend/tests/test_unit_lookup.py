@@ -9,9 +9,15 @@ case that used to collide.
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.request.schemas import SectionGenerationUnit
-from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
-from app.domains.experiments.study_pack.section.unit_index import SectionUnitIndex
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.unit_index import (
+    SectionUnitIndex,
+)
 
 
 def _unit(unit_id: str, objective: str) -> SectionGenerationUnit:
@@ -20,8 +26,8 @@ def _unit(unit_id: str, objective: str) -> SectionGenerationUnit:
     )
 
 
-def _section(section_id: str, objective: str) -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+def _section(section_id: str, objective: str) -> ReviewPackSection:
+    return ReviewPackSection(
         section_id=section_id, title="t", lesson_objective_id=objective, blocks=[]
     )
 

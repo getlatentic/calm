@@ -11,8 +11,8 @@ from __future__ import annotations
 from types import SimpleNamespace
 from typing import cast
 
+from app.domains.evaluation.application.dataset_queries import _h1_row, _int_or_none
 from app.domains.evaluation.application.export_schemas import RatingRowBase
-from app.domains.evaluation.application.export_service import _h1_row, _int_or_none
 from app.domains.evaluation.infrastructure.models import EvaluationRating
 
 BASE = RatingRowBase(

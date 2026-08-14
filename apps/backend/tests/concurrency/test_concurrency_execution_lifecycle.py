@@ -21,16 +21,92 @@ from sqlalchemy import text
 
 from app.domains.experiments.application import execution_lifecycle
 from app.domains.experiments.application.condition_retry import retry_failed_condition
+from app.domains.experiments.application.create_execution import create_execution
+from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.domain.types import (
     ConditionedInputsMissingError,
     ExecutionStatus,
     Hypothesis,
 )
 from app.domains.experiments.infrastructure.execution_context import bind_execution_context
-from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.infrastructure.models import (
+    Experiment,
+    ExperimentConditionRun,
+    ExperimentExecution,
+)
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 
 pytestmark = pytest.mark.asyncio
+
+
+class _StaleAttemptRepository(ExperimentRepository):
+    """Replays an attempt number read before a concurrent winner committed."""
+
+    def __init__(self, session: Any, attempt_number: int) -> None:
+        super().__init__(session)
+        self._attempt_number = attempt_number
+
+    async def next_attempt_number(
+        self,
+        *,
+        experiment_db_id: uuid.UUID,
+        hypothesis: Hypothesis,
+    ) -> int:
+        del experiment_db_id, hypothesis
+        return self._attempt_number
+
+
+async def test_stale_attempt_conflict_rolls_back_as_generation_in_progress(
+    session_factory, count_rows
+) -> None:
+    experiment_db_id = uuid.uuid4()
+    async with session_factory() as seed:
+        await seed.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+        seed.add(
+            Experiment(
+                id=experiment_db_id,
+                experiment_id="EXP-ATTEMPT-RACE",
+                experiment_code="ATTEMPT-RACE-001",
+                investigation_db_id=uuid.uuid4(),
+                teacher_workspace_id=uuid.uuid4(),
+            )
+        )
+        await seed.commit()
+
+    async with session_factory() as winner, session_factory() as loser:
+        winner_attempt = await ExperimentRepository(winner).next_attempt_number(
+            experiment_db_id=experiment_db_id,
+            hypothesis=Hypothesis.H1,
+        )
+        loser_attempt = await ExperimentRepository(loser).next_attempt_number(
+            experiment_db_id=experiment_db_id,
+            hypothesis=Hypothesis.H1,
+        )
+        assert winner_attempt == loser_attempt == 1
+
+        await create_execution(
+            _StaleAttemptRepository(winner, winner_attempt),
+            winner,
+            experiment_db_id=experiment_db_id,
+            hypothesis=Hypothesis.H1,
+            runtime_snapshot=None,
+        )
+        await winner.commit()
+
+        with pytest.raises(ExperimentApplicationError) as raised:
+            await create_execution(
+                _StaleAttemptRepository(loser, loser_attempt),
+                loser,
+                experiment_db_id=experiment_db_id,
+                hypothesis=Hypothesis.H1,
+                runtime_snapshot=None,
+            )
+
+        assert raised.value.status_code == 409
+        assert raised.value.detail == "generation_already_in_progress"
+        assert await loser.scalar(text("SELECT 1")) == 1
+
+    assert await count_rows(ExperimentExecution, experiment_db_id=experiment_db_id) == 1
 
 
 async def _seed(

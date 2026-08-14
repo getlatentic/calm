@@ -4,23 +4,34 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.generation.contracts.repair_section import (
-    RepairSection,
-)
-from app.domains.experiments.study_pack.generation.contracts.write_section import WriteSection
-from app.domains.experiments.study_pack.generation.prompt_provenance import (
+from app.domains.artefacts.types.post_class_review_pack.application.prompt_provenance import (
     PromptTrace,
-    fingerprint_signature,
 )
-from app.domains.experiments.study_pack.request.policy import build_generation_policy
-from app.domains.experiments.study_pack.validation.outcome import evaluate_validation
-from app.domains.experiments.study_pack.validation.schemas import CheckResult, ValidationResult
-from app.domains.experiments.study_pack.workflow.revision.decisions import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+    build_generation_policy,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.revision.decisions import (
     evaluate_revision,
     select_repair_strategy,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.validation.outcome import (
+    evaluate_validation,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+    CheckResult,
+    ValidationResult,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_fingerprint import (  # noqa: E501
+    fingerprint_signature,
+)
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
 
 def _validation(*checks: CheckResult) -> ValidationResult:
@@ -125,9 +136,9 @@ def test_execution_controls_are_persistable_but_absent_from_model_policy() -> No
 def test_prompt_trace_fingerprints_only_signatures_that_were_actually_invoked() -> None:
     trace = PromptTrace()
 
-    trace.record("base_generation", WriteSection)
+    trace.record("base_generation", fingerprint_signature(WriteSection))
     generated = trace.snapshot()
-    trace.record("section_repair", RepairSection)
+    trace.record("section_repair", fingerprint_signature(RepairSection))
     repaired = trace.snapshot()
 
     assert generated.components == {"base_generation": fingerprint_signature(WriteSection)}

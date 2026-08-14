@@ -10,28 +10,30 @@ from __future__ import annotations
 
 import dspy
 
-from app.domains.experiments.study_pack.generation.contracts.personalise_section import (
-    SectionPersonalisation,
-)
-from app.domains.experiments.study_pack.request.schemas import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     GenerationPolicyContext,
     LessonContextForGeneration,
     ObjectiveLearnerState,
 )
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
+from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
+    ReviewPackStructuralValidator,
 )
-from app.domains.experiments.study_pack.validation.structural import StudyPackStructuralValidator
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
 
 
-def _section(objective_id: str) -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+def _section(objective_id: str) -> ReviewPackSection:
+    return ReviewPackSection(
         section_id="sec",
         title="Solving linear equations",
         lesson_objective_id=objective_id,
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text="To solve 5x = 20, divide both sides by 5.",
@@ -83,7 +85,7 @@ def test_p1_prompt_renders_survey_less_state_without_dangling_instructions() -> 
 
 
 def test_objective_preservation_passes_independent_of_survey() -> None:
-    validator = StudyPackStructuralValidator()
+    validator = ReviewPackStructuralValidator()
     # Same objective in base + candidate → preserved (survey never enters this check).
     preserved = validator._objective_preservation([_section("lop01")], [_section("lop01")])  # noqa: SLF001
     assert preserved.passed

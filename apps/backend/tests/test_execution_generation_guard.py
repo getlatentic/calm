@@ -66,6 +66,9 @@ async def _start(
 ) -> Any:
     return await start_execution(
         repo,  # type: ignore[arg-type]
+        repo,  # type: ignore[arg-type]
+        repo,  # type: ignore[arg-type]
+        repo,  # type: ignore[arg-type]
         None,  # type: ignore[arg-type]
         experiment_id="EXP-test",
         hypothesis=hypothesis,
@@ -101,20 +104,15 @@ async def test_queued_in_flight_also_blocks() -> None:
 
 
 class _RecordingRepo(_FakeRepo):
-    """Fake repo that records the execution save + any post-dispatch status write."""
+    """Fake repo that supports recording a newly launched execution."""
 
     def __init__(self, executions: list[Any] | None = None) -> None:
         super().__init__(executions or [])
-        self.update_execution_calls = 0
 
     async def next_attempt_number(self, *, experiment_db_id: uuid.UUID, hypothesis: Any) -> int:
         return 1
 
-    async def save_execution(self, execution: Any) -> Any:
-        return execution
-
-    async def update_execution(self, execution: Any) -> Any:
-        self.update_execution_calls += 1
+    async def stage_execution(self, execution: Any) -> Any:
         return execution
 
 
@@ -143,4 +141,3 @@ async def test_execution_is_queued_before_dispatch_and_not_rewritten_after() -> 
 
     assert dispatch.statuses == [ExecutionStatus.QUEUED]  # QUEUED is committed before send_task
     assert result.status == ExecutionStatus.QUEUED
-    assert repo.update_execution_calls == 0  # the worker is the sole writer after dispatch

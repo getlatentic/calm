@@ -10,15 +10,19 @@ from __future__ import annotations
 
 import dspy
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.generation.contracts.write_section import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    revision_pack_spec,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    LessonContextForGeneration,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
     WriteGroundedSection,
     WriteObjectiveSection,
     signature_for,
 )
-from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
-from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
 
 def test_levels_map_by_what_the_profile_provides() -> None:

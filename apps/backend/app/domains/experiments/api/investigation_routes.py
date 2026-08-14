@@ -9,10 +9,12 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.deps import get_db
-from app.domains.experiments.api.deps import experiment_repository
+from app.domains.experiments.api.deps import (
+    experiment_view_query,
+    investigation_query_reader,
+    investigation_store,
+)
 from app.domains.experiments.api.schemas import (
     InvestigationCreateRequest,
     InvestigationDetailResponse,
@@ -21,10 +23,20 @@ from app.domains.experiments.api.schemas import (
     InvestigationSummaryResponse,
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
+from app.domains.experiments.application.experiment_views import (
+    ExperimentViewQuery,
+)
 from app.domains.experiments.application.investigation_service import (
     InvestigationApplicationService,
+    InvestigationQueryReader,
 )
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.experiments.application.investigation_service import (
+    create_investigation as create_investigation_command,
+)
+from app.domains.experiments.application.investigation_service import (
+    end_investigation as end_investigation_command,
+)
+from app.domains.experiments.application.investigation_store import InvestigationStore
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -84,18 +96,22 @@ def _detail(investigation: Investigation, detail: JsonObject) -> InvestigationDe
 @router.post("", response_model=InvestigationDetailResponse)
 async def create_investigation(
     payload: InvestigationCreateRequest,
-    db: AsyncSession = Depends(get_db),
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    repository: InvestigationQueryReader = Depends(investigation_query_reader),
+    views: ExperimentViewQuery = Depends(experiment_view_query),
+    store: InvestigationStore = Depends(investigation_store),
     _actor: Actor = Depends(requires(obj="study:*", act="create")),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService(repository)
     try:
-        investigation = await service.create_investigation(
-            db=db,
+        investigation = await create_investigation_command(
+            store,
             title=payload.title,
             description=payload.description,
         )
-        detail = await service.build_detail(investigation=investigation)
+        detail = await service.build_detail(
+            investigation=investigation,
+            build_view=views.build_view,
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return _detail(investigation, detail)
@@ -103,7 +119,7 @@ async def create_investigation(
 
 @router.get("", response_model=list[InvestigationSummaryResponse])
 async def list_investigations(
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    repository: InvestigationQueryReader = Depends(investigation_query_reader),
     _actor: Actor = Depends(requires(obj="study:*", act="read")),
 ) -> list[InvestigationSummaryResponse]:
     service = InvestigationApplicationService(repository)
@@ -114,13 +130,17 @@ async def list_investigations(
 @router.get("/{investigation_id}", response_model=InvestigationDetailResponse)
 async def get_investigation(
     investigation_id: str,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    repository: InvestigationQueryReader = Depends(investigation_query_reader),
+    views: ExperimentViewQuery = Depends(experiment_view_query),
     _actor: Actor = Depends(requires(obj="study:*", act="read")),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService(repository)
     try:
         investigation = await service.get_investigation(investigation_id=investigation_id)
-        detail = await service.build_detail(investigation=investigation)
+        detail = await service.build_detail(
+            investigation=investigation,
+            build_view=views.build_view,
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return _detail(investigation, detail)
@@ -130,15 +150,20 @@ async def get_investigation(
 async def end_investigation(
     investigation_id: str,
     payload: InvestigationEndRequest,
-    repository: ExperimentRepositoryPort = Depends(experiment_repository),
+    repository: InvestigationQueryReader = Depends(investigation_query_reader),
+    views: ExperimentViewQuery = Depends(experiment_view_query),
+    store: InvestigationStore = Depends(investigation_store),
     _actor: Actor = Depends(requires(obj="study:*", act="end")),
 ) -> InvestigationDetailResponse:
     service = InvestigationApplicationService(repository)
     try:
-        investigation = await service.end_investigation(
-            investigation_id=investigation_id, ended_by=payload.ended_by
+        investigation = await end_investigation_command(
+            store, investigation_id=investigation_id, ended_by=payload.ended_by
         )
-        detail = await service.build_detail(investigation=investigation)
+        detail = await service.build_detail(
+            investigation=investigation,
+            build_view=views.build_view,
+        )
     except ExperimentApplicationError as error:
         _raise_http_error(error)
     return _detail(investigation, detail)

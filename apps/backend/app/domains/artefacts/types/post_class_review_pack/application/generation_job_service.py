@@ -30,9 +30,9 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.repository import (
     StudentPackGenerationRepository,
 )
-from app.infra.celery_app import MAX_TASK_DELIVERIES
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.time import utc_now
+from app.shared.worker_delivery import MAX_TASK_DELIVERIES
 
 logger = logging.getLogger(__name__)
 

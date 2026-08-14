@@ -2,10 +2,13 @@
 
 _Stack: FastAPI · Pydantic · SQLAlchemy · Alembic. Companion to
 [`domain-architecture-baseline.md`](domain-architecture-baseline.md) (layer taxonomy) and
+[`application-boundaries.md`](application-boundaries.md) (transport-neutral callable and
+module granularity), and
 [`audit-remediation-todo.md`](audit-remediation-todo.md) (findings + fixes; the `§N` finding
 IDs cited below are defined in its Findings index)._
 
-Those two documents give the findings, the fixes, and the layer taxonomy. This one
+Those companion documents give the findings, the fixes, the layer taxonomy, and the
+callable boundary. This one
 states the laws underneath them. Each finding and each TODO item is an instance of
 breaking, or keeping, one of nine rules. The rules are the shared reason the fixes are
 worth doing, and the test you apply to new code before it earns a layer, a port, or a
@@ -29,12 +32,12 @@ falsifiable check a reviewer can run without your explanation.
 
 A seam earns its place one of two ways: it hides a variation you can name, or it inverts
 a dependency on something volatile. "We might swap it later" is banned, because it cannot
-be falsified. In this stack the case people misjudge is the repository: a
-`typing.Protocol` in `application/ports.py` with a single SQLAlchemy implementation in
-`infrastructure/` is correct, not because you might replace the repo, which is usually a
-wish, but because the application and domain layers must not import infrastructure. That
-is dependency inversion, a different and legitimate justification for a one-implementation
-interface.
+be falsified. In this stack the case people misjudge is the repository: a caller-owned
+`typing.Protocol` beside an application operation with a single SQLAlchemy implementation
+in `infrastructure/` is correct, not because you might replace the repository, which is
+usually a wish, but because application and domain must not import infrastructure. That is
+dependency inversion, a different and legitimate justification for a one-implementation
+interface. Do not collect unrelated caller roles in a domain-wide `ports.py`.
 
 The same rule governs the three-representation split the baseline mandates. `models/`
 holds ORM, `schemas/` holds Pydantic, `types.py` holds internal records, and the split is
@@ -43,9 +46,10 @@ on three independent axes. Duplicating a Pydantic schema across packages is not 
 axis of variation, it is a copy, which is why the baseline forbids it and points every
 caller at the canonical `session_plan.py`.
 
-**Already right.** `lesson_plan/application/ports.py` is the one correct precedent
-(TODO P1.1); `SessionPlanValidatorPort` already exists and is used at
-`lesson_plan/application/service.py:225` (P1.3). The audit also resists fake abstraction
+**Already right.** The experiment mega-port was replaced by caller-owned roles: each
+operation declares only the capabilities it needs while one SQLAlchemy adapter may satisfy
+several roles. `SessionPlanValidatorPort` remains a valid seam because it inverts a volatile
+validator dependency. The audit also resists fake abstraction
 where it should: cross-domain ORM joins inside a repository are graded MED and
 "defensible" in §3, because the join genuinely needs the table and no port would add
 meaning. Leaving that alone is the rule working, not failing.
@@ -126,10 +130,9 @@ named honestly. That is this rule applied with judgment rather than reflex.
 
 **Antithesis in the tree.**
 
-- **A real cycle.** `artefacts ↔ experiments` is bidirectional via
-  `post_class_review_pack.student_pack_service → experiments.study_pack.artefact_adapter →
-  post_class_review_pack.schemas`, and it "resolves at runtime only by module-placement
-  luck" (P3.9). Lift the shared types to `app/shared/` so the edge disappears.
+- **A former real cycle.** Production generation once crossed into experiment-owned
+  generation before returning to the artefact manifest. The review-pack ownership
+  refactor removed that back-edge; the product now imports no experiment module.
 - **An import-time back-edge.** `teaching/models/__init__.py:1` re-exports a foreign ORM
   class (`artefacts…LessonNote`), which is what makes `teaching` depend on `artefacts` at
   import time (P0.2).
@@ -162,7 +165,8 @@ that is one forwarding call. The baseline already encodes this rule twice over, 
 Module Quality Baseline questions and in the DSPy `.forward()` contract (build input, call,
 translate output), where the module owns the translation rather than the plumbing.
 
-**Already right.** The `H1/H2_CONDITION_PROFILES` data registry in `study_pack/profiles.py`
+**Already right.** The `H1/H2_CONDITION_PROFILES` data registry in
+`experiments/review_pack_study/conditions/profiles.py`
 owns the dispatch decision in one place, which is why the TODO repeatedly proposes
 mirroring it (P3.6, P3.7, P3.8) to replace scattered `if hypothesis == H1` chains.
 
@@ -184,10 +188,11 @@ mirroring it (P3.6, P3.7, P3.8) to replace scattered `if hypothesis == H1` chain
       ["student_id"], ["student_id"],
   )
   ```
-- **One module owning far too much.** `experiments/application/service.py` is 1483 LOC at
-  MI 0.00 with roughly nine reasons to change (P2.1); `evaluation/application/service.py`
-  is 839 LOC where `save_rating` alone validates, persists, and shapes the response (P2.2).
-  The TODO splits both along reasons-to-change, which is this rule applied as decomposition.
+- **One module owning far too much.** The experiments generic service has shrunk from 1,483
+  to 498 lines, but it still spans creation, plan lifecycle, classwork, review-note launch,
+  list, and get operations. The evaluation generic service has been deleted. The queued
+  `backend-application-cleanup-10` sprint finishes the experiments split along
+  reasons-to-change rather than treating the lower line count as completion.
 
 **Guardrail on your own remediation.** P3.2 introduces `ExpertContentApplicationService`,
 and P2.1/P3.1 introduce several narrow services. Each must *own* the read, the policy, the
@@ -253,7 +258,7 @@ mega-unit. Your gates already enforce the dense side: ruff `C901`/`PLR0912`/`PLR
 **Already right.** The tree names modules for their jobs, not their slots:
 `objective_atomizer`, `kc_extractor`, `assessment_designer`. There is no generic
 `Manager`/`Processor` in the structure. The P2.1 split is this rule as decomposition, with
-each extracted module (`c4_governance_service`, `execution_service`, `packet_export_service`)
+each extracted module (`c4_base_pack`, `execution_lifecycle`, `packet_export_service`)
 named for the single decision it owns. `build_session_context`, flagged in the audit as one
 name over two responsibilities, was split exactly as this rule prescribes — an A(4) coordinator
 over two path helpers (`_session_context_from_class_session`, `_session_context_from_lesson_period`)
@@ -261,7 +266,8 @@ over two path helpers (`_session_context_from_class_session`, `_session_context_
 
 **Antithesis in the tree.** `expert_content/.../manual_ao_textbook_linkage.py` is 800 LOC at
 MI 0.38 (P2.4) — the CC-66 `validate_manual_linkage_row` inside it was since decomposed to
-C(17), but the *module* is still a god-file; `experiments/api/routes.py` is 906 LOC (P3.1).
+C(17), but the *module* is still a god-file; `experiments/api/routes.py` is 823 lines and
+still spans several transport capabilities.
 Twenty files exceeded 400 LOC and three sat at MI rank C at audit time.
 
 **The rule with judgment.** P2.7 marks the frozen reportlab fallbacks (`h1_worksheet_pdf.py`
@@ -328,7 +334,7 @@ lifecycle of one aggregate".
 
 **View services** assemble a DTO from many tables for one consumer
 (`experiment_views.py`, `experiment_context_service.py`,
-`statistics_service.py`, `export_service.py`, `results_summary_service.py`,
+`experiment_statistics.py`, `export_service.py`, `results_summary_query.py`,
 `experiment_story_service.py`, `packet_payloads.py`). Their
 reason-to-change is "what the dashboard wants to show". They MUST NOT
 write — no `repository.save_*` / `update_*` / `delete_*` / `set_*` calls,
@@ -344,15 +350,15 @@ current codebase; this rule is what we promise NOT to drift from.
 this rule. It parametrises over a `VIEW_SERVICE_FILES` allowlist and
 asserts each file is write-call free. Adding a new view-style service
 means appending its path; adding a write call to a listed file fails CI
-loudly with the violating line. If your new service legitimately needs
-to mutate state, it isn't a view-service — name it `*_service.py` (the
-write-side default) and don't add it to the allowlist.
+loudly with the violating line. If a new operation legitimately needs to mutate state, it
+is not a view query. Name the business operation directly and do not add it to the
+allowlist.
 
 ---
 
 ## Rule 8 — api/ transport never directly imports peer domains or ORM models
 
-The transport layer's job is to convert HTTP <-> domain DTOs. It may shape
+The transport layer's job is to convert HTTP <-> application input/output records. It may shape
 an ORM row into a response DTO inside a private `_summary` / `_response`
 helper, but it must not reach sideways into another domain or reach
 downward into an ORM class at runtime. Cross-domain interaction goes
@@ -398,7 +404,7 @@ remains: `h1/condition_pack.py`, `h1/experiment.py`, `h1/outcomes.py`.
 
 The same discipline applies inside files. Framework roles and generic mechanisms do not
 name domain work: avoid `Service`, `Manager`, `Program`, `Command`, and `Signature` when
-the operation has an ordinary name such as `GenerateConditionPack`, `PersonaliseLearnerPack`,
+the operation has an ordinary name such as `GenerateBaseReviewPack`, `PersonaliseReviewPack`,
 or `CritiqueSections`. Framework terms may remain at the framework boundary, but they do
 not leak into the public language of the subdomain.
 

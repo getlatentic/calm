@@ -11,16 +11,20 @@ from __future__ import annotations
 
 import dspy
 
-from app.domains.experiments.study_pack.generation.contracts.personalise_section import (
-    SectionPersonalisation,
-)
-from app.domains.experiments.study_pack.generation.personalise_section import PersonaliseSection
-from app.domains.experiments.study_pack.request.schemas import (
-    H2StudyPackRequest,
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     ObjectiveLearnerState,
+    PersonalisedReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
 from app.infra.dspy_lm import build_dspy_lm
 
 # v2 ordering (2026-06-11): v1 led with source verification and the model's
@@ -69,11 +73,11 @@ class ReActPersonaliser(PersonaliseSection):
     async def personalise_section(
         self,
         *,
-        request: H2StudyPackRequest,
+        request: PersonalisedReviewPackRequest,
         unit: SectionGenerationUnit,
-        base_section: StudyPackSectionOutput,
+        base_section: ReviewPackSection,
         learner_state: ObjectiveLearnerState,
-    ) -> StudyPackSectionOutput:
+    ) -> ReviewPackSection:
         _CURRENT_EVIDENCE.clear()
         _CURRENT_EVIDENCE.update({item.source_ref: item.excerpt for item in unit.source_evidence})
         return await super().personalise_section(

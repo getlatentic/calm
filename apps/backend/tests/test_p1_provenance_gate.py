@@ -10,32 +10,42 @@ from __future__ import annotations
 import pytest
 from condition_leakage_support import EchoModel
 
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.generation.contracts.critique_sections import ContentFinding
-from app.domains.experiments.study_pack.generation.critique_sections import (
-    CONTENT_CHECKS,
-    _as_check_result,
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    revision_pack_spec,
 )
-from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
-from app.domains.experiments.study_pack.request.schemas import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     GenerationPolicyContext,
-    H2StudyPackRequest,
     LessonContextForGeneration,
+    PersonalisedReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
-from app.domains.experiments.study_pack.validation.schemas import ValidationResult
-from app.domains.experiments.study_pack.validation.structural import StudyPackStructuralValidator
-from app.domains.experiments.study_pack.workflow.revision.decisions import (
+from app.domains.artefacts.types.post_class_review_pack.application.revision.decisions import (
     implicated_objectives,
     issue_messages,
     issues_for_section,
 )
-from app.domains.experiments.study_pack.workflow.revision.finalise_pack import FinaliseStudyPack
+from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+    ValidationResult,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
+    ReviewPackStructuralValidator,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.critique_sections import (  # noqa: E501
+    ContentFinding,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+    CONTENT_CHECKS,
+    _as_check_result,
+)
+from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.shared.experiment_enums import Hypothesis
 
 # Every provenance leak observed in a real run: the first four grew the retired
@@ -55,13 +65,13 @@ _OBJECTIVE = "lop01"
 
 def _section(
     objective_id: str = _OBJECTIVE, text: str = "Find the LCM of 4 and 6."
-) -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+) -> ReviewPackSection:
+    return ReviewPackSection(
         section_id=f"objective:{objective_id}",
         title="LCM",
         lesson_objective_id=objective_id,
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="worked_example",
                 text=text,
@@ -71,12 +81,10 @@ def _section(
     )
 
 
-def _request(sections: list[StudyPackSectionOutput]) -> H2StudyPackRequest:
-    return H2StudyPackRequest(
+def _request(sections: list[ReviewPackSection]) -> PersonalisedReviewPackRequest:
+    return PersonalisedReviewPackRequest(
         artefact_spec=revision_pack_spec("JSS1"),
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+        generation_policy=profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy(),
         policy=GenerationPolicyContext(
             require_source_refs=False,
             use_only_provided_sources=True,
@@ -135,8 +143,8 @@ def test_p1_routes_provenance_to_the_critic() -> None:
 
 def test_structural_validator_reads_no_prose() -> None:
     """Every check the deterministic validator still runs is id/field-shaped."""
-    result = StudyPackStructuralValidator().validate(
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+    result = ReviewPackStructuralValidator().validate(
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy(),
         sections=[_section(text=PROVENANCE_CORPUS[0])],
         request=_request([_section()]),
         base_sections=[_section()],
@@ -169,20 +177,20 @@ async def test_provenance_finding_drives_a_repair_round(monkeypatch) -> None:  #
     leak = PROVENANCE_CORPUS[4]
     critic = _StubCritic([[(_OBJECTIVE, _finding(leak))], []])
     sections = [_section(text=leak)]
-    revision = FinaliseStudyPack(
+    revision = FinaliseReviewPack(
         generator=EchoModel(),
         repairer=EchoModel(),
         critic=critic,
     )
     repairs: list[str] = []
 
-    async def _repair(**kwargs: object) -> list[StudyPackSectionOutput]:
+    async def _repair(**kwargs: object) -> list[ReviewPackSection]:
         repairs.append("called")
         return kwargs["sections"]  # type: ignore[return-value]
 
     monkeypatch.setattr(revision, "_revise", _repair)
     result = await revision.finalise(
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy(),
         request=_request(sections),
         sections=sections,
         base_sections=[_section()],

@@ -6,12 +6,12 @@ from app.domains.experiments.domain.types import (
     ExecutionErrorCategory,
     ExecutionStatus,
 )
-from app.domains.experiments.study_pack.workflow.h1.outcomes import (
+from app.domains.experiments.review_pack_study.h1.outcomes import (
     AllConditionsGenerated,
     ConditionFailure,
     SomeConditionsFailed,
 )
-from app.domains.experiments.study_pack.workflow.h2.outcomes import (
+from app.domains.experiments.review_pack_study.h2.outcomes import (
     AllLearnersPersonalised,
     LearnerFailure,
     SomeLearnersFailed,

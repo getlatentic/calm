@@ -12,13 +12,18 @@ from collections.abc import Sequence
 
 import pytest
 
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
-from app.domains.experiments.study_pack.request.lesson_sources import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
     resolve_lesson_sources,
 )
-from app.domains.experiments.study_pack.request.sources import LessonSource, LessonSources
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSource,
+    LessonSources,
+)
+from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.expert_content.application.excerpt_resolver import reference_record_id
 from app.shared.experiment_enums import Hypothesis
 from app.shared.session_plan_view import SessionPlanView
@@ -78,12 +83,10 @@ async def test_lesson_sources_keep_citation_and_resolved_content() -> None:
 
 
 def test_resolved_excerpt_replaces_citation_and_keeps_it_as_title() -> None:
-    builder = H1StudyPackRequestBuilder()
+    builder = BaseReviewPackRequestBuilder()
     request = builder.build(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
         session_plan=_plan([_CITATION]),
-        profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
         sources=LessonSources(
             items=(
                 LessonSource(
@@ -101,12 +104,10 @@ def test_resolved_excerpt_replaces_citation_and_keeps_it_as_title() -> None:
 
 
 def test_unresolved_reference_falls_back_to_citation_string() -> None:
-    builder = H1StudyPackRequestBuilder()
+    builder = BaseReviewPackRequestBuilder()
     request = builder.build(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
         session_plan=_plan([_CITATION]),
-        profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
         sources=LessonSources(items=(LessonSource(citation=_CITATION, content=_CITATION),)),
     )
     item = request.units[0].source_evidence[0]

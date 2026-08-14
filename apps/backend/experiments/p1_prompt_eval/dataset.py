@@ -24,6 +24,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
+    resolve_lesson_sources,
+)
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
@@ -33,9 +36,6 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
     ExperimentFocalCase,
-)
-from app.domains.experiments.study_pack.request.lesson_sources import (
-    resolve_lesson_sources,
 )
 from app.domains.learner_state.application.service import LearnerStateService
 from app.domains.learner_state.domain.models import AnswerEvidence, LearnerState

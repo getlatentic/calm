@@ -100,7 +100,7 @@ def render_h2_worksheet_html_pdf(detail: Mapping[str, object]) -> bytes:
     """Render the H2 personalised-reading-note worksheet to PDF bytes via WeasyPrint.
 
     Accepts the ``detail`` mapping produced by
-    ``EvaluationApplicationService._build_h2_packet_detail`` (the same BLINDED
+    ``_PacketDetailProjection._build_h2_packet_detail`` (the same BLINDED
     payload the H2 detail endpoint returns): ``packet_code``,
     ``lesson_title``/``subtitle``, ``objectives``, ``focal_learner`` (the
     learner-state card), ``candidates`` (anonymous, randomised per-rater order,

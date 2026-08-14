@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import string
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 
@@ -104,3 +105,20 @@ def deanonymise(candidates: list[Candidate]) -> dict[str, str]:
     label), so the backend resolves each back to its true condition with this map.
     """
     return {candidate.candidate_id: candidate.condition_code for candidate in candidates}
+
+
+def blind_candidate_groups(
+    *,
+    rater_id: str,
+    candidates_by_group: Mapping[str, list[Candidate]],
+) -> dict[str, BlindedCandidate]:
+    """Blind several independent candidate groups for one rater."""
+    blinded: dict[str, BlindedCandidate] = {}
+    for group_id, candidates in candidates_by_group.items():
+        for entry in blind_candidates(
+            rater_id=rater_id,
+            group_id=group_id,
+            candidates=candidates,
+        ):
+            blinded[entry.candidate_id] = entry
+    return blinded

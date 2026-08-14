@@ -1,9 +1,9 @@
-"""Per-student study-pack generation (production path, spec pipeline).
+"""Per-student review-pack generation.
 
 When a student submits their exit assessment, the system auto-generates their
-personalised pack via the conditioned spec pipeline: ensure the approved C3 base
+personalised pack via the product generation pipeline: ensure the approved base
 exists for the lesson (generate once, cached as a class-level artefact), then
-P1-personalise it from the student's objective-indexed learner state. The result
+personalise it from the student's objective-indexed learner state. The result
 is a learner-level artefact with review_status="pending" — a teacher must review
 and approve it before the student sees it. Students never trigger this.
 """
@@ -23,35 +23,36 @@ from app.domains.artefacts.core.domain.types import (
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
+from app.domains.artefacts.types.post_class_review_pack.application.generation_roles import (
+    BaseReviewPackGenerator,
+    ReviewPackPersonaliser,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
+    to_session_signals,
+    to_spec_objective_state,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     review_pack_manifest_to_sections,
     sections_to_review_pack_manifest,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
-from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.experiments.application.learner_state_mapper import (
-    to_session_signals,
-    to_spec_objective_state,
-)
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.request.lesson_sources import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
     resolve_lesson_sources,
 )
-from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
-from app.domains.experiments.study_pack.request.sources import LessonSources
-from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
-from app.domains.experiments.study_pack.workflow.deps import (
-    build_condition_pack_generator,
-    build_learner_pack_personaliser,
-    live_section_collaborators,
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    LessonContextForGeneration,
 )
-from app.domains.experiments.study_pack.workflow.h1.condition_pack import (
-    GenerateConditionPack,
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
 )
-from app.domains.experiments.study_pack.workflow.h2.personalised_pack import (
-    PersonaliseLearnerPack,
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    BASE_REVIEW_PACK_POLICY,
+    PERSONALISED_REVIEW_PACK_POLICY,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
 from app.domains.learner_state.application.service import LearnerStateService
 from app.domains.learners.models import LearnerProfile
@@ -61,7 +62,7 @@ from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
 
-_SPEC_C3_BASE_MARKER = {"kind": "spec_c3_base"}
+_BASE_PACK_MARKER = {"kind": "spec_c3_base"}
 
 
 class MissingPackStudent(TypedDict):
@@ -78,15 +79,10 @@ class StudentPackGenerationService:
 
     def __init__(
         self,
-        base_generator: GenerateConditionPack | None = None,
-        learner_personaliser: PersonaliseLearnerPack | None = None,
+        base_generator: BaseReviewPackGenerator,
+        learner_personaliser: ReviewPackPersonaliser,
         learner_state_service: LearnerStateService | None = None,
     ) -> None:
-        if base_generator is None or learner_personaliser is None:
-            # One set of collaborators, so both makers share a language model.
-            live = live_section_collaborators()
-            base_generator = base_generator or build_condition_pack_generator(live)
-            learner_personaliser = learner_personaliser or build_learner_pack_personaliser(live)
         self.base_generator = base_generator
         self.learner_personaliser = learner_personaliser
         self.learner_state_service = learner_state_service or LearnerStateService()
@@ -97,10 +93,10 @@ class StudentPackGenerationService:
         row = await get_plan_row(db, plan_or_version_id=plan_version_id)
         if row is None:
             raise StudentPackGenerationError("plan_version_not_found")
-        plan_version, plan = row
+        plan_version, _plan = row
         session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
 
-        profile = (
+        student_profile = (
             (
                 await db.execute(
                     select(LearnerProfile).where(LearnerProfile.student_id == student_id)
@@ -109,7 +105,7 @@ class StudentPackGenerationService:
             .scalars()
             .first()
         )
-        if profile is None:
+        if student_profile is None:
             raise StudentPackGenerationError("student_not_found")
 
         submission = (
@@ -129,7 +125,7 @@ class StudentPackGenerationService:
 
         learner_state = self.learner_state_service.build(
             student_id=student_id,
-            student_profile=profile,
+            student_profile=student_profile,
             diagnostic_id=submission.diagnostic_id,
             diagnostic_results=submission.results,
         )
@@ -147,20 +143,17 @@ class StudentPackGenerationService:
         ):
             base_sections = await self._ensure_base(
                 db=db,
-                plan_id=plan.plan_id,
                 plan_version_id=plan_version_id,
                 session_plan=session_plan,
                 sources=sources,
             )
             result = await self.learner_personaliser.personalise(
-                experiment_id=plan.plan_id,
-                lesson_id=plan_version_id,
                 session_plan=session_plan,
                 base_sections=base_sections,
                 learner_states=spec_states,
                 base_pack_id=f"c3-base:{plan_version_id}",
                 focal_learner_id=student_id,
-                profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+                policy=PERSONALISED_REVIEW_PACK_POLICY,
                 session_signals=to_session_signals(learner_state),
                 sources=sources,
             )
@@ -187,7 +180,7 @@ class StudentPackGenerationService:
     async def _find_base_artefact(
         self, *, db: AsyncSession, plan_version_id: str, lock: bool = False
     ) -> Artefact | None:
-        """Return the lesson's cached C3 base pack, preferring the teacher-approved one.
+        """Return the lesson's cached base pack, preferring the teacher-approved one.
 
         ``lock=True`` makes it a CURRENT (``FOR UPDATE``) read, used for the re-check
         inside ``_ensure_base`` / ``ensure_base_artefact`` after the plan-version lock
@@ -220,22 +213,19 @@ class StudentPackGenerationService:
         self,
         *,
         db: AsyncSession,
-        plan_id: str,
         plan_version_id: str,
         session_plan: SessionPlanView,
         sources: LessonSources | None = None,
-    ) -> tuple[Artefact, list[StudyPackSectionOutput]]:
+    ) -> tuple[Artefact, list[ReviewPackSection]]:
         if sources is None:
             sources = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
         base = await self.base_generator.generate(
-            experiment_id=plan_id,
-            lesson_id=plan_version_id,
             session_plan=session_plan,
-            profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+            policy=BASE_REVIEW_PACK_POLICY,
             sources=sources,
         )
         # A new base lands as "pending": the teacher iterates on + approves it (step
-        # 4a) before it's blessed as the class C3/P0 base. Per-student gen still
+        # 4a) before it becomes the class-level base. Per-student generation still
         # proceeds (each student pack is itself teacher-reviewed before reveal).
         artefact = self._materialise(
             db=db,
@@ -245,7 +235,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.CLASS_LEVEL,
             student_id=None,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs=dict(_SPEC_C3_BASE_MARKER),
+            artefact_refs=dict(_BASE_PACK_MARKER),
         )
         return artefact, base.sections
 
@@ -253,7 +243,7 @@ class StudentPackGenerationService:
         """Row-lock the plan version to serialize base-pack creation across workers.
 
         Concurrent per-student generations would otherwise each find no base and
-        each generate one (duplicate C3 base). The lock makes the winner generate
+        each generate one duplicate base. The lock makes the winner generate
         + commit while the rest wait, then find it — held only for the brief base
         creation, not for the student-pack generation that follows.
         """
@@ -267,11 +257,10 @@ class StudentPackGenerationService:
         self,
         *,
         db: AsyncSession,
-        plan_id: str,
         plan_version_id: str,
         session_plan: SessionPlanView,
         sources: LessonSources | None = None,
-    ) -> list[StudyPackSectionOutput]:
+    ) -> list[ReviewPackSection]:
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
         if existing is not None:
             return review_pack_manifest_to_sections(
@@ -280,7 +269,7 @@ class StudentPackGenerationService:
         await self._lock_plan_version(db, plan_version_id)
         # Re-check under the lock with a CURRENT (locking) read — a plain snapshot read
         # would still miss the base a rival committed while we waited (REPEATABLE READ),
-        # and we'd generate a duplicate C3 base.
+        # and we'd generate a duplicate base.
         existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id, lock=True)
         if existing is not None:
             return review_pack_manifest_to_sections(
@@ -288,7 +277,6 @@ class StudentPackGenerationService:
             )
         _artefact, sections = await self._generate_base_artefact(
             db=db,
-            plan_id=plan_id,
             plan_version_id=plan_version_id,
             session_plan=session_plan,
             sources=sources,
@@ -309,7 +297,7 @@ class StudentPackGenerationService:
         row = await get_plan_row(db, plan_or_version_id=plan_version_id)
         if row is None:
             raise StudentPackGenerationError("plan_version_not_found")
-        plan_version, plan = row
+        plan_version, _plan = row
         await self._lock_plan_version(db, plan_version_id)
         # Re-check under the lock with a CURRENT (locking) read — see _ensure_base: a
         # snapshot read would miss a rival's just-committed base and duplicate it.
@@ -323,7 +311,6 @@ class StudentPackGenerationService:
         ):
             artefact, _sections = await self._generate_base_artefact(
                 db=db,
-                plan_id=plan.plan_id,
                 plan_version_id=plan_version_id,
                 session_plan=SessionPlanView.model_validate(plan_version.session_plan or {}),
             )
@@ -383,7 +370,7 @@ class StudentPackGenerationService:
         self,
         *,
         db: AsyncSession,
-        sections: list[StudyPackSectionOutput],
+        sections: list[ReviewPackSection],
         lesson_context: LessonContextForGeneration,
         plan_version_id: str,
         scope: ArtefactScope,

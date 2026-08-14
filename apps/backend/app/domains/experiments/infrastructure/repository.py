@@ -24,7 +24,16 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRater,
     EvaluationRating,
 )
+from app.domains.experiments.application.evaluation_scope import (
+    EvaluationBundleScope,
+    EvaluationExperimentScope,
+    EvaluationFocalCaseScope,
+)
 from app.domains.experiments.application.filters import ExperimentListFilters
+from app.domains.experiments.domain.records import (
+    ExperimentAdministrationRecord,
+    ExperimentPlanBindingRecord,
+)
 from app.domains.experiments.domain.types import (
     ExecutionErrorCategory,
     ExecutionStatus,
@@ -53,6 +62,113 @@ class ExperimentRepository:
 
     def __init__(self, db: AsyncSession) -> None:
         self._db = db
+
+    async def evaluation_scope(self, *, experiment_id: str) -> EvaluationExperimentScope | None:
+        result = await self._db.execute(
+            select(Experiment).where(Experiment.experiment_id == experiment_id)
+        )
+        experiment = result.scalars().first()
+        if experiment is None:
+            return None
+        return EvaluationExperimentScope(
+            id=experiment.id,
+            experiment_id=experiment.experiment_id,
+            lesson_period_id=experiment.lesson_period_id,
+        )
+
+    async def evaluation_scope_for_execution(
+        self, *, execution_id: uuid.UUID
+    ) -> EvaluationExperimentScope | None:
+        result = await self._db.execute(
+            select(Experiment)
+            .join(ExperimentExecution, ExperimentExecution.experiment_db_id == Experiment.id)
+            .where(ExperimentExecution.id == execution_id)
+        )
+        experiment = result.scalars().first()
+        if experiment is None:
+            return None
+        return EvaluationExperimentScope(
+            id=experiment.id,
+            experiment_id=experiment.experiment_id,
+            lesson_period_id=experiment.lesson_period_id,
+        )
+
+    async def lock_evaluation_scope(self, *, experiment_db_id: uuid.UUID) -> None:
+        await self._db.execute(
+            select(Experiment.id).where(Experiment.id == experiment_db_id).with_for_update()
+        )
+
+    async def lesson_period_exists(self, *, lesson_period_id: uuid.UUID) -> bool:
+        result = await self._db.execute(
+            select(LessonPeriod.id).where(LessonPeriod.id == lesson_period_id)
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def lesson_period_title(self, *, lesson_period_id: uuid.UUID) -> str | None:
+        result = await self._db.execute(
+            select(LessonPeriod.title).where(LessonPeriod.id == lesson_period_id)
+        )
+        return result.scalar_one_or_none()
+
+    async def focal_case_belongs_to_experiment(
+        self,
+        *,
+        experiment_db_id: uuid.UUID,
+        focal_case_id: str,
+    ) -> bool:
+        result = await self._db.execute(
+            select(ExperimentFocalCase.id)
+            .join(
+                ExperimentExecution,
+                ExperimentExecution.id == ExperimentFocalCase.execution_db_id,
+            )
+            .where(
+                ExperimentFocalCase.experiment_focal_case_id == focal_case_id,
+                ExperimentExecution.experiment_db_id == experiment_db_id,
+            )
+        )
+        return result.scalar_one_or_none() is not None
+
+    async def evaluation_bundle_scope(self, *, experiment_id: str) -> EvaluationBundleScope | None:
+        experiment = await self.evaluation_scope(experiment_id=experiment_id)
+        if experiment is None:
+            return None
+        execution_ids = tuple(
+            (
+                await self._db.execute(
+                    select(ExperimentExecution.id).where(
+                        ExperimentExecution.experiment_db_id == experiment.id
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if not execution_ids:
+            focal_cases: tuple[EvaluationFocalCaseScope, ...] = ()
+        else:
+            rows = (
+                await self._db.execute(
+                    select(
+                        ExperimentFocalCase.experiment_focal_case_id,
+                        ExperimentFocalCase.student_id,
+                        ExperimentFocalCase.focal_case_type,
+                    ).where(ExperimentFocalCase.execution_db_id.in_(execution_ids))
+                )
+            ).all()
+            focal_cases = tuple(
+                EvaluationFocalCaseScope(
+                    focal_case_id=row.experiment_focal_case_id,
+                    student_id=row.student_id,
+                    focal_case_type=row.focal_case_type,
+                )
+                for row in rows
+            )
+        return EvaluationBundleScope(
+            experiment=experiment,
+            execution_ids=execution_ids,
+            focal_cases=focal_cases,
+        )
 
     async def get_workspace(
         self,
@@ -259,16 +375,11 @@ class ExperimentRepository:
         )
         return cast(list[tuple[PlanVersion, LessonPlan]], list(result.all()))
 
-    async def save_experiment(self, experiment: Experiment) -> Experiment:
+    async def stage_experiment(
+        self,
+        experiment: ExperimentAdministrationRecord,
+    ) -> ExperimentAdministrationRecord:
         self._db.add(experiment)
-        await self._db.commit()
-        await self._db.refresh(experiment)
-        return experiment
-
-    async def update_experiment(self, experiment: Experiment) -> Experiment:
-        self._db.add(experiment)
-        await self._db.commit()
-        await self._db.refresh(experiment)
         return experiment
 
     async def is_workspace_owned_by_teacher(
@@ -299,42 +410,12 @@ class ExperimentRepository:
         )
         return result.scalars().first()
 
-    async def list_experiments_by_public_ids(
+    async def stage_plan_binding(
         self,
-        experiment_ids: Sequence[str],
-    ) -> list[Experiment]:
-        """Batch variant: one ``WHERE experiment_id IN (...)`` query."""
-        if not experiment_ids:
-            return []
-        result = await self._db.execute(
-            select(Experiment).where(Experiment.experiment_id.in_(experiment_ids))
-        )
-        return list(result.scalars().all())
-
-    async def get_experiment_for_workspace_plan(
-        self,
-        *,
-        teacher_workspace_id: uuid.UUID,
-        plan_version_id: str,
-    ) -> Experiment | None:
-        result = await self._db.execute(
-            select(Experiment).where(
-                Experiment.teacher_workspace_id == teacher_workspace_id,
-                Experiment.plan_version_id == plan_version_id,
-            )
-        )
-        return result.scalars().first()
-
-    async def set_experiment_plan_version(
-        self,
-        experiment: Experiment,
-        plan_version_id: str,
-    ) -> Experiment:
-        """Bind the experiment's own (freshly authored) plan version."""
-        experiment.plan_version_id = plan_version_id
+        experiment: ExperimentPlanBindingRecord,
+    ) -> ExperimentPlanBindingRecord:
+        """Stage an experiment whose plan binding was validated by the command."""
         self._db.add(experiment)
-        await self._db.commit()
-        await self._db.refresh(experiment)
         return experiment
 
     async def list_experiments(
@@ -425,12 +506,12 @@ class ExperimentRepository:
         result = await self._db.execute(select(Experiment).where(Experiment.id == experiment_db_id))
         return result.scalars().first()
 
-    async def save_execution(
+    async def stage_execution(
         self,
         execution: ExperimentExecution,
     ) -> ExperimentExecution:
         self._db.add(execution)
-        await self._db.commit()
+        await self._db.flush()
         await self._db.refresh(execution)
         return execution
 
@@ -439,7 +520,7 @@ class ExperimentRepository:
         focal_case: ExperimentFocalCase,
     ) -> ExperimentFocalCase:
         self._db.add(focal_case)
-        await self._db.commit()
+        await self._db.flush()
         await self._db.refresh(focal_case)
         return focal_case
 
@@ -449,7 +530,7 @@ class ExperimentRepository:
         packets: list[EvaluationPacket],
     ) -> list[EvaluationPacket]:
         self._db.add_all(packets)
-        await self._db.commit()
+        await self._db.flush()
         for packet in packets:
             await self._db.refresh(packet)
         return packets
@@ -514,11 +595,6 @@ class ExperimentRepository:
             )
         )
         return int((await self._db.execute(stmt)).scalar_one())
-
-    async def update_execution(self, execution: ExperimentExecution) -> None:
-        self._db.add(execution)
-        await self._db.commit()
-        await self._db.refresh(execution)
 
     async def mark_execution_running(
         self,
@@ -956,24 +1032,6 @@ class ExperimentRepository:
             latest.setdefault(row.student_id, row)
         return latest
 
-    async def get_artefact(
-        self,
-        artefact_id: str,
-    ) -> Artefact | None:
-        result = await self._db.execute(select(Artefact).where(Artefact.artefact_id == artefact_id))
-        return result.scalars().first()
-
-    async def list_artefacts_by_ids(
-        self,
-        artefact_ids: Sequence[str],
-    ) -> list[Artefact]:
-        if not artefact_ids:
-            return []
-        result = await self._db.execute(
-            select(Artefact).where(Artefact.artefact_id.in_(artefact_ids))
-        )
-        return list(result.scalars().all())
-
     async def current_artefacts_by_condition_run(
         self,
         run_ids: Sequence[str],
@@ -1013,47 +1071,14 @@ class ExperimentRepository:
         """The single current pack artefact for one condition run (see bulk variant)."""
         return (await self.current_artefacts_by_condition_run([run_id])).get(run_id)
 
-    async def set_artefact_review_status(
-        self,
-        *,
-        artefact_id: str,
-        review_status: ArtefactReviewStatus,
-        reviewed_by: str | None,
-    ) -> Artefact | None:
-        """Drive a C4 artefact through its teacher gate from a governance decision.
-
-        Locks the row FOR UPDATE so the C4 gate flip serializes against a concurrent in-place
-        revise of the same base pack (a blind read-modify-write on both sides otherwise lets a
-        revise silently undo the approval, de-gating H2 — or vice-versa).
-        """
-        artefact = (
-            (
-                await self._db.execute(
-                    select(Artefact)
-                    .where(Artefact.artefact_id == artefact_id)
-                    .with_for_update()
-                    .execution_options(populate_existing=True)
-                )
-            )
-            .scalars()
-            .first()
-        )
-        if artefact is None:
-            return None
-        artefact.review_status = review_status
-        artefact.reviewed_at = utc_now()
-        artefact.reviewed_by = reviewed_by
-        await self._db.commit()
-        await self._db.refresh(artefact)
-        return artefact
-
     # --- Investigations (the study: explicit parent of its experiments) ---
 
-    async def save_investigation(self, investigation: Investigation) -> Investigation:
+    async def stage_investigation(self, investigation: Investigation) -> Investigation:
         self._db.add(investigation)
-        await self._db.commit()
-        await self._db.refresh(investigation)
         return investigation
+
+    async def stage_experiments(self, experiments: Sequence[Experiment]) -> None:
+        self._db.add_all(experiments)
 
     async def get_investigation(self, investigation_id: str) -> Investigation | None:
         result = await self._db.execute(

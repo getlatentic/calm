@@ -14,23 +14,34 @@ from types import TracebackType
 
 import pytest
 
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.condition_runs.records import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    ReviewPackGenerationPolicy,
+)
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.condition_runs.records import (
     CompletedConditionRun,
     FailedConditionRun,
 )
-from app.domains.experiments.study_pack.conditions.profiles import ConditionProfile
-from app.domains.experiments.study_pack.conditions.study_design import PILOT_ONE_LESSON_CONFIG
-from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
-from app.domains.experiments.study_pack.request.sources import LessonSources
-from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
-from app.domains.experiments.study_pack.workflow.h1.execution import H1ExperimentInput
-from app.domains.experiments.study_pack.workflow.h1.experiment import H1Experiment
-from app.domains.experiments.study_pack.workflow.h1.outcomes import (
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
+from app.domains.experiments.review_pack_study.conditions.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
+)
+from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
+from app.domains.experiments.review_pack_study.h1.experiment import H1Experiment
+from app.domains.experiments.review_pack_study.h1.outcomes import (
     AllConditionsGenerated,
     SomeConditionsFailed,
 )
-from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
+from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
 from app.shared.session_plan_view import SessionPlanView
 
 
@@ -43,20 +54,16 @@ class _FakeService:
     async def generate(
         self,
         *,
-        experiment_id: str,
-        lesson_id: str,
         session_plan: SessionPlanView,
-        profile: ConditionProfile,
+        policy: ReviewPackGenerationPolicy,
         sources: LessonSources,
-    ) -> GeneratedStudyPack:
-        code = profile.condition_code
+    ) -> GeneratedReviewPack:
+        code = _code_for(policy)
         self.generated.append(code)
-        return GeneratedStudyPack(
-            request=H1StudyPackRequestBuilder().build(
-                experiment_id=experiment_id,
-                lesson_id=lesson_id,
+        return GeneratedReviewPack(
+            request=BaseReviewPackRequestBuilder().build(
                 session_plan=session_plan,
-                profile=profile,
+                policy=policy,
                 sources=sources,
             ),
             sections=[],
@@ -172,22 +179,18 @@ async def test_run_h1_persists_and_returns_partial_when_one_condition_fails() ->
         async def generate(
             self,
             *,
-            experiment_id: str,
-            lesson_id: str,
             session_plan: SessionPlanView,
-            profile: ConditionProfile,
+            policy: ReviewPackGenerationPolicy,
             sources: LessonSources,
-        ) -> GeneratedStudyPack:
-            code = profile.condition_code
+        ) -> GeneratedReviewPack:
+            code = _code_for(policy)
             self.generated.append(code)
             if code == ConditionCode.C2:
                 raise RuntimeError("LLM timeout")
-            return GeneratedStudyPack(
-                request=H1StudyPackRequestBuilder().build(
-                    experiment_id=experiment_id,
-                    lesson_id=lesson_id,
+            return GeneratedReviewPack(
+                request=BaseReviewPackRequestBuilder().build(
                     session_plan=session_plan,
-                    profile=profile,
+                    policy=policy,
                     sources=sources,
                 ),
                 sections=[],
@@ -217,3 +220,11 @@ async def test_run_h1_persists_and_returns_partial_when_one_condition_fails() ->
     assert [code for code, _ in store.failures] == [ConditionCode.C2]
     assert open_store.opened == 1
     assert open_store.commits == 1
+
+
+def _code_for(policy: ReviewPackGenerationPolicy) -> ConditionCode:
+    return next(
+        code
+        for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
+        if profile_for(Hypothesis.H1, code).generation_policy() == policy
+    )

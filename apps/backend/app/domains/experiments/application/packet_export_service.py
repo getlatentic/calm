@@ -14,8 +14,8 @@ Per-hypothesis emit policy:
 
 Distinct from execution lifecycle (creation + Celery dispatch), C4 governance
 (decision recording + summary), and results summary (read-only DTO). Depends
-only on ``ExperimentRepositoryPort`` and the condition registry in
-``study_pack.conditions.profiles``.
+only on ``PacketExportStore`` and the condition registry in
+``review_pack_study.conditions.profiles``.
 """
 
 from __future__ import annotations
@@ -24,14 +24,14 @@ import uuid
 
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.experiments.application.packet_export_store import PacketExportStore
 from app.domains.experiments.domain import ConditionCode, Hypothesis, PacketStatus
 from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.experiments.study_pack.conditions.profiles import (
+from app.domains.experiments.review_pack_study.conditions.profiles import (
     h1_main_condition_codes,
     profile_for,
 )
@@ -56,8 +56,17 @@ def _h1_condition_is_teacher_gated(condition_code: str) -> bool:
 class PacketExportApplicationService:
     """Own the idempotent packet-export policy for an execution (H1 main / H2 paired)."""
 
-    def __init__(self, repository: ExperimentRepositoryPort) -> None:
-        self.repository: ExperimentRepositoryPort = repository
+    def __init__(
+        self,
+        store: PacketExportStore[
+            ExperimentExecution,
+            EvaluationPacket,
+            ExperimentConditionRun,
+            ExperimentFocalCase,
+        ],
+    ) -> None:
+        self.store = store
+        self.packet_exports = store.packet_exports
 
     async def export_packets(
         self,
@@ -65,20 +74,30 @@ class PacketExportApplicationService:
         execution_id: str,
     ) -> list[EvaluationPacket]:
         """Return the rater packets for the execution — re-use if fresh, else rebuild."""
+        try:
+            packets = await self._stage_or_reuse_packets(execution_id=execution_id)
+            await self.store.commit()
+        except BaseException:
+            await self.store.rollback()
+            raise
+        return packets
+
+    async def _stage_or_reuse_packets(self, *, execution_id: str) -> list[EvaluationPacket]:
+        """Lock, validate, and stage the complete replacement packet set."""
         # Serialize concurrent exports for this execution. The lock is the FIRST
         # statement so the transaction's read view forms after it (and after any
         # rival export has committed); otherwise two exports both read "stale" and
         # double-delete each other's freshly-inserted packets.
-        await self.repository.lock_execution_by_public_id(execution_id)
-        execution = await self.repository.get_execution(execution_id)
+        await self.packet_exports.lock_execution_by_public_id(execution_id)
+        execution = await self.packet_exports.get_execution(execution_id)
         if execution is None:
             raise ExperimentApplicationError(404, "execution_not_found")
-        existing_packets = await self.repository.list_packets(execution.id)
-        condition_runs = await self.repository.list_condition_runs(execution.id)
+        existing_packets = await self.packet_exports.list_packets(execution.id)
+        condition_runs = await self.packet_exports.list_condition_runs(execution.id)
         # Resolve each run's current pack once via the back-pointer; the rest of
         # the export keys off this map instead of a stored id on the run. A run
         # absent from the map has no generated pack yet (export not ready).
-        packs = await self.repository.current_artefacts_by_condition_run(
+        packs = await self.packet_exports.current_artefacts_by_condition_run(
             [run.experiment_condition_run_id for run in condition_runs]
         )
         pack_ids = {run_id: artefact.artefact_id for run_id, artefact in packs.items()}
@@ -93,19 +112,19 @@ class PacketExportApplicationService:
             # Never silently destroy real expert ratings on re-export. Synthetic
             # dry-run ratings (rater.user_id IS NULL) are disposable and get cleared;
             # a real rating blocks the rebuild so the researcher decides explicitly.
-            real_ratings = await self.repository.count_real_ratings_for_packets(
+            real_ratings = await self.packet_exports.count_real_ratings_for_packets(
                 packet_ids=[packet.id for packet in existing_packets]
             )
             if real_ratings:
                 raise ExperimentApplicationError(409, "reexport_blocked_expert_ratings_exist")
-            await self.repository.delete_packets(
+            await self.packet_exports.delete_packets(
                 packet_ids=[packet.id for packet in existing_packets]
             )
         if execution.hypothesis == Hypothesis.H1.value:
             return await self._export_h1_packets(
                 execution=execution, condition_runs=condition_runs, pack_ids=pack_ids
             )
-        focal_cases = await self.repository.list_focal_cases(execution.id)
+        focal_cases = await self.packet_exports.list_focal_cases(execution.id)
         return await self._export_h2_packets(
             execution=execution,
             condition_runs=condition_runs,
@@ -159,7 +178,7 @@ class PacketExportApplicationService:
                     updated_at=utc_now(),
                 )
             )
-        return await self.repository.save_packets(packets=packets)
+        return await self.packet_exports.save_packets(packets=packets)
 
     async def _export_h2_packets(
         self,
@@ -224,7 +243,7 @@ class PacketExportApplicationService:
 
         if len(packets) != len(focal_case_by_id):
             raise ExperimentApplicationError(409, "h2_packet_export_count_mismatch")
-        return await self.repository.save_packets(packets=packets)
+        return await self.packet_exports.save_packets(packets=packets)
 
     def _packets_match_execution(
         self,

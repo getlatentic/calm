@@ -7,19 +7,32 @@ reads — so both end at the same ``experiment_view``.
 
 from __future__ import annotations
 
+import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
 
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
+from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
+    LessonPlan,
+    PlanVersion,
+)
+from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.api.schemas import (
     ExperimentDetailResponse,
     ExperimentFocalLearnerOptionResponse,
     ExperimentResponse,
 )
-from app.domains.experiments.application.c4_governance_service import current_c4_artefact
+from app.domains.experiments.application.c4_base_pack import current_c4_artefact
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
-from app.domains.experiments.application.experiment_views.execution import execution_payload
+from app.domains.experiments.application.experiment_list_loader import ExperimentListReader
+from app.domains.experiments.application.experiment_views.execution import (
+    execution_payload,
+)
 from app.domains.experiments.application.experiment_views.experiment_response import (
     assemble_experiment_response,
     focal_candidate_response,
@@ -28,11 +41,93 @@ from app.domains.experiments.application.experiment_views.experiment_response im
 from app.domains.experiments.application.experiment_views.readiness import readiness_response
 from app.domains.experiments.application.filters import ExperimentListFilters
 from app.domains.experiments.application.loaded_experiment import LoadedExperiment
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.application.results_summary_service import (
-    ResultsSummaryApplicationService,
+from app.domains.experiments.application.results_summary_query import (
+    ExperimentResultsSummaryQuery,
 )
-from app.domains.experiments.infrastructure.models import Experiment
+from app.domains.experiments.application.service import ExperimentApplicationQueries
+from app.domains.experiments.infrastructure.models import (
+    Experiment,
+    ExperimentConditionRun,
+    ExperimentExecution,
+    ExperimentFocalCase,
+    Investigation,
+)
+from app.domains.learners.models import LearnerProfile
+from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
+
+
+class ExperimentHeaderReader(Protocol):
+    """Context, execution, and C4 rows required for one experiment header."""
+
+    async def get_workspace(self, workspace_id: uuid.UUID) -> TeacherWorkspace | None: ...
+
+    async def count_learners_for_class(self, *, class_id: uuid.UUID) -> int: ...
+
+    async def get_lesson_period(self, lesson_period_id: uuid.UUID) -> LessonPeriod | None: ...
+
+    async def get_plan_version_plan(
+        self, *, plan_version_id: str
+    ) -> tuple[PlanVersion, LessonPlan] | None: ...
+
+    async def count_diagnostics_for_class_plan(
+        self, *, class_id: uuid.UUID, plan_version_id: str
+    ) -> int: ...
+
+    async def list_all_learners_for_class(self, *, class_id: uuid.UUID) -> list[LearnerProfile]: ...
+
+    async def latest_diagnostic_per_student(
+        self, *, student_ids: Sequence[str], plan_version_id: str
+    ) -> dict[str, ExitTicketSubmission]: ...
+
+    async def list_executions_for_experiment(
+        self, experiment_db_id: uuid.UUID
+    ) -> list[ExperimentExecution]: ...
+
+    async def list_condition_runs(
+        self, execution_db_id: uuid.UUID
+    ) -> list[ExperimentConditionRun]: ...
+
+    async def current_artefact_for_condition_run(self, run_id: str) -> Artefact | None: ...
+
+
+class ExperimentDetailReader(Protocol):
+    """Execution, result-summary, and annotation rows for experiment detail."""
+
+    async def get_execution(self, execution_id: str) -> ExperimentExecution | None: ...
+
+    async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
+
+    async def list_condition_runs(
+        self, execution_db_id: uuid.UUID
+    ) -> list[ExperimentConditionRun]: ...
+
+    async def list_focal_cases(self, execution_db_id: uuid.UUID) -> list[ExperimentFocalCase]: ...
+
+    async def list_packets(self, execution_db_id: uuid.UUID) -> list[EvaluationPacket]: ...
+
+    async def current_artefacts_by_condition_run(
+        self, run_ids: Sequence[str]
+    ) -> dict[str, Artefact]: ...
+
+    async def get_experiment(self, experiment_id: str) -> Experiment | None: ...
+
+    async def list_executions_for_experiment(
+        self, experiment_db_id: uuid.UUID
+    ) -> list[ExperimentExecution]: ...
+
+    async def evaluation_modes_for_experiments(
+        self, experiment_db_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, str]: ...
+
+    async def get_investigation_by_db_id(
+        self, investigation_db_id: uuid.UUID
+    ) -> Investigation | None: ...
+
+
+class ExperimentEvaluationModeReader(Protocol):
+    async def evaluation_modes_for_experiments(
+        self, experiment_db_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, str]: ...
 
 
 @dataclass(frozen=True)
@@ -47,8 +142,52 @@ class ExperimentView:
     selected_focal_learners: list[ExperimentFocalLearnerOptionResponse]
 
 
+class ExperimentViewQuery:
+    """Finished header/detail query service injected at HTTP composition roots."""
+
+    def __init__(
+        self,
+        headers: ExperimentHeaderReader,
+        details: ExperimentDetailReader,
+    ) -> None:
+        self.headers = headers
+        self.details = details
+
+    async def build_view(self, *, experiment: Experiment) -> ExperimentView:
+        return await build_experiment_view(self.headers, experiment=experiment)
+
+    async def build_detail(self, *, experiment: Experiment) -> ExperimentDetailResponse:
+        return await build_experiment_detail_view(
+            self.headers,
+            self.details,
+            experiment=experiment,
+        )
+
+
+class ExperimentListQuery:
+    """Finished batched dashboard-list query injected by the list route."""
+
+    def __init__(
+        self,
+        queries: ExperimentApplicationQueries,
+        rows: ExperimentListReader,
+        evaluation_modes: ExperimentEvaluationModeReader,
+    ) -> None:
+        self.queries = queries
+        self.rows = rows
+        self.evaluation_modes = evaluation_modes
+
+    async def list_experiments(self, *, filters: ExperimentListFilters) -> list[ExperimentResponse]:
+        return await list_experiment_views(
+            self.queries,
+            self.rows,
+            self.evaluation_modes,
+            filters=filters,
+        )
+
+
 async def build_experiment_view(
-    experiments: ExperimentRepositoryPort,
+    experiments: ExperimentHeaderReader,
     *,
     experiment: Experiment,
 ) -> ExperimentView:
@@ -98,16 +237,17 @@ def experiment_view(loaded: LoadedExperiment) -> ExperimentView:
 
 
 async def build_experiment_detail_view(
-    experiments: ExperimentRepositoryPort,
+    experiments: ExperimentHeaderReader,
+    details: ExperimentDetailReader,
     *,
     experiment: Experiment,
 ) -> ExperimentDetailResponse:
     """Assemble the ``ExperimentDetailResponse`` for the GET ``/{experiment_id}`` handler."""
     context_service = ExperimentContextApplicationService(experiments)
-    executions = await experiments.list_executions_for_experiment(experiment.id)
+    executions = await details.list_executions_for_experiment(experiment.id)
     execution_payloads = [
         await execution_payload(
-            experiments,
+            details,
             experiment_id=experiment.experiment_id,
             execution=execution,
         )
@@ -115,15 +255,15 @@ async def build_experiment_detail_view(
     ]
     latest_summary = None
     if executions:
-        latest_summary = await ResultsSummaryApplicationService(experiments).build_results_summary(
+        latest_summary = await ExperimentResultsSummaryQuery(details).build_results_summary(
             execution_id=executions[0].execution_id
         )
     view = await build_experiment_view(experiments, experiment=experiment)
     await _annotate_evaluation_mode(
-        experiments, experiment=experiment, experiment_response=view.response
+        details, experiment=experiment, experiment_response=view.response
     )
     await _annotate_investigation_parent(
-        experiments, experiment=experiment, experiment_response=view.response
+        details, experiment=experiment, experiment_response=view.response
     )
     focal_learner_candidates = [
         focal_candidate_response(candidate)
@@ -139,7 +279,9 @@ async def build_experiment_detail_view(
 
 
 async def list_experiment_views(
-    experiments: ExperimentRepositoryPort,
+    queries: ExperimentApplicationQueries,
+    rows: ExperimentListReader,
+    evaluation_modes: ExperimentEvaluationModeReader,
     *,
     filters: ExperimentListFilters,
 ) -> list[ExperimentResponse]:
@@ -152,11 +294,11 @@ async def list_experiment_views(
     from app.domains.experiments.application.experiment_list_loader import load_experiment_list
     from app.domains.experiments.application.service import ExperimentApplicationService
 
-    matching = await ExperimentApplicationService(experiments).list_experiments(filters=filters)
-    modes = await experiments.evaluation_modes_for_experiments(
+    matching = await ExperimentApplicationService(queries).list_experiments(filters=filters)
+    modes = await evaluation_modes.evaluation_modes_for_experiments(
         [experiment.id for experiment in matching]
     )
-    loaded_experiments = await load_experiment_list(repository=experiments, experiments=matching)
+    loaded_experiments = await load_experiment_list(repository=rows, experiments=matching)
     responses: list[ExperimentResponse] = []
     for loaded in loaded_experiments:
         response = experiment_view(loaded).response
@@ -168,7 +310,7 @@ async def list_experiment_views(
 
 
 async def _annotate_evaluation_mode(
-    experiments: ExperimentRepositoryPort,
+    experiments: ExperimentDetailReader,
     *,
     experiment: Experiment,
     experiment_response: ExperimentResponse,
@@ -179,7 +321,7 @@ async def _annotate_evaluation_mode(
 
 
 async def _annotate_investigation_parent(
-    experiments: ExperimentRepositoryPort,
+    experiments: ExperimentDetailReader,
     *,
     experiment: Experiment,
     experiment_response: ExperimentResponse,

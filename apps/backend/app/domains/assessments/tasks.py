@@ -17,7 +17,7 @@ from app.infra.litellm_worker import (  # noqa: E402
 disable_litellm_telemetry()
 
 from app.db.session import AsyncSessionLocal  # noqa: E402
-from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501,E402
+from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501,E402  # noqa: E501
     StudentPackGenerationError,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.types import (  # noqa: E402

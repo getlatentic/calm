@@ -12,17 +12,25 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    learner_setting,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+    build_generation_policy,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    LessonContextForGeneration,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    BASE_REVIEW_PACK_POLICY,
+    PERSONALISED_REVIEW_PACK_POLICY,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import (
+from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,
     condition_codes,
     profile_for,
 )
-from app.domains.experiments.study_pack.request.artefact import learner_setting
-from app.domains.experiments.study_pack.request.policy import (
-    build_generation_policy,
-)
-from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
 
 # Each instruction sentence, and the profile question that decides whether the
 # model is told it. Read off the profile so a registry edit moves the
@@ -93,6 +101,16 @@ def test_personalisation_properties_are_not_interchangeable() -> None:
     assert p0.adapts_to_learner_state is False
     assert p1.reuses_base_sections is False
     assert p1.adapts_to_learner_state is True
+
+
+def test_production_policies_match_the_study_treatments_they_replace() -> None:
+    assert (
+        profile_for(Hypothesis.H1, ConditionCode.C3).generation_policy() == BASE_REVIEW_PACK_POLICY
+    )
+    assert (
+        profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy()
+        == PERSONALISED_REVIEW_PACK_POLICY
+    )
 
 
 def test_p1_declares_retry_and_objective_preservation() -> None:

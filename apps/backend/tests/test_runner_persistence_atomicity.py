@@ -25,8 +25,30 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501
-    ReviewPackArtefacts,
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    revision_pack_spec,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    BaseReviewPackRequest,
+    GenerationPolicyContext,
+    LessonContextForGeneration,
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.prompt_provenance import (
+    PromptProvenance,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
+    SqlAlchemyReviewPackArtefactWriter,
 )
 from app.domains.experiments.application.condition_retry import regenerate_failed_condition
 from app.domains.experiments.domain.types import (
@@ -34,38 +56,24 @@ from app.domains.experiments.domain.types import (
     ConditionRunStatus,
     Hypothesis,
 )
+from app.domains.experiments.infrastructure import sqlalchemy_condition_runs as runs_module
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.experiments.infrastructure.sqlalchemy_condition_runs import (
+    SqlAlchemyConditionRuns,
+)
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
-from app.domains.experiments.study_pack.condition_runs.records import (
+from app.domains.experiments.review_pack_study.condition_runs.records import (
     ClassLevelSubject,
     CompletedConditionRun,
 )
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.conditions.study_design import PILOT_ONE_LESSON_CONFIG
-from app.domains.experiments.study_pack.generation.prompt_provenance import PromptProvenance
-from app.domains.experiments.study_pack.infrastructure import (
-    sqlalchemy_condition_runs as runs_module,
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
+from app.domains.experiments.review_pack_study.conditions.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
 )
-from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
-    SqlAlchemyConditionRuns,
-)
-from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
-from app.domains.experiments.study_pack.request.schemas import (
-    GenerationPolicyContext,
-    H1StudyPackRequest,
-    LessonContextForGeneration,
-    SectionGenerationUnit,
-)
-from app.domains.experiments.study_pack.request.sources import LessonSources
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
-from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
-from app.domains.experiments.study_pack.workflow.h1.execution import H1ExperimentInput
-from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
+from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
+from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
 from app.shared.ids import PublicIdPrefix
 from app.shared.session_plan_view import SessionPlanView
 
@@ -74,14 +82,12 @@ pytestmark = pytest.mark.asyncio
 _OBJ = "obj-1"
 
 
-def _result() -> GeneratedStudyPack:
+def _result() -> GeneratedReviewPack:
     """A minimal but real conditioned-generation result the persistence path accepts."""
-    return GeneratedStudyPack(
-        request=H1StudyPackRequest(
+    return GeneratedReviewPack(
+        request=BaseReviewPackRequest(
             artefact_spec=revision_pack_spec("JSS1"),
-            experiment_id="EXP-1",
-            lesson_id="LPV-1",
-            profile=profile_for(Hypothesis.H1, ConditionCode.C0),
+            generation_policy=profile_for(Hypothesis.H1, ConditionCode.C0).generation_policy(),
             policy=GenerationPolicyContext(
                 require_source_refs=False,
                 use_only_provided_sources=False,
@@ -101,12 +107,12 @@ def _result() -> GeneratedStudyPack:
             ],
         ),
         sections=[
-            StudyPackSectionOutput(
+            ReviewPackSection(
                 section_id="s1",
                 title="Adding fractions",
                 lesson_objective_id=_OBJ,
                 blocks=[
-                    StudyPackBlock(
+                    ReviewPackBlock(
                         block_id="b1",
                         block_type="explanation",
                         text="1/2 + 1/2 = 1",
@@ -133,7 +139,7 @@ def _payload(execution_db_id: uuid.UUID, code: ConditionCode) -> CompletedCondit
 class _FakeService:
     """generate_base returns a fixed real result — no LLM call."""
 
-    async def generate(self, **_kwargs: Any) -> GeneratedStudyPack:
+    async def generate(self, **_kwargs: Any) -> GeneratedReviewPack:
         return _result()
 
 
@@ -163,7 +169,7 @@ async def _count_artefacts_for_execution(db: Any, execution_db_id: uuid.UUID) ->
 
 async def test_savepoint_persists_full_batch(db) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    store = SqlAlchemyConditionRuns(db, ReviewPackArtefacts(db))
+    store = SqlAlchemyConditionRuns(db, SqlAlchemyReviewPackArtefactWriter(db))
     execution_db_id = uuid.uuid4()
     payloads = [
         _payload(execution_db_id, ConditionCode.C0),
@@ -189,7 +195,7 @@ async def test_savepoint_persists_full_batch(db) -> None:
 
 async def test_savepoint_rolls_back_entire_batch_on_failure(db, monkeypatch) -> None:
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
-    store = SqlAlchemyConditionRuns(db, ReviewPackArtefacts(db))
+    store = SqlAlchemyConditionRuns(db, SqlAlchemyReviewPackArtefactWriter(db))
     execution_db_id = uuid.uuid4()
 
     # Force both runs to claim the SAME experiment_condition_run_id so the second
@@ -248,7 +254,7 @@ async def test_regenerate_replaces_failed_condition_and_leaves_frozen_untouched(
 
     all_ok = await regenerate_failed_condition(
         store=SqlAlchemyExperimentStore(db),
-        condition_runs=SqlAlchemyConditionRuns(db, ReviewPackArtefacts(db)),
+        condition_runs=SqlAlchemyConditionRuns(db, SqlAlchemyReviewPackArtefactWriter(db)),
         experiment=H1ExperimentInput(
             run=ExperimentRun(
                 execution_db_id=execution_db_id,

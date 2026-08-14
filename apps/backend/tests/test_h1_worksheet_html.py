@@ -18,8 +18,7 @@ from typing import Any, cast
 
 import pytest
 
-from app.domains.evaluation.application.constants import H1_RUBRIC
-from app.domains.evaluation.application.service import _rubric_for_display
+from app.domains.evaluation.application.constants import H1_RUBRIC, rubric_for_display
 from tests.test_h1_packet_worksheet_pdf import _sample_detail
 from tests.worksheet_pdf_support import extract_pdf_text, render_worksheet_pdf
 
@@ -40,7 +39,7 @@ def test_normalize_text_glyphs_maps_keycap_emoji_to_plain_numbers() -> None:
 def _h1_detail() -> dict[str, object]:
     """The shared sample detail, but with the real H1 rubric (carries display_label)."""
     detail = _sample_detail()
-    detail["rubric"] = _rubric_for_display(H1_RUBRIC)
+    detail["rubric"] = rubric_for_display(H1_RUBRIC)
     return detail
 
 

@@ -6,44 +6,60 @@ import json
 from pathlib import Path
 
 from app.config import CONFIG
-from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.generation.compose_section import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    revision_pack_spec,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+    SourceEvidenceProjector,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+    instruction_summary,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
+    block_text,
+    drawings_as_references,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (
     COMPOSITION_INSTRUCTIONS,
     COMPOSITION_MAX_ITERATIONS,
 )
-from app.domains.experiments.study_pack.generation.contracts.critique_sections import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.critique_sections import (  # noqa: E501
     SectionCritique,
 )
-from app.domains.experiments.study_pack.generation.contracts.edit_section import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.edit_section import (  # noqa: E501
     ResolveSectionFindings,
 )
-from app.domains.experiments.study_pack.generation.contracts.repair_section import RepairSection
-from app.domains.experiments.study_pack.generation.contracts.write_section import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
     WriteGroundedSection,
     WriteGroundedSectionFromSources,
     WriteObjectiveSection,
     WriteSection,
     WriteSectionFromSources,
 )
-from app.domains.experiments.study_pack.generation.critique_sections import learner_view
-from app.domains.experiments.study_pack.generation.edit_section import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+    learner_view,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.edit_section import (
     DEFAULT_EDITING_LOOP,
     editing_tools,
 )
-from app.domains.experiments.study_pack.generation.prompt_projection import prompt_unit
-from app.domains.experiments.study_pack.generation.tools.section_draft import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    prompt_unit,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
     SectionDraft,
     composition_tools,
 )
-from app.domains.experiments.study_pack.generation.tools.source_reading import reading_tools
-from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
-from app.domains.experiments.study_pack.request.evidence import SourceEvidenceProjector
-from app.domains.experiments.study_pack.request.policy import instruction_summary
-from app.domains.experiments.study_pack.request.schemas import SectionGenerationUnit
-from app.domains.experiments.study_pack.request.source_content import (
-    block_text,
-    drawings_as_references,
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
+    reading_tools,
 )
+from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.infra.dspy_lm import provider_routing, sampling_settings
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
@@ -89,7 +105,9 @@ def fingerprint_material(
         "artefact_spec": revision_pack_spec("JSS1").model_dump_json(),
         "generate.instructions": str(WriteSection.instructions),
         **{
-            f"instruction_summary.{code.value}": instruction_summary(H1_CONDITION_PROFILES[code])
+            f"instruction_summary.{code.value}": instruction_summary(
+                H1_CONDITION_PROFILES[code].generation_policy()
+            )
             for code in H1_EVAL_CONDITIONS
         },
         "evidence.block_text": inspect.getsource(block_text),

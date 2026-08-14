@@ -8,30 +8,36 @@ from __future__ import annotations
 
 from recording_lm import RecordingLM
 
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.generation.compose_section import (
-    ComposeSection,
-    composition_contract,
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    revision_pack_spec,
 )
-from app.domains.experiments.study_pack.generation.contracts.write_section import (
-    WriteGroundedSection,
-    WriteObjectiveSection,
-)
-from app.domains.experiments.study_pack.generation.prompt_projection import prompt_evidence
-from app.domains.experiments.study_pack.generation.tools.section_draft import (
-    SectionDraft,
-    composition_tools,
-)
-from app.domains.experiments.study_pack.generation.tools.source_reading import evidence_toolset
-from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
-from app.domains.experiments.study_pack.request.schemas import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    BaseReviewPackRequest,
     GenerationPolicyContext,
-    H1StudyPackRequest,
     LessonContextForGeneration,
     SectionGenerationUnit,
     SourceEvidenceItem,
 )
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (
+    ComposeSection,
+    composition_contract,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    WriteGroundedSection,
+    WriteObjectiveSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    prompt_evidence,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
+    SectionDraft,
+    composition_tools,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
+    evidence_toolset,
+)
+from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 
 
 def _unit(with_evidence: bool = False) -> SectionGenerationUnit:
@@ -47,12 +53,10 @@ def _unit(with_evidence: bool = False) -> SectionGenerationUnit:
     )
 
 
-def _request(code: ConditionCode, unit: SectionGenerationUnit) -> H1StudyPackRequest:
-    return H1StudyPackRequest(
+def _request(code: ConditionCode, unit: SectionGenerationUnit) -> BaseReviewPackRequest:
+    return BaseReviewPackRequest(
         artefact_spec=revision_pack_spec("JSS1"),
-        experiment_id="EXP-1",
-        lesson_id="t3-w05",
-        profile=H1_CONDITION_PROFILES[code],
+        generation_policy=H1_CONDITION_PROFILES[code].generation_policy(),
         policy=GenerationPolicyContext(
             require_source_refs=False,
             use_only_provided_sources=False,

@@ -2,7 +2,7 @@
 
 Replays a real H2 focal case (default: the dress-rehearsal case for Ngozi):
 
-  * v1 = the EXACT production path — ``H2StudyPackRequestBuilder`` +
+  * v1 = the EXACT production path — ``PersonalisedReviewPackRequestBuilder`` +
     ``SectionPersonalisation`` with the distilled state card;
   * v2 = the same policy / lesson context / base sections / model, but the
     learner state carries the spec's full internal LLM input (answer evidence,
@@ -32,9 +32,21 @@ from sqlalchemy import select
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.config import CONFIG
 from app.db.session import AsyncSessionLocal
-from app.domains.experiments.application.learner_state_mapper import (
+from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
+    resolve_lesson_sources,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.personalised.builder import (  # noqa: E501
+    PersonalisedReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
 )
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.infrastructure.models import (
@@ -43,15 +55,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.generation.personalise_section import (
-    PersonaliseSection,
-)
-from app.domains.experiments.study_pack.request.h2.builder import H2StudyPackRequestBuilder
-from app.domains.experiments.study_pack.request.lesson_sources import (
-    resolve_lesson_sources,
-)
-from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.learner_state.domain.models import LearnerState, SessionSurvey
 from app.infra.dspy_lm import build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
@@ -61,7 +65,7 @@ from experiments.p1_evidence_prompt.evidence import (
     load_answer_evidence,
 )
 from experiments.p1_evidence_prompt.requests_v2 import (
-    PersonaliseStudyPackSectionV2Signature,
+    PersonaliseReviewPackSectionV2Signature,
 )
 
 OUT_DIR = Path(__file__).parent / "out"
@@ -111,7 +115,7 @@ async def _load_case(db, focal_case_id: str):
     ).scalar_one()
     session_plan = SessionPlanView.model_validate(plan_version.session_plan)
     base_sections = [
-        StudyPackSectionOutput.model_validate(section)
+        ReviewPackSection.model_validate(section)
         for section in (p0_run.generated_pack or {}).get("sections", [])
     ]
     return focal_case, experiment, session_plan, base_sections, p0_run
@@ -119,7 +123,7 @@ async def _load_case(db, focal_case_id: str):
 
 async def run(focal_case_id: str, session: tuple[int, int], session_provenance: str) -> Path:
     profile = profile_for(Hypothesis.H2, ConditionCode.P1)
-    builder = H2StudyPackRequestBuilder()
+    builder = PersonalisedReviewPackRequestBuilder()
 
     async with AsyncSessionLocal() as db:
         focal_case, experiment, session_plan, base_sections, p0_run = await _load_case(
@@ -144,13 +148,11 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
     )
     session_signals = to_session_signals(surveyed)
     request = builder.build(
-        experiment_id=experiment.experiment_id,
-        lesson_id=experiment.plan_version_id,
         session_plan=session_plan,
         base_pack_id=p0_run.experiment_condition_run_id,
         focal_learner_id=focal_case.student_id,
         learner_states=spec_states,
-        profile=profile,
+        policy=profile,
         session_signals=session_signals,
         sources=sources,
     )
@@ -160,7 +162,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
     v1 = PersonaliseSection(lm=build_dspy_lm())
     # v2 — same model, evidence-rich signature.
     v2_lm = dspy.LM(model=CONFIG.dspy_model)
-    v2_personalise = dspy.ChainOfThought(PersonaliseStudyPackSectionV2Signature)
+    v2_personalise = dspy.ChainOfThought(PersonaliseReviewPackSectionV2Signature)
 
     sections_report = []
     for base_section in base_sections:

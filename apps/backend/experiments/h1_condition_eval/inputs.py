@@ -20,24 +20,30 @@ from typing import Any
 
 import dspy
 
-from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.generation.contracts.write_section import (
-    WriteSection,
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
 )
-from app.domains.experiments.study_pack.generation.prompt_projection import prompt_unit
-from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
-from app.domains.experiments.study_pack.request.schemas import (
-    H1StudyPackRequest,
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    BaseReviewPackRequest,
     SectionGenerationUnit,
 )
-from app.domains.experiments.study_pack.request.sources import LessonSources
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    prompt_unit,
+)
+from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.fingerprints import fingerprint
 
 
-def render_prompt(request: H1StudyPackRequest, unit: SectionGenerationUnit) -> str:
+def render_prompt(request: BaseReviewPackRequest, unit: SectionGenerationUnit) -> str:
     """The exact messages the generator sends for one unit."""
     messages = dspy.ChatAdapter().format(
         WriteSection,
@@ -79,7 +85,7 @@ def dump(label: str, lessons: list[str] | None) -> int:
     cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
     if lessons:
         cases = [case for case in cases if case["lesson"] in lessons]
-    builder = H1StudyPackRequestBuilder()
+    builder = BaseReviewPackRequestBuilder()
     out_root = RUNS_DIR / label / "inputs"
     summary: list[dict[str, Any]] = []
 
@@ -88,10 +94,8 @@ def dump(label: str, lessons: list[str] | None) -> int:
         for code in H1_EVAL_CONDITIONS:
             profile = H1_CONDITION_PROFILES[code]
             request = builder.build(
-                experiment_id="h1-condition-eval",
-                lesson_id=case["lesson"],
                 session_plan=plan,
-                profile=profile,
+                policy=profile.generation_policy(),
                 sources=LessonSources.unresolved(plan.references),
             )
             out_dir = out_root / case["lesson"]

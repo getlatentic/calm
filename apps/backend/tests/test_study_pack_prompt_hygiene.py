@@ -13,34 +13,38 @@ from __future__ import annotations
 import dspy
 import pytest
 
-from app.domains.experiments.application.learner_state_mapper import (
+from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
 )
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.generation.contracts.personalise_section import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    revision_pack_spec,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.policy import (
+    build_generation_policy,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    BaseReviewPackRequest,
+    LessonContextForGeneration,
+    PersonalisedReviewPackRequest,
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
     SectionPersonalisation,
 )
-from app.domains.experiments.study_pack.generation.contracts.write_section import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
     WriteSection,
 )
-from app.domains.experiments.study_pack.generation.prompt_projection import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
     personalise_inputs,
     shared_inputs,
 )
-from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
-from app.domains.experiments.study_pack.request.policy import build_generation_policy
-from app.domains.experiments.study_pack.request.schemas import (
-    H1StudyPackRequest,
-    H2StudyPackRequest,
-    LessonContextForGeneration,
-    SectionGenerationUnit,
-)
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
+from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.learner_state.domain.models import (
     AnswerEvidence,
     LearnerState,
@@ -96,7 +100,7 @@ def _unit() -> SectionGenerationUnit:
 
 def _request(
     condition: ConditionCode, hypothesis: Hypothesis = Hypothesis.H1
-) -> H1StudyPackRequest | H2StudyPackRequest:
+) -> BaseReviewPackRequest | PersonalisedReviewPackRequest:
     """A request built by the REAL builder, so the policy prose is the shipped one.
 
     Hand-building the inputs is how a prompt check reads a prompt no run
@@ -104,12 +108,12 @@ def _request(
     generator passes ``prompt_unit`` and its own dict where the mappers belong.
     """
     profile = profile_for(hypothesis, condition)
-    request_type = H1StudyPackRequest if hypothesis == Hypothesis.H1 else H2StudyPackRequest
+    request_type = (
+        BaseReviewPackRequest if hypothesis == Hypothesis.H1 else PersonalisedReviewPackRequest
+    )
     return request_type(
         artefact_spec=revision_pack_spec("JSS1"),
-        experiment_id="EXP-1",
-        lesson_id="L-1",
-        profile=profile,
+        generation_policy=profile.generation_policy(),
         policy=build_generation_policy(profile),
         lesson_context=_lesson_context(),
         units=[_unit()],
@@ -130,13 +134,13 @@ def _lesson_context() -> LessonContextForGeneration:
     )
 
 
-def _base_section() -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+def _base_section() -> ReviewPackSection:
+    return ReviewPackSection(
         section_id="objective:lop01",
         title="Find the LCM",
         lesson_objective_id="lop01",
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text="List the multiples of each number.",

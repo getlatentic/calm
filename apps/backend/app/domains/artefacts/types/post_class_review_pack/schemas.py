@@ -114,7 +114,7 @@ class ReviewPackStep(BaseModel):
     estimated_minutes: int | None = None
     blocks: list[ContentBlock] = Field(default_factory=list)
     status: str | None = None
-    # Objective indexing + personalisation provenance (P1).
+    # Objective indexing and personalisation provenance.
     lesson_objective_id: str | None = None
     personalisation_band: str | None = None
 

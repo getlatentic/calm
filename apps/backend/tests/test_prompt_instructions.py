@@ -16,26 +16,30 @@ import dspy
 import pytest
 from condition_plan_inputs import build_request, example_plan
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.generation.contracts.personalise_section import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
     SectionPersonalisation,
 )
-from app.domains.experiments.study_pack.generation.contracts.repair_section import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
     RepairSection,
 )
-from app.domains.experiments.study_pack.generation.contracts.write_section import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
     LESSON_PLAN_FIELD_CONTRACT,
     WriteSection,
     signature_for,
 )
-from app.domains.experiments.study_pack.generation.prompt_projection import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
     personalise_inputs,
     repair_inputs,
     shared_inputs,
 )
-from app.domains.experiments.study_pack.request.schemas import ObjectiveLearnerState
-from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
 # Each rule, and why removing it would matter. The reason is the point: a rule
 # with no consequence does not belong here, and one with a consequence must not
@@ -115,7 +119,7 @@ def _generate_prompt(code: ConditionCode) -> str:
 def _personalise_prompt() -> str:
     request = build_request(example_plan(), profile_for(Hypothesis.H2, ConditionCode.P1))
     unit = request.units[0]
-    base = StudyPackSectionOutput(
+    base = ReviewPackSection(
         section_id=unit.unit_id,
         title="t",
         lesson_objective_id=unit.lesson_objective_id,
@@ -140,7 +144,7 @@ def _personalise_prompt() -> str:
 def _repair_prompt() -> str:
     request = build_request(example_plan(), profile_for(Hypothesis.H1, ConditionCode.C3))
     unit = request.units[0]
-    failed = StudyPackSectionOutput(
+    failed = ReviewPackSection(
         section_id=unit.unit_id, title="t", lesson_objective_id=unit.lesson_objective_id, blocks=[]
     )
     return _prose(

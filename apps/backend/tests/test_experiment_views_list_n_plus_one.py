@@ -27,9 +27,13 @@ from typing import Any, cast
 import pytest
 
 from app.domains.experiments.api.schemas import ExperimentResponse
+from app.domains.experiments.application.experiment_list_loader import ExperimentListReader
 from app.domains.experiments.application.experiment_views import list_experiment_views
+from app.domains.experiments.application.experiment_views.experiment import (
+    ExperimentEvaluationModeReader,
+)
 from app.domains.experiments.application.filters import ExperimentListFilters
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.experiments.application.service import ExperimentApplicationQueries
 from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.infrastructure.models import (
     Experiment,
@@ -100,10 +104,6 @@ class _FakeRepo:
         self._tick("list_condition_runs_for_executions")
         return []
 
-    async def list_artefacts_by_ids(self, artefact_ids: Sequence[str]) -> list[Any]:
-        self._tick("list_artefacts_by_ids")
-        return []
-
     async def current_artefacts_by_condition_run(self, run_ids: Sequence[str]) -> dict[str, Any]:
         # Bulk resolver (one query for the whole set) — constant, not per-run.
         self._tick("current_artefacts_by_condition_run")
@@ -142,10 +142,6 @@ class _FakeRepo:
         self._tick("list_condition_runs__NPLUSONE_REGRESSION")
         return []
 
-    async def get_artefact(self, artefact_id: str) -> Any:
-        self._tick("get_artefact__NPLUSONE_REGRESSION")
-        return None
-
     async def list_all_learners_for_class(self, *, class_id: uuid.UUID) -> list[Any]:
         # Called per-class with focal selections only — fine when zero experiments
         # have focal learners (which is the default in this test). If we add a
@@ -177,7 +173,9 @@ async def test_list_experiment_views_is_constant_queries(n_experiments: int) -> 
     ]
     repo = _FakeRepo(experiments=experiments)
     responses = await list_experiment_views(
-        cast(ExperimentRepositoryPort, repo),
+        cast(ExperimentApplicationQueries, repo),
+        cast(ExperimentListReader, repo),
+        cast(ExperimentEvaluationModeReader, repo),
         filters=ExperimentListFilters(limit=200),
     )
 
@@ -264,7 +262,9 @@ async def test_list_experiment_views_focal_learner_calls_bounded(
 
     repo.list_workspaces_by_ids = _workspaces_with_one  # type: ignore[method-assign]
     await list_experiment_views(
-        cast(ExperimentRepositoryPort, repo),
+        cast(ExperimentApplicationQueries, repo),
+        cast(ExperimentListReader, repo),
+        cast(ExperimentEvaluationModeReader, repo),
         filters=ExperimentListFilters(limit=200),
     )
 

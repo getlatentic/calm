@@ -178,7 +178,7 @@ def _focal_learners(
 def _base_pack(experiment: Experiment, rows: BatchedRows) -> Artefact | None:
     """The C4 base-pack artefact (any status) across this experiment's H1 runs.
 
-    Mirrors ``C4GovernanceApplicationService.current_c4_artefact`` for the
+    Mirrors ``c4_base_pack.current_c4_artefact`` for the
     batched path. The caller derives ``base_pack_ready`` (artefact present) and
     ``base_pack_approved`` (artefact review status) from it.
     """

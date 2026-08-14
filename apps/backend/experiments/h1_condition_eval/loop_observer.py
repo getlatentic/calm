@@ -23,7 +23,7 @@ from typing import Any
 
 from dspy.utils.callback import BaseCallback
 
-from app.domains.experiments.study_pack.generation.tracing import COMPLETED
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tracing import COMPLETED
 
 
 class LoopObserver(BaseCallback):

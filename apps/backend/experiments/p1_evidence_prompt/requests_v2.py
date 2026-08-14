@@ -12,12 +12,14 @@ from __future__ import annotations
 import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.domains.experiments.study_pack.request.schemas import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     GenerationPolicyContext,
     LessonContextForGeneration,
     SourceEvidenceItem,
 )
-from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
 
 
 class AnswerEvidenceItem(BaseModel):
@@ -85,7 +87,7 @@ class SessionSignals(BaseModel):
     )
 
 
-class PersonaliseStudyPackSectionV2Signature(dspy.Signature):
+class PersonaliseReviewPackSectionV2Signature(dspy.Signature):
     """Personalise an approved base study-pack section for one focal learner.
 
     The lesson objective MUST be preserved. Adapt depth, scaffolding and examples
@@ -103,7 +105,7 @@ class PersonaliseStudyPackSectionV2Signature(dspy.Signature):
 
     policy: GenerationPolicyContext = dspy.InputField(desc="Personalisation + preservation policy.")
     lesson_context: LessonContextForGeneration = dspy.InputField()
-    base_section: StudyPackSectionOutput = dspy.InputField(desc="Approved base section.")
+    base_section: ReviewPackSection = dspy.InputField(desc="Approved base section.")
     learner_state: ObjectiveLearnerEvidence = dspy.InputField(
         desc="Objective-indexed learner state with per-question answer evidence."
     )
@@ -111,7 +113,7 @@ class PersonaliseStudyPackSectionV2Signature(dspy.Signature):
         desc="Session-level interest + end-of-lesson feeling (tone/depth modifiers)."
     )
     source_evidence: list[SourceEvidenceItem] = dspy.InputField()
-    output: StudyPackSectionOutput = dspy.OutputField(
+    output: ReviewPackSection = dspy.OutputField(
         desc=(
             "Personalised section preserving the same lesson objective. Return ALL "
             "content blocks (adapt each block's text to the learner; never return an "

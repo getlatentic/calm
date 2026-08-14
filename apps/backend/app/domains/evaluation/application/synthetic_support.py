@@ -8,22 +8,30 @@ experiment is absent). Both live here so neither evaluator copies the other.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import uuid
+from typing import TYPE_CHECKING, Protocol
 
-from sqlalchemy import select
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.evaluation.infrastructure.models import EvaluationRater
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.time import utc_now
+from app.domains.evaluation.application.identity_ports import RaterRegistrationStore
+from app.domains.evaluation.application.rater_identity import ensure_synthetic_rater
+from app.domains.evaluation.domain.records import RaterIdentity
+from app.domains.experiments.infrastructure.models import Experiment
 
 if TYPE_CHECKING:
     from app.domains.experiments.infrastructure.models import ExperimentExecution
 
 
-async def get_or_create_rater(db: AsyncSession, display_name: str) -> EvaluationRater:
+class SyntheticExperimentReader(Protocol):
+    async def get_experiment(self, experiment_id: str) -> Experiment | None: ...
+
+    async def list_executions_for_experiment(
+        self, experiment_db_id: uuid.UUID
+    ) -> list[ExperimentExecution]: ...
+
+
+async def get_or_create_rater(
+    store: RaterRegistrationStore,
+    display_name: str,
+) -> RaterIdentity:
     """Ensure the synthetic rater with this display name exists, and return it.
 
     Each rater is its own atomic unit of work (a committed get-or-create on reference data),
@@ -34,42 +42,13 @@ async def get_or_create_rater(db: AsyncSession, display_name: str) -> Evaluation
     the callers, which both resolve their raters *before* doing any of their own writes
     (``expire_on_commit=False`` keeps their already-loaded rows usable across the commit).
     """
-    found = (
-        await db.execute(
-            select(EvaluationRater).where(EvaluationRater.display_name == display_name)
-        )
-    ).scalar_one_or_none()
-    if found is not None:
-        return found
-    db.add(
-        EvaluationRater(
-            rater_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
-            display_name=display_name,
-            created_at=utc_now(),
-            updated_at=utc_now(),
-        )
-    )
-    try:
-        await db.commit()
-    except IntegrityError:
-        # A concurrent synthetic run committed the same-named rater between the select above and
-        # this commit (display_name is unique). Converge to the winner — the documented
-        # get-or-create behaviour, not a batch-aborting 500 — by discarding our failed insert.
-        await db.rollback()
-    # Return the canonical row (ours or the rival's) from a clean read. Running after the
-    # commit/rollback, it gets a fresh REPEATABLE READ snapshot that sees the winner, and yields
-    # an attached, fully-loaded object.
-    return (
-        await db.execute(
-            select(EvaluationRater).where(EvaluationRater.display_name == display_name)
-        )
-    ).scalar_one()
+    return await ensure_synthetic_rater(store, display_name=display_name)
 
 
 async def load_experiment_executions(
     experiment_id: str,
     *,
-    repository: ExperimentRepositoryPort,
+    repository: SyntheticExperimentReader,
 ) -> list[ExperimentExecution] | None:
     """Return the executions for an experiment, or ``None`` if the experiment does not exist."""
     experiment = await repository.get_experiment(experiment_id)

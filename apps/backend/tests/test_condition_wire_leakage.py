@@ -31,33 +31,44 @@ from condition_canaries import (
 from condition_plan_inputs import EDGE_PROFILES, build_request, example_plan, h1_profiles
 from recording_lm import RecordingLM, completion
 
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import ConditionProfile, profile_for
-from app.domains.experiments.study_pack.generation.contracts.write_section import ContractMode
-from app.domains.experiments.study_pack.generation.generate_section import GenerateSection
-from app.domains.experiments.study_pack.generation.personalise_section import (
-    PersonaliseSection,
-)
-from app.domains.experiments.study_pack.generation.prompt_projection import RECORD_KEYS
-from app.domains.experiments.study_pack.generation.prompt_provenance import (
+from app.domains.artefacts.types.post_class_review_pack.application.prompt_provenance import (  # noqa: E501
     capture_prompt_provenance,
 )
-from app.domains.experiments.study_pack.generation.repair_section import RepairGeneratedSection
-from app.domains.experiments.study_pack.request.schemas import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     AnswerEvidenceItem,
     ObjectiveLearnerState,
+    ReviewPackRequest,
     SessionSignals,
-    StudyPackRequest,
 )
-from app.domains.experiments.study_pack.section.schemas import (
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     AuthoredBlockType,
     DraftBlock,
     DraftPractice,
     DraftSection,
-    PracticeItem,
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
     RevisedSection,
-    StudyPackBlock,
-    StudyPackSectionOutput,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    ContractMode,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    RECORD_KEYS,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repair_section import (
+    RepairGeneratedSection,
+)
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import (
+    ConditionProfile,
+    profile_for,
 )
 
 P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
@@ -85,19 +96,19 @@ def _revision() -> RevisedSection:
     )
 
 
-def _base_section(objective_id: str) -> StudyPackSectionOutput:
+def _base_section(objective_id: str) -> ReviewPackSection:
     """An approved base section carrying no canary — only the unit can leak one.
 
     Refs sit in ``source_refs`` and the text is clean prose: that is the shape a
     stored pack comes back in, since ``review_pack_manifest_to_sections`` lifts
     the rendered "_Sources:" trailer back into the structured field.
     """
-    return StudyPackSectionOutput(
+    return ReviewPackSection(
         section_id="step:approved-base",
         title="Working with the objective",
         lesson_objective_id=objective_id,
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="step:approved-base:b0",
                 block_type="explanation",
                 text="Multiply the two side lengths.",
@@ -105,7 +116,9 @@ def _base_section(objective_id: str) -> StudyPackSectionOutput:
                 source_refs=["REF-1"],
             )
         ],
-        practice=[PracticeItem(item_id="step:approved-base:p0", prompt="Find it.", answer="10")],
+        practice=[
+            ReviewPackPracticeItem(item_id="step:approved-base:p0", prompt="Find it.", answer="10")
+        ],
         source_refs=["REF-1"],
     )
 
@@ -127,13 +140,13 @@ def _learner_state(objective_id: str) -> ObjectiveLearnerState:
     )
 
 
-def _generate(profile: ConditionProfile) -> tuple[RecordingLM, StudyPackRequest]:
+def _generate(profile: ConditionProfile) -> tuple[RecordingLM, ReviewPackRequest]:
     """One real generation per unit, answered by the recorder."""
     request = build_request(example_plan(), profile)
     lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
     generator = GenerateSection(lm=lm)
 
-    async def generate_all() -> list[StudyPackSectionOutput]:
+    async def generate_all() -> list[ReviewPackSection]:
         return list(
             await asyncio.gather(
                 *(generator.generate_section(request=request, unit=unit) for unit in request.units)
@@ -342,7 +355,7 @@ def test_the_repair_call_sends_exactly_the_slices_the_profile_allows(
     assert_only_allowed(prompt_probes(lm.messages(0)), profile, "repair", rendered=True)
 
 
-def _personalise() -> tuple[RecordingLM, StudyPackSectionOutput, StudyPackRequest]:
+def _personalise() -> tuple[RecordingLM, ReviewPackSection, ReviewPackRequest]:
     plan = example_plan()
     request = build_request(plan, P1_PROFILE)
     unit = request.units[0]
@@ -450,7 +463,7 @@ def test_neither_rewrite_call_is_sent_a_source_ref() -> None:
 _SECTION_FIELD = {"personalise": "base_section", "repair": "failed_section"}
 
 
-def _figured_section(objective_id: str) -> StudyPackSectionOutput:
+def _figured_section(objective_id: str) -> ReviewPackSection:
     """A stored section in the shape one actually comes back in: figures spliced in.
 
     ``_append_grounded_figures`` puts a visual block into every grounded section,
@@ -459,7 +472,7 @@ def _figured_section(objective_id: str) -> StudyPackSectionOutput:
     """
     section = _base_section(objective_id)
     section.blocks.append(
-        StudyPackBlock(
+        ReviewPackBlock(
             block_id="step:approved-base:b1",
             block_type="visual",
             variant="diagram_tikz",
@@ -472,7 +485,7 @@ def _figured_section(objective_id: str) -> StudyPackSectionOutput:
     return section
 
 
-def _rewrite_calls(section: StudyPackSectionOutput) -> dict[str, RecordingLM]:
+def _rewrite_calls(section: ReviewPackSection) -> dict[str, RecordingLM]:
     """Both calls handed a whole stored section, run against that section."""
     profile = profile_for(Hypothesis.H1, ConditionCode.C3)
     request = build_request(example_plan(), profile)

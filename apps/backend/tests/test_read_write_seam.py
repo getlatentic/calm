@@ -61,10 +61,10 @@ VIEW_SERVICE_FILES = (
     "app/domains/experiments/application/experiment_views/synthetic_students.py",
     "app/domains/experiments/application/experiment_context_service.py",
     "app/domains/experiments/application/experiment_story_service.py",
-    "app/domains/experiments/application/results_summary_service.py",
+    "app/domains/experiments/application/results_summary_query.py",
     # evaluation domain
-    "app/domains/evaluation/application/statistics_service.py",
-    "app/domains/evaluation/application/export_service.py",
+    "app/domains/evaluation/application/reporting_queries.py",
+    "app/domains/evaluation/application/dataset_queries.py",
     "app/domains/evaluation/application/packet_payloads.py",
 )
 

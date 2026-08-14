@@ -10,75 +10,71 @@ from __future__ import annotations
 
 from typing import Any, cast
 
-from app.domains.evaluation.application.audit_service import AuditApplicationService
-from app.domains.evaluation.application.peer_ports import LearnerNamesPort, PackArtefactsPort
-from app.domains.evaluation.application.ports import EvaluationRepositoryPort
-from app.domains.evaluation.application.rater_assignment_service import RaterAssignmentService
-from app.domains.evaluation.application.service import EvaluationApplicationService
-from app.domains.experiments.application.experiment_context_service import (
-    ExperimentContextApplicationService,
+from app.domains.evaluation.application.audit_ports import (
+    AuditItems,
+    AuditPresentationData,
+    AuditRatings,
 )
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.evaluation.application.audit_presenter import (
+    AuditPresentationExperiments,
+    AuditPresenter,
+)
+from app.domains.evaluation.application.peer_ports import PackArtefactsPort
+from app.domains.evaluation.application.rating_ports import (
+    RatingImports,
+    SubmittedRatings,
+)
 
 
 class NoPackArtefacts:
     """A packs port that finds nothing — for lanes that never resolve a pack."""
 
-    async def get_plan(self, db: Any, artefact_plan_id: str) -> None:
+    async def get_plan(self, artefact_plan_id: str) -> None:
         return None
 
-    async def current_artefact_for_condition_run(self, db: Any, run_id: str) -> None:
+    async def current_artefact_for_condition_run(self, run_id: str) -> None:
         return None
 
 
-class NoLearnerNames:
-    """A learner-names port that knows nobody."""
+class EvaluationStoreDouble:
+    """In-memory transaction boundary over one fake evaluation persistence object."""
 
-    async def list_names_by_student_ids(
-        self, db: Any, student_ids: set[str]
-    ) -> dict[str, str | None]:
-        return {}
+    def __init__(self, persistence: Any) -> None:
+        self._persistence = persistence
+        self.commits = 0
+        self.rollbacks = 0
+
+    @property
+    def ratings(self) -> SubmittedRatings:
+        return cast(SubmittedRatings, self._persistence)
+
+    @property
+    def rating_imports(self) -> RatingImports:
+        return cast(RatingImports, self._persistence)
+
+    @property
+    def audit_builds(self) -> AuditItems:
+        return cast(AuditItems, self._persistence)
+
+    @property
+    def audit_ratings(self) -> AuditRatings:
+        return cast(AuditRatings, self._persistence)
+
+    async def commit(self) -> None:
+        self.commits += 1
+
+    async def rollback(self) -> None:
+        self.rollbacks += 1
 
 
 def audit_service(
     *,
-    repository: EvaluationRepositoryPort,
-    experiments: ExperimentRepositoryPort,
+    repository: AuditPresentationData,
+    experiments: AuditPresentationExperiments,
     artefacts: PackArtefactsPort | None = None,
-) -> AuditApplicationService:
+) -> AuditPresenter:
     """The source-grounding audit lane."""
-    return AuditApplicationService(
+    return AuditPresenter(
         repository,
         experiment_repository=experiments,
-        experiment_context_service=ExperimentContextApplicationService(experiments),
-        artefact_repository=artefacts or cast(PackArtefactsPort, NoPackArtefacts()),
-    )
-
-
-def evaluation_service(
-    *,
-    repository: EvaluationRepositoryPort,
-    experiments: ExperimentRepositoryPort,
-    artefacts: PackArtefactsPort | None = None,
-) -> EvaluationApplicationService:
-    """The interactive rater workflow."""
-    return EvaluationApplicationService(
-        repository,
-        experiment_repository=experiments,
-        experiment_context_service=ExperimentContextApplicationService(experiments),
-        artefact_repository=artefacts or cast(PackArtefactsPort, NoPackArtefacts()),
-    )
-
-
-def rater_assignment_service(
-    *,
-    repository: EvaluationRepositoryPort,
-    experiments: ExperimentRepositoryPort,
-    learners: LearnerNamesPort | None = None,
-) -> RaterAssignmentService:
-    """Who rates what."""
-    return RaterAssignmentService(
-        repository,
-        experiment_repository=experiments,
-        learner_repository=learners or cast(LearnerNamesPort, NoLearnerNames()),
     )

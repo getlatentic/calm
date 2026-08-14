@@ -8,13 +8,16 @@ can run, the approved plan versions per lesson, the focal-learner candidates
 derived counts + readiness flags.
 
 Distinct from CRUD/lifecycle (main service), execution (Celery dispatch + H2
-run), results summary, C4 governance, and packet export. Depends only on
-``ExperimentRepositoryPort`` + ``experiment_naming`` (pure formatters).
+run), results summary, C4 governance, and packet export. Depends only on its
+context and workspace-catalogue read roles plus ``experiment_naming`` (pure
+formatters).
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Protocol
 from uuid import UUID
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -25,12 +28,9 @@ from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.experiments.application import experiment_naming
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.lookups import (
-    plan_version_record_or_error,
-    resolve_lesson_period,
     workspace_or_error,
 )
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.infrastructure.models import Experiment
+from app.domains.experiments.domain.records import ExperimentAdministrationRecord
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
 from app.shared.session_plan_view import SessionPlanView
@@ -143,11 +143,156 @@ class ExperimentContext:
         )
 
 
-class ExperimentContextApplicationService:
-    """Own the read-side context lookups for the experiments domain."""
+class ExperimentContextReader(Protocol):
+    """Read role shared by experiment context and focal-candidate assembly."""
 
-    def __init__(self, repository: ExperimentRepositoryPort) -> None:
-        self.repository: ExperimentRepositoryPort = repository
+    async def get_workspace(self, workspace_id: UUID) -> TeacherWorkspace | None: ...
+
+    async def count_learners_for_class(self, *, class_id: UUID) -> int: ...
+
+    async def get_lesson_period(self, lesson_period_id: UUID) -> LessonPeriod | None: ...
+
+    async def get_plan_version_plan(
+        self, *, plan_version_id: str
+    ) -> tuple[PlanVersion, LessonPlan] | None: ...
+
+    async def count_diagnostics_for_class_plan(
+        self, *, class_id: UUID, plan_version_id: str
+    ) -> int: ...
+
+    async def list_all_learners_for_class(self, *, class_id: UUID) -> list[LearnerProfile]: ...
+
+    async def latest_diagnostic_per_student(
+        self, *, student_ids: Sequence[str], plan_version_id: str
+    ) -> dict[str, ExitTicketSubmission]: ...
+
+
+class ExperimentWorkspaceCatalogueReader(Protocol):
+    """Workspace, lesson, and approved-plan reads used by setup catalogues."""
+
+    async def get_workspace(self, workspace_id: UUID) -> TeacherWorkspace | None: ...
+
+    async def list_researcher_workspaces(
+        self, *, school_id: UUID | None = None
+    ) -> Sequence[TeacherWorkspace]: ...
+
+    async def list_lessons_for_term_class_subject(
+        self, *, term_class_subject_id: UUID
+    ) -> list[LessonPeriod]: ...
+
+    async def get_lesson_period(self, lesson_period_id: UUID) -> LessonPeriod | None: ...
+
+    async def list_approved_plan_versions_for_session(
+        self, *, lesson_period_id: UUID
+    ) -> list[tuple[PlanVersion, LessonPlan]]: ...
+
+    async def list_approved_plan_versions_for_lesson_periods(
+        self, *, lesson_period_ids: Sequence[UUID]
+    ) -> list[tuple[PlanVersion, LessonPlan]]: ...
+
+    async def list_lesson_period_ids_with_experiments(
+        self, *, teacher_workspace_id: UUID
+    ) -> set[UUID]: ...
+
+
+async def load_experiment_context(
+    repository: ExperimentContextReader,
+    *,
+    experiment: ExperimentAdministrationRecord,
+) -> ExperimentContext:
+    """Load the context prerequisites shared by detail and focal-candidate reads."""
+    workspace = await repository.get_workspace(experiment.teacher_workspace_id)
+    if workspace is None:
+        raise ExperimentApplicationError(404, "teacher_workspace_not_found")
+
+    learner_count = 0
+    if workspace.term_class_subject is not None:
+        learner_count = await repository.count_learners_for_class(
+            class_id=workspace.term_class_subject.class_id
+        )
+
+    if experiment.plan_version_id is None:
+        lesson_period = (
+            await repository.get_lesson_period(experiment.lesson_period_id)
+            if experiment.lesson_period_id is not None
+            else None
+        )
+        return ExperimentContext.awaiting_plan(
+            workspace=workspace,
+            lesson_period=lesson_period,
+            learner_count=learner_count,
+        )
+
+    plan_record = await repository.get_plan_version_plan(plan_version_id=experiment.plan_version_id)
+    if plan_record is None:
+        raise ExperimentApplicationError(404, "plan_version_not_found")
+    plan_version, lesson_plan = plan_record
+    lesson_period = await repository.get_lesson_period(lesson_plan.lesson_period_id)
+    diagnostic_count = 0
+    if workspace.term_class_subject is not None:
+        diagnostic_count = await repository.count_diagnostics_for_class_plan(
+            class_id=workspace.term_class_subject.class_id,
+            plan_version_id=experiment.plan_version_id,
+        )
+    return ExperimentContext.from_loaded(
+        workspace=workspace,
+        plan_version=plan_version,
+        lesson_plan=lesson_plan,
+        lesson_period=lesson_period,
+        learner_count=learner_count,
+        diagnostic_count=diagnostic_count,
+    )
+
+
+async def list_focal_learner_candidates(
+    repository: ExperimentContextReader,
+    *,
+    experiment: ExperimentAdministrationRecord,
+) -> list[ExperimentFocalLearnerCandidate]:
+    """Return every eligible learner with their latest plan diagnostic."""
+    context = await load_experiment_context(repository, experiment=experiment)
+    return await _list_focal_learner_candidates_from_context(
+        repository,
+        experiment=experiment,
+        context=context,
+    )
+
+
+async def _list_focal_learner_candidates_from_context(
+    repository: ExperimentContextReader,
+    *,
+    experiment: ExperimentAdministrationRecord,
+    context: ExperimentContext,
+) -> list[ExperimentFocalLearnerCandidate]:
+    if context.workspace.term_class_subject is None:
+        return []
+
+    learners = await repository.list_all_learners_for_class(
+        class_id=context.workspace.term_class_subject.class_id
+    )
+    if experiment.plan_version_id is None:
+        return [
+            ExperimentFocalLearnerCandidate(learner=learner, diagnostic=None)
+            for learner in learners
+        ]
+    diagnostic_by_student = await repository.latest_diagnostic_per_student(
+        student_ids=[learner.student_id for learner in learners],
+        plan_version_id=experiment.plan_version_id,
+    )
+    return [
+        ExperimentFocalLearnerCandidate(
+            learner=learner,
+            diagnostic=diagnostic_by_student.get(learner.student_id),
+        )
+        for learner in learners
+    ]
+
+
+class ExperimentWorkspaceCatalogueService:
+    """Own workspace, lesson, and approved-version setup catalogues."""
+
+    def __init__(self, repository: ExperimentWorkspaceCatalogueReader) -> None:
+        self.repository = repository
 
     async def list_workspace_options(
         self,
@@ -216,90 +361,38 @@ class ExperimentContextApplicationService:
             for plan_version, lesson_plan in approved_versions
         ]
 
+
+class ExperimentContextApplicationService:
+    """Own loaded experiment context and focal-learner candidate reads."""
+
+    def __init__(self, repository: ExperimentContextReader) -> None:
+        self.repository = repository
+
     async def get_experiment_context(
         self,
         *,
-        experiment: Experiment,
+        experiment: ExperimentAdministrationRecord,
     ) -> ExperimentContext:
         """Assemble the composite ``ExperimentContext`` DTO for the dashboard."""
-        workspace = await workspace_or_error(self.repository, experiment.teacher_workspace_id)
-        learner_count = 0
-        if workspace.term_class_subject is not None:
-            learner_count = await self.repository.count_learners_for_class(
-                class_id=workspace.term_class_subject.class_id
-            )
-
-        # The experiment hasn't been given its own plan yet (the teacher authors +
-        # freezes it after the experiment is created) — surface the lesson via its
-        # lesson_period, with all plan-derived fields empty.
-        if experiment.plan_version_id is None:
-            lesson_period = (
-                await resolve_lesson_period(self.repository, experiment.lesson_period_id)
-                if experiment.lesson_period_id is not None
-                else None
-            )
-            return ExperimentContext.awaiting_plan(
-                workspace=workspace,
-                lesson_period=lesson_period,
-                learner_count=learner_count,
-            )
-
-        plan_version, lesson_plan = await plan_version_record_or_error(
-            self.repository, experiment.plan_version_id
-        )
-        lesson_period = await resolve_lesson_period(self.repository, lesson_plan.lesson_period_id)
-        diagnostic_count = 0
-        if workspace.term_class_subject is not None:
-            diagnostic_count = await self.repository.count_diagnostics_for_class_plan(
-                class_id=workspace.term_class_subject.class_id,
-                plan_version_id=experiment.plan_version_id,
-            )
-        return ExperimentContext.from_loaded(
-            workspace=workspace,
-            plan_version=plan_version,
-            lesson_plan=lesson_plan,
-            lesson_period=lesson_period,
-            learner_count=learner_count,
-            diagnostic_count=diagnostic_count,
-        )
+        return await load_experiment_context(self.repository, experiment=experiment)
 
     async def list_focal_learner_candidates(
         self,
         *,
-        experiment: Experiment,
+        experiment: ExperimentAdministrationRecord,
     ) -> list[ExperimentFocalLearnerCandidate]:
         """Every learner in the workspace's class paired with their latest diagnostic."""
         context = await self.get_experiment_context(experiment=experiment)
-        if context.workspace.term_class_subject is None:
-            return []
-
-        learners = await self.repository.list_all_learners_for_class(
-            class_id=context.workspace.term_class_subject.class_id
+        return await _list_focal_learner_candidates_from_context(
+            self.repository,
+            experiment=experiment,
+            context=context,
         )
-        # No experiment plan yet → no diagnostics possible; every learner has none
-        # (focal selection stays blocked until the plan is frozen + assessed).
-        if experiment.plan_version_id is None:
-            return [
-                ExperimentFocalLearnerCandidate(learner=learner, diagnostic=None)
-                for learner in learners
-            ]
-        # Batched: one query for the latest diagnostic per student (was N+1).
-        diagnostic_by_student = await self.repository.latest_diagnostic_per_student(
-            student_ids=[learner.student_id for learner in learners],
-            plan_version_id=experiment.plan_version_id,
-        )
-        return [
-            ExperimentFocalLearnerCandidate(
-                learner=learner,
-                diagnostic=diagnostic_by_student.get(learner.student_id),
-            )
-            for learner in learners
-        ]
 
     async def list_selected_focal_learner_candidates(
         self,
         *,
-        experiment: Experiment,
+        experiment: ExperimentAdministrationRecord,
     ) -> list[ExperimentFocalLearnerCandidate]:
         """Return the subset of focal-learner candidates the teacher has selected (in order)."""
         selected_ids = list(experiment.focal_learner_ids or [])

@@ -56,7 +56,7 @@ def render_source_audit_pack_html_pdf(detail: Mapping[str, object]) -> bytes:
     """Render the source-grounding audit pack to PDF bytes via WeasyPrint.
 
     Accepts the same ``detail`` mapping as ``render_source_audit_pack_pdf`` in the
-    reportlab renderer (see ``EvaluationApplicationService.export_source_audit_pack``):
+    reportlab renderer (see ``AuditPresenter.export_source_audit_pack``):
     a ``textbook_name`` string and an ``items`` list. Returns a complete PDF
     document as bytes.
     """

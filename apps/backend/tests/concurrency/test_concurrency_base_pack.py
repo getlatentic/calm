@@ -15,12 +15,17 @@ plain read does not.
 from __future__ import annotations
 
 import uuid
+from typing import cast
 
 import pytest
 from sqlalchemy import text
 
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.post_class_review_pack.application.generation_roles import (
+    BaseReviewPackGenerator,
+    ReviewPackPersonaliser,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationService,
 )
@@ -42,7 +47,10 @@ def _base_artefact() -> Artefact:
 
 
 async def test_base_recheck_reads_current_not_snapshot(session_factory) -> None:
-    service = StudentPackGenerationService()
+    service = StudentPackGenerationService(
+        base_generator=cast(BaseReviewPackGenerator, object()),
+        learner_personaliser=cast(ReviewPackPersonaliser, object()),
+    )
     async with session_factory() as session_a:
         # Establish session A's REPEATABLE READ snapshot with the initial find (none).
         first = await service._find_base_artefact(db=session_a, plan_version_id=_PLAN_VERSION)

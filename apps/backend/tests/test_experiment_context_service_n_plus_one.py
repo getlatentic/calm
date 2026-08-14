@@ -22,8 +22,10 @@ import pytest
 
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
+    ExperimentContextReader,
+    ExperimentWorkspaceCatalogueReader,
+    ExperimentWorkspaceCatalogueService,
 )
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Experiment
 
 # ----------------------------------------------------------------------------
@@ -87,7 +89,9 @@ async def test_list_workspace_lessons_is_constant_queries(n_lessons: int) -> Non
     lessons = [_FakeLesson(id=uuid.uuid4()) for _ in range(n_lessons)]
 
     repo = _FakeLessonsRepo(workspace=workspace, lessons=lessons)
-    service = ExperimentContextApplicationService(repository=cast(ExperimentRepositoryPort, repo))
+    service = ExperimentWorkspaceCatalogueService(
+        repository=cast(ExperimentWorkspaceCatalogueReader, repo)
+    )
 
     candidates = await service.list_workspace_lessons(workspace_id=uuid.uuid4())
 
@@ -166,7 +170,7 @@ async def test_list_focal_learner_candidates_is_constant_queries(
     learners = [_FakeLearner(student_id=f"S-{i}") for i in range(n_learners)]
     repo = _FakeFocalRepo(workspace=workspace, learners=learners)
 
-    service = ExperimentContextApplicationService(repository=cast(ExperimentRepositoryPort, repo))
+    service = ExperimentContextApplicationService(repository=cast(ExperimentContextReader, repo))
 
     # Short-circuit get_experiment_context — its own query fan-out is a
     # separate concern. Inject the pre-built context.

@@ -34,13 +34,12 @@ import uuid
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, TypeAlias, TypeVar
+from typing import TYPE_CHECKING, Protocol, TypeAlias, TypeVar
 
 from app.domains.experiments.application.experiment_list_assembly import (
     BatchedRows,
     loaded_experiment,
 )
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain.types import ConditionCode
 
 if TYPE_CHECKING:
@@ -64,6 +63,48 @@ if TYPE_CHECKING:
 
 _Row = TypeVar("_Row")
 _Key = TypeVar("_Key")
+
+
+class ExperimentListReader(Protocol):
+    """Batched rows required to assemble the experiment dashboard list."""
+
+    async def list_workspaces_by_ids(
+        self, workspace_ids: Sequence[uuid.UUID]
+    ) -> list[TeacherWorkspace]: ...
+
+    async def list_plan_version_plans_by_ids(
+        self, plan_version_ids: Sequence[str]
+    ) -> list[PlanPair]: ...
+
+    async def list_lesson_periods_by_ids(
+        self, lesson_period_ids: Sequence[uuid.UUID]
+    ) -> list[LessonPeriod]: ...
+
+    async def count_learners_per_class(
+        self, *, class_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, int]: ...
+
+    async def count_diagnostics_per_class_plan(
+        self, *, pairs: Sequence[tuple[uuid.UUID, str]]
+    ) -> dict[tuple[uuid.UUID, str], int]: ...
+
+    async def list_executions_for_experiments(
+        self, *, experiment_db_ids: Sequence[uuid.UUID]
+    ) -> list[ExperimentExecution]: ...
+
+    async def list_condition_runs_for_executions(
+        self, *, execution_db_ids: Sequence[uuid.UUID]
+    ) -> list[ExperimentConditionRun]: ...
+
+    async def current_artefacts_by_condition_run(
+        self, run_ids: Sequence[str]
+    ) -> dict[str, Artefact]: ...
+
+    async def list_all_learners_for_class(self, *, class_id: uuid.UUID) -> list[LearnerProfile]: ...
+
+    async def latest_diagnostic_per_student(
+        self, *, student_ids: Sequence[str], plan_version_id: str
+    ) -> dict[str, ExitTicketSubmission]: ...
 
 
 # ===== Selection: which ids does each layer need? (pure, no I/O) =====
@@ -183,7 +224,7 @@ class _BatchedReads:
     re-threading the same arguments through every layer.
     """
 
-    repository: ExperimentRepositoryPort
+    repository: ExperimentListReader
     experiments: Sequence[Experiment]
 
     async def workspaces(self) -> dict[uuid.UUID, TeacherWorkspace]:
@@ -259,7 +300,7 @@ class _BatchedReads:
 
 async def load_experiment_list(
     *,
-    repository: ExperimentRepositoryPort,
+    repository: ExperimentListReader,
     experiments: Sequence[Experiment],
 ) -> list[LoadedExperiment]:
     """Load every experiment's view inputs in a constant number of queries.
@@ -278,7 +319,7 @@ async def load_experiment_list(
 
 async def _read_all(
     *,
-    repository: ExperimentRepositoryPort,
+    repository: ExperimentListReader,
     experiments: Sequence[Experiment],
 ) -> BatchedRows:
     """Issue every batched read once, in dependency order.

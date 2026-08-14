@@ -7,9 +7,13 @@ treated ``$…$`` as math and so mangled ``\(\frac{2}{5}\)`` into
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.request.schemas import SectionGenerationUnit
-from app.domains.experiments.study_pack.section.assembly import section_from_draft
-from app.domains.experiments.study_pack.section.schemas import DraftSection
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    section_from_draft,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import DraftSection
 from app.shared.llm_text import decode_llm_json_escapes, repair_math_control_chars
 
 

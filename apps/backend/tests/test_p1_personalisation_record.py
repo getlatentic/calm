@@ -13,23 +13,29 @@ import random
 
 import pytest
 
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
+    ReviewPackRequest,
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.personalisation import (
+    PersonalisationOutcome,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
+    build_base_review_pack_generator,
+    build_review_pack_personaliser,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.infrastructure.generated_pack_record import (
+from app.domains.experiments.infrastructure.generated_review_pack_record import (
     generated_pack_record,
 )
-from app.domains.experiments.study_pack.request.schemas import (
-    ObjectiveLearnerState,
-    SectionGenerationUnit,
-    StudyPackRequest,
-)
-from app.domains.experiments.study_pack.section.personalisation import PersonalisationOutcome
-from app.domains.experiments.study_pack.section.schemas import StudyPackSectionOutput
-from app.domains.experiments.study_pack.workflow.deps import (
-    build_condition_pack_generator,
-    build_learner_pack_personaliser,
-)
-from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from tests.condition_leakage_support import (
     CanaryPlan,
     EchoModel,
@@ -52,11 +58,11 @@ class _SilentOnOneSection(EchoModel):
     async def personalise_section(
         self,
         *,
-        request: StudyPackRequest,
+        request: ReviewPackRequest,
         unit: SectionGenerationUnit,
-        base_section: StudyPackSectionOutput,
+        base_section: ReviewPackSection,
         learner_state: ObjectiveLearnerState,
-    ) -> StudyPackSectionOutput:
+    ) -> ReviewPackSection:
         section = await super().personalise_section(
             request=request,
             unit=unit,
@@ -70,13 +76,11 @@ class _SilentOnOneSection(EchoModel):
         )
 
 
-async def _base_sections(plan: CanaryPlan) -> list[StudyPackSectionOutput]:
+async def _base_sections(plan: CanaryPlan) -> list[ReviewPackSection]:
     """An approved C4-style base pack for P1 to personalise."""
-    result = await build_condition_pack_generator(stand_in_collaborators(EchoModel())).generate(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+    result = await build_base_review_pack_generator(stand_in_collaborators(EchoModel())).generate(
         session_plan=plan.view,
-        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+        policy=profile_for(Hypothesis.H1, ConditionCode.C3),
         sources=plan.sources,
     )
     return result.sections
@@ -84,25 +88,23 @@ async def _base_sections(plan: CanaryPlan) -> list[StudyPackSectionOutput]:
 
 async def _personalise(
     plan: CanaryPlan,
-    base_sections: list[StudyPackSectionOutput],
+    base_sections: list[ReviewPackSection],
     *,
     model: EchoModel,
     learner_states: dict[str, ObjectiveLearnerState],
-) -> GeneratedStudyPack:
-    return await build_learner_pack_personaliser(stand_in_collaborators(model)).personalise(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
+) -> GeneratedReviewPack:
+    return await build_review_pack_personaliser(stand_in_collaborators(model)).personalise(
         session_plan=plan.view,
         base_sections=base_sections,
         learner_states=learner_states,
         base_pack_id="AT-C4",
         focal_learner_id="STU-A",
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1),
         sources=plan.sources,
     )
 
 
-def _states(sections: list[StudyPackSectionOutput]) -> dict[str, ObjectiveLearnerState]:
+def _states(sections: list[ReviewPackSection]) -> dict[str, ObjectiveLearnerState]:
     return {
         section.lesson_objective_id: ObjectiveLearnerState(
             lesson_objective_id=section.lesson_objective_id,

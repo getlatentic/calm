@@ -84,11 +84,13 @@ def _parse_args() -> argparse.Namespace:
 
 
 def main() -> int:
-    from app.domains.expert_content.application.manual_ao_textbook_linkage import (
+    from app.domains.expert_content.application.linkage_inference import (
         build_manual_ao_textbook_linkage_prompt,
         flatten_atomic_objectives,
         load_reduced_subtopic_textbook_records,
         load_subtopic_atomic_objective_source,
+    )
+    from app.domains.expert_content.application.linkage_validation import (
         validate_manual_linkage_row,
     )
 

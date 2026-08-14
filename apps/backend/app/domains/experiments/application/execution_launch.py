@@ -8,16 +8,23 @@ the work to the worker. What the worker then runs lives in
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from typing import Protocol
+from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.experiments.application.create_execution import create_execution
+from app.domains.experiments.application.create_execution import (
+    ExecutionCreationWriter,
+    create_execution,
+)
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.execution_dispatch import (
     dispatch_conditioned_execution,
     enqueue_condition_retry,
 )
 from app.domains.experiments.application.launch_policy import (
+    ConditionFreezeReader,
+    PlanApprovalReader,
     ensure_h1_conditions_unfrozen,
     ensure_no_generation_in_flight,
     ensure_plan_is_approved,
@@ -26,9 +33,8 @@ from app.domains.experiments.application.lookups import (
     executions_for_hypothesis,
     experiment_or_error,
 )
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
-from app.domains.experiments.infrastructure.models import ExperimentExecution
+from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
@@ -36,8 +42,21 @@ ConditionedDispatch = Callable[[AsyncSession, ExperimentExecution], Awaitable[No
 ConditionRetryDispatch = Callable[[str, str], None]
 
 
+class ExecutionLaunchQuery(Protocol):
+    """Experiment identity and history read together by launch and retry."""
+
+    async def get_experiment(self, experiment_id: str) -> Experiment | None: ...
+
+    async def list_executions_for_experiment(
+        self, experiment_db_id: UUID
+    ) -> list[ExperimentExecution]: ...
+
+
 async def start_execution(
-    repository: ExperimentRepositoryPort,
+    query: ExecutionLaunchQuery,
+    plan_approval: PlanApprovalReader,
+    condition_freeze: ConditionFreezeReader,
+    writer: ExecutionCreationWriter,
     db: AsyncSession,
     *,
     experiment_id: str,
@@ -46,16 +65,16 @@ async def start_execution(
     dispatch: ConditionedDispatch = dispatch_conditioned_execution,
 ) -> ExperimentExecution:
     """Start one generation: H1's C0–C3, or H2's P0/P1 per focal learner."""
-    experiment = await experiment_or_error(repository, experiment_id)
-    await ensure_plan_is_approved(repository, experiment)
+    experiment = await experiment_or_error(query, experiment_id)
+    await ensure_plan_is_approved(plan_approval, experiment)
 
-    prior = await executions_for_hypothesis(repository, experiment.id, hypothesis)
+    prior = await executions_for_hypothesis(query, experiment.id, hypothesis)
     ensure_no_generation_in_flight(prior)
     if hypothesis is Hypothesis.H1:
-        await ensure_h1_conditions_unfrozen(repository, prior)
+        await ensure_h1_conditions_unfrozen(condition_freeze, prior)
 
     execution = await create_execution(
-        repository,
+        writer,
         db,
         experiment_db_id=experiment.id,
         hypothesis=hypothesis,
@@ -71,7 +90,7 @@ async def start_execution(
 
 
 async def retry_condition(
-    repository: ExperimentRepositoryPort,
+    query: ExecutionLaunchQuery,
     *,
     experiment_id: str,
     condition_code: str,
@@ -82,8 +101,8 @@ async def retry_condition(
     Only that condition regenerates — the worker refuses to touch a frozen,
     succeeded one.
     """
-    experiment = await experiment_or_error(repository, experiment_id)
-    h1_executions = await executions_for_hypothesis(repository, experiment.id, Hypothesis.H1)
+    experiment = await experiment_or_error(query, experiment_id)
+    h1_executions = await executions_for_hypothesis(query, experiment.id, Hypothesis.H1)
     if not h1_executions:
         raise ExperimentApplicationError(404, "no_h1_execution")
 

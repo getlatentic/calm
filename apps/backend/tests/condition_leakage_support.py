@@ -27,27 +27,38 @@ import re
 from dataclasses import dataclass
 from typing import Protocol
 
-from app.domains.experiments.study_pack.conditions.policies import ValidationCheck
-from app.domains.experiments.study_pack.generation.ports import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
+    ReviewPackRequest,
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSource,
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.section_generation import (
     SectionCritic,
     SectionGenerator,
     SectionPersonaliser,
     SectionRepairer,
     SectionReviser,
 )
-from app.domains.experiments.study_pack.request.schemas import (
-    ObjectiveLearnerState,
-    SectionGenerationUnit,
-    StudyPackRequest,
+from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+    CheckResult,
 )
-from app.domains.experiments.study_pack.request.sources import LessonSource, LessonSources
-from app.domains.experiments.study_pack.section.assembly import normalise_section
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
+from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    ValidationCheck,
 )
-from app.domains.experiments.study_pack.validation.schemas import CheckResult
-from app.domains.experiments.study_pack.workflow.deps import SectionCollaborators
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    normalise_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
+    SectionCollaborators,
+)
 from app.shared.session_plan_view import SessionPlanView
 
 # Context classes a canary token can belong to.
@@ -242,12 +253,12 @@ class EchoModel:
         self.repaired: list[str] = []
         self.personalised: list[str] = []
 
-    async def generate_pack(self, *, request: StudyPackRequest) -> list[StudyPackSectionOutput]:
+    async def generate_pack(self, *, request: ReviewPackRequest) -> list[ReviewPackSection]:
         return [await self.generate_section(request=request, unit=unit) for unit in request.units]
 
     async def generate_section(
-        self, *, request: StudyPackRequest, unit: SectionGenerationUnit
-    ) -> StudyPackSectionOutput:
+        self, *, request: ReviewPackRequest, unit: SectionGenerationUnit
+    ) -> ReviewPackSection:
         first = unit.unit_id not in self.generated
         self.generated.append(unit.unit_id)
         echoed = {
@@ -262,11 +273,11 @@ class EchoModel:
     async def repair_section(
         self,
         *,
-        request: StudyPackRequest,
+        request: ReviewPackRequest,
         unit: SectionGenerationUnit,
-        failed_section: StudyPackSectionOutput,
+        failed_section: ReviewPackSection,
         issues: list[str],
-    ) -> StudyPackSectionOutput:
+    ) -> ReviewPackSection:
         self.repaired.append(unit.unit_id)
         echoed = {
             "policy": request.policy.model_dump(mode="json"),
@@ -281,11 +292,11 @@ class EchoModel:
     async def personalise_section(
         self,
         *,
-        request: StudyPackRequest,
+        request: ReviewPackRequest,
         unit: SectionGenerationUnit,
-        base_section: StudyPackSectionOutput,
+        base_section: ReviewPackSection,
         learner_state: ObjectiveLearnerState,
-    ) -> StudyPackSectionOutput:
+    ) -> ReviewPackSection:
         self.personalised.append(unit.unit_id)
         signals = request.session_signals
         echoed = {
@@ -298,21 +309,21 @@ class EchoModel:
         }
         return normalise_section(self._section(echoed, _refs(unit)), unit)
 
-    def _section(self, echoed: dict[str, object], refs: list[str]) -> StudyPackSectionOutput:
-        return StudyPackSectionOutput(
+    def _section(self, echoed: dict[str, object], refs: list[str]) -> ReviewPackSection:
+        return ReviewPackSection(
             # Deliberately wrong ids: normalise_section must overwrite them.
             section_id="model-authored-section",
             title=f"Model section {self.marker}".strip(),
             lesson_objective_id="model-authored-objective",
             blocks=[
-                StudyPackBlock(
+                ReviewPackBlock(
                     block_id="",
                     block_type="explanation",
                     text=f"{self.marker} {json.dumps(echoed, sort_keys=True)}".strip(),
                     lesson_objective_id="model-authored-objective",
                     source_refs=refs,
                 ),
-                StudyPackBlock(
+                ReviewPackBlock(
                     block_id="",
                     block_type="visual",
                     lesson_objective_id="model-authored-objective",
@@ -341,8 +352,8 @@ class SilentCritic:
     async def review(
         self,
         *,
-        request: StudyPackRequest,
-        sections: list[StudyPackSectionOutput],
+        request: ReviewPackRequest,
+        sections: list[ReviewPackSection],
         checks: tuple[ValidationCheck, ...],
     ) -> list[CheckResult]:
         return [CheckResult(check=check, passed=True) for check in checks]

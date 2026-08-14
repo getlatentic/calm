@@ -64,12 +64,6 @@ celery_app = Celery(
     broker=_celery_url("CELERY_BROKER_URL"),
     backend=_celery_url("CELERY_RESULT_BACKEND"),
 )
-# Poison-message bound: how many times a durable task may be claimed (delivered) before the
-# claim declares it poison and marks the row FAILED instead of re-running. acks_late redelivers
-# a worker-crashing task forever otherwise — one bad task would wedge the single solo worker for
-# everyone. 3 tolerates a transient crash/deploy mid-task while still bounding a true poison loop.
-MAX_TASK_DELIVERIES = 3
-
 celery_app.conf.task_track_started = True
 # Fail FAST when publishing to a down broker so an API enqueue becomes a quick 503
 # (via enqueue_task -> BrokerUnavailableError) rather than hanging the request: a short

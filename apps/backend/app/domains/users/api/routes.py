@@ -2,25 +2,26 @@
 
 from __future__ import annotations
 
-import contextlib
-import uuid
 from datetime import datetime
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.learners.infrastructure.repository import LearnerRepository
-from app.domains.users.application.service import (
-    UserAlreadyExistsError,
-    UserApplicationService,
+from app.domains.users.api.deps import role_grants, user_onboarding_store
+from app.domains.users.application.onboarding import (
+    RoleGrantPort,
+    UserOnboardingCommand,
+    UserOnboardingError,
+    UserOnboardingStore,
+    onboard_user,
 )
-from app.domains.users.infrastructure.repository import UserRepository
+from app.domains.users.application.service import UserApplicationService
 from app.shared.auth import (
     ROLE_ADMIN,
     ROLE_RATER,
@@ -30,8 +31,7 @@ from app.shared.auth import (
     Actor,
     get_actor,
 )
-from app.shared.authz import grant_role_to_user, requires, revoke_role_from_user
-from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.authz import requires
 from app.shared.schema_base import StrictRequest
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -67,7 +67,7 @@ async def get_me(
     student_id: str | None = None
     if actor.teacher_id is not None:
         if actor.role == ROLE_RATER:
-            rater = await EvaluationRepository().get_rater_by_user_id(db, user_id=actor.teacher_id)
+            rater = await EvaluationRepository(db).get_rater_by_user_id(user_id=actor.teacher_id)
             rater_id = rater.rater_id if rater is not None else None
         elif actor.role == ROLE_STUDENT:
             learner = await LearnerRepository().get_learner_by_user_id(db, actor.teacher_id)
@@ -154,13 +154,13 @@ async def list_users(
         users = [u for u in users if u.id in allowed_user_ids]
     # Batched lookups for the role-linked public ids — keeps it one trip per
     # role family instead of N round trips through the user list.
-    eval_repo = EvaluationRepository()
+    eval_repo = EvaluationRepository(db)
     learner_repo = LearnerRepository()
     rater_id_by_user: dict[str, str] = {}
     student_id_by_user: dict[str, str] = {}
     for user in users:
         if user.role == ROLE_RATER:
-            rater = await eval_repo.get_rater_by_user_id(db, user_id=user.id)
+            rater = await eval_repo.get_rater_by_user_id(user_id=user.id)
             if rater is not None:
                 rater_id_by_user[str(user.id)] = rater.rater_id
         elif user.role == ROLE_STUDENT:
@@ -183,49 +183,11 @@ async def list_users(
     ]
 
 
-async def _compensate_failed_onboard(db: AsyncSession, user_id: uuid.UUID, user_role: str) -> None:
-    """Undo a partial onboard (saga compensation): revoke the grant + delete the user.
-
-    Takes plain id/role values, NEVER the ORM ``User``: compensation runs after a
-    rollback (the student-bind / rater-name races below), and a rollback expires every
-    ORM object regardless of ``expire_on_commit``. Reading an expired attribute in this
-    sync context triggers an async refresh → ``MissingGreenlet`` — a 500 that ALSO skips
-    the cleanup, leaving an orphaned, fully-granted login with no profile.
-
-    Best-effort — each step is suppressed so compensation never masks the original
-    failure. Roles are exclusive and the role-specific row is the last step, so the
-    only persisted artefact to undo is the user (+ its out-of-band Casbin grant).
-    """
-    with contextlib.suppress(Exception):
-        await revoke_role_from_user(user_id=user_id, user_role=user_role)
-    with contextlib.suppress(Exception):
-        await UserRepository().delete_user(db, user_id)
-
-
-async def _create_rater_row(db: AsyncSession, *, user_id: uuid.UUID, display_name: str) -> str:
-    """Create the rater profile for a freshly-onboarded rater login; return its id.
-
-    ``display_name`` is unique (the offline-import path identifies raters by it), so two
-    people sharing a name clash here. Surface a clean 409 — not the 500 the onboard's
-    generic compensation handler would raise after deleting this otherwise-valid user.
-    """
-    try:
-        rater = await EvaluationRepository().create_rater_for_user(
-            db,
-            rater_public_id=new_public_id(PublicIdPrefix.EVALUATION_RATER),
-            display_name=display_name,
-            user_id=user_id,
-        )
-    except IntegrityError as exc:
-        await db.rollback()
-        raise HTTPException(status_code=409, detail="rater_display_name_taken") from exc
-    return rater.rater_id
-
-
 @router.post("/users", response_model=UserSummaryResponse)
 async def create_user(
     payload: UserCreateRequest,
-    db: AsyncSession = Depends(get_db),
+    store: UserOnboardingStore = Depends(user_onboarding_store),
+    grants: RoleGrantPort = Depends(role_grants),
     _actor: Actor = Depends(requires(obj="auth/user:*", act="create")),
 ) -> UserSummaryResponse:
     """Onboard a user with role-driven side effects.
@@ -238,72 +200,20 @@ async def create_user(
     ``researcher`` / ``admin`` / ``teacher`` create no extra rows (a teacher's
     workspace is assigned separately under Setup).
     """
-    learner = None
-    if payload.role == ROLE_STUDENT:
-        # Validate the pairing BEFORE creating the user so a bad student_id
-        # doesn't leave an orphaned login behind.
-        if not payload.student_id:
-            raise HTTPException(status_code=422, detail="student_id_required_for_student")
-        learner_row = await LearnerRepository().get_learner_by_id_or_code(db, payload.student_id)
-        if learner_row is None:
-            raise HTTPException(status_code=404, detail="student_profile_not_found")
-        learner = learner_row[0]
-        if learner.user_id is not None:
-            raise HTTPException(status_code=409, detail="student_profile_already_has_login")
-
-    service = UserApplicationService()
     try:
-        user = await service.create_user(
-            db=db,
-            code=payload.code,
-            email=str(payload.email),
-            full_name=payload.full_name,
-            role=payload.role,
+        user = await onboard_user(
+            UserOnboardingCommand(
+                code=payload.code,
+                email=str(payload.email),
+                full_name=payload.full_name,
+                role=payload.role,
+                student_id=payload.student_id,
+            ),
+            store=store,
+            role_grants=grants,
         )
-    except UserAlreadyExistsError as error:
-        raise HTTPException(status_code=409, detail=str(error)) from None
-
-    # Snapshot identity to plain values up front: the compensation path below runs
-    # after a rollback (the student-bind / rater-name races), which expires the ORM
-    # ``user`` — compensation must use these locals, not the expired object.
-    user_id = user.id
-    user_role = user.role
-
-    # The user row is now committed. The Casbin grant (out-of-band adapter) and the
-    # role-specific row (rater/learner) are separate writes that CANNOT share the
-    # user's DB transaction, so atomicity is achieved by COMPENSATION: if any step
-    # below fails, undo the grant + delete the user, leaving no orphaned/ungranted
-    # login. Roles are exclusive (a user is rater XOR student), and the extra row is
-    # the last step in each, so the only thing created before a failure is the user.
-    rater_id: str | None = None
-    student_id: str | None = None
-    try:
-        # Grant first — a granted-less login 403s on every check until the next
-        # re-seed (a granted-less student fails their first submission; found the
-        # hard way in the 2026-06-10 dress rehearsal). Idempotent on the enforcer.
-        await grant_role_to_user(user_id=user_id, user_role=user_role)
-
-        if payload.role == ROLE_RATER:
-            rater_id = await _create_rater_row(
-                db, user_id=user_id, display_name=user.full_name or user.email
-            )
-
-        if learner is not None:
-            learner.user_id = user_id
-            learner.code = payload.code
-            try:
-                await LearnerRepository().save_learner(db, learner)
-            except IntegrityError as exc:
-                # A concurrent onboard bound a login to this profile first
-                # (learner.user_id is unique) — the intended 409, not a 500.
-                await db.rollback()
-                raise HTTPException(
-                    status_code=409, detail="student_profile_already_has_login"
-                ) from exc
-            student_id = learner.student_id
-    except Exception:
-        await _compensate_failed_onboard(db, user_id, user_role)
-        raise
+    except UserOnboardingError as error:
+        raise HTTPException(status_code=error.status_code, detail=error.detail) from error
 
     return UserSummaryResponse(
         id=str(user.id),
@@ -312,8 +222,8 @@ async def create_user(
         full_name=user.full_name,
         role=user.role,
         created_at=user.created_at,
-        rater_id=rater_id,
-        student_id=student_id,
+        rater_id=user.rater_id,
+        student_id=user.student_id,
     )
 
 

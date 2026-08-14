@@ -88,12 +88,12 @@ Two details worth knowing:
 ```
 run_h1_execution(...)                                 application/h1_execution.py
   ├─ load_h1_experiment(...)  → H1ExperimentInput(run, lesson, design)
-  └─ H1Experiment.run(experiment=...)                 study_pack/workflow/h1/experiment.py
+  └─ H1Experiment.run(experiment=...)                 experiments/review_pack_study/h1/experiment.py
        │
        ├─ OUTER LOOP — one condition at a time, awaited before the next
        │  for condition in design.conditions_to_generate():        # C0, C1, C2, C3
        │     └─ self._generate(experiment, condition)              # wrapped in a Result
-       │          └─ GenerateConditionPack.generate(profile=profile_for(H1, condition), ...)
+       │          └─ GenerateBaseReviewPack.generate(profile=profile_for(H1, condition), ...)
        │               └─ INNER LOOP — every unit of THIS condition, concurrently
        │
        ├─ _forked_packs(packs, design.conditions_to_fork())        # C4 ← C3's pack OBJECT
@@ -121,8 +121,8 @@ siblings** — the verdict is `AllConditionsGenerated | SomeConditionsFailed`.
 ### The one path all four conditions take
 
 ```
-GenerateConditionPack.generate(...)                   workflow/h1/condition_pack.py
-  ├─ H1StudyPackRequestBuilder.build(profile=..., session_plan=..., sources=...)
+GenerateBaseReviewPack.generate(...)                   post_class_review_pack/application/generate_base.py
+  ├─ BaseReviewPackRequestBuilder.build(profile=..., session_plan=..., sources=...)
   │     └─► the profile decides WHAT GOES IN the request        ← the only place conditions differ
   │
   ├─ capture_prompt_provenance()                      records every signature used
@@ -130,7 +130,7 @@ GenerateConditionPack.generate(...)                   workflow/h1/condition_pack
   │     SectionGenerator.generate_section(request=request, unit=unit)   ← a PORT, not a class
   │     for unit in request.units
   │  )
-  └─ FinaliseStudyPack.finalise(profile=..., request=..., sections=...)
+  └─ FinaliseReviewPack.finalise(profile=..., request=..., sections=...)
 ```
 
 ### Why that call appears twice
@@ -138,16 +138,16 @@ GenerateConditionPack.generate(...)                   workflow/h1/condition_pack
 `SectionGenerator.generate_section` and `GenerateSection.generate_section` are the same call
 seen from either side of one seam — the port and the thing plugged into it:
 
-- **`SectionGenerator`** (`generation/ports.py`) is a `Protocol`. It is what the workflow
+- **`SectionGenerator`** (`application/section_generation.py`) is a `Protocol`. It is what the workflow
   depends on and all it knows: one unit in, one section out.
-- **`GenerateSection`** (`generation/generate_section.py`) is the live `dspy.Module` that
+- **`GenerateSection`** (`infrastructure/dspy/generate_section.py`) is the live `dspy.Module` that
   satisfies it, and the only one production wires (`deps.py`).
 
 The seam exists because everything behind it needs a language model: constructing one of
 these opens a provider client, so a test could not run the workflow at all without a way to
 answer the call offline. It also carries the `--generator` arms — `ComposeSection` and
 `GenerateSectionFromSources` implement the same protocol, which is how an arm swaps the whole
-generation strategy without `GenerateConditionPack` knowing an arm exists. `EchoModel` in
+generation strategy without `GenerateBaseReviewPack` knowing an arm exists. `EchoModel` in
 `tests/condition_leakage_support.py` is the fourth implementation.
 
 So: read `SectionGenerator` wherever the workflow calls it, and `GenerateSection` when you
@@ -156,7 +156,7 @@ want to know what actually happens on the wire — the next section.
 ### …and the model call itself
 
 ```
-GenerateSection.generate_section(request, unit)       generation/generate_section.py
+GenerateSection.generate_section(request, unit)       infrastructure/dspy/generate_section.py
   └─ with dspy.settings.context(lm=self.lm):
        └─ self.acall(...) → aforward(...)
             │
@@ -170,7 +170,7 @@ GenerateSection.generate_section(request, unit)       generation/generate_sectio
                     otherwise                 → WriteObjectiveSection
                  dspy.ChainOfThought(signature).acall(**leveled_inputs(...))
        ▼
-     section_from_draft(result.section, unit) → StudyPackSectionOutput
+     section_from_draft(result.section, unit) → ReviewPackSection
 ```
 
 ### Which signature each condition actually uses
@@ -252,7 +252,7 @@ its condition in leveled mode; shared mode tolerates empty evidence by contract
 | **C0** | `context=ContextPolicy(generation_unit="objective")`       | units are objectives; `lesson_context`/`unit_context` carry no plan design                |
 | **C1** | `context=_FULL_LESSON_PLAN_CONTEXT`                        | + entry behaviour, materials, step order, Gagné events, tasks and questions               |
 | **C2** | `+ retrieval=_SCOPED_RETRIEVAL`                            | + `source_evidence` populated from the teacher's note (and the grounded contract in leveled mode)   |
-| **C3** | `+ validation=_FULL_VALIDATION`                            | **same generation call**, then `FinaliseStudyPack` runs — extra calls, see below          |
+| **C3** | `+ validation=_FULL_VALIDATION`                            | **same generation call**, then `FinaliseReviewPack` runs — extra calls, see below          |
 | **C4** | `+ teacher_validation=TeacherValidationPolicy(enabled=True)` | **no call at all** — forks C3's pack object; the artefact is written PENDING              |
 
 > The prompt text is the same across C0–C3 in shared mode. The rule the ladder rests on,
@@ -262,13 +262,13 @@ its condition in leveled mode; shared mode tolerates empty evidence by contract
 
 ### C3's extra calls — the evidence step
 
-For C0–C2 `profile.validation.enabled` is false and `FinaliseStudyPack.finalise` returns
+For C0–C2 `profile.validation.enabled` is false and `FinaliseReviewPack.finalise` returns
 immediately. For C3:
 
 ```
-FinaliseStudyPack.finalise(...)                       workflow/revision/finalise_pack.py
+FinaliseReviewPack.finalise(...)                       application/revision/finalise_pack.py
   ├─ _validate(...)
-  │    ├─ StudyPackStructuralValidator.validate(...)      pure Python, no model
+  │    ├─ ReviewPackStructuralValidator.validate(...)      pure Python, no model
   │    └─ CritiqueSections.review(...)                    ← MODEL CALL
   │         dspy.ChainOfThought(SectionCritique)          record_prompt("quality_critique")
   │
@@ -299,9 +299,9 @@ teacher acts on the PENDING artefact:
 
 ```
 ArtefactRevisionService.apply(...)                    artefact_revision/application/service.py
-  └─ StudyPackRevisionExecutor                        artefact_revision/application/study_pack_executor.py
-       └─ ReviseStudyPack                             generation/revise_study_pack.py   ← MODEL CALL
-            dspy.ChainOfThought(ApplyStudyPackFeedback)
+  └─ ReviewPackRevisionExecutor                        artefact_revision/application/review_pack_executor.py
+       └─ ReviseReviewPack                             infrastructure/dspy/revise_review_pack.py ← MODEL CALL
+            dspy.ChainOfThought(ApplyReviewPackFeedback)
 ```
 
 Four generations happen across H1; five condition runs are recorded.
@@ -312,7 +312,7 @@ Four generations happen across H1; five condition runs are recorded.
 
 ```
 run_h2_execution(...)                                 application/h2_execution.py
-  └─ H2Experiment.run(experiment=...)                 study_pack/workflow/h2/experiment.py
+  └─ H2Experiment.run(experiment=...)                 experiments/review_pack_study/h2/experiment.py
        ├─ OUTER LOOP — one learner at a time
        │  for learner in experiment.learners:
        │    └─ _learner_packs(...) → Result[LearnerPacks, str]
@@ -325,8 +325,8 @@ run_h2_execution(...)                                 application/h2_execution.p
 ```
 
 The same two-level shape as H1 — learners where H1 has conditions — with one difference:
-H2's inner loop is sequential. `PersonaliseLearnerPack` awaits each section before starting
-the next, where `GenerateConditionPack` gathers them, so a cohort of five learners over six
+H2's inner loop is sequential. `PersonaliseReviewPack` awaits each section before starting
+the next, where `GenerateBaseReviewPack` gathers them, so a cohort of five learners over six
 objectives is thirty calls end to end.
 
 Each learner is wrapped in a `Result`, so **one learner failing does not lose the cohort** —
@@ -341,8 +341,8 @@ a request because every pack carries one and the manifest is projected from it; 
 under P0's own profile keeps that record describing what the reuse arm was given.
 
 ```
-PersonaliseLearnerPack.personalise(...)               workflow/h2/personalised_pack.py
-  ├─ H2StudyPackRequestBuilder.build(...)             base_pack_id, learner_states, sources
+PersonaliseReviewPack.personalise(...)               post_class_review_pack/application/personalise.py
+  ├─ PersonalisedReviewPackRequestBuilder.build(...)             base_pack_id, learner_states, sources
   └─ for base_section in base_sections:               → (section, PersonalisationOutcome)
        ├─ no learner state for this objective → keep the base section, no call
        │                                        NO_LEARNER_STATE
@@ -352,7 +352,7 @@ PersonaliseLearnerPack.personalise(...)               workflow/h2/personalised_p
               dspy.ChainOfThought(<contract>)  record_prompt(f"personalisation.{contract}")
             ├─ wrote a learner-facing block    → PERSONALISED
             └─ nothing but visuals             → keep the base section, EMPTY_RESULT
-  └─ FinaliseStudyPack.finalise(profile=P1, ..., base_sections=base_sections)
+  └─ FinaliseReviewPack.finalise(profile=P1, ..., base_sections=base_sections)
        checks: objective_preservation, source_refs_valid, learner_facing_register
        retry_on_failure=True, max_retries=1                                              ← MODEL CALLS
 ```
@@ -373,20 +373,21 @@ logs a warning where it happens.
 
 | question                                     | file                                                                     |
 | -------------------------------------------- | ------------------------------------------------------------------------ |
-| what a condition **is**                       | `study_pack/conditions/profiles.py` — the executable spec                 |
+| what a condition **is**                       | `experiments/review_pack_study/conditions/profiles.py` — the executable spec |
 | what actually reached the prompt              | `experiments/h1_condition_eval/C0-C1-INPUTS.md` (dumped from the real fields) |
-| which signature a run used                    | `generation/prompt_provenance.py` → `condition_profile` on the run row     |
-| the wiring of every model-backed seam         | `study_pack/workflow/deps.py`                                             |
+| which signature a run used                    | `post_class_review_pack/infrastructure/dspy/prompt_fingerprint.py` → provenance on the run row |
+| product model wiring                          | `post_class_review_pack/infrastructure/generation_wiring.py`               |
+| experiment orchestration wiring               | `experiments/review_pack_study/wiring.py`                                  |
 | why the shape is like this                    | `docs/h1-story-refactor-handoff.md`                                       |
 
 **One rule to keep**: the DSPy modules carry no condition logic. If you find yourself
-adding `if condition ==` inside `generation/`, the change belongs in a `ConditionProfile`
-field instead — otherwise a condition stops being something you can diff.
+adding `if condition ==` inside the review-pack product, the change belongs in the pure
+`ConditionProfile -> ReviewPackGenerationPolicy` mapping instead.
 
 CI holds both halves of that rule, so neither depends on a reader remembering it:
 
 | the rule                                       | what enforces it                                                          |
 | ---------------------------------------------- | ------------------------------------------------------------------------- |
-| `generation/` names no condition **label**      | import-linter: *"generation reads condition profiles, never condition labels"* — the contract forbids `experiments.domain`, where `ConditionCode` lives |
+| review-pack generation names no condition label | import-linter forbids the product from importing experiments at all |
 | the prompt text is identical across C0–C3       | `test_level_signatures.py::test_c0_and_c1_are_told_exactly_the_same_thing`, `test_prompt_instructions.py::test_the_two_h1a_arms_are_told_the_same_thing`, `::test_the_lesson_plan_codebook_is_identical_across_signatures` |
 | only permitted fields reach the wire            | `test_condition_wire_leakage.py` — asserts on the bytes each arm sent      |

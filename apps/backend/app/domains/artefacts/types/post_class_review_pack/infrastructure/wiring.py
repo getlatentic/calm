@@ -11,11 +11,16 @@ from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_man
 from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
     StudentPackGenerationJobService,
 )
-from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501
+from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501  # noqa: E501
     ReviewPackWorkflowService,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationService,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
+    build_base_review_pack_generator,
+    build_review_pack_personaliser,
+    live_section_collaborators,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.repository import (
     StudentPackGenerationRepository,
@@ -29,7 +34,11 @@ def build_generation_job_service() -> StudentPackGenerationJobService:
 
 def build_student_pack_service() -> StudentPackGenerationService:
     """Generation itself — constructing this opens a language model."""
-    return StudentPackGenerationService()
+    collaborators = live_section_collaborators()
+    return StudentPackGenerationService(
+        base_generator=build_base_review_pack_generator(collaborators),
+        learner_personaliser=build_review_pack_personaliser(collaborators),
+    )
 
 
 def build_review_pack_workflow() -> ReviewPackWorkflowService:

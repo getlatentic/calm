@@ -28,13 +28,13 @@ from app.domains.assessments.application.service import (
     AssessmentApplicationError,
     AssessmentApplicationService,
 )
+from app.domains.evaluation.application.assignment_commands import assign_h1
 from app.domains.evaluation.infrastructure.models import EvaluationRater, RaterAssignment
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
+    SqlAlchemyEvaluationStore,
+)
 from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from tests.evaluation_collaborators import (
-    rater_assignment_service as build_rater_assignment_service,
-)
 
 pytestmark = pytest.mark.asyncio
 
@@ -130,15 +130,14 @@ async def test_concurrent_same_rater_assign_converges(
 
     async def op(session, _i):
         # The experiments repo is session-bound, so each racer builds its own.
-        service = build_rater_assignment_service(
-            repository=EvaluationRepository(), experiments=ExperimentRepository(session)
-        )
+        experiments = ExperimentRepository(session)
+        store = SqlAlchemyEvaluationStore(session, assignment_scopes=experiments)
         # SAME rater + scope every time → must converge to one assignment, not 500 on the
         # uq_rater_assignments_unique race between find_assignment and the insert.
-        return await service.assign_h1(
-            db=session,
+        return await assign_h1(
+            store,
             experiment_id="EXP-IDEM",
-            rater_public_id="EVR-IDEM",
+            rater_id="EVR-IDEM",
             lesson_period_id=_LESSON_ID,
             assigned_by="researcher",
         )

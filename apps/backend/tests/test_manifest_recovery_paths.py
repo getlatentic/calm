@@ -30,8 +30,8 @@ from condition_leakage_support import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefact_revision.application.study_pack_executor import (
-    StudyPackRevisionExecutor,
+from app.domains.artefact_revision.application.review_pack_executor import (
+    ReviewPackRevisionExecutor,
 )
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
@@ -39,24 +39,26 @@ from app.domains.artefacts.types.post_class_review_pack.application.manifest_ada
     review_pack_manifest_to_sections,
     sections_to_review_pack_manifest,
 )
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.generation.revise_study_pack import StudyPackRevisionResult
-from app.domains.experiments.study_pack.request.schemas import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     LearnerStatus,
     LessonContextForGeneration,
     ObjectiveLearnerState,
 )
-from app.domains.experiments.study_pack.section.schemas import (
-    PracticeItem,
-    StudyPackBlock,
-    StudyPackSectionOutput,
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
 )
-from app.domains.experiments.study_pack.workflow.deps import (
-    build_condition_pack_generator,
-    build_learner_pack_personaliser,
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.revise_review_pack import (  # noqa: E501
+    ReviewPackRevisionResult,
 )
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
+    build_base_review_pack_generator,
+    build_review_pack_personaliser,
+)
+from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.shared.json_types import JsonObject
 
 _CREATED_AT = datetime(2026, 8, 11, tzinfo=timezone.utc)
@@ -74,12 +76,10 @@ def _sources_lines(manifest: JsonObject) -> list[int]:
 async def _approved_base(plan: CanaryPlan) -> JsonObject:
     """A C3 pack rendered to a manifest — what an approved artefact holds."""
     echo = EchoModel()
-    generator = build_condition_pack_generator(stand_in_collaborators(echo))
+    generator = build_base_review_pack_generator(stand_in_collaborators(echo))
     result = await generator.generate(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
         session_plan=plan.view,
-        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+        policy=profile_for(Hypothesis.H1, ConditionCode.C3),
         sources=plan.sources,
     )
     return sections_to_review_pack_manifest(
@@ -92,7 +92,7 @@ async def _approved_base(plan: CanaryPlan) -> JsonObject:
     )
 
 
-def _recover(manifest: JsonObject) -> list[StudyPackSectionOutput]:
+def _recover(manifest: JsonObject) -> list[ReviewPackSection]:
     return review_pack_manifest_to_sections(PostClassReviewPack.model_validate(manifest))
 
 
@@ -105,10 +105,8 @@ async def _student_pack(
     """The transformation ``generate_for_student`` performs, without its DB work."""
     sections = _recover(base)
     echo = EchoModel(marker=student_id)
-    personaliser = build_learner_pack_personaliser(stand_in_collaborators(echo))
+    personaliser = build_review_pack_personaliser(stand_in_collaborators(echo))
     result = await personaliser.personalise(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
         session_plan=plan.view,
         base_sections=sections,
         learner_states={
@@ -121,7 +119,7 @@ async def _student_pack(
         },
         base_pack_id="AT-BASE",
         focal_learner_id=student_id,
-        profile=profile_for(Hypothesis.H2, ConditionCode.P1),
+        policy=profile_for(Hypothesis.H2, ConditionCode.P1),
         sources=plan.sources,
     )
     return sections_to_review_pack_manifest(
@@ -213,25 +211,25 @@ class _CitingReviser:
     async def revise(
         self,
         *,
-        current_sections: list[StudyPackSectionOutput],
+        current_sections: list[ReviewPackSection],
         lesson_context: LessonContextForGeneration,
         highlighted_part: str,
         instruction: str,
         conversation_summary: str,
         correlation_id: str,
         thread_id: str,
-    ) -> StudyPackRevisionResult:
-        revised: list[StudyPackSectionOutput] = []
+    ) -> ReviewPackRevisionResult:
+        revised: list[ReviewPackSection] = []
         for section in current_sections:
             copy = section.model_copy(deep=True)
             for block in copy.blocks:
                 seen = dict.fromkeys(_REF_MENTION.findall(block.text) + list(block.source_refs))
                 block.source_refs = list(seen)
             revised.append(copy)
-        return StudyPackRevisionResult(sections=revised, change_summary="unchanged")
+        return ReviewPackRevisionResult(sections=revised, change_summary="unchanged")
 
 
-async def _revise(executor: StudyPackRevisionExecutor) -> None:
+async def _revise(executor: ReviewPackRevisionExecutor) -> None:
     async with AsyncSession() as db:
         await executor.revise(
             db=db,
@@ -254,7 +252,7 @@ async def test_repeated_revision_never_stacks_attribution_lines(seed: int) -> No
     """
     plan = build_canary_plan(random.Random(seed))
     artefact = _artefact(await _approved_base(plan))
-    executor = StudyPackRevisionExecutor(
+    executor = ReviewPackRevisionExecutor(
         reviser=_CitingReviser(), repository=_FakeRepository(artefact)
     )
     before = _sources_lines(artefact.manifest)
@@ -273,7 +271,7 @@ async def test_revision_introduces_no_context_the_pack_did_not_have(seed: int) -
     plan = build_canary_plan(random.Random(seed))
     original = await _approved_base(plan)
     artefact = _artefact(dict(original))
-    executor = StudyPackRevisionExecutor(
+    executor = ReviewPackRevisionExecutor(
         reviser=_CitingReviser(), repository=_FakeRepository(artefact)
     )
 
@@ -295,12 +293,12 @@ def test_recovery_keeps_practice_questions_and_their_answers() -> None:
     from one render — it is deleted from the pack, and every later turn starts
     from a pack with no practice in it at all.
     """
-    section = StudyPackSectionOutput(
+    section = ReviewPackSection(
         section_id="step:s1",
         title="Rectangle area",
         lesson_objective_id="lop01",
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text="Multiply the two side lengths.",
@@ -308,7 +306,7 @@ def test_recovery_keeps_practice_questions_and_their_answers() -> None:
             )
         ],
         practice=[
-            PracticeItem(
+            ReviewPackPracticeItem(
                 item_id="p1",
                 prompt="Find the area of a 5cm by 6cm rectangle.",
                 answer="30 square cm",
@@ -344,12 +342,14 @@ def test_practice_items_without_ids_get_distinct_ones() -> None:
     sections that reach the adapter without that pass: recovered older packs,
     composed sections, manually entered ones.
     """
-    section = StudyPackSectionOutput(
+    section = ReviewPackSection(
         section_id="step:s1",
         title="Rectangle area",
         lesson_objective_id="lop01",
         blocks=[],
-        practice=[PracticeItem(prompt=f"Question {n}", answer=f"Answer {n}") for n in range(3)],
+        practice=[
+            ReviewPackPracticeItem(prompt=f"Question {n}", answer=f"Answer {n}") for n in range(3)
+        ],
     )
     manifest = sections_to_review_pack_manifest(
         sections=[section],

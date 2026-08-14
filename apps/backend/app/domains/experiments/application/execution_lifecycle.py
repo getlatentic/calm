@@ -8,15 +8,44 @@ signature can say that for the caller.
 """
 
 import logging
+import uuid
+from typing import Protocol
 
 from app.domains.experiments.application.store import ExperimentStore
 from app.domains.experiments.domain.types import ExecutionErrorCategory, ExecutionStatus
 from app.domains.experiments.infrastructure.models import ExperimentExecution
-from app.infra.celery_app import MAX_TASK_DELIVERIES
+from app.shared.worker_delivery import MAX_TASK_DELIVERIES
 
 logger = logging.getLogger(__name__)
 
 _TERMINAL_STATUSES = (ExecutionStatus.SUCCEEDED, ExecutionStatus.FAILED)
+
+
+class ExecutionLifecycle(Protocol):
+    """Locked execution reads and writes used by worker claim/finalize/retry."""
+
+    async def get_execution(self, execution_id: str) -> ExperimentExecution | None: ...
+
+    async def get_execution_for_update(self, execution_id: str) -> ExperimentExecution | None: ...
+
+    async def clear_execution_generation(self, execution_db_id: uuid.UUID) -> None: ...
+
+    async def mark_execution_running(
+        self, execution_db_id: uuid.UUID, *, deliveries: int
+    ) -> None: ...
+
+    async def mark_execution_poisoned(
+        self, execution_db_id: uuid.UUID, *, deliveries: int, error: str
+    ) -> None: ...
+
+    async def record_terminal_status(
+        self,
+        execution_db_id: uuid.UUID,
+        *,
+        status: ExecutionStatus,
+        error: str | None,
+        error_category: ExecutionErrorCategory | None,
+    ) -> None: ...
 
 
 async def claim_execution(
@@ -35,7 +64,8 @@ async def claim_execution(
     duplicate dispatch instead, and running it would clear the output of the
     attempt that is still generating.
     """
-    execution = await store.experiments.get_execution_for_update(execution_id)
+    lifecycle = store.execution_lifecycle
+    execution = await lifecycle.get_execution_for_update(execution_id)
     if execution is None:
         logger.warning("conditioned execution not found: %s", execution_id)
         return None
@@ -49,7 +79,7 @@ async def claim_execution(
     # Read-modify-write, safe only because this holds the row FOR UPDATE.
     deliveries = (execution.delivery_count or 0) + 1
     if deliveries > MAX_TASK_DELIVERIES:
-        await store.experiments.mark_execution_poisoned(
+        await lifecycle.mark_execution_poisoned(
             execution.id,
             deliveries=deliveries,
             error=f"exceeded {MAX_TASK_DELIVERIES} deliveries (poison message)",
@@ -62,8 +92,8 @@ async def claim_execution(
         )
         return None
 
-    await store.experiments.clear_execution_generation(execution.id)
-    await store.experiments.mark_execution_running(execution.id, deliveries=deliveries)
+    await lifecycle.clear_execution_generation(execution.id)
+    await lifecycle.mark_execution_running(execution.id, deliveries=deliveries)
     await store.commit()
     return execution
 
@@ -77,14 +107,15 @@ async def finalize_execution(
     error_category: ExecutionErrorCategory | None = None,
 ) -> None:
     """Finalize the attempt if it still owns RUNNING; otherwise discard its output."""
-    execution = await store.experiments.get_execution_for_update(execution_id)
+    lifecycle = store.execution_lifecycle
+    execution = await lifecycle.get_execution_for_update(execution_id)
     if execution is None:
         await store.rollback()
         logger.info("execution %s disappeared before finalization", execution_id)
         return
     if execution.status != ExecutionStatus.RUNNING:
         current_status = execution.status
-        await store.experiments.clear_execution_generation(execution.id)
+        await lifecycle.clear_execution_generation(execution.id)
         await store.commit()
         logger.info(
             "execution %s no longer RUNNING (now %s); discarded generated output",
@@ -93,7 +124,7 @@ async def finalize_execution(
         )
         return
 
-    await store.experiments.record_terminal_status(
+    await lifecycle.record_terminal_status(
         execution.id,
         status=status,
         error=error,

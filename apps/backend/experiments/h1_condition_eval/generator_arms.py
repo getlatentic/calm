@@ -7,16 +7,22 @@ from typing import Any
 
 import dspy
 
-from app.domains.experiments.study_pack.conditions.policies import ConditionProfile
-from app.domains.experiments.study_pack.generation.compose_section import ComposeSection
-from app.domains.experiments.study_pack.generation.contracts.write_section import ContractMode
-from app.domains.experiments.study_pack.generation.generate_section import GenerateSection
-from app.domains.experiments.study_pack.generation.generate_section_from_sources import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (
+    ComposeSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    ContractMode,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section_from_sources import (  # noqa: E501
     GenerateSectionFromSources,
 )
-from app.domains.experiments.study_pack.generation.tools.source_reading import (
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
     evidence_toolset,
 )
+from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
 from app.infra.dspy_lm import build_dspy_lm
 from experiments.h1_condition_eval.source_workspace import (
     materialize_workspace,

@@ -1,6 +1,6 @@
 """Row-lock serialization + unique-code retry hold under real contention.
 
-* ``RaterAssignmentService`` caps raters per scope with a COUNT — which a unique
+* ``assign_h1`` caps raters per scope with a COUNT — which a unique
   constraint can't express — so it serializes the count+insert behind a
   ``SELECT ... FOR UPDATE`` on the experiment row. Without that lock, N concurrent
   assignments all read "under cap" and overflow it. This test proves the cap holds
@@ -21,19 +21,19 @@ import pytest
 from sqlalchemy import select, text
 
 from app.db.retry import commit_with_unique_retry
+from app.domains.evaluation.application.assignment_commands import assign_h1
 from app.domains.evaluation.application.errors import EvaluationApplicationError
 from app.domains.evaluation.infrastructure.models import EvaluationRater, RaterAssignment
-from app.domains.evaluation.infrastructure.repository import EvaluationRepository
+from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
+    SqlAlchemyEvaluationStore,
+)
 from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.school.models.structure import School
-from tests.evaluation_collaborators import (
-    rater_assignment_service as build_rater_assignment_service,
-)
 
 pytestmark = pytest.mark.asyncio
 
-_H1_CAP = 3  # mirrors rater_assignment_service._H1_MAX_RATERS_PER_LESSON
+_H1_CAP = 3
 _LESSON_ID = uuid.UUID(int=0xA11CE)
 
 
@@ -65,14 +65,13 @@ async def test_concurrent_h1_rater_cap_holds_at_limit(
 
     async def op(session, i):
         # The experiments repo is session-bound, so each racer builds its own.
-        service = build_rater_assignment_service(
-            repository=EvaluationRepository(), experiments=ExperimentRepository(session)
-        )
+        experiments = ExperimentRepository(session)
+        store = SqlAlchemyEvaluationStore(session, assignment_scopes=experiments)
         # Distinct raters → no idempotent short-circuit; the cap is the only gate.
-        return await service.assign_h1(
-            db=session,
+        return await assign_h1(
+            store,
             experiment_id="EXP-RACE",
-            rater_public_id=f"EVR-{i}",
+            rater_id=f"EVR-{i}",
             lesson_period_id=_LESSON_ID,
             assigned_by="researcher",
         )

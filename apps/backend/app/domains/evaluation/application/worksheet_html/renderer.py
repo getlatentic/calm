@@ -129,7 +129,7 @@ def render_h1_worksheet_html_pdf(detail: Mapping[str, object]) -> bytes:
     """Render the H1 reading-note review worksheet to PDF bytes via WeasyPrint.
 
     Accepts the same ``detail`` mapping as ``render_h1_packet_worksheet_pdf`` in
-    the reportlab renderer (see ``EvaluationApplicationService._build_h1_packet_
+    the reportlab renderer (see ``_PacketDetailProjection._build_h1_packet_
     detail`` and ``tests.test_h1_packet_worksheet_pdf._sample_detail``). Returns a
     complete PDF document as bytes.
     """
@@ -247,7 +247,7 @@ def _rubric(value: object) -> list[dict[str, str]]:
     """Rubric rows for the rating sheet.
 
     Each row carries the teacher-friendly ``display_label`` (the bold lead, from
-    ``CONFIG.rater_term_aliases`` via ``_rubric_for_display``), the canonical
+    ``CONFIG.rater_term_aliases`` via ``rubric_for_display``), the canonical
     technical ``label`` (shown small/gray in parens for the dataset/thesis link),
     and the ``description`` (the rater question). Mirrors the reportlab renderer.
     """

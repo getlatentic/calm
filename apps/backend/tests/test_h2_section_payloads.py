@@ -12,7 +12,6 @@ from datetime import datetime, timezone
 from typing import cast
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.core.infrastructure.models import Artefact
@@ -60,19 +59,17 @@ async def test_h2_sections_iterate_base_and_flag_candidate_missing() -> None:
             )
         ]
     )
-    # source_artefact_plan_id=None short-circuits the plan lookup, so db is unused.
+    # source_artefact_plan_id=None short-circuits the plan lookup.
     artefact = Artefact(source_artefact_plan_id=None)
     runtime = _Runtime(session_plan=SessionPlanView.model_validate({}))
 
-    async with AsyncSession() as db:
-        sections = await validation.h2_section_payloads(
-            db=db,
-            runtime=runtime,
-            base_artefact=artefact,
-            base_manifest=base,
-            candidate_artefact=artefact,
-            candidate_manifest=candidate,
-        )
+    sections = await validation.h2_section_payloads(
+        runtime=runtime,
+        base_artefact=artefact,
+        base_manifest=base,
+        candidate_artefact=artefact,
+        candidate_manifest=candidate,
+    )
 
     # Sections come from the base pack, in base order.
     assert [s["section_id"] for s in sections] == ["step:step01", "step:step02"]

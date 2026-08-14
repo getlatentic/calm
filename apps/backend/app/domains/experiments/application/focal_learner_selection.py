@@ -2,17 +2,31 @@
 
 from __future__ import annotations
 
+from typing import Protocol
 from uuid import UUID
 
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.infrastructure.models import Experiment
 from app.domains.learners.models import LearnerProfile
+from app.domains.teaching.models import TeacherWorkspace
+
+
+class FocalLearnerReader(Protocol):
+    """Class membership and diagnostic evidence used to validate a focal selection."""
+
+    async def get_workspace(self, workspace_id: UUID) -> TeacherWorkspace | None: ...
+
+    async def list_all_learners_for_class(self, *, class_id: UUID) -> list[LearnerProfile]: ...
+
+    async def latest_diagnostic_for_learner(
+        self, *, student_id: str, plan_version_id: str
+    ) -> ExitTicketSubmission | None: ...
 
 
 async def select_focal_learners(
     *,
-    experiments: ExperimentRepositoryPort,
+    experiments: FocalLearnerReader,
     experiment: Experiment,
 ) -> tuple[LearnerProfile, ...]:
     """Resolve the experiment's selected focal-learner IDs to LearnerProfile rows.
@@ -48,7 +62,7 @@ async def select_focal_learners(
 
 async def _workspace_class_id(
     *,
-    experiments: ExperimentRepositoryPort,
+    experiments: FocalLearnerReader,
     experiment: Experiment,
 ) -> UUID:
     """The class taught in this experiment's workspace — the only one it may select from."""

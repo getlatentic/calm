@@ -14,22 +14,28 @@ from typing import cast
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501
-    ReviewPackArtefacts,
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
+    SqlAlchemyReviewPackArtefactWriter,
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
-from app.domains.experiments.study_pack.condition_runs.records import (
+from app.domains.experiments.infrastructure.sqlalchemy_condition_runs import (
+    SqlAlchemyConditionRuns,
+)
+from app.domains.experiments.review_pack_study.condition_runs.records import (
     ClassLevelSubject,
     CompletedConditionRun,
 )
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
-    SqlAlchemyConditionRuns,
-)
-from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
-from app.domains.experiments.study_pack.request.sources import LessonSources
-from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.infra.dspy_lm import active_model_name, build_dspy_lm, set_model_override
 from app.shared.session_plan_view import SessionPlanView
 
@@ -61,12 +67,10 @@ def _completed_run() -> CompletedConditionRun:
         execution_db_id=uuid.uuid4(),
         condition_code=ConditionCode.C0,
         subject=ClassLevelSubject(),
-        result=GeneratedStudyPack(
-            request=H1StudyPackRequestBuilder().build(
-                experiment_id="EXP-1",
-                lesson_id="LPV-1",
+        result=GeneratedReviewPack(
+            request=BaseReviewPackRequestBuilder().build(
                 session_plan=session_plan,
-                profile=profile,
+                policy=profile,
                 sources=LessonSources(),
             ),
             sections=[],
@@ -84,7 +88,8 @@ def test_a_condition_run_records_the_model_that_answered_it(arm_model: str) -> N
     session = _StagingSession()
 
     run = SqlAlchemyConditionRuns(
-        cast(AsyncSession, session), ReviewPackArtefacts(cast(AsyncSession, session))
+        cast(AsyncSession, session),
+        SqlAlchemyReviewPackArtefactWriter(cast(AsyncSession, session)),
     ).add_completed(
         record=_completed_run(),
     )

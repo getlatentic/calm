@@ -15,21 +15,27 @@ from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
     sections_to_review_pack_manifest,
 )
-from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
-from app.domains.experiments.study_pack.request.schemas import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     LessonContextForGeneration,
     SectionGenerationUnit,
     SourceFigure,
 )
-from app.domains.experiments.study_pack.request.sources import LessonSources
-from app.domains.experiments.study_pack.section.assembly import normalise_section
-from app.domains.experiments.study_pack.section.schemas import (
-    PracticeItem,
-    StudyPackBlock,
-    StudyPackSectionOutput,
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    normalise_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
+)
+from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.shared.session_plan_view import SessionPlanView
 
 FIGURE_URL = "https://example.org/figures/004.png"
@@ -68,14 +74,12 @@ def _session_plan_with_figure() -> dict:
     }
 
 
-def _figures_for(code: ConditionCode) -> list[StudyPackBlock]:
-    builder = H1StudyPackRequestBuilder()
+def _figures_for(code: ConditionCode) -> list[ReviewPackBlock]:
+    builder = BaseReviewPackRequestBuilder()
     plan = SessionPlanView.model_validate(_session_plan_with_figure())
     request = builder.build(
-        experiment_id="EXP-1",
-        lesson_id="L-1",
         session_plan=plan,
-        profile=profile_for(Hypothesis.H1, code),
+        policy=profile_for(Hypothesis.H1, code),
         sources=LessonSources.unresolved(plan.references),
     )
     return [figure for unit in request.units for figure in unit.source_figures]
@@ -136,11 +140,9 @@ def test_only_grounded_visual_blocks_become_figures() -> None:
         ]
     )
     session_plan = SessionPlanView.model_validate(plan)
-    request = H1StudyPackRequestBuilder().build(
-        experiment_id="EXP-1",
-        lesson_id="L-1",
+    request = BaseReviewPackRequestBuilder().build(
         session_plan=session_plan,
-        profile=profile_for(Hypothesis.H1, ConditionCode.C2),
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
         sources=LessonSources.unresolved(session_plan.references),
     )
     figures = [figure for unit in request.units for figure in unit.source_figures]
@@ -162,16 +164,16 @@ def testnormalise_section_strips_stray_visuals_and_splices_canonical_figures() -
             )
         ],
     )
-    section = StudyPackSectionOutput(
+    section = ReviewPackSection(
         section_id="raw",
         title="Counting",
         lesson_objective_id="lop01",
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="t1", block_type="explanation", text="Count.", lesson_objective_id="lop01"
             ),
             # a hallucinated visual block the model should never author
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="stray",
                 block_type="visual",
                 lesson_objective_id="lop01",
@@ -191,18 +193,18 @@ def testnormalise_section_strips_stray_visuals_and_splices_canonical_figures() -
 
 
 def test_manifest_emits_renderable_visual_block() -> None:
-    section = StudyPackSectionOutput(
+    section = ReviewPackSection(
         section_id="step01",
         title="Counting in millions",
         lesson_objective_id="lop01",
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text="Count in ten-thousands.",
                 lesson_objective_id="lop01",
             ),
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b2",
                 block_type="visual",
                 lesson_objective_id="lop01",
@@ -253,12 +255,12 @@ def test_manifest_round_trip_carries_source_refs_beside_the_prose() -> None:
     )
     from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 
-    section = StudyPackSectionOutput(
+    section = ReviewPackSection(
         section_id="step:s1",
         title="Rectangle area",
         lesson_objective_id="lop01",
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text="Multiply the two side lengths.",
@@ -306,18 +308,18 @@ def test_normalise_section_stamps_identity_and_cleans_every_text_it_carries() ->
     unit = SectionGenerationUnit(
         unit_id="step:s1", lesson_objective_id="lop01", objective_text="Find the area"
     )
-    section = StudyPackSectionOutput(
+    section = ReviewPackSection(
         section_id="model-authored",
         title="Area",
         lesson_objective_id="model-authored-objective",
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="",
                 block_type="explanation",
                 text=r"Area is length \n\n times width.",
                 lesson_objective_id="wrong",
             ),
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="",
                 block_type="explanation",
                 text="Second block.",
@@ -325,8 +327,8 @@ def test_normalise_section_stamps_identity_and_cleans_every_text_it_carries() ->
             ),
         ],
         practice=[
-            PracticeItem(prompt=r"Find \n\n the area.", answer=r"30 \n\n square cm"),
-            PracticeItem(prompt="And this one.", answer="12"),
+            ReviewPackPracticeItem(prompt=r"Find \n\n the area.", answer=r"30 \n\n square cm"),
+            ReviewPackPracticeItem(prompt="And this one.", answer="12"),
         ],
     )
 

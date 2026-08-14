@@ -7,31 +7,39 @@ import inspect
 import dspy
 import pytest
 
-from app.domains.experiments.study_pack.generation.critique_sections import (
-    CritiqueSections,
+from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
+    GenerateBaseReviewPack,
 )
-from app.domains.experiments.study_pack.generation.generate_section import (
-    GenerateSection,
+from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
+    PersonaliseReviewPack,
 )
-from app.domains.experiments.study_pack.generation.personalise_section import (
-    PersonaliseSection,
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    SectionGenerationUnit,
 )
-from app.domains.experiments.study_pack.generation.ports import (
+from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.section_generation import (
     SectionCritic,
     SectionGenerator,
     SectionPersonaliser,
     SectionReviser,
 )
-from app.domains.experiments.study_pack.request.schemas import SectionGenerationUnit
-from app.domains.experiments.study_pack.section.evidence import clear_unit_fields
-from app.domains.experiments.study_pack.workflow import deps as deps_module
-from app.domains.experiments.study_pack.workflow.h1.condition_pack import (
-    GenerateConditionPack,
+from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
+    clear_unit_fields,
 )
-from app.domains.experiments.study_pack.workflow.h2.personalised_pack import (
-    PersonaliseLearnerPack,
+from app.domains.artefacts.types.post_class_review_pack.infrastructure import (
+    generation_wiring as deps_module,
 )
-from app.domains.experiments.study_pack.workflow.revision.finalise_pack import FinaliseStudyPack
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
+    GenerateSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
+    PersonaliseSection,
+)
 
 
 class _Marker:
@@ -39,9 +47,9 @@ class _Marker:
 
 
 def test_model_backed_collaborators_are_required_at_their_real_boundaries() -> None:
-    base = inspect.signature(GenerateConditionPack).parameters
-    learner = inspect.signature(PersonaliseLearnerPack).parameters
-    revision = inspect.signature(FinaliseStudyPack).parameters
+    base = inspect.signature(GenerateBaseReviewPack).parameters
+    learner = inspect.signature(PersonaliseReviewPack).parameters
+    revision = inspect.signature(FinaliseReviewPack).parameters
 
     assert base["generator"].default is inspect.Parameter.empty
     assert base["finalise"].default is inspect.Parameter.empty
@@ -54,9 +62,9 @@ def test_model_backed_collaborators_are_required_at_their_real_boundaries() -> N
 @pytest.mark.parametrize(
     ("constructor", "missing"),
     [
-        (GenerateConditionPack, "generator"),
-        (PersonaliseLearnerPack, "personaliser"),
-        (FinaliseStudyPack, "generator"),
+        (GenerateBaseReviewPack, "generator"),
+        (PersonaliseReviewPack, "personaliser"),
+        (FinaliseReviewPack, "generator"),
     ],
 )
 def test_forgetting_a_model_collaborator_fails_at_construction(
@@ -99,8 +107,8 @@ def test_live_composition_wires_each_collaborator_once(
         monkeypatch.setattr(deps_module, attribute, _stub(name))
 
     collaborators = deps_module.live_section_collaborators()
-    condition_packs = deps_module.build_condition_pack_generator(collaborators)
-    learner_packs = deps_module.build_learner_pack_personaliser(collaborators)
+    condition_packs = deps_module.build_base_review_pack_generator(collaborators)
+    learner_packs = deps_module.build_review_pack_personaliser(collaborators)
 
     assert condition_packs._generator is built["generator"]
     assert learner_packs._personaliser is built["personaliser"]

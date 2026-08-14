@@ -10,9 +10,17 @@ functions rather than service methods — one decision per function (Rule 3), no
 from __future__ import annotations
 
 import re
+from datetime import datetime
+from typing import Protocol
 
-from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.teaching.models import TeacherWorkspace
+
+
+class PlanVersionLabelData(Protocol):
+    """Plan-version fields required to render an experiment label."""
+
+    version_id: str
+    approved_at: datetime | None
 
 
 def normalize_segment(value: str | None, fallback: str) -> str:
@@ -59,7 +67,7 @@ def workspace_name(workspace: TeacherWorkspace) -> str:
     return " · ".join([school, class_name, subject, term, teacher])
 
 
-def baseline_version_label(plan_version: PlanVersion) -> str:
+def baseline_version_label(plan_version: PlanVersionLabelData) -> str:
     """Render a plan-version label ("vN · approved DD Mon YYYY" when approved)."""
     if plan_version.approved_at is not None:
         stamp = plan_version.approved_at.strftime("%d %b %Y")

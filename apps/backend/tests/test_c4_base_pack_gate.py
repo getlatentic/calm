@@ -18,7 +18,7 @@ from typing import Any
 import pytest
 
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
-from app.domains.experiments.application.c4_governance_service import (
+from app.domains.experiments.application.c4_base_pack import (
     c4_pack_approved,
     current_c4_artefact,
 )

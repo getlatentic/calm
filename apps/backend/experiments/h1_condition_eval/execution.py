@@ -10,17 +10,33 @@ from dotenv import load_dotenv
 from dspy.utils.exceptions import AdapterParseError
 
 from app.config import CONFIG
+from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
+    GenerateBaseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+    FigureSource,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy import tracing
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+    CritiqueSections,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.edit_section import (
+    EditSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repair_section import (
+    RepairGeneratedSection,
+)
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.generation import tracing
-from app.domains.experiments.study_pack.generation.critique_sections import CritiqueSections
-from app.domains.experiments.study_pack.generation.edit_section import EditSection
-from app.domains.experiments.study_pack.generation.repair_section import RepairGeneratedSection
-from app.domains.experiments.study_pack.request.evidence import FigureSource
-from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
-from app.domains.experiments.study_pack.request.sources import LessonSources
-from app.domains.experiments.study_pack.workflow.h1.condition_pack import GenerateConditionPack
-from app.domains.experiments.study_pack.workflow.revision.finalise_pack import FinaliseStudyPack
+from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.infra.dspy_lm import (
     build_dspy_lm,
     set_model_override,
@@ -48,7 +64,7 @@ _NOTES = notes_by_lesson(EVAL_SET_PATH) if EVAL_SET_PATH.exists() else {}
 
 
 async def run_case(
-    generator: GenerateConditionPack,
+    generator: GenerateBaseReviewPack,
     lesson: str,
     plan_dict: dict[str, Any],
     condition: ConditionCode,
@@ -61,12 +77,10 @@ async def run_case(
     sources = LessonSources.unresolved(plan.references)
     profile = H1_CONDITION_PROFILES[condition]
     units = (
-        H1StudyPackRequestBuilder(figures=figures)
+        BaseReviewPackRequestBuilder(figures=figures)
         .build(
-            experiment_id="h1-condition-eval",
-            lesson_id=lesson,
             session_plan=plan,
-            profile=profile,
+            policy=profile.generation_policy(),
             sources=sources,
         )
         .units
@@ -74,10 +88,8 @@ async def run_case(
     evidence = [item for unit in units for item in (unit.source_evidence or [])]
     try:
         result = await generator.generate(
-            experiment_id="h1-condition-eval",
-            lesson_id=lesson,
             session_plan=plan,
-            profile=profile,
+            policy=profile.generation_policy(),
             sources=sources,
         )
     except AdapterParseError as error:
@@ -203,17 +215,17 @@ async def run_evaluation(config: RunConfig) -> int:
     gate = asyncio.Semaphore(6)
     lm = build_dspy_lm()
 
-    def generator_for(case: dict[str, Any], code: ConditionCode) -> GenerateConditionPack:
+    def generator_for(case: dict[str, Any], code: ConditionCode) -> GenerateBaseReviewPack:
         section_generator = arm.build(
             profile=H1_CONDITION_PROFILES[code],
             case=case,
             workspace_root=RUNS_DIR / label / "workspace" / code.value / case["lesson"],
             signatures=config.signatures,
         )
-        return GenerateConditionPack(
-            request_builder=H1StudyPackRequestBuilder(figures=config.figures),
+        return GenerateBaseReviewPack(
+            request_builder=BaseReviewPackRequestBuilder(figures=config.figures),
             generator=section_generator,
-            finalise=FinaliseStudyPack(
+            finalise=FinaliseReviewPack(
                 generator=section_generator,
                 repairer=RepairGeneratedSection(lm=lm),
                 critic=CritiqueSections(lm=lm),

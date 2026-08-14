@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 
 async def synthetic_rate_async(experiment_id: str, personas: list[str] | None) -> None:
     from app.domains.evaluation.application.synthetic_rater import rate_experiment
+    from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
+        SqlAlchemyEvaluationStore,
+    )
     from app.domains.experiments.application.synthetic_progress import (
         publish_synthetic_progress,
     )
@@ -34,7 +37,11 @@ async def synthetic_rate_async(experiment_id: str, personas: list[str] | None) -
     async with AsyncSessionLocal() as db:
         try:
             await rate_experiment(
-                db, experiment_id=experiment_id, personas=personas, on_progress=on_progress
+                db,
+                identity_store=SqlAlchemyEvaluationStore(db),
+                experiment_id=experiment_id,
+                personas=personas,
+                on_progress=on_progress,
             )
         except Exception:  # noqa: BLE001 - best-effort; never crash the worker
             logger.exception("synthetic rating failed: experiment=%s", experiment_id)
@@ -80,8 +87,14 @@ async def synthetic_loop_async(
     experiment_id: str, max_rounds: int, personas: list[str] | None
 ) -> None:
     from app.domains.evaluation.application.synthetic_loop import run_synthetic_loop
+    from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
+        SqlAlchemyEvaluationStore,
+    )
     from app.domains.experiments.application.synthetic_progress import (
         publish_synthetic_progress,
+    )
+    from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
+        SqlAlchemyExperimentStore,
     )
 
     def on_progress(event: dict) -> None:
@@ -91,6 +104,8 @@ async def synthetic_loop_async(
         try:
             await run_synthetic_loop(
                 db,
+                identity_store=SqlAlchemyEvaluationStore(db),
+                packet_export_store=SqlAlchemyExperimentStore(db),
                 experiment_id=experiment_id,
                 max_rounds=max_rounds,
                 personas=personas,

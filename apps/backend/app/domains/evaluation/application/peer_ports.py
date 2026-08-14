@@ -10,8 +10,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Protocol
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 if TYPE_CHECKING:
     from app.domains.artefacts.core.infrastructure.models import Artefact, ArtefactPlan
 
@@ -19,19 +17,19 @@ if TYPE_CHECKING:
 class PackArtefactsPort(Protocol):
     """The generated packs a rater packet points at."""
 
-    async def get_plan(self, db: AsyncSession, artefact_plan_id: str) -> ArtefactPlan | None: ...
+    async def get_plan(self, artefact_plan_id: str) -> ArtefactPlan | None: ...
 
-    async def current_artefact_for_condition_run(
-        self, db: AsyncSession, run_id: str
-    ) -> Artefact | None: ...
+    async def current_artefact_for_condition_run(self, run_id: str) -> Artefact | None: ...
 
 
 class LearnerNamesPort(Protocol):
     """The learner names an assignment lane displays."""
 
-    async def list_names_by_student_ids(
-        self, db: AsyncSession, student_ids: set[str]
-    ) -> dict[str, str | None]: ...
+    async def list_names_by_student_ids(self, student_ids: set[str]) -> dict[str, str | None]: ...
 
 
-__all__ = ["LearnerNamesPort", "PackArtefactsPort"]
+class TextbookExcerptReader(Protocol):
+    async def excerpt_for_record(self, *, record_id: str) -> str | None: ...
+
+
+__all__ = ["LearnerNamesPort", "PackArtefactsPort", "TextbookExcerptReader"]

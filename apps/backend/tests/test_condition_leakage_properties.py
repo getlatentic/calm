@@ -36,29 +36,35 @@ from condition_plan_inputs import (
 )
 from hypothesis import given, settings
 
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
+    ReviewPackRequest,
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
+    unit_for_personalisation_repair,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.personalise_section import (  # noqa: E501
+    SectionPersonalisation,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.repair_section import (  # noqa: E501
+    RepairSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    WriteSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+    shared_inputs,
+)
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.conditions.profiles import (
+from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,
     ContextPolicy,
     profile_for,
-)
-from app.domains.experiments.study_pack.generation.contracts.personalise_section import (
-    SectionPersonalisation,
-)
-from app.domains.experiments.study_pack.generation.contracts.repair_section import (
-    RepairSection,
-)
-from app.domains.experiments.study_pack.generation.contracts.write_section import WriteSection
-from app.domains.experiments.study_pack.generation.prompt_projection import shared_inputs
-from app.domains.experiments.study_pack.request.schemas import (
-    ObjectiveLearnerState,
-    SectionGenerationUnit,
-    StudyPackRequest,
-)
-from app.domains.experiments.study_pack.section.evidence import unit_for_p1_repair
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
 )
 from app.shared.session_plan_view import SessionPlanView
 
@@ -135,7 +141,7 @@ def _prompt_probes(signature: type[dspy.Signature], inputs: dict) -> dict[Probe,
     return prompt_probes([str(message["content"]) for message in _render(signature, inputs)])
 
 
-def _generate_inputs(request: StudyPackRequest, unit: SectionGenerationUnit) -> dict:
+def _generate_inputs(request: ReviewPackRequest, unit: SectionGenerationUnit) -> dict:
     """What the generator passes — by calling the same mapper it does.
 
     Assembling this by hand is how a prompt check reads a prompt no run
@@ -146,14 +152,14 @@ def _generate_inputs(request: StudyPackRequest, unit: SectionGenerationUnit) -> 
     return dict(shared_inputs(request=request, unit=unit))
 
 
-def _neutral_section(objective_id: str) -> StudyPackSectionOutput:
+def _neutral_section(objective_id: str) -> ReviewPackSection:
     """A section carrying no canary, so only the unit can make one appear."""
-    return StudyPackSectionOutput(
+    return ReviewPackSection(
         section_id=f"sec-{objective_id}",
         title="Working with the objective",
         lesson_objective_id=objective_id,
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text="Multiply the two side lengths. _Sources: REF-1_",
@@ -349,7 +355,7 @@ def test_p1_repair_unit_and_prompt_drop_every_step_prose_slice(plan: SessionPlan
     request = build_request(plan, P1_PROFILE)
     for unit in request.units:
         base_section = _neutral_section(unit.lesson_objective_id)
-        stripped = unit_for_p1_repair(unit, base_section)
+        stripped = unit_for_personalisation_repair(unit, base_section)
         probes = _prompt_probes(
             RepairSection,
             {

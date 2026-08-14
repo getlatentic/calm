@@ -8,23 +8,32 @@ record what was produced.
 
 from __future__ import annotations
 
-from pydantic import ValidationError
+import uuid
+from typing import Protocol
 
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.application.store import ExperimentStore
-from app.domains.experiments.domain.types import ConditionedInputsMissingError
-from app.domains.experiments.infrastructure.models import ExperimentExecution
-from app.domains.experiments.study_pack.conditions.study_design import StudyDesignConfig
-from app.domains.experiments.study_pack.request.lesson_sources import (
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
     resolve_lesson_sources,
 )
-from app.domains.experiments.study_pack.workflow.h1.execution import H1ExperimentInput
-from app.domains.experiments.study_pack.workflow.h1.experiment import H1Experiment
-from app.domains.experiments.study_pack.workflow.h1.outcomes import H1Verdict
-from app.domains.experiments.study_pack.workflow.progress import ProgressSink, watch_generation
-from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
+from app.domains.experiments.application.conditioned_plan import validated_session_plan
+from app.domains.experiments.application.store import ExperimentStore
+from app.domains.experiments.domain.types import ConditionedInputsMissingError
+from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
+from app.domains.experiments.review_pack_study.conditions.study_design import StudyDesignConfig
+from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
+from app.domains.experiments.review_pack_study.h1.experiment import H1Experiment
+from app.domains.experiments.review_pack_study.h1.outcomes import H1Verdict
+from app.domains.experiments.review_pack_study.progress import ProgressSink, watch_generation
+from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
 from app.domains.expert_content.application.excerpts_port import ExcerptsPort
-from app.shared.session_plan_view import SessionPlanView
+
+
+class H1InputReader(Protocol):
+    """Experiment identity and frozen plan reads required to prepare H1."""
+
+    async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
+
+    async def get_plan_version(self, plan_version_id: str) -> PlanVersion | None: ...
 
 
 async def run_h1_execution(
@@ -38,7 +47,7 @@ async def run_h1_execution(
 ) -> H1Verdict:
     """Load the frozen inputs, close the transaction, then generate."""
     experiment = await load_h1_experiment(
-        experiments=store.experiments,
+        experiments=store.h1_inputs,
         excerpts=excerpts,
         execution=execution,
         study_config=study_config,
@@ -50,7 +59,7 @@ async def run_h1_execution(
 
 async def load_h1_experiment(
     *,
-    experiments: ExperimentRepositoryPort,
+    experiments: H1InputReader,
     excerpts: ExcerptsPort,
     execution: ExperimentExecution,
     study_config: StudyDesignConfig,
@@ -62,13 +71,7 @@ async def load_h1_experiment(
     if experiment.plan_version_id is None:
         raise ConditionedInputsMissingError("experiment_plan_not_authored")
 
-    plan_version = await experiments.get_plan_version(experiment.plan_version_id)
-    if plan_version is None:
-        raise ConditionedInputsMissingError("plan_version_not_found")
-    try:
-        session_plan = SessionPlanView.model_validate(plan_version.session_plan)
-    except ValidationError as exc:
-        raise ConditionedInputsMissingError("plan_version_session_plan_missing") from exc
+    session_plan = await validated_session_plan(experiments, experiment.plan_version_id)
 
     return H1ExperimentInput(
         run=ExperimentRun(

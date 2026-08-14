@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
+from typing import Protocol
 from uuid import UUID
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
 from app.domains.experiments.infrastructure.models import ExperimentExecution
 from app.shared.ids import PublicIdPrefix, new_public_id
@@ -16,20 +16,30 @@ from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
 
 
+class ExecutionCreationWriter(Protocol):
+    """The two writes needed to stage one uniquely numbered attempt."""
+
+    async def next_attempt_number(
+        self, *, experiment_db_id: UUID, hypothesis: Hypothesis
+    ) -> int: ...
+
+    async def stage_execution(self, execution: ExperimentExecution) -> ExperimentExecution: ...
+
+
 async def create_execution(
-    repository: ExperimentRepositoryPort,
+    writer: ExecutionCreationWriter,
     db: AsyncSession,
     *,
     experiment_db_id: UUID,
     hypothesis: Hypothesis,
     runtime_snapshot: JsonObject | None,
 ) -> ExperimentExecution:
-    """Save a CREATED execution row under the next attempt number."""
-    attempt_number = await repository.next_attempt_number(
+    """Stage a CREATED execution row under the next attempt number."""
+    attempt_number = await writer.next_attempt_number(
         experiment_db_id=experiment_db_id, hypothesis=hypothesis
     )
     try:
-        return await repository.save_execution(
+        return await writer.stage_execution(
             ExperimentExecution(
                 execution_id=new_public_id(PublicIdPrefix.EXPERIMENT_EXECUTION),
                 experiment_db_id=experiment_db_id,

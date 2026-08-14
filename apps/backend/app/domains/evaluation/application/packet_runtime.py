@@ -1,18 +1,14 @@
-"""Shared packet runtime: resolve a packet's execution / experiment / session-plan.
-
-context and the rater / packet lookups, used by both the packet-detail view and
-the rating-write path.
-"""
+"""Shared packet runtime resolution and narrow packet/identity lookup helpers."""
 
 from __future__ import annotations
 
+import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
-
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import TYPE_CHECKING, Protocol
 
 from app.domains.evaluation.application.errors import EvaluationApplicationError
-from app.domains.evaluation.application.ports import EvaluationRepositoryPort
+from app.domains.evaluation.application.packet_ports import PacketExperimentContext
 
 # WeasyPrint is the active renderer for the expert rater packs (HTML/CSS -> PDF):
 # it renders reading-note / excerpt markdown natively and carries full Unicode, so
@@ -23,24 +19,16 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationPacket,
     EvaluationRater,
 )
-from app.domains.experiments.application.experiment_context_service import (
-    ExperimentContext,
-    ExperimentContextApplicationService,
-)
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.shared.auth import Actor
+from app.domains.experiments.application.experiment_context_service import ExperimentContext
 from app.shared.session_plan_view import SessionPlanView
 
 if TYPE_CHECKING:
     from app.domains.experiments.infrastructure.models import (
+        Experiment,
         ExperimentConditionRun,
         ExperimentExecution,
         ExperimentFocalCase,
     )
-
-# Rater rubrics per the Final Evaluation Protocol (§6). H1 = 4 pack-level dimensions;
-# H2 = 5 section-level dimensions. All scored 1-5. Textbook factual fidelity / source
-# support are deliberately NOT H1 dimensions — they are checked in the separate
 
 
 @dataclass(frozen=True)
@@ -53,15 +41,39 @@ class PacketRuntimeContext:
     focal_case_by_id: dict[str, ExperimentFocalCase]
 
 
+class PacketRaterReader(Protocol):
+    async def get_rater(self, *, rater_id: str) -> EvaluationRater | None: ...
+
+
+class PacketReader(Protocol):
+    async def get_packet(self, *, evaluation_packet_id: str) -> EvaluationPacket | None: ...
+
+
+class PacketRuntimeExperiments(Protocol):
+    async def get_execution_by_db_id(
+        self, execution_db_id: uuid.UUID
+    ) -> ExperimentExecution | None: ...
+
+    async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
+
+    async def list_condition_runs(
+        self, execution_db_id: uuid.UUID
+    ) -> Sequence[ExperimentConditionRun]: ...
+
+    async def list_focal_cases(
+        self, execution_db_id: uuid.UUID
+    ) -> Sequence[ExperimentFocalCase]: ...
+
+
 class PacketRuntime:
     def __init__(
         self,
-        repository: EvaluationRepositoryPort,
+        rater_reader: PacketRaterReader,
         *,
-        experiment_repository: ExperimentRepositoryPort,
-        experiment_context_service: ExperimentContextApplicationService,
+        experiment_repository: PacketRuntimeExperiments,
+        experiment_context_service: PacketExperimentContext,
     ) -> None:
-        self.repository = repository
+        self.rater_reader = rater_reader
         self.experiment_repository = experiment_repository
         self.experiment_context_service = experiment_context_service
 
@@ -88,8 +100,8 @@ class PacketRuntime:
         session_plan = SessionPlanView.model_validate(
             experiment_context.plan_version.session_plan or {}
         )
-        condition_runs = await self.experiment_repository.list_condition_runs(execution.id)
-        focal_cases = await self.experiment_repository.list_focal_cases(execution.id)
+        condition_runs = list(await self.experiment_repository.list_condition_runs(execution.id))
+        focal_cases = list(await self.experiment_repository.list_focal_cases(execution.id))
         return PacketRuntimeContext(
             execution=execution,
             experiment_context=experiment_context,
@@ -110,43 +122,20 @@ class PacketRuntime:
     async def rater_or_error(
         self,
         *,
-        db: AsyncSession,
         rater_id: str,
     ) -> EvaluationRater:
-        rater = await self.repository.get_rater(db=db, rater_id=rater_id)
+        rater = await self.rater_reader.get_rater(rater_id=rater_id)
         if rater is None:
             raise EvaluationApplicationError(404, "rater_not_found")
         return rater
 
-    async def rater_for_actor_or_error(
-        self,
-        *,
-        db: AsyncSession,
-        actor: Actor,
-    ) -> EvaluationRater:
-        """Resolve the authenticated caller to their ``EvaluationRater`` row.
 
-        The caller must have either a ``rater`` user identity bound to a rater
-        row, OR be a research-manager (who acts on behalf of any rater during
-        offline import / debugging — only one such identity in the live DB).
-        """
-        if actor.teacher_id is None:
-            raise EvaluationApplicationError(401, "not_authenticated")
-        rater = await self.repository.get_rater_by_user_id(db=db, user_id=actor.teacher_id)
-        if rater is None:
-            raise EvaluationApplicationError(403, "no_rater_identity_bound_to_this_user")
-        return rater
-
-    async def packet_or_error(
-        self,
-        *,
-        db: AsyncSession,
-        evaluation_packet_id: str,
-    ) -> EvaluationPacket:
-        packet = await self.repository.get_packet(
-            db,
-            evaluation_packet_id=evaluation_packet_id,
-        )
-        if packet is None:
-            raise EvaluationApplicationError(404, "evaluation_packet_not_found")
-        return packet
+async def packet_or_error(
+    reader: PacketReader,
+    *,
+    evaluation_packet_id: str,
+) -> EvaluationPacket:
+    packet = await reader.get_packet(evaluation_packet_id=evaluation_packet_id)
+    if packet is None:
+        raise EvaluationApplicationError(404, "evaluation_packet_not_found")
+    return packet

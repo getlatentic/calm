@@ -21,10 +21,10 @@ audit_bytes: bytes = render_source_audit_pack_html_pdf(detail) # same `detail` s
 ```
 
 The H1 `detail` is the exact mapping produced by
-`EvaluationApplicationService._build_h1_packet_detail` (see
+`_PacketDetailProjection._build_h1_packet_detail` (see
 `tests/test_h1_packet_worksheet_pdf._sample_detail`). The audit `detail` is the
 `{textbook_name, items[]}` mapping built in
-`EvaluationApplicationService.export_source_audit_pack`.
+`AuditPresenter.export_source_audit_pack`.
 
 ## Why this exists
 
@@ -115,8 +115,8 @@ fiddlier.
 
 The active swap lives in `app/domains/evaluation/application/service.py`:
 
-- `EvaluationApplicationService.export_h1_packet_worksheet` → `render_h1_worksheet_html_pdf(detail)`
-- `EvaluationApplicationService.export_source_audit_pack` → `render_source_audit_pack_html_pdf(detail)`
+- `generate_h1_worksheet` → `render_h1_worksheet_html_pdf(detail)`
+- `export_audit_pack` → `render_source_audit_pack_html_pdf(detail)`
 
 The reportlab modules (`../h1_worksheet_pdf.py`, `../audit_pack_pdf.py`) are kept
 in place as a fallback. `H1_MAJOR_ISSUE_FLAGS` remains defined in (and imported

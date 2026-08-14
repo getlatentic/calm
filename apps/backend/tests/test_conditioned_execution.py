@@ -18,13 +18,14 @@ from typing import Any
 import pytest
 
 from app.domains.experiments.application import conditioned_execution as worker
+from app.domains.experiments.application import execution_progress
 from app.domains.experiments.domain.types import (
     ConditionCode,
     ExecutionErrorCategory,
     ExecutionStatus,
     Hypothesis,
 )
-from app.domains.experiments.study_pack.workflow.h1.outcomes import (
+from app.domains.experiments.review_pack_study.h1.outcomes import (
     AllConditionsGenerated,
     ConditionFailure,
     SomeConditionsFailed,
@@ -44,7 +45,7 @@ class _Store:
     """A unit of work that records nothing but its own identity."""
 
     def __init__(self) -> None:
-        self.experiments = _Repository()
+        self.execution_progress = _Repository()
 
     async def commit(self) -> None:
         return None
@@ -120,7 +121,7 @@ def worker_double(monkeypatch: pytest.MonkeyPatch) -> _Worker:
     monkeypatch.setattr(worker, "open_execution_context", double.open_context)
     monkeypatch.setattr(worker, "claim_execution", _claim)
     monkeypatch.setattr(worker, "finalize_execution", double.finalize)
-    monkeypatch.setattr(worker, "publish_synthetic_progress", double.publish)
+    monkeypatch.setattr(execution_progress, "publish_synthetic_progress", double.publish)
     # Building the real runner opens a language model; the use case is replaced below.
     monkeypatch.setattr(worker, "build_h1_experiment", lambda: None)
     return double

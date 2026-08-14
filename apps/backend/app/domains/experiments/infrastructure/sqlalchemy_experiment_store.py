@@ -1,25 +1,26 @@
 """Open short-lived SQLAlchemy units of work for one condition-run batch.
 
-The composition root for the experiments store, which is why this is the one
-module on this side that names the artefacts adapter. Keeping it out of
-``study_pack`` matters: artefacts reads ``study_pack``'s pack schemas, so a
-review-pack import from inside ``study_pack`` would close a cycle.
+The composition root for the experiments store is the one experiment module
+that names the product-owned artefact writer. The experiment adapter itself
+supplies only condition-run persistence.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.retry import commit_with_unique_retry
 from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501
-    ReviewPackArtefacts,
+    SqlAlchemyReviewPackArtefactWriter,
 )
 from app.domains.experiments.application.store import ExperimentStoreFactory
+from app.domains.experiments.infrastructure.models import Investigation
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.infrastructure.sqlalchemy_condition_runs import (
+from app.domains.experiments.infrastructure.sqlalchemy_condition_runs import (
     SqlAlchemyConditionRuns,
 )
 
@@ -30,18 +31,73 @@ class SqlAlchemyExperimentStore:
     def __init__(self, session: AsyncSession) -> None:
         self._session = session
         self._experiments = ExperimentRepository(session)
-        self._condition_runs = SqlAlchemyConditionRuns(session, ReviewPackArtefacts(session))
+        self._condition_runs = SqlAlchemyConditionRuns(
+            session,
+            SqlAlchemyReviewPackArtefactWriter(session),
+        )
 
+    # HTTP command roles
     @property
     def experiments(self) -> ExperimentRepository:
+        return self._experiments
+
+    @property
+    def experiment_context(self) -> ExperimentRepository:
+        return self._experiments
+
+    @property
+    def experiment_authoring(self) -> ExperimentRepository:
+        return self._experiments
+
+    @property
+    def packet_exports(self) -> ExperimentRepository:
+        return self._experiments
+
+    @property
+    def investigations(self) -> ExperimentRepository:
+        return self._experiments
+
+    # Conditioned-execution worker roles
+    @property
+    def execution_lifecycle(self) -> ExperimentRepository:
+        return self._experiments
+
+    @property
+    def h1_inputs(self) -> ExperimentRepository:
+        return self._experiments
+
+    @property
+    def h2_inputs(self) -> ExperimentRepository:
+        return self._experiments
+
+    @property
+    def focal_cases(self) -> ExperimentRepository:
+        return self._experiments
+
+    @property
+    def execution_progress(self) -> ExperimentRepository:
         return self._experiments
 
     @property
     def condition_runs(self) -> SqlAlchemyConditionRuns:
         return self._condition_runs
 
+    @property
+    def condition_recovery(self) -> SqlAlchemyConditionRuns:
+        return self._condition_runs
+
     async def commit(self) -> None:
         await self._session.commit()
+
+    async def commit_unique_investigation(
+        self,
+        build: Callable[[], Awaitable[Investigation]],
+    ) -> Investigation:
+        return await commit_with_unique_retry(
+            self._session,
+            build,
+            conflict_token="investigation_code",
+        )
 
     async def rollback(self) -> None:
         await self._session.rollback()

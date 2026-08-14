@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,14 +18,14 @@ if TYPE_CHECKING:
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.experiments.application import experiment_naming, lookups
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.experiment_context_service import (
-    ExperimentContextApplicationService,
+from app.domains.experiments.application.experiment_authoring import (
+    bind_experiment_plan_version,
+)
+from app.domains.experiments.application.experiment_authoring_store import (
+    ExperimentAuthoringStore,
 )
 from app.domains.experiments.application.filters import ExperimentListFilters
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.domain import (
-    ExperimentLifecycleStatus,
-)
+from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.infrastructure.models import (
     Experiment,
 )
@@ -33,11 +33,55 @@ from app.domains.teaching.models import TeacherWorkspace
 from app.domains.teaching.models.syllabus import LessonPeriod
 from app.shared.auth import ROLE_TEACHER, Actor
 from app.shared.ids import PublicIdPrefix, new_public_id
-from app.shared.time import utc_now
+from app.shared.json_types import JsonObject
+
+
+class InvestigationIdentity(Protocol):
+    id: UUID
+
+
+class PlanStatusRecord(Protocol):
+    status: PlanVersionStatus
+
+
+class PlanIdentity(Protocol):
+    plan_id: str
+
+
+class ExperimentApplicationQueries(Protocol):
+    """Reads used by experiment setup and teacher preparation commands."""
+
+    async def get_investigation(self, investigation_id: str) -> InvestigationIdentity | None: ...
+
+    async def get_workspace(self, workspace_id: UUID) -> TeacherWorkspace | None: ...
+
+    async def get_lesson_period(self, lesson_period_id: UUID) -> LessonPeriod | None: ...
+
+    async def next_experiment_code_sequence(self, *, code_prefix: str) -> int: ...
+
+    async def get_experiment(self, experiment_id: str) -> Experiment | None: ...
+
+    async def get_plan_version(self, plan_version_id: str) -> PlanStatusRecord | None: ...
+
+    async def get_plan_version_plan(
+        self, *, plan_version_id: str
+    ) -> tuple[object, PlanIdentity] | None: ...
+
+    async def list_experiments(self, *, filters: ExperimentListFilters) -> Sequence[Experiment]: ...
+
+
+class ReviewNoteLauncher(Protocol):
+    async def __call__(
+        self,
+        *,
+        experiment_id: str,
+        hypothesis: Hypothesis,
+        runtime_snapshot: JsonObject | None,
+    ) -> object: ...
 
 
 class ExperimentApplicationService:
-    def __init__(self, repository: ExperimentRepositoryPort) -> None:
+    def __init__(self, repository: ExperimentApplicationQueries) -> None:
         self.repository = repository
 
     async def create_experiment(
@@ -99,6 +143,7 @@ class ExperimentApplicationService:
         self,
         *,
         db: AsyncSession,
+        authoring_store: ExperimentAuthoringStore,
         experiment_id: str,
         actor: Actor,
     ) -> Experiment:
@@ -136,12 +181,18 @@ class ExperimentApplicationService:
             PlanGenerateRequest(session_id=str(experiment.lesson_period_id)),
             source_type="experiment_generated",
         )
-        return await self.repository.set_experiment_plan_version(experiment, result.version_id)
+        await bind_experiment_plan_version(
+            authoring_store,
+            experiment_id=experiment_id,
+            plan_version_id=result.version_id,
+        )
+        return await self.get_experiment(experiment_id=experiment_id)
 
     async def author_experiment_plan_manual(
         self,
         *,
         db: AsyncSession,
+        authoring_store: ExperimentAuthoringStore,
         experiment_id: str,
         actor: Actor,
         session_plan_content: dict,
@@ -189,7 +240,12 @@ class ExperimentApplicationService:
             )
         except PlanValidationError as error:
             raise ExperimentApplicationError(422, str(error.detail)) from None
-        return await self.repository.set_experiment_plan_version(experiment, result.version_id)
+        await bind_experiment_plan_version(
+            authoring_store,
+            experiment_id=experiment_id,
+            plan_version_id=result.version_id,
+        )
+        return await self.get_experiment(experiment_id=experiment_id)
 
     async def author_experiment_classwork_manual(
         self,
@@ -234,6 +290,7 @@ class ExperimentApplicationService:
         self,
         *,
         db: AsyncSession,
+        authoring_store: ExperimentAuthoringStore,
         experiment_id: str,
         actor: Actor,
         accepted_version_id: str | None = None,
@@ -261,7 +318,9 @@ class ExperimentApplicationService:
 
         if accepted_version_id and accepted_version_id != experiment.plan_version_id:
             experiment = await self._rebind_to_revised_version(
-                experiment=experiment, accepted_version_id=accepted_version_id
+                authoring_store=authoring_store,
+                experiment=experiment,
+                accepted_version_id=accepted_version_id,
             )
         # Re-narrow after the possible rebind reassignment (the rebind always
         # advances to a non-None head version, but the attribute type is widened
@@ -303,6 +362,7 @@ class ExperimentApplicationService:
     async def _rebind_to_revised_version(
         self,
         *,
+        authoring_store: ExperimentAuthoringStore,
         experiment: Experiment,
         accepted_version_id: str,
     ) -> Experiment:
@@ -317,12 +377,16 @@ class ExperimentApplicationService:
         bound = await self.repository.get_plan_version_plan(
             plan_version_id=experiment.plan_version_id
         )
-        accepted = await self.repository.get_plan_version_plan(plan_version_id=accepted_version_id)
-        if accepted is None:
-            raise ExperimentApplicationError(404, "accepted_version_not_found")
-        if bound is None or accepted[1].plan_id != bound[1].plan_id:
+        if bound is None:
             raise ExperimentApplicationError(409, "accepted_version_belongs_to_other_plan")
-        return await self.repository.set_experiment_plan_version(experiment, accepted_version_id)
+        await bind_experiment_plan_version(
+            authoring_store,
+            experiment_id=experiment.experiment_id,
+            plan_version_id=accepted_version_id,
+            expected_plan_id=bound[1].plan_id,
+            target_not_found_detail="accepted_version_not_found",
+        )
+        return await self.get_experiment(experiment_id=experiment.experiment_id)
 
     async def _assert_actor_owns_lesson(
         self, db: AsyncSession, *, actor: Actor, lesson_period_id: UUID
@@ -360,6 +424,7 @@ class ExperimentApplicationService:
         db: AsyncSession,
         experiment_id: str,
         actor: Actor,
+        launch: ReviewNoteLauncher,
     ) -> Experiment:
         """Teacher action: generate the class review note for an accepted lesson.
 
@@ -392,12 +457,7 @@ class ExperimentApplicationService:
             if not owns:
                 raise ExperimentApplicationError(403, "not_your_lesson")
 
-        from app.domains.experiments.application.execution_launch import start_execution
-        from app.domains.experiments.domain import Hypothesis
-
-        await start_execution(
-            self.repository,
-            db,
+        await launch(
             experiment_id=experiment.experiment_id,
             hypothesis=Hypothesis.H1,
             runtime_snapshot={"trigger": "teacher_create_review_note"},
@@ -436,52 +496,3 @@ class ExperimentApplicationService:
         if experiment is None:
             raise ExperimentApplicationError(404, "experiment_not_found")
         return experiment
-
-    async def end_experiment(
-        self,
-        *,
-        experiment_id: str,
-        ended_by: str | None,
-    ) -> Experiment:
-        """Close a study (research-manager action): mark it ended + stamp who/when."""
-        experiment = await self.get_experiment(experiment_id=experiment_id)
-        experiment.lifecycle_status = ExperimentLifecycleStatus.ENDED
-        experiment.ended_at = utc_now()
-        experiment.ended_by = ended_by
-        return await self.repository.save_experiment(experiment)
-
-    async def set_sandbox(
-        self,
-        *,
-        experiment_id: str,
-        is_sandbox: bool,
-    ) -> Experiment:
-        """Mark/unmark an experiment as a throwaway sandbox (never counts as real)."""
-        experiment = await self.get_experiment(experiment_id=experiment_id)
-        experiment.is_sandbox = is_sandbox
-        return await self.repository.save_experiment(experiment)
-
-    async def update_focal_learners(
-        self,
-        *,
-        experiment_id: str,
-        learner_ids: list[str],
-    ) -> Experiment:
-        experiment = await self.get_experiment(experiment_id=experiment_id)
-        normalized_ids = list(dict.fromkeys(learner_ids))
-        candidates = await ExperimentContextApplicationService(
-            self.repository
-        ).list_focal_learner_candidates(experiment=experiment)
-        candidate_map = {candidate.learner.student_id: candidate for candidate in candidates}
-
-        if not normalized_ids:
-            raise ExperimentApplicationError(422, "focal_learners_required")
-        for learner_id in normalized_ids:
-            candidate = candidate_map.get(learner_id)
-            if candidate is None:
-                raise ExperimentApplicationError(409, "focal_learner_not_in_workspace_class")
-            if candidate.diagnostic is None:
-                raise ExperimentApplicationError(409, "focal_learner_evidence_missing")
-
-        experiment.focal_learner_ids = normalized_ids
-        return await self.repository.update_experiment(experiment)

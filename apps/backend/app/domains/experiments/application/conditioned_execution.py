@@ -16,25 +16,27 @@ from app.domains.experiments.application.execution_outcome import (
     completion_status_for,
     failed_completion,
 )
+from app.domains.experiments.application.execution_progress import (
+    discard_progress,
+    progress_publisher,
+)
 from app.domains.experiments.application.h1_execution import run_h1_execution
 from app.domains.experiments.application.h2_execution import run_h2_execution
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
-from app.domains.experiments.application.synthetic_progress import publish_synthetic_progress
 from app.domains.experiments.domain.types import ExecutionStatus, Hypothesis
 from app.domains.experiments.infrastructure.execution_context import (
     ExecutionContext,
     open_execution_context,
 )
 from app.domains.experiments.infrastructure.models import ExperimentExecution
-from app.domains.experiments.study_pack.conditions.study_design import (
+from app.domains.experiments.review_pack_study.conditions.study_design import (
     PILOT_ONE_LESSON_CONFIG,
     StudyDesignConfig,
 )
-from app.domains.experiments.study_pack.workflow.deps import (
+from app.domains.experiments.review_pack_study.progress import ProgressSink
+from app.domains.experiments.review_pack_study.wiring import (
     build_h1_experiment,
     build_h2_experiment,
 )
-from app.domains.experiments.study_pack.workflow.progress import ProgressSink
 from app.shared.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
@@ -56,13 +58,13 @@ async def conduct_conditioned_execution(
 ) -> None:
     """Claim, conduct, classify, and finalize one conditioned experiment."""
     config = study_config or PILOT_ONE_LESSON_CONFIG
-    publish: ProgressSink = _discard_progress
+    publish: ProgressSink = discard_progress
     cancellation: asyncio.CancelledError | None = None
     async with open_execution_context() as context:
         execution = await claim_execution(context.store, execution_id, redelivered=redelivered)
         if execution is None:
             return
-        publish = await _progress_publisher(context.store.experiments, execution)
+        publish = await progress_publisher(context.store.execution_progress, execution)
 
         try:
             outcome = await run_hypothesis(
@@ -169,29 +171,6 @@ async def _finalize(execution_id: str, completion: CompletionStatus) -> None:
             error=completion.error,
             error_category=completion.error_category,
         )
-
-
-async def _progress_publisher(
-    experiments: ExperimentRepositoryPort,
-    execution: ExperimentExecution,
-) -> ProgressSink:
-    """Publish this experiment's live progress, or say why none will be published."""
-    experiment = await experiments.get_experiment_by_db_id(execution.experiment_db_id)
-    if experiment is None:
-        logger.warning(
-            "execution %s has no experiment row; publishing no progress",
-            execution.execution_id,
-        )
-        return _discard_progress
-
-    def publish(event: JsonObject) -> None:
-        publish_synthetic_progress(experiment.experiment_id, {**event, "flow": "generation"})
-
-    return publish
-
-
-def _discard_progress(event: JsonObject) -> None:
-    """Drop progress nobody can be subscribed to."""
 
 
 def _start_event(message: str, *, total: int | None = None) -> JsonObject:

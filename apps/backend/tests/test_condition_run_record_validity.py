@@ -15,7 +15,7 @@ import pytest
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-from app.domains.experiments.study_pack.condition_runs.records import (
+from app.domains.experiments.review_pack_study.condition_runs.records import (
     ClassLevelSubject,
     CompletedConditionRun,
     FailedConditionRun,

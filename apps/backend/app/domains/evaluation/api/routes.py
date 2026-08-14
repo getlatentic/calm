@@ -1,29 +1,33 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NoReturn
+from typing import NoReturn
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import Response
-from sqlalchemy.ext.asyncio import AsyncSession
-
-if TYPE_CHECKING:
-    # ORM model used only in a type annotation on a private DTO mapper —
-    # ``api ↛ models`` runtime rule kept clean by hoisting under TYPE_CHECKING.
-    from app.domains.evaluation.application.rater_assignment_service import (
-        AssignedRater,
-    )
-    from app.domains.evaluation.infrastructure.models import RaterAssignment
 
 from app.config import CONFIG
-from app.db.deps import get_db
 from app.domains.evaluation.api.deps import (
-    audit_service,
-    blinding_key_service,
-    evaluation_service,
-    export_service,
-    rater_assignment_service,
+    assignment_store,
+    assignment_view_reader,
+    audit_build_dependencies,
+    audit_detail_reader,
+    audit_export_reader,
+    audit_queue_reader,
+    audit_rating_store,
+    blinding_reader,
+    dataset_reader,
+    experiment_statistics_dependencies,
+    h1_packet_detail_dependencies,
+    h2_packet_detail_dependencies,
+    investigation_rollup_dependencies,
+    my_queue_reader,
+    packet_queue_dependencies,
+    rater_identity_reader,
+    rater_list_reader,
+    rater_session_actor,
+    rating_command_dependencies,
     rating_import_service,
-    statistics_service,
+    ratings_summary_dependencies,
 )
 from app.domains.evaluation.api.schemas import (
     AssignedRaterResponse,
@@ -41,6 +45,7 @@ from app.domains.evaluation.api.schemas import (
     H2AssignmentSlotResponse,
     H2PacketDetailResponse,
     H2PacketRatingSaveRequest,
+    H2SectionRatingSaveRequest,
     MyQueueLineResponse,
     MyQueueResponse,
     RaterAssignmentAuditRequest,
@@ -56,17 +61,93 @@ from app.domains.evaluation.api.schemas import (
     SourceAuditRatingResponse,
     SourceAuditRatingSaveRequest,
 )
-from app.domains.evaluation.application.audit_service import AuditApplicationService
-from app.domains.evaluation.application.blinding_key_service import BlindingKeyService
+from app.domains.evaluation.application.assignment_commands import (
+    assign_audit,
+    assign_experiment_bundle,
+    assign_h1,
+    assign_h2,
+)
+from app.domains.evaluation.application.assignment_ports import AssignmentStore
+from app.domains.evaluation.application.assignment_presenter import AssignedRater
+from app.domains.evaluation.application.assignment_queries import (
+    AssignmentViewReader,
+    MyQueueReader,
+    RaterListReader,
+    experiment_assignment_view,
+    my_assignment_queue,
+)
+from app.domains.evaluation.application.assignment_queries import (
+    list_raters as query_raters,
+)
+from app.domains.evaluation.application.audit_commands import (
+    AuditBuildDependencies,
+    AuditRatingSubmission,
+    build_audit_items,
+    submit_audit_rating,
+)
+from app.domains.evaluation.application.audit_ports import AuditRatingStore
+from app.domains.evaluation.application.audit_queries import (
+    AuditDetailReader,
+    AuditExportReader,
+    AuditQueueReader,
+    audit_detail,
+    audit_queue,
+    export_audit_pack,
+)
+from app.domains.evaluation.application.blinding_queries import (
+    BlindingKeyProjector,
+    experiment_blinding_key,
+)
+from app.domains.evaluation.application.dataset_queries import (
+    DatasetProjector,
+)
+from app.domains.evaluation.application.dataset_queries import (
+    export_experiment_dataset as query_experiment_dataset,
+)
 from app.domains.evaluation.application.errors import EvaluationApplicationError
+from app.domains.evaluation.application.experiment_statistics import (
+    ExperimentStatisticsDependencies,
+)
+from app.domains.evaluation.application.experiment_statistics import (
+    experiment_statistics as query_experiment_statistics,
+)
 from app.domains.evaluation.application.export_schemas import ExperimentDataset
-from app.domains.evaluation.application.export_service import ExportApplicationService
-from app.domains.evaluation.application.rater_assignment_service import (
-    RaterAssignmentService,
+from app.domains.evaluation.application.identity_ports import RaterIdentityReader
+from app.domains.evaluation.application.investigation_rollup import (
+    InvestigationRollupDependencies,
+)
+from app.domains.evaluation.application.investigation_rollup import (
+    investigation_results_rollup as query_investigation_rollup,
+)
+from app.domains.evaluation.application.packet_detail_queries import (
+    get_h1_packet_detail,
+    get_h2_packet_detail,
+)
+from app.domains.evaluation.application.packet_ports import (
+    H1PacketDetailDependencies,
+    H2PacketDetailDependencies,
+    PacketQueueDependencies,
+)
+from app.domains.evaluation.application.packet_queue_query import list_packet_queue
+from app.domains.evaluation.application.rater_identity import rater_for_actor
+from app.domains.evaluation.application.rating_commands import (
+    H1RatingSubmission,
+    H2CandidateSectionRatings,
+    H2RatingSubmission,
+    H2SectionRating,
+    RatingCommandDependencies,
+    submit_h1_rating,
+    submit_h2_rating,
 )
 from app.domains.evaluation.application.rating_import_service import (
     OfflineRatingRow,
     RatingImportApplicationService,
+)
+from app.domains.evaluation.application.ratings_summary import (
+    RatingsSummaryDependencies,
+)
+from app.domains.evaluation.application.ratings_summary import (
+    experiment_ratings_summary as query_ratings_summary,
 )
 from app.domains.evaluation.application.result_schemas import (
     ExperimentRatingsSummary,
@@ -74,20 +155,48 @@ from app.domains.evaluation.application.result_schemas import (
     InvestigationResultsRollup,
     RatingImportResult,
 )
-from app.domains.evaluation.application.service import EvaluationApplicationService
-from app.domains.evaluation.application.statistics_service import (
-    StatisticsApplicationService,
+from app.domains.evaluation.application.worksheet_queries import (
+    generate_h1_worksheet,
+    generate_h2_worksheet,
 )
+from app.domains.evaluation.domain.records import AssignmentRecord
 from app.shared.auth import Actor
 from app.shared.authz import requires
 from app.shared.experiment_enums import Hypothesis
-from app.shared.json_types import JsonObject
 
 router = APIRouter(prefix="/evaluation", tags=["evaluation"])
 
 
 def _raise_http_error(error: EvaluationApplicationError) -> NoReturn:
     raise HTTPException(status_code=error.status_code, detail=error.detail)
+
+
+def _h2_section_rating(payload: H2SectionRatingSaveRequest) -> H2SectionRating:
+    return H2SectionRating(
+        section_id=payload.section_id,
+        learner_state_suitability=payload.learner_state_suitability,
+        scaffolding_appropriateness=payload.scaffolding_appropriateness,
+        challenge_calibration=payload.challenge_calibration,
+        misconception_support=payload.misconception_support,
+        objective_preservation=payload.objective_preservation,
+    )
+
+
+def _h2_rating_submission(payload: H2PacketRatingSaveRequest) -> H2RatingSubmission:
+    return H2RatingSubmission(
+        candidate_section_scores=tuple(
+            H2CandidateSectionRatings(
+                candidate_id=candidate.candidate_id,
+                section_scores=tuple(_h2_section_rating(row) for row in candidate.section_scores),
+            )
+            for candidate in payload.candidate_section_scores or []
+        ),
+        section_scores=tuple(_h2_section_rating(row) for row in payload.section_scores or []),
+        base_section_scores=tuple(
+            _h2_section_rating(row) for row in payload.base_section_scores or []
+        ),
+        notes=payload.notes,
+    )
 
 
 @router.get("/meta", response_model=EvaluationMetaResponse)
@@ -103,18 +212,18 @@ async def get_evaluation_meta() -> EvaluationMetaResponse:
 @router.post("/raters/session", response_model=EvaluationRaterResponse)
 async def create_rater_session(
     payload: EvaluationRaterSessionRequest,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
-    _actor: Actor = Depends(requires(obj="rater_session:*", act="create")),
+    identities: RaterIdentityReader = Depends(rater_identity_reader),
+    actor: Actor = Depends(rater_session_actor),
 ) -> EvaluationRaterResponse:
     # Self-identification: a rater binds to their own ``EvaluationRater`` profile.
     # Gated on its OWN ``rater_session:*`` verb (NOT the broad ``auth/user:*,
     # create`` that also guards user / school / learner onboarding) so a rater
     # cannot reach those admin endpoints. Raters, admins, and researchers hold it.
     try:
-        rater = await service.identify_rater(db=db, display_name=payload.display_name)
+        rater = await rater_for_actor(identities, actor_user_id=actor.teacher_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
+    _ = payload.display_name  # retained for wire compatibility; identity comes from the actor
     return EvaluationRaterResponse(
         rater_id=rater.rater_id,
         display_name=rater.display_name,
@@ -125,8 +234,7 @@ async def create_rater_session(
 
 @router.get("/raters", response_model=list[EvaluationRaterResponse])
 async def list_raters(
-    db: AsyncSession = Depends(get_db),
-    service: RaterAssignmentService = Depends(rater_assignment_service),
+    raters: RaterListReader = Depends(rater_list_reader),
     _actor: Actor = Depends(requires(obj="assignment:*", act="read")),
 ) -> list[EvaluationRaterResponse]:
     """Every rater profile — drives the admin "Assign raters" picker.
@@ -136,7 +244,7 @@ async def list_raters(
     client-side. A rater hitting this learns its peers' display names, which
     is intentionally public within the study.
     """
-    raters = await service.list_raters(db=db)
+    identities = await query_raters(raters)
     return [
         EvaluationRaterResponse(
             rater_id=rater.rater_id,
@@ -144,20 +252,19 @@ async def list_raters(
             created_at=rater.created_at,
             updated_at=rater.updated_at,
         )
-        for rater in raters
+        for rater in identities
     ]
 
 
 @router.get("/h1/packets", response_model=list[EvaluationPacketQueueItemResponse])
 async def list_h1_packets(
     rater_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
+    dependencies: PacketQueueDependencies = Depends(packet_queue_dependencies),
     _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> list[EvaluationPacketQueueItemResponse]:
     try:
-        payload = await service.list_packet_queue(
-            db=db,
+        payload = await list_packet_queue(
+            dependencies,
             hypothesis=Hypothesis.H1,
             rater_id=rater_id,
         )
@@ -169,13 +276,12 @@ async def list_h1_packets(
 @router.get("/h2/packets", response_model=list[EvaluationPacketQueueItemResponse])
 async def list_h2_packets(
     rater_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
+    dependencies: PacketQueueDependencies = Depends(packet_queue_dependencies),
     _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> list[EvaluationPacketQueueItemResponse]:
     try:
-        payload = await service.list_packet_queue(
-            db=db,
+        payload = await list_packet_queue(
+            dependencies,
             hypothesis=Hypothesis.H2,
             rater_id=rater_id,
         )
@@ -188,14 +294,12 @@ async def list_h2_packets(
 async def get_h1_packet(
     evaluation_packet_id: str,
     rater_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
+    dependencies: H1PacketDetailDependencies = Depends(h1_packet_detail_dependencies),
     _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> H1PacketDetailResponse:
     try:
-        payload = await service.get_packet_detail(
-            db=db,
-            hypothesis=Hypothesis.H1,
+        payload = await get_h1_packet_detail(
+            dependencies,
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater_id,
         )
@@ -208,13 +312,12 @@ async def get_h1_packet(
 async def download_h1_packet_worksheet(
     evaluation_packet_id: str,
     rater_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
+    dependencies: H1PacketDetailDependencies = Depends(h1_packet_detail_dependencies),
     _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> Response:
     try:
-        pdf_bytes, filename = await service.export_h1_packet_worksheet(
-            db=db,
+        pdf_bytes, filename = await generate_h1_worksheet(
+            dependencies,
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater_id,
         )
@@ -231,14 +334,12 @@ async def download_h1_packet_worksheet(
 async def get_h2_packet(
     evaluation_packet_id: str,
     rater_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
+    dependencies: H2PacketDetailDependencies = Depends(h2_packet_detail_dependencies),
     _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> H2PacketDetailResponse:
     try:
-        payload = await service.get_packet_detail(
-            db=db,
-            hypothesis=Hypothesis.H2,
+        payload = await get_h2_packet_detail(
+            dependencies,
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater_id,
         )
@@ -251,13 +352,12 @@ async def get_h2_packet(
 async def download_h2_packet_worksheet(
     evaluation_packet_id: str,
     rater_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
+    dependencies: H2PacketDetailDependencies = Depends(h2_packet_detail_dependencies),
     _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> Response:
     try:
-        pdf_bytes, filename = await service.export_h2_packet_worksheet(
-            db=db,
+        pdf_bytes, filename = await generate_h2_worksheet(
+            dependencies,
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater_id,
         )
@@ -277,8 +377,8 @@ async def download_h2_packet_worksheet(
 async def save_h1_rating(
     evaluation_packet_id: str,
     payload: H1PacketRatingSaveRequest,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
+    dependencies: RatingCommandDependencies = Depends(rating_command_dependencies),
+    identities: RaterIdentityReader = Depends(rater_identity_reader),
     actor: Actor = Depends(requires(obj="rating:*", act="create")),
 ) -> EvaluationRatingResponse:
     """Submit / revise an H1 rating.
@@ -287,12 +387,15 @@ async def save_h1_rating(
     be a different rater via the URL.
     """
     try:
-        rater = await service.runtime.rater_for_actor_or_error(db=db, actor=actor)
-        saved = await service.save_h1_rating(
-            db=db,
+        rater = await rater_for_actor(identities, actor_user_id=actor.teacher_id)
+        saved = await submit_h1_rating(
+            dependencies=dependencies,
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater.rater_id,
-            payload=payload,
+            submission=H1RatingSubmission(
+                rubric_scores=payload.rubric_scores,
+                notes=payload.notes,
+            ),
         )
     except EvaluationApplicationError as error:
         _raise_http_error(error)
@@ -306,44 +409,33 @@ async def save_h1_rating(
 async def save_h2_rating(
     evaluation_packet_id: str,
     payload: H2PacketRatingSaveRequest,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
+    dependencies: RatingCommandDependencies = Depends(rating_command_dependencies),
+    identities: RaterIdentityReader = Depends(rater_identity_reader),
     actor: Actor = Depends(requires(obj="rating:*", act="create")),
 ) -> EvaluationRatingResponse:
     """Submit / revise an H2 rating. Rater identity is derived from the actor."""
     try:
-        rater = await service.runtime.rater_for_actor_or_error(db=db, actor=actor)
-        saved = await service.save_h2_rating(
-            db=db,
+        rater = await rater_for_actor(identities, actor_user_id=actor.teacher_id)
+        saved = await submit_h2_rating(
+            dependencies=dependencies,
             evaluation_packet_id=evaluation_packet_id,
             rater_id=rater.rater_id,
-            payload=payload,
+            submission=_h2_rating_submission(payload),
         )
     except EvaluationApplicationError as error:
         _raise_http_error(error)
     return EvaluationRatingResponse.model_validate(saved)
 
 
-@router.get("/summary")
-async def evaluation_summary(
-    artefact_id: str | None = None,
-    db: AsyncSession = Depends(get_db),
-    service: EvaluationApplicationService = Depends(evaluation_service),
-    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
-) -> JsonObject:
-    return await service.summary(db=db, artefact_id=artefact_id)
-
-
 @router.get("/experiments/{experiment_id}/ratings", response_model=ExperimentRatingsSummary)
 async def experiment_ratings_summary(
     experiment_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: StatisticsApplicationService = Depends(statistics_service),
+    dependencies: RatingsSummaryDependencies = Depends(ratings_summary_dependencies),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentRatingsSummary:
     """Rater-rating progress for a study (research results dashboard)."""
     try:
-        return await service.experiment_ratings_summary(db=db, experiment_id=experiment_id)
+        return await query_ratings_summary(dependencies, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
 
@@ -351,13 +443,12 @@ async def experiment_ratings_summary(
 @router.get("/experiments/{experiment_id}/statistics", response_model=ExperimentStatistics)
 async def experiment_statistics(
     experiment_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: StatisticsApplicationService = Depends(statistics_service),
+    dependencies: ExperimentStatisticsDependencies = Depends(experiment_statistics_dependencies),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentStatistics:
     """H1/H2 hypothesis tests + inter-rater reliability for the results dashboard."""
     try:
-        return await service.experiment_statistics(db=db, experiment_id=experiment_id)
+        return await query_experiment_statistics(dependencies, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
 
@@ -368,13 +459,12 @@ async def experiment_statistics(
 )
 async def investigation_results_rollup(
     investigation_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: StatisticsApplicationService = Depends(statistics_service),
+    dependencies: InvestigationRollupDependencies = Depends(investigation_rollup_dependencies),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> InvestigationResultsRollup:
     """Roll up rater results across all experiments in an investigation's scope."""
     try:
-        return await service.investigation_results_rollup(db=db, investigation_id=investigation_id)
+        return await query_investigation_rollup(dependencies, investigation_id=investigation_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
 
@@ -382,7 +472,6 @@ async def investigation_results_rollup(
 @router.post("/ratings/import", response_model=RatingImportResult)
 async def import_ratings(
     payload: RatingImportRequest,
-    db: AsyncSession = Depends(get_db),
     service: RatingImportApplicationService = Depends(rating_import_service),
     _actor: Actor = Depends(requires(obj="rating:*", act="import")),
 ) -> RatingImportResult:
@@ -397,7 +486,7 @@ async def import_ratings(
         )
         for row in payload.ratings
     ]
-    return await service.import_ratings(db=db, rows=rows)
+    return await service.import_ratings(rows=rows)
 
 
 @router.get(
@@ -406,8 +495,7 @@ async def import_ratings(
 )
 async def get_experiment_blinding_key(
     experiment_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: BlindingKeyService = Depends(blinding_key_service),
+    reader: BlindingKeyProjector = Depends(blinding_reader),
     _actor: Actor = Depends(requires(obj="auth/user:*", act="read")),
 ) -> list[BlindingKeyRowResponse]:
     """RESEARCHER/ADMIN-ONLY de-anonymisation key for printed offline worksheets.
@@ -419,7 +507,7 @@ async def get_experiment_blinding_key(
     unblind the study.
     """
     try:
-        rows = await service.experiment_blinding_key(db=db, experiment_id=experiment_id)
+        rows = await experiment_blinding_key(reader, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
     return [
@@ -440,13 +528,12 @@ async def get_experiment_blinding_key(
 @router.get("/experiments/{experiment_id}/export")
 async def export_experiment_dataset(
     experiment_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: ExportApplicationService = Depends(export_service),
+    reader: DatasetProjector = Depends(dataset_reader),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> ExperimentDataset:
     """Flat H1/H2/source-audit rating rows for analysis (protocol §8 export schemas)."""
     try:
-        return await service.export_experiment_dataset(db=db, experiment_id=experiment_id)
+        return await query_experiment_dataset(reader, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
 
@@ -457,13 +544,12 @@ async def export_experiment_dataset(
 @router.post("/audit/build", response_model=SourceAuditBuildResponse)
 async def build_source_audit(
     experiment_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: AuditApplicationService = Depends(audit_service),
+    dependencies: AuditBuildDependencies = Depends(audit_build_dependencies),
     _actor: Actor = Depends(requires(obj="audit:*", act="build")),
 ) -> SourceAuditBuildResponse:
     """Materialise source-grounding audit items for an experiment's C2-C4 runs (idempotent)."""
     try:
-        result = await service.build_source_audit_items(db=db, experiment_id=experiment_id)
+        result = await build_audit_items(dependencies, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
     return SourceAuditBuildResponse.model_validate(result)
@@ -472,15 +558,12 @@ async def build_source_audit(
 @router.get("/audit/pack.pdf")
 async def download_source_audit_pack(
     experiment_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: AuditApplicationService = Depends(audit_service),
+    audits: AuditExportReader = Depends(audit_export_reader),
     _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
 ) -> Response:
     """Download the offline source-grounding audit pack PDF for an experiment."""
     try:
-        pdf_bytes, filename = await service.export_source_audit_pack(
-            db=db, experiment_id=experiment_id
-        )
+        pdf_bytes, filename = await export_audit_pack(audits, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
     return Response(
@@ -493,11 +576,10 @@ async def download_source_audit_pack(
 @router.get("/audit/items", response_model=list[SourceAuditQueueItemResponse])
 async def list_audit_items(
     rater_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: AuditApplicationService = Depends(audit_service),
+    audits: AuditQueueReader = Depends(audit_queue_reader),
     _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> list[SourceAuditQueueItemResponse]:
-    items = await service.list_audit_queue(db=db, rater_id=rater_id)
+    items = await audit_queue(audits, rater_id=rater_id)
     return [SourceAuditQueueItemResponse.model_validate(item) for item in items]
 
 
@@ -505,13 +587,14 @@ async def list_audit_items(
 async def get_audit_item(
     audit_item_id: str,
     rater_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: AuditApplicationService = Depends(audit_service),
+    audits: AuditDetailReader = Depends(audit_detail_reader),
     _actor: Actor = Depends(requires(obj="rating:*", act="read")),
 ) -> SourceAuditItemDetailResponse:
     try:
-        detail = await service.get_audit_item_detail(
-            db=db, audit_item_id=audit_item_id, rater_id=rater_id
+        detail = await audit_detail(
+            audits,
+            audit_item_id=audit_item_id,
+            rater_id=rater_id,
         )
     except EvaluationApplicationError as error:
         _raise_http_error(error)
@@ -525,19 +608,24 @@ async def get_audit_item(
 async def save_audit_rating(
     audit_item_id: str,
     payload: SourceAuditRatingSaveRequest,
-    db: AsyncSession = Depends(get_db),
-    service: AuditApplicationService = Depends(audit_service),
-    raters: EvaluationApplicationService = Depends(evaluation_service),
+    store: AuditRatingStore = Depends(audit_rating_store),
+    identities: RaterIdentityReader = Depends(rater_identity_reader),
     actor: Actor = Depends(requires(obj="rating:*", act="create")),
 ) -> SourceAuditRatingResponse:
     """Submit / revise a source-audit rating. Rater identity from the actor."""
     try:
-        rater = await raters.runtime.rater_for_actor_or_error(db=db, actor=actor)
-        saved = await service.save_audit_rating(
-            db=db,
+        rater = await rater_for_actor(identities, actor_user_id=actor.teacher_id)
+        saved = await submit_audit_rating(
+            store,
             audit_item_id=audit_item_id,
             rater_id=rater.rater_id,
-            payload=payload,
+            submission=AuditRatingSubmission(
+                source_relevance=payload.source_relevance,
+                support_sufficiency=payload.support_sufficiency,
+                faithfulness=payload.faithfulness,
+                scope_correctness=payload.scope_correctness,
+                notes=payload.notes,
+            ),
         )
     except EvaluationApplicationError as error:
         _raise_http_error(error)
@@ -548,7 +636,7 @@ async def save_audit_rating(
 
 
 def _assignment_response(
-    assignment: RaterAssignment, experiment_id: str, rater_id: str
+    assignment: AssignmentRecord, experiment_id: str, rater_id: str
 ) -> RaterAssignmentResponse:
     """Shape an assignment row + the (resolved) experiment / rater public ids."""
     return RaterAssignmentResponse(
@@ -567,8 +655,7 @@ def _assignment_response(
 )
 async def list_experiment_assignments(
     experiment_id: str,
-    db: AsyncSession = Depends(get_db),
-    service: RaterAssignmentService = Depends(rater_assignment_service),
+    assignments: AssignmentViewReader = Depends(assignment_view_reader),
     _actor: Actor = Depends(requires(obj="assignment:*", act="read")),
 ) -> ExperimentAssignmentsResponse:
     """Every assignment slot for one experiment, grouped H1 / H2 / audit.
@@ -578,7 +665,7 @@ async def list_experiment_assignments(
     style counters without re-counting on the client.
     """
     try:
-        view = await service.experiment_assignments(db=db, experiment_id=experiment_id)
+        view = await experiment_assignment_view(assignments, experiment_id=experiment_id)
     except EvaluationApplicationError as error:
         _raise_http_error(error)
     return ExperimentAssignmentsResponse(
@@ -634,16 +721,15 @@ def _assigned_rater(rater: AssignedRater) -> AssignedRaterResponse:
 async def assign_rater_h1(
     experiment_id: str,
     payload: RaterAssignmentH1Request,
-    db: AsyncSession = Depends(get_db),
-    service: RaterAssignmentService = Depends(rater_assignment_service),
+    store: AssignmentStore = Depends(assignment_store),
     actor: Actor = Depends(requires(obj="assignment:*", act="create")),
 ) -> RaterAssignmentResponse:
     """Assign one rater to one H1 lesson — atomic for the lesson's C0–C3 packets."""
     try:
-        assignment = await service.assign_h1(
-            db=db,
+        assignment = await assign_h1(
+            store,
             experiment_id=experiment_id,
-            rater_public_id=payload.rater_id,
+            rater_id=payload.rater_id,
             lesson_period_id=payload.lesson_period_id,
             assigned_by=actor.auth_id,
         )
@@ -659,16 +745,15 @@ async def assign_rater_h1(
 async def assign_rater_h2(
     experiment_id: str,
     payload: RaterAssignmentH2Request,
-    db: AsyncSession = Depends(get_db),
-    service: RaterAssignmentService = Depends(rater_assignment_service),
+    store: AssignmentStore = Depends(assignment_store),
     actor: Actor = Depends(requires(obj="assignment:*", act="create")),
 ) -> RaterAssignmentResponse:
     """Assign one rater to one H2 focal learner — atomic for their P0 + P1."""
     try:
-        assignment = await service.assign_h2(
-            db=db,
+        assignment = await assign_h2(
+            store,
             experiment_id=experiment_id,
-            rater_public_id=payload.rater_id,
+            rater_id=payload.rater_id,
             focal_case_id=payload.focal_case_id,
             assigned_by=actor.auth_id,
         )
@@ -684,8 +769,7 @@ async def assign_rater_h2(
 async def assign_rater_bundle(
     experiment_id: str,
     payload: RaterAssignmentBundleRequest,
-    db: AsyncSession = Depends(get_db),
-    service: RaterAssignmentService = Depends(rater_assignment_service),
+    store: AssignmentStore = Depends(assignment_store),
     actor: Actor = Depends(requires(obj="assignment:*", act="create")),
 ) -> RaterAssignmentBundleResponse:
     """Assign one rater to the experiment's whole scope (lesson + every focal case).
@@ -694,10 +778,10 @@ async def assign_rater_bundle(
     three raters gives every candidate its 3 expert ratings (protocol target).
     """
     try:
-        counts = await service.assign_experiment_bundle(
-            db=db,
+        counts = await assign_experiment_bundle(
+            store,
             experiment_id=experiment_id,
-            rater_public_id=payload.rater_id,
+            rater_id=payload.rater_id,
             include_audit=payload.include_audit,
             assigned_by=actor.auth_id,
         )
@@ -706,9 +790,9 @@ async def assign_rater_bundle(
     return RaterAssignmentBundleResponse(
         experiment_id=experiment_id,
         rater_id=payload.rater_id,
-        h1_assigned=counts["h1"],
-        h2_assigned=counts["h2"],
-        audit_assigned=counts["audit"],
+        h1_assigned=counts.h1,
+        h2_assigned=counts.h2,
+        audit_assigned=counts.audit,
     )
 
 
@@ -719,16 +803,15 @@ async def assign_rater_bundle(
 async def assign_rater_audit(
     audit_item_id: str,
     payload: RaterAssignmentAuditRequest,
-    db: AsyncSession = Depends(get_db),
-    service: RaterAssignmentService = Depends(rater_assignment_service),
+    store: AssignmentStore = Depends(assignment_store),
     actor: Actor = Depends(requires(obj="assignment:*", act="create")),
 ) -> RaterAssignmentResponse:
     """Assign a rater to a source-audit item (or as its adjudicator)."""
     try:
-        assignment = await service.assign_audit(
-            db=db,
+        assignment = await assign_audit(
+            store,
             audit_item_id=audit_item_id,
-            rater_public_id=payload.rater_id,
+            rater_id=payload.rater_id,
             is_adjudicator=payload.is_adjudicator,
             assigned_by=actor.auth_id,
         )
@@ -748,8 +831,8 @@ async def assign_rater_audit(
 
 @router.get("/my-queue", response_model=MyQueueResponse)
 async def my_rater_queue(
-    db: AsyncSession = Depends(get_db),
-    service: RaterAssignmentService = Depends(rater_assignment_service),
+    queue_reader: MyQueueReader = Depends(my_queue_reader),
+    identities: RaterIdentityReader = Depends(rater_identity_reader),
     actor: Actor = Depends(requires(obj="assignment:*", act="read")),
 ) -> MyQueueResponse:
     """The actor-rater's assignments grouped by hypothesis (drives their landing).
@@ -759,10 +842,13 @@ async def my_rater_queue(
     """
     if actor.teacher_id is None:
         raise HTTPException(status_code=401, detail="not_authenticated")
-    rater = await service.repository.get_rater_by_user_id(db, user_id=actor.teacher_id)
-    if rater is None:
+    try:
+        rater = await rater_for_actor(identities, actor_user_id=actor.teacher_id)
+    except EvaluationApplicationError as error:
+        if error.detail != "no_rater_identity_bound_to_this_user":
+            _raise_http_error(error)
         return MyQueueResponse(rater_id="", h1=[], h2=[], audit=[])
-    queue = await service.my_queue(db=db, rater=rater)
+    queue = await my_assignment_queue(queue_reader, rater=rater)
     return MyQueueResponse(
         rater_id=queue.rater_id,
         h1=[MyQueueLineResponse(**line.__dict__) for line in queue.h1],

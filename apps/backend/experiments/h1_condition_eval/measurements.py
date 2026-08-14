@@ -4,7 +4,9 @@ import hashlib
 import re
 from typing import Any
 
-from app.domains.experiments.study_pack.workflow.generated_pack import GeneratedStudyPack
+from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
+    GeneratedReviewPack,
+)
 
 _INLINE_REF = re.compile(r"REF[-‐-―−\s]*\d+", re.IGNORECASE)
 _RAW_LATEX = re.compile(r"(?<!\\)\\\[|\\begin\{(align|array)\}|\\times|\\text\{")
@@ -39,7 +41,7 @@ def pack_metrics(sections: list[Any]) -> dict[str, int]:
     }
 
 
-def validation_metrics(result: GeneratedStudyPack) -> dict[str, Any]:
+def validation_metrics(result: GeneratedReviewPack) -> dict[str, Any]:
     """Measure what validation caught before repair and across later rounds."""
     validation = result.validation_before_repair
     if validation is None:

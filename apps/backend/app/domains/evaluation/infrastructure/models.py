@@ -234,7 +234,7 @@ class RaterAssignment(Base):
 
     Distribution caps (max 3 per lesson for H1, max 3 per focal case for H2,
     max 2 non-adjudicators per audit item) are enforced by
-    ``RaterAssignmentService`` — this table only carries the FK + uniqueness.
+    Assignment commands — this table only carries the FK + uniqueness.
     """
 
     __tablename__ = "rater_assignments"

@@ -11,8 +11,12 @@ import argparse
 import asyncio
 from typing import get_args
 
-from app.domains.experiments.study_pack.generation.contracts.write_section import ContractMode
-from app.domains.experiments.study_pack.request.evidence import FigureSource
+from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+    FigureSource,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
+    ContractMode,
+)
 from experiments.h1_condition_eval.config import RunConfig
 from experiments.h1_condition_eval.execution import run_evaluation
 from experiments.h1_condition_eval.fingerprints import diff_fingerprints

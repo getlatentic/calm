@@ -15,20 +15,35 @@ assigned to a scope is included by every filter here — ``is_adjudicator`` only
 governs caps + analysis, never queue visibility.
 
 Lives apart from the queue/rating services so the assignment-scoping concern has
-one home, shared by ``EvaluationApplicationService`` and ``AuditApplicationService``.
+one home, shared by packet-rating and audit-rating commands.
 """
 
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
+from typing import Protocol
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from app.domains.evaluation.application.ports import EvaluationRepositoryPort
-from app.domains.evaluation.application.rater_assignment_service import HYPOTHESIS_AUDIT
-from app.domains.evaluation.infrastructure.models import EvaluationPacket
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.evaluation.application.assignment_commands import HYPOTHESIS_AUDIT
+from app.domains.evaluation.infrastructure.models import EvaluationPacket, RaterAssignment
+from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.shared.experiment_enums import Hypothesis
+
+
+class AssignmentReader(Protocol):
+    """Assignment reads used by queues and rating authorization."""
+
+    async def list_assignments_for_rater(
+        self, *, rater_db_id: uuid.UUID
+    ) -> Sequence[RaterAssignment]: ...
+
+
+class AssignmentScopeExperiments(Protocol):
+    async def get_execution_by_db_id(
+        self, execution_db_id: uuid.UUID
+    ) -> ExperimentExecution | None: ...
+
+    async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
 
 
 class AssignmentScope:
@@ -36,39 +51,32 @@ class AssignmentScope:
 
     def __init__(
         self,
-        repository: EvaluationRepositoryPort,
+        repository: AssignmentReader,
         *,
-        experiment_repository: ExperimentRepositoryPort,
+        experiment_repository: AssignmentScopeExperiments,
     ) -> None:
         self.repository = repository
         self.experiment_repository = experiment_repository
 
-    async def assigned_scope_ids(
-        self, *, db: AsyncSession, rater_db_id: uuid.UUID, hypothesis: str
-    ) -> set[str]:
+    async def assigned_scope_ids(self, *, rater_db_id: uuid.UUID, hypothesis: str) -> set[str]:
         """The ``scope_id``s this rater is assigned for one lane (``H1``/``H2``/``audit``)."""
-        rows = await self.repository.list_assignments_for_rater(db, rater_db_id=rater_db_id)
+        rows = await self.repository.list_assignments_for_rater(rater_db_id=rater_db_id)
         return {row.scope_id for row in rows if row.hypothesis == hypothesis}
 
-    async def assigned_audit_item_ids(
-        self, *, db: AsyncSession, rater_db_id: uuid.UUID
-    ) -> set[str]:
+    async def assigned_audit_item_ids(self, *, rater_db_id: uuid.UUID) -> set[str]:
         """The ``audit_item_id``s this rater is assigned (``scope_id`` == ``audit_item_id``)."""
-        return await self.assigned_scope_ids(
-            db=db, rater_db_id=rater_db_id, hypothesis=HYPOTHESIS_AUDIT
-        )
+        return await self.assigned_scope_ids(rater_db_id=rater_db_id, hypothesis=HYPOTHESIS_AUDIT)
 
     async def filter_assigned_packets(
         self,
         *,
-        db: AsyncSession,
         packets: list[EvaluationPacket],
         hypothesis: Hypothesis,
         rater_db_id: uuid.UUID,
     ) -> list[EvaluationPacket]:
         """Keep only the packets whose scope is assigned to this rater (empty if none)."""
         scope_ids = await self.assigned_scope_ids(
-            db=db, rater_db_id=rater_db_id, hypothesis=hypothesis.value
+            rater_db_id=rater_db_id, hypothesis=hypothesis.value
         )
         if not scope_ids:
             return []
@@ -85,7 +93,6 @@ class AssignmentScope:
     async def is_packet_assigned(
         self,
         *,
-        db: AsyncSession,
         packet: EvaluationPacket,
         hypothesis: Hypothesis,
         rater_db_id: uuid.UUID,
@@ -95,7 +102,7 @@ class AssignmentScope:
         if scope_id is None:
             return False
         scope_ids = await self.assigned_scope_ids(
-            db=db, rater_db_id=rater_db_id, hypothesis=hypothesis.value
+            rater_db_id=rater_db_id, hypothesis=hypothesis.value
         )
         return scope_id in scope_ids
 

@@ -6,6 +6,10 @@ because the dashboard shows them together and nothing here writes.
 
 from __future__ import annotations
 
+import uuid
+from typing import Protocol
+
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.evaluation.infrastructure.models import EvaluationPacket
 from app.domains.experiments.api.schemas import (
     EvaluationPacketResponse,
@@ -15,19 +19,53 @@ from app.domains.experiments.api.schemas import (
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.lookups import execution_or_error
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import (
     ConditionCode,
     FocalCaseType,
     Hypothesis,
     PacketStatus,
 )
-from app.domains.experiments.infrastructure.models import ExperimentExecution
+from app.domains.experiments.infrastructure.models import (
+    Experiment,
+    ExperimentConditionRun,
+    ExperimentExecution,
+    ExperimentFocalCase,
+)
 from app.domains.learner_state.domain.models import misconception_codes_for_snapshot
 
 
+class ExperimentExecutionViewReader(Protocol):
+    """Rows rendered together for one execution dashboard response."""
+
+    async def get_execution(self, execution_id: str) -> ExperimentExecution | None: ...
+
+    async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
+
+    async def list_condition_runs(
+        self, execution_db_id: uuid.UUID
+    ) -> list[ExperimentConditionRun]: ...
+
+    async def list_focal_cases(self, execution_db_id: uuid.UUID) -> list[ExperimentFocalCase]: ...
+
+    async def list_packets(self, execution_db_id: uuid.UUID) -> list[EvaluationPacket]: ...
+
+    async def current_artefacts_by_condition_run(
+        self, run_ids: list[str]
+    ) -> dict[str, Artefact]: ...
+
+
+class ExperimentExecutionViewQuery:
+    """Finished execution-detail query injected by the execution route."""
+
+    def __init__(self, reader: ExperimentExecutionViewReader) -> None:
+        self.reader = reader
+
+    async def build_detail(self, *, execution_id: str) -> ExperimentExecutionResponse:
+        return await build_execution_detail_view(self.reader, execution_id=execution_id)
+
+
 async def build_execution_detail_view(
-    experiments: ExperimentRepositoryPort,
+    experiments: ExperimentExecutionViewReader,
     *,
     execution_id: str,
 ) -> ExperimentExecutionResponse:
@@ -42,7 +80,7 @@ async def build_execution_detail_view(
 
 
 async def execution_payload(
-    experiments: ExperimentRepositoryPort,
+    experiments: ExperimentExecutionViewReader,
     *,
     experiment_id: str,
     execution: ExperimentExecution,

@@ -17,7 +17,6 @@ from collections.abc import Mapping
 from typing import TYPE_CHECKING, Protocol, cast
 
 from pydantic import ValidationError
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
@@ -96,7 +95,6 @@ class RatingValidationService:
     async def validate_h2_scores(
         self,
         *,
-        db: AsyncSession,
         packet: EvaluationPacket,
         runtime: PacketRuntimeContext,
         section_scores: list[dict[str, object]] | None,
@@ -116,7 +114,7 @@ class RatingValidationService:
         if not section_scores:
             raise EvaluationApplicationError(422, "h2_section_scores_required")
 
-        valid_section_ids = await self._h2_valid_section_ids(db=db, runtime=runtime, packet=packet)
+        valid_section_ids = await self._h2_valid_section_ids(runtime=runtime, packet=packet)
         candidate_scores, dimension_values, section_means = self._collect_h2_section_scores(
             section_scores=section_scores,
             valid_section_ids=valid_section_ids,
@@ -153,19 +151,17 @@ class RatingValidationService:
     async def _h2_valid_section_ids(
         self,
         *,
-        db: AsyncSession,
         runtime: PacketRuntimeContext,
         packet: EvaluationPacket,
     ) -> set[str]:
         """Resolve the valid section ids for an H2 packet (the BASE-pack section ids)."""
         primary_run = self.primary_run_or_error(runtime=runtime, packet=packet)
-        candidate_artefact = await self.artefact_for_run(db=db, run=primary_run)
+        candidate_artefact = await self.artefact_for_run(run=primary_run)
         candidate_manifest = self.review_pack_or_error(candidate_artefact)
         base_run = self.h2_base_run_or_error(runtime=runtime, packet=packet)
-        base_artefact = await self.artefact_for_run(db=db, run=base_run)
+        base_artefact = await self.artefact_for_run(run=base_run)
         base_manifest = self.review_pack_or_error(base_artefact)
         sections = await self.h2_section_payloads(
-            db=db,
             runtime=runtime,
             base_artefact=base_artefact,
             base_manifest=base_manifest,
@@ -205,7 +201,6 @@ class RatingValidationService:
     async def h2_section_payloads(
         self,
         *,
-        db: AsyncSession,
         runtime: SessionPlanRuntime,
         base_artefact: Artefact,
         base_manifest: PostClassReviewPack,
@@ -219,8 +214,8 @@ class RatingValidationService:
         base step with the candidate step sharing its step_id (stable across
         P0/P1); ``candidate_missing`` flags the drop.
         """
-        candidate_plan_steps = await self.plan_steps_by_step_id(db=db, artefact=candidate_artefact)
-        base_plan_steps = await self.plan_steps_by_step_id(db=db, artefact=base_artefact)
+        candidate_plan_steps = await self.plan_steps_by_step_id(artefact=candidate_artefact)
+        base_plan_steps = await self.plan_steps_by_step_id(artefact=base_artefact)
         objective_text_by_id = self.payloads.objective_text_by_id(runtime.session_plan)
         candidate_steps_by_id = {step.step_id: step for step in candidate_manifest.steps}
 
@@ -263,13 +258,12 @@ class RatingValidationService:
     async def plan_steps_by_step_id(
         self,
         *,
-        db: AsyncSession,
         artefact: Artefact,
     ) -> dict[str, JsonObject]:
         """Build a ``step_id -> plan-step`` index from the artefact's source plan."""
         if not artefact.source_artefact_plan_id:
             return {}
-        plan = await self.artefact_repository.get_plan(db, artefact.source_artefact_plan_id)
+        plan = await self.artefact_repository.get_plan(artefact.source_artefact_plan_id)
         if plan is None:
             return {}
         payload = plan.payload if isinstance(plan.payload, dict) else {}
@@ -300,7 +294,6 @@ class RatingValidationService:
     async def artefact_for_run(
         self,
         *,
-        db: AsyncSession,
         run: ExperimentConditionRun,
     ) -> Artefact:
         """Fetch the current artefact for a condition run; 409/404 if absent.
@@ -309,7 +302,7 @@ class RatingValidationService:
         not a stored forward id on the run.
         """
         artefact = await self.artefact_repository.current_artefact_for_condition_run(
-            db, run.experiment_condition_run_id
+            run.experiment_condition_run_id
         )
         if artefact is None:
             raise EvaluationApplicationError(404, "packet_artefact_not_found")

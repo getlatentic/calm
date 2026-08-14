@@ -10,7 +10,7 @@ Three places share mutable state by design:
   condition AND every focal learner, and persists only after all of them have
   been produced.
 * the H1 condition-family executor hands C4 the very same
-  ``GeneratedStudyPack`` object as C3
+  ``GeneratedReviewPack`` object as C3
   (the fork is deliberate — the teacher gate must be applied to C3's actual pack),
   so two condition writes project one object.
 * failed-condition regeneration deletes and re-persists a condition plus everything
@@ -32,49 +32,55 @@ from typing import Any, cast
 import pytest
 
 from app.domains.artefacts.core.domain.types import ArtefactScope
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501
+from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
+    GenerateBaseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    ObjectiveLearnerState,
+    PersonalisedReviewPackRequest,
+    ReviewPackRequest,
+    SectionGenerationUnit,
+    SourceFigure,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    normalise_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition_run_artefact import (  # noqa: E501  # noqa: E501
     review_pack_manifest,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
+    build_base_review_pack_generator,
+    build_review_pack_personaliser,
 )
 from app.domains.experiments.application.condition_retry import regenerate_failed_condition
 from app.domains.experiments.application.store import ExperimentStore
 from app.domains.experiments.domain.types import ConditionCode, ConditionRunStatus, Hypothesis
+from app.domains.experiments.infrastructure.generated_review_pack_record import (
+    generated_pack_record,
+)
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
-from app.domains.experiments.study_pack.condition_runs.records import (
+from app.domains.experiments.review_pack_study.condition_runs.records import (
     CompletedConditionRun,
     FailedConditionRun,
 )
-from app.domains.experiments.study_pack.conditions.profiles import profile_for
-from app.domains.experiments.study_pack.conditions.study_design import PILOT_ONE_LESSON_CONFIG
-from app.domains.experiments.study_pack.infrastructure.generated_pack_record import (
-    generated_pack_record,
+from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
+from app.domains.experiments.review_pack_study.conditions.study_design import (
+    PILOT_ONE_LESSON_CONFIG,
 )
-from app.domains.experiments.study_pack.request.schemas import (
-    H2StudyPackRequest,
-    ObjectiveLearnerState,
-    SectionGenerationUnit,
-    SourceFigure,
-    StudyPackRequest,
-)
-from app.domains.experiments.study_pack.section.assembly import normalise_section
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
-from app.domains.experiments.study_pack.workflow.deps import (
-    build_condition_pack_generator,
-    build_learner_pack_personaliser,
-)
-from app.domains.experiments.study_pack.workflow.h1.condition_pack import GenerateConditionPack
-from app.domains.experiments.study_pack.workflow.h1.execution import H1ExperimentInput
-from app.domains.experiments.study_pack.workflow.h1.experiment import H1Experiment
-from app.domains.experiments.study_pack.workflow.h2.execution import (
+from app.domains.experiments.review_pack_study.h1.execution import H1ExperimentInput
+from app.domains.experiments.review_pack_study.h1.experiment import H1Experiment
+from app.domains.experiments.review_pack_study.h2.execution import (
     ApprovedBasePack,
     FocalLearner,
     H2ExperimentInput,
 )
-from app.domains.experiments.study_pack.workflow.h2.experiment import H2Experiment
-from app.domains.experiments.study_pack.workflow.h2.outcomes import SomeLearnersFailed
-from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
+from app.domains.experiments.review_pack_study.h2.experiment import H2Experiment
+from app.domains.experiments.review_pack_study.h2.outcomes import SomeLearnersFailed
+from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
 from tests.condition_leakage_support import (
     CanaryPlan,
     EchoModel,
@@ -97,8 +103,8 @@ class _FakeStore:
         self.commits += 1
 
 
-def _condition_packs(model: EchoModel) -> GenerateConditionPack:
-    return build_condition_pack_generator(stand_in_collaborators(model))
+def _condition_packs(model: EchoModel) -> GenerateBaseReviewPack:
+    return build_base_review_pack_generator(stand_in_collaborators(model))
 
 
 class _RecordingStore:
@@ -214,15 +220,15 @@ class _ScribblingPersonaliser(EchoModel):
     async def personalise_section(
         self,
         *,
-        request: StudyPackRequest,
+        request: ReviewPackRequest,
         unit: SectionGenerationUnit,
-        base_section: StudyPackSectionOutput,
+        base_section: ReviewPackSection,
         learner_state: ObjectiveLearnerState,
-    ) -> StudyPackSectionOutput:
-        learner_id = cast(H2StudyPackRequest, request).focal_learner_id
+    ) -> ReviewPackSection:
+        learner_id = cast(PersonalisedReviewPackRequest, request).focal_learner_id
         base_section.title = f"{_MUTATION_MARK} {learner_id}"
         base_section.blocks.append(
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id=f"{_MUTATION_MARK}-{learner_id}",
                 block_type="explanation",
                 text=f"{_MUTATION_MARK} {learner_id}",
@@ -237,19 +243,17 @@ class _ScribblingPersonaliser(EchoModel):
         )
 
 
-async def _base_sections(plan: CanaryPlan) -> list[StudyPackSectionOutput]:
+async def _base_sections(plan: CanaryPlan) -> list[ReviewPackSection]:
     """An approved C4-style base pack for the H2 runs to share."""
     result = await _condition_packs(EchoModel()).generate(
-        experiment_id="EXP-1",
-        lesson_id="LPV-1",
         session_plan=plan.view,
-        profile=profile_for(Hypothesis.H1, ConditionCode.C3),
+        policy=profile_for(Hypothesis.H1, ConditionCode.C3),
         sources=plan.sources,
     )
     return result.sections
 
 
-def _learner_ctx(plan_sections: list[StudyPackSectionOutput], learner: str) -> FocalLearner:
+def _learner_ctx(plan_sections: list[ReviewPackSection], learner: str) -> FocalLearner:
     return FocalLearner(
         focal_learner_id=learner,
         focal_case_db_id=uuid.uuid4(),
@@ -281,7 +285,7 @@ def _h1_input(plan: CanaryPlan) -> H1ExperimentInput:
 
 def _h2_input(
     plan: CanaryPlan,
-    base_sections: list[StudyPackSectionOutput],
+    base_sections: list[ReviewPackSection],
     *,
     learners: tuple[FocalLearner, ...],
 ) -> H2ExperimentInput:
@@ -304,7 +308,7 @@ async def test_h2_runs_never_share_base_section_objects(
     store = _RecordingStore()
     open_store = _RecordingStoreFactory(store)
     experiment = H2Experiment(
-        personaliser=build_learner_pack_personaliser(
+        personaliser=build_review_pack_personaliser(
             stand_in_collaborators(_ScribblingPersonaliser())
         ),
         open_store=open_store,
@@ -332,7 +336,7 @@ async def test_h2_runs_never_share_base_section_objects(
     assert [section.model_dump(mode="json") for section in base_sections] == pristine
 
     for learner, by_code in payloads_by_learner.items():
-        assert isinstance(by_code[ConditionCode.P0].request, H2StudyPackRequest)
+        assert isinstance(by_code[ConditionCode.P0].request, PersonalisedReviewPackRequest)
         p0_projection = str(
             (
                 generated_pack_record(by_code[ConditionCode.P0]),
@@ -381,7 +385,7 @@ async def test_h2_records_the_learners_it_finished_when_one_learner_fails() -> N
         """The real personaliser, except that one learner never finishes."""
 
         def __init__(self) -> None:
-            self._real = build_learner_pack_personaliser(stand_in_collaborators(EchoModel()))
+            self._real = build_review_pack_personaliser(stand_in_collaborators(EchoModel()))
 
         def build_request(self, **kwargs: Any) -> Any:
             return self._real.build_request(**kwargs)
@@ -457,8 +461,8 @@ def test_grounded_figures_are_spliced_into_sections_as_copies() -> None:
     assert not hasattr(figure, "lesson_objective_id")  # output identity never enters the request
 
 
-def _empty_section(section_id: str) -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+def _empty_section(section_id: str) -> ReviewPackSection:
+    return ReviewPackSection(
         section_id=section_id, title="t", lesson_objective_id="draft", blocks=[]
     )
 

@@ -1,10 +1,9 @@
-"""Render conditioned sections as a PostClassReviewPack manifest.
+"""Render generated sections as a PostClassReviewPack manifest.
 
 The rater UI loads a packet's pack from ``artefacts.manifest`` (a
 ``PostClassReviewPack``) via the condition run's ``artefact_id``. Materialising
-the spec-pipeline output into that shape lets the entire existing evaluation flow
-display the conditioned packs unchanged — raters see C0-C3/P0-P1 packs exactly
-where they already look.
+generated output into that shape lets the existing evaluation flow display packs
+unchanged.
 """
 
 from __future__ import annotations
@@ -21,24 +20,26 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
     PracticeBlock,
     VisualBlock,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    LessonContextForGeneration,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackPracticeItem,
+    ReviewPackSection,
+)
 from app.domains.artefacts.types.post_class_review_pack.schemas import (
     PostClassReviewPack,
     ReviewPackStep,
 )
-from app.domains.experiments.study_pack.request.schemas import LessonContextForGeneration
-from app.domains.experiments.study_pack.section.schemas import (
-    PracticeItem,
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
 from app.shared.json_types import JsonObject
 
 
-def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPackSectionOutput]:
+def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[ReviewPackSection]:
     """Recover spec sections from a stored PostClassReviewPack manifest.
 
-    Inverse of ``sections_to_review_pack_manifest`` — e.g. to reuse a cached
-    C3 base for P1. Takes a typed ``PostClassReviewPack`` so the caller owns
+    Inverse of ``sections_to_review_pack_manifest`` — for example, to reuse a
+    cached base during personalisation. Takes a typed ``PostClassReviewPack`` so the caller owns
     validation at the boundary (one ``model_validate`` per read, not per
     consumer); the body just walks the typed models — no per-field
     ``dict.get()``/cast guessing.
@@ -46,11 +47,11 @@ def review_pack_manifest_to_sections(pack: PostClassReviewPack) -> list[StudyPac
     return [_section_from_step(step) for step in pack.steps]
 
 
-def _section_from_step(step: ReviewPackStep) -> StudyPackSectionOutput:
+def _section_from_step(step: ReviewPackStep) -> ReviewPackSection:
     """One stored step back into the section it was rendered from."""
     objective_id = step.lesson_objective_id or step.step_id or ""
-    blocks: list[StudyPackBlock] = []
-    practice: list[PracticeItem] = []
+    blocks: list[ReviewPackBlock] = []
+    practice: list[ReviewPackPracticeItem] = []
     for index, block in enumerate(step.blocks):
         block_id = block.id or f"{step.step_id}:b{index}"
         # Practice is a first-class item on the section, not a block: read back
@@ -61,7 +62,7 @@ def _section_from_step(step: ReviewPackStep) -> StudyPackSectionOutput:
             practice.append(_recover_practice(block, block_id))
         else:
             blocks.append(_recover_block(block, block_id, objective_id))
-    return StudyPackSectionOutput(
+    return ReviewPackSection(
         section_id=step.step_id or objective_id,
         title=step.title or "",
         lesson_objective_id=objective_id,
@@ -71,13 +72,13 @@ def _section_from_step(step: ReviewPackStep) -> StudyPackSectionOutput:
     )
 
 
-def _recover_practice(block: PracticeBlock, block_id: str) -> PracticeItem:
-    return PracticeItem(item_id=block_id, prompt=block.question, answer=block.answer)
+def _recover_practice(block: PracticeBlock, block_id: str) -> ReviewPackPracticeItem:
+    return ReviewPackPracticeItem(item_id=block_id, prompt=block.question, answer=block.answer)
 
 
-def _recover_block(block: ContentBlock, block_id: str, objective_id: str) -> StudyPackBlock:
+def _recover_block(block: ContentBlock, block_id: str, objective_id: str) -> ReviewPackBlock:
     if isinstance(block, VisualBlock):
-        return StudyPackBlock(
+        return ReviewPackBlock(
             block_id=block_id,
             block_type="visual",
             lesson_objective_id=objective_id,
@@ -95,7 +96,7 @@ def _recover_block(block: ContentBlock, block_id: str, objective_id: str) -> Stu
     # The field is authoritative; the trailer is how packs stored before it
     # carried their refs, so it is still read back.
     text, trailing = _split_source_trailer(explanation.content if explanation else "")
-    return StudyPackBlock(
+    return ReviewPackBlock(
         block_id=block_id,
         block_type="explanation",
         text=text,
@@ -126,7 +127,7 @@ def _split_source_trailer(content: str) -> tuple[str, list[str]]:
     return content[: match.start()], refs
 
 
-def _block_markdown(block: StudyPackBlock) -> str:
+def _block_markdown(block: ReviewPackBlock) -> str:
     # The generated text often already opens with its own heading
     # (``**Worked Example**`` / ``### …``). Only prepend the generic kind label
     # when it doesn't, so the two don't stack into a duplicate header.
@@ -136,7 +137,7 @@ def _block_markdown(block: StudyPackBlock) -> str:
     return f"{label}{block.text}"
 
 
-def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
+def _explanation_block(block: ReviewPackBlock, section_id: str, index: int) -> JsonObject:
     # Map every text spec block to an ExplanationBlock (always valid + renderable);
     # the original block_type is preserved as a markdown label and in the raw
     # generated_pack for research.
@@ -148,7 +149,7 @@ def _explanation_block(block: StudyPackBlock, section_id: str, index: int) -> Js
     }
 
 
-def _visual_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObject:
+def _visual_block(block: ReviewPackBlock, section_id: str, index: int) -> JsonObject:
     # Grounded figure carried from the lesson plan — emit the published VisualBlock shape
     # the shared frontend renderer dispatches on (type="visual", variant="image"), which
     # ReviewPackStep validates via the ContentBlock union.
@@ -169,7 +170,7 @@ def _visual_block(block: StudyPackBlock, section_id: str, index: int) -> JsonObj
 _CONTENT_BLOCK: TypeAdapter[ContentBlock] = TypeAdapter(ContentBlock)
 
 
-def _manifest_block(block: StudyPackBlock, section_id: str, index: int) -> ContentBlock:
+def _manifest_block(block: ReviewPackBlock, section_id: str, index: int) -> ContentBlock:
     raw = (
         _visual_block(block, section_id, index)
         if block.block_type == "visual"
@@ -179,7 +180,7 @@ def _manifest_block(block: StudyPackBlock, section_id: str, index: int) -> Conte
 
 
 def _practice_block(
-    item: PracticeItem, section: StudyPackSectionOutput, index: int
+    item: ReviewPackPracticeItem, section: ReviewPackSection, index: int
 ) -> ContentBlock:
     """One practice item as a manifest block, question and answer still apart.
 
@@ -209,7 +210,7 @@ def _practice_block(
 
 def sections_to_review_pack_manifest(
     *,
-    sections: list[StudyPackSectionOutput],
+    sections: list[ReviewPackSection],
     artefact_id: str,
     plan_version_id: str,
     scope: ArtefactScope,

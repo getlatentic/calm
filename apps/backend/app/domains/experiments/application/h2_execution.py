@@ -12,36 +12,73 @@ INPUTS_MISSING category, not answered to an HTTP caller.
 
 from __future__ import annotations
 
+import uuid
 from dataclasses import dataclass
+from typing import Protocol
 
-from pydantic import ValidationError
-
-from app.domains.experiments.application.c4_governance_service import approved_c4_base
+from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
+    to_session_signals,
+    to_spec_objective_state,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_sources import (
+    resolve_lesson_sources,
+)
+from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.experiments.application.c4_base_pack import approved_c4_base
+from app.domains.experiments.application.conditioned_plan import validated_session_plan
 from app.domains.experiments.application.focal_case_records import (
     RecordedFocalCase,
     record_focal_cases,
 )
 from app.domains.experiments.application.focal_learner_selection import select_focal_learners
-from app.domains.experiments.application.learner_state_mapper import (
-    to_session_signals,
-    to_spec_objective_state,
-)
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.application.store import ExperimentStore
 from app.domains.experiments.domain.types import ConditionedInputsMissingError
-from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
-from app.domains.experiments.study_pack.request.lesson_sources import resolve_lesson_sources
-from app.domains.experiments.study_pack.workflow.h2.execution import (
+from app.domains.experiments.infrastructure.models import (
+    Experiment,
+    ExperimentConditionRun,
+    ExperimentExecution,
+)
+from app.domains.experiments.review_pack_study.h2.execution import (
     ApprovedBasePack,
     FocalLearner,
     H2ExperimentInput,
 )
-from app.domains.experiments.study_pack.workflow.h2.experiment import H2Experiment
-from app.domains.experiments.study_pack.workflow.h2.outcomes import H2Verdict
-from app.domains.experiments.study_pack.workflow.progress import ProgressSink, watch_generation
-from app.domains.experiments.study_pack.workflow.run import ExperimentRun, LessonUnderStudy
+from app.domains.experiments.review_pack_study.h2.experiment import H2Experiment
+from app.domains.experiments.review_pack_study.h2.outcomes import H2Verdict
+from app.domains.experiments.review_pack_study.progress import ProgressSink, watch_generation
+from app.domains.experiments.review_pack_study.run import ExperimentRun, LessonUnderStudy
 from app.domains.expert_content.application.excerpts_port import ExcerptsPort
+from app.domains.learners.models import LearnerProfile
+from app.domains.teaching.models import TeacherWorkspace
 from app.shared.session_plan_view import SessionPlanView
+
+
+class H2InputReader(Protocol):
+    """Frozen plan, C4 gate, learner, and diagnostic reads required to prepare H2."""
+
+    async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
+
+    async def get_plan_version(self, plan_version_id: str) -> PlanVersion | None: ...
+
+    async def list_executions_for_experiment(
+        self, experiment_db_id: uuid.UUID
+    ) -> list[ExperimentExecution]: ...
+
+    async def list_condition_runs(
+        self, execution_db_id: uuid.UUID
+    ) -> list[ExperimentConditionRun]: ...
+
+    async def current_artefact_for_condition_run(self, run_id: str) -> Artefact | None: ...
+
+    async def get_workspace(self, workspace_id: uuid.UUID) -> TeacherWorkspace | None: ...
+
+    async def list_all_learners_for_class(self, *, class_id: uuid.UUID) -> list[LearnerProfile]: ...
+
+    async def latest_diagnostic_for_learner(
+        self, *, student_id: str, plan_version_id: str
+    ) -> ExitTicketSubmission | None: ...
 
 
 @dataclass(frozen=True)
@@ -62,25 +99,35 @@ async def run_h2_execution(
     on_progress: ProgressSink | None = None,
 ) -> H2Verdict:
     """Check the gate, record the focal cases, commit, then generate."""
-    experiments = store.experiments
-    inputs = await validated_h2_inputs(experiments=experiments, execution=execution)
-    base_pack = await approved_c4_base(experiments=experiments, experiment=inputs.experiment)
-
-    learners = await select_focal_learners(experiments=experiments, experiment=inputs.experiment)
-    focal_cases = await record_focal_cases(
-        experiments=experiments,
-        execution=execution,
-        experiment=inputs.experiment,
-        learners=learners,
-    )
-    experiment = await load_h2_experiment(
-        excerpts=excerpts,
-        execution=execution,
-        inputs=inputs,
-        base_pack=base_pack,
-        focal_cases=focal_cases,
-    )
-    await store.commit()
+    experiments = store.h2_inputs
+    try:
+        inputs = await validated_h2_inputs(experiments=experiments, execution=execution)
+        base_pack = await approved_c4_base(
+            experiments=experiments,
+            experiment=inputs.experiment,
+        )
+        learners = await select_focal_learners(
+            experiments=experiments,
+            experiment=inputs.experiment,
+        )
+        focal_cases = await record_focal_cases(
+            experiments=experiments,
+            focal_cases=store.focal_cases,
+            execution=execution,
+            experiment=inputs.experiment,
+            learners=learners,
+        )
+        experiment = await load_h2_experiment(
+            excerpts=excerpts,
+            execution=execution,
+            inputs=inputs,
+            base_pack=base_pack,
+            focal_cases=focal_cases,
+        )
+        await store.commit()
+    except BaseException:
+        await store.rollback()
+        raise
 
     with watch_generation(on_progress, total=len(experiment.learners)):
         return await runner.run(experiment=experiment)
@@ -88,7 +135,7 @@ async def run_h2_execution(
 
 async def validated_h2_inputs(
     *,
-    experiments: ExperimentRepositoryPort,
+    experiments: H2InputReader,
     execution: ExperimentExecution,
 ) -> H2Inputs:
     """The experiment and the frozen plan it studies, or why neither is usable."""
@@ -97,13 +144,7 @@ async def validated_h2_inputs(
         raise ConditionedInputsMissingError("experiment_not_found")
     if experiment.plan_version_id is None:
         raise ConditionedInputsMissingError("experiment_plan_not_authored")
-    plan_version = await experiments.get_plan_version(experiment.plan_version_id)
-    if plan_version is None:
-        raise ConditionedInputsMissingError("plan_version_not_found")
-    try:
-        session_plan = SessionPlanView.model_validate(plan_version.session_plan)
-    except ValidationError as exc:
-        raise ConditionedInputsMissingError("plan_version_session_plan_missing") from exc
+    session_plan = await validated_session_plan(experiments, experiment.plan_version_id)
     return H2Inputs(
         experiment=experiment,
         plan_version_id=experiment.plan_version_id,

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from app.config import CONFIG
 from app.shared.experiment_enums import Hypothesis
 from app.shared.json_types import JsonObject
 
@@ -153,3 +154,15 @@ def rubric_for(hypothesis: Hypothesis | str) -> tuple[Mapping[str, object], ...]
     """Return the per-hypothesis rubric (accepts enum or string value)."""
     key = hypothesis if isinstance(hypothesis, Hypothesis) else Hypothesis(hypothesis)
     return RUBRIC_BY_HYPOTHESIS[key]
+
+
+def rubric_for_display(rubric: tuple[Mapping[str, object], ...]) -> list[dict[str, object]]:
+    """Attach configured teacher-facing labels to rubric criteria."""
+    aliases = CONFIG.rater_term_aliases
+    return [
+        {
+            **criterion,
+            "display_label": aliases.get(str(criterion["criterion_id"]), str(criterion["label"])),
+        }
+        for criterion in rubric
+    ]

@@ -8,26 +8,33 @@ smuggling the lesson plan back into the personalisation path.
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.request.schemas import SectionGenerationUnit
-from app.domains.experiments.study_pack.section.evidence import unit_for_p1_repair
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    SectionGenerationUnit,
 )
-from app.domains.experiments.study_pack.validation.schemas import CheckResult, ValidationResult
-from app.domains.experiments.study_pack.workflow.revision.decisions import (
+from app.domains.artefacts.types.post_class_review_pack.application.revision.decisions import (
     implicated_objectives,
     issues_for_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+    CheckResult,
+    ValidationResult,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
+    unit_for_personalisation_repair,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
 )
 
 
 def _section(objective_id: str, text: str = "x", refs: list[str] | None = None):
-    return StudyPackSectionOutput(
+    return ReviewPackSection(
         section_id=f"objective:{objective_id}",
         title="t",
         lesson_objective_id=objective_id,
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text=text,
@@ -98,7 +105,7 @@ def test_p1_repair_unit_strips_lesson_plan_steps() -> None:
             {"who": "student", "what": "listen"},
         ],
     )
-    stripped = unit_for_p1_repair(unit, _section("lop01"))
+    stripped = unit_for_personalisation_repair(unit, _section("lop01"))
     assert stripped.step_content is None
     assert stripped.step_title is None
     assert stripped.activities == []

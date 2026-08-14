@@ -12,21 +12,29 @@ import re
 
 import pytest
 
-from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.conditions.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.generation.prompt_projection import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+    EVIDENCE_LABEL,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+    LessonSources,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
+    normalise_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
     RECORD_KEYS,
     prompt_lesson,
     prompt_unit,
 )
-from app.domains.experiments.study_pack.request.evidence import EVIDENCE_LABEL
-from app.domains.experiments.study_pack.request.h1.builder import H1StudyPackRequestBuilder
-from app.domains.experiments.study_pack.request.sources import LessonSources
-from app.domains.experiments.study_pack.section.assembly import normalise_section
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
+from app.domains.experiments.domain.types import ConditionCode
+from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.dump_inputs import _dump_lesson_json
@@ -37,11 +45,9 @@ RECORD_KEY = re.compile(r"\b(?:lo-|step-|unit:|objective:)[a-z0-9:\-]+", re.IGNO
 
 def _prompt_blob(lesson: str, plan: dict, code: ConditionCode) -> str:
     session_plan = SessionPlanView.model_validate(plan)
-    request = H1StudyPackRequestBuilder().build(
-        experiment_id="x",
-        lesson_id=lesson,
+    request = BaseReviewPackRequestBuilder().build(
         session_plan=session_plan,
-        profile=H1_CONDITION_PROFILES[code],
+        policy=H1_CONDITION_PROFILES[code],
         sources=LessonSources.unresolved(session_plan.references),
     )
     parts = []
@@ -60,11 +66,9 @@ def test_no_record_keys_reach_the_model(case: dict, code: ConditionCode) -> None
 @pytest.mark.parametrize("case", CASES, ids=[c["lesson"] for c in CASES])
 def test_the_citable_label_is_the_lessons_own_words(case: dict) -> None:
     session_plan = SessionPlanView.model_validate(case["plan"])
-    request = H1StudyPackRequestBuilder().build(
-        experiment_id="x",
-        lesson_id=case["lesson"],
+    request = BaseReviewPackRequestBuilder().build(
         session_plan=session_plan,
-        profile=H1_CONDITION_PROFILES[ConditionCode.C2],
+        policy=H1_CONDITION_PROFILES[ConditionCode.C2],
         sources=LessonSources.unresolved(session_plan.references),
     )
     for unit in request.units:
@@ -76,20 +80,18 @@ def test_the_citable_label_is_the_lessons_own_words(case: dict) -> None:
 def test_identity_is_restored_after_generation() -> None:
     """The ids are withheld from the prompt precisely because we stamp them."""
     session_plan = SessionPlanView.model_validate(CASES[0]["plan"])
-    request = H1StudyPackRequestBuilder().build(
-        experiment_id="x",
-        lesson_id=CASES[0]["lesson"],
+    request = BaseReviewPackRequestBuilder().build(
         session_plan=session_plan,
-        profile=H1_CONDITION_PROFILES[ConditionCode.C2],
+        policy=H1_CONDITION_PROFILES[ConditionCode.C2],
         sources=LessonSources.unresolved(session_plan.references),
     )
     unit = request.units[0]
-    stray = StudyPackSectionOutput(
+    stray = ReviewPackSection(
         section_id="whatever-the-model-said",
         title="t",
         lesson_objective_id="also-wrong",
         blocks=[
-            StudyPackBlock(block_id="", block_type="explanation", text="x", lesson_objective_id="")
+            ReviewPackBlock(block_id="", block_type="explanation", text="x", lesson_objective_id="")
         ],
     )
     fixed = normalise_section(stray, unit)
@@ -134,11 +136,9 @@ def test_the_input_dump_prints_the_payload_itself(case: dict, code: ConditionCod
     own two functions now, and this fails if it stops.
     """
     session_plan = SessionPlanView.model_validate(case["plan"])
-    request = H1StudyPackRequestBuilder().build(
-        experiment_id="x",
-        lesson_id=case["lesson"],
+    request = BaseReviewPackRequestBuilder().build(
         session_plan=session_plan,
-        profile=H1_CONDITION_PROFILES[code],
+        policy=H1_CONDITION_PROFILES[code],
         sources=LessonSources.unresolved(session_plan.references),
     )
     dumped = json.loads(_dump_lesson_json(request))

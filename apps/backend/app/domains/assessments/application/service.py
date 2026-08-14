@@ -372,7 +372,6 @@ class AssessmentApplicationService:
         stays decoupled from the pack-generation module (no cross-domain import cycle).
         """
         try:
-
             await build_generation_job_service().enqueue(
                 db, student_id=student_id, plan_version_id=plan_version_id
             )

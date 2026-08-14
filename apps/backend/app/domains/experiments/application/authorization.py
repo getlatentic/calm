@@ -17,16 +17,31 @@ the route must not leak the existence of another tenant's row.
 
 from __future__ import annotations
 
+import uuid
+from typing import Protocol
+
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.infrastructure.models import Experiment
 from app.shared.auth import ROLE_ADMIN, Actor
+
+
+class ExperimentAccessReader(Protocol):
+    """Experiment identity and ownership reads used by the authorization gate."""
+
+    async def get_experiment(self, experiment_id: str) -> Experiment | None: ...
+
+    async def is_workspace_owned_by_teacher(
+        self,
+        *,
+        workspace_id: uuid.UUID,
+        teacher_id: uuid.UUID,
+    ) -> bool: ...
 
 
 class ExperimentAuthorization:
     """Gate per-id experiment access against the caller's ``Actor``."""
 
-    def __init__(self, repository: ExperimentRepositoryPort) -> None:
+    def __init__(self, repository: ExperimentAccessReader) -> None:
         self._repository = repository
 
     async def load_and_authorize_experiment(

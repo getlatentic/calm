@@ -17,21 +17,35 @@ for the expert-teacher evaluation in the thesis design.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+import uuid
+from collections.abc import Callable, Sequence
+from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.evaluation.application.identity_ports import RaterRegistrationStore
 from app.domains.evaluation.application.synthetic_rater import rate_experiment
 from app.domains.evaluation.application.synthetic_teacher import review_experiment
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
 )
+from app.domains.experiments.application.packet_export_store import PacketExportStore
 from app.domains.experiments.application.service import ExperimentApplicationService
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.shared.json_types import JsonObject
 
 ProgressFn = Callable[[JsonObject], None]
+
+
+class SyntheticExecution(Protocol):
+    execution_id: str
+
+
+class SyntheticExecutionReader(Protocol):
+    async def list_executions_for_experiment(
+        self, experiment_db_id: uuid.UUID
+    ) -> Sequence[SyntheticExecution]: ...
 
 
 def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
@@ -42,18 +56,22 @@ def _emit(on_progress: ProgressFn | None, event: JsonObject) -> None:
 async def _export_all_executions(
     service: ExperimentApplicationService,
     *,
+    experiments: SyntheticExecutionReader,
+    packet_export_store: PacketExportStore,
     experiment_id: str,
     on_progress: ProgressFn | None,
 ) -> tuple[int, int]:
     """Export packets for every execution; skip (don't fail) ones that aren't ready."""
     experiment = await service.get_experiment(experiment_id=experiment_id)
-    executions = await service.repository.list_executions_for_experiment(experiment.id)
+    executions = await experiments.list_executions_for_experiment(experiment.id)
+    execution_ids = tuple(execution.execution_id for execution in executions)
+    await packet_export_store.rollback()
     exported = 0
     skipped = 0
-    for execution in executions:
+    for execution_id in execution_ids:
         try:
-            packets = await PacketExportApplicationService(service.repository).export_packets(
-                execution_id=execution.execution_id
+            packets = await PacketExportApplicationService(packet_export_store).export_packets(
+                execution_id=execution_id
             )
             exported += len(packets)
         except ExperimentApplicationError as error:
@@ -63,7 +81,7 @@ async def _export_all_executions(
                 {
                     "type": "progress",
                     "phase": "loop",
-                    "message": f"Export skipped for {execution.execution_id}: {error.detail}",
+                    "message": f"Export skipped for {execution_id}: {error.detail}",
                 },
             )
     _emit(
@@ -71,7 +89,7 @@ async def _export_all_executions(
         {
             "type": "progress",
             "phase": "loop",
-            "message": f"{exported} packet(s) exported across {len(executions)} execution(s)",
+            "message": f"{exported} packet(s) exported across {len(execution_ids)} execution(s)",
         },
     )
     return exported, skipped
@@ -80,13 +98,16 @@ async def _export_all_executions(
 async def run_synthetic_loop(
     db: AsyncSession,
     *,
+    identity_store: RaterRegistrationStore,
+    packet_export_store: PacketExportStore,
     experiment_id: str,
     max_rounds: int = 2,
     personas: list[str] | None = None,
     on_progress: ProgressFn | None = None,
 ) -> JsonObject:
     """Run teacher-review -> export -> rate for one experiment, in order."""
-    service = ExperimentApplicationService(ExperimentRepository(db))
+    experiments = ExperimentRepository(db)
+    service = ExperimentApplicationService(experiments)
     _emit(
         on_progress,
         {"type": "start", "phase": "loop", "message": "Synthetic evaluation loop starting…"},
@@ -96,10 +117,18 @@ async def run_synthetic_loop(
         db, experiment_id=experiment_id, max_rounds=max_rounds, on_progress=on_progress
     )
     exported, skipped = await _export_all_executions(
-        service, experiment_id=experiment_id, on_progress=on_progress
+        service,
+        experiments=experiments,
+        packet_export_store=packet_export_store,
+        experiment_id=experiment_id,
+        on_progress=on_progress,
     )
     rating = await rate_experiment(
-        db, experiment_id=experiment_id, personas=personas, on_progress=on_progress
+        db,
+        identity_store=identity_store,
+        experiment_id=experiment_id,
+        personas=personas,
+        on_progress=on_progress,
     )
 
     _emit(

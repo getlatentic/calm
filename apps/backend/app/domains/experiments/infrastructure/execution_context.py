@@ -56,7 +56,7 @@ def bind_condition_retry_context(session: AsyncSession) -> ConditionRetryContext
     return ConditionRetryContext(
         store=store,
         excerpts=SqlAlchemyExcerpts(session),
-        condition_runs=store.condition_runs,
+        condition_runs=store.condition_recovery,
     )
 
 

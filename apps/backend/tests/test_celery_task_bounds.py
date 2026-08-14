@@ -69,7 +69,7 @@ def test_publish_fails_fast_on_a_down_broker() -> None:
 
 
 def test_max_task_deliveries_is_a_small_positive_bound() -> None:
-    from app.infra.celery_app import MAX_TASK_DELIVERIES
+    from app.shared.worker_delivery import MAX_TASK_DELIVERIES
 
     # Tolerates a transient crash/deploy mid-task, but still bounds a true poison loop.
     assert 1 <= MAX_TASK_DELIVERIES <= 10

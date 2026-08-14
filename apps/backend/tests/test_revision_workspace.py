@@ -8,31 +8,31 @@ risk to check for but a state the workspace cannot express.
 
 from __future__ import annotations
 
-from app.domains.experiments.study_pack.generation.edit_section import (
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.edit_section import (
     editing_tools,
     file_to_section,
     locate,
     section_to_file,
 )
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
 
 
-def _section() -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+def _section() -> ReviewPackSection:
+    return ReviewPackSection(
         section_id="s1",
         title="Perimeter of shapes",
         lesson_objective_id="lop01",
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text="The perimeter is the distance round a shape.",
                 lesson_objective_id="lop01",
             ),
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="fig",
                 block_type="visual",
                 variant="diagram_tikz",
@@ -41,7 +41,7 @@ def _section() -> StudyPackSectionOutput:
                 source_tikz="\\begin{tikzpicture}...",
                 lesson_objective_id="lop01",
             ),
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b2",
                 block_type="worked_example",
                 text="Find the perimeter of a 5 cm square. Answer: 25 cm.",

@@ -12,49 +12,57 @@ import pytest
 from condition_leakage_support import EchoModel
 from recording_lm import RecordingLM
 
-from app.domains.experiments.study_pack.conditions.profiles import (
-    ConditionProfile,
-    ContextPolicy,
-    ValidationPolicy,
+from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
+    revision_pack_spec,
 )
-from app.domains.experiments.study_pack.generation.contracts.critique_sections import ContentFinding
-from app.domains.experiments.study_pack.generation.critique_sections import (
+from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+    BaseReviewPackRequest,
+    GenerationPolicyContext,
+    LessonContextForGeneration,
+    SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.revision.decisions import (
+    implicated_objectives,
+    issue_messages,
+    issues_for_section,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
+    FinaliseReviewPack,
+)
+from app.domains.artefacts.types.post_class_review_pack.application.validation.schemas import (
+    ValidationResult,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    ReviewPackBlock,
+    ReviewPackSection,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.critique_sections import (  # noqa: E501
+    ContentFinding,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
     CONTENT_CHECKS,
     CritiqueSections,
     _as_check_result,
     learner_view,
 )
-from app.domains.experiments.study_pack.request.artefact import revision_pack_spec
-from app.domains.experiments.study_pack.request.schemas import (
-    GenerationPolicyContext,
-    H1StudyPackRequest,
-    LessonContextForGeneration,
-    SectionGenerationUnit,
+from app.domains.experiments.review_pack_study.conditions.profiles import (
+    ConditionProfile,
+    ContextPolicy,
+    ValidationPolicy,
 )
-from app.domains.experiments.study_pack.section.schemas import (
-    StudyPackBlock,
-    StudyPackSectionOutput,
-)
-from app.domains.experiments.study_pack.validation.schemas import ValidationResult
-from app.domains.experiments.study_pack.workflow.revision.decisions import (
-    implicated_objectives,
-    issue_messages,
-    issues_for_section,
-)
-from app.domains.experiments.study_pack.workflow.revision.finalise_pack import FinaliseStudyPack
 
 _OBJECTIVE = "lop01"
 
 
 def _section(
     objective_id: str = _OBJECTIVE, text: str = "Two plus two is four."
-) -> StudyPackSectionOutput:
-    return StudyPackSectionOutput(
+) -> ReviewPackSection:
+    return ReviewPackSection(
         section_id=f"objective:{objective_id}",
         title="Adding numbers",
         lesson_objective_id=objective_id,
         blocks=[
-            StudyPackBlock(
+            ReviewPackBlock(
                 block_id="b1",
                 block_type="explanation",
                 text=text,
@@ -64,12 +72,10 @@ def _section(
     )
 
 
-def _request(sections: list[StudyPackSectionOutput]) -> H1StudyPackRequest:
-    return H1StudyPackRequest(
-        experiment_id="e1",
-        lesson_id="l1",
+def _request(sections: list[ReviewPackSection]) -> BaseReviewPackRequest:
+    return BaseReviewPackRequest(
         artefact_spec=revision_pack_spec("JSS1"),
-        profile=_profile(("content_grounding",), max_retries=2),
+        generation_policy=_profile(("content_grounding",), max_retries=2).generation_policy(),
         policy=GenerationPolicyContext(
             require_source_refs=False,
             use_only_provided_sources=False,
@@ -139,8 +145,8 @@ def _finding(defect: str = "grounding", quote: str = "the canteen sold 40 pies")
     return ContentFinding(defect=defect, quote=quote, problem="never happened")
 
 
-def _revision(critic: _StubCritic) -> FinaliseStudyPack:
-    return FinaliseStudyPack(
+def _revision(critic: _StubCritic) -> FinaliseReviewPack:
+    return FinaliseReviewPack(
         generator=EchoModel(),
         repairer=EchoModel(),
         critic=critic,
@@ -183,7 +189,7 @@ async def test_clean_critic_leaves_the_pack_untouched() -> None:
     profile = _profile(("content_grounding",), max_retries=2)
 
     result = await _revision(critic).finalise(
-        profile=profile, request=_request(sections), sections=sections
+        policy=profile, request=_request(sections), sections=sections
     )
 
     assert result.validation.passed is True
@@ -198,13 +204,13 @@ async def test_repair_stops_as_soon_as_the_critic_is_satisfied(monkeypatch) -> N
     revision = _revision(critic)
     repairs = _CountingRepairer()
 
-    async def _repair(**kwargs: object) -> list[StudyPackSectionOutput]:
+    async def _repair(**kwargs: object) -> list[ReviewPackSection]:
         repairs.calls += 1
         return kwargs["sections"]  # type: ignore[return-value]
 
     monkeypatch.setattr(revision, "_revise", _repair)
     result = await revision.finalise(
-        profile=_profile(("content_grounding",), max_retries=2),
+        policy=_profile(("content_grounding",), max_retries=2),
         request=_request(sections),
         sections=sections,
     )
@@ -223,13 +229,13 @@ async def test_the_loop_is_bounded_by_max_retries(monkeypatch) -> None:  # noqa:
     revision = _revision(critic)
     repairs = _CountingRepairer()
 
-    async def _repair(**kwargs: object) -> list[StudyPackSectionOutput]:
+    async def _repair(**kwargs: object) -> list[ReviewPackSection]:
         repairs.calls += 1
         return kwargs["sections"]  # type: ignore[return-value]
 
     monkeypatch.setattr(revision, "_revise", _repair)
     result = await revision.finalise(
-        profile=_profile(("content_grounding",), max_retries=2),
+        policy=_profile(("content_grounding",), max_retries=2),
         request=_request(sections),
         sections=sections,
     )
@@ -255,7 +261,9 @@ async def test_a_profile_without_content_checks_costs_no_llm_call() -> None:
 def test_findings_quoting_absent_text_are_dropped() -> None:
     """A finding whose quote is not in the learner view is about text the
     learner never sees - hallucinated, or aimed at serialization."""
-    from app.domains.experiments.study_pack.generation.critique_sections import learner_view
+    from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
+        learner_view,
+    )
 
     section = _section(text="The perimeter is the distance round the shape.")
     view = learner_view(section)
@@ -276,11 +284,11 @@ async def test_heavily_flagged_sections_regenerate_instead_of_patching(monkeypat
     revision = _revision(critic)
     calls = {"repair": 0, "regenerate": 0}
 
-    async def _repair(**kwargs: object) -> StudyPackSectionOutput:
+    async def _repair(**kwargs: object) -> ReviewPackSection:
         calls["repair"] += 1
         return kwargs["failed_section"]  # type: ignore[return-value]
 
-    async def _generate_section(**kwargs: object) -> StudyPackSectionOutput:
+    async def _generate_section(**kwargs: object) -> ReviewPackSection:
         calls["regenerate"] += 1
         unit = kwargs["unit"]
         assert "Do not repeat these mistakes" in unit.objective_text  # type: ignore[union-attr]
@@ -289,7 +297,7 @@ async def test_heavily_flagged_sections_regenerate_instead_of_patching(monkeypat
     monkeypatch.setattr(revision._repairer, "repair_section", _repair, raising=False)
     monkeypatch.setattr(revision._generator, "generate_section", _generate_section, raising=False)
     result = await revision.finalise(
-        profile=_profile(("content_grounding",), max_retries=2),
+        policy=_profile(("content_grounding",), max_retries=2),
         request=_request(sections),
         sections=sections,
     )
@@ -317,18 +325,18 @@ async def test_a_section_at_the_threshold_is_patched_not_regenerated(
     revision = _revision(critic)
     calls = {"repair": 0, "regenerate": 0}
 
-    async def _repair(**kwargs: object) -> StudyPackSectionOutput:
+    async def _repair(**kwargs: object) -> ReviewPackSection:
         calls["repair"] += 1
         return kwargs["failed_section"]  # type: ignore[return-value]
 
-    async def _generate_section(**kwargs: object) -> StudyPackSectionOutput:
+    async def _generate_section(**kwargs: object) -> ReviewPackSection:
         calls["regenerate"] += 1
         return _section(text="rewritten cleanly")
 
     monkeypatch.setattr(revision._repairer, "repair_section", _repair, raising=False)
     monkeypatch.setattr(revision._generator, "generate_section", _generate_section, raising=False)
     await revision.finalise(
-        profile=_profile(("content_grounding",), max_retries=2),
+        policy=_profile(("content_grounding",), max_retries=2),
         request=_request(sections),
         sections=sections,
     )

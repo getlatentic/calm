@@ -12,7 +12,7 @@ the right one:
 | Question | Where to look |
 | --- | --- |
 | **"What does this research / domain term mean?"** — H1/H2, C0–C4, P0–P1, condition codes, focal learner, condition run, evaluation packet, exit ticket, plan version, post-class review pack, identifier conventions (`subtopic_id`, `kc_code`, `session_id`), the dual-key pattern, naming divergences vs the current code | [`@../../../docs/source-of-truth/glossary.md`](../../../docs/source-of-truth/glossary.md) — the **canonical** thesis-level glossary (~14 sections, last realigned to the June-5 settled design). |
-| **"What does this code-shape / architecture term mean?"** — `api/` / `application/` / `domain/` / `infrastructure/` / `models/` / `schemas/` / `types.py`, view-service vs write-service, the read/write seam, the seven layer rules, batched `IN(...)` queries, port vs adapter, `ExperimentListFilters`, structural patterns | THIS document. Layer Taxonomy + Naming Taxonomy + [`code-design-rules.md`](./code-design-rules.md) are authoritative. |
+| **"What does this code-shape / architecture term mean?"** — `api/` / `application/` / `domain/` / `infrastructure/` / `models/` / `schemas/` / `types.py`, application input/output, the read/write seam, batched `IN(...)` queries, port vs adapter, `ExperimentListFilters`, structural patterns | THIS document. Layer Taxonomy + Naming Taxonomy + [`application-boundaries.md`](./application-boundaries.md) + [`code-design-rules.md`](./code-design-rules.md) are authoritative. |
 
 If you can't decide which a term belongs to, the heuristic: **does the term
 appear in the thesis or the dashboard the researcher sees?** That's the
@@ -26,6 +26,12 @@ older one carries stale terms like `TutoringPack`). Do not cite it for new
 work.
 
 ## Design Goals
+
+The mandatory unit-of-work, repository, port, and ORM rules are defined in
+[`persistence-boundaries.md`](persistence-boundaries.md). This baseline defines the layer
+taxonomy; the persistence rule defines how data access crosses those layers.
+The transport-neutral callable contract and module-granularity rules are defined in
+[`application-boundaries.md`](application-boundaries.md).
 
 - Keep HTTP transport separate from business orchestration.
 - Keep persistence separate from use-case orchestration.
@@ -49,6 +55,7 @@ Allowed responsibilities:
 - response mapping
 - status codes
 - dependency injection wiring for HTTP entrypoints
+- mapping HTTP request/response schemas to and from application input/output records
 
 Not allowed:
 
@@ -62,7 +69,8 @@ Use-case orchestration.
 
 Allowed responsibilities:
 
-- run a business workflow from validated inputs
+- expose a transport-neutral operation with one explicit input and output
+- run a business workflow from validated application inputs
 - call ports, repositories, validators, and domain services
 - coordinate transactions and side effects at the use-case level
 
@@ -71,6 +79,7 @@ Not allowed:
 - FastAPI request/response concerns
 - raw SQLAlchemy model definitions
 - schema duplication
+- transport-specific errors, exit codes, or message envelopes
 
 ### `domain/`
 
@@ -456,6 +465,8 @@ Repositories, ORM models, and persistence-oriented services.
 ## Module Quality Baseline
 
 These are the default review questions for any new file or refactor.
+The binding package/file/class/function rules live in
+[`application-boundaries.md`](application-boundaries.md#package-and-file-granularity).
 
 - Does this file have one clear reason to change?
 - Does the main class know only what it needs to know?
@@ -569,11 +580,8 @@ into new HTTP contracts.
 
 ## Current Reference Modules
 
-Use these modules as the current style baseline:
-
-- `artefacts/types/lesson_plan/application/service.py`
-- `artefacts/types/lesson_plan/drafting/application/runtime/service.py`
-- `artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/generator.py`
-- `artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/objective_atomizer.py`
-- `artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/kc_extractor.py`
-- `artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/assessment_designer.py`
+Do not copy a current `service.py` merely because it exists. For new application entrypoints,
+use the input-to-output shape in [`application-boundaries.md`](application-boundaries.md).
+For DSPy infrastructure, the task-specific modules under
+`artefacts/types/lesson_plan/drafting/infrastructure/dspy/modules/` remain the reference for
+build-input, invoke-model, translate-output flow.

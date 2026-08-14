@@ -15,13 +15,13 @@ from app.domains.experiments.api.schemas import (
 )
 from app.domains.experiments.application import experiment_naming
 from app.domains.experiments.application.experiment_context_service import (
-    ExperimentContextApplicationService,
+    ExperimentWorkspaceCatalogueReader,
+    ExperimentWorkspaceCatalogueService,
 )
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 
 
 async def list_workspace_options(
-    experiments: ExperimentRepositoryPort,
+    experiments: ExperimentWorkspaceCatalogueReader,
     *,
     school_id: uuid.UUID | None,
     teacher_id: uuid.UUID | None = None,
@@ -31,7 +31,7 @@ async def list_workspace_options(
     When ``teacher_id`` is provided, only workspaces taught by that user are
     returned — the actor-derived scope filter for non-researcher callers.
     """
-    context = ExperimentContextApplicationService(experiments)
+    context = ExperimentWorkspaceCatalogueService(experiments)
     workspaces = await context.list_workspace_options(school_id=school_id)
     responses: list[ExperimentWorkspaceOptionResponse] = []
     for workspace in workspaces:
@@ -77,12 +77,12 @@ async def list_workspace_options(
 
 
 async def list_workspace_lesson_options(
-    experiments: ExperimentRepositoryPort,
+    experiments: ExperimentWorkspaceCatalogueReader,
     *,
     workspace_id: uuid.UUID,
 ) -> list[ExperimentLessonOptionResponse]:
     """Lessons for a workspace + the under-research flag, rendered as option DTOs."""
-    context = ExperimentContextApplicationService(experiments)
+    context = ExperimentWorkspaceCatalogueService(experiments)
     lessons = await context.list_workspace_lessons(workspace_id=workspace_id)
     under_study = await experiments.list_lesson_period_ids_with_experiments(
         teacher_workspace_id=workspace_id
@@ -101,9 +101,7 @@ async def list_workspace_lesson_options(
                 )
             ),
             lesson_subtitle=(
-                candidate.lesson_period.subtopic.title
-                if candidate.lesson_period.subtopic
-                else None
+                candidate.lesson_period.subtopic.title if candidate.lesson_period.subtopic else None
             ),
             approved_version_count=len(candidate.approved_versions),
             latest_approved_version_id=(
@@ -123,13 +121,13 @@ async def list_workspace_lesson_options(
 
 
 async def list_workspace_lesson_approved_versions(
-    experiments: ExperimentRepositoryPort,
+    experiments: ExperimentWorkspaceCatalogueReader,
     *,
     workspace_id: uuid.UUID,
     lesson_period_id: uuid.UUID,
 ) -> list[ExperimentApprovedVersionResponse]:
     """Approved versions for a workspace+lesson, rendered as the API response DTO."""
-    context = ExperimentContextApplicationService(experiments)
+    context = ExperimentWorkspaceCatalogueService(experiments)
     versions = await context.list_approved_versions_for_workspace_lesson(
         workspace_id=workspace_id,
         lesson_period_id=lesson_period_id,

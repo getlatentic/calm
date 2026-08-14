@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import logging
 import shutil
-import subprocess
+
+# This renderer invokes only the fixed command tuples below and never enables a shell.
+import subprocess  # nosec B404
 import tempfile
 from functools import lru_cache
 from pathlib import Path
@@ -70,7 +72,7 @@ def tikz_to_svg(source: str) -> str | None:
 
 def _run(command: tuple[str, ...], directory: Path, source: str) -> bool:
     try:
-        result = subprocess.run(  # noqa: S603 — fixed argv, no shell, no user-set path
+        result = subprocess.run(  # noqa: S603  # nosec B603
             command, cwd=directory, capture_output=True, timeout=_TIMEOUT_SECONDS, check=False
         )
     except (OSError, subprocess.TimeoutExpired):

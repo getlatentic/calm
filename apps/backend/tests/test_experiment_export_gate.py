@@ -24,9 +24,9 @@ from app.domains.experiments.application.packet_export_service import (
     PacketExportApplicationService,
     _h1_condition_is_teacher_gated,
 )
+from app.domains.experiments.application.packet_export_store import PacketExportStore
 from app.domains.experiments.domain.types import Hypothesis
-from app.domains.experiments.infrastructure.repository import ExperimentRepository
-from app.domains.experiments.study_pack.conditions.profiles import condition_codes
+from app.domains.experiments.review_pack_study.conditions.profiles import condition_codes
 
 H1_CODES = [code.value for code in condition_codes(Hypothesis.H1)]
 
@@ -40,6 +40,17 @@ class FakeRepo:
     async def save_packets(self, *, packets: list[object]) -> list[object]:
         self.saved_packets = packets
         return packets
+
+
+class FakeStore:
+    def __init__(self, packet_exports: FakeRepo) -> None:
+        self.packet_exports = packet_exports
+
+    async def commit(self) -> None:
+        return None
+
+    async def rollback(self) -> None:
+        return None
 
 
 def _run(code: str) -> SimpleNamespace:
@@ -56,7 +67,7 @@ def _pack_ids(generated: set[str]) -> dict[str, str]:
 
 def _service() -> tuple[PacketExportApplicationService, FakeRepo]:
     repo = FakeRepo()
-    service = PacketExportApplicationService(repository=cast(ExperimentRepository, repo))
+    service = PacketExportApplicationService(cast(PacketExportStore, FakeStore(repo)))
     return service, repo
 
 

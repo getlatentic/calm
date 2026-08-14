@@ -8,17 +8,22 @@ optional description); experiments are added to it afterwards.
 
 from __future__ import annotations
 
-from pydantic import BaseModel
-from sqlalchemy.ext.asyncio import AsyncSession
+import uuid
+from collections.abc import Sequence
+from typing import TYPE_CHECKING, Protocol
 
-from app.db.retry import commit_with_unique_retry
+from pydantic import BaseModel
+
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
+from app.domains.experiments.application.investigation_store import InvestigationStore
 from app.domains.experiments.domain.types import ExperimentLifecycleStatus, InvestigationStatus
-from app.domains.experiments.infrastructure.models import Investigation
+from app.domains.experiments.infrastructure.models import Experiment, Investigation
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
+
+if TYPE_CHECKING:
+    from app.domains.experiments.application.experiment_views.experiment import ExperimentView
 
 
 class InvestigationExperimentsResult(BaseModel):
@@ -28,39 +33,32 @@ class InvestigationExperimentsResult(BaseModel):
     experiment_count: int
 
 
+class InvestigationQueryReader(Protocol):
+    async def get_investigation(self, investigation_id: str) -> Investigation | None: ...
+
+    async def list_investigations(self) -> Sequence[Investigation]: ...
+
+    async def count_experiments_for_investigation(
+        self, investigation_db_id: uuid.UUID, *, include_sandbox: bool = False
+    ) -> int: ...
+
+    async def list_experiments_for_investigation(
+        self, investigation_db_id: uuid.UUID
+    ) -> Sequence[Experiment]: ...
+
+
+class InvestigationExperimentView(Protocol):
+    async def __call__(self, *, experiment: Experiment) -> ExperimentView: ...
+
+
 class InvestigationApplicationService:
-    """Create + resolve studies on top of the experiment machinery."""
+    """Read and project studies on top of the experiment machinery."""
 
     def __init__(
         self,
-        repository: ExperimentRepositoryPort,
+        repository: InvestigationQueryReader,
     ) -> None:
-        self.repository: ExperimentRepositoryPort = repository
-
-    async def create_investigation(
-        self,
-        *,
-        db: AsyncSession,
-        title: str,
-        description: str | None = None,
-    ) -> Investigation:
-        async def _build() -> Investigation:
-            # Re-derive the sequence on every attempt so concurrent creators that
-            # collide on investigation_code each take the next number rather than
-            # surfacing a duplicate-key 500 (commit_with_unique_retry).
-            sequence = await self.repository.next_investigation_code_sequence()
-            investigation = Investigation(
-                investigation_id=new_public_id(PublicIdPrefix.INVESTIGATION),
-                investigation_code=f"INV-{sequence:04d}",
-                title=title.strip() or f"Investigation {sequence:04d}",
-                description=(description.strip() or None) if description else None,
-                status=InvestigationStatus.ACTIVE,
-                created_at=utc_now(),
-            )
-            db.add(investigation)
-            return investigation
-
-        return await commit_with_unique_retry(db, _build, conflict_token="investigation_code")
+        self.repository = repository
 
     async def get_investigation(self, *, investigation_id: str) -> Investigation:
         investigation = await self.repository.get_investigation(investigation_id)
@@ -76,41 +74,18 @@ class InvestigationApplicationService:
             out.append((investigation, count))
         return out
 
-    async def end_investigation(
-        self, *, investigation_id: str, ended_by: str | None
-    ) -> Investigation:
-        """End a study AND cascade to its member experiments.
-
-        Ending a study ends every experiment under it: each still-active member is
-        stamped ENDED with the same who/when. Previously only the investigation row was
-        updated, leaving member experiments ``active``. The member experiments are
-        session-tracked (loaded via the repo), so mutating them and committing once via
-        ``save_investigation`` persists the whole cascade atomically.
-        """
-        investigation = await self.get_investigation(investigation_id=investigation_id)
-        ended_at = utc_now()
-        experiments = await self.repository.list_experiments_for_investigation(investigation.id)
-        for experiment in experiments:
-            if experiment.lifecycle_status != ExperimentLifecycleStatus.ENDED:
-                experiment.lifecycle_status = ExperimentLifecycleStatus.ENDED
-                experiment.ended_at = ended_at
-                experiment.ended_by = ended_by
-        investigation.status = InvestigationStatus.ENDED
-        investigation.ended_at = ended_at
-        investigation.ended_by = ended_by
-        # Commits the investigation AND the mutated member experiments in one transaction.
-        return await self.repository.save_investigation(investigation)
-
-    async def build_detail(self, *, investigation: Investigation) -> JsonObject:
+    async def build_detail(
+        self,
+        *,
+        investigation: Investigation,
+        build_view: InvestigationExperimentView,
+    ) -> JsonObject:
         """Project each member experiment for the study dashboard."""
-        # Imported here to avoid an application-layer import cycle.
-        from app.domains.experiments.application.experiment_views import build_experiment_view
-
         experiments = await self.repository.list_experiments_for_investigation(investigation.id)
         rows: list[JsonObject] = []
         experiment_count = 0
         for experiment in experiments:
-            view = await build_experiment_view(self.repository, experiment=experiment)
+            view = await build_view(experiment=experiment)
             response = view.response
             if not response.is_sandbox:
                 experiment_count += 1
@@ -142,3 +117,66 @@ class InvestigationApplicationService:
             experiments=rows,
             experiment_count=experiment_count,
         ).model_dump(mode="json")
+
+
+async def create_investigation(
+    store: InvestigationStore[Investigation, Experiment],
+    *,
+    title: str,
+    description: str | None = None,
+) -> Investigation:
+    """Create one study, retrying a contended sequential code allocation."""
+    investigations = store.investigations
+
+    async def build() -> Investigation:
+        sequence = await investigations.next_investigation_code_sequence()
+        investigation = Investigation(
+            investigation_id=new_public_id(PublicIdPrefix.INVESTIGATION),
+            investigation_code=f"INV-{sequence:04d}",
+            title=title.strip() or f"Investigation {sequence:04d}",
+            description=(description.strip() or None) if description else None,
+            status=InvestigationStatus.ACTIVE,
+            created_at=utc_now(),
+        )
+        return await investigations.stage_investigation(investigation)
+
+    try:
+        return await store.commit_unique_investigation(build)
+    except BaseException:
+        await store.rollback()
+        raise
+
+
+async def end_investigation(
+    store: InvestigationStore[Investigation, Experiment],
+    *,
+    investigation_id: str,
+    ended_by: str | None,
+) -> Investigation:
+    """Atomically end a study and every active experiment belonging to it."""
+    investigations = store.investigations
+    try:
+        investigation = await investigations.get_investigation(investigation_id)
+        if investigation is None:
+            raise ExperimentApplicationError(404, "investigation_not_found")
+        ended_at = utc_now()
+        experiments = await investigations.list_experiments_for_investigation(investigation.id)
+        active_experiments = [
+            experiment
+            for experiment in experiments
+            if experiment.lifecycle_status != ExperimentLifecycleStatus.ENDED
+        ]
+        for experiment in active_experiments:
+            experiment.lifecycle_status = ExperimentLifecycleStatus.ENDED
+            experiment.ended_at = ended_at
+            experiment.ended_by = ended_by
+        investigation.status = InvestigationStatus.ENDED
+        investigation.ended_at = ended_at
+        investigation.ended_by = ended_by
+        await investigations.stage_investigation(investigation)
+        await investigations.stage_experiments(active_experiments)
+        await store.commit()
+        return investigation
+    except BaseException:
+        await store.rollback()
+        raise

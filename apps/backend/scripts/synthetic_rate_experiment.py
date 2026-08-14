@@ -22,11 +22,19 @@ from app.domains.evaluation.application.synthetic_rater import (  # noqa: E402
     PERSONAS,
     rate_experiment,
 )
+from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (  # noqa: E402
+    SqlAlchemyEvaluationStore,
+)
 
 
 async def main(experiment_id: str, personas: list[str]) -> None:
     async with AsyncSessionLocal() as db:
-        result = await rate_experiment(db, experiment_id=experiment_id, personas=personas)
+        result = await rate_experiment(
+            db,
+            identity_store=SqlAlchemyEvaluationStore(db),
+            experiment_id=experiment_id,
+            personas=personas,
+        )
         print(
             f"done — created {result['created']} synthetic ratings across "
             f"{result.get('packets', 0)} packets ({', '.join(result.get('personas', []))})"

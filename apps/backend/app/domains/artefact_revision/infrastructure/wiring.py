@@ -10,10 +10,10 @@ from __future__ import annotations
 from app.domains.artefact_revision.application.diagnostic_executor import (
     DiagnosticRevisionExecutor,
 )
-from app.domains.artefact_revision.application.service import ArtefactRevisionService
-from app.domains.artefact_revision.application.study_pack_executor import (
-    StudyPackRevisionExecutor,
+from app.domains.artefact_revision.application.review_pack_executor import (
+    ReviewPackRevisionExecutor,
 )
+from app.domains.artefact_revision.application.service import ArtefactRevisionService
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 
 
@@ -26,7 +26,7 @@ def build_artefact_revision_service() -> ArtefactRevisionService:
     return ArtefactRevisionService(
         (
             LessonPlanRevisionExecutor(),
-            StudyPackRevisionExecutor(ArtefactRepository()),
+            ReviewPackRevisionExecutor(ArtefactRepository()),
             DiagnosticRevisionExecutor(),
         )
     )

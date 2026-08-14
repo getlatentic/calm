@@ -10,6 +10,7 @@ delegate to these rather than carrying duplicate inline guards.
 from __future__ import annotations
 
 import uuid
+from typing import Protocol
 from uuid import UUID
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -17,10 +18,37 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     PlanVersion,
 )
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.ports import ExperimentRepositoryPort
 from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 from app.domains.teaching.models import LessonPeriod, TeacherWorkspace
+
+
+class WorkspaceReader(Protocol):
+    async def get_workspace(self, workspace_id: UUID) -> TeacherWorkspace | None: ...
+
+
+class LessonPeriodReader(Protocol):
+    async def get_lesson_period(self, lesson_period_id: UUID) -> LessonPeriod | None: ...
+
+
+class ExperimentIdentityReader(Protocol):
+    async def get_experiment(self, experiment_id: str) -> Experiment | None: ...
+
+
+class ExecutionIdentityReader(Protocol):
+    async def get_execution(self, execution_id: str) -> ExperimentExecution | None: ...
+
+
+class ExperimentExecutionHistoryReader(Protocol):
+    async def list_executions_for_experiment(
+        self, experiment_db_id: UUID
+    ) -> list[ExperimentExecution]: ...
+
+
+class PlanVersionPlanReader(Protocol):
+    async def get_plan_version_plan(
+        self, *, plan_version_id: str
+    ) -> tuple[PlanVersion, LessonPlan] | None: ...
 
 
 def safe_uuid(value: str | None) -> uuid.UUID | None:
@@ -34,7 +62,7 @@ def safe_uuid(value: str | None) -> uuid.UUID | None:
 
 
 async def experiment_or_error(
-    repository: ExperimentRepositoryPort,
+    repository: ExperimentIdentityReader,
     experiment_id: str,
 ) -> Experiment:
     """Fetch an experiment by public id; raise 404 if absent."""
@@ -45,7 +73,7 @@ async def experiment_or_error(
 
 
 async def execution_or_error(
-    repository: ExperimentRepositoryPort,
+    repository: ExecutionIdentityReader,
     execution_id: str,
 ) -> ExperimentExecution:
     """Fetch an execution by public id; raise 404 if absent."""
@@ -56,7 +84,7 @@ async def execution_or_error(
 
 
 async def executions_for_hypothesis(
-    repository: ExperimentRepositoryPort,
+    repository: ExperimentExecutionHistoryReader,
     experiment_db_id: UUID,
     hypothesis: Hypothesis,
 ) -> list[ExperimentExecution]:
@@ -69,7 +97,7 @@ async def executions_for_hypothesis(
 
 
 async def workspace_or_error(
-    repository: ExperimentRepositoryPort,
+    repository: WorkspaceReader,
     workspace_id: UUID,
 ) -> TeacherWorkspace:
     """Fetch a teacher workspace by id; raise 404 if absent."""
@@ -80,7 +108,7 @@ async def workspace_or_error(
 
 
 async def plan_version_record_or_error(
-    repository: ExperimentRepositoryPort,
+    repository: PlanVersionPlanReader,
     plan_version_id: str,
 ) -> tuple[PlanVersion, LessonPlan]:
     """Fetch the (plan_version, lesson_plan) record by id; raise 404 if absent."""
@@ -91,7 +119,7 @@ async def plan_version_record_or_error(
 
 
 async def resolve_lesson_period(
-    repository: ExperimentRepositoryPort,
+    repository: LessonPeriodReader,
     lesson_period_id: uuid.UUID,
 ) -> LessonPeriod | None:
     """Fetch the lesson_period row for the given id (``None`` if absent)."""
