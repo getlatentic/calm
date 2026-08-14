@@ -78,3 +78,4 @@ CLAUDE.md
 # Prompt/response pairings are regenerated from run.json and the frozen eval set:
 # `uv run python -m scripts.prompt_snapshots.pairing <label>`. Derived, and large.
 apps/backend/experiments/h1_condition_eval/runs/*/prompt-response-pairs/
+apps/backend/experiments/h1_condition_eval/runs/*/blind-separability.json
