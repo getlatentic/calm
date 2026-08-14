@@ -61,7 +61,7 @@
   changed_when: true
 
 # ── Services ────────────────────────────────────────────────────────────────
-- name: Systemd units (api, worker, flower)
+- name: Systemd units (api, worker, flower, relay)
   ansible.builtin.template:
     src: "{{ item }}.service.j2"
     dest: "/etc/systemd/system/{{ item }}.service"
@@ -70,10 +70,19 @@
     - ptt-api
     - ptt-worker
     - ptt-flower
+    - ptt-relay
   notify:
     - Restart api
     - Restart worker
     - Restart flower
+
+# The relay is a oneshot fired by its timer, not a long-running service: the timer is what
+# gets enabled, and nothing restarts the service directly.
+- name: Launch-relay timer unit
+  ansible.builtin.template:
+    src: ptt-relay.timer.j2
+    dest: /etc/systemd/system/ptt-relay.timer
+    mode: "0644"
 
 - name: Backend services enabled and started
   ansible.builtin.systemd:
@@ -85,3 +94,12 @@
     - ptt-api
     - ptt-worker
     - ptt-flower
+
+# Without this timer a committed launch is never dispatched, so it is as load-bearing as
+# the worker itself.
+- name: Launch-relay timer enabled and started
+  ansible.builtin.systemd:
+    name: ptt-relay.timer
+    state: started
+    enabled: true
+    daemon_reload: true

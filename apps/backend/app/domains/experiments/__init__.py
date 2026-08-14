@@ -1,3 +1,5 @@
-from app.domains.experiments.application.service import ExperimentApplicationService
+"""Experiments domain.
 
-__all__ = ["ExperimentApplicationService"]
+No eager re-exports: importing this package must not drag FastAPI and Celery into a
+process that only relays launch events.
+"""

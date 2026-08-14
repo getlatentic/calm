@@ -65,7 +65,6 @@ CENSUS: dict[str, str] = {
     "export_execution_packets": "PacketExportApplicationService.export_packets",
     "retry_condition_run": "retry_failed_condition",
     "run_conditioned_execution": "conduct_conditioned_execution",
-    "reconcile_launch_events": "ReconcileLaunchEvents",
 }
 
 # Transports that still receive the request session and decide for themselves when to commit.

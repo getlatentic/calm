@@ -9,7 +9,7 @@ repaired one must be struck from the baseline in the same change.
 
 ## What the census found
 
-31 HTTP handlers and 3 Celery tasks start an experiments use case. One of them — the
+31 HTTP handlers and 2 Celery tasks start an experiments use case. One of them — the
 execution route — now calls an operation shaped as one input to one output; the rest do not
 yet.
 
@@ -84,7 +84,6 @@ marks a handler that correctly needs no use case.
 | `POST /experiments/executions/{execution_id}/packets/export` | `export_execution_packets` | `PacketExportApplicationService.export_packets` | |
 | `experiments.retry_condition_run` | `retry_condition_run` | `retry_failed_condition` | |
 | `experiments.run_conditioned_execution` | `run_conditioned_execution` | `conduct_conditioned_execution` | |
-| `experiments.reconcile_launch_events` | `reconcile_launch_events` | `ReconcileLaunchEvents` | |
 
 ## What the ratchet recognizes
 
