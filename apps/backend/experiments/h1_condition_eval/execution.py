@@ -48,7 +48,7 @@ from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR, RunConfig
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.fingerprints import fingerprint, write_fingerprint
-from experiments.h1_condition_eval.generator_arms import GENERATOR_ARMS
+from experiments.h1_condition_eval.generator_arms import GENERATOR_ARMS, harness_for
 from experiments.h1_condition_eval.log import append_run
 from experiments.h1_condition_eval.loop_observer import LoopObserver
 from experiments.h1_condition_eval.measurements import (
@@ -68,7 +68,7 @@ async def run_case(
     lesson: str,
     plan_dict: dict[str, Any],
     condition: ConditionCode,
-    arm: dict[str, str],
+    arm: dict[str, object],
     *,
     figures: FigureSource,
 ) -> list[dict[str, Any]]:
@@ -185,16 +185,21 @@ async def run_evaluation(config: RunConfig) -> int:
         config.note_source,
         config.figures,
     )
-    arm_record = {
+    arm_record: dict[str, object] = {
         "model": config.model or "config-default",
         "generator": config.generator,
+        # The harness is an arm dimension beside the condition, not a name. Resolved here
+        # so a run refuses to start rather than recording an arm nobody can reconstruct.
+        "harness": harness_for(config.generator).recorded(),
         "repair": config.repair,
         "signatures": config.signatures,
         "note_source": config.note_source,
         "figures": config.figures,
     }
+    harness = harness_for(config.generator).recorded()
     print(
         f"run label: {label}   arm: {arm_record['generator']}/{arm_record['model']}   "
+        f"harness: {harness['loop']} on dspy {harness['dspy_version']}   "
         f"conditions: {[condition.value for condition in conditions]}   "
         f"lessons: {[case['lesson'] for case in cases]}"
     )

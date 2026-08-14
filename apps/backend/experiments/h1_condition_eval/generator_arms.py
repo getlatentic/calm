@@ -24,6 +24,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tool
 )
 from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
 from app.infra.dspy_lm import build_dspy_lm
+from experiments.h1_condition_eval.harness import Harness, require_harness
 from experiments.h1_condition_eval.source_workspace import (
     materialize_workspace,
     workspace_toolset,
@@ -57,6 +58,8 @@ class GeneratorArm:
 
     description: str
     build_generator: Callable[..., Any]
+    harness: Harness | None = None
+    """What produced the pack, as a dimension. Declared, never defaulted."""
     notes: Callable[[ConditionProfile, dict[str, Any]], dict[str, str]] | None = None
     reads_evidence: bool = False
 
@@ -134,37 +137,56 @@ def _workspace_reader(label: str) -> Callable[..., GenerateSectionFromSources]:
 
 
 GENERATOR_ARMS: dict[str, GeneratorArm] = {
-    "packed": GeneratorArm("note serialized in, section returned in one shot", _packed),
-    "compose": GeneratorArm("section written block-by-block through tools", _composing),
+    "packed": GeneratorArm(
+        "note serialized in, section returned in one shot",
+        _packed,
+        harness=Harness("GenerateSection", "none", "shared", "in_prompt"),
+    ),
+    "compose": GeneratorArm(
+        "section written block-by-block through tools",
+        _composing,
+        harness=Harness("ComposeSection", "ReAct", "composed", "in_prompt"),
+    ),
     "compose-v2": GeneratorArm(
         "native tool-calling composition; the turn is a tool_calls field",
         _composing_v2,
+        harness=Harness("ComposeSection", "ReActV2", "composed", "in_prompt"),
     ),
     "compose-read": GeneratorArm(
         "read tools plus writing tools",
         _composing_reader,
+        harness=Harness("ComposeSection", "ReAct", "composed", "read_tools"),
         reads_evidence=True,
     ),
     "agentic": GeneratorArm(
         "ReAct reads the note via tools",
         _reader(dspy.ReAct, "agentic"),
+        harness=Harness("GenerateSectionFromSources", "ReAct", "from_sources", "read_tools"),
         reads_evidence=True,
     ),
     "agentic2": GeneratorArm(
         "ReActV2 reads the note through native tool calling",
         _reader(dspy.ReActV2, "agentic2"),
+        harness=Harness("GenerateSectionFromSources", "ReActV2", "from_sources", "read_tools"),
         reads_evidence=True,
     ),
     "agentic-file": GeneratorArm(
         "one note file per step, read from disk",
         _workspace_reader("agentic-file"),
+        harness=Harness("GenerateSectionFromSources", "ReAct", "from_sources", "workspace_files"),
         notes=notes_per_step,
         reads_evidence=True,
     ),
     "agentic-notebook": GeneratorArm(
         "one note per lesson, read from disk",
         _workspace_reader("agentic-notebook"),
+        harness=Harness("GenerateSectionFromSources", "ReAct", "from_sources", "workspace_files"),
         notes=notes_per_lesson,
         reads_evidence=True,
     ),
 }
+
+
+def harness_for(arm_name: str) -> Harness:
+    """The declared harness for an arm, refusing one that never declared it."""
+    return require_harness(arm_name, GENERATOR_ARMS[arm_name].harness)
