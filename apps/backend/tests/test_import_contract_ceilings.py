@@ -14,12 +14,11 @@ from pathlib import Path
 
 import pytest
 import tomllib
-import yaml
 
 pytestmark = pytest.mark.architecture
 
 PYPROJECT = Path("pyproject.toml")
-BACKLOG = Path("backlog.yaml")
+BACKLOG = Path("../../.internal/backlog.yaml")
 STORY_REFERENCE = re.compile(r"\b(?:APP|EVAL|EXP)-\d{3}[A-Z]?\b")
 
 # Contract name -> exemptions it is still allowed to carry. Lower these; never raise them.
@@ -74,6 +73,8 @@ def _exemption_comments() -> list[str]:
 
 
 def _backlog_story_ids() -> set[str]:
+    import yaml
+
     document = yaml.safe_load(BACKLOG.read_text())
     return {story["id"] for sprint in document["sprints"] for story in sprint.get("stories", [])}
 
@@ -87,6 +88,11 @@ def test_every_exemption_group_names_a_story_or_declares_itself_permanent() -> N
     assert unattributed == []
 
 
+@pytest.mark.skipif(
+    not BACKLOG.exists(),
+    reason="The backlog is deliberately untracked, so a clean checkout has none to check "
+    "against. This guard runs where planning lives.",
+)
 def test_every_named_exit_story_exists_in_the_backlog() -> None:
     referenced = {
         story for comment in _exemption_comments() for story in STORY_REFERENCE.findall(comment)

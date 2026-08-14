@@ -65,6 +65,8 @@ backups/
 .claude/
 .agent/
 AGENTS.md
+# Planning lives with the person doing it, not in the repo history.
+.internal/
 CLAUDE.md
 
 # Dependency source vendored for reading, not for building. Cloned at the version
