@@ -83,6 +83,19 @@ An application output is not an ORM row and not an HTTP response model. It conta
 information every transport may use. A transport may enrich its own response through a
 separate application query, but it must not reach into a repository to do so.
 
+### Read-side queries
+
+A query is an application operation too: one input, one output, collaborators bound at
+composition. Its output is an application record that `api/` maps to a response model —
+`application/` does not import Pydantic schemas from `api/`.
+
+One exception, for aggregate reads whose whole job is shaping. When a query assembles
+several sources into one payload, its application record can mirror the response almost
+exactly, and a separate type would be transcription. The test is the mapping function: if
+`to_http_response` contains any conditional, the two types have different reasons to change
+and earn their separation; if it is field-for-field, one type is enough — and that one type
+lives in `application/`, with `api/` re-exporting or validating it.
+
 Application failures use application/domain errors or explicit failure outcomes. The API
 maps them to HTTP status codes; a CLI maps them to messages and exit codes. `HTTPException`
 and CLI exit behavior do not cross into `application/`.
@@ -118,6 +131,49 @@ async def create_execution(
 The route does not receive four repository roles and assemble the workflow itself. The
 application operation does not construct SQLAlchemy, Celery, Redis, DSPy, or HTTP objects.
 Dependencies are bound once; per-call data travels through the input value.
+
+## Stores and readers
+
+A **store** is the unit of work: one object owning one transaction, exposing the capability
+groups that operate inside it.
+
+```python
+rating = await store.ratings.find(...)
+await store.ratings.stage(rating)
+await store.commit()
+```
+
+Three things are true of a store, and each rules something out:
+
+- **It owns exactly one transaction.** `commit` and `rollback` live on it and nowhere else.
+  A repository that can commit is not a repository.
+- **It is scoped to a transaction, not to a domain.** `ExperimentStore` invites everything
+  experiment-shaped and grows to sixty-five methods. A store named for what one workflow
+  commits holds two or three capabilities and cannot grow past them without someone noticing
+  the workflow changed.
+- **It is an application-layer protocol.** One concrete implementation may satisfy several
+  transaction-specific protocols, but no caller sees the concrete type and none can reach a
+  raw repository through it.
+
+A store is not a repository: a repository defines queries, a store owns the boundary those
+queries run inside. The nesting keeps them separate — `store.ratings` is the repository,
+`store` is the transaction. It is not a service: it coordinates nothing and decides nothing.
+It is not a session wrapper for its own sake; `AsyncSession` is itself a unit of work, and
+wrapping one earns its place by hiding SQLAlchemy from the workflow and guaranteeing the
+repositories share a session.
+
+`UnitOfWork` and `uow` name the pattern rather than the role. `Transaction` describes only
+the commit half. `store.ratings.stage(...)` reads as English without knowing either.
+
+A **reader** is the read-only counterpart, and it is scoped to **one operation**. Two
+operations needing similar reads get two readers, not a shared one: a reader that serves
+several callers accumulates their union of methods and becomes the read-side mega-port.
+Name it for the operation it serves, not the entity it reads — `PlanApprovalReader`, not
+`ExperimentReader`.
+
+Stores and readers return persistence-neutral records, not ORM rows. That is what lets a
+pure rule live in `domain/` instead of being stranded in `application/` by its parameter
+types, and what lets an application output stop being a database row.
 
 ## How application logic reaches domain and infrastructure
 
