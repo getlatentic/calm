@@ -5,7 +5,8 @@ It answers one question: **what is the stable callable that HTTP, CLI, workers, 
 invoke?**
 
 [`domain-architecture-baseline.md`](domain-architecture-baseline.md) defines layer meanings.
-[`persistence-boundaries.md`](persistence-boundaries.md) defines transaction ownership. This
+[`persistence-boundaries.md`](persistence-boundaries.md) defines transaction ownership.
+[`code-vocabulary.md`](code-vocabulary.md) defines the terms both use. This
 document defines the interface between a transport and one application use case, plus the
 granularity rules inside `application/`, `domain/`, and `infrastructure/`.
 
