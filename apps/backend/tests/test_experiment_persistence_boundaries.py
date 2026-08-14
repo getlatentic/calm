@@ -15,6 +15,8 @@ from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
 from app.domains.experiments.review_pack_study.condition_runs.records import CompletedConditionRun
 from app.domains.experiments.review_pack_study.condition_runs.store import record_condition_runs
 
+pytestmark = pytest.mark.architecture
+
 
 class _FakeSession(AsyncSession):
     def __init__(self) -> None:

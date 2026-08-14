@@ -12,8 +12,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
 import tomllib
 import yaml
+
+pytestmark = pytest.mark.architecture
 
 PYPROJECT = Path("pyproject.toml")
 BACKLOG = Path("backlog.yaml")

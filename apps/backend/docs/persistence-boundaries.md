@@ -20,7 +20,7 @@ API dependency or worker composition root
 
 ### Read-only use cases receive narrow ports
 
-A read-only operation receives the smallest role interface that describes the queries it
+A read-only use case receives the smallest role interface that describes the reads it
 needs. It must not receive commit or rollback capability.
 
 ```python
@@ -68,7 +68,7 @@ Ports are role-specific, not mirrors of a database, ORM repository, table, or do
   operations in one application port.
 - Do not create one protocol or implementation class per method.
 - One SQLAlchemy adapter may structurally satisfy several narrow protocols.
-- Split the concrete adapter only when its persistence responsibilities, query model, or
+- Split the concrete adapter only when its persistence responsibilities, read model, or
   resource lifecycle genuinely differ.
 
 File size is evidence to investigate, not the decision rule. The test is whether a caller
@@ -80,7 +80,7 @@ can name the single role it depends on without gaining unrelated capabilities.
   details stay in composition roots and infrastructure adapters.
 - Application and domain signatures use internal records, identifiers, and domain values;
   new ORM-row crossings are forbidden.
-- Repositories execute queries and stage changes. They do not independently commit a
+- Repositories run reads and stage writes. They do not independently commit a
   transaction owned by a wider use case.
 - Cross-domain writes that must be atomic are exposed through capabilities bound to the same
   store/session; do not pass the session across a domain boundary.

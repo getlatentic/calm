@@ -53,6 +53,13 @@ dev = [
     "xenon>=0.9.3",
 ]
 
+[tool.pytest.ini_options]
+markers = [
+    # The structural guards. `uv run pytest -m architecture` is the whole set, so a new
+    # guard joins it by carrying the mark rather than by being remembered.
+    "architecture: asserts a boundary, naming rule, or census rather than behaviour",
+]
+
 [tool.ruff]
 line-length = 100
 target-version = "py310"

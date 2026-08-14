@@ -9,6 +9,7 @@ from app.domains.experiments.application.launch_policy import (
     PlanApprovalReader,
 )
 from app.domains.experiments.application.launch_ports import (
+    LaunchEvents,
     LaunchExecutions,
     LaunchExperiments,
 )
@@ -36,6 +37,10 @@ class SqlAlchemyExecutionLaunchStore:
 
     @property
     def executions(self) -> LaunchExecutions:
+        return self._repository
+
+    @property
+    def launch_events(self) -> LaunchEvents:
         return self._repository
 
     async def commit(self) -> None:

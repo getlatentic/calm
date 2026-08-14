@@ -33,7 +33,7 @@ falsifiable check a reviewer can run without your explanation.
 A seam earns its place one of two ways: it hides a variation you can name, or it inverts
 a dependency on something volatile. "We might swap it later" is banned, because it cannot
 be falsified. In this stack the case people misjudge is the repository: a caller-owned
-`typing.Protocol` beside an application operation with a single SQLAlchemy implementation
+`typing.Protocol` beside a use case with a single SQLAlchemy implementation
 in `infrastructure/` is correct, not because you might replace the repository, which is
 usually a wish, but because application and domain must not import infrastructure. That is
 dependency inversion, a different and legitimate justification for a one-implementation

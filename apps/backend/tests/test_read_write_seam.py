@@ -48,6 +48,8 @@ from pathlib import Path
 
 import pytest
 
+pytestmark = pytest.mark.architecture
+
 # Files classified as VIEW services — their job is to assemble a DTO for a
 # specific dashboard endpoint or rollup. Adding a file here is a promise
 # that it has no write calls and will keep it that way.

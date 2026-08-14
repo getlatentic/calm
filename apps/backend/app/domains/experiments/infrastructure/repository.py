@@ -44,6 +44,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
     ExperimentFocalCase,
+    ExperimentLaunchEvent,
     Investigation,
 )
 from app.domains.learners.models import LearnerProfile
@@ -514,6 +515,11 @@ class ExperimentRepository:
         await self._db.flush()
         await self._db.refresh(execution)
         return execution
+
+    async def stage_launch_event(self, event: ExperimentLaunchEvent) -> None:
+        """Stage the launch intent. Nothing is published here and nothing commits."""
+        self._db.add(event)
+        await self._db.flush()
 
     async def save_focal_case(
         self,

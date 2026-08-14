@@ -12,7 +12,7 @@ the right one:
 | Question | Where to look |
 | --- | --- |
 | **"What does this research / domain term mean?"** — H1/H2, C0–C4, P0–P1, condition codes, focal learner, condition run, evaluation packet, exit ticket, plan version, post-class review pack, identifier conventions (`subtopic_id`, `kc_code`, `session_id`), the dual-key pattern, naming divergences vs the current code | [`@../../../docs/source-of-truth/glossary.md`](../../../docs/source-of-truth/glossary.md) — the **canonical** thesis-level glossary (~14 sections, last realigned to the June-5 settled design). |
-| **"What does this code-shape / architecture term mean?"** — `api/` / `application/` / `domain/` / `infrastructure/` / `models/` / `schemas/` / `types.py`, application input/output, the read/write seam, batched `IN(...)` queries, port vs adapter, `ExperimentListFilters`, structural patterns | [`code-vocabulary.md`](./code-vocabulary.md) defines each term in one line and names its governing document. THIS document. Layer Taxonomy + Naming Taxonomy + [`application-boundaries.md`](./application-boundaries.md) + [`code-design-rules.md`](./code-design-rules.md) are authoritative. |
+| **"What does this code-shape / architecture term mean?"** — `api/` / `application/` / `domain/` / `infrastructure/` / `models/` / `schemas/` / `types.py`, application input/output, the read/write seam, batched `IN(...)` reads, port vs adapter, `ExperimentListFilters`, structural patterns | [`code-vocabulary.md`](./code-vocabulary.md) defines each term in one line and names its governing document. THIS document. Layer Taxonomy + Naming Taxonomy + [`application-boundaries.md`](./application-boundaries.md) + [`code-design-rules.md`](./code-design-rules.md) are authoritative. |
 
 If you can't decide which a term belongs to, the heuristic: **does the term
 appear in the thesis or the dashboard the researcher sees?** That's the
@@ -72,7 +72,7 @@ Allowed responsibilities:
 Not allowed:
 
 - business workflow orchestration
-- persistence queries
+- persistence reads and writes
 - DSPy calls
 
 ### `application/`
@@ -316,11 +316,27 @@ kind among several possible kinds.
 
 ### `artefacts`
 
+**Target layout.** An artefact kind is a subdomain and is named directly:
+`artefacts/lesson_plan/`, `artefacts/lesson_note/`,
+`artefacts/post_class_review_pack/`, beside `artefacts/core/`. There is no
+`types/` level. A directory earns its place by naming a boundary; `types/`
+sorts siblings by what they are rather than what they do, which is the
+directory form of the `services/` bucket banned in
+[`application-boundaries.md`](application-boundaries.md#package-and-file-granularity),
+and it duplicates in the path what each package's own name already says.
+
+**Current tree.** The three kinds still sit under `artefacts/types/`. Every
+path written in these documents is the real one, and stays real until
+`ART-003` moves them — see
+[`refactor-backlog.md` §16](refactor-backlog.md#16-drop-the-artefact-types-sorting-level).
+The `artefact_types_under_a_sorting_dir` census row holds the count at three
+and fails if a fourth kind is added under it.
+
 Owns:
 
 - `core/`: shared artefact lifecycle vocabulary, registry, build jobs,
   persistence, export/download orchestration
-- `types/`: concrete artefact-type packages
+- one package per concrete artefact kind
 - artefact type taxonomy
 - shared artefact lifecycle vocabulary
 - rendered artefact persistence

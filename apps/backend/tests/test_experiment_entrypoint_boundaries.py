@@ -13,9 +13,13 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 from tests.application_operation_shape import operation_shape
 from tests.entrypoint_census import experiments_entrypoints
 from tests.mechanism_types import MECHANISM_LAYER, import_origins, mechanism_types_in_source
+
+pytestmark = pytest.mark.architecture
 
 CENSUS_DOCUMENT = Path("docs/experiments-entrypoint-census.md")
 APPLICATION = Path("app/domains/experiments/application")

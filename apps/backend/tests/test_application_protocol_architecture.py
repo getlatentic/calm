@@ -7,6 +7,8 @@ import inspect
 from pathlib import Path
 from typing import Protocol
 
+import pytest
+
 from app.domains.evaluation.application.assignment_ports import AssignmentStore
 from app.domains.evaluation.application.audit_ports import (
     AuditItemBuildStore,
@@ -20,6 +22,9 @@ from app.domains.evaluation.application.rating_ports import (
 from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
     SqlAlchemyEvaluationStore,
 )
+from scripts.layer_paths import application_files
+
+pytestmark = pytest.mark.architecture
 
 APPLICATION_ROOT = Path("app/domains")
 EVALUATION_ROOT = APPLICATION_ROOT / "evaluation/application"
@@ -59,7 +64,7 @@ EXPERIMENT_DASHBOARD_ROUTE_HANDLERS = {
 
 
 def _application_files() -> list[Path]:
-    return sorted(APPLICATION_ROOT.glob("*/application/**/*.py"))
+    return application_files()
 
 
 def _protocol_classes(path: Path) -> list[ast.ClassDef]:

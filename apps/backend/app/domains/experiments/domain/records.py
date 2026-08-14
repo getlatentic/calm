@@ -61,6 +61,7 @@ class ExecutionRecord(Protocol):
 
     @property
     def hypothesis(self) -> Hypothesis | str: ...
+
     # str until the callers still handing over an ORM row have their own operations;
     # every reader coerces with ``Hypothesis(...)``, which accepts both.
 

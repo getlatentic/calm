@@ -7,6 +7,7 @@ import inspect
 from pathlib import Path
 
 import dspy
+import pytest
 
 from app.domains.artefacts.types.post_class_review_pack.application.generation_roles import (
     BaseReviewPackGenerator,
@@ -44,6 +45,8 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.revi
 )
 from app.domains.experiments.application.store import ExperimentStore, ExperimentStoreFactory
 from app.domains.experiments.review_pack_study.condition_runs.store import ConditionRuns
+
+pytestmark = pytest.mark.architecture
 
 BACKEND_ROOT = Path(__file__).parents[1]
 PRODUCT_ROOT = BACKEND_ROOT / "app/domains/artefacts/types/post_class_review_pack"

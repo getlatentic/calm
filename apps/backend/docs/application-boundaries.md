@@ -21,7 +21,7 @@ HTTP request                     CLI arguments                    worker message
                                       |
                               ApplicationInput
                                       |
-                    Application operation: Input -> Output
+                         Use case: Input -> Output
                                       |
                               ApplicationOutput
                                       |
@@ -30,7 +30,7 @@ HTTP request                     CLI arguments                    worker message
 HTTP response                    stdout/exit code                 acknowledgement
 ```
 
-The application operation is the common interface. HTTP and CLI inputs are not the common
+The use case is the common interface. HTTP and CLI inputs are not the common
 interface: FastAPI/Pydantic and argparse/Typer are transport mechanisms and may change
 independently.
 
@@ -88,16 +88,16 @@ Two kinds of immutable record cross these seams, and they are not interchangeabl
 they change for different reasons. An **application record** is a use-case input or output;
 it is shaped by the operation's contract and changes when the operation's contract changes.
 A **persistence-neutral record** is what a store or reader returns; it is shaped by what the
-query can produce and changes when the query does. One frequently feeds the other, and where
+read can produce and changes when the read does. One frequently feeds the other, and where
 a use case returns a loaded record unchanged the same class may serve both — but the reason
-to change still differs, so a record that must follow the query does not also get to define
-the operation's output. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, Celery, or
+to change still differs, so a record that must follow the read does not also get to define
+the use case's output. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, Celery, or
 DSPy type, and both are what `types.py` means by *internal typed record*: that phrase is the
 location rule for the file, not a third kind of record.
 
 ### Read-side queries
 
-A query is an application operation too: one input, one output, collaborators bound at
+A query is a use case too: one input, one output, collaborators bound at
 composition. Its output is an application record that `api/` maps to a response model —
 `application/` does not import Pydantic schemas from `api/`.
 
@@ -121,7 +121,7 @@ Concrete infrastructure is selected at a composition root:
 - worker: task/worker wiring
 - tests: the test fixture
 
-The composition root constructs the application operation with its collaborators. The
+The composition root constructs the use case with its collaborators. The
 transport receives the finished callable and passes only the per-call input.
 
 ```python
@@ -141,7 +141,7 @@ async def create_execution(
 ```
 
 The route does not receive four repository roles and assemble the workflow itself. The
-application operation does not construct SQLAlchemy, Celery, Redis, DSPy, or HTTP objects.
+use case does not construct SQLAlchemy, Celery, Redis, DSPy, or HTTP objects.
 Dependencies are bound once; per-call data travels through the input value.
 
 ## Stores and readers
@@ -183,14 +183,21 @@ several callers accumulates their union of methods and becomes the read-side meg
 Name it for the operation it serves, not the entity it reads — `PlanApprovalReader`, not
 `ExperimentReader`.
 
+A command takes readers as well as its store, and isolation draws the line. A read whose
+result the write decision depends on must see the same snapshot as the write, so it belongs to
+a store capability. A read that only supplies reference data has no such requirement and comes
+from a reader injected alongside the store. Adding every read to the store instead is the
+pressure that turns a workflow-scoped store back into a domain-scoped one.
+
 A store is self-limiting: it is scoped to one transaction, so it cannot grow a method
 without someone noticing the workflow changed. A reader has no such ceiling, and
 one-per-operation trades the mega-port for unbounded proliferation. The pressure valve is
 the capability package, not a shared reader. When three or more readers in one domain
 declare the same method against the same records, the duplication is evidence that their
 operations share a collaborator set — which is already the trigger for a capability package,
-whose `roles.py` those siblings may then share. Merging the *readers* while the operations
-stay apart is the mega-port arriving under a new name; merging the *operations* is the fix.
+whose `<capability>_ports.py` those siblings may then share. Merging the *readers* while the
+operations stay apart is the mega-port arriving under a new name; merging the *operations* is
+the fix.
 
 Stores and readers return persistence-neutral records, not ORM rows. That is what lets a
 pure rule live in `domain/` instead of being stranded in `application/` by its parameter
@@ -208,7 +215,7 @@ The direction is deterministic:
 
 ```text
 transport adapter
-  -> application operation
+  -> use case
        -> load persistence-neutral records through an injected reader/store
        -> construct domain values
        -> invoke pure domain rules and transitions
@@ -328,12 +335,12 @@ when multiple sibling operations own the same contract.
 
 ## Review checklist
 
-1. Can HTTP, CLI, a worker, and a unit test call the same application operation?
+1. Can HTTP, CLI, a worker, and a unit test call the same use case?
 2. Does the public operation accept one application input and return one explicit output?
 3. Are collaborators injected at a composition root rather than passed as per-call data?
 4. Are FastAPI, CLI, SQLAlchemy, Celery, and DSPy types absent from the application
    input/output contract?
-5. Does the application operation own sequencing and transaction timing?
+5. Does the use case own sequencing and transaction timing?
 6. Are pure invariants expressed as domain rules rather than persistence branches?
 7. Does each file have one actor, collaborator set, transaction boundary, and reason to
    change?

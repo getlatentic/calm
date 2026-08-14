@@ -1,6 +1,6 @@
 # Experiments Entrypoint Census
 
-Every entrypoint into the experiments domain, and the application operation it invokes.
+Every entrypoint into the experiments domain, and the use case it invokes.
 
 The rule is [`application-boundaries.md`](application-boundaries.md). The guards that hold
 this census to the code are `tests/test_experiment_entrypoint_boundaries.py`; its baselines
@@ -24,7 +24,7 @@ Four gaps recur, in the order they need fixing:
 3. ~~**The launch operation returns an ORM row.**~~ Closed by `EXP-003B`: `LaunchExecution`
    takes `LaunchExecutionInput`, returns `LaunchExecutionOutput`, and binds its store at
    construction, so a CLI or worker can call it with no session in sight.
-4. **Four synthetic-trigger routes call no application operation at all.** Each resolves the
+4. **Four synthetic-trigger routes call no use case at all.** Each resolves the
    experiment and enqueues a Celery task from the handler body, so the trigger's rules live
    in the transport. `get_research_defaults` and `synthetic_progress_ws` also have no
    operation behind them, but correctly so: one returns static configuration and the other
@@ -32,7 +32,7 @@ Four gaps recur, in the order they need fixing:
 
 ### Non-HTTP callers
 
-No script and no research harness invokes an experiments application operation. They import
+No script and no research harness invokes an experiments use case. They import
 domain types, condition profiles, and — in three files — ORM models directly:
 
 - `experiments/p1_evidence_prompt/runner.py`
@@ -47,9 +47,9 @@ three files are the ratchet's baseline until they follow.
 
 `session` marks a transport holding the request session. `assembly` marks four or more
 injected roles. `dispatch` marks a use case run from the handler body. `transport-only`
-marks a handler that correctly needs no application operation.
+marks a handler that correctly needs no use case.
 
-| Route or task | Handler | Application operation | Gap |
+| Route or task | Handler | Use case | Gap |
 | --- | --- | --- | --- |
 | `POST /experiments/investigations` | `create_investigation` | `create_investigation_command` | |
 | `GET /experiments/investigations` | `list_investigations` | `InvestigationApplicationService.list_investigations` | |
@@ -87,7 +87,7 @@ marks a handler that correctly needs no application operation.
 
 ## What the ratchet recognizes
 
-An application operation is recognized when it takes one per-call input, returns an explicit
+A use case is recognized when it takes one per-call input, returns an explicit
 output, and names no framework or infrastructure type in either — collaborators having been
 bound when it was constructed:
 
