@@ -1,0 +1,122 @@
+"""Where C1's manipulation stopped, step by step, and how the pack reports it.
+
+`cohort_audit` says how much arrived; this says where. These pin the two together
+— the per-step rows must sum to the ratios the cohort report publishes — and pin
+the mechanism each miss is explained by, because an explanation counted from the
+plan is the difference between a finding and a guess.
+
+Regenerate the printable pack with:
+
+    uv run python -m scripts.prompt_snapshots.delivery_pack
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from app.domains.evaluation.application.worksheet_html.delivery_renderer import (
+    render_delivery_audit_html,
+)
+from scripts.prompt_snapshots.cohort_audit import MANIPULATION_KEYS
+from scripts.prompt_snapshots.delivery_pack import _context, _plain, detail
+from scripts.prompt_snapshots.note_tasks import Disposition
+from scripts.prompt_snapshots.step_delivery import cohort_delivery
+
+COHORT = cohort_delivery()
+BY_LESSON = {lesson.lesson: lesson for lesson in COHORT}
+STEPS = {step.step_id: step for lesson in COHORT for step in lesson.steps}
+
+
+def test_every_core_step_is_one_call_and_the_cohort_is_seventeen() -> None:
+    assert sum(len(lesson.steps) for lesson in COHORT) == 17
+
+
+@pytest.mark.parametrize(
+    ("key", "delivered"),
+    [
+        ("lesson_context.entry_behaviour", 17),
+        ("lesson_context.instructional_materials", 17),
+        ("unit_context.current_step", 17),
+        ("unit_context.instructional_events", 15),
+        ("unit_context.student_tasks", 4),
+        ("unit_context.assessment_points", 10),
+    ],
+)
+def test_the_per_step_rows_sum_to_the_published_cohort_ratio(key: str, delivered: int) -> None:
+    assert sum(lesson.carried(key) for lesson in COHORT) == delivered
+
+
+def test_only_t2_w09_carried_the_whole_manipulation_on_every_call() -> None:
+    complete = {lesson.lesson for lesson in COHORT if all(step.complete for step in lesson.steps)}
+    assert complete == {"t2-w09"}
+
+
+def _reason(step_id: str, key: str) -> str:
+    (miss,) = [m for m in STEPS[step_id].missing if m.key == key]
+    return miss.reason
+
+
+def test_a_step_with_no_activity_is_named_as_the_reason_events_are_missing() -> None:
+    assert "records no teacher or student activity" in _reason(
+        "step-t3w02-04", "unit_context.instructional_events"
+    )
+
+
+def test_a_lesson_with_no_evaluation_step_is_named_rather_than_left_blank() -> None:
+    assert BY_LESSON["t3-w06"].evaluation_steps == 0
+    for step in BY_LESSON["t3-w06"].steps:
+        reason = _reason(step.step_id, "unit_context.assessment_points")
+        assert "no evaluation step at all" in reason
+
+
+def test_an_objective_her_questions_skipped_is_told_which_ones_they_named() -> None:
+    reason = _reason("step-t3w05-02", "unit_context.assessment_points")
+    assert "her evaluation questions name" in reason
+    assert "lo-t3w05-01" in reason
+
+
+def test_a_missing_student_task_names_the_block_types_the_step_does_carry() -> None:
+    assert _reason("step-t3w06-04", "unit_context.student_tasks") == (
+        "no block on this step is typed practice (1x explanation, 1x worked_example)"
+    )
+
+
+def test_no_candidate_task_line_in_the_cohort_is_left_open() -> None:
+    """Every task-shaped line she wrote is one she then solved or drew.
+
+    This is what the delivery finding's R1 was raised to settle, and it says the
+    thin `student_tasks` row is an absence in her plans rather than a
+    transcription defect that a retype would recover.
+    """
+    dispositions = {task.disposition for step in STEPS.values() for task in step.tasks}
+    assert dispositions == {Disposition.WORKED, Disposition.DEMONSTRATED}
+
+
+def test_the_printed_line_drops_transcription_markup_and_keeps_her_line_breaks() -> None:
+    assert _plain("**Example 1.** Calculate $V$") == "Example 1. Calculate V"
+    assert _plain("1. Draw AB\n2. Mark O") == "1. Draw AB\n2. Mark O"
+    assert _plain(r"angle $90^\circ$") == "angle 90°"
+    assert _plain(r"$\angle ZOA$") == "∠ZOA"
+
+
+def test_a_context_quote_is_one_line_and_bounded() -> None:
+    quoted = _context("word " * 80)
+    assert "\n" not in quoted
+    assert quoted.endswith("…")
+    assert len(quoted) <= 151
+
+
+def test_the_rendered_pack_states_the_miss_and_offers_the_decision() -> None:
+    html = render_delivery_audit_html(detail(COHORT, with_summary=True))
+    assert "Lesson-plan delivery audit" in html
+    assert "the lesson has no evaluation step at all" in html
+    assert "work she demonstrated" in html
+    # The summary carries every key the manipulation is made of, none dropped.
+    for key in MANIPULATION_KEYS:
+        assert key.split(".")[-1].replace("_", " ") in html
+
+
+def test_a_single_lesson_pack_stands_alone_without_the_cohort_summary() -> None:
+    html = render_delivery_audit_html(detail([BY_LESSON["t3-w06"]], with_summary=False))
+    assert "The manipulation, per lesson" not in html
+    assert "step-t3w06-06" in html

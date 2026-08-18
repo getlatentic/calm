@@ -113,14 +113,15 @@ def _jinja_environment() -> Any:
     )
 
 
-@lru_cache(maxsize=1)
-def _stylesheet() -> str:
-    """Return the print CSS with the {{ font_dir }} placeholder bound to a file:// URL.
+@lru_cache(maxsize=4)
+def _stylesheet(name: str = _STYLESHEET_NAME) -> str:
+    """Return a print CSS with the {{ font_dir }} placeholder bound to a file:// URL.
 
     The fonts are referenced by absolute ``file://`` URL so WeasyPrint resolves
-    them regardless of the process working directory.
+    them regardless of the process working directory. Packs that add rules of
+    their own name a second sheet and concatenate; the shared one stays the base.
     """
-    raw = (_PACKAGE_DIR / _STYLESHEET_NAME).read_text(encoding="utf-8")
+    raw = (_PACKAGE_DIR / name).read_text(encoding="utf-8")
     font_url = _FONT_DIR.as_uri()
     return raw.replace("{{ font_dir }}", font_url)
 
