@@ -12,11 +12,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import tiktoken
-from textbook_corpus_lib import (
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # apps/backend root
+
+from scripts.textbook_corpus_lib import (
     linked_records_path,
     linked_subtopic_catalog_path,
     load_json,

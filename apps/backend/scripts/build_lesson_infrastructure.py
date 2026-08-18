@@ -241,14 +241,16 @@ def _iter_curriculum_subtopics(
                     "subtopic_title": str(
                         subtopic.get("subtopic_title") or subtopic.get("title") or ""
                     ).strip(),
-                    "performance_objectives": _string_list(subtopic.get("performance_objectives")),
-                    "teacher_activities": _string_list(subtopic.get("teacher_activities")),
-                    "student_activities": _string_list(subtopic.get("student_activities")),
-                    "teaching_learning_materials": _string_list(
-                        subtopic.get("teaching_learning_materials")
+                    "performance_objectives": list(
+                        _string_list(subtopic.get("performance_objectives"))
                     ),
-                    "evaluation_guide": _string_list(subtopic.get("evaluation_guide")),
-                    "entry_behaviour": _string_list(subtopic.get("entry_behaviour")),
+                    "teacher_activities": list(_string_list(subtopic.get("teacher_activities"))),
+                    "student_activities": list(_string_list(subtopic.get("student_activities"))),
+                    "teaching_learning_materials": list(
+                        _string_list(subtopic.get("teaching_learning_materials"))
+                    ),
+                    "evaluation_guide": list(_string_list(subtopic.get("evaluation_guide"))),
+                    "entry_behaviour": list(_string_list(subtopic.get("entry_behaviour"))),
                     "term": schedule_info.get("term", "First Term"),
                     "week": schedule_info.get("week", position),
                 }
@@ -275,18 +277,18 @@ def _scope_context(row: JsonObject) -> JsonObject:
 def _curriculum_context(row: JsonObject, scope_context: JsonObject) -> JsonObject:
     performance_objectives = _string_list(row.get("performance_objectives"))
     curriculum_objectives = RUNTIME_DEPS.build_curriculum_objectives(
-        {**scope_context, "session_objectives": performance_objectives},
-        {"curriculum_objectives": performance_objectives},
+        {**scope_context, "session_objectives": list(performance_objectives)},
+        {"curriculum_objectives": list(performance_objectives)},
     )
     return {
-        "curriculum_objectives": [
+        "curriculum_objectives": list(
             curriculum_objective.model_dump() for curriculum_objective in curriculum_objectives
-        ],
-        "teacher_activities": _string_list(row.get("teacher_activities")),
-        "student_activities": _string_list(row.get("student_activities")),
-        "instructional_materials": _string_list(row.get("teaching_learning_materials")),
-        "evaluation_guide": _string_list(row.get("evaluation_guide")),
-        "entry_behaviour": _string_list(row.get("entry_behaviour")),
+        ),
+        "teacher_activities": list(_string_list(row.get("teacher_activities"))),
+        "student_activities": list(_string_list(row.get("student_activities"))),
+        "instructional_materials": list(_string_list(row.get("teaching_learning_materials"))),
+        "evaluation_guide": list(_string_list(row.get("evaluation_guide"))),
+        "entry_behaviour": list(_string_list(row.get("entry_behaviour"))),
     }
 
 

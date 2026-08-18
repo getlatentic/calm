@@ -11,7 +11,7 @@ from app.db.session import SessionLocal  # noqa: E402
 from app.domains.learners.models import LearnerProfile  # noqa: E402
 
 
-def migrate_class_ids():
+def migrate_class_ids() -> None:
     # Explicit mapping based on DB inspection
     class_mapping = {
         # Class A, SS1

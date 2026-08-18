@@ -29,7 +29,7 @@ from app.domains.curriculum.models.curriculum import ClassSession  # noqa: E402
 from scripts.seed_jss1_curriculum import (  # noqa: E402
     DATASET,
     build_subtopic_schedule,
-    load_json,
+    load_json_rows,
     load_scheme_data,
 )
 
@@ -37,9 +37,7 @@ from scripts.seed_jss1_curriculum import (  # noqa: E402
 async def main() -> int:
     dry = "--dry-run" in sys.argv
     scheme_data = load_scheme_data()
-    topics_data = load_json(DATASET / "curriculum" / "jss1_topics_enriched.json")
-    if not isinstance(topics_data, list):
-        raise ValueError("Expected list-based topics dataset.")
+    topics_data = load_json_rows(DATASET / "curriculum" / "jss1_topics_enriched.json")
     schedule = build_subtopic_schedule(scheme_data, topics_data)
 
     async with AsyncSessionLocal() as db:

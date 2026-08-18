@@ -177,11 +177,7 @@ class _Walker:
         return self._follow(_Step(node, scope), field, hops)
 
     def _follow(self, step: _Step, field: str, hops: int) -> Traced:
-        reads = {
-            f"{node.value.id}.{node.attr}"  # type: ignore[union-attr]
-            for node in ast.walk(step.node)
-            if _is_root_attribute(node, self._roots)
-        }
+        reads = {read for node in ast.walk(step.node) if (read := _root_read(node, self._roots))}
         literal = any(isinstance(node, ast.Constant) for node in ast.walk(step.node))
         delegated = _collaborators(step.node)
         if hops <= 0:
@@ -321,12 +317,15 @@ def _names(target: ast.AST) -> list[str]:
     return [node.id for node in ast.walk(target) if isinstance(node, ast.Name)]
 
 
-def _is_root_attribute(node: ast.AST, roots: tuple[str, ...]) -> bool:
-    return (
+def _root_read(node: ast.AST, roots: tuple[str, ...]) -> str | None:
+    """``"<root>.<attr>"`` when this node reads an attribute off one of the roots."""
+    if (
         isinstance(node, ast.Attribute)
         and isinstance(node.value, ast.Name)
         and node.value.id in roots
-    )
+    ):
+        return f"{node.value.id}.{node.attr}"
+    return None
 
 
 def _is_attribute_root(name: ast.Name, node: ast.AST) -> bool:

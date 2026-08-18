@@ -19,8 +19,6 @@ from sqlalchemy import select
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from textbook_corpus_lib import build_expected_snapshot
-
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
 from app.domains.expert_content.models import (
@@ -28,6 +26,7 @@ from app.domains.expert_content.models import (
     TextbookRecord,
     TextbookRecordSubtopic,
 )
+from scripts.textbook_corpus_lib import build_expected_snapshot
 
 REPORT_PATH = Path("/tmp/textbook_seed_verification_report.json")
 

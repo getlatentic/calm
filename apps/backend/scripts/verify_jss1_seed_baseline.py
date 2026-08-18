@@ -29,12 +29,9 @@ from scripts.seed_jss1_curriculum import (
     SCHOOL_CODE,
     SUBJECT,
     SUBJECT_CODE,
+    load_json_rows,
     seed_jss1,
 )
-
-
-def load_json(path: Path) -> list | dict:
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 class SchemeBreakdownItem(TypedDict):
@@ -48,7 +45,9 @@ class SchemeWeek(TypedDict):
 
 
 def load_scheme_data() -> dict[str, list[SchemeWeek]]:
-    raw_data = load_json(DATASET / "scheme-of-work" / "jss1_scheme.json")
+    raw_data = json.loads(
+        (DATASET / "scheme-of-work" / "jss1_scheme.json").read_text(encoding="utf-8")
+    )
     if not isinstance(raw_data, dict):
         raise ValueError("Expected dict-based scheme-of-work dataset.")
     return cast(dict[str, list[SchemeWeek]], raw_data)
@@ -80,8 +79,8 @@ async def verify_baseline(*, repair: bool) -> int:
             await seed_jss1(db)
 
         issues: list[str] = []
-        topics_data = load_json(DATASET / "curriculum" / "jss1_topics_enriched.json")
-        themes_data = load_json(DATASET / "curriculum" / "jss1_themes.json")
+        topics_data = load_json_rows(DATASET / "curriculum" / "jss1_topics_enriched.json")
+        themes_data = load_json_rows(DATASET / "curriculum" / "jss1_themes.json")
         expected_periods = canonical_period_map()
 
         subject = (

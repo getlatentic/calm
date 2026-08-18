@@ -11,6 +11,8 @@ is what the model was taught from.
 
 from __future__ import annotations
 
+from typing import Any
+
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prepared_call import (
     PreparedCall,
 )
@@ -21,7 +23,7 @@ EVIDENCE_FIELDS = ("source_evidence", "lesson_content")
 grounded per-level contract's."""
 
 
-def rendered_evidence(call: PreparedCall) -> list[dict]:
+def rendered_evidence(call: PreparedCall) -> list[dict[str, Any]]:
     """Every evidence item in the call's rendered user message, whichever field carries it."""
     blocks = field_blocks(call)
     return [
@@ -32,7 +34,7 @@ def rendered_evidence(call: PreparedCall) -> list[dict]:
     ]
 
 
-def label_leaks(items: list[dict], *, citations: list[str]) -> list[str]:
+def label_leaks(items: list[dict[str, Any]], *, citations: list[str]) -> list[str]:
     """The items whose excerpt is a label rather than the content it stands for.
 
     Three ways a label reaches the model, all of which leave a populated ``excerpt``:
@@ -60,5 +62,11 @@ def _matching(excerpt: str, citations: list[str]) -> str | None:
     return next((c for c in citations if excerpt == c.strip()), None)
 
 
-def _items(value: object) -> list[dict]:
-    return value if isinstance(value, list) else [value]  # type: ignore[return-value]
+def _items(value: object) -> list[dict[str, Any]]:
+    """The evidence items in a rendered field: a JSON list of them, or a lone one.
+
+    A field that rendered as something other than an object is not an evidence item and
+    carries nothing to check, so it is dropped rather than read for an ``excerpt``.
+    """
+    candidates = value if isinstance(value, list) else [value]
+    return [item for item in candidates if isinstance(item, dict)]

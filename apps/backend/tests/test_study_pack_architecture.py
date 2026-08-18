@@ -83,7 +83,9 @@ def test_product_does_not_import_experiments() -> None:
 
 
 def test_old_experiment_study_pack_package_is_absent() -> None:
-    assert not OLD_STUDY_PACK_ROOT.exists()
+    # Source, not the directory: stale __pycache__ from a pre-move checkout outlives the
+    # package and would fail this for a reason that is not the one it guards.
+    assert not list(OLD_STUDY_PACK_ROOT.glob("**/*.py"))
 
 
 def test_experiment_study_contains_only_study_behaviour() -> None:

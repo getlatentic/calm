@@ -4,11 +4,14 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from sqlalchemy import create_engine, text
 
 from app.shared.json_types import JsonObject
+
+if TYPE_CHECKING:
+    from data_migrations.lesson_plan_payload_repairs import PlanVersionPayloadSnapshot
 
 BASE_DIR = Path(__file__).resolve().parents[1]
 if str(BASE_DIR) not in sys.path:
@@ -35,7 +38,7 @@ def _json_int(value: object) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
-def _load_snapshots(database_url: str):
+def _load_snapshots(database_url: str) -> list[PlanVersionPayloadSnapshot]:
     from data_migrations.lesson_plan_payload_repairs import (
         PlanVersionPayloadSnapshot,
     )

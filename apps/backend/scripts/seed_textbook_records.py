@@ -23,20 +23,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from textbook_corpus_lib import (
-    build_expected_snapshot,
-    iter_packets,
-    linked_manifest_path,
-    verify_corpus,
-)
-
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
+from app.domains.expert_content.domain.types import TextbookSeedRunStatus
 from app.domains.expert_content.models import (
     TextbookPacket,
     TextbookRecord,
     TextbookRecordSubtopic,
     TextbookSeedRun,
+)
+from scripts.textbook_corpus_lib import (
+    build_expected_snapshot,
+    iter_packets,
+    linked_manifest_path,
+    verify_corpus,
 )
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
@@ -70,7 +70,7 @@ async def create_seed_run(packet_id: str | None, expected_record_count: int) -> 
             seed_name=seed_name,
             source_manifest_path=str(linked_manifest_path()),
             source_record_count=expected_record_count,
-            status="started",
+            status=TextbookSeedRunStatus.STARTED,
             notes="Corpus verification passed. Seed run started.",
         )
         db.add(run)
@@ -82,7 +82,7 @@ async def create_seed_run(packet_id: str | None, expected_record_count: int) -> 
 async def finalize_seed_run(
     seed_run_id: uuid.UUID,
     *,
-    status: str,
+    status: TextbookSeedRunStatus,
     inserted_packet_count: int,
     inserted_record_count: int,
     inserted_link_count: int,
@@ -275,7 +275,7 @@ async def main() -> None:
     except Exception as exc:
         await finalize_seed_run(
             seed_run_id,
-            status="failed",
+            status=TextbookSeedRunStatus.FAILED,
             inserted_packet_count=0,
             inserted_record_count=0,
             inserted_link_count=0,
@@ -285,7 +285,7 @@ async def main() -> None:
 
     await finalize_seed_run(
         seed_run_id,
-        status="completed",
+        status=TextbookSeedRunStatus.COMPLETED,
         inserted_packet_count=counts.inserted_packets,
         inserted_record_count=counts.inserted_records,
         inserted_link_count=counts.inserted_links,

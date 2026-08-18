@@ -47,8 +47,8 @@ def _split_cell(cell: str) -> list[str]:
     return result
 
 
-def _parse_table(md_text: str) -> list[dict]:
-    """Parse a pipe-delimited markdown table into row dicts."""
+def _parse_table(md_text: str) -> list[list[str]]:
+    """Parse a pipe-delimited markdown table into rows of cells."""
     lines = md_text.strip().split("\n")
     rows = []
     for line in lines:
@@ -140,7 +140,7 @@ def parse_curriculum() -> tuple[list[dict], list[dict]]:
     return themes, topics
 
 
-def main():
+def main() -> None:
     print("Parsing curriculum...")
     themes, topics = parse_curriculum()
 

@@ -36,6 +36,7 @@ if str(BASE_DIR) not in sys.path:
     sys.path.append(str(BASE_DIR))
 
 from sqlalchemy import delete, select  # noqa: E402
+from sqlalchemy.ext.asyncio import AsyncSession  # noqa: E402
 
 import app.db.metadata  # noqa: F401, E402  (register ORM models)
 from app.db.session import AsyncSessionLocal  # noqa: E402
@@ -72,7 +73,7 @@ PERSONAS: list[tuple[str, str, str]] = [
 ]
 
 
-async def _jss1_class(db) -> Class:
+async def _jss1_class(db: AsyncSession) -> Class:
     klass = (await db.execute(select(Class))).scalars().first()
     if klass is None:
         raise SystemExit("no class found — run scripts/seed_jss1_curriculum.py first")
@@ -80,7 +81,7 @@ async def _jss1_class(db) -> Class:
 
 
 async def _replace_roster_with(
-    db, klass: Class, student_codes: list[str]
+    db: AsyncSession, klass: Class, student_codes: list[str]
 ) -> dict[str, LearnerProfile]:
     """Drop login-less roster learners; ensure one profile per student persona."""
     await db.execute(

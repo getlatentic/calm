@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from pydantic import ValidationError
 
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
-from app.shared.json_types import JsonObject
+from app.shared.json_types import JsonObject, JsonValue
 
 ShapeFamily = str
 
@@ -257,16 +257,20 @@ def build_audit_report(snapshots: Iterable[PlanVersionPayloadSnapshot]) -> JsonO
         for code in record.validation_error_codes:
             error_counts[code] = error_counts.get(code, 0) + 1
 
+    by_family: JsonObject = dict(family_counts)
+    ranked_errors: JsonObject = {
+        code: count
+        for code, count in sorted(error_counts.items(), key=lambda item: (-item[1], item[0]))
+    }
+    invalid_rows: list[JsonValue] = [record.to_json() for record in invalid_records]
     return {
         "summary": {
             "total_rows": len(records),
             "invalid_rows": len(invalid_records),
-            "invalid_rows_by_family": family_counts,
-            "validation_error_counts": dict(
-                sorted(error_counts.items(), key=lambda item: (-item[1], item[0]))
-            ),
+            "invalid_rows_by_family": by_family,
+            "validation_error_counts": ranked_errors,
         },
-        "invalid_rows": [record.to_json() for record in invalid_records],
+        "invalid_rows": invalid_rows,
     }
 
 
@@ -358,8 +362,8 @@ def _repair_session_plan_payload(
 
     if _list_of_strings(repaired.get("anticipated_misconceptions")):
         if not _list_of_strings(repaired.get("misconceptions")):
-            repaired["misconceptions"] = _list_of_strings(
-                repaired.get("anticipated_misconceptions")
+            repaired["misconceptions"] = list(
+                _list_of_strings(repaired.get("anticipated_misconceptions"))
             )
         repair_reason_codes.add("misconceptions_migrated")
     repaired.pop("anticipated_misconceptions", None)
@@ -396,14 +400,16 @@ def _repair_session_plan_payload(
             }
         )
 
-    repaired["curriculum_objectives"] = curriculum_objectives
-    repaired["lesson_plan_objectives"] = lesson_objectives
-    repaired["steps"] = steps
-    repaired["misconceptions"] = _list_of_strings(repaired.get("misconceptions"))
-    repaired["entry_behaviour"] = _list_of_strings(repaired.get("entry_behaviour"))
-    repaired["instructional_materials"] = _list_of_strings(repaired.get("instructional_materials"))
-    repaired["references"] = _list_of_strings(repaired.get("references"))
-    repaired["assessments"] = _repair_assessments(repaired.get("assessments"))
+    repaired["curriculum_objectives"] = list(curriculum_objectives)
+    repaired["lesson_plan_objectives"] = list(lesson_objectives)
+    repaired["steps"] = list(steps)
+    repaired["misconceptions"] = list(_list_of_strings(repaired.get("misconceptions")))
+    repaired["entry_behaviour"] = list(_list_of_strings(repaired.get("entry_behaviour")))
+    repaired["instructional_materials"] = list(
+        _list_of_strings(repaired.get("instructional_materials"))
+    )
+    repaired["references"] = list(_list_of_strings(repaired.get("references")))
+    repaired["assessments"] = list(_repair_assessments(repaired.get("assessments")))
     repaired.pop("objectives", None)
 
     return repaired
@@ -623,9 +629,9 @@ def _repair_step(
         "step_kind": step_kind,
         "title": title,
         "content": content,
-        "blocks": blocks,
+        "blocks": list(blocks),
         "estimated_minutes": _int_or_default(step.get("estimated_minutes"), default=5),
-        "activities": _repair_activities(step),
+        "activities": list(_repair_activities(step)),
     }
 
     if step_kind == "core":
@@ -636,17 +642,16 @@ def _repair_step(
         )
         repaired["kc_type"] = kc_type
         repaired["lesson_objective_id"] = lesson_objective_id
-        repaired["blocks"] = _repair_core_blocks(
+        core_blocks = _repair_core_blocks(
             step=repaired,
             blocks=blocks,
             repair_reason_codes=repair_reason_codes,
         )
-        if repaired["kc_type"] == "concept":
-            repaired["blocks"] = [
-                block
-                for block in repaired["blocks"]
-                if _clean_text(block.get("type")) != "worked_example"
+        if kc_type == "concept":
+            core_blocks = [
+                block for block in core_blocks if _clean_text(block.get("type")) != "worked_example"
             ]
+        repaired["blocks"] = list(core_blocks)
         return repaired
 
     if step_kind == "evaluation":
@@ -662,9 +667,9 @@ def _repair_step(
         if not evaluation_blocks:
             repair_reason_codes.add("evaluation_step_demoted_to_intro")
             repaired["step_kind"] = "intro"
-            repaired["blocks"] = blocks
+            repaired["blocks"] = list(blocks)
             return repaired
-        repaired["blocks"] = evaluation_blocks
+        repaired["blocks"] = list(evaluation_blocks)
         return repaired
 
     if (
@@ -713,7 +718,7 @@ def _repair_blocks(step: JsonObject, *, repair_reason_codes: set[str]) -> list[J
             }
             hints = _list_of_strings(block.get("hints"))
             if hints:
-                practice["hints"] = hints
+                practice["hints"] = list(hints)
             lesson_objective_id = _clean_text(block.get("lesson_objective_id"))
             if lesson_objective_id:
                 practice["lesson_objective_id"] = lesson_objective_id
@@ -731,7 +736,7 @@ def _repair_blocks(step: JsonObject, *, repair_reason_codes: set[str]) -> list[J
                     "id": _clean_text(block.get("id")) or "we",
                     "type": "worked_example",
                     "problem": problem,
-                    "steps": steps,
+                    "steps": list(steps),
                     "final_answer": final_answer,
                 }
             )
@@ -764,7 +769,7 @@ def _repair_blocks(step: JsonObject, *, repair_reason_codes: set[str]) -> list[J
                     visual[field_name] = value
             data = block.get("data")
             if isinstance(data, dict):
-                visual["data"] = cast(JsonObject, data)
+                visual["data"] = data
             repaired.append(visual)
             continue
 
@@ -1056,7 +1061,7 @@ def _contains_keyword(text: str, keywords: tuple[str, ...]) -> bool:
 def _normalized_error(error: Mapping[str, Any]) -> JsonObject:
     loc = [str(part) for part in error.get("loc", ())]
     return {
-        "loc": loc,
+        "loc": list(loc),
         "msg": str(error.get("msg") or ""),
         "type": str(error.get("type") or ""),
     }

@@ -19,9 +19,9 @@ import uuid
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import TYPE_CHECKING, Any, TypeAlias, TypedDict, cast
 
-from sqlalchemy import delete, or_, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))
@@ -29,6 +29,20 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 from app.db.bootstrap_schema import ensure_runtime_schema
 from app.db.metadata import target_metadata  # noqa: F401
 from app.shared.ids import PublicIdPrefix, new_public_id
+
+if TYPE_CHECKING:
+    from app.domains.curriculum.models.curriculum import (
+        CurriculumGrade,
+        CurriculumSubject,
+        CurriculumTerm,
+        CurriculumTrack,
+    )
+
+# The four curriculum catalogs are the same shape (a unique ``name``), which is what lets
+# one loop seed them all: the union types both ``model.name`` and the row it reads back.
+CatalogModel: TypeAlias = (
+    "type[CurriculumSubject] | type[CurriculumGrade] | type[CurriculumTrack] | type[CurriculumTerm]"
+)
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 logger = logging.getLogger(__name__)
@@ -57,12 +71,18 @@ class SchemeWeek(TypedDict, total=False):
     _title: str
 
 
-def load_json(path: Path) -> list | dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+def load_json_rows(path: Path) -> list[dict[str, Any]]:
+    """Load a dataset file whose top level must be a JSON array of objects."""
+    raw_data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw_data, list):
+        raise ValueError(f"Expected a list-based dataset: {path}")
+    return cast(list[dict[str, Any]], raw_data)
 
 
 def load_scheme_data() -> dict[str, list[SchemeWeek]]:
-    raw_data = load_json(DATASET / "scheme-of-work" / "jss1_scheme.json")
+    raw_data = json.loads(
+        (DATASET / "scheme-of-work" / "jss1_scheme.json").read_text(encoding="utf-8")
+    )
     if not isinstance(raw_data, dict):
         raise ValueError("Expected dict-based scheme-of-work dataset.")
     return cast(dict[str, list[SchemeWeek]], raw_data)
@@ -73,7 +93,7 @@ _TERM_ORDER = {"First Term": 1, "Second Term": 2, "Third Term": 3}
 
 def build_subtopic_schedule(
     scheme_data: dict[str, list[SchemeWeek]],
-    topics_data: list[dict],
+    topics_data: list[dict[str, Any]],
 ) -> dict[str, tuple[str, int]]:
     """Map every subtopic_id to a valid (term, week) from the scheme of work.
 
@@ -237,23 +257,13 @@ async def _purge_noncanonical_ptrs_jss1_teaching_rows(
 
     if workspace_ids:
         await db.execute(
-            delete(LessonDelivery).where(
-                or_(
-                    LessonDelivery.workspace_id.in_(workspace_ids),
-                    LessonDelivery.teacher_workspace_id.in_(workspace_ids),
-                )
-            )
+            delete(LessonDelivery).where(LessonDelivery.teacher_workspace_id.in_(workspace_ids))
         )
         await db.execute(delete(TeacherWorkspace).where(TeacherWorkspace.id.in_(workspace_ids)))
 
     if period_ids:
         await db.execute(
-            delete(LessonDelivery).where(
-                or_(
-                    LessonDelivery.syllabus_day_id.in_(period_ids),
-                    LessonDelivery.lesson_period_id.in_(period_ids),
-                )
-            )
+            delete(LessonDelivery).where(LessonDelivery.lesson_period_id.in_(period_ids))
         )
         await db.execute(delete(LessonPeriod).where(LessonPeriod.id.in_(period_ids)))
 
@@ -263,7 +273,7 @@ async def _purge_noncanonical_ptrs_jss1_teaching_rows(
     await db.execute(delete(TermClassSubject).where(TermClassSubject.id.in_(contaminated_tcs_ids)))
 
 
-async def seed_jss1(db: AsyncSession):
+async def seed_jss1(db: AsyncSession) -> None:
     """Seed JSS1 Mathematics curriculum and supporting data."""
     from app.domains.curriculum.models.curriculum import (
         ClassSession,
@@ -300,7 +310,7 @@ async def seed_jss1(db: AsyncSession):
     # Get-or-create each catalog row via the ORM (the ``name`` column is unique).
     # The model's ``default=uuid.uuid4`` mints the id and the ``Uuid`` type stores
     # it as ``CHAR(32)``.
-    catalog_seeds: list[tuple[type, str]] = [
+    catalog_seeds: list[tuple[CatalogModel, str]] = [
         (CurriculumSubject, SUBJECT),
         (CurriculumGrade, GRADE),
         (CurriculumTrack, TRACK),
@@ -315,12 +325,11 @@ async def seed_jss1(db: AsyncSession):
     await db.flush()
 
     # ── Load JSON data ──
-    themes_data = load_json(DATASET / "curriculum" / "jss1_themes.json")
-    topics_data = load_json(DATASET / "curriculum" / "jss1_topics_enriched.json")
+    themes_data = load_json_rows(DATASET / "curriculum" / "jss1_themes.json")
+    topics_data = load_json_rows(DATASET / "curriculum" / "jss1_topics_enriched.json")
     scheme_data = load_scheme_data()
     # ── 1. Academic year ──
-    result = await db.execute(select(AcademicYear).where(AcademicYear.name == YEAR))
-    ay = result.scalars().first()
+    ay = await db.scalar(select(AcademicYear).where(AcademicYear.name == YEAR))
     if not ay:
         ay = AcademicYear(
             name=YEAR,
@@ -333,16 +342,14 @@ async def seed_jss1(db: AsyncSession):
     logger.info("Academic year: %s", ay.name)
 
     # ── 2. Grade level ──
-    result = await db.execute(select(GradeLevel).where(GradeLevel.name == GRADE))
-    grade = result.scalars().first()
+    grade = await db.scalar(select(GradeLevel).where(GradeLevel.name == GRADE))
     if not grade:
         grade = GradeLevel(name=GRADE, sequence=1)
         db.add(grade)
         await db.flush()
 
     # ── 3. Subject ──
-    result = await db.execute(select(Subject).where(Subject.code == SUBJECT_CODE))
-    subj = result.scalars().first()
+    subj = await db.scalar(select(Subject).where(Subject.code == SUBJECT_CODE))
     if not subj:
         subj = Subject(
             name=SUBJECT,
@@ -360,13 +367,12 @@ async def seed_jss1(db: AsyncSession):
         subj.is_trade = False
 
     # ── 4. Course ──
-    result = await db.execute(
+    course = await db.scalar(
         select(Course).where(
             Course.subject_id == subj.id,
             Course.grade_level_id == grade.id,
         )
     )
-    course = result.scalars().first()
     if not course:
         course = Course(
             name=f"{GRADE} {SUBJECT}",
@@ -379,8 +385,7 @@ async def seed_jss1(db: AsyncSession):
         course.name = f"{GRADE} {SUBJECT}"
 
     # ── 4b. School ──
-    result = await db.execute(select(School).where(School.code == SCHOOL_CODE))
-    school = result.scalars().first()
+    school = await db.scalar(select(School).where(School.code == SCHOOL_CODE))
     if not school:
         school = School(name=SCHOOL_NAME, code=SCHOOL_CODE)
         db.add(school)
@@ -389,22 +394,20 @@ async def seed_jss1(db: AsyncSession):
         school.name = SCHOOL_NAME
 
     # ── 5. Class ──
-    result = await db.execute(
+    klass = await db.scalar(
         select(Class).where(
             Class.name == GRADE,
             Class.grade_level_id == grade.id,
             Class.school_id == school.id,
         )
     )
-    klass = result.scalars().first()
     if not klass:
-        fallback_result = await db.execute(
+        klass = await db.scalar(
             select(Class).where(
                 Class.name == GRADE,
                 Class.grade_level_id == grade.id,
             )
         )
-        klass = fallback_result.scalars().first()
         if klass:
             klass.school_id = school.id
         else:
@@ -428,13 +431,13 @@ async def seed_jss1(db: AsyncSession):
         (date(2025, 4, 28), date(2025, 7, 18)),
     ]
     for tname, (tstart, tend) in zip(term_names, term_dates, strict=False):
-        result = await db.execute(
+        existing_term = await db.scalar(
             select(Term).where(
                 Term.name == tname,
                 Term.academic_year_id == ay.id,
             )
         )
-        if not result.scalars().first():
+        if existing_term is None:
             db.add(
                 Term(
                     name=tname,
@@ -449,10 +452,9 @@ async def seed_jss1(db: AsyncSession):
     # ── 7. Themes ──
     theme_map: dict[str, uuid.UUID] = {}
     for t in themes_data:
-        result = await db.execute(
+        existing = await db.scalar(
             select(CurriculumTheme).where(CurriculumTheme.theme_key == t["key"])
         )
-        existing = result.scalars().first()
         if not existing:
             ct = CurriculumTheme(theme_key=t["key"], title=t["title"])
             db.add(ct)
@@ -468,10 +470,9 @@ async def seed_jss1(db: AsyncSession):
     subtopic_count = 0
     for entry in topics_data:
         topic_key = entry["topic_key"]
-        result = await db.execute(
+        topic_row = await db.scalar(
             select(CurriculumTopic).where(CurriculumTopic.topic_key == topic_key)
         )
-        topic_row = result.scalars().first()
         if not topic_row:
             # Derive general objectives from subtopic performance_objectives
             gen_objs: list[str] = []
@@ -501,12 +502,11 @@ async def seed_jss1(db: AsyncSession):
 
         for st in entry["subtopics"]:
             canonical_subtopic_ids.add(st["subtopic_id"])
-            result = await db.execute(
+            subtopic_row = await db.scalar(
                 select(CurriculumSubtopic).where(
                     CurriculumSubtopic.subtopic_id == st["subtopic_id"]
                 )
             )
-            subtopic_row = result.scalars().first()
             if not subtopic_row:
                 subtopic_row = CurriculumSubtopic(
                     subtopic_id=st["subtopic_id"],
@@ -544,8 +544,9 @@ async def seed_jss1(db: AsyncSession):
         for seq, st in enumerate(entry["subtopics"], 1):
             sid = f"session-{st['subtopic_id']}"
             term_value, week_value = session_schedule[st["subtopic_id"]]
-            result = await db.execute(select(ClassSession).where(ClassSession.session_id == sid))
-            existing_session = result.scalars().first()
+            existing_session = await db.scalar(
+                select(ClassSession).where(ClassSession.session_id == sid)
+            )
             if not existing_session:
                 db.add(
                     ClassSession(
@@ -622,14 +623,13 @@ async def seed_jss1(db: AsyncSession):
     sow_count = 0
     period_count = 0
     for term_name, weeks in scheme_data.items():
-        result = await db.execute(
+        tcs = await db.scalar(
             select(TermClassSubject).where(
                 TermClassSubject.course_id == course.id,
                 TermClassSubject.class_id == klass.id,
                 TermClassSubject.term == term_name,
             )
         )
-        tcs = result.scalars().first()
         if not tcs:
             tcs = TermClassSubject(
                 course_id=course.id,
@@ -646,27 +646,21 @@ async def seed_jss1(db: AsyncSession):
         for wk in weeks:
             seen_week_numbers.add(int(wk["week"]))
             breakdown = wk.get("breakdown", [])
-            expected_periods = [
-                {"title": item.get("title"), "subtopic_id": item.get("subtopic_id")}
-                for item in breakdown
-                if item.get("subtopic_id")
-            ]
-            deduped_periods: list[dict[str, str | None]] = []
+            deduped_periods: list[SchemeBreakdownItem] = []
             seen_subtopic_ids: set[str] = set()
-            for period in expected_periods:
-                subtopic_id = str(period["subtopic_id"])
-                if subtopic_id in seen_subtopic_ids:
+            for item in breakdown:
+                subtopic_id = item.get("subtopic_id")
+                if not subtopic_id or subtopic_id in seen_subtopic_ids:
                     continue
                 seen_subtopic_ids.add(subtopic_id)
-                deduped_periods.append(period)
+                deduped_periods.append(item)
 
-            result = await db.execute(
+            sow = await db.scalar(
                 select(SchemeOfWork).where(
                     SchemeOfWork.term_class_subject_id == tcs.id,
                     SchemeOfWork.week_number == wk["week"],
                 )
             )
-            sow = result.scalars().first()
             if not sow:
                 sow = SchemeOfWork(
                     term_class_subject_id=tcs.id,
@@ -683,12 +677,13 @@ async def seed_jss1(db: AsyncSession):
                 sow.title = wk["_title"]
                 sow.objectives = {"goals": [item["title"] for item in breakdown]}
 
-            result = await db.execute(
-                select(LessonPeriod)
-                .where(LessonPeriod.scheme_of_work_id == sow.id)
-                .order_by(LessonPeriod.period_number.asc())
+            existing_periods = list(
+                await db.scalars(
+                    select(LessonPeriod)
+                    .where(LessonPeriod.scheme_of_work_id == sow.id)
+                    .order_by(LessonPeriod.period_number.asc())
+                )
             )
-            existing_periods = list(result.scalars().all())
             for period_num, expected_period in enumerate(deduped_periods, start=1):
                 if period_num <= len(existing_periods):
                     lesson_period = existing_periods[period_num - 1]
@@ -714,11 +709,9 @@ async def seed_jss1(db: AsyncSession):
                 await db.execute(delete(LessonPeriod).where(LessonPeriod.id.in_(extra_period_ids)))
 
         existing_weeks = list(
-            (
-                await db.execute(
-                    select(SchemeOfWork).where(SchemeOfWork.term_class_subject_id == tcs.id)
-                )
-            ).scalars()
+            await db.scalars(
+                select(SchemeOfWork).where(SchemeOfWork.term_class_subject_id == tcs.id)
+            )
         )
         extra_weeks = [week for week in existing_weeks if week.week_number not in seen_week_numbers]
         if extra_weeks:
@@ -735,10 +728,9 @@ async def seed_jss1(db: AsyncSession):
     )
 
     # ── 11. Reference material (Siyavula textbook) ──
-    result = await db.execute(
+    ref_mat = await db.scalar(
         select(ReferenceMaterial).where(ReferenceMaterial.source_id == TEXTBOOK_SOURCE_ID)
     )
-    ref_mat = result.scalars().first()
     if not ref_mat:
         # Collect all topic keys covered by the textbook
         all_topic_keys = [t["topic_key"] for t in topics_data]
@@ -778,17 +770,17 @@ async def seed_jss1(db: AsyncSession):
         if isinstance(subtopic, dict) and subtopic.get("subtopic_id")
     }
 
-    kc_data = load_json(DATASET / "curriculum" / "jss1_knowledge_components.json")
+    kc_data = load_json_rows(DATASET / "curriculum" / "jss1_knowledge_components.json")
     kc_count = 0
     kc_skipped = 0
     for kc in kc_data:
         if kc["subtopic_id"] not in known_subtopics:
             kc_skipped += 1
             continue
-        result = await db.execute(
+        existing_kc = await db.scalar(
             select(KnowledgeComponent).where(KnowledgeComponent.kc_code == kc["kc_code"])
         )
-        if not result.scalars().first():
+        if existing_kc is None:
             db.add(
                 KnowledgeComponent(
                     kc_code=kc["kc_code"],
@@ -809,8 +801,7 @@ async def seed_jss1(db: AsyncSession):
     # The canonical teacher persona — scripts/seed_minimal_users.py grants the
     # casbin role for this login (idempotent on the existing user).
     teacher_auth = "code|teacher-1"
-    result = await db.execute(select(User).where(User.auth_id == teacher_auth))
-    teacher = result.scalars().first()
+    teacher = await db.scalar(select(User).where(User.auth_id == teacher_auth))
     if not teacher:
         teacher = User(
             auth_id=teacher_auth,
@@ -823,24 +814,22 @@ async def seed_jss1(db: AsyncSession):
         await db.flush()
 
     for term_name in ("First Term", "Second Term", "Third Term"):
-        result = await db.execute(
+        term_class_subject = await db.scalar(
             select(TermClassSubject).where(
                 TermClassSubject.course_id == course.id,
                 TermClassSubject.class_id == klass.id,
                 TermClassSubject.term == term_name,
             )
         )
-        term_class_subject = result.scalars().first()
         if term_class_subject is None:
             continue
 
-        result = await db.execute(
+        workspace = await db.scalar(
             select(TeacherWorkspace).where(
                 TeacherWorkspace.teacher_id == teacher.id,
                 TeacherWorkspace.term_class_subject_id == term_class_subject.id,
             )
         )
-        workspace = result.scalars().first()
         if workspace is None:
             db.add(
                 TeacherWorkspace(
@@ -868,8 +857,10 @@ async def seed_jss1(db: AsyncSession):
     ]
     student_count = 0
     for name in student_names:
-        result = await db.execute(select(LearnerProfile).where(LearnerProfile.full_name == name))
-        if not result.scalars().first():
+        existing_learner = await db.scalar(
+            select(LearnerProfile).where(LearnerProfile.full_name == name)
+        )
+        if existing_learner is None:
             db.add(
                 LearnerProfile(
                     student_id=new_public_id(PublicIdPrefix.LEARNER),
@@ -890,7 +881,7 @@ async def seed_jss1(db: AsyncSession):
     logger.info("JSS1 Mathematics curriculum seeded.")
 
 
-async def main():
+async def main() -> None:
     from app.db.session import AsyncSessionLocal
 
     async with AsyncSessionLocal() as db:

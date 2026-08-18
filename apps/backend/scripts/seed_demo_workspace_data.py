@@ -15,12 +15,12 @@ sys.path.append(str(Path(__file__).resolve().parents[1]))
 from app.bootstrap import SyntheticDataSeeder
 from app.db.bootstrap_schema import ensure_runtime_schema
 from app.db.metadata import target_metadata  # noqa: F401
-from app.db.session import AsyncSessionLocal, engine
+from app.db.session import AsyncSessionLocal
 
 
 async def main() -> None:
     async with AsyncSessionLocal() as db:
-        await ensure_runtime_schema(engine=engine, session=db)
+        await ensure_runtime_schema(session=db)
         seeder = SyntheticDataSeeder(db)
         await seeder.seed()
         print("Demo workspace seed completed.")

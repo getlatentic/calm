@@ -15,8 +15,10 @@ described a call that run never made.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
@@ -42,6 +44,11 @@ from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from scripts.prompt_snapshots.arms import _UncallableLM
 
 COMPOSING_ARMS = {"compose", "compose-v2", "compose-reader"}
+
+ContractFor = Callable[[ReviewPackRequest], type]
+"""Builds the signature an arm sends for a request."""
+InputsFor = Callable[[ReviewPackRequest, SectionGenerationUnit, type], dict[str, Any]]
+"""Builds the values an arm fills that signature with."""
 
 
 @dataclass(frozen=True)
@@ -131,7 +138,7 @@ def _request(
     )
 
 
-def _arm(case: dict):
+def _arm(case: dict[str, Any]) -> tuple[ContractFor, InputsFor]:
     """The contract and input builders belonging to the arm this case recorded."""
     mode = case.get("signatures", "shared")
     if case.get("generator") in COMPOSING_ARMS:
@@ -142,7 +149,9 @@ def _arm(case: dict):
     def contract(request: ReviewPackRequest) -> type:
         return generator.prepared_call(request=request, unit=request.units[0]).contract
 
-    def inputs(request: ReviewPackRequest, unit: SectionGenerationUnit, _contract: type) -> dict:
+    def inputs(
+        request: ReviewPackRequest, unit: SectionGenerationUnit, _contract: type
+    ) -> dict[str, Any]:
         return generator.prepared_call(request=request, unit=unit).inputs
 
     return contract, inputs
