@@ -38,7 +38,19 @@ TITLE_TAG = re.compile(r"\s*\*\(.*?objective.*\)\*\s*$", re.IGNORECASE)
 
 
 def _frozen() -> list[dict]:
+    """The eval set with each note read as the TRANSCRIPTION wrote it.
+
+    Everything here compares the generation copy against what she was transcribed as
+    writing, so the baseline has to survive a re-freeze. Once ``eval_set.json`` is frozen
+    from the documents, ``note`` is the generation copy and comparing against it would
+    compare a file with itself — 39 visible additions become 0 and every declaration goes
+    quiet. ``note_frozen`` is the transcription, carried forward for exactly this.
+    """
     cases: list[dict] = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    for case in cases:
+        for step in case["plan"]["steps"]:
+            if step.get("note_frozen"):
+                step["note"] = step["note_frozen"]
     return cases
 
 
@@ -259,7 +271,7 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
         "that was already there.",
     ),
     ("t3-w02", "step-t3w02-04"): (
-        "66cb6d02a000",
+        "abe94cc2b230",
         "fig-05 to fig-14: DESCRIPTIONS WRITTEN. These ten drawings had none — six sat "
         "directly under their problem heading and four under a Solution marker. Each "
         "TikZ was compiled and the rendered figure read, then described by what it "

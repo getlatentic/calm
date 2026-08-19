@@ -443,3 +443,36 @@ def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
             assert request(case["plan"], code) == request(runner, code), f"{lesson}/{code.value}"
             checked += 1
     assert checked == 24
+
+
+def test_freezing_from_the_documents_does_not_disarm_the_additions_guard():
+    """The trap this switch sets, and the thing that stops it.
+
+    ``note_editorial`` digests every paragraph the generation copy adds to the
+    transcription. It is the only thing between a hand edit and words reaching the model
+    undeclared, and it caught all 21 figure captions the moment they went in. Freeze the
+    eval set from the documents and ``note`` becomes the generation copy — so comparing
+    against it compares a file with itself, and the guard sees nothing. The transcription
+    is carried forward as ``note_frozen`` so it keeps seeing what it saw.
+    """
+    from experiments.h1_condition_eval.dataset import from_documents, from_transcripts
+    from experiments.h1_condition_eval.note_editorial import additions, note_path
+
+    def visible(payload) -> int:
+        return sum(
+            len(additions(step["note_frozen"] or step["note"], clean.read_text(encoding="utf-8")))
+            for case in payload["cases"]
+            for step in case["plan"]["steps"]
+            if step.get("note")
+            if (clean := note_path(case["lesson"], step["step_id"])).exists()
+        )
+
+    from_the_transcripts = sum(
+        len(additions(step["note"], clean.read_text(encoding="utf-8")))
+        for case in from_transcripts()["cases"]
+        for step in case["plan"]["steps"]
+        if step.get("note")
+        if (clean := note_path(case["lesson"], step["step_id"])).exists()
+    )
+    assert from_the_transcripts > 0
+    assert visible(from_documents()) == from_the_transcripts

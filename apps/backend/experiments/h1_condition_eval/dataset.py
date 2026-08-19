@@ -75,13 +75,51 @@ def from_documents() -> dict[str, list[dict]]:
     from experiments.h1_condition_eval.lesson_document import load
     from experiments.h1_condition_eval.lesson_plan_projection import plan as project
 
+    baseline = _transcribed_notes()
     cases = []
     for lesson in LESSONS:
         path = HERE / "lessons" / f"{lesson}.xml"
         document = load(path)
         raw = path.read_text(encoding="utf-8") + "".join(step.note_text for step in document.steps)
-        cases.append(_case(lesson, path, raw, project(document)))
+        plan = project(document)
+        _keep_the_baseline(lesson, plan, baseline)
+        cases.append(_case(lesson, path, raw, plan))
     return {"cases": cases}
+
+
+def _transcribed_notes() -> dict[tuple[str, str], str]:
+    """Each step's note as the transcription wrote it, before any hand edit.
+
+    Read from whichever copy still has it: the transcripts if they are on this machine,
+    otherwise the notes already frozen here.
+    """
+    try:
+        payload = from_transcripts()
+    except SystemExit:
+        payload = json.loads(EVAL_SET_PATH.read_text()) if EVAL_SET_PATH.exists() else {"cases": []}
+    return {
+        (case["lesson"], step["step_id"]): step.get("note_frozen") or step.get("note") or ""
+        for case in payload["cases"]
+        for step in case["plan"]["steps"]
+    }
+
+
+def _keep_the_baseline(lesson: str, plan: dict, baseline: dict[tuple[str, str], str]) -> None:
+    """Carry the transcription forward as ``note_frozen``.
+
+    Without this the switch silently disarms the additions guard. That guard digests
+    every paragraph the generation copy ADDS to the transcription, and it is the only
+    thing standing between a hand edit and words reaching the model undeclared — it
+    caught all 21 figure captions the moment they went in. Freeze from the documents and
+    ``note`` becomes the generation copy, so the comparison is a file against itself:
+    39 visible additions drop to 0 and ten declarations go quiet.
+
+    ``SessionPlanStepView`` ignores unknown keys, so this cannot reach a prompt.
+    """
+    for step in plan["steps"]:
+        if step.get("note") is None:
+            continue
+        step["note_frozen"] = baseline.get((lesson, step["step_id"]), step["note"])
 
 
 def freeze(*, documents: bool = False) -> dict[str, list[dict]]:
