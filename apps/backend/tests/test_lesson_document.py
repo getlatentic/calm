@@ -290,17 +290,18 @@ def test_a_region_her_document_has_and_nothing_reads_is_declared_as_such(lesson)
 
 LESSONS = ("t2-w09", "t3-w02", "t3-w04", "t3-w05", "t3-w06", "t3-w09")
 
-#: What migrating each lesson changed, pinned so it cannot grow quietly. A *format*
-#: change is one the migration makes on purpose and states as a rule; a *disagreement*
-#: is the frozen plan and her note saying different things, and every one of these was
-#: read. They are listed in LESSON-SCHEMA.md with what each turned out to be.
+#: What migrating each lesson changed, pinned so none of it can grow quietly, as
+#: (format changes, corrections, disagreements). A *format* change is one the migration
+#: makes on purpose and states as a rule. A *correction* is a frozen value a reader
+#: established was wrong. A *disagreement* is neither, and every one of these was read.
+#: All three are listed in LESSON-SCHEMA.md with what each turned out to be.
 MIGRATION = {
-    "t2-w09": (5, 3),
-    "t3-w02": (28, 2),
-    "t3-w04": (9, 0),
-    "t3-w05": (0, 0),
-    "t3-w06": (8, 5),
-    "t3-w09": (0, 1),
+    "t2-w09": (5, 3, 3),
+    "t3-w02": (28, 0, 2),
+    "t3-w04": (9, 0, 0),
+    "t3-w05": (0, 0, 0),
+    "t3-w06": (8, 0, 5),
+    "t3-w09": (0, 0, 1),
 }
 
 
@@ -340,6 +341,7 @@ def test_what_migrating_this_lesson_changed(corpus, frozen_plans, lesson):
         _labels_by_step,
         _step_index,
         classify,
+        correction,
     )
 
     document = corpus[lesson]
@@ -352,8 +354,11 @@ def test_what_migrating_this_lesson_changed(corpus, frozen_plans, lesson):
 
     found = _differences(plan(document), frozen_plans[lesson])
     formats = [d for d in found if why(d)]
-    disagreements = [d for d in found if not why(d)]
-    assert (len(formats), len(disagreements)) == MIGRATION[lesson], [d.path for d in disagreements]
+    corrections = [d for d in found if not why(d) and correction(d)]
+    disagreements = [d for d in found if not why(d) and not correction(d)]
+    assert (len(formats), len(corrections), len(disagreements)) == MIGRATION[lesson], [
+        d.path for d in disagreements
+    ]
 
 
 @pytest.mark.parametrize("lesson", LESSONS)
@@ -394,3 +399,47 @@ def test_figure_selection_matches_the_regex_corpus_wide(corpus, lesson):
         for figure in figures_in_text(step.note_text, step.id)
     ]
     assert select.figures(document) == parsed
+
+
+def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
+    """The switch of source, proved inert rather than argued for.
+
+    ``eval_set.json`` is the frozen dataset the judged runs are pinned against, and the
+    documents disagree with it in eleven places — every one of them a duplicate the
+    format drops or a decomposition the transcription lost. None of it reaches a
+    condition: what the runner feeds is the plan with ``clean_plan`` applied, and that
+    request is identical either way, for six lessons across C0-C3.
+    """
+    from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (  # noqa: E501
+        BaseReviewPackRequestBuilder,
+    )
+    from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
+        LessonSources,
+    )
+    from app.domains.experiments.domain.types import Hypothesis
+    from app.domains.experiments.review_pack_study.conditions.profiles import (
+        h1_main_condition_codes,
+        profile_for,
+    )
+    from experiments.h1_condition_eval.dataset import from_documents
+    from experiments.h1_condition_eval.note_editorial import clean_plan
+
+    builder = BaseReviewPackRequestBuilder()
+
+    def request(payload, code):
+        view = SessionPlanView.model_validate(payload)
+        return builder.build(
+            session_plan=view,
+            policy=profile_for(Hypothesis.H1, code).generation_policy(),
+            sources=LessonSources.unresolved(view.references),
+        ).model_dump(mode="json")
+
+    frozen = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    checked = 0
+    for case in from_documents()["cases"]:
+        lesson = case["lesson"]
+        runner, _ = clean_plan({**frozen[lesson], "lesson_key": lesson})
+        for code in h1_main_condition_codes():
+            assert request(case["plan"], code) == request(runner, code), f"{lesson}/{code.value}"
+            checked += 1
+    assert checked == 24

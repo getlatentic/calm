@@ -12,6 +12,7 @@ changed hash.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -38,32 +39,67 @@ LESSONS: dict[str, Path] = {
 }
 
 
-def freeze() -> dict[str, list[dict]]:
+def _case(lesson: str, source: Path, raw: str, plan: dict) -> dict:
+    core = [step for step in plan["steps"] if step["step_kind"] == "core"]
+    return {
+        "lesson": lesson,
+        "source_path": str(source),
+        "plan_sha256": hashlib.sha256(raw.encode()).hexdigest()[:16],
+        "objectives": len(plan["lesson_plan_objectives"]),
+        "core_steps": len(core),
+        "note_chars": sum(len(json.dumps(step.get("blocks") or [])) for step in core),
+        "plan": plan,
+    }
+
+
+def from_transcripts() -> dict[str, list[dict]]:
+    """The plans as ``build_session_plan.py`` wrote them, pinned by content hash."""
     cases = []
     for lesson, path in LESSONS.items():
         if not path.exists():
             raise SystemExit(f"{lesson}: no session plan at {path}")
         raw = path.read_text(encoding="utf-8")
-        plan = json.loads(raw)
-        core = [step for step in plan["steps"] if step["step_kind"] == "core"]
-        cases.append(
-            {
-                "lesson": lesson,
-                "source_path": str(path),
-                "plan_sha256": hashlib.sha256(raw.encode()).hexdigest()[:16],
-                "objectives": len(plan["lesson_plan_objectives"]),
-                "core_steps": len(core),
-                "note_chars": sum(len(json.dumps(step.get("blocks") or [])) for step in core),
-                "plan": plan,
-            }
-        )
+        cases.append(_case(lesson, path, raw, json.loads(raw)))
     return {"cases": cases}
 
 
+def from_documents() -> dict[str, list[dict]]:
+    """The same plans projected from ``lessons/*.xml`` and the notes they reference.
+
+    The switch this makes possible is not a judgement call, and that is the point of
+    having it here. Every H1 request built from these plans is identical to the one
+    built from the transcripts with ``clean_plan`` applied — which is what the runner
+    actually feeds — and ``test_lesson_document`` asserts it for all six lessons across
+    C0-C3. What re-freezing costs is a generation run, not a decision.
+    """
+    from experiments.h1_condition_eval.lesson_document import load
+    from experiments.h1_condition_eval.lesson_plan_projection import plan as project
+
+    cases = []
+    for lesson in LESSONS:
+        path = HERE / "lessons" / f"{lesson}.xml"
+        document = load(path)
+        raw = path.read_text(encoding="utf-8") + "".join(step.note_text for step in document.steps)
+        cases.append(_case(lesson, path, raw, project(document)))
+    return {"cases": cases}
+
+
+def freeze(*, documents: bool = False) -> dict[str, list[dict]]:
+    return from_documents() if documents else from_transcripts()
+
+
 def main() -> int:
-    payload = freeze()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--from-documents",
+        action="store_true",
+        help="freeze from lessons/*.xml and notes-clean/ instead of the transcripts",
+    )
+    args = parser.parse_args()
+    payload = freeze(documents=args.from_documents)
     EVAL_SET_PATH.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"froze {len(payload['cases'])} lessons -> {EVAL_SET_PATH}")
+    where = "documents" if args.from_documents else "transcripts"
+    print(f"froze {len(payload['cases'])} lessons from {where} -> {EVAL_SET_PATH}")
     for case in payload["cases"]:
         print(
             f"  {case['lesson']:8s} {case['objectives']} objectives, "

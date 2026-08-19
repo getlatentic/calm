@@ -44,9 +44,10 @@ def _worked_example(section: Section) -> dict[str, Any]:
     comes off because numbering is the renderer's. The label is the marker with its
     markdown and punctuation taken off — presentation, not meaning.
 
-    ``final_answer`` is the body's last line. That is how the corpus records it and it
-    is a guess: on ``t2-w09`` Example 1 the last line answers part (c), not the example.
-    Reproduced rather than corrected, so migration changes the format and nothing else.
+    ``final_answer`` is DECLARED, not taken from the last line. Taking the last line is
+    what the frozen corpus does and it is a guess: eight of the nineteen examples here
+    are lettered (a), (b), (c), and their recorded "final answer" is the last part's.
+    An example that reaches several answers declares none.
     """
     content = (
         section.body.replace(f"{section.solution}\n", "", 1) if section.solution else section.body
@@ -57,7 +58,7 @@ def _worked_example(section: Section) -> dict[str, Any]:
         "type": "worked_example",
         "problem": problem,
         "steps": [{"label": section.solution.strip("*:. ") or None, "content": content.strip()}],
-        "final_answer": [line for line in section.body.splitlines() if line.strip()][-1].strip(),
+        "final_answer": section.final_answer,
     }
 
 
@@ -222,6 +223,20 @@ def _without_captions(content: str, labels: tuple[str, ...]) -> tuple[str, ...]:
     return (label_only, whole.strip())
 
 
+def correction(difference: Difference) -> str | None:
+    """What the document deliberately says differently from the frozen plan.
+
+    Not a format change and not an unexplained disagreement: a third thing, where a
+    reader established the frozen value was wrong. Kept apart from the other two so a
+    correction has to be argued for once and then stays visible.
+    """
+    if difference.path.endswith(".final_answer") and difference.projected == "":
+        return (
+            "a lettered example has no single final answer; the frozen plan records the last part's"
+        )
+    return None
+
+
 def classify(difference: Difference, labels: tuple[str, ...] = ()) -> str | None:
     """Why the format changed this, or None when the two genuinely disagree.
 
@@ -272,11 +287,15 @@ def diff(path: Path) -> int:
         return classify(difference, labels.get(steps[index], ()) if index >= 0 else ())
 
     accepted = [(d, why) for d in found if (why := why_for(d))]
-    findings = [d for d in found if not why_for(d)]
+    corrected = [(d, why) for d in found if not why_for(d) and (why := correction(d))]
+    findings = [d for d in found if not why_for(d) and not correction(d)]
     reasons: dict[str, int] = {}
-    for _, why in accepted:
+    for _, why in accepted + corrected:
         reasons[why] = reasons.get(why, 0) + 1
-    print(f"{lesson.id}: {len(accepted)} format changes, {len(findings)} disagreements\n")
+    print(
+        f"{lesson.id}: {len(accepted)} format changes, {len(corrected)} corrections, "
+        f"{len(findings)} disagreements\n"
+    )
     for why, count in sorted(reasons.items()):
         print(f"  {count:>3}x  {why}")
     for difference in findings:

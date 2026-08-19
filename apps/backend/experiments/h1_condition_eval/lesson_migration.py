@@ -100,6 +100,17 @@ def _enumerator(heading: str) -> str:
     return str(read_headings().get(heading, {}).get("enumerator") or "")
 
 
+def _final_answer(body: str) -> str:
+    """The one answer this example reaches. Proposed; the reader confirms.
+
+    An example whose working is split into lettered parts reaches one answer per part,
+    so the last line is only the last part's and nothing is proposed.
+    """
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    lettered = [line for line in lines if line.startswith(("(a)", "(b)", "(c)"))]
+    return "" if len(lettered) > 2 else (lines[-1] if lines else "")
+
+
 def _solution_marker(body: str) -> str:
     """Her answer marker in this region, verbatim. Proposed; the reader confirms."""
     found = [line.strip() for line in body.splitlines() if line.strip("*:. ") == "Solution"]
@@ -129,8 +140,12 @@ def _note_element(step: dict[str, Any], lesson: str, proposals: list[str]) -> et
             section.set("heading", heading)
             if enumerator := _enumerator(heading):
                 section.set("enumerator", enumerator)
-        if role == "worked-example" and (marker := _solution_marker(_region(text, heading))):
-            section.set("solution", marker)
+        if role == "worked-example":
+            region = _region(text, heading)
+            if marker := _solution_marker(region):
+                section.set("solution", marker)
+            if answer := _final_answer(region):
+                section.set("final-answer", answer)
         if step["step_kind"] != "core":
             section.set("delivered", "false")
         proposals.append(f"    {step['step_id']}:b{index}  {role:<15} {heading or '(no heading)'}")

@@ -50,6 +50,8 @@ class Section:
     solution: str = ""
     #: The enumerator her heading carries, verbatim, or "" where it carries none.
     enumerator: str = ""
+    #: The one answer a worked example reaches, or "" where it reaches several.
+    final_answer: str = ""
 
 
 @dataclass(frozen=True)
@@ -319,6 +321,7 @@ def _sections(note: etree._Element, step_id: str, text: str) -> tuple[Section, .
             delivered=_flag(element, "delivered") is not False,
             solution=solution,
             enumerator=enumerator,
+            final_answer=element.get("final-answer", ""),
         )
         _agrees_with_her_heading(element, section, step_id)
         sections.append(section)

@@ -132,6 +132,10 @@
           <!-- The enumerator her heading carries, verbatim. It comes off the problem
                statement: numbering is the renderer's, always. -->
           <optional><attribute name="enumerator"/></optional>
+          <!-- The single answer a worked example arrives at. ABSENT where there is no
+               single answer: eight of the corpus's examples are lettered (a), (b), (c)
+               and the frozen plan records the last part's answer as the example's. -->
+          <optional><attribute name="final-answer"/></optional>
           <!-- Why this role differs from the one her own heading proposes. Required
                when they disagree, so an override is a recorded reading and never a
                silent one. -->
