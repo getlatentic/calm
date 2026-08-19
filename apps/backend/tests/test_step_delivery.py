@@ -171,3 +171,28 @@ def test_her_own_questions_win_where_a_step_has_both() -> None:
         blocks=[{"type": "practice", "question": "Simplify 4n + 3n"}],
     )
     assert SectionGenerationUnitProjector._student_tasks(step) == ["Simplify 4n + 3n"]
+
+
+def test_the_runner_defaults_to_the_harness_production_ships() -> None:
+    """A run left on its defaults must measure the system that deploys.
+
+    The study judged compose-v2/leveled while production wired GenerateSection, and
+    nothing said so — the arm travelled in the run record, but no check compared it
+    with the wiring. Reads the parsed defaults rather than the source, so a refactor
+    that moves the argument definitions cannot make this pass vacuously.
+    """
+    import inspect
+
+    from app.domains.artefacts.types.post_class_review_pack.infrastructure import (
+        generation_wiring,
+    )
+    from experiments.h1_condition_eval.runner import _parser
+
+    defaults = _parser().parse_args([])
+    assert defaults.generator == "compose-v2"
+    assert defaults.signatures == "leveled"
+
+    wired = inspect.getsource(generation_wiring.live_section_collaborators)
+    assert "ComposeSection(" in wired
+    assert 'contract_mode="leveled"' in wired
+    assert "dspy.ReActV2" in wired

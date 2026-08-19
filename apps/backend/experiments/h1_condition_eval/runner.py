@@ -37,7 +37,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--model", help="LM override, e.g. deepseek/deepseek-v4-flash")
     parser.add_argument(
         "--generator",
-        default="packed",
+        # Production wires this arm; a run left on a different default measures a
+        # system that does not ship. See HARNESS-DECISION.md.
+        default="compose-v2",
         choices=tuple(GENERATOR_ARMS),
         help="; ".join(f"{name} = {arm.description}" for name, arm in GENERATOR_ARMS.items()),
     )
@@ -89,7 +91,7 @@ def _parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--signatures",
-        default="shared",
+        default="leveled",
         choices=get_args(ContractMode),
         help="shared contract or per-condition-level contracts",
     )
