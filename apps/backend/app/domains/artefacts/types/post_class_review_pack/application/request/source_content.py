@@ -104,9 +104,32 @@ def work_the_step_sets(activities: Sequence[object]) -> list[str]:
     return [
         question_as_asked(what)
         for activity in activities
-        if _who(activity) == "student" and event_of(activity) == _WORK_SET
+        if _who(activity) == "student" and _sets_work(activity)
         if (what := _what(activity).strip())
     ]
+
+
+def _sets_work(activity: object) -> bool:
+    """Read if she has been read; coded if she has not.
+
+    ``sets_work`` is a verdict somebody reached by reading the activity against its
+    step. Where it is present it wins outright, because the alternative is a regex
+    deciding a study input — and on the frozen cohort the two disagree once, on
+    "identify their properties", which codes as performance and is oral answering
+    inside the teacher's exposition.
+
+    Absent, the Gagne coder decides. That is the production path: a plan drafted in
+    the app has no such verdict and nobody is going to read one before a pack is
+    generated.
+    """
+    declared = (
+        activity.get("sets_work")
+        if isinstance(activity, Mapping)
+        else getattr(activity, "sets_work", None)
+    )
+    if declared is not None:
+        return bool(declared)
+    return event_of(activity) == _WORK_SET
 
 
 def _who(activity: object) -> str:

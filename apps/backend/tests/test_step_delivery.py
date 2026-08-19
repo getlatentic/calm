@@ -38,7 +38,7 @@ def test_every_core_step_is_one_call_and_the_cohort_is_seventeen() -> None:
         ("lesson_context.instructional_materials", 17),
         ("unit_context.current_step", 17),
         ("unit_context.instructional_events", 15),
-        ("unit_context.student_tasks", 9),
+        ("unit_context.student_tasks", 8),
         ("unit_context.assessment_points", 10),
     ],
 )
@@ -127,12 +127,17 @@ def test_a_single_lesson_pack_stands_alone_without_the_cohort_summary() -> None:
 def test_work_she_set_without_question_text_now_reaches_c1() -> None:
     r"""A construction is work set, and it has no question to carry it.
 
-    `student_tasks` read `practice` blocks only, so five steps whose Student Activity
-    column says *construct parallel lines* / *construct angle 90 degrees* / *identify
-    their properties* delivered nothing. Reading the column too takes the key from
-    4/17 to 9/17, all of the gain on the two lessons that are mostly construction.
+    `student_tasks` read `practice` blocks only, so steps whose Student Activity column
+    says *construct parallel lines* / *construct angle 90 degrees* delivered nothing.
+    Reading the column too takes the key from 4/17 to 8/17, every one of the four gained
+    a construction on t3-w06.
+
+    Eight, not nine: the Gagné coder also scores *identify their properties* on
+    t3-w02 as performance, and reading it against her step says otherwise — she draws,
+    the class answers, she writes the properties up. `student_work.json` carries the
+    read verdict and the coder's beside it.
     """
-    assert sum(lesson.carried("unit_context.student_tasks") for lesson in COHORT) == 9
+    assert sum(lesson.carried("unit_context.student_tasks") for lesson in COHORT) == 8
     assert BY_LESSON["t3-w06"].carried("unit_context.student_tasks") == 4
 
 
@@ -145,6 +150,16 @@ def test_only_performance_crosses_from_the_activity_column() -> None:
     assert work_the_step_sets([{"who": "student", "what": "construct angle 90 degrees"}]) == [
         "construct angle 90 degrees"
     ]
+    # A read verdict outranks the coder in both directions.
+    assert (
+        work_the_step_sets(
+            [{"who": "student", "what": "construct angle 90 degrees", "sets_work": False}]
+        )
+        == []
+    )
+    assert work_the_step_sets(
+        [{"who": "student", "what": "take notes in their notebooks", "sets_work": True}]
+    ) == ["take notes in their notebooks"]
     assert work_the_step_sets([{"who": "student", "what": "take notes in their notebooks"}]) == []
     assert work_the_step_sets([{"who": "student", "what": "listen and ask questions"}]) == []
     # The exclusion this narrows: narration about the room never crosses, whatever verb

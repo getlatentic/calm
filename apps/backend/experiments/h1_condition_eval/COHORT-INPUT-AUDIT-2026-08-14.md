@@ -21,7 +21,7 @@ Units carrying the key, per lesson. C0 receives none of these by design.
 | `lesson_context.instructional_materials` | 3/3 | 3/3 | 2/2 | 2/2 | 5/5 | 2/2 | **17/17** (100%) |
 | `unit_context.current_step` | 3/3 | 3/3 | 2/2 | 2/2 | 5/5 | 2/2 | **17/17** (100%) |
 | `unit_context.instructional_events` | 3/3 | 2/3 | 2/2 | 2/2 | 5/5 | 1/2 | **15/17** (88%) |
-| `unit_context.student_tasks` | 3/3 | 1/3 | 0/2 | 1/2 | 4/5 | 0/2 | **9/17** (53%) |
+| `unit_context.student_tasks` | 3/3 | 0/3 | 0/2 | 1/2 | 4/5 | 0/2 | **8/17** (47%) |
 | `unit_context.assessment_points` | 3/3 | 2/3 | 2/2 | 1/2 | 0/5 | 2/2 | **10/17** (59%) |
 
 
@@ -38,6 +38,6 @@ Units carrying the key, per lesson. C0 receives none of these by design.
 ## Why the thin rows are thin
 `student_tasks` carries the work a core step sets. Her questions come first: across the cohort the core steps carry 57 blocks in total, `explanation` 31, `practice` 4, `worked_example` 22, so 4 units can carry the field from a block.
 
-Where a step has no question text the Student Activity column is read instead, and only where her Gagne coder reads it as performance — a construction she set has no question to carry it. That is 5 further units. Reception ("listen", "take notes") is coded as nothing and crosses nowhere, and no teacher activity crosses at all.
+Where a step has no question text the Student Activity column is read instead, and only where her Gagne coder reads it as performance — a construction she set has no question to carry it. That is 4 further units. Reception ("listen", "take notes") is coded as nothing and crosses nowhere, and no teacher activity crosses at all.
 
 `assessment_points` reads the questions on an `evaluation` step. t3-w06 has none, which is why that row is empty there.
