@@ -64,15 +64,20 @@ def figures(lesson: Lesson) -> list[tuple[str, str | None, str | None]]:
     for step in lesson.steps:
         for section in step.sections:
             for label in section.figures:
-                if label is None:
-                    found.append((step.id, None, None))
-                    continue
-                marker = f"**{label}.**"
-                start = section.body.index(marker) + len(marker)
-                end = section.body.find("\n\n", start)
-                caption = section.body[start : end if end != -1 else None]
-                found.append((step.id, label, " ".join(caption.split())))
+                found.append((step.id, label, _caption(section.body, label) if label else None))
     return found
+
+
+def _caption(body: str, label: str) -> str:
+    """The lines she wrote under a figure label, up to the blank line that ends them."""
+    lines = body.splitlines()
+    at = next(i for i, line in enumerate(lines) if line.startswith(f"**{label}.**"))
+    caption = [lines[at].removeprefix(f"**{label}.**")]
+    for line in lines[at + 1 :]:
+        if not line.strip():
+            break
+        caption.append(line)
+    return " ".join(" ".join(caption).split())
 
 
 def region(lesson: Lesson, section_id: str) -> str:

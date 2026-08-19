@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -36,33 +35,28 @@ _ROLE_TO_BLOCK = {
 }
 
 
-#: A worked example's own answer marker, and the enumerator her numbered problems carry
-#: in their heading. The number is stripped because numbering belongs to the renderer.
-# Four spellings across the corpus, counted: **Solution** (17), Solution: (3),
-# Solution (1), **Solution.** (1). The full stop inside the bold is one example on
-# t3-w02 and is why this is a counted pattern rather than a remembered one.
-_SOLUTION = re.compile(r"(?m)^\*\*(Solution)\.?\*\*[ \t]*:?\n|^(Solution):?[ \t]*\n")
-_LEADING_NUMBER = re.compile(r"^\d+[.)]\s+")
-
-
 def _worked_example(section: Section) -> dict[str, Any]:
     """A region whose heading names the problem and whose body works it.
 
+    Both of the things a pattern used to decide here are now read: ``solution`` is her
+    answer marker verbatim (four spellings across the corpus, and the first version of
+    the pattern knew three), and ``enumerator`` is the number her heading carries, which
+    comes off because numbering is the renderer's. The label is the marker with its
+    markdown and punctuation taken off — presentation, not meaning.
+
     ``final_answer`` is the body's last line. That is how the corpus records it and it
     is a guess: on ``t2-w09`` Example 1 the last line answers part (c), not the example.
-    Reproduced rather than corrected, so migration changes the format and nothing else;
-    the guess is recorded in LESSON-SCHEMA.md as a thing to fix deliberately.
+    Reproduced rather than corrected, so migration changes the format and nothing else.
     """
-    marker = _SOLUTION.search(section.body)
-    label = (marker.group(1) or marker.group(2)) if marker else None
     content = (
-        section.body[: marker.start()] + section.body[marker.end() :] if marker else section.body
+        section.body.replace(f"{section.solution}\n", "", 1) if section.solution else section.body
     )
+    problem = section.heading[len(section.enumerator) :].strip()
     return {
         "id": section.id,
         "type": "worked_example",
-        "problem": _LEADING_NUMBER.sub("", section.heading),
-        "steps": [{"label": label, "content": content.strip()}],
+        "problem": problem,
+        "steps": [{"label": section.solution.strip("*:. ") or None, "content": content.strip()}],
         "final_answer": [line for line in section.body.splitlines() if line.strip()][-1].strip(),
     }
 

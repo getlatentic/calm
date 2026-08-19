@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import re
+import json
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
+from typing import Any
 
 from lxml import etree
 
@@ -44,6 +46,10 @@ class Section:
     body: str
     figures: tuple[str | None, ...] = ()
     delivered: bool = True
+    #: Her answer marker for a worked example, verbatim, or "" where she wrote none.
+    solution: str = ""
+    #: The enumerator her heading carries, verbatim, or "" where it carries none.
+    enumerator: str = ""
 
 
 @dataclass(frozen=True)
@@ -112,39 +118,45 @@ def _flag(element: etree._Element, name: str) -> bool | None:
     return None if raw is None else raw == "true"
 
 
-def _heading_span(text: str, heading: str, where: str) -> tuple[int, int, int]:
-    """Where the note's own heading line for ``heading`` starts and ends, and its level.
+def _heading_line(text: str, heading: str, where: str) -> tuple[int, int, int]:
+    """Where her heading line for ``heading`` starts and ends, and how deep it is.
 
-    Exactly one match, or the address is ambiguous and the document is wrong — which
-    is the whole reason to address by heading rather than by line number.
+    Compared literally, line by line: a heading is her text with the hashes taken off,
+    so there is nothing to escape and nothing a pattern could read differently. Exactly
+    one match, or the address is ambiguous and the document is wrong — which is the
+    whole reason to address by heading rather than by line number.
     """
-    pattern = re.compile(rf"(?m)^(#{{1,6}})[ \t]+{re.escape(heading)}[ \t]*$")
-    found = list(pattern.finditer(text))
-    if not found:
+    hits = []
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        bare = line.rstrip("\n")
+        if bare.startswith("#") and bare.lstrip("#").strip() == heading:
+            hits.append((offset, offset + len(bare), len(bare) - len(bare.lstrip("#"))))
+        offset += len(line)
+    if not hits:
         raise LessonError(f"{where}: the note has no heading {heading!r}")
-    if len(found) > 1:
+    if len(hits) > 1:
         raise LessonError(
-            f"{where}: heading {heading!r} occurs {len(found)} times, so it addresses nothing"
+            f"{where}: heading {heading!r} occurs {len(hits)} times, so it addresses nothing"
         )
-    return found[0].start(), found[0].end(), len(found[0].group(1))
-
-
-_ANY_HEADING = re.compile(r"(?m)^(#{1,6})[ \t]+(.*)$")
+    return hits[0]
 
 
 def _no_absorbed_sibling(body: str, level: int, heading: str | None, where: str) -> None:
     """A region may contain its own sub-headings; it may not swallow a sibling.
 
-    Covering every character of the file is not enough on its own — dropping the
-    middle section of three leaves the text in place, absorbed into the one above,
-    and reads as a section that grew. A heading at the declared level or shallower is
-    another region, so it has to be declared as one.
+    Covering every character of the file is not enough on its own — dropping the middle
+    section of three leaves the text in place, absorbed into the one above, and reads as
+    a section that grew. A heading at the declared depth or shallower is another region,
+    so it has to be declared as one.
     """
-    for match in _ANY_HEADING.finditer(body):
-        if len(match.group(1)) <= level:
+    for line in body.splitlines():
+        if not line.startswith("#"):
+            continue
+        if len(line) - len(line.lstrip("#")) <= level:
             raise LessonError(
                 f"{where}: {heading or 'the opening region'} swallows the heading "
-                f"{match.group(2).strip()!r}, which is a section of its own"
+                f"{line.lstrip('#').strip()!r}, which is a section of its own"
             )
 
 
@@ -167,7 +179,7 @@ def _regions(text: str, headings: list[str | None], where: str) -> list[str]:
             ends.append(0)
             levels.append(0)
             continue
-        start, end, level = _heading_span(text, heading, where)
+        start, end, level = _heading_line(text, heading, where)
         if start < cursor:
             raise LessonError(
                 f"{where}: heading {heading!r} appears before the section declared above it"
@@ -189,16 +201,29 @@ def _regions(text: str, headings: list[str | None], where: str) -> list[str]:
     return [body.strip() for body in bodies]
 
 
-#: Her own word for setting work. Every heading in the corpus was tested against it:
-#: of 37 distinct headings, exactly three contain it — "Activity. Simplify the
-#: following", "Student activity", "Students activity" — and those are exactly her
-#: work-setting sections. The other 34 are topics, "Example N", "Hints", "Properties".
-_SETS_WORK_HEADING = re.compile(r"activity", re.IGNORECASE)
+NOTE_HEADINGS = HERE / "note_headings.json"
+
+
+@cache
+def read_headings() -> dict[str, dict[str, Any]]:
+    """Every heading in the corpus, read once and recorded — not matched.
+
+    45 distinct headings over 47 heading lines. Three of them head work she set. The
+    file says which, the way ``student_work.json`` says which activities set work: a
+    reader's verdict, listed, where it can be disagreed with.
+    """
+    rows = json.loads(NOTE_HEADINGS.read_text())["headings"]
+    return {row["heading"]: row for row in rows}
 
 
 def heading_sets_work(heading: str) -> bool | None:
-    """Whether her own heading says this region sets work, or None if she wrote none."""
-    return bool(_SETS_WORK_HEADING.search(heading)) if heading else None
+    """Whether her heading sets work — or None where no one has read this heading yet.
+
+    None is not "no". A heading nobody has classified makes no proposal and refuses
+    nothing; ``validate`` counts them so the unread ones stay visible.
+    """
+    row = read_headings().get(heading)
+    return None if row is None else bool(row["sets_work"])
 
 
 def _agrees_with_her_heading(element: etree._Element, section: Section, step_id: str) -> None:
@@ -223,6 +248,50 @@ def _agrees_with_her_heading(element: etree._Element, section: Section, step_id:
     )
 
 
+def _declared_line(body: str, marker: str, where: str) -> None:
+    """A declared marker must be one whole line of the region, once."""
+    hits = [line for line in body.splitlines() if line.strip() == marker]
+    if len(hits) != 1:
+        raise LessonError(
+            f"{where}: the region has {len(hits)} lines reading {marker!r}, so it marks nothing"
+        )
+
+
+def _figures_in_order(body: str, refs: tuple[str | None, ...], where: str) -> None:
+    """Each declared label sits above the drawing it names, and every drawing is declared.
+
+    Order is checked rather than assumed: ``note_figures`` pairs the i-th label with the
+    i-th drawing across a whole note, which is right only while every region is either
+    all-labelled or none-labelled. Here the pairing is what the document declares and
+    this confirms her file agrees with it.
+    """
+    drawn = [
+        index
+        for index, line in enumerate(body.splitlines())
+        if line.strip().startswith("\\begin{tikzpicture}")
+    ]
+    if len(drawn) != len(refs):
+        raise LessonError(
+            f"{where}: the region draws {len(drawn)} figure(s) and the document "
+            f"declares {len(refs)}"
+        )
+    lines = body.splitlines()
+    previous = -1
+    for ref, drawing in zip(refs, drawn, strict=True):
+        if ref is None:
+            previous = drawing
+            continue
+        label = f"**{ref}.**"
+        at = next(
+            (i for i, line in enumerate(lines) if line.startswith(label) and i < drawing), None
+        )
+        if at is None:
+            raise LessonError(f"{where}: {ref} is declared but no line above its drawing labels it")
+        if at <= previous:
+            raise LessonError(f"{where}: {ref} labels a drawing above the one it is declared for")
+        previous = drawing
+
+
 def _sections(note: etree._Element, step_id: str, text: str) -> tuple[Section, ...]:
     declared = note.findall("section")
     headings = [element.get("heading") for element in declared]
@@ -230,24 +299,26 @@ def _sections(note: etree._Element, step_id: str, text: str) -> tuple[Section, .
     sections = []
     for element, body in zip(declared, bodies, strict=True):
         figures = tuple(figure.get("ref") for figure in element.findall("figure"))
-        for ref in figures:
-            if ref and f"**{ref}.**" not in body:
+        where = f"{step_id}:{element.get('id')}"
+        _figures_in_order(body, figures, where)
+        if solution := element.get("solution", ""):
+            _declared_line(body, solution, where)
+        if enumerator := element.get("enumerator", ""):
+            heading = element.get("heading") or ""
+            if not heading.startswith(enumerator):
                 raise LessonError(
-                    f"{step_id}: figure {ref} is declared but the region does not label it"
+                    f"{where}: the heading does not start with the declared "
+                    f"enumerator {enumerator!r}"
                 )
-        drawn = body.count("\\begin{tikzpicture}")
-        if drawn != len(figures):
-            raise LessonError(
-                f"{step_id}: the region draws {drawn} figure(s) and the document "
-                f"declares {len(figures)}"
-            )
         section = Section(
-            id=f"{step_id}:{element.get('id')}",
+            id=where,
             role=element.get("role", ""),
             heading=element.get("heading") or "",
             body=body,
             figures=figures,
             delivered=_flag(element, "delivered") is not False,
+            solution=solution,
+            enumerator=enumerator,
         )
         _agrees_with_her_heading(element, section, step_id)
         sections.append(section)
@@ -403,6 +474,14 @@ def validate(path: Path) -> int:
         f"{path.name}: valid — {steps} steps, {len(lesson.objectives)} objectives, "
         f"{sections} note sections over {chars} characters of external prose"
     )
+    unread = [
+        s.heading
+        for step in lesson.steps
+        for s in step.sections
+        if s.heading and heading_sets_work(s.heading) is None
+    ]
+    if unread:
+        print(f"  {len(unread)} heading(s) nobody has read yet: {unread}")
     if uncaptioned := sum(1 for ref in figures if ref is None):
         print(
             f"  {uncaptioned} of {len(figures)} drawings carry no **fig-NN.** caption. "

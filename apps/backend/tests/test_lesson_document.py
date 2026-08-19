@@ -170,7 +170,7 @@ def test_a_figure_the_region_does_not_label_is_refused(tmp_path):
         tmp_path,
         lambda root: root.findall("step")[1].find("note")[0].find("figure").set("ref", "fig-09"),
     )
-    with pytest.raises(LessonError, match="figure fig-09 is declared but the region does not"):
+    with pytest.raises(LessonError, match="fig-09 is declared but no line above its drawing labels it"):
         load(path)
 
 

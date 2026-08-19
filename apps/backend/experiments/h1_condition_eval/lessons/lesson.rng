@@ -116,6 +116,13 @@
           <optional><attribute name="heading"/></optional>
           <!-- False where the region is in her document but reaches no surface. -->
           <optional><attribute name="delivered"><data type="boolean"/></attribute></optional>
+          <!-- Her answer marker for a worked example, verbatim — "**Solution**",
+               "Solution:", "**Solution.**". Declared rather than matched, because a
+               pattern that knew three of the four spellings passed for a while. -->
+          <optional><attribute name="solution"/></optional>
+          <!-- The enumerator her heading carries, verbatim. It comes off the problem
+               statement: numbering is the renderer's, always. -->
+          <optional><attribute name="enumerator"/></optional>
           <!-- Why this role differs from the one her own heading proposes. Required
                when they disagree, so an override is a recorded reading and never a
                silent one. -->

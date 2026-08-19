@@ -96,14 +96,21 @@ def conditions_reaching(section: Section, step_kind: str) -> set[str]:
     }
 
 
-def _distinctive(body: str) -> str | None:
-    """A prose line only this region carries, with no notation to normalise around."""
-    lines = [
-        line
+def _distinctive(body: str, note: str) -> str | None:
+    """A line only this region carries, checked against the whole note rather than hoped.
+
+    Notation is skipped so there is nothing to escape on either side of the comparison;
+    what is returned is one of her own sentences, verified to occur once in the file it
+    came from, so finding it in a request means that region's text is in that request.
+    """
+    flat = " ".join(note.split())
+    candidates = [
+        " ".join(line.split())
         for line in body.splitlines()
         if len(line.strip()) > 25 and "\\" not in line and "$" not in line
     ]
-    return " ".join(max(lines, key=len).split()) if lines else None
+    unique = [line for line in candidates if flat.count(line) == 1]
+    return max(unique, key=len) if unique else None
 
 
 def _rendered(lesson: Lesson) -> dict[str, str]:
@@ -132,7 +139,7 @@ def measure(lesson: Lesson) -> list[tuple[Section, str, set[str], set[str]]]:
     measured = []
     for step in lesson.steps:
         for section in step.sections:
-            probe = _distinctive(section.body)
+            probe = _distinctive(section.body, step.note_text)
             if probe is None:
                 continue
             measured.append(

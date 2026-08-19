@@ -20,19 +20,18 @@ import argparse
 import hashlib
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 from lxml import etree
 
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
-from experiments.h1_condition_eval.lesson_document import heading_sets_work
+from experiments.h1_condition_eval.lesson_document import heading_sets_work, read_headings
 from experiments.h1_condition_eval.note_editorial import note_path
 
 HERE = Path(__file__).parent
 LESSONS = HERE / "lessons"
-_HEADING = re.compile(r"(?m)^(#{1,6})[ \t]+(.*?)[ \t]*$")
-_LEADING_NUMBER = re.compile(r"^\d+[.)]\s+")
 
 
 HEADER = """<?xml version="1.0" encoding="utf-8"?>
@@ -62,12 +61,22 @@ def _readable(root: etree._Element) -> str:
 
 
 def _headings(text: str) -> list[str | None]:
-    """Every heading she wrote, in order, with None first when text precedes them."""
-    first = _HEADING.search(text)
-    if first is None:
+    """Every heading she wrote, in order, with None first when text precedes them.
+
+    A heading is a line starting with hashes; its text is that line with the hashes
+    taken off. Compared as text, the way ``lesson_document`` resolves the same lines,
+    so the draft and the loader cannot disagree about where a region begins.
+    """
+    found: list[str | None] = []
+    preamble = False
+    for _, line in _lines(text):
+        if line.startswith("#"):
+            found.append(line.lstrip("#").strip())
+        elif not found and line.strip():
+            preamble = True
+    if not found:
         return [None]
-    found: list[str | None] = [match.group(2).strip() for match in _HEADING.finditer(text)]
-    return ([None] if text[: first.start()].strip() else []) + found
+    return ([None] if preamble else []) + found
 
 
 def _role(heading: str | None, step: dict[str, Any]) -> str:
@@ -81,9 +90,20 @@ def _role(heading: str | None, step: dict[str, Any]) -> str:
         for block in step.get("blocks") or []
         if block.get("type") == "worked_example"
     }
-    if heading and _LEADING_NUMBER.sub("", heading) in worked:
+    if heading and heading[len(_enumerator(heading)) :].strip() in worked:
         return "worked-example"
     return "explanation"
+
+
+def _enumerator(heading: str) -> str:
+    """The enumerator her heading carries, read from ``note_headings.json``."""
+    return str(read_headings().get(heading, {}).get("enumerator") or "")
+
+
+def _solution_marker(body: str) -> str:
+    """Her answer marker in this region, verbatim. Proposed; the reader confirms."""
+    found = [line.strip() for line in body.splitlines() if line.strip("*:. ") == "Solution"]
+    return found[0] if len(found) == 1 else ""
 
 
 def _append_items(parent: etree._Element, tag: str, values: list[str]) -> None:
@@ -107,6 +127,10 @@ def _note_element(step: dict[str, Any], lesson: str, proposals: list[str]) -> et
         section.set("role", role)
         if heading:
             section.set("heading", heading)
+            if enumerator := _enumerator(heading):
+                section.set("enumerator", enumerator)
+        if role == "worked-example" and (marker := _solution_marker(_region(text, heading))):
+            section.set("solution", marker)
         if step["step_kind"] != "core":
             section.set("delivered", "false")
         proposals.append(f"    {step['step_id']}:b{index}  {role:<15} {heading or '(no heading)'}")
@@ -117,6 +141,38 @@ def _note_element(step: dict[str, Any], lesson: str, proposals: list[str]) -> et
     return note
 
 
+def _region(text: str, heading: str | None) -> str:
+    """The slice of the note this heading owns, for proposing what is inside it."""
+    headings = _headings(text)
+    bounds = _bounds(text, headings)
+    position = headings.index(heading)
+    stop = bounds[position + 1] if position + 1 < len(bounds) else len(text)
+    return text[bounds[position] : stop]
+
+
+def _bounds(text: str, headings: list[str | None]) -> list[int]:
+    starts = []
+    for name in headings:
+        if name is None:
+            starts.append(0)
+            continue
+        starts.append(
+            next(
+                offset
+                for offset, line in _lines(text)
+                if line.startswith("#") and line.lstrip("#").strip() == name
+            )
+        )
+    return starts
+
+
+def _lines(text: str) -> Iterator[tuple[int, str]]:
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        yield offset, line.rstrip("\n")
+        offset += len(line)
+
+
 def _figure_labels(text: str, heading: str | None) -> list[str | None]:
     """One entry per drawing in this region: her label for it, or None if she wrote none.
 
@@ -124,21 +180,13 @@ def _figure_labels(text: str, heading: str | None) -> list[str | None]:
     which agrees here only because every lesson in the corpus is all-labelled or
     none-labelled; per region is the model the document actually means.
     """
-    headings = _headings(text)
-    position = headings.index(heading)
-    bounds = []
-    for name in headings:
-        if name is None:
-            bounds.append(0)
-            continue
-        found = re.search(rf"(?m)^#{{1,6}}[ \t]+{re.escape(name)}[ \t]*$", text)
-        assert found is not None, name
-        bounds.append(found.start())
-    start = bounds[position]
-    stop = bounds[position + 1] if position + 1 < len(bounds) else len(text)
-    region = text[start:stop]
-    labels = re.findall(r"\*\*(fig-\d+)\.\*\*", region)
-    drawings = region.count(r"\begin{tikzpicture}")
+    region = _region(text, heading)
+    labels = [
+        line.split("**")[1].rstrip(".") for _, line in _lines(region) if line.startswith("**fig-")
+    ]
+    drawings = sum(
+        1 for _, line in _lines(region) if line.strip().startswith(r"\begin{tikzpicture}")
+    )
     return [labels[i] if i < len(labels) else None for i in range(drawings)]
 
 
