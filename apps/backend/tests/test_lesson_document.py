@@ -196,3 +196,70 @@ def test_a_preamble_no_section_claims_is_refused():
     ]
     with pytest.raises(LessonError, match="34 characters of the note are in no declared section"):
         _regions(note, ["Meaning of Data"], "probe")
+
+
+# Which conditions a region of her note may reach. This is the study's own boundary,
+# and it does not fall where "the note is C2" suggests: a task she set the students is
+# plan evidence and travels with C1, while the mathematics that answers it does not.
+# ``profiles.py`` states the rule; this states the same rule per region of her document.
+REGION_REACHES = {
+    "recall": set(),
+    "explanation": {"C2"},
+    "worked-example": {"C2"},
+    "set-work": {"C1", "C2"},
+}
+
+
+def _distinctive(body: str) -> str:
+    """A prose line only this region carries, with no notation to normalise around."""
+    lines = [
+        line
+        for line in body.splitlines()
+        if len(line.strip()) > 25 and "\\" not in line and "$" not in line
+    ]
+    assert lines, body[:80]
+    return " ".join(max(lines, key=len).split())
+
+
+def test_each_region_reaches_only_the_conditions_its_role_allows(lesson):
+    """The condition boundary, checked against the characters of her actual note.
+
+    The canary suite proves a *field* is withheld. This proves the text is: every
+    C1 leak found so far arrived through a field that did not look like the note —
+    ``instructional_type`` parsed out of blocks, a step's ``content`` carrying the
+    construction procedure — and both were caught by reading. Declared regions make
+    it a search.
+    """
+    from condition_plan_inputs import build_request
+
+    from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+    from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
+
+    view = SessionPlanView.model_validate(plan(lesson))
+    rendered = {
+        code.value: " ".join(
+            json.dumps(
+                build_request(view, profile_for(Hypothesis.H1, code)).model_dump(mode="json"),
+                ensure_ascii=False,
+            ).split()
+        )
+        for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2)
+    }
+    checked = 0
+    for step in lesson.steps:
+        for section in step.sections:
+            probe = _distinctive(section.body)
+            for code, text in rendered.items():
+                allowed = code in REGION_REACHES[section.role]
+                assert (probe in text) is allowed, (
+                    f"{section.id} ({section.role}) "
+                    f"{'leaks into' if not allowed else 'is missing from'} {code}: {probe[:60]!r}"
+                )
+            checked += 1
+    assert checked == 7
+
+
+def test_a_region_her_document_has_and_nothing_reads_is_declared_as_such(lesson):
+    """The intro note reaches no condition. That is recorded, not left to be rediscovered."""
+    recall = [s for step in lesson.steps for s in step.sections if s.role == "recall"]
+    assert [s.delivered for s in recall] == [False]
