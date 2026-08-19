@@ -58,7 +58,7 @@ def render_latex_svg(latex: str, *, display: bool) -> str:
     Raises ``ValueError`` if the expression is empty or matplotlib's mathtext
     parser rejects it — the caller keeps the raw marker as a graceful fallback.
     """
-    expr = _spaced(latex.strip())
+    expr = _typesettable(latex.strip())
     if not expr:
         raise ValueError("empty LaTeX expression")
     return _render_cached(expr, display)
@@ -68,11 +68,18 @@ def render_latex_svg(latex: str, *, display: bool) -> str:
 # means and is not something Computer Modern has a glyph for. mathtext substitutes a
 # dummy symbol and the learner reads "5□cm" in an answer. ``\,`` is the same space in
 # the notation mathtext does have, and it parses in math mode and inside ``\text{}``.
-_MATH_SPACES = str.maketrans({" ": r"\,", " ": r"\,"})
+# A degree sign inside maths is worse, because nothing reports it: Computer Modern
+# maps U+00B0 to the same outline as ``\gamma``, so ``\((n-2)\times180°\)`` reaches
+# the page as "180γ" and the missing-glyph watcher below never fires — the glyph is
+# not missing, it is the wrong one. ``^\circ`` is how the teacher's own notes write
+# it. Valid everywhere the corpus puts it; directly after a ``^`` it would be a double
+# superscript, which mathtext rejects and the caller already falls back to raw LaTeX
+# for, and which no field in any run on disk contains.
+_MATH_SUBSTITUTIONS = str.maketrans({" ": r"\,", " ": r"\,", "\u00b0": r"^\circ"})
 
 
-def _spaced(latex: str) -> str:
-    return latex.translate(_MATH_SPACES)
+def _typesettable(latex: str) -> str:
+    return latex.translate(_MATH_SUBSTITUTIONS)
 
 
 # Computer Modern's stand-in for a character it has no glyph for: the closest serif

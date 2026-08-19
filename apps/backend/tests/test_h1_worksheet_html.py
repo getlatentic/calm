@@ -508,13 +508,36 @@ def test_a_unit_typed_with_a_narrow_space_typesets_without_a_dummy_glyph() -> No
     carried one, across every arm.
     """
     from app.domains.evaluation.application.worksheet_html.math_svg import (
-        _spaced,
+        _typesettable,
         render_latex_svg,
     )
 
     for space in (" ", " "):
-        assert _spaced(f"5{space}\\text{{cm}}") == r"5\,\text{cm}"
+        assert _typesettable(f"5{space}\\text{{cm}}") == r"5\,\text{cm}"
         assert "<svg " in render_latex_svg(f"5{space}\\text{{cm}}", display=False)
+
+
+def test_a_degree_sign_inside_maths_is_not_drawn_as_a_gamma() -> None:
+    r"""The silent one: nothing was missing, the wrong glyph was drawn.
+
+    Computer Modern maps U+00B0 to the same outline as ``\gamma``, so
+    ``\((n-2)\times180°\)`` reached the page as "180γ" — and because the glyph is
+    present rather than missing, the fallback watcher never fired and no test, log
+    or eye caught it. 13 fields across the judged run, C1 worst at 7.
+    """
+    from app.domains.evaluation.application.worksheet_html.math_svg import (
+        _outline,
+        _typesettable,
+    )
+
+    assert _typesettable(r"(n-2)\times180°") == r"(n-2)\times180^\circ"
+
+    def extents(expr: str) -> list[float]:
+        return list(_outline(expr, "cm", quiet=True)[0].get_extents().extents)
+
+    degree = extents(_typesettable("180°"))
+    assert degree != extents(r"180\gamma")
+    assert degree == extents(r"180^\circ")
 
 
 def test_missing_glyph_warnings_are_what_that_normalisation_silences(
