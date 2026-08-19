@@ -70,6 +70,7 @@ from app.domains.experiments.review_pack_study.conditions.profiles import (
     ConditionProfile,
     profile_for,
 )
+from app.shared.session_plan_view import SessionPlanView
 
 P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
 
@@ -610,3 +611,72 @@ def test_no_call_announces_a_field_it_is_not_sending(profile: ConditionProfile) 
                 f"{profile.condition_code.value} is shown an empty value ({hollow!r}), "
                 "which tells it the field exists and was held back"
             )
+
+
+def _plan_with_a_construction_step() -> SessionPlanView:
+    """A plan whose one core step sets work with no question text to carry it.
+
+    Thirteen of the frozen cohort's seventeen core steps have no `practice` block, and
+    on five of those she still set work — a construction lives in the Student Activity
+    column because it has no question. The shared canary fixture gives every step a
+    question block, so it cannot reach this case at all.
+    """
+    return SessionPlanView.model_validate(
+        {
+            "session_id": "wire-construction",
+            "subject": "Mathematics",
+            "grade": "JSS1",
+            "topic": "Construction",
+            "lesson_plan_objectives": [{"lesson_objective_id": "obj0", "objective_text": "bisect"}],
+            "entry_behaviour": ["uses a ruler"],
+            "instructional_materials": ["set square"],
+            "steps": [
+                {
+                    "step_id": "step-construction",
+                    "step_kind": "core",
+                    "lesson_objective_id": "obj0",
+                    "note": "Place the compass on A.",
+                    "activities": [
+                        {"who": "teacher", "what": "explains WIRETEACHERNARRATION"},
+                        {"who": "student", "what": "construct WIREWORKSET"},
+                        {"who": "student", "what": "take notes on WIRERECEPTION"},
+                    ],
+                    "blocks": [{"id": "b0", "type": "explanation", "text": "Bisecting a segment."}],
+                }
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize("profile", h1_profiles(), ids=lambda p: p.condition_code.value)
+def test_work_she_set_reaches_the_prompt_and_her_narration_does_not(
+    profile: ConditionProfile,
+) -> None:
+    r"""The narrowed boundary, asked of the wire.
+
+    `student_tasks` used to read question blocks alone, so "construct angle 90
+    degrees" reached no condition and C1 was told `elicit_performance` happened
+    without being told what was performed. The column is now read — but only the
+    performance half of it, and only where no question block carries the work.
+
+    What must NOT follow is the rest of the column. A teacher activity narrates the
+    lesson as an event, and a student activity that is reception is not work set;
+    both stay out of every condition, which is what keeps this from being a hole in
+    the exclusion rather than a narrowing of it.
+    """
+    request = build_request(_plan_with_a_construction_step(), profile)
+    lm = RecordingLM(*(completion(section=_draft()) for _ in request.units))
+    generator = GenerateSection(lm=lm)
+
+    async def generate_all() -> None:
+        await asyncio.gather(
+            *(generator.generate_section(request=request, unit=unit) for unit in request.units)
+        )
+
+    asyncio.run(generate_all())
+    sent = json.dumps(lm.messages_per_call)
+
+    expected = profile.context.include_student_tasks
+    assert ("WIREWORKSET" in sent) is expected, profile.condition_code.value
+    assert "WIRETEACHERNARRATION" not in sent
+    assert "WIRERECEPTION" not in sent

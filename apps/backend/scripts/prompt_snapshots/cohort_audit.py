@@ -25,6 +25,9 @@ from dataclasses import dataclass
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (  # noqa: E501
+    work_the_step_sets,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
     LessonSources,
 )
@@ -167,7 +170,7 @@ def report() -> str:
             for c in CONDITIONS
         ]
         parts.append(f"| {lesson} | " + " | ".join(cells) + " |")
-    parts += ["\n## Why the two thin rows are thin\n", _mechanism()]
+    parts += ["\n## Why the thin rows are thin\n", _mechanism()]
     return "".join(part if part.endswith("\n") else part + "\n" for part in parts)
 
 
@@ -175,22 +178,31 @@ def _mechanism() -> str:
     """Counted from the plans, so the explanation is measured rather than asserted."""
     blocks: Counter = Counter()
     evaluation_steps = {}
+    from_activity = 0
     for lesson, plan in frozen_lessons().items():
-        blocks.update(
-            str(block.get("type") or "?")
-            for step in plan.steps
-            if step.step_kind == "core"
-            for block in step.blocks
+        core = [step for step in plan.steps if step.step_kind == "core"]
+        blocks.update(str(block.get("type") or "?") for step in core for block in step.blocks)
+        from_activity += sum(
+            1
+            for step in core
+            if not any(block.get("type") == "practice" for block in step.blocks)
+            and work_the_step_sets(step.activities)
         )
         evaluation_steps[lesson] = sum(1 for step in plan.steps if step.step_kind == "evaluation")
     kinds = ", ".join(f"`{kind}` {count}" for kind, count in sorted(blocks.items()))
     without = [lesson for lesson, count in sorted(evaluation_steps.items()) if not count]
     return (
-        f"`student_tasks` reads the `practice` blocks of a core step. Across the cohort the "
-        f"core steps carry {sum(blocks.values())} blocks in total: {kinds}. Four practice "
-        f"blocks exist, so four units can carry the field.\n\n"
+        f"`student_tasks` carries the work a core step sets. Her questions come first: "
+        f"across the cohort the core steps carry {sum(blocks.values())} blocks in total, "
+        f"{kinds}, so {blocks['practice']} units can carry the field from a block.\n\n"
+        f"Where a step has no question text the Student Activity column is read instead, "
+        f"and only where her Gagne coder reads it as performance — a construction she set "
+        f"has no question to carry it. That is {from_activity} further units. Reception "
+        f'("listen", "take notes") is coded as nothing and crosses nowhere, and no '
+        f"teacher activity crosses at all.\n\n"
         f"`assessment_points` reads the questions on an `evaluation` step. "
-        f"{', '.join(without) or 'No lesson'} has none, which is why that row is empty there.\n"
+        f"{', '.join(without) or 'No lesson'} has none, which is why that row is empty "
+        f"there.\n"
     )
 
 

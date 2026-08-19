@@ -44,9 +44,23 @@ def _no_events(step: SessionPlanStepView, _: SessionPlanView) -> str:
 
 
 def _no_tasks(step: SessionPlanStepView, _: SessionPlanView) -> str:
+    """Both routes failed, so the reason names both."""
     kinds = Counter(str(block.get("type") or "untyped") for block in step.blocks)
     written = ", ".join(f"{count}x {kind}" for kind, count in sorted(kinds.items()))
-    return f"no block on this step is typed practice ({written or 'the step has no blocks'})"
+    student = [
+        str(activity.get("what") or "")
+        for activity in step.activities
+        if str(activity.get("who") or "") == "student"
+    ]
+    column = (
+        f"her Student Activity is {', '.join(repr(a) for a in student)}, which is reception"
+        if student
+        else "the step records no student activity"
+    )
+    return (
+        f"no block on this step is typed practice "
+        f"({written or 'the step has no blocks'}), and {column}"
+    )
 
 
 def _assessed_objectives(plan: SessionPlanView) -> list[str]:

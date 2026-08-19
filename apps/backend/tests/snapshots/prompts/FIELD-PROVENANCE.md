@@ -40,7 +40,7 @@ cannot account for, and `test_prompt_field_provenance.py` fails on one.
 | `instructional_type` | `_step_unit` | `step.instructional_type` | plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
 | `current_step` | `_step_unit` | `plan.steps`, `step.step_kind` | plan_versions.session_plan (JSON) -> SessionPlanView<br>plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
 | `instructional_events` | `_step_unit` | `step.activities` | plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
-| `student_tasks` | `_step_unit` | `step.blocks` | plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
+| `student_tasks` | `_step_unit` | `step.activities`, `step.blocks` | plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
 | `activities` | `_step_unit` | `step.activities` | plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
 | `assessment_points` | `_step_unit` | `step.lesson_objective_id` | plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
 | `source_evidence` | `_step_unit` | —<br>via `_evidence.for_plan`<br>via `_evidence.for_step` | — | delegated |

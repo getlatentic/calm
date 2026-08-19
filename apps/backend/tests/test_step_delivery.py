@@ -38,7 +38,7 @@ def test_every_core_step_is_one_call_and_the_cohort_is_seventeen() -> None:
         ("lesson_context.instructional_materials", 17),
         ("unit_context.current_step", 17),
         ("unit_context.instructional_events", 15),
-        ("unit_context.student_tasks", 4),
+        ("unit_context.student_tasks", 9),
         ("unit_context.assessment_points", 10),
     ],
 )
@@ -76,9 +76,11 @@ def test_an_objective_her_questions_skipped_is_told_which_ones_they_named() -> N
 
 
 def test_a_missing_student_task_names_the_block_types_the_step_does_carry() -> None:
-    assert _reason("step-t3w06-04", "unit_context.student_tasks") == (
-        "no block on this step is typed practice (1x explanation, 1x worked_example)"
-    )
+    reason = _reason("step-t3w04-02", "unit_context.student_tasks")
+    assert "no block on this step is typed practice (3x explanation)" in reason
+    assert "'take notes in their notebooks', which is reception" in reason
+    # A step with neither route says so about both.
+    assert "records no student activity" in _reason("step-t3w09-03", "unit_context.student_tasks")
 
 
 def test_no_candidate_task_line_in_the_cohort_is_left_open() -> None:
@@ -120,3 +122,52 @@ def test_a_single_lesson_pack_stands_alone_without_the_cohort_summary() -> None:
     html = render_delivery_audit_html(detail([BY_LESSON["t3-w06"]], with_summary=False))
     assert "The manipulation, per lesson" not in html
     assert "step-t3w06-06" in html
+
+
+def test_work_she_set_without_question_text_now_reaches_c1() -> None:
+    r"""A construction is work set, and it has no question to carry it.
+
+    `student_tasks` read `practice` blocks only, so five steps whose Student Activity
+    column says *construct parallel lines* / *construct angle 90 degrees* / *identify
+    their properties* delivered nothing. Reading the column too takes the key from
+    4/17 to 9/17, all of the gain on the two lessons that are mostly construction.
+    """
+    assert sum(lesson.carried("unit_context.student_tasks") for lesson in COHORT) == 9
+    assert BY_LESSON["t3-w06"].carried("unit_context.student_tasks") == 4
+
+
+def test_only_performance_crosses_from_the_activity_column() -> None:
+    """Reception is not work set, and the teacher's narration is never work at all."""
+    from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (  # noqa: E501
+        work_the_step_sets,
+    )
+
+    assert work_the_step_sets([{"who": "student", "what": "construct angle 90 degrees"}]) == [
+        "construct angle 90 degrees"
+    ]
+    assert work_the_step_sets([{"who": "student", "what": "take notes in their notebooks"}]) == []
+    assert work_the_step_sets([{"who": "student", "what": "listen and ask questions"}]) == []
+    # The exclusion this narrows: narration about the room never crosses, whatever verb
+    # it uses. "Teacher draws the shapes" is the lesson as an event, not work set.
+    assert work_the_step_sets([{"who": "teacher", "what": "draws the various shapes"}]) == []
+
+
+def test_her_own_questions_win_where_a_step_has_both() -> None:
+    """The activity is a label for the questions, not a second task.
+
+    Every cohort step carrying both has an activity that points at the block beside it
+    — "solve some questions independently" against four listed questions — so appending
+    it would send a contentless task and say nothing the block has not.
+    """
+    from app.domains.artefacts.types.post_class_review_pack.application.request.units import (
+        SectionGenerationUnitProjector,
+    )
+    from app.shared.session_plan_view import SessionPlanStepView
+
+    step = SessionPlanStepView(
+        step_id="step-x",
+        step_kind="core",
+        activities=[{"who": "student", "what": "solve some questions independently"}],
+        blocks=[{"type": "practice", "question": "Simplify 4n + 3n"}],
+    )
+    assert SectionGenerationUnitProjector._student_tasks(step) == ["Simplify 4n + 3n"]

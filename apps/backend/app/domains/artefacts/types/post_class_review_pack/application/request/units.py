@@ -19,6 +19,7 @@ from .schemas import (
 from .source_content import (
     instructional_events,
     question_as_asked,
+    work_the_step_sets,
 )
 from .sources import LessonSources
 
@@ -126,12 +127,26 @@ class SectionGenerationUnitProjector:
 
     @staticmethod
     def _student_tasks(step: SessionPlanStepView) -> list[str]:
-        return [
+        """The work this step sets, however she wrote it down.
+
+        Her practice blocks carry question text. A construction has none — "construct
+        angle 90 degrees" IS the whole of what she set — so reading only question-shaped
+        blocks lost the field on five of the cohort's seventeen steps, every one of them
+        on the two lessons that are mostly construction. See ``work_the_step_sets`` for
+        why the activity column can be read without carrying her narration with it.
+
+        A fallback rather than an addition. On every step of the cohort that has both,
+        the activity is a label for the questions beside it — "solve some questions
+        independently" against four listed questions — so appending it would send a
+        contentless second task and say nothing the block has not.
+        """
+        written = [
             question_as_asked(question)
             for block in step.blocks
             if isinstance(block, dict) and block.get("type") == "practice"
             if (question := str(block.get("question") or "").strip())
         ]
+        return written or work_the_step_sets(step.activities)
 
     @staticmethod
     def _assessment_points(plan: SessionPlanView) -> dict[str, list[str]]:

@@ -42,7 +42,7 @@ def test_the_audit_covers_the_whole_frozen_set() -> None:
         ("lesson_context.instructional_materials", 17),
         ("unit_context.current_step", 17),
         ("unit_context.instructional_events", 15),
-        ("unit_context.student_tasks", 4),
+        ("unit_context.student_tasks", 9),
         ("unit_context.assessment_points", 10),
     ],
 )
@@ -51,24 +51,43 @@ def test_how_much_of_the_manipulation_reached_the_cohort(key: str, delivered: in
     assert _delivered(key) == delivered
 
 
-def test_student_tasks_reached_under_a_quarter_of_c1s_calls() -> None:
-    """The headline: C1 is not one condition across the cohort but a ragged set of them."""
-    assert _delivered("unit_context.student_tasks") / C1_UNITS < 0.25
+def test_student_tasks_is_still_the_thinnest_key_and_still_uneven() -> None:
+    """The headline: C1 is not one condition across the cohort but a ragged set of them.
+
+    It reached 4 of 17 while the field read question-shaped blocks alone, and 9 of 17
+    once it also read a Student Activity her Gagné coder scores as performance. Still
+    the thinnest key by a distance, and still uneven across the lessons.
+    """
+    assert _delivered("unit_context.student_tasks") / C1_UNITS < 0.6
+    assert (
+        min(AUDITS[(lesson, "C1")].carried("unit_context.student_tasks") for lesson in LESSONS) == 0
+    )
 
 
 def test_the_thin_rows_are_thin_for_a_structural_reason_not_a_bug() -> None:
-    """`student_tasks` reads practice blocks, and the field plans hold four in total."""
-    practice = sum(
-        1
+    """Every delivering call has a source in her plan, and the two sources partition.
+
+    Her question blocks carry four. Five more steps set work in the Student Activity
+    column with no question text to hold it — a construction has none — and nothing
+    else in the plan is read. The count is the sum, so a delivery figure can always be
+    traced back to something she wrote.
+    """
+    from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (  # noqa: E501
+        work_the_step_sets,
+    )
+
+    core = [
+        step
         for plan in frozen_lessons().values()
         for step in plan.steps
         if step.step_kind == "core"
-        for block in step.blocks
-        if str(block.get("type") or "") == "practice"
-    )
+    ]
+    practice = [s for s in core if any(str(b.get("type") or "") == "practice" for b in s.blocks)]
+    from_activity = [s for s in core if s not in practice and work_the_step_sets(s.activities)]
 
-    assert practice == 4
-    assert _delivered("unit_context.student_tasks") == practice
+    assert len(practice) == 4
+    assert len(from_activity) == 5
+    assert _delivered("unit_context.student_tasks") == len(practice) + len(from_activity)
 
 
 def test_a_lesson_with_no_evaluation_step_carries_no_assessment_points() -> None:

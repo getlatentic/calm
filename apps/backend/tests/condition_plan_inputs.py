@@ -141,7 +141,12 @@ def _core_step(index: int, objective_id: str, suffix: str, activities: int) -> d
             for n in range(activities)
         ]
         + [
-            {"who": "student", "what": f"solves {STUDENT_ACTIVITY}{index}x{n}{suffix}"}
+            # Reception, deliberately: this token stands for the half of the Student
+            # Activity column that crosses to no condition. The other half — work she
+            # set, which her Gagne coder reads as performance — travels as a task and
+            # is covered in tests/test_step_delivery.py, where a step can be built
+            # without the question block that would otherwise carry it.
+            {"who": "student", "what": f"take notes on {STUDENT_ACTIVITY}{index}x{n}{suffix}"}
             for n in range(activities)
         ],
         "blocks": [

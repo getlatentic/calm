@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
+from app.domains.artefacts.types.lesson_plan.drafting.domain.instructional_events import (
+    event_of,
+)
 from app.domains.artefacts.types.lesson_plan.drafting.domain.instructional_events import (
     instructional_events as _instructional_events,
 )
@@ -76,3 +79,41 @@ def block_text(block: Mapping[str, Any]) -> str:
     if isinstance(steps, list):
         parts.extend(str(entry.get("content") or "") for entry in steps if isinstance(entry, dict))
     return "\n\n".join(part.strip() for part in parts if part and part.strip())
+
+
+#: The Gagne event that means the learner performs. It is the study's own instrument,
+#: already reviewed, and it draws exactly the line this needs: "listen", "contribute",
+#: "take notes" and "ask questions" are reception and take no code at all.
+_WORK_SET = "elicit_performance"
+
+
+def work_the_step_sets(activities: Sequence[object]) -> list[str]:
+    """The tasks a step sets, read from the Student Activity column.
+
+    Narrowly, and for one reason: some of what she sets has no question text. A
+    practice block holds "Simplify 4n + 3n x 10"; a construction lesson holds
+    "construct angle 90 degrees" in the activity column and nothing in a block, so a
+    reader of practice blocks alone concludes she set no work.
+
+    This is not the raw activity narration, which no condition receives. A TEACHER
+    activity describes the lesson as an event -- "the teacher explains the drawing" --
+    and is what that exclusion is for; it never travels here. A student activity coded
+    as performance is the work itself, the same content class as the question text
+    beside it, and it is the only slice of the column that crosses.
+    """
+    return [
+        question_as_asked(what)
+        for activity in activities
+        if _who(activity) == "student" and event_of(activity) == _WORK_SET
+        if (what := _what(activity).strip())
+    ]
+
+
+def _who(activity: object) -> str:
+    raw = activity.get("who") if isinstance(activity, Mapping) else getattr(activity, "who", None)
+    return str(raw or "").strip().lower()
+
+
+def _what(activity: object) -> str:
+    raw = activity.get("what") if isinstance(activity, Mapping) else getattr(activity, "what", None)
+    return str(raw or "")
