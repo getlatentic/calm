@@ -24,6 +24,10 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tool
 )
 from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
 from app.infra.dspy_lm import build_dspy_lm
+from experiments.h1_condition_eval.frameworks.adk_arm import AdkComposeSection
+from experiments.h1_condition_eval.frameworks.composer import FrameworkComposer
+from experiments.h1_condition_eval.frameworks.deepagents_arm import DeepAgentsComposeSection
+from experiments.h1_condition_eval.frameworks.langgraph_arm import LangGraphComposeSection
 from experiments.h1_condition_eval.harness import Harness, require_harness
 from experiments.h1_condition_eval.source_workspace import (
     materialize_workspace,
@@ -136,51 +140,88 @@ def _workspace_reader(label: str) -> Callable[..., GenerateSectionFromSources]:
     return build
 
 
+def _framework(composer: type[FrameworkComposer]) -> Callable[..., FrameworkComposer]:
+    """An arm that swaps dspy's loop for another framework's, holding the rest fixed."""
+
+    def build(*, root: Path | None, signatures: ContractMode) -> FrameworkComposer:
+        del root
+        return composer(contract_mode=signatures)
+
+    return build
+
+
 GENERATOR_ARMS: dict[str, GeneratorArm] = {
     "packed": GeneratorArm(
         "note serialized in, section returned in one shot",
         _packed,
-        harness=Harness("GenerateSection", "none", "shared", "in_prompt"),
+        harness=Harness("dspy", "GenerateSection", "none", "shared", "in_prompt"),
     ),
     "compose": GeneratorArm(
         "section written block-by-block through tools",
         _composing,
-        harness=Harness("ComposeSection", "ReAct", "composed", "in_prompt"),
+        harness=Harness("dspy", "ComposeSection", "ReAct", "composed", "in_prompt"),
     ),
     "compose-v2": GeneratorArm(
         "native tool-calling composition; the turn is a tool_calls field",
         _composing_v2,
-        harness=Harness("ComposeSection", "ReActV2", "composed", "in_prompt"),
+        harness=Harness("dspy", "ComposeSection", "ReActV2", "composed", "in_prompt"),
     ),
     "compose-read": GeneratorArm(
         "read tools plus writing tools",
         _composing_reader,
-        harness=Harness("ComposeSection", "ReAct", "composed", "read_tools"),
+        harness=Harness("dspy", "ComposeSection", "ReAct", "composed", "read_tools"),
         reads_evidence=True,
     ),
     "agentic": GeneratorArm(
         "ReAct reads the note via tools",
         _reader(dspy.ReAct, "agentic"),
-        harness=Harness("GenerateSectionFromSources", "ReAct", "from_sources", "read_tools"),
+        harness=Harness(
+            "dspy", "GenerateSectionFromSources", "ReAct", "from_sources", "read_tools"
+        ),
         reads_evidence=True,
     ),
     "agentic2": GeneratorArm(
         "ReActV2 reads the note through native tool calling",
         _reader(dspy.ReActV2, "agentic2"),
-        harness=Harness("GenerateSectionFromSources", "ReActV2", "from_sources", "read_tools"),
+        harness=Harness(
+            "dspy", "GenerateSectionFromSources", "ReActV2", "from_sources", "read_tools"
+        ),
         reads_evidence=True,
     ),
     "agentic-file": GeneratorArm(
         "one note file per step, read from disk",
         _workspace_reader("agentic-file"),
-        harness=Harness("GenerateSectionFromSources", "ReAct", "from_sources", "workspace_files"),
+        harness=Harness(
+            "dspy", "GenerateSectionFromSources", "ReAct", "from_sources", "workspace_files"
+        ),
         notes=notes_per_step,
         reads_evidence=True,
+    ),
+    "langgraph": GeneratorArm(
+        "the same composition tools, driven by a langgraph model/tools cycle",
+        _framework(LangGraphComposeSection),
+        harness=Harness(
+            "langgraph", "LangGraphComposeSection", "StateGraph", "composed", "in_prompt"
+        ),
+    ),
+    "adk": GeneratorArm(
+        "the same composition tools, driven by a Google ADK agent",
+        _framework(AdkComposeSection),
+        harness=Harness("google-adk", "AdkComposeSection", "LlmAgent", "composed", "in_prompt"),
+    ),
+    "deepagents": GeneratorArm(
+        "the same composition tools, inside the deepagents harness and its own toolset",
+        _framework(DeepAgentsComposeSection),
+        harness=Harness(
+            "deepagents", "DeepAgentsComposeSection", "create_deep_agent", "composed", "in_prompt"
+        ),
     ),
     "agentic-notebook": GeneratorArm(
         "one note per lesson, read from disk",
         _workspace_reader("agentic-notebook"),
-        harness=Harness("GenerateSectionFromSources", "ReAct", "from_sources", "workspace_files"),
+        harness=Harness(
+            "dspy", "GenerateSectionFromSources", "ReAct", "from_sources", "workspace_files"
+        ),
         notes=notes_per_lesson,
         reads_evidence=True,
     ),

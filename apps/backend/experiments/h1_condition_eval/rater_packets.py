@@ -23,12 +23,12 @@ import json
 from pathlib import Path
 from typing import Any
 
+from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (  # noqa: E501
+    question_as_asked,
+)
 from app.domains.evaluation.application.constants import H1_RUBRIC
 from app.domains.evaluation.application.worksheet_html.renderer import (
     render_h1_worksheet_html_pdf,
-)
-from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (  # noqa: E501
-    question_as_asked,
 )
 from app.shared.item_numbering import marks_a_numbered_run, under_supplied_number
 from app.shared.llm_markup import reader_ready
@@ -293,32 +293,35 @@ def _reader_ready(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def packet(cid: str, plan: dict[str, Any], sections: list[dict[str, Any]]) -> dict[str, Any]:
+    """One blinded packet: the lesson as its teacher planned it, one pack, the rubric.
+
+    The single place a packet's text is built, so that a pack rated by the in-code judge,
+    a pack rated by a hand-dispatched one, and a pack screened in the harness bake-off are
+    all rated on the same document.
+    """
+    ready = _reader_ready(sections)
+    body = "\n".join(
+        [
+            f"# Rating packet {cid}\n",
+            "A revision pack was produced for the lesson below. Judge the pack against",
+            "the lesson, using the rubric at the end. Nothing here tells you how the pack",
+            "was produced, and you should not speculate about it.\n",
+        ]
+        + _plan_reference(plan)
+        + _candidate(ready)
+        + _rubric()
+    )
+    return {"candidate_id": cid, "body": body, "detail": _worksheet_detail(cid, plan, ready)}
+
+
 def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     run = json.loads((RUNS / run_label / "run.json").read_text())
     plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
     packets, key = [], []
     for case in run["cases"]:
         cid = candidate_id(run_label, case["lesson"], case["condition"], case["repeat"])
-        plan = plans[case["lesson"]]
-        sections = _reader_ready(case["sections_json"])
-        body = "\n".join(
-            [
-                f"# Rating packet {cid}\n",
-                "A revision pack was produced for the lesson below. Judge the pack against",
-                "the lesson, using the rubric at the end. Nothing here tells you how the pack",
-                "was produced, and you should not speculate about it.\n",
-            ]
-            + _plan_reference(plan)
-            + _candidate(sections)
-            + _rubric()
-        )
-        packets.append(
-            {
-                "candidate_id": cid,
-                "body": body,
-                "detail": _worksheet_detail(cid, plan, sections),
-            }
-        )
+        packets.append(packet(cid, plans[case["lesson"]], case["sections_json"]))
         key.append(
             {
                 "candidate_id": cid,

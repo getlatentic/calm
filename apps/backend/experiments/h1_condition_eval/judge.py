@@ -82,7 +82,13 @@ class JudgeModelError(SystemExit):
 
 
 def build_judge_lm(model: str) -> dspy.LM:
-    """The judge's own LM, which may not be the model that wrote the packs."""
+    """The judge's own LM, which may not be the model that wrote the packs.
+
+    Uncached on purpose. dspy caches to disk by default, so rating one packet twice would
+    replay the first rating and report a judge that never disagrees with itself — the same
+    trap that made a stochastic generator arm look perfectly reproducible across eight
+    cells. Measuring what the judge does to identical prose depends on this being off.
+    """
     generator = active_model_name()
     if model == generator:
         raise JudgeModelError(
@@ -91,7 +97,10 @@ def build_judge_lm(model: str) -> dspy.LM:
             "different one on purpose."
         )
     return dspy.LM(
-        model=model, timeout=LLM_REQUEST_TIMEOUT_SECONDS, num_retries=LLM_RATE_LIMIT_RETRIES
+        model=model,
+        timeout=LLM_REQUEST_TIMEOUT_SECONDS,
+        num_retries=LLM_RATE_LIMIT_RETRIES,
+        cache=False,
     )
 
 

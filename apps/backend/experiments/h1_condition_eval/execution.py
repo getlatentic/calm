@@ -199,7 +199,8 @@ async def run_evaluation(config: RunConfig) -> int:
     harness = harness_for(config.generator).recorded()
     print(
         f"run label: {label}   arm: {arm_record['generator']}/{arm_record['model']}   "
-        f"harness: {harness['loop']} on dspy {harness['dspy_version']}   "
+        f"harness: {harness['loop']} on {harness['framework']} "
+        f"{harness['framework_version']}   "
         f"conditions: {[condition.value for condition in conditions]}   "
         f"lessons: {[case['lesson'] for case in cases]}"
     )

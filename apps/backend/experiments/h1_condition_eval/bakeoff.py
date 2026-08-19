@@ -1,15 +1,18 @@
-"""Choose a harness on evidence, off the frozen eval set.
+"""Generate the packs a harness is chosen on, off the frozen eval set.
 
 Every candidate runs the same lessons, the same condition and the same rendering path, so
 the harness is the only thing varying. The lessons are the held-out selection set, never
 the six H1a is measured on.
 
-Scored on recall against the lesson note — which is why the screen runs at a grounded
-condition, and why the winner has to clear a margin rather than merely lead. Re-running one
-harness on unchanged data moves recall by a median of 0.094, so a gap smaller than that is
-the harness being re-rolled, not a better harness.
+This pass generates and screens. Recall against the lesson note is a dud screen and a
+floor check: re-running one harness on unchanged data moves it by a median of 0.094, and
+the candidates have moved it by more than they differ, so it has never separated anything.
+The packs are kept, and `bakeoff_judge` rates those same packs on the study's H1 rubric —
+which is the comparison.
 
     uv run python -m experiments.h1_condition_eval.bakeoff --repeats 3
+    uv run python -m experiments.h1_condition_eval.bakeoff_judge HARNESS-BAKEOFF-<date>.json \
+        --judge-model openrouter/anthropic/claude-sonnet-4.5
 """
 
 from __future__ import annotations
@@ -18,9 +21,10 @@ import argparse
 import asyncio
 import json
 import statistics
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Any
 
 from dotenv import load_dotenv
 from dspy.utils.exceptions import AdapterParseError
@@ -58,13 +62,26 @@ RECALL_FLOOR = 0.094
 """Median movement of recall when one harness is re-run on unchanged data. A lead smaller
 than this is a redraw."""
 
-CANDIDATES = ("packed", "compose", "compose-v2", "compose-read", "agentic", "agentic2")
-"""Every DSPy harness in use that can run a grounded condition. The workspace readers are
-excluded: they need materialised note files, which is a dataset shape rather than a harness
-(HARNESS-001A found they occupy the same point in the dimension).
+CANDIDATES = (
+    "packed",
+    "compose",
+    "compose-v2",
+    "compose-read",
+    "agentic",
+    "agentic2",
+    "langgraph",
+    "adk",
+    "deepagents",
+)
+"""Every harness in use that can run a grounded condition: six dspy programs and the three
+frameworks that drive the same composition tools through their own loop. The workspace
+readers are excluded: they need materialised note files, which is a dataset shape rather
+than a harness (HARNESS-001A found they occupy the same point in the dimension)."""
 
-No external framework is included, because none is wired as an arm. That is a gap
-in the comparison and is recorded as one rather than presented as coverage."""
+CELL_CONCURRENCY = 4
+"""Cells in flight at once. Nine candidates over four lessons at three draws is 108 packs,
+and a cell is minutes of agent loop; run sequentially the screen takes longer than the
+runs it screens. Held low because the shared upstream pool 429s with `Retry-After: 59`."""
 
 
 @dataclass(frozen=True)
@@ -76,8 +93,11 @@ class Cell:
     draw: int
     recall: float
     invention: float
-    sections: int
+    section_count: int
     dud: bool
+    sections: list[dict[str, Any]] = field(default_factory=list)
+    """The pack itself. Kept so the judged pass reads the same artefact this one scored,
+    rather than regenerating and rating a different draw."""
 
 
 def _notes() -> dict[str, str]:
@@ -121,19 +141,22 @@ async def _one(candidate: str, lesson: str, plan_dict: dict, draw: int, notes: s
         print(f"  {candidate:14s} {lesson:12s} draw {draw}  DUD: {type(error).__name__}")
         return Cell(candidate, lesson, draw, 0.0, 0.0, 0, dud=True)
 
-    measured = score(notes, [section.model_dump(mode="json") for section in result.sections])
+    sections = [section.model_dump(mode="json") for section in result.sections]
+    measured = score(notes, sections)
     cell = Cell(
         candidate=candidate,
         lesson=lesson,
         draw=draw,
         recall=float(measured["recall"]),
         invention=float(measured["invention"]),
-        sections=len(result.sections),
+        section_count=len(sections),
         dud=False,
+        sections=sections,
     )
     print(
         f"  {candidate:14s} {lesson:12s} draw {draw}  "
-        f"recall={cell.recall:.3f}  invention={cell.invention:.3f}  sections={cell.sections}"
+        f"recall={cell.recall:.3f}  invention={cell.invention:.3f}  "
+        f"sections={cell.section_count}"
     )
     return cell
 
@@ -144,12 +167,22 @@ async def bake(candidates: tuple[str, ...], repeats: int, temperature: float) ->
     # ONE recall value across three draws on 23 of 24 candidate-lesson pairs.
     set_sampling_override(cache=False, temperature=temperature)
     notes = _notes()
-    cells: list[Cell] = []
-    for candidate in candidates:
-        for draw in range(1, repeats + 1):
-            for lesson, plan in LESSONS.items():
-                cells.append(await _one(candidate, lesson, plan, draw, notes[lesson]))
-    return cells
+    gate = asyncio.Semaphore(CELL_CONCURRENCY)
+
+    async def one(candidate: str, lesson: str, plan: dict, draw: int) -> Cell:
+        async with gate:
+            return await _one(candidate, lesson, plan, draw, notes[lesson])
+
+    return list(
+        await asyncio.gather(
+            *(
+                one(candidate, lesson, plan, draw)
+                for candidate in candidates
+                for draw in range(1, repeats + 1)
+                for lesson, plan in LESSONS.items()
+            )
+        )
+    )
 
 
 def observed_floor(cells: list[Cell]) -> float:
@@ -208,15 +241,16 @@ def report(cells: list[Cell], repeats: int) -> str:
         "Every candidate ran the same lessons, the same condition and the same rendering path,",
         "so the harness is the only thing varying.",
         "",
-        "| Candidate | module | loop | evidence | dspy | cells | duds "
+        "| Candidate | framework | module | loop | evidence | version | cells | duds "
         "| recall (median) | invention |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for name, values in ranked:
         harness = harness_for(name).recorded()
         lines.append(
-            f"| `{name}` | {harness['module']} | {harness['loop']} | "
-            f"{harness['evidence_delivery']} | {harness['dspy_version']} | "
+            f"| `{name}` | {harness['framework']} | {harness['module']} | "
+            f"{harness['loop']} | {harness['evidence_delivery']} | "
+            f"{harness['framework_version']} | "
             f"{values['cells']:.0f} | {values['duds']:.0f} | "
             f"{values['recall_median']:.3f} | {values['invention_median']:.3f} |"
         )
@@ -252,16 +286,42 @@ def report(cells: list[Cell], repeats: int) -> str:
         "",
         "## What this does not cover",
         "",
-        "No external framework is included, because none is wired as an arm. LangGraph,",
-        "Google ADK and DeepAgents all resolve on PyPI and are installable here; see",
-        "`HARNESS-DECISION.md` for the interface an arm has to satisfy. The",
-        "comparison is between the DSPy harnesses already in use, and calling it a survey of",
-        "the field would overstate it.",
+        "Recall and invention are quantity proxies, and recall is the only one with a",
+        "published margin. Read this table as a dud screen and a floor check; the rubric",
+        "scores in `HARNESS-JUDGED-*.md` are what the arms are compared on.",
         "",
         "The workspace readers are excluded: they need materialised note files, which is a",
         "dataset shape rather than a harness dimension.",
+        "",
+        "Every framework reaches the same model through the same provider — one litellm",
+        "request, read off the LM `build_dspy_lm` returns — so what varies is the loop.",
+        "The frameworks are bounded differently even so: dspy and ADK count model turns,",
+        "langgraph counts graph supersteps, and deepagents spends supersteps on middleware",
+        "the others do not have. A cut-off composition is recorded, not inferred.",
     ]
     return "\n".join(lines) + "\n"
+
+
+def generated(cells: list[Cell], repeats: int, temperature: float) -> dict[str, Any]:
+    """The packs and what produced them, in one self-describing artefact.
+
+    The harness travels WITH the packs rather than being resolved when they are judged. A
+    judged pass that looked up today's installed versions would attribute packs to a
+    library that had since moved, which is the failure `harness.py` exists to catch — and
+    the judged pass refuses a file whose arms do not carry one.
+    """
+    return {
+        "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "selection_set": SELECTION_SET_PATH.name,
+        "condition": SCREENING_CONDITION.value,
+        "repeats": repeats,
+        "temperature": temperature,
+        "arms": {
+            candidate: {"harness": harness_for(candidate).recorded()}
+            for candidate in dict.fromkeys(cell.candidate for cell in cells)
+        },
+        "cells": [asdict(cell) for cell in cells],
+    }
 
 
 def main() -> int:
@@ -282,7 +342,7 @@ def main() -> int:
     out = Path(__file__).parent / f"HARNESS-BAKEOFF-{stamped}.md"
     out.write_text(report(cells, args.repeats), encoding="utf-8")
     (out.with_suffix(".json")).write_text(
-        json.dumps([cell.__dict__ for cell in cells], indent=2), encoding="utf-8"
+        json.dumps(generated(cells, args.repeats, args.temperature), indent=2), encoding="utf-8"
     )
     print(f"\nwrote {out.name}")
     return 0
