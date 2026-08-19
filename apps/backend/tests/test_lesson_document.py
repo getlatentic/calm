@@ -481,3 +481,62 @@ def test_freezing_from_the_documents_does_not_disarm_the_additions_guard():
     )
     assert from_the_transcripts > 0
     assert visible(from_documents()) == from_the_transcripts
+
+
+#: Regions whose declared role and whose CONTENT read differently, with why. A role
+#: names what her heading names; ``kind`` in note_headings.json names what the region
+#: turned out to hold. They agree on 44 of 47 headings. These three are the corpus's
+#: one real ambiguity, and both roles feed the same channel, so the difference carries
+#: no condition consequence — it is pinned to stay small, not because it is wrong.
+ROLE_UNLIKE_CONTENT = {
+    # Formulas for cuboid and cube, then Example 1 and Example 2 worked in full.
+    # Genuinely mixed: exposition first, worked examples after.
+    "step-t3w05-03:b1",
+    # Entirely Example 3, under a heading that names the topic instead of the example.
+    "step-t3w05-03:b2",
+    # A problem, a figure and a solution, under a topic heading. Same shape as b2.
+    "step-t3w05-03:b3",
+}
+
+
+def test_every_heading_in_the_corpus_was_read_and_recorded():
+    """45 headings over 47 heading lines, each with a verdict and the reason for it."""
+    rows = json.loads((PILOT.parent.parent / "note_headings.json").read_text(encoding="utf-8"))[
+        "headings"
+    ]
+    assert len(rows) == 45
+    assert all(row["confirmed_in_context"] and row["why"] for row in rows)
+    assert sum(row["sets_work"] for row in rows) == 3
+    assert sorted(row["heading"] for row in rows if row["sets_work"]) == [
+        "Activity. Simplify the following",
+        "Student activity",
+        "Students activity",
+    ]
+
+
+@pytest.mark.parametrize("lesson", LESSONS)
+def test_a_declared_role_matches_what_its_region_holds(corpus, lesson):
+    """The one check on a role that reading, not the format, produced.
+
+    ``role`` follows her heading; ``kind`` follows what the region turned out to
+    contain. Where they part, a reader has to have said why — otherwise a region full
+    of worked examples sitting under ``role="explanation"`` looks like a mistake to
+    whoever reads it next.
+    """
+    kinds = {
+        row["heading"]: row["kind"]
+        for row in json.loads(
+            (PILOT.parent.parent / "note_headings.json").read_text(encoding="utf-8")
+        )["headings"]
+    }
+    for step in corpus[lesson].steps:
+        for section in step.sections:
+            if not section.heading:
+                continue
+            kind = kinds[section.heading]
+            matches = kind == section.role or (
+                kind == "exposition" and section.role == "explanation"
+            )
+            assert matches or section.id in ROLE_UNLIKE_CONTENT, (
+                f"{section.id}: role {section.role!r} but the region reads as {kind!r}"
+            )
