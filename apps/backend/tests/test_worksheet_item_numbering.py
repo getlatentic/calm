@@ -275,3 +275,32 @@ def test_the_blinded_markdown_packet_reads_the_way_the_worksheet_does() -> None:
     assert "2. a. Draw line PQ." in answers
     assert "   b. Place the compass at P." in answers
     assert "1. 1." not in packet and "2. 2." not in packet
+
+
+def test_an_answer_keeps_the_labels_its_question_used() -> None:
+    r"""An answer is marked without seeing its question, and can contradict it.
+
+    Nine items in the judged run — all C0, all t3-w09 — asked "1. Which student…
+    2. What is the total… 3. …" and answered "a. Hannah / b. 54 / c. 10.8". Nothing
+    was wrong with either half alone; a learner just had to count to pair them.
+    """
+    from app.shared.item_numbering import marks_a_numbered_run
+    from experiments.h1_condition_eval.rater_packets import _numbered_here
+
+    question = (
+        "Answer the following questions:\n"
+        "1. Which student collected the most marbles?\n"
+        "2. What is the total?\n"
+        "3. What is the mean?"
+    )
+    assert marks_a_numbered_run(question)
+
+    answer = "1. Hannah\n2. 54\n3. 10.8"
+    following = _numbered_here(answer, like=question)
+    assert "1. Hannah" in following
+    assert "a. Hannah" not in following
+
+    # A question with no parts of its own still letters, which is what keeps a
+    # construction's steps off the item numbering the packet supplies.
+    steps = "1. Draw line PQ.\n2. Place compass at P.\n3. Draw the arc."
+    assert "a. Draw line PQ." in _numbered_here(steps, like="Construct a 60 degree angle.")

@@ -27,7 +27,7 @@ from app.domains.evaluation.application.constants import H1_RUBRIC
 from app.domains.evaluation.application.worksheet_html.renderer import (
     render_h1_worksheet_html_pdf,
 )
-from app.shared.item_numbering import under_supplied_number
+from app.shared.item_numbering import marks_a_numbered_run, under_supplied_number
 from app.shared.llm_markup import reader_ready
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
@@ -115,15 +115,21 @@ def _evaluation_questions(plan: dict[str, Any]) -> list[str]:
     ]
 
 
-def _numbered_here(text: Any) -> str:
+def _numbered_here(text: Any, *, like: Any = None) -> str:
     """A prompt or answer for a list this function's caller numbers.
 
     The packet is markdown a judge reads as text, with no stylesheet behind it, so a
     kept run of sub-steps is lettered here rather than left to one. Any line the text
     breaks onto is indented to stay inside its item — an unindented "b." would leave
     the item and end the set.
+
+    ``like`` is the question an answer belongs to. An answer marked without seeing it
+    can letter parts the question numbered: nine items in the judged run answered
+    "1. 2. 3." with "a. b. c.", all of them C0, leaving a learner to count.
     """
-    first, *rest = under_supplied_number(str(text or "").strip(), letter_sub_steps=True).split("\n")
+    letters = like is None or not marks_a_numbered_run(str(like or ""))
+    prepared = under_supplied_number(str(text or "").strip(), letter_sub_steps=letters)
+    first, *rest = prepared.split("\n")
     return "\n".join([first, *(f"   {line}" if line else "" for line in rest)])
 
 
@@ -152,7 +158,9 @@ def _candidate(sections: list[dict[str, Any]]) -> list[str]:
         answers.append(f"**{section.get('title')}**\n")
         for index, item in enumerate(practice, start=1):
             solution = (item.get("worked_solution") or "").strip()
-            answers.append(f"{index}. {_numbered_here(item.get('answer'))}\n")
+            answers.append(
+                f"{index}. {_numbered_here(item.get('answer'), like=item.get('prompt'))}\n"
+            )
             if solution:
                 answers.append(f"   {solution}\n")
     if answers:

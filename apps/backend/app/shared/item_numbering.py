@@ -89,3 +89,17 @@ def _marked(steps: list[str], markers: Sequence[str]) -> list[str]:
         _LEADING_ENUMERATOR_RE.sub(f"{marker}. ", step, count=1)
         for marker, step in zip(markers, steps, strict=True)
     ]
+
+
+def marks_a_numbered_run(text: str) -> bool:
+    r"""Whether this text labels its own parts ``1.`` ``2.`` ``3.``.
+
+    An answer is prepared without seeing its question, so a question whose parts are
+    numbered could be answered ``a. b. c.`` — nine items in the judged run were, all of
+    them C0 — and a learner then has to count to match an answer to the part it answers.
+    A caller holding both passes the question here and lets the answer follow it.
+    """
+    prepared = under_supplied_number(text)
+    return len(_LEADING_ENUMERATOR_RE.findall(prepared)) >= 2 or bool(
+        re.search(r"(?m)^\s*\d+[.)]\s.*\n\s*\d+[.)]\s", prepared)
+    )
