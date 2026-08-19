@@ -7,9 +7,9 @@ from typing import Any
 from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_pack import (
     GeneratedReviewPack,
 )
+from app.shared.llm_markup import count_bare_math
 
 _INLINE_REF = re.compile(r"REF[-‐-―−\s]*\d+", re.IGNORECASE)
-_RAW_LATEX = re.compile(r"(?<!\\)\\\[|\\begin\{(align|array)\}|\\times|\\text\{")
 _EATEN_COMMAND = re.compile(r"[\t\b\f][a-zA-Z]")
 
 
@@ -37,7 +37,11 @@ def pack_metrics(sections: list[Any]) -> dict[str, int]:
         "chars": len(text),
         "blocks_with_source_refs": sum(1 for block in blocks if block.source_refs),
         "inline_ref_markers": len(_INLINE_REF.findall(text)),
-        "raw_latex_markers": len(_RAW_LATEX.findall(text)),
+        # Commands that reach the reader as a backslash, NOT every command in the
+        # pack: this counted `\times` and `\text{` whether or not they were
+        # delimited, so a correctly typeset pack scored as badly as a broken one.
+        # Figures either side of this change are not comparable.
+        "raw_latex_markers": count_bare_math(text),
     }
 
 

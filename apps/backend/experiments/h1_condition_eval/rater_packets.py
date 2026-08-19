@@ -28,6 +28,7 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
     render_h1_worksheet_html_pdf,
 )
 from app.shared.item_numbering import under_supplied_number
+from app.shared.llm_markup import reader_ready
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
 HERE = Path(__file__).parent
@@ -243,6 +244,33 @@ def _manifest_steps(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return steps
 
 
+def _reader_ready(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    r"""The stored pack with the markup the model left off supplied.
+
+    Generation does this now, but every pack in a run generated before it does not,
+    and both judged runs are frozen. It also levels the packet: C0 and C1 wrote the
+    undelimited commands and the note-carrying arms wrote almost none, so a reader of
+    the raw markdown met ``4 \times side`` in one arm and typeset maths in another.
+    Both surfaces are built from the value this returns, so the markdown a judge reads
+    and the worksheet a rater reads say the same thing.
+    """
+    written = ("prompt", "answer", "worked_solution")
+    return [
+        {
+            **section,
+            "blocks": [
+                {**block, "text": reader_ready(block.get("text") or "")}
+                for block in section.get("blocks") or []
+            ],
+            "practice": [
+                {**item, **{key: reader_ready(item.get(key) or "") for key in written}}
+                for item in section.get("practice") or []
+            ],
+        }
+        for section in sections
+    ]
+
+
 def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     run = json.loads((RUNS / run_label / "run.json").read_text())
     plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
@@ -250,6 +278,7 @@ def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     for case in run["cases"]:
         cid = candidate_id(run_label, case["lesson"], case["condition"], case["repeat"])
         plan = plans[case["lesson"]]
+        sections = _reader_ready(case["sections_json"])
         body = "\n".join(
             [
                 f"# Rating packet {cid}\n",
@@ -258,14 +287,14 @@ def build(run_label: str) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
                 "was produced, and you should not speculate about it.\n",
             ]
             + _plan_reference(plan)
-            + _candidate(case["sections_json"])
+            + _candidate(sections)
             + _rubric()
         )
         packets.append(
             {
                 "candidate_id": cid,
                 "body": body,
-                "detail": _worksheet_detail(cid, plan, case["sections_json"]),
+                "detail": _worksheet_detail(cid, plan, sections),
             }
         )
         key.append(

@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     SectionGenerationUnit,
 )
-from app.shared.llm_text import decode_llm_json_escapes, repair_math_control_chars
+from app.shared.llm_markup import reader_ready
 
 from .figures import append_grounded_figures
 from .schemas import (
@@ -20,8 +20,14 @@ from .schemas import (
 
 
 def clean_model_text(text: str) -> str:
-    r"""Decode literal JSON escapes, then repair math control characters."""
-    return repair_math_control_chars(decode_llm_json_escapes(text))
+    r"""What the model wrote, as a reader can be shown it.
+
+    Decoding the transport's escapes is half of it. The other half is markup the
+    model never supplied: `Perimeter = 4 \times side` is stored exactly as written
+    and reaches the page with the backslash showing, because only delimited maths
+    is typeset. See :func:`~app.shared.llm_markup.reader_ready`.
+    """
+    return reader_ready(text)
 
 
 def section_from_draft(draft: DraftSection, unit: SectionGenerationUnit) -> ReviewPackSection:
@@ -49,7 +55,12 @@ def assemble_section(
     practice: Sequence[DraftPractice],
     unit: SectionGenerationUnit,
 ) -> ReviewPackSection:
-    """Apply identity, provenance, figures, and text cleanup to model-authored content."""
+    """Apply identity, provenance, figures, and text cleanup to model-authored content.
+
+    The single place a section acquires an id, and the single place the model's
+    writing is made reader-ready — every entry point assembles through here, so no
+    path can store text a reader cannot be shown.
+    """
     refs = [item.source_ref for item in unit.source_evidence if item.source_ref]
     section = ReviewPackSection(
         section_id=unit.unit_id,

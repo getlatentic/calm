@@ -19,6 +19,7 @@ from typing import Any, cast
 import pytest
 
 from app.domains.evaluation.application.constants import H1_RUBRIC, rubric_for_display
+from app.shared.llm_markup import count_bare_math
 from tests.test_h1_packet_worksheet_pdf import _sample_detail
 from tests.worksheet_pdf_support import extract_pdf_text, render_worksheet_pdf
 
@@ -239,6 +240,61 @@ def test_h1_pdf_renders_math_without_raw_dollars() -> None:
     assert "\\times" not in flat
     # No missing-glyph boxes.
     assert "■" not in flat
+
+
+def test_a_command_the_model_left_undelimited_is_typeset_not_printed() -> None:
+    r"""The model writes maths in prose without marking it as maths.
+
+    ``Perimeter = 4 \times side`` reached the page with the backslash showing, and
+    only in C0 and C1 — the two arms the registered endpoint compares — because the
+    note-carrying arms copy notation she delimits properly. The renderer supplies the
+    delimiter so it goes through the same SVG path as maths the model marked itself.
+    """
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        render_h1_worksheet_html,
+    )
+
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        "A square has four equal sides. Perimeter = 4 \\times side. "
+        "For a circle, use \\pi = \\frac{22}{7}.",
+    )
+    html = render_h1_worksheet_html(detail)
+    assert "\\times" not in html
+    assert "\\pi" not in html
+    assert "\\frac" not in html
+    assert "math-svg--inline" in html
+    # The words either side stay prose: delimiting the whole run would typeset
+    # "Perimeter" as nine italic letters.
+    assert "Perimeter = 4 " in html
+    assert " side." in html
+
+
+def test_no_pack_renders_a_bare_latex_command_to_the_page() -> None:
+    r"""The blanket guard: whatever the model writes, no backslash-command survives.
+
+    Both defects this covers were silent — the PDF was produced, nothing warned, and
+    only reading the output showed it. One assertion over the whole rendered page
+    catches the class rather than the two members of it we have met.
+    """
+    from app.domains.evaluation.application.worksheet_html.renderer import (
+        render_h1_worksheet_html,
+    )
+
+    detail = _h1_detail()
+    _set_first_block_content(
+        detail,
+        # Every shape seen in the run: undelimited command, unclosed run, and a
+        # field that carried its own JSON punctuation in.
+        "Perimeter = 2 \\times (length + breadth).\n\n"
+        "Therefore \\(EF = 7\\text{ cm} + 7\\text{ cm} = 14\\text{ cm}.\n\n"
+        'The answer is 4xy",',
+    )
+    html = render_h1_worksheet_html(detail)
+    body = html[html.index("<body") if "<body" in html else 0 :]
+    assert count_bare_math(body) == 0
+    assert '4xy"' not in body
 
 
 def test_strip_source_citations_removes_lines_and_inline_markers() -> None:
