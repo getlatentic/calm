@@ -27,6 +27,9 @@ from app.domains.evaluation.application.constants import H1_RUBRIC
 from app.domains.evaluation.application.worksheet_html.renderer import (
     render_h1_worksheet_html_pdf,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (  # noqa: E501
+    question_as_asked,
+)
 from app.shared.item_numbering import marks_a_numbered_run, under_supplied_number
 from app.shared.llm_markup import reader_ready
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
@@ -97,9 +100,20 @@ def _objective_text(plan: dict[str, Any], objective_id: str | None) -> str:
     return ""
 
 
+def _asked(question: object) -> str:
+    """Her question as a reader meets it, with drawing source turned into a reference.
+
+    The units the generator receives go through this; the reference sheet did not, so
+    a question she illustrated arrived as `\\begin{tikzpicture}` and the judge read
+    TikZ source where a figure belongs. Nine commands on t3-w02, whose reference sheet
+    every one of that lesson's judges read.
+    """
+    return question_as_asked(str(question or "").strip())
+
+
 def _practice_questions(step: dict[str, Any]) -> list[str]:
     return [
-        str(block.get("question") or "").strip()
+        _asked(block.get("question"))
         for block in step.get("blocks") or []
         if isinstance(block, dict) and block.get("type") == "practice" and block.get("question")
     ]
@@ -107,7 +121,7 @@ def _practice_questions(step: dict[str, Any]) -> list[str]:
 
 def _evaluation_questions(plan: dict[str, Any]) -> list[str]:
     return [
-        str(block.get("question") or "").strip()
+        _asked(block.get("question"))
         for step in plan["steps"]
         if step["step_kind"] == "evaluation"
         for block in step.get("blocks") or []

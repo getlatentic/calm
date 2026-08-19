@@ -304,3 +304,27 @@ def test_an_answer_keeps_the_labels_its_question_used() -> None:
     # construction's steps off the item numbering the packet supplies.
     steps = "1. Draw line PQ.\n2. Place compass at P.\n3. Draw the arc."
     assert "a. Draw line PQ." in _numbered_here(steps, like="Construct a 60 degree angle.")
+
+
+def test_the_reference_sheet_shows_a_figure_as_a_reference_not_as_tikz() -> None:
+    r"""The half of the packet that is her plan, which no treatment reached.
+
+    Every fix so far applied to the candidate pack. The reference sheet beside it is
+    built straight from her plan, so a question she illustrated arrived as
+    ``\begin{tikzpicture}`` — nine commands on t3-w02, read by every judge of that
+    lesson across both passes, where a figure belongs.
+    """
+    import json
+
+    from app.shared.llm_markup import count_bare_math
+    from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+    from experiments.h1_condition_eval.rater_packets import _plan_reference
+
+    plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+    for lesson, plan in plans.items():
+        sheet = "\n".join(_plan_reference(plan))
+        assert count_bare_math(sheet) == 0, lesson
+        assert "tikzpicture" not in sheet, lesson
+
+    illustrated = "\n".join(_plan_reference(plans["t3-w02"]))
+    assert "[the figure is not included here, marked 1cm, 5cm, 9cm]" in illustrated
