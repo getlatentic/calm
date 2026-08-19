@@ -124,7 +124,8 @@ def test_the_redrawn_set_squares_carry_a_real_right_angle() -> None:
 
 
 def test_lessons_without_editorial_are_untouched() -> None:
-    for lesson in ("t2-w09", "t3-w02", "t3-w09"):
+    """t3-w02 left this set when its 14 drawings were labelled — see DECLARED_ADDITIONS."""
+    for lesson in ("t2-w09", "t3-w09"):
         assert _model_sees(lesson, cleaned=True) == _model_sees(lesson, cleaned=False), lesson
 
 

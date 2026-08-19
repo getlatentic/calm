@@ -170,7 +170,9 @@ def test_a_figure_the_region_does_not_label_is_refused(tmp_path):
         tmp_path,
         lambda root: root.findall("step")[1].find("note")[0].find("figure").set("ref", "fig-09"),
     )
-    with pytest.raises(LessonError, match="fig-09 is declared but no line above its drawing labels it"):
+    with pytest.raises(
+        LessonError, match="fig-09 is declared but no line above its drawing labels it"
+    ):
         load(path)
 
 
@@ -294,8 +296,8 @@ LESSONS = ("t2-w09", "t3-w02", "t3-w04", "t3-w05", "t3-w06", "t3-w09")
 #: read. They are listed in LESSON-SCHEMA.md with what each turned out to be.
 MIGRATION = {
     "t2-w09": (5, 3),
-    "t3-w02": (11, 2),
-    "t3-w04": (3, 0),
+    "t3-w02": (28, 2),
+    "t3-w04": (9, 0),
     "t3-w05": (0, 0),
     "t3-w06": (8, 5),
     "t3-w09": (0, 1),
@@ -333,11 +335,24 @@ def test_no_lesson_copies_her_prose_into_the_document(lesson):
 
 @pytest.mark.parametrize("lesson", LESSONS)
 def test_what_migrating_this_lesson_changed(corpus, frozen_plans, lesson):
-    from experiments.h1_condition_eval.lesson_plan_projection import _differences, classify
+    from experiments.h1_condition_eval.lesson_plan_projection import (
+        _differences,
+        _labels_by_step,
+        _step_index,
+        classify,
+    )
 
-    found = _differences(plan(corpus[lesson]), frozen_plans[lesson])
-    formats = [d for d in found if classify(d)]
-    disagreements = [d for d in found if not classify(d)]
+    document = corpus[lesson]
+    labels = _labels_by_step(document)
+    ids = [step.id for step in document.steps]
+
+    def why(difference):
+        index = _step_index(difference.path)
+        return classify(difference, labels.get(ids[index], ()) if index >= 0 else ())
+
+    found = _differences(plan(document), frozen_plans[lesson])
+    formats = [d for d in found if why(d)]
+    disagreements = [d for d in found if not why(d)]
     assert (len(formats), len(disagreements)) == MIGRATION[lesson], [d.path for d in disagreements]
 
 

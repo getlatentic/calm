@@ -242,6 +242,41 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
     # supplement, whose note was extracted from Siyavula 13.6; her own week-5 pages were
     # captured in 2026-08 and write the prism formula out in full, so the generation copy
     # is the note unedited.
+    #
+    # The four entries below are one edit made across four files: every drawing in the
+    # corpus can now be named. `**fig-NN.**` labels let a pack refer to a figure, and 21
+    # of the 38 drawings had none, all of them on these two lessons.
+    ("t3-w02", "step-t3w02-02"): (
+        "14b6ea4bddc8",
+        "fig-01 to fig-03: LABELS ONLY. Each drawing already carried a description of "
+        "what is marked on it ('Isosceles: a single tick on each of the two slanted "
+        "sides…'); the label is prepended so a pack can refer to it. No description "
+        "written, no wording changed.",
+    ),
+    ("t3-w02", "step-t3w02-03"): (
+        "c3cf0790ba44",
+        "fig-04: LABEL ONLY, prepended to the description of the two labelled circles "
+        "that was already there.",
+    ),
+    ("t3-w02", "step-t3w02-04"): (
+        "66cb6d02a000",
+        "fig-05 to fig-14: DESCRIPTIONS WRITTEN. These ten drawings had none — six sat "
+        "directly under their problem heading and four under a Solution marker. Each "
+        "TikZ was compiled and the rendered figure read, then described by what it "
+        "shows and what is marked on it, in the register of the captions she has "
+        "elsewhere. Nothing is inferred from the surrounding text: fig-12 says a rope "
+        "wound round an upright cylinder because that is what the drawing shows.",
+    ),
+    ("t3-w04", "step-t3w04-02"): (
+        "f74c110beb0b",
+        "fig-01 and fig-02: LABELS ONLY, prepended to the cube and cuboid descriptions "
+        "already in the file.",
+    ),
+    ("t3-w04", "step-t3w04-03"): (
+        "844150f14ee6",
+        "fig-03 to fig-07: LABELS ONLY, prepended to the four pyramid descriptions and "
+        "the cone description already in the file.",
+    ),
     ("t3-w06", "step-t3w06-04"): (
         "be31bca58ea8",
         "Bisection steps 5-6 and the midpoint label $M$. Her numbered steps end at "

@@ -178,13 +178,63 @@ def _differences(projected: Any, frozen: Any, path: str = "") -> list[Difference
     return [] if projected == frozen else [Difference(path, projected, frozen)]
 
 
-def classify(difference: Difference) -> str | None:
+def _step_index(path: str) -> int:
+    """Which step a difference sits under, or -1 when it sits under none."""
+    if not path.startswith(".steps["):
+        return -1
+    return int(path[len(".steps[") : path.index("]")])
+
+
+def _labels_by_step(lesson: Lesson) -> dict[str, tuple[str, ...]]:
+    """The figure labels each step declares, for recognising a caption added by hand."""
+    return {
+        step.id: tuple(ref for section in step.sections for ref in section.figures if ref)
+        for step in lesson.steps
+    }
+
+
+def _without_captions(content: str, labels: tuple[str, ...]) -> tuple[str, ...]:
+    """``content`` as it read before the declared captions, under each reading of them.
+
+    A caption reached the note in one of two shapes: a label prepended to a description
+    she already had, or a whole paragraph written where there was none. From this side
+    the two are indistinguishable — ``**fig-05.** A square, named…`` either way — so
+    both readings are returned and the caller accepts only an exact match against the
+    frozen text. Guessing which shape it is would be the kind of decision this exercise
+    exists to remove.
+    """
+    label_only = content
+    for ref in labels:
+        label_only = label_only.replace(f"**{ref}.** ", "")
+
+    whole = content
+    for ref in labels:
+        lines = whole.splitlines()
+        start = next((i for i, line in enumerate(lines) if line.startswith(f"**{ref}.**")), None)
+        if start is None:
+            continue
+        end = start
+        while end < len(lines) and lines[end].strip():
+            end += 1
+        while end < len(lines) and not lines[end].strip():
+            end += 1
+        whole = "\n".join(lines[:start] + lines[end:])
+    return (label_only, whole.strip())
+
+
+def classify(difference: Difference, labels: tuple[str, ...] = ()) -> str | None:
     """Why the format changed this, or None when the two genuinely disagree.
 
     A format change is one the migration makes on purpose and can state as a rule. A
     disagreement is the frozen plan and her note saying different things, and every one
     of those on this corpus turned out to be the transcription's decomposition losing
     something — so they are reported, not absorbed.
+
+    The caption rule is exact rather than general. Absorbing every block difference on a
+    step whose note was edited was tried, and it swallowed real findings: ``t3-w06``'s
+    blocks differ because they hold the step's own prose, which has nothing to do with
+    its note. So a caption is absorbed only when removing the labels the document
+    DECLARES turns the projection back into the frozen text, character for character.
     """
     if difference.path.endswith(".id"):
         return "ids are sequential within a step; the corpus nests worked examples as b1e1"
@@ -192,6 +242,9 @@ def classify(difference: Difference) -> str | None:
         return "an intro step with no note file carries note:'' in the frozen plan"
     if difference.path.endswith(".note"):
         return "the document references notes-clean/, which is what generation reads"
+    if difference.path.endswith(".content") and isinstance(difference.projected, str):
+        if difference.frozen in _without_captions(difference.projected, labels):
+            return "a figure caption written into notes-clean/ since the plan was frozen"
     return None
 
 
@@ -211,8 +264,15 @@ def diff(path: Path) -> int:
     if not found:
         print(f"{lesson.id}: the projection equals the frozen plan exactly")
         return 0
-    accepted = [(d, why) for d in found if (why := classify(d))]
-    findings = [d for d in found if not classify(d)]
+    labels = _labels_by_step(lesson)
+    steps = [step.id for step in lesson.steps]
+
+    def why_for(difference: Difference) -> str | None:
+        index = _step_index(difference.path)
+        return classify(difference, labels.get(steps[index], ()) if index >= 0 else ())
+
+    accepted = [(d, why) for d in found if (why := why_for(d))]
+    findings = [d for d in found if not why_for(d)]
     reasons: dict[str, int] = {}
     for _, why in accepted:
         reasons[why] = reasons.get(why, 0) + 1
