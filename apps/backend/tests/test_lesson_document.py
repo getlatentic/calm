@@ -297,7 +297,7 @@ LESSONS = ("t2-w09", "t3-w02", "t3-w04", "t3-w05", "t3-w06", "t3-w09")
 #: All three are listed in LESSON-SCHEMA.md with what each turned out to be.
 MIGRATION = {
     "t2-w09": (5, 3, 3),
-    "t3-w02": (28, 0, 2),
+    "t3-w02": (27, 1, 2),
     "t3-w04": (9, 0, 0),
     "t3-w05": (0, 0, 0),
     "t3-w06": (8, 0, 5),
@@ -354,8 +354,13 @@ def test_what_migrating_this_lesson_changed(corpus, frozen_plans, lesson):
 
     found = _differences(plan(document), frozen_plans[lesson])
     formats = [d for d in found if why(d)]
-    corrections = [d for d in found if not why(d) and correction(d)]
-    disagreements = [d for d in found if not why(d) and not correction(d)]
+
+    def fixed(difference):
+        index = _step_index(difference.path)
+        return correction(difference, labels.get(ids[index], ()) if index >= 0 else ())
+
+    corrections = [d for d in found if not why(d) and fixed(d)]
+    disagreements = [d for d in found if not why(d) and not fixed(d)]
     assert (len(formats), len(corrections), len(disagreements)) == MIGRATION[lesson], [
         d.path for d in disagreements
     ]

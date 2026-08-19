@@ -259,11 +259,14 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
     # corpus can now be named. `**fig-NN.**` labels let a pack refer to a figure, and 21
     # of the 38 drawings had none, all of them on these two lessons.
     ("t3-w02", "step-t3w02-02"): (
-        "14b6ea4bddc8",
-        "fig-01 to fig-03: LABELS ONLY. Each drawing already carried a description of "
-        "what is marked on it ('Isosceles: a single tick on each of the two slanted "
-        "sides…'); the label is prepended so a pack can refer to it. No description "
-        "written, no wording changed.",
+        "1c9cb46866df",
+        "fig-01 to fig-03: labels prepended to descriptions each drawing already "
+        "carried, so a pack can refer to them. Plus fig-03's parallelogram CORRECTED: "
+        "it said a double arrow on the horizontals and a single on the slanted sides, "
+        "and the drawing is the other way round — one arrowhead on each horizontal, two "
+        "on each slanted side. The arrows are what mark which pair is parallel to which, "
+        "so inverted they told the model the wrong thing about a figure it cannot see. "
+        "Pre-existing, and it survived the caption pass on this lesson.",
     ),
     ("t3-w02", "step-t3w02-03"): (
         "c3cf0790ba44",
@@ -298,7 +301,7 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
         "at $90^\\circ$. $M$ names the crossing the figure marks but never labelled.",
     ),
     ("t3-w06", "step-t3w06-02"): (
-        "5cfd2e65c93f",
+        "96ca2ceee863",
         "Captions rewritten to describe what IS drawn, dropping the sentences that "
         "recorded what the drawing fails to label — those belong in the review copy. "
         "Plus fig-03 and fig-05 REDRAWN: her set squares there have no right angle "
@@ -312,9 +315,11 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
         "and asserting a 45-degree hypotenuse the note never claims. fig-02's caption "
         "corrected 2026-08-09: it described the mark as the angle where the ruler's edge "
         "meets $AB$, which is what made these panels look wrong. The mark is the set "
-        "square's OWN right angle, between the edge lying along $AB$ and the edge rising "
-        "from it — nothing to do with the ruler, which is only the guide the square "
-        "slides along.",
+        "square's OWN right angle, between the edge lying along $AB$ and the edge running "
+        "DOWN from it — nothing to do with the ruler, which is only the guide the square "
+        "slides along. That 2026-08-09 wording said 'rising', and the square is drawn "
+        "below $AB$: every vertex of it has $y \\le 0$, and fig-01 describes the same edge "
+        "as running down. Corrected 2026-08-19.",
     ),
     # The perpendicular half of what used to be one merged step. When her objective (i)
     # was split into two — parallel, perpendicular — her own six-step Presentation was

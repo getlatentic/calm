@@ -223,7 +223,7 @@ def _without_captions(content: str, labels: tuple[str, ...]) -> tuple[str, ...]:
     return (label_only, whole.strip())
 
 
-def correction(difference: Difference) -> str | None:
+def correction(difference: Difference, labels: tuple[str, ...] = ()) -> str | None:
     """What the document deliberately says differently from the frozen plan.
 
     Not a format change and not an unexplained disagreement: a third thing, where a
@@ -234,7 +234,29 @@ def correction(difference: Difference) -> str | None:
         return (
             "a lettered example has no single final answer; the frozen plan records the last part's"
         )
+    if difference.path.endswith(".content") and _only_a_caption_changed(difference, labels):
+        return "a figure caption corrected against the drawing it describes"
     return None
+
+
+def _only_a_caption_changed(difference: Difference, labels: tuple[str, ...]) -> bool:
+    """True when every paragraph that differs is a caption the document declares.
+
+    Exact, like the caption-added rule beside it: paragraph for paragraph, and a
+    differing one forgiven only if it opens with a label this step actually declares.
+    Otherwise a caption whose WORDING was wrong reads as a disagreement, which would
+    bury it among the transcription's own losses.
+    """
+    if not isinstance(difference.projected, str) or not isinstance(difference.frozen, str):
+        return False
+    projected = difference.projected.split("\n\n")
+    frozen = difference.frozen.split("\n\n")
+    if len(projected) != len(frozen) or projected == frozen:
+        return False
+    return all(
+        mine == theirs or any(mine.startswith(f"**{ref}.**") for ref in labels)
+        for mine, theirs in zip(projected, frozen, strict=True)
+    )
 
 
 def classify(difference: Difference, labels: tuple[str, ...] = ()) -> str | None:
@@ -287,8 +309,13 @@ def diff(path: Path) -> int:
         return classify(difference, labels.get(steps[index], ()) if index >= 0 else ())
 
     accepted = [(d, why) for d in found if (why := why_for(d))]
-    corrected = [(d, why) for d in found if not why_for(d) and (why := correction(d))]
-    findings = [d for d in found if not why_for(d) and not correction(d)]
+
+    def corrects(difference: Difference) -> str | None:
+        index = _step_index(difference.path)
+        return correction(difference, labels.get(steps[index], ()) if index >= 0 else ())
+
+    corrected = [(d, why) for d in found if not why_for(d) and (why := corrects(d))]
+    findings = [d for d in found if not why_for(d) and not corrects(d)]
     reasons: dict[str, int] = {}
     for _, why in accepted + corrected:
         reasons[why] = reasons.get(why, 0) + 1
