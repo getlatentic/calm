@@ -69,8 +69,17 @@ def prompt_lesson(lesson: LessonContextForGeneration) -> dict:
 
 
 def prompt_evidence(evidence: list[SourceEvidenceItem]) -> list[dict]:
-    """Project evidence to its source label and excerpt without hollow catalogue fields."""
-    return [_without_record_keys(item.model_dump(exclude_none=True)) for item in evidence]
+    """Project evidence to its source label and excerpt without hollow catalogue fields.
+
+    ``regions`` is dropped, the way ``prompt_unit`` drops ``source_evidence``. A region
+    is an ADDRESS for the reading tools, not a second copy of the note: left in, it put
+    every character of the excerpt into the prompt again, and t3-w02's C2 evidence
+    measured 2.12x the note it came from.
+    """
+    return [
+        _without_record_keys(item.model_dump(exclude_none=True, exclude={"regions"}))
+        for item in evidence
+    ]
 
 
 def grounded_lesson_content(

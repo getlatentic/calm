@@ -29,6 +29,10 @@ class SessionPlanStepView(BaseModel):
     # examples, TikZ figures). Generated plans carry typed ``blocks`` instead.
     note: str | None = None
     blocks: list[JsonObject] = Field(default_factory=list)
+    # The note's own parts, where the plan declares them: ``{id, title, role, body}``
+    # per region, in reading order. A plan that declares none is unaffected — the note
+    # stays one blob addressed by line, which is what every app-drafted plan does.
+    regions: list[JsonObject] = Field(default_factory=list)
 
 
 class SessionPlanView(BaseModel):

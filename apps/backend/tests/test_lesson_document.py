@@ -72,7 +72,16 @@ def test_no_prose_of_hers_is_copied_into_the_document(lesson):
 
 
 def test_projection_equals_the_frozen_plan(lesson, frozen):
-    assert plan(lesson) == frozen
+    """Field for field, but for the note's declared parts, which the frozen plan predates.
+
+    ``regions`` is the one thing the projection adds rather than reproduces. It carries
+    no text the note does not already carry — it names where that text begins and ends —
+    so it is asserted separately and everything else still has to match exactly.
+    """
+    projected = plan(lesson)
+    regions = [step.pop("regions", None) for step in projected["steps"]]
+    assert projected == frozen
+    assert [len(part or []) for part in regions] == [1, 3, 3, 0]
 
 
 def test_student_tasks_selection_equals_the_parsing_path(lesson, frozen):
@@ -296,12 +305,12 @@ LESSONS = ("t2-w09", "t3-w02", "t3-w04", "t3-w05", "t3-w06", "t3-w09")
 #: established was wrong. A *disagreement* is neither, and every one of these was read.
 #: All three are listed in LESSON-SCHEMA.md with what each turned out to be.
 MIGRATION = {
-    "t2-w09": (5, 3, 3),
-    "t3-w02": (27, 1, 2),
-    "t3-w04": (9, 0, 0),
-    "t3-w05": (0, 0, 0),
-    "t3-w06": (8, 0, 5),
-    "t3-w09": (0, 0, 1),
+    "t2-w09": (9, 3, 3),
+    "t3-w02": (30, 1, 2),
+    "t3-w04": (11, 0, 0),
+    "t3-w05": (3, 0, 0),
+    "t3-w06": (13, 0, 5),
+    "t3-w09": (3, 0, 1),
 }
 
 
@@ -421,6 +430,9 @@ def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
     from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
         LessonSources,
     )
+    from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
+        prompt_evidence,
+    )
     from app.domains.experiments.domain.types import Hypothesis
     from app.domains.experiments.review_pack_study.conditions.profiles import (
         h1_main_condition_codes,
@@ -437,17 +449,38 @@ def test_freezing_from_the_documents_feeds_every_condition_the_same_request():
             session_plan=view,
             policy=profile_for(Hypothesis.H1, code).generation_policy(),
             sources=LessonSources.unresolved(view.references),
-        ).model_dump(mode="json")
+        )
 
     frozen = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
-    checked = 0
+    checked = regioned = 0
     for case in from_documents()["cases"]:
         lesson = case["lesson"]
         runner, _ = clean_plan({**frozen[lesson], "lesson_key": lesson})
         for code in h1_main_condition_codes():
-            assert request(case["plan"], code) == request(runner, code), f"{lesson}/{code.value}"
+            mine, theirs = request(case["plan"], code), request(runner, code)
+            where = f"{lesson}/{code.value}"
+
+            # What the model reads is identical. Regions are an ADDRESS for the reading
+            # tools; left in the prompt they put the note in a second time, and t3-w02's
+            # C2 evidence measured 2.12x the note it came from.
+            for unit, other in zip(mine.units, theirs.units, strict=True):
+                assert prompt_evidence(unit.source_evidence) == prompt_evidence(
+                    other.source_evidence
+                ), where
+                regioned += sum(len(item.regions) for item in unit.source_evidence)
+
+            # And the request differs by exactly that one field, nothing else.
+            def without_regions(built):
+                dumped = built.model_dump(mode="json")
+                for unit in dumped["units"]:
+                    for item in unit["source_evidence"]:
+                        item.pop("regions", None)
+                return dumped
+
+            assert without_regions(mine) == without_regions(theirs), where
             checked += 1
     assert checked == 24
+    assert regioned > 0
 
 
 def test_freezing_from_the_documents_does_not_disarm_the_additions_guard():
@@ -540,3 +573,95 @@ def test_a_declared_role_matches_what_its_region_holds(corpus, lesson):
             assert matches or section.id in ROLE_UNLIKE_CONTENT, (
                 f"{section.id}: role {section.role!r} but the region reads as {kind!r}"
             )
+
+
+# --- the reading tool ------------------------------------------------------------------
+
+
+def _unit_for(lesson_id: str, step_id: str, code, figures="source"):
+    from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+        SourceEvidenceProjector,
+    )
+    from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
+        SectionGenerationUnit,
+    )
+    from app.domains.experiments.domain.types import Hypothesis
+    from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
+
+    view = SessionPlanView.model_validate(plan(load(_path(lesson_id))))
+    step = next(s for s in view.steps if s.step_id == step_id)
+    evidence = SourceEvidenceProjector(figures=figures).for_step(
+        step, profile_for(Hypothesis.H1, code).generation_policy()
+    )
+    return SectionGenerationUnit(
+        unit_id="u", lesson_objective_id="lo", objective_text="", source_evidence=evidence
+    )
+
+
+def test_a_region_is_addressable_by_name_not_by_line():
+    """What ``read_document`` addressed as lines 12-28, addressed as what it is.
+
+    A line number over a markdown blob moves the moment anyone edits a word above it.
+    A region id does not, which is the whole reason the note has declared parts.
+    """
+    from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools import (
+        source_reading,
+    )
+    from app.domains.experiments.domain.types import ConditionCode
+
+    listed, read = source_reading.reading_tools(
+        _unit_for("t3-w05", "step-t3w05-02", ConditionCode.C2)
+    )
+    offered = {row["document"]: row["title"] for row in listed()}
+    assert offered["step-t3w05-02:b3"] == "Student activity"
+    assert "the lesson note" in offered
+    assert "How many circular faces" in read("step-t3w05-02:b3")
+    assert "No document named" in read("step-t3w05-02:b9")
+
+
+def test_a_plan_that_declares_no_regions_still_reads_by_line():
+    """Every plan the app drafts today. The change has to be invisible to them."""
+    from app.domains.artefacts.types.post_class_review_pack.application.request.evidence import (
+        SourceEvidenceProjector,
+    )
+    from app.domains.experiments.domain.types import ConditionCode, Hypothesis
+    from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
+
+    step = SessionPlanStepView(
+        step_id="s1", step_kind="core", note="one\n\ntwo\n\nthree", blocks=[]
+    )
+    evidence = SourceEvidenceProjector(figures="source").for_step(
+        step, profile_for(Hypothesis.H1, ConditionCode.C2).generation_policy()
+    )
+    assert evidence[0].regions == []
+
+
+def test_a_region_cannot_leak_a_drawing_the_whole_note_withheld():
+    """The figure policy applies part by part, not only to the blob.
+
+    Under ``figures="reference"`` a drawing reaches the model as a label, never as
+    TikZ. A region that skipped that treatment would be a way round it.
+    """
+    from app.domains.experiments.domain.types import ConditionCode
+
+    unit = _unit_for("t3-w05", "step-t3w05-02", ConditionCode.C2, figures="reference")
+    item = unit.source_evidence[0]
+    assert "tikzpicture" not in item.excerpt
+    assert item.regions
+    for region in item.regions:
+        assert "tikzpicture" not in region.excerpt
+
+
+def test_no_region_reaches_a_condition_that_gets_no_evidence():
+    """Regions travel on the evidence item, so they inherit its gate. Asserted, not assumed."""
+    from app.domains.experiments.domain.types import ConditionCode
+
+    for code in (ConditionCode.C0, ConditionCode.C1):
+        assert _unit_for("t3-w05", "step-t3w05-02", code).source_evidence == []
+    for code in (ConditionCode.C2, ConditionCode.C3):
+        unit = _unit_for("t3-w05", "step-t3w05-02", code)
+        assert [r.region_id for r in unit.source_evidence[0].regions] == [
+            "step-t3w05-02:b1",
+            "step-t3w05-02:b2",
+            "step-t3w05-02:b3",
+        ]

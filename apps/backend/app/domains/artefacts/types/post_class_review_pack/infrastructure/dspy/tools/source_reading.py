@@ -26,22 +26,32 @@ def numbered(lines: list[str], start_line: int, end_line: int | None) -> str:
 
 
 def reading_tools(unit: SectionGenerationUnit) -> list:
-    """File-style tools over one unit's evidence documents."""
-    documents = {item.source_ref: item for item in unit.source_evidence}
+    """File-style tools over one unit's evidence documents.
+
+    A document's declared regions are offered as documents in their own right, so a
+    reader can ask for "the properties of a cylinder" by name. That address survives
+    editing; a line number does not, because it moves the moment anyone changes a word
+    above it. Plans that declare no regions are unaffected and still read by line.
+    """
+    documents: dict[str, tuple[str, str]] = {}
+    for item in unit.source_evidence:
+        documents[item.source_ref] = (item.title or "", item.excerpt)
+        for region in item.regions:
+            documents[region.region_id] = (region.title, region.excerpt)
 
     def list_documents() -> list[dict]:
         """List the source documents available to read: name, title, and total lines."""
         return [
-            {"document": ref, "title": item.title or "", "lines": len(item.excerpt.splitlines())}
-            for ref, item in documents.items()
+            {"document": ref, "title": title, "lines": len(excerpt.splitlines())}
+            for ref, (title, excerpt) in documents.items()
         ]
 
     def read_document(document: str, start_line: int = 1, end_line: int | None = None) -> str:
         """Read a source document (1-indexed, inclusive). Omit end_line to read to the end."""
-        item = documents.get(document)
-        if item is None:
+        found = documents.get(document)
+        if found is None:
             return f"No document named {document!r}. Available: {sorted(documents)}"
-        lines = item.excerpt.splitlines()
+        lines = found[1].splitlines()
         if max(start_line, 1) > len(lines):
             return f"{document} has only {len(lines)} lines."
         return numbered(lines, start_line, end_line)

@@ -48,6 +48,7 @@ cannot account for, and `test_prompt_field_provenance.py` fails on one.
 | `objective_learner_state` | `_step_unit` | `step.lesson_objective_id` | plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
 | `source_ref` | `for_step` | — | — | literal |
 | `excerpt` | `for_step` | `step.blocks`, `step.note`, `step.step_id` | plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
+| `regions` | `for_step` | `step.regions`, `step.step_id` | plan_versions.session_plan['steps'][] -> SessionPlanStepView | traced |
 | `source_ref` | `for_plan` | — | — | literal |
 | `excerpt` | `for_plan` | `source.content` | LessonSources — resolved textbook excerpts, or the plan's own citations | traced |
 | `title` | `for_plan` | `source.citation`, `source.content` | LessonSources — resolved textbook excerpts, or the plan's own citations | traced |

@@ -33,6 +33,16 @@ class ArtefactSpec(BaseModel):
     requirements: list[str] = Field(default_factory=list)
 
 
+class SourceRegion(BaseModel):
+    """One named part of an evidence item, addressable on its own."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    region_id: str
+    title: str
+    excerpt: str
+
+
 class SourceEvidenceItem(BaseModel):
     """Approved textbook evidence passed in for retrieval-grounded conditions."""
 
@@ -44,6 +54,11 @@ class SourceEvidenceItem(BaseModel):
     section_ref: str | None = None
     lesson_objective_id: str | None = None
     curriculum_objective_id: str | None = None
+    #: The item's own parts, where the plan declares them. A reading tool can then
+    #: address "the properties of a cylinder" rather than lines 12 to 28 — an address
+    #: that does not move when someone edits a word above it. Empty for a plan that
+    #: declares none, which is every plan the app drafts today.
+    regions: list[SourceRegion] = Field(default_factory=list)
 
 
 class SourceFigure(BaseModel):

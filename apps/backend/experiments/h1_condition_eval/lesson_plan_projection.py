@@ -101,6 +101,15 @@ def _step(step: Step, lesson: Lesson) -> dict[str, Any]:
     if step.note_path is not None:
         projected["note"] = step.note_text
         projected["note_file"] = f"notes/{step.id}.md"
+        projected["regions"] = [
+            {
+                "id": section.id,
+                "title": section.heading or step.title,
+                "role": section.role,
+                "body": section.body,
+            }
+            for section in step.sections
+        ]
     projected["blocks"] = [
         block for block in (_block(section) for section in step.sections) if block
     ] + [_question_block(question) for question in step.questions]
@@ -275,6 +284,8 @@ def classify(difference: Difference, labels: tuple[str, ...] = ()) -> str | None
     """
     if difference.path.endswith(".id"):
         return "ids are sequential within a step; the corpus nests worked examples as b1e1"
+    if difference.path.endswith(".regions") and difference.frozen is None:
+        return "the note's parts, declared; the frozen plan predates the field"
     if difference.path.endswith(".note") and difference.projected is None:
         return "an intro step with no note file carries note:'' in the frozen plan"
     if difference.path.endswith(".note"):

@@ -6,9 +6,10 @@ from app.domains.artefacts.types.lesson_plan.drafting.domain.note_figures import
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
+from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanStepView
 
-from .schemas import SourceEvidenceItem, SourceFigure
+from .schemas import SourceEvidenceItem, SourceFigure, SourceRegion
 from .source_content import (
     block_text,
     drawings_as_references,
@@ -20,6 +21,35 @@ EVIDENCE_LABEL = "the lesson note"
 
 FigureSource = Literal["reference", "source"]
 """Whether a drawing reaches the model as a reference label or as its own source."""
+
+
+def declared_regions(
+    regions: list[JsonObject],
+    step_id: str,
+    figures: FigureSource,
+) -> list[SourceRegion]:
+    """The note's declared parts, each treated the way the whole note is treated.
+
+    A region's text goes through the same figure policy as the note it came from, so a
+    reader cannot reach drawing source through a part that the whole withheld. Empty for
+    a plan that declares no regions, which is every plan the app drafts today.
+    """
+    declared = []
+    for region in regions:
+        body = str(region.get("body") or "").strip()
+        if not body:
+            continue
+        readable = without_review_markup(body)
+        declared.append(
+            SourceRegion(
+                region_id=str(region.get("id") or ""),
+                title=str(region.get("title") or ""),
+                excerpt=(
+                    readable if figures == "source" else drawings_as_references(readable, step_id)
+                ),
+            )
+        )
+    return declared
 
 
 class SourceEvidenceProjector:
@@ -51,7 +81,13 @@ class SourceEvidenceProjector:
             if self._figures == "source"
             else drawings_as_references(readable, step.step_id)
         )
-        return [SourceEvidenceItem(source_ref=EVIDENCE_LABEL, excerpt=excerpt)]
+        return [
+            SourceEvidenceItem(
+                source_ref=EVIDENCE_LABEL,
+                excerpt=excerpt,
+                regions=declared_regions(step.regions, step.step_id, self._figures),
+            )
+        ]
 
     @staticmethod
     def for_plan(
