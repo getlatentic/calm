@@ -116,6 +116,10 @@
           <optional><attribute name="heading"/></optional>
           <!-- False where the region is in her document but reaches no surface. -->
           <optional><attribute name="delivered"><data type="boolean"/></attribute></optional>
+          <!-- Why this role differs from the one her own heading proposes. Required
+               when they disagree, so an override is a recorded reading and never a
+               silent one. -->
+          <optional><attribute name="role-note"/></optional>
           <zeroOrMore>
             <element name="figure">
               <attribute name="ref"><data type="NCName"/></attribute>

@@ -29,6 +29,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.unit
 from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
 from experiments.h1_condition_eval import lesson_selections as select
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+from experiments.h1_condition_eval.lesson_delivery import conditions_reaching, measure
 from experiments.h1_condition_eval.lesson_document import GRAMMAR, LessonError, load
 from experiments.h1_condition_eval.lesson_plan_projection import plan
 
@@ -198,65 +199,83 @@ def test_a_preamble_no_section_claims_is_refused():
         _regions(note, ["Meaning of Data"], "probe")
 
 
-# Which conditions a region of her note may reach. This is the study's own boundary,
-# and it does not fall where "the note is C2" suggests: a task she set the students is
-# plan evidence and travels with C1, while the mathematics that answers it does not.
-# ``profiles.py`` states the rule; this states the same rule per region of her document.
-REGION_REACHES = {
-    "recall": set(),
-    "explanation": {"C2"},
-    "worked-example": {"C2"},
-    "set-work": {"C1", "C2"},
-}
-
-
-def _distinctive(body: str) -> str:
-    """A prose line only this region carries, with no notation to normalise around."""
-    lines = [
-        line
-        for line in body.splitlines()
-        if len(line.strip()) > 25 and "\\" not in line and "$" not in line
-    ]
-    assert lines, body[:80]
-    return " ".join(max(lines, key=len).split())
-
-
 def test_each_region_reaches_only_the_conditions_its_role_allows(lesson):
-    """The condition boundary, checked against the characters of her actual note.
+    """The builder honouring the policy, checked against her actual sentences.
 
-    The canary suite proves a *field* is withheld. This proves the text is: every
-    C1 leak found so far arrived through a field that did not look like the note —
-    ``instructional_type`` parsed out of blocks, a step's ``content`` carrying the
-    construction procedure — and both were caught by reading. Declared regions make
-    it a search.
+    Note what this does and does not establish. ``allowed`` comes from the role's
+    channel and ``profiles.py``; ``reached`` is what the builder emitted. A disagreement
+    means the builder ignored a flag. It cannot catch a MIS-ROLED region, because the
+    role drives the projection and the measurement moves with the mistake — that is what
+    the heading cross-check below is for.
     """
-    from condition_plan_inputs import build_request
+    rows = measure(lesson)
+    assert len(rows) == 7
+    for section, kind, allowed, reached in rows:
+        assert allowed == reached, f"{section.id} ({section.role}) on a {kind} step"
+    reached_c1 = {section.role for section, _, _, seen in rows if "C1" in seen}
+    assert reached_c1 == {"set-work"}
 
-    from app.domains.experiments.domain.types import ConditionCode, Hypothesis
-    from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 
-    view = SessionPlanView.model_validate(plan(lesson))
-    rendered = {
-        code.value: " ".join(
-            json.dumps(
-                build_request(view, profile_for(Hypothesis.H1, code)).model_dump(mode="json"),
-                ensure_ascii=False,
-            ).split()
-        )
-        for code in (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2)
-    }
-    checked = 0
-    for step in lesson.steps:
-        for section in step.sections:
-            probe = _distinctive(section.body)
-            for code, text in rendered.items():
-                allowed = code in REGION_REACHES[section.role]
-                assert (probe in text) is allowed, (
-                    f"{section.id} ({section.role}) "
-                    f"{'leaks into' if not allowed else 'is missing from'} {code}: {probe[:60]!r}"
-                )
-            checked += 1
-    assert checked == 7
+def test_the_conditions_a_role_reaches_are_derived_from_the_profile_registry(lesson):
+    """Not a second opinion about what a condition means — the registry's own answer.
+
+    Computed here from the flag each channel reads, so if this and ``lesson_delivery``
+    ever disagree it is because one of them started holding its own copy.
+    """
+    from app.domains.experiments.domain.types import Hypothesis
+    from app.domains.experiments.review_pack_study.conditions.profiles import (
+        h1_main_condition_codes,
+        profile_for,
+    )
+
+    def codes_where(flag):
+        return {
+            code.value
+            for code in h1_main_condition_codes()
+            if flag(profile_for(Hypothesis.H1, code))
+        }
+
+    section = next(s for step in lesson.steps for s in step.sections if s.role == "set-work")
+    assert conditions_reaching(section, "core") == codes_where(
+        lambda profile: profile.context.include_student_tasks
+    )
+    prose = next(s for step in lesson.steps for s in step.sections if s.role == "explanation")
+    assert conditions_reaching(prose, "core") == codes_where(
+        lambda profile: profile.retrieval.provides_evidence
+    )
+    # Step kind comes first: only core steps become generation units.
+    assert conditions_reaching(section, "evaluation") == set()
+
+
+def _reroled(tmp_path: Path, section_id: str, **attrs) -> Path:
+    def edit(root):
+        for step in root.findall("step"):
+            note = step.find("note")
+            for element in [] if note is None else note.findall("section"):
+                if element.get("id") == section_id and step.get("id", "").endswith("05-02"):
+                    for key, value in attrs.items():
+                        element.set(key, value)
+
+    return _copy(tmp_path, edit)
+
+
+def test_her_heading_refuses_work_declared_as_prose(tmp_path):
+    """The check the role cannot make for itself, using evidence she wrote."""
+    with pytest.raises(LessonError, match="'Student activity' says it sets work"):
+        load(_reroled(tmp_path, "b3", role="explanation"))
+
+
+def test_her_heading_refuses_prose_declared_as_work(tmp_path):
+    with pytest.raises(LessonError, match="'Properties of a cylinder' does not say it sets work"):
+        load(_reroled(tmp_path, "b1", role="set-work"))
+
+
+def test_a_reader_may_overrule_her_heading_but_not_silently(tmp_path):
+    path = _reroled(
+        tmp_path, "b3", role="explanation", **{"role-note": "checked against the source page"}
+    )
+    section = next(s for step in load(path).steps for s in step.sections if s.id.endswith(":b3"))
+    assert section.role == "explanation"
 
 
 def test_a_region_her_document_has_and_nothing_reads_is_declared_as_such(lesson):

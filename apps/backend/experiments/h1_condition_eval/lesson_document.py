@@ -189,6 +189,40 @@ def _regions(text: str, headings: list[str | None], where: str) -> list[str]:
     return [body.strip() for body in bodies]
 
 
+#: Her own word for setting work. Every heading in the corpus was tested against it:
+#: of 37 distinct headings, exactly three contain it — "Activity. Simplify the
+#: following", "Student activity", "Students activity" — and those are exactly her
+#: work-setting sections. The other 34 are topics, "Example N", "Hints", "Properties".
+_SETS_WORK_HEADING = re.compile(r"activity", re.IGNORECASE)
+
+
+def heading_sets_work(heading: str) -> bool | None:
+    """Whether her own heading says this region sets work, or None if she wrote none."""
+    return bool(_SETS_WORK_HEADING.search(heading)) if heading else None
+
+
+def _agrees_with_her_heading(element: etree._Element, section: Section, step_id: str) -> None:
+    """Her heading proposes the role; a reader may overrule it, but not silently.
+
+    This is the only check on a role that the role does not decide for itself. The
+    measured one cannot be: ``role`` drives the projection, so declaring set work as
+    explanation stops it reaching student_tasks and the measurement agrees with the
+    mistake. Her heading is evidence she wrote, independent of anything declared here —
+    the same standing the Gagne coder has against ``sets_work``, a proposal checked
+    against the file rather than a verdict.
+    """
+    proposed = heading_sets_work(section.heading)
+    if proposed is None or proposed == (section.role == "set-work"):
+        return
+    if element.get("role-note"):
+        return
+    said = "says it sets work" if proposed else "does not say it sets work"
+    raise LessonError(
+        f"{section.id}: her heading {section.heading!r} {said}, but the role is "
+        f"{section.role!r}. Record why in role-note, or fix the role."
+    )
+
+
 def _sections(note: etree._Element, step_id: str, text: str) -> tuple[Section, ...]:
     declared = note.findall("section")
     headings = [element.get("heading") for element in declared]
@@ -201,16 +235,16 @@ def _sections(note: etree._Element, step_id: str, text: str) -> tuple[Section, .
                 raise LessonError(
                     f"{step_id}: figure {ref} is declared but the region does not label it"
                 )
-        sections.append(
-            Section(
-                id=f"{step_id}:{element.get('id')}",
-                role=element.get("role", ""),
-                heading=element.get("heading") or "",
-                body=body,
-                figures=figures,
-                delivered=_flag(element, "delivered") is not False,
-            )
+        section = Section(
+            id=f"{step_id}:{element.get('id')}",
+            role=element.get("role", ""),
+            heading=element.get("heading") or "",
+            body=body,
+            figures=figures,
+            delivered=_flag(element, "delivered") is not False,
         )
+        _agrees_with_her_heading(element, section, step_id)
+        sections.append(section)
     return tuple(sections)
 
 
