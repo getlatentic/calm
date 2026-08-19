@@ -53,17 +53,20 @@ def assessment_points(lesson: Lesson) -> dict[str, list[str]]:
     return points
 
 
-def figures(lesson: Lesson) -> list[tuple[str, str, str]]:
+def figures(lesson: Lesson) -> list[tuple[str, str | None, str | None]]:
     """``//figure`` — (step, label, the caption the note is required to carry).
 
     A caption is not optional and not guessed by position: the document declares the
     label, validation refuses a label the region does not carry, and the caption is the
     line the note writes under it.
     """
-    found = []
+    found: list[tuple[str, str | None, str | None]] = []
     for step in lesson.steps:
         for section in step.sections:
             for label in section.figures:
+                if label is None:
+                    found.append((step.id, None, None))
+                    continue
                 marker = f"**{label}.**"
                 start = section.body.index(marker) + len(marker)
                 end = section.body.find("\n\n", start)

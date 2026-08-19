@@ -121,8 +121,11 @@
                silent one. -->
           <optional><attribute name="role-note"/></optional>
           <zeroOrMore>
+            <!-- One per drawing in the region, in order. ``ref`` is her own
+                 ``**fig-NN.**`` label; a figure without one is a drawing she never
+                 captioned, declared so that it is counted rather than invisible. -->
             <element name="figure">
-              <attribute name="ref"><data type="NCName"/></attribute>
+              <optional><attribute name="ref"><data type="NCName"/></attribute></optional>
               <empty/>
             </element>
           </zeroOrMore>

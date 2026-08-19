@@ -282,3 +282,100 @@ def test_a_region_her_document_has_and_nothing_reads_is_declared_as_such(lesson)
     """The intro note reaches no condition. That is recorded, not left to be rediscovered."""
     recall = [s for step in lesson.steps for s in step.sections if s.role == "recall"]
     assert [s.delivered for s in recall] == [False]
+
+
+# --- the whole corpus ----------------------------------------------------------------
+
+LESSONS = ("t2-w09", "t3-w02", "t3-w04", "t3-w05", "t3-w06", "t3-w09")
+
+#: What migrating each lesson changed, pinned so it cannot grow quietly. A *format*
+#: change is one the migration makes on purpose and states as a rule; a *disagreement*
+#: is the frozen plan and her note saying different things, and every one of these was
+#: read. They are listed in LESSON-SCHEMA.md with what each turned out to be.
+MIGRATION = {
+    "t2-w09": (5, 3),
+    "t3-w02": (11, 2),
+    "t3-w04": (3, 0),
+    "t3-w05": (0, 0),
+    "t3-w06": (8, 5),
+    "t3-w09": (0, 1),
+}
+
+
+def _path(lesson: str) -> Path:
+    return PILOT.parent / f"{lesson}.xml"
+
+
+@pytest.fixture(scope="module")
+def corpus() -> dict:
+    return {lesson: load(_path(lesson)) for lesson in LESSONS}
+
+
+@pytest.fixture(scope="module")
+def frozen_plans() -> dict:
+    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    return {case["lesson"]: case["plan"] for case in cases}
+
+
+@pytest.mark.parametrize("lesson", LESSONS)
+def test_every_lesson_is_a_valid_document(corpus, lesson):
+    document = corpus[lesson]
+    assert document.steps and document.objectives
+
+
+@pytest.mark.parametrize("lesson", LESSONS)
+def test_no_lesson_copies_her_prose_into_the_document(lesson):
+    """Six documents, and between them not one sentence of the thirty-nine thousand."""
+    root = etree.parse(str(_path(lesson))).getroot()
+    for note in root.iter("note"):
+        assert not "".join(note.itertext()).strip()
+
+
+@pytest.mark.parametrize("lesson", LESSONS)
+def test_what_migrating_this_lesson_changed(corpus, frozen_plans, lesson):
+    from experiments.h1_condition_eval.lesson_plan_projection import _differences, classify
+
+    found = _differences(plan(corpus[lesson]), frozen_plans[lesson])
+    formats = [d for d in found if classify(d)]
+    disagreements = [d for d in found if not classify(d)]
+    assert (len(formats), len(disagreements)) == MIGRATION[lesson], [d.path for d in disagreements]
+
+
+@pytest.mark.parametrize("lesson", LESSONS)
+def test_every_region_of_every_lesson_reaches_what_its_role_allows(corpus, lesson):
+    for section, kind, allowed, reached in measure(corpus[lesson]):
+        assert allowed == reached, f"{section.id} ({section.role}) on a {kind} step"
+
+
+@pytest.mark.parametrize("lesson", LESSONS)
+def test_student_tasks_selection_matches_the_parsing_path_corpus_wide(corpus, frozen_plans, lesson):
+    """Against the FROZEN blocks, not the projection — no disagreement touches practice."""
+    core = [step for step in corpus[lesson].steps if step.kind == "core"]
+    frozen_core = [s for s in frozen_plans[lesson]["steps"] if s["step_kind"] == "core"]
+    for step, projected in zip(core, frozen_core, strict=True):
+        parsed = SectionGenerationUnitProjector._student_tasks(
+            SessionPlanStepView.model_validate(projected)
+        )
+        assert select.student_tasks(step) == parsed, step.id
+
+
+@pytest.mark.parametrize("lesson", LESSONS)
+def test_assessment_points_selection_matches_the_parsing_path_corpus_wide(
+    corpus, frozen_plans, lesson
+):
+    parsed = SectionGenerationUnitProjector._assessment_points(
+        SessionPlanView.model_validate(frozen_plans[lesson])
+    )
+    assert select.assessment_points(corpus[lesson]) == parsed
+
+
+@pytest.mark.parametrize("lesson", LESSONS)
+def test_figure_selection_matches_the_regex_corpus_wide(corpus, lesson):
+    """Same note, two extraction methods — the document's note, which is the edited one."""
+    document = corpus[lesson]
+    parsed = [
+        (step.id, figure["figure_ref"], figure["caption"])
+        for step in document.steps
+        for figure in figures_in_text(step.note_text, step.id)
+    ]
+    assert select.figures(document) == parsed

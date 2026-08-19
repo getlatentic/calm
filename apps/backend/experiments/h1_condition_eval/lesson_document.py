@@ -42,7 +42,7 @@ class Section:
     role: str
     heading: str
     body: str
-    figures: tuple[str, ...] = ()
+    figures: tuple[str | None, ...] = ()
     delivered: bool = True
 
 
@@ -229,12 +229,18 @@ def _sections(note: etree._Element, step_id: str, text: str) -> tuple[Section, .
     bodies = _regions(text, headings, f"{step_id}")
     sections = []
     for element, body in zip(declared, bodies, strict=True):
-        figures = tuple(figure.get("ref", "") for figure in element.findall("figure"))
+        figures = tuple(figure.get("ref") for figure in element.findall("figure"))
         for ref in figures:
-            if f"**{ref}.**" not in body:
+            if ref and f"**{ref}.**" not in body:
                 raise LessonError(
                     f"{step_id}: figure {ref} is declared but the region does not label it"
                 )
+        drawn = body.count("\\begin{tikzpicture}")
+        if drawn != len(figures):
+            raise LessonError(
+                f"{step_id}: the region draws {drawn} figure(s) and the document "
+                f"declares {len(figures)}"
+            )
         section = Section(
             id=f"{step_id}:{element.get('id')}",
             role=element.get("role", ""),
@@ -392,10 +398,17 @@ def validate(path: Path) -> int:
     steps = len(lesson.steps)
     sections = sum(len(step.sections) for step in lesson.steps)
     chars = sum(len(step.note_text) for step in lesson.steps)
+    figures = [ref for step in lesson.steps for s in step.sections for ref in s.figures]
     print(
         f"{path.name}: valid — {steps} steps, {len(lesson.objectives)} objectives, "
         f"{sections} note sections over {chars} characters of external prose"
     )
+    if uncaptioned := sum(1 for ref in figures if ref is None):
+        print(
+            f"  {uncaptioned} of {len(figures)} drawings carry no **fig-NN.** caption. "
+            f"A pack cannot refer to a figure it cannot name; the captions are a hand "
+            f"edit to notes-clean/{lesson.id}/."
+        )
     return 0
 
 
