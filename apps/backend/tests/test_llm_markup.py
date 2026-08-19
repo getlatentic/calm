@@ -169,3 +169,21 @@ class TestReaderReady:
     def test_clean_text_passes_through_unchanged(self) -> None:
         text = "A square has four equal sides. Add them to get the perimeter."
         assert reader_ready(text) == text
+
+
+def test_a_command_keeps_its_optional_argument_when_it_is_wrapped() -> None:
+    r"""`\sqrt[3]{512}` is a cube root, and wrapping only the command destroys it.
+
+    The pattern consumed `{...}` arguments and not `[...]`, so a cube root became
+    `\(\sqrt\)[3]{512}` — an unparseable fragment followed by literal junk. It was the
+    one expression the typesetter still refused across the judged run, and it was read
+    as malformed input rather than as this bug until the sites were read one by one.
+    """
+    from app.domains.evaluation.application.worksheet_html.math_svg import render_latex_svg
+
+    assert reader_ready(r"a = \sqrt[3]{512} = 8 cm") == r"a = \(\sqrt[3]{512}\) = 8 cm"
+    assert "<svg " in render_latex_svg(r"\sqrt[3]{512}", display=False)
+
+    # The ordinary forms are untouched by the widening.
+    assert reader_ready(r"use \frac{22}{7}") == r"use \(\frac{22}{7}\)"
+    assert reader_ready(r"Perimeter = 4 \times side") == r"Perimeter = 4 \(\times\) side"

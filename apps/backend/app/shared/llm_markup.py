@@ -37,7 +37,9 @@ from app.shared.llm_text import (
 
 # A LaTeX command written in prose with no delimiter around it: "Perimeter = 4
 # \times side", which reaches the learner with the backslash showing. The command
-# takes its braced arguments with it so `\frac{22}{7}` and `\sqrt{16}` wrap whole.
+# takes its arguments with it so `\frac{22}{7}` and `\sqrt{16}` wrap whole — and the
+# OPTIONAL argument too, because `\sqrt[3]{512}` is a cube root and wrapping only the
+# command splits it into `\(\sqrt\)[3]{512}`: an unparseable fragment, then literal junk.
 #
 # It must be the start of an expression, not part of one: after `{`, `^` or `_` the
 # command belongs to a larger undelimited expression (`60^{\circ}`) that wrapping
@@ -48,7 +50,7 @@ from app.shared.llm_text import (
 # `\n` between paragraphs — and the maths this repairs has no one-letter commands
 # in it; wrapping a paragraph break as `\(\n\)` would be a worse defect than the one
 # being fixed.
-_BARE_COMMAND_RE = re.compile(r"(?<![{^_\\])\\[a-zA-Z]{2,}(?:\{[^{}]*\})*")
+_BARE_COMMAND_RE = re.compile(r"(?<![{^_\\])\\[a-zA-Z]{2,}(?:\[[^\[\]]*\])?(?:\{[^{}]*\})*")
 
 # Where a closing delimiter goes when the model dropped it: before the punctuation
 # that ends the sentence, not after it. `\(EF = 7\text{ cm} + 7\text{ cm} = 14.`
