@@ -1,0 +1,198 @@
+"""The canonical lesson document: lossless, selectable, and refusing what it cannot mean.
+
+Three claims, one test each way round.
+
+*Lossless* — the projection of ``lessons/t3-w05.xml`` plus the note files equals the
+frozen plan in ``eval_set.json`` exactly. If that holds, the JSON copy is redundant.
+
+*Selectable* — every selection returns what today's parsing path returns. The schema is
+only worth having if it changes how an answer is reached, not which answer.
+
+*Refusing* — the defects of the last fortnight, each attempted against the format. A
+drifted note, an unclaimed region, a heading that addresses nothing, a dangling
+objective, an undeclared figure: all are errors here rather than silence downstream.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+from lxml import etree
+
+from app.domains.artefacts.types.lesson_plan.drafting.domain.note_figures import figures_in_text
+from app.domains.artefacts.types.post_class_review_pack.application.request.units import (
+    SectionGenerationUnitProjector,
+)
+from app.shared.session_plan_view import SessionPlanStepView, SessionPlanView
+from experiments.h1_condition_eval import lesson_selections as select
+from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+from experiments.h1_condition_eval.lesson_document import GRAMMAR, LessonError, load
+from experiments.h1_condition_eval.lesson_plan_projection import plan
+
+PILOT = Path(__file__).parent.parent / "experiments/h1_condition_eval/lessons/t3-w05.xml"
+
+
+@pytest.fixture(scope="module")
+def lesson():
+    return load(PILOT)
+
+
+@pytest.fixture(scope="module")
+def frozen() -> dict:
+    cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
+    return next(case["plan"] for case in cases if case["lesson"] == "t3-w05")
+
+
+def _copy(tmp_path: Path, edit) -> Path:
+    """The pilot with one thing changed, notes still pointed at the real files."""
+    tree = etree.parse(str(PILOT))
+    for note in tree.getroot().iter("note"):
+        note.set("src", str((PILOT.parent / str(note.get("src"))).resolve()))
+    edit(tree.getroot())
+    path = tmp_path / "lesson.xml"
+    tree.write(str(path), encoding="utf-8", xml_declaration=True)
+    return path
+
+
+def test_the_document_matches_its_grammar():
+    grammar = etree.RelaxNG(etree.parse(str(GRAMMAR)))
+    assert grammar.validate(etree.parse(str(PILOT))), list(grammar.error_log)
+
+
+def test_no_prose_of_hers_is_copied_into_the_document(lesson):
+    """The note is referenced. Nothing under <note> carries text."""
+    root = etree.parse(str(PILOT)).getroot()
+    for note in root.iter("note"):
+        assert not "".join(note.itertext()).strip()
+    assert sum(len(step.note_text) for step in lesson.steps) == 3241
+
+
+def test_projection_equals_the_frozen_plan(lesson, frozen):
+    assert plan(lesson) == frozen
+
+
+def test_student_tasks_selection_equals_the_parsing_path(lesson, frozen):
+    """On core steps, which is the only place the projector asks for them.
+
+    An evaluation step's questions are stored as practice blocks too, so the parsing
+    path would answer for one if asked — it is never asked. The document keeps them
+    apart by element: ``<question>`` is checked, ``<set-work>`` is set.
+    """
+    core = [step for step in lesson.steps if step.kind == "core"]
+    frozen_core = [step for step in frozen["steps"] if step["step_kind"] == "core"]
+    assert len(core) == 2
+    for step, projected in zip(core, frozen_core, strict=True):
+        view = SessionPlanStepView.model_validate(projected)
+        parsed = SectionGenerationUnitProjector._student_tasks(view)
+        assert select.student_tasks(step) == parsed, step.id
+
+
+def test_assessment_points_selection_equals_the_parsing_path(lesson, frozen):
+    parsed = SectionGenerationUnitProjector._assessment_points(
+        SessionPlanView.model_validate(frozen)
+    )
+    assert select.assessment_points(lesson) == parsed
+
+
+def test_figure_selection_equals_the_tikz_regex(lesson, frozen):
+    parsed = [
+        (step["step_id"], figure["figure_ref"], figure["caption"])
+        for step in frozen["steps"]
+        for figure in figures_in_text(step.get("note") or "", step["step_id"])
+    ]
+    assert select.figures(lesson) == parsed
+
+
+def test_every_region_is_addressable_by_an_id_that_does_not_move(lesson):
+    """What ``read_document`` addresses by line number, addressed by name."""
+    ids = [section_id for section_id, _, _ in select.documents(lesson)]
+    assert len(ids) == len(set(ids))
+    assert select.region(lesson, "step-t3w05-02:b3").startswith("1. How many circular faces")
+
+
+def test_a_note_edited_since_the_structure_was_declared_is_refused(tmp_path):
+    path = _copy(tmp_path, lambda root: next(root.iter("note")).set("sha256", "0" * 64))
+    with pytest.raises(LessonError, match="has changed since its structure was declared"):
+        load(path)
+
+
+def test_text_no_section_claims_is_refused(tmp_path):
+    """The failure that a copied block cannot have: prose in her file that reaches nothing."""
+
+    def drop_a_section(root):
+        note = root.findall("step")[1].find("note")
+        note.remove(note.findall("section")[1])
+
+    path = _copy(tmp_path, drop_a_section)
+    with pytest.raises(LessonError, match="swallows the heading 'Properties of sphere'"):
+        load(path)
+
+
+def test_a_note_that_grew_a_tail_no_section_claims_is_refused(tmp_path, monkeypatch):
+    """Covering every character is checked separately from covering it in the right place."""
+
+    def drop_the_last_section(root):
+        note = root.findall("step")[1].find("note")
+        note.remove(note.findall("section")[-1])
+
+    path = _copy(tmp_path, drop_the_last_section)
+    with pytest.raises(LessonError, match="swallows the heading 'Student activity'"):
+        load(path)
+
+
+def test_a_heading_that_addresses_nothing_is_refused(tmp_path):
+    path = _copy(
+        tmp_path,
+        lambda root: root.findall("step")[1].find("note")[0].set("heading", "Properties of a cone"),
+    )
+    with pytest.raises(LessonError, match="no heading 'Properties of a cone'"):
+        load(path)
+
+
+def test_an_objective_the_lesson_does_not_declare_is_refused(tmp_path):
+    path = _copy(tmp_path, lambda root: root.findall("step")[1].set("objective", "lo-t3w05-09"))
+    with pytest.raises(LessonError, match="objective 'lo-t3w05-09' is not declared"):
+        load(path)
+
+
+def test_a_core_step_that_teaches_nothing_nameable_is_refused(tmp_path):
+    path = _copy(tmp_path, lambda root: root.findall("step")[1].attrib.pop("objective"))
+    with pytest.raises(LessonError, match="must name the objective it teaches"):
+        load(path)
+
+
+def test_a_figure_the_region_does_not_label_is_refused(tmp_path):
+    path = _copy(
+        tmp_path,
+        lambda root: root.findall("step")[1].find("note")[0].find("figure").set("ref", "fig-09"),
+    )
+    with pytest.raises(LessonError, match="figure fig-09 is declared but the region does not"):
+        load(path)
+
+
+def test_the_sealed_digests_are_the_ones_on_disk():
+    """The drift that is live in eval_set.json today, made impossible here."""
+    root = etree.parse(str(PILOT)).getroot()
+    for note in root.iter("note"):
+        source = (PILOT.parent / str(note.get("src"))).resolve()
+        assert hashlib.sha256(source.read_bytes()).hexdigest() == note.get("sha256"), source.name
+
+
+def test_a_preamble_no_section_claims_is_refused():
+    """The other way to lose text: prose above the first declared heading.
+
+    No sibling heading is absorbed here, so the covers-every-character check is the
+    only thing standing between her opening paragraph and nothing reading it.
+    """
+    from experiments.h1_condition_eval.lesson_document import _regions
+
+    note = "Statistics is the study of data.\n\n#### Meaning of Data\n\nData are facts.\n"
+    assert _regions(note, [None, "Meaning of Data"], "probe") == [
+        "Statistics is the study of data.",
+        "Data are facts.",
+    ]
+    with pytest.raises(LessonError, match="34 characters of the note are in no declared section"):
+        _regions(note, ["Meaning of Data"], "probe")
