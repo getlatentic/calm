@@ -310,9 +310,15 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
     # its parallel-line sibling: captions describing what IS drawn, and fig-09's foot
     # labelled Q, which her own item 3 names but her drawing leaves unmarked.
     ("t3-w06", "step-t3w06-03"): (
-        "e5156d230d8e",
+        "816648f33966",
         "Captions rewritten to describe what IS drawn, dropping the sentences that "
-        "recorded what the drawing fails to label — those belong in the review copy.",
+        "recorded what the drawing fails to label — those belong in the review copy. "
+        "Plus fig-08 REDRAWN, which that pass did not do: its caption named a "
+        "'right-angled triangle' and the drawn one measures 56.58/36.29/87.14, so the "
+        "caption asserted the very thing `geometry_audit/findings.md` says the figure "
+        "does not show. Steps 2 and 3 name a hypotenuse and a 'third edge', and only a "
+        "real right angle, marked, lets a reader tell them apart. The upright edge now "
+        "stands square on the base with the mark at that corner.",
     ),
     ("t3-w06", "step-t3w06-05"): (
         "f9ac0b5705b4",
@@ -323,9 +329,13 @@ DECLARED_ADDITIONS: dict[tuple[str, str], tuple[str, str]] = {
         "'on each side of the middle'.",
     ),
     ("t3-w06", "step-t3w06-06"): (
-        "935321fd2351",
+        "60a9fa49a8b6",
         "fig-14's caption, rewritten to state which arc is swung from where. The frozen "
-        "wording named neither centre, and the coordinates settle it.",
+        "wording named neither centre, and the coordinates settle it. Plus fig-14 "
+        "REDRAWN, which that pass did not do: the caption it produced says the arc is "
+        "'swung from $B$ through $X$', and as drawn it began at 5 degrees — 0.45 units "
+        "clear of the line — so it never cut $BC$ at $X$ at all. One number: the arc now "
+        "starts at 0 degrees and springs from $X$, which is what step 1 says it does.",
     ),
 }
 
