@@ -93,14 +93,15 @@ def test_live_composition_wires_each_collaborator_once(
 
     def _stub(name: str) -> type:
         class _Stub:
-            def __init__(self, *, lm: object) -> None:
+            def __init__(self, *, lm: object, **kwargs: object) -> None:
                 built[name] = self
                 self.lm = lm
+                self.kwargs = kwargs
 
         return _Stub
 
     for name, attribute in (
-        ("generator", "GenerateSection"),
+        ("generator", "ComposeSection"),
         ("personaliser", "PersonaliseSection"),
         ("critic", "CritiqueSections"),
     ):
@@ -111,6 +112,10 @@ def test_live_composition_wires_each_collaborator_once(
     learner_packs = deps_module.build_review_pack_personaliser(collaborators)
 
     assert condition_packs._generator is built["generator"]
+    # The generator is not a free choice: it is the harness the H1 evaluation judged,
+    # so that the evidence base describes the system that ships. Changing it means
+    # revisiting HARNESS-DECISION.md, not editing this line.
+    assert built["generator"].kwargs == {"contract_mode": "leveled", "loop": dspy.ReActV2}
     assert learner_packs._personaliser is built["personaliser"]
     assert condition_packs._finalise._critic is built["critic"]
     assert learner_packs._finalise._critic is built["critic"]

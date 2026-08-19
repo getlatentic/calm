@@ -6,6 +6,8 @@ operations that use them. Tests may pass stand-ins through ``collaborators``.
 
 from dataclasses import dataclass
 
+import dspy
+
 from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
     GenerateBaseReviewPack,
 )
@@ -25,11 +27,11 @@ from app.domains.artefacts.types.post_class_review_pack.application.section_gene
 from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
     ReviewPackStructuralValidator,
 )
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (  # noqa: E501
+    ComposeSection,
+)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.critique_sections import (  # noqa: E501
     CritiqueSections,
-)
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.generate_section import (  # noqa: E501
-    GenerateSection,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.personalise_section import (  # noqa: E501
     PersonaliseSection,
@@ -55,7 +57,12 @@ def live_section_collaborators() -> SectionCollaborators:
     """The live DSPy modules, over one language model."""
     lm = build_dspy_lm()
     return SectionCollaborators(
-        generator=GenerateSection(lm=lm),
+        # ComposeSection over ReActV2, matching the harness the H1 evaluation judged:
+        # 72 packs, 144 judgments and all four rendering fixes were verified on it, and
+        # nothing in the bake-off separates it from GenerateSection on quality. Deploying
+        # the other one would leave the whole evidence base describing a system that does
+        # not ship. See experiments/h1_condition_eval/HARNESS-DECISION.md.
+        generator=ComposeSection(lm=lm, contract_mode="leveled", loop=dspy.ReActV2),
         repairer=RepairGeneratedSection(lm=lm),
         personaliser=PersonaliseSection(lm=lm),
         critic=CritiqueSections(lm=lm),

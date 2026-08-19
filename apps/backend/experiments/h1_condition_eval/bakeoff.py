@@ -63,7 +63,7 @@ CANDIDATES = ("packed", "compose", "compose-v2", "compose-read", "agentic", "age
 excluded: they need materialised note files, which is a dataset shape rather than a harness
 (HARNESS-001A found they occupy the same point in the dimension).
 
-No external framework is included, because none is installed in this project. That is a gap
+No external framework is included, because none is wired as an arm. That is a gap
 in the comparison and is recorded as one rather than presented as coverage."""
 
 
@@ -252,7 +252,9 @@ def report(cells: list[Cell], repeats: int) -> str:
         "",
         "## What this does not cover",
         "",
-        "No external framework is included, because none is installed in this project. The",
+        "No external framework is included, because none is wired as an arm. LangGraph,",
+        "Google ADK and DeepAgents all resolve on PyPI and are installable here; see",
+        "`HARNESS-DECISION.md` for the interface an arm has to satisfy. The",
         "comparison is between the DSPy harnesses already in use, and calling it a survey of",
         "the field would overstate it.",
         "",
