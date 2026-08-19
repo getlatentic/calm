@@ -25,6 +25,7 @@ can fall back to the raw LaTeX marker — a bad expression must never crash a PD
 from __future__ import annotations
 
 import logging
+import re
 import threading
 from functools import lru_cache
 from typing import TYPE_CHECKING
@@ -78,8 +79,31 @@ def render_latex_svg(latex: str, *, display: bool) -> str:
 _MATH_SUBSTITUTIONS = str.maketrans({" ": r"\,", " ": r"\,", "\u00b0": r"^\circ"})
 
 
+# Commands the model writes that mathtext does not implement at all. Each is valid
+# LaTeX, so the model is not wrong; mathtext is a subset, and an expression carrying
+# one of these raises and falls back to its own raw source on the page. Counted across
+# every run on disk: `\displaystyle` 18, `\boxed` 13, the `\big` family 7, `\tfrac` 2 —
+# and concentrated on C3, so leaving them is not neutral between the arms.
+#
+# `\boxed` and the sizing prefixes are dropped rather than translated. `\boxed{X}` left
+# as `{X}` is a plain group, which mathtext renders as X. A sized delimiter could map to
+# `\left(`/`\right)`, which mathtext does implement — but those MUST pair, so an
+# unpaired `\big(` would trade a fallback for a parse error. Dropping always parses and
+# costs only the sizing.
+_UNSUPPORTED_COMMANDS = re.compile(
+    r"\\displaystyle\s*"
+    r"|\\boxed"
+    r"|\\(?:bigg?|Bigg?)[lrm]?"
+)
+_NEAREST_SUPPORTED = re.compile(r"\\[td]frac")
+
+
+def _supported(latex: str) -> str:
+    return _NEAREST_SUPPORTED.sub(r"\\frac", _UNSUPPORTED_COMMANDS.sub("", latex))
+
+
 def _typesettable(latex: str) -> str:
-    return latex.translate(_MATH_SUBSTITUTIONS)
+    return _supported(latex.translate(_MATH_SUBSTITUTIONS))
 
 
 # Computer Modern's stand-in for a character it has no glyph for: the closest serif

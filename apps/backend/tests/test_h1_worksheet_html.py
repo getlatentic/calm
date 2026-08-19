@@ -540,6 +540,35 @@ def test_a_degree_sign_inside_maths_is_not_drawn_as_a_gamma() -> None:
     assert degree == extents(r"180^\circ")
 
 
+def test_latex_mathtext_does_not_implement_is_rewritten_not_refused() -> None:
+    r"""Valid LaTeX the typesetter has no support for, so the source reaches the page.
+
+    mathtext is a subset of LaTeX. ``\displaystyle``, ``\boxed{…}``, the ``\big``
+    family and ``\tfrac`` all raise, and the caller then falls back to the raw
+    expression — 18 across the judged run, 13 of them on C3, so it was directional
+    toward the grounded arm.
+    """
+    from app.domains.evaluation.application.worksheet_html.math_svg import (
+        _typesettable,
+        render_latex_svg,
+    )
+
+    for written in (
+        r"\displaystyle a + (b + c) = a + b + c",
+        r"\boxed{2x + 40}",
+        r"2\big((w + 3) + w\big) = 46",
+        r"\bigl(a\bigr)",
+        r"\tfrac{1}{2}",
+        r"\dfrac{1}{2}",
+    ):
+        assert "<svg " in render_latex_svg(written, display=False)
+
+    # Dropped, not mapped to \left…\right: those must pair, so an unpaired \big(
+    # would trade a fallback for a parse error.
+    assert _typesettable(r"2\big((w + 3) + w\big) = 46") == r"2((w + 3) + w) = 46"
+    assert _typesettable(r"\boxed{2x + 40}") == r"{2x + 40}"
+
+
 def test_missing_glyph_warnings_are_what_that_normalisation_silences(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
