@@ -360,7 +360,7 @@ def _step(element: etree._Element, base: Path) -> Step:
         id=step_id,
         kind=element.get("kind", ""),
         title=element.get("title", ""),
-        prose=_text(element.find("teacher-prose")).strip(),
+        prose=_text(element.find("plan-content")).strip(),
         minutes=int(minutes) if minutes is not None else None,
         objective=element.get("objective"),
         instructional_type=element.get("instructional-type"),
@@ -484,9 +484,10 @@ def validate(path: Path) -> int:
         print(f"  {len(unread)} heading(s) nobody has read yet: {unread}")
     if uncaptioned := sum(1 for ref in figures if ref is None):
         print(
-            f"  {uncaptioned} of {len(figures)} drawings carry no **fig-NN.** caption. "
-            f"A pack cannot refer to a figure it cannot name; the captions are a hand "
-            f"edit to notes-clean/{lesson.id}/."
+            f"  {uncaptioned} of {len(figures)} drawings carry no **fig-NN.** label, so "
+            f"nothing can refer to them by name. Most already have a description above "
+            f"them and need only the label; the fix is a hand edit to "
+            f"notes-clean/{lesson.id}/."
         )
     return 0
 

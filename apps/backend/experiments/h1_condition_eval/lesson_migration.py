@@ -203,7 +203,7 @@ def _step_element(step: dict[str, Any], lesson: str, proposals: list[str]) -> et
     if step.get("instructional_type"):
         element.set("instructional-type", step["instructional_type"])
     if step.get("content"):
-        etree.SubElement(element, "teacher-prose").text = step["content"]
+        etree.SubElement(element, "plan-content").text = step["content"]
     if activities := step.get("activities") or []:
         holder = etree.SubElement(element, "activities")
         for activity in activities:
