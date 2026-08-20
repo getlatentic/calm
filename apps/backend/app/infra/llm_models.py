@@ -29,6 +29,10 @@ class Model:
     host: str = "bedrock-mantle"
     """Which endpoint serves it — a token that appears in that endpoint's base URL.
 
+    ``bedrock-runtime`` is the exception: it authenticates with SigV4 through boto3's
+    credential chain rather than a base URL and a bearer key, so nothing matches it and
+    ``endpoint --check`` skips those models. They are verified by calling them.
+
     Three hosts are in play and they serve different catalogues: Bedrock mantle has the
     Claudes and gpt-oss, DeepSeek's own platform has v4-flash (mantle stops at v3.2),
     and OpenRouter has the retired sonnet-4.5. So this is what tells an operator which
@@ -80,14 +84,17 @@ MODELS: dict[str, Model] = {
             }
         ),
     ),
-    # The study's previous judge. Mantle does not serve it — the catalogue jumps 4.5 to 5
-    # — so it is reachable only on OpenRouter. Kept so the August runs, which it judged,
-    # still resolve to a family.
+    # The study's previous judge, which produced its 144 judgments. Mantle does not serve
+    # it, but bedrock-runtime does, so a run directly comparable with the August ones is
+    # still possible — that is why it stays callable rather than merely resolvable. Its
+    # OpenRouter and console spellings stay in ``ids`` so old fingerprints still parse.
     "claude-sonnet-4.5": Model(
-        call_as="openrouter/anthropic/claude-sonnet-4.5",
-        host="openrouter",
+        call_as="bedrock/converse/global.anthropic.claude-sonnet-4-5-20250929-v1:0",
+        host="bedrock-runtime",
         ids=frozenset(
             {
+                "bedrock/converse/global.anthropic.claude-sonnet-4-5-20250929-v1:0",
+                "bedrock/converse/us.anthropic.claude-sonnet-4-5-20250929-v1:0",
                 "openrouter/anthropic/claude-sonnet-4.5",
                 "anthropic/us.anthropic.claude-sonnet-4-5",
                 "openai/us.anthropic.claude-sonnet-4-5-v1:0",
@@ -105,6 +112,27 @@ MODELS: dict[str, Model] = {
             }
         ),
         drops_response_format=True,
+    ),
+    # The judge, on bedrock-runtime. Mantle refuses every Anthropic model on this account
+    # whatever its runtime agreement says, and the Claude 5 generation is refused on both
+    # endpoints — agreement created, quota requested at the AWS default and auto-denied in
+    # 85 seconds. Everything up to 4.6 answers. See AWS-SUPPORT-SONNET-5.md.
+    #
+    # ``global.``/``us.`` are cross-region INFERENCE PROFILES, and the bare id is rejected
+    # with "on-demand throughput isn't supported" — a ValidationException that reads like
+    # a missing model rather than a missing prefix.
+    "claude-sonnet-4.6": Model(
+        call_as="bedrock/converse/global.anthropic.claude-sonnet-4-6",
+        host="bedrock-runtime",
+        ids=frozenset(
+            {
+                "bedrock/converse/global.anthropic.claude-sonnet-4-6",
+                "bedrock/converse/us.anthropic.claude-sonnet-4-6",
+                "bedrock/global.anthropic.claude-sonnet-4-6",
+                "anthropic/anthropic.claude-sonnet-4-6",
+                "openrouter/anthropic/claude-sonnet-4.6",
+            }
+        ),
     ),
     # Generator for the frozen run, on DeepSeek's own OpenAI-compatible endpoint. Mantle
     # carries deepseek.v3.1 and v3.2 only, so this one does not come from Bedrock.

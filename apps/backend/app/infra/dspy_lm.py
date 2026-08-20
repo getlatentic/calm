@@ -37,12 +37,17 @@ LLM_REQUEST_TIMEOUT_SECONDS = 300
 # minute-long window; the per-call timeout still bounds the pathological case.
 LLM_RATE_LIMIT_RETRIES = 8
 
+#: Where the bedrock-runtime judge is called, when nothing in the environment says.
+DEFAULT_AWS_REGION = "us-east-1"
+
 
 #: The wire formats litellm can be told to speak, which is all a provider is here.
 #: ``openai`` and ``anthropic`` are the two Bedrock mantle serves, and DeepSeek serves the
-#: first, so those two cover every model this project calls. ``openrouter`` remains only
-#: because past runs recorded it and their fingerprints must still parse.
-PROVIDERS = ("openai", "anthropic", "openrouter")
+#: first. ``bedrock`` is the runtime endpoint, which is not a URL at all — litellm signs
+#: with SigV4 through boto3, so it takes a region and a profile instead of a base and a
+#: key. ``openrouter`` remains only because past runs recorded it and their fingerprints
+#: must still parse.
+PROVIDERS = ("openai", "anthropic", "openrouter", "bedrock")
 
 
 def configured_model(role: str) -> str:
@@ -56,7 +61,7 @@ def configured_model(role: str) -> str:
     model = os.environ.get(f"{role.upper()}_MODEL", "").strip()
     if not model:
         return ""
-    if "/" in model:
+    if model.partition("/")[0] in PROVIDERS:
         return model
     provider = os.environ.get(f"{role.upper()}_PROVIDER", "").strip().lower()
     if not provider:
@@ -154,6 +159,11 @@ def custom_endpoint(role: str = "generator", model: str = "") -> dict[str, str]:
         GENERATOR_API_KEY=<bedrock api key>
         # JUDGE_API_BASE / JUDGE_API_KEY only when the judge is somewhere else
     """
+    if wire_format(role, model) == "bedrock":
+        # Not a URL. litellm signs with SigV4 via boto3's own credential chain, so the
+        # region is the whole configuration and AWS_PROFILE (or the usual AWS_* vars)
+        # carries the credentials. Returning a base or a key here would be ignored.
+        return {"aws_region_name": os.environ.get("AWS_REGION") or DEFAULT_AWS_REGION}
     base = next((os.environ[name] for name in _ENDPOINT_ENV[role] if os.environ.get(name)), "")
     key = next((os.environ[name] for name in _KEY_ENV[role] if os.environ.get(name)), "")
     if not base and role == "judge":
