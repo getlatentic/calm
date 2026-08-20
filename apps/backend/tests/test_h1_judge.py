@@ -106,7 +106,8 @@ def test_the_same_model_through_two_providers_is_refused():
     times: it fused a snapshot date into a version number, and it read `sonnet-4-5` as a
     subset of `sonnet-5`. A declared table cannot be wrong in a way nobody can see.
     """
-    from experiments.h1_condition_eval.judge import MODELS, _same_model, model_family
+    from app.infra.llm_models import MODELS, model_family
+    from experiments.h1_condition_eval.judge import _same_model
 
     sonnet5 = sorted(MODELS["claude-sonnet-5"].ids)
     for other in sonnet5[1:]:
@@ -125,7 +126,7 @@ def test_the_same_model_through_two_providers_is_refused():
 
 def test_no_model_id_is_claimed_by_two_families():
     """A duplicate id would make the guard answer differently depending on dict order."""
-    from experiments.h1_condition_eval.judge import MODELS
+    from app.infra.llm_models import MODELS
 
     seen: dict[str, str] = {}
     for family, model in MODELS.items():
@@ -193,3 +194,27 @@ def test_a_model_without_its_provider_is_refused(monkeypatch):
     monkeypatch.setenv("JUDGE_PROVIDER", "bedrock-mantle")
     with pytest.raises(RuntimeError, match="expected one of"):
         configured_model("judge")
+
+
+def test_a_models_quirk_is_declared_not_inferred_from_its_name():
+    """The bug this exists to stop.
+
+    ``drops_response_format`` used to be ``model.startswith("deepseek/")``. Pointing
+    DeepSeek at its own OpenAI-compatible endpoint as ``openai/deepseek-v4-flash`` made
+    that check stop firing, the param came back, and the first call of the frozen run
+    would have failed. A quirk belongs to the model, not to the spelling of its name.
+    """
+    from app.infra.dspy_lm import build_dspy_lm, set_model_override
+    from app.infra.llm_models import MODELS
+
+    assert MODELS["deepseek-v4-flash"].drops_response_format
+    assert MODELS["gpt-oss-120b"].drops_response_format
+    assert not MODELS["claude-sonnet-5"].drops_response_format
+
+    for name in ("openai/deepseek-v4-flash", "openai/openai.gpt-oss-120b-1:0"):
+        set_model_override(name)
+        try:
+            dropped = build_dspy_lm().kwargs.get("additional_drop_params") or []
+            assert "response_format" in dropped, name
+        finally:
+            set_model_override(None)

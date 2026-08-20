@@ -21,6 +21,7 @@ from typing import Any
 import dspy
 
 from app.config import CONFIG
+from app.infra.llm_models import recorded
 
 # Per-LLM-call wall-clock cap (seconds). litellm's default is 6000s (100 min), so without
 # this one hung provider request would pin the single ``--pool=solo`` Celery worker for that
@@ -37,10 +38,11 @@ LLM_REQUEST_TIMEOUT_SECONDS = 300
 LLM_RATE_LIMIT_RETRIES = 8
 
 
-#: Wire formats litellm can be told to speak. The provider prefix is how it chooses, so
-#: this is the same fact as the prefix rather than a second one: ``anthropic`` for
-#: Anthropic models, ``openai`` for everything else on an OpenAI-compatible endpoint.
-PROVIDERS = ("openai", "anthropic", "openrouter", "deepseek", "bedrock")
+#: The wire formats litellm can be told to speak, which is all a provider is here.
+#: ``openai`` and ``anthropic`` are the two Bedrock mantle serves, and DeepSeek serves the
+#: first, so those two cover every model this project calls. ``openrouter`` remains only
+#: because past runs recorded it and their fingerprints must still parse.
+PROVIDERS = ("openai", "anthropic", "openrouter")
 
 
 def configured_model(role: str) -> str:
@@ -81,10 +83,9 @@ def active_model_name() -> str:
 #: do not serve the same catalogue. The judge falls back to the generator's, which is the
 #: normal case: one host, one key, both roles.
 #:
-#: The WIRE FORMAT is deliberately not here. litellm picks it from the model prefix —
-#: ``anthropic/<id>`` or ``openai/<id>`` — and ``judge.MODELS`` records which prefix each
-#: model takes. An env var saying "anthropic" beside a model id saying ``openai/…`` is two
-#: sources for one fact, and the one that loses is whichever the reader did not check.
+#: The wire format is set per role as ``{ROLE}_PROVIDER`` and composed onto the model
+#: name; see ``configured_model``. ``llm_models.MODELS`` records the prefix each model
+#: should take.
 _ENDPOINT_ENV = {
     "generator": ("GENERATOR_API_BASE", "LLM_API_BASE", "BEDROCK_ENDPOINT"),
     "judge": ("JUDGE_API_BASE",),
@@ -140,28 +141,17 @@ def build_dspy_lm() -> dspy.LM:
     }
     if model.startswith("openrouter/") and _PROVIDER_ROUTING:
         kwargs["extra_body"] = {"provider": dict(_PROVIDER_ROUTING)}
-    if model.startswith("bedrock/"):
-        # Bedrock does not enforce a response schema, so gpt-oss answers a ReAct turn in
-        # prose ("We need to call read_draft.") where dspy expects its field markers, and
-        # the adapter gives up. Observed through OpenRouter's Bedrock endpoint, and the
-        # same endpoint is what a direct call reaches. `bedrock/converse/…` is the route
-        # with native tool use, which is why the model id matters more here than usual.
+    if (known := recorded(model)) and known.drops_response_format:
+        # Declared per model in llm_models, not inferred from the name. These checks used
+        # to read `model.startswith("deepseek/")`, and pointing DeepSeek at its own
+        # OpenAI-compatible endpoint as `openai/deepseek-v4-flash` silently stopped them
+        # firing — the param came back and the first call would have failed.
         kwargs["additional_drop_params"] = ["response_format"]
-    if model.startswith("deepseek/"):
-        # DeepSeek rejects OUR json_schema response_format on both endpoints
-        # ("This response_format type is unavailable now") — a small typed schema
-        # passes, the nested section schema does not, so the feature gate is
-        # schema-shaped. Dropping the param is the fix, and it is the whole fix: the
-        # ChatAdapter's field-marker parsing carries structured output either way.
-        kwargs["additional_drop_params"] = ["response_format"]
-        # DeepSeek speaks BOTH OpenAI endpoints. Responses additionally returns
-        # reasoning_content, which is why it was the default — but the framework arms
-        # call chat completions and nothing else, so that default silently excluded
-        # LangGraph, ADK and DeepAgents from every deepseek run. Chat by default so a
-        # frozen run can still be compared across harnesses; ask for responses when the
-        # reasoning trace is what you are after.
-        if _WANT_REASONING_TRACE:
-            kwargs["model_type"] = "responses"
+    if model.startswith("openai/deepseek") and _WANT_REASONING_TRACE:
+        # DeepSeek speaks both OpenAI endpoints; Responses adds reasoning_content. Off by
+        # default because the framework arms call chat completions and refuse anything
+        # else, so switching excludes LangGraph, ADK and DeepAgents from the run.
+        kwargs["model_type"] = "responses"
     kwargs.update(_SAMPLING_OVERRIDE)
     return dspy.LM(model=model, **kwargs)
 

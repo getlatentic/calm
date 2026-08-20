@@ -205,7 +205,9 @@ def test_deepseek_can_still_run_the_framework_arms():
     from app.infra.dspy_lm import build_dspy_lm, set_model_override, set_reasoning_trace
     from experiments.h1_condition_eval.frameworks.provider import litellm_request
 
-    set_model_override("deepseek/deepseek-v4-flash")
+    # DeepSeek reached through its own OpenAI-compatible endpoint, which is how it is
+    # configured now — `deepseek/` as a provider is gone.
+    set_model_override("openai/deepseek-v4-flash")
     try:
         set_reasoning_trace(False)
         lm = build_dspy_lm()
