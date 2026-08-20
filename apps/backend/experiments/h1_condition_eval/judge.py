@@ -91,12 +91,18 @@ def build_judge_lm(model: str) -> dspy.LM:
     trap that made a stochastic generator arm look perfectly reproducible across eight
     cells. Measuring what the judge does to identical prose depends on this being off.
 
-    A judge may live behind any OpenAI-compatible endpoint — AWS Bedrock serves one at
-    ``/v1/chat/completions`` — by setting ``JUDGE_API_BASE`` and ``JUDGE_API_KEY`` and
-    naming the model ``openai/<id>``. That path needs no boto3 and no SigV4, because the
-    judge makes one structured call per candidate and uses no tools. Generation is the
-    harder case: the shipped arm is ReActV2, which wants native tool calling, and see
-    ``build_dspy_lm`` for why plain ``bedrock/`` breaks the ReAct loop.
+    A judge may live behind its own endpoint — ``JUDGE_API_BASE`` and ``JUDGE_API_KEY``,
+    falling back to the generator's. Bedrock mantle speaks two protocols and litellm picks
+    by model prefix, not by URL:
+
+    - ``anthropic/<id>`` — the native path for a Claude judge. Structured output rides
+      Anthropic tool-use, which the model does natively, so the four typed
+      ``DimensionRating`` fields come back as a schema rather than as prose to be parsed.
+    - ``openai/<id>`` — the compatibility layer. It accepts ``response_format`` but
+      Bedrock does not enforce a schema, which is exactly how the ReAct loop broke: see
+      ``build_dspy_lm``.
+
+    Prefer ``anthropic/`` for the judge. Neither needs boto3 or SigV4.
     """
     generator = active_model_name()
     if model == generator:
@@ -148,6 +154,12 @@ def build_judge_lm(model: str) -> dspy.LM:
 MODEL_IDS: dict[str, frozenset[str]] = {
     "claude-sonnet-5": frozenset(
         {
+            # Bedrock mantle serves both protocols; litellm picks by prefix. `anthropic/`
+            # is the native path for a Claude model, so structured output rides
+            # tool-use rather than a `response_format` the OpenAI-compat layer may
+            # accept without enforcing.
+            "anthropic/us.anthropic.claude-sonnet-5",
+            "anthropic/anthropic.claude-sonnet-5",
             "openai/anthropic.claude-sonnet-5-v1:0",
             "openai/us.anthropic.claude-sonnet-5-v1:0",
             "openrouter/anthropic/claude-sonnet-5",
@@ -162,8 +174,10 @@ MODEL_IDS: dict[str, frozenset[str]] = {
     ),
     "claude-haiku-4.5": frozenset(
         {
+            "anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
             "openai/anthropic.claude-haiku-4-5-v1:0",
             "openai/us.anthropic.claude-haiku-4-5-v1:0",
+            "openai/us.anthropic.claude-haiku-4-5-20251001-v1:0",
             "openrouter/anthropic/claude-haiku-4.5",
         }
     ),

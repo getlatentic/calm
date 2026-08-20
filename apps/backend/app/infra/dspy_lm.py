@@ -60,10 +60,14 @@ def custom_endpoint() -> dict[str, str]:
     base = os.environ.get("LLM_API_BASE") or os.environ.get("BEDROCK_ENDPOINT")
     if not base:
         return {}
-    # Bedrock's console hands out BEDROCK_ENDPOINT pointing at the full completions path,
-    # while litellm wants the base it appends to. Accept either rather than fail at the
-    # first call with a 404 that reads like a bad model id.
-    base = base.removesuffix("/chat/completions").rstrip("/")
+    # Bedrock mantle speaks two protocols and hands out the full path for whichever you
+    # asked for — `/v1/chat/completions` (OpenAI) or `/v1/messages` (Anthropic). litellm
+    # wants the base it appends to, and picks the protocol from the model prefix:
+    # `openai/<id>` or `anthropic/<id>`. Accept either URL rather than fail at the first
+    # call with a 404 that reads like a bad model id.
+    for suffix in ("/chat/completions", "/messages"):
+        base = base.removesuffix(suffix)
+    base = base.rstrip("/")
     key = (
         os.environ.get("LLM_API_KEY")
         or os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
