@@ -26,6 +26,15 @@ class Model:
     """``provider/id``. The provider is the wire format; see the module docstring."""
     ids: frozenset[str]
     """Every id this model answers to, across providers. For the same-model guard."""
+    host: str = "bedrock-mantle"
+    """Which endpoint serves it — a token that appears in that endpoint's base URL.
+
+    Three hosts are in play and they serve different catalogues: Bedrock mantle has the
+    Claudes and gpt-oss, DeepSeek's own platform has v4-flash (mantle stops at v3.2),
+    and OpenRouter has the retired sonnet-4.5. So this is what tells an operator which
+    ``*_API_BASE`` a model needs, and it is what lets ``endpoint --check`` verify a
+    declared id against the host that should have it instead of against all of them.
+    """
     drops_response_format: bool = False
     """Whether our json_schema ``response_format`` must not be sent.
 
@@ -39,47 +48,69 @@ class Model:
 
 
 MODELS: dict[str, Model] = {
+    # Every ``call_as`` below is a literal id the endpoint returned to
+    # ``experiments.h1_condition_eval.endpoint``, not a guess. Guessing produced
+    # "us.anthropic.claude-sonnet-5" and "openai.gpt-oss-120b-1:0" — the AWS console
+    # spellings — and mantle serves neither. ``endpoint --check`` re-verifies.
+    #
+    # ``ids`` is wider on purpose: it holds every spelling a model has answered to,
+    # including OpenRouter's and the console's, so an old run's fingerprint still
+    # resolves and the same-model guard still fires across a provider change.
+    #
     # Judge. The native Anthropic route, so structured output rides tool-use.
     "claude-sonnet-5": Model(
-        call_as="anthropic/us.anthropic.claude-sonnet-5",
+        call_as="anthropic/anthropic.claude-sonnet-5",
         ids=frozenset(
             {
-                "anthropic/us.anthropic.claude-sonnet-5",
                 "anthropic/anthropic.claude-sonnet-5",
-                "openai/us.anthropic.claude-sonnet-5-v1:0",
+                "openai/anthropic.claude-sonnet-5",
+                "anthropic/us.anthropic.claude-sonnet-5",
                 "openrouter/anthropic/claude-sonnet-5",
             }
         ),
     ),
-    "claude-sonnet-4.5": Model(
-        call_as="anthropic/us.anthropic.claude-sonnet-4-5",
+    "claude-haiku-4.5": Model(
+        call_as="anthropic/anthropic.claude-haiku-4-5",
         ids=frozenset(
             {
-                "anthropic/us.anthropic.claude-sonnet-4-5",
-                "openai/us.anthropic.claude-sonnet-4-5-v1:0",
-                "openrouter/anthropic/claude-sonnet-4.5",
+                "anthropic/anthropic.claude-haiku-4-5",
+                "openai/anthropic.claude-haiku-4-5",
+                "anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+                "openrouter/anthropic/claude-haiku-4.5",
             }
         ),
     ),
-    "claude-haiku-4.5": Model(
-        call_as="anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+    # The study's previous judge. Mantle does not serve it — the catalogue jumps 4.5 to 5
+    # — so it is reachable only on OpenRouter. Kept so the August runs, which it judged,
+    # still resolve to a family.
+    "claude-sonnet-4.5": Model(
+        call_as="openrouter/anthropic/claude-sonnet-4.5",
+        host="openrouter",
         ids=frozenset(
             {
-                "anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
-                "openai/us.anthropic.claude-haiku-4-5-20251001-v1:0",
-                "openrouter/anthropic/claude-haiku-4.5",
+                "openrouter/anthropic/claude-sonnet-4.5",
+                "anthropic/us.anthropic.claude-sonnet-4-5",
+                "openai/us.anthropic.claude-sonnet-4-5-v1:0",
             }
         ),
     ),
     # Generator now. Bedrock's compatibility layer accepts the schema without enforcing.
     "gpt-oss-120b": Model(
-        call_as="openai/openai.gpt-oss-120b-1:0",
-        ids=frozenset({"openai/openai.gpt-oss-120b-1:0", "openrouter/openai/gpt-oss-120b"}),
+        call_as="openai/openai.gpt-oss-120b",
+        ids=frozenset(
+            {
+                "openai/openai.gpt-oss-120b",
+                "openai/openai.gpt-oss-120b-1:0",
+                "openrouter/openai/gpt-oss-120b",
+            }
+        ),
         drops_response_format=True,
     ),
-    # Generator for the frozen run, on DeepSeek's own OpenAI-compatible endpoint.
+    # Generator for the frozen run, on DeepSeek's own OpenAI-compatible endpoint. Mantle
+    # carries deepseek.v3.1 and v3.2 only, so this one does not come from Bedrock.
     "deepseek-v4-flash": Model(
         call_as="openai/deepseek-v4-flash",
+        host="deepseek",
         ids=frozenset(
             {
                 "openai/deepseek-v4-flash",
@@ -108,3 +139,13 @@ def call_as(family: str) -> str:
     if family not in MODELS:
         raise KeyError(f"no recorded ids for {family!r}. Known: {sorted(MODELS)}")
     return MODELS[family].call_as
+
+
+def hosted_at(base_url: str) -> dict[str, Model]:
+    """The models declared to live on *base_url*, keyed by family.
+
+    Matched on the host token appearing in the URL, so
+    ``https://bedrock-mantle.us-east-1.api.aws/v1`` selects the mantle models and not
+    DeepSeek's. Empty when no declared host matches, which is itself worth reporting.
+    """
+    return {family: model for family, model in MODELS.items() if model.host in base_url.lower()}

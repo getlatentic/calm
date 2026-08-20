@@ -96,39 +96,80 @@ _KEY_ENV = {
 }
 
 
-def custom_endpoint(role: str = "generator") -> dict[str, str]:
+#: Where each wire format lives, relative to a host root. Probed, not assumed: on Bedrock
+#: mantle a routed path rejects a bad body with 400 and an unrouted one 404s with an empty
+#: body, and ``/v1/messages`` — the obvious guess, and what litellm builds from a ``/v1``
+#: base — 404s. Anthropic sits under ``/anthropic``. DeepSeek is the same shape, which is
+#: why one rule covers both hosts.
+_WIRE_ROOT = {"openai": "/v1", "anthropic": "/anthropic", "openrouter": "/api/v1"}
+
+#: Everything a host root may already have appended, longest first so a full path is
+#: stripped before its prefix is.
+_WIRE_PATHS = (
+    "/v1/chat/completions",
+    "/anthropic/v1/messages",
+    "/v1/messages",
+    "/chat/completions",
+    "/messages",
+    "/v1/responses",
+    "/responses",
+    "/api/v1",
+    "/anthropic",
+    "/v1",
+)
+
+
+def _host_root(base: str) -> str:
+    """*base* with any API path taken off, leaving the host to hang a format on."""
+    base = base.rstrip("/")
+    for path in _WIRE_PATHS:
+        if base.endswith(path):
+            return base[: -len(path)].rstrip("/")
+    return base
+
+
+def wire_format(role: str, model: str = "") -> str:
+    """The protocol a call speaks — the prefix of the model being called.
+
+    *model* wins over the environment because the model is what is actually on the wire.
+    ``--judge-model openai/zai.glm-5`` against ``JUDGE_PROVIDER=anthropic`` sent an
+    OpenAI-shaped request to the Anthropic base and 404'd; the flag is documented, so
+    that was reachable from the CLI as written.
+    """
+    return (model or configured_model(role) or CONFIG.dspy_model).partition("/")[0]
+
+
+def custom_endpoint(role: str = "generator", model: str = "") -> dict[str, str]:
     """The endpoint a *role* calls through, or empty when none is configured.
 
-    AWS Bedrock serves an OpenAI-compatible ``/v1/chat/completions`` and an
-    Anthropic-compatible ``/v1/messages`` on one host, so both roles usually share a base
-    and a key and differ only in the model they name. Secrets stay in env; ``AppConfig``
-    reads code defaults only, deliberately.
+    One host serves both protocols but NOT at one base, which cost a run to learn: a
+    Claude judge on ``.../v1`` had litellm build ``/v1/v1/messages`` and 404. So the
+    configured URL is reduced to its host and the role's own format is appended —
+    ``/v1`` for OpenAI, ``/anthropic`` for Anthropic — and any of the shapes a console
+    hands out can be pasted in.
+
+    Secrets stay in env; ``AppConfig`` reads code defaults only, deliberately.
 
         GENERATOR_API_BASE=https://bedrock-mantle.us-east-1.api.aws/v1
         GENERATOR_API_KEY=<bedrock api key>
         # JUDGE_API_BASE / JUDGE_API_KEY only when the judge is somewhere else
     """
     base = next((os.environ[name] for name in _ENDPOINT_ENV[role] if os.environ.get(name)), "")
+    key = next((os.environ[name] for name in _KEY_ENV[role] if os.environ.get(name)), "")
     if not base and role == "judge":
-        return custom_endpoint("generator")
+        inherited = custom_endpoint("generator", model)
+        base, key = inherited.get("api_base", ""), key or inherited.get("api_key", "")
+        base = _host_root(base)
     if not base:
         return {}
-    # Bedrock mantle speaks two protocols and hands out the full path for whichever you
-    # asked for — `/v1/chat/completions` (OpenAI) or `/v1/messages` (Anthropic). litellm
-    # wants the base it appends to, and picks the protocol from the model prefix:
-    # `openai/<id>` or `anthropic/<id>`. Accept either URL rather than fail at the first
-    # call with a 404 that reads like a bad model id.
-    for suffix in ("/chat/completions", "/messages"):
-        base = base.removesuffix(suffix)
-    base = base.rstrip("/")
-    key = next((os.environ[name] for name in _KEY_ENV[role] if os.environ.get(name)), "")
     if not key:
         raise RuntimeError(
             f"{role}: an endpoint is configured but no key. Set {_KEY_ENV[role][0]}. The "
             "AWS access key/secret pair is NOT used on this route — that is the native "
             "bedrock/ SigV4 path, which we do not take."
         )
-    return {"api_base": base, "api_key": key}
+    root = _host_root(base)
+    return {"api_base": root + _WIRE_ROOT.get(wire_format(role, model), "/v1"), "api_key": key}
 
 
 def build_dspy_lm() -> dspy.LM:
@@ -137,7 +178,7 @@ def build_dspy_lm() -> dspy.LM:
     kwargs: dict[str, Any] = {
         "timeout": LLM_REQUEST_TIMEOUT_SECONDS,
         "num_retries": LLM_RATE_LIMIT_RETRIES,
-        **custom_endpoint(),
+        **custom_endpoint("generator", model),
     }
     if model.startswith("openrouter/") and _PROVIDER_ROUTING:
         kwargs["extra_body"] = {"provider": dict(_PROVIDER_ROUTING)}

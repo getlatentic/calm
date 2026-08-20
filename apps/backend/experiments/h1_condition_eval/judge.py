@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 import dspy
+from dotenv import load_dotenv
 from pydantic import BaseModel, Field
 
 from app.domains.evaluation.application.constants import H1_RUBRIC
@@ -96,6 +97,9 @@ def build_judge_lm(model: str) -> dspy.LM:
     falling back to the generator's. Bedrock mantle speaks two protocols and litellm picks
     by model prefix, not by URL:
 
+    The base follows *model*, not the environment: one host serves both protocols at
+    different paths, so ``--judge-model`` has to be able to change the path it is sent to.
+
     - ``anthropic/<id>`` — the native path for a Claude judge. Structured output rides
       Anthropic tool-use, which the model does natively, so the four typed
       ``DimensionRating`` fields come back as a schema rather than as prose to be parsed.
@@ -114,7 +118,7 @@ def build_judge_lm(model: str) -> dspy.LM:
         )
     # JUDGE_API_* when the judge lives somewhere else, the generator's otherwise — which
     # is the normal case, since one Bedrock host serves both roles and both protocols.
-    endpoint = custom_endpoint("judge")
+    endpoint = custom_endpoint("judge", model)
     if _same_model(model, generator):
         raise JudgeModelError(
             f"judge model {model!r} and generator {generator!r} are the same model under "
@@ -196,6 +200,10 @@ def _write(run_label: str, judgments: list[dict[str, Any]], source: Path, model:
 
 
 def main() -> int:
+    # Every entry point loads it for itself. litellm happens to load .env when IT is
+    # imported, which made this work by luck of import order — and stopped working the
+    # moment a caller reached the config without touching litellm first.
+    load_dotenv(override=False)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_label")
     parser.add_argument(
