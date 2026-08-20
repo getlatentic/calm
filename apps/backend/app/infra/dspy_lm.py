@@ -46,18 +46,40 @@ def active_model_name() -> str:
     return _MODEL_OVERRIDE or CONFIG.dspy_model
 
 
-def custom_endpoint() -> dict[str, str]:
-    """An OpenAI-compatible endpoint to route through, when one is configured.
+#: Where each role's endpoint is configured. Two roles, because a judge and a generator
+#: are two different models and may not live on the same host — Bedrock core and mantle
+#: do not serve the same catalogue. The judge falls back to the generator's, which is the
+#: normal case: one host, one key, both roles.
+#:
+#: The WIRE FORMAT is deliberately not here. litellm picks it from the model prefix —
+#: ``anthropic/<id>`` or ``openai/<id>`` — and ``judge.MODELS`` records which prefix each
+#: model takes. An env var saying "anthropic" beside a model id saying ``openai/…`` is two
+#: sources for one fact, and the one that loses is whichever the reader did not check.
+_ENDPOINT_ENV = {
+    "generator": ("GENERATOR_API_BASE", "LLM_API_BASE", "BEDROCK_ENDPOINT"),
+    "judge": ("JUDGE_API_BASE",),
+}
+_KEY_ENV = {
+    "generator": ("GENERATOR_API_KEY", "LLM_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"),
+    "judge": ("JUDGE_API_KEY",),
+}
 
-    AWS Bedrock serves ``/v1/chat/completions``, so a Bedrock model is reached as
-    ``openai/<bedrock-model-id>`` with these two set — no boto3, no SigV4, and none of
-    the native ``bedrock/`` route's dropped ``response_format``. Secrets stay in env;
-    ``AppConfig`` reads code defaults only, deliberately.
 
-        LLM_API_BASE=https://bedrock-mantle.us-east-1.api.aws/v1
-        LLM_API_KEY=<bedrock api key>
+def custom_endpoint(role: str = "generator") -> dict[str, str]:
+    """The endpoint a *role* calls through, or empty when none is configured.
+
+    AWS Bedrock serves an OpenAI-compatible ``/v1/chat/completions`` and an
+    Anthropic-compatible ``/v1/messages`` on one host, so both roles usually share a base
+    and a key and differ only in the model they name. Secrets stay in env; ``AppConfig``
+    reads code defaults only, deliberately.
+
+        GENERATOR_API_BASE=https://bedrock-mantle.us-east-1.api.aws/v1
+        GENERATOR_API_KEY=<bedrock api key>
+        # JUDGE_API_BASE / JUDGE_API_KEY only when the judge is somewhere else
     """
-    base = os.environ.get("LLM_API_BASE") or os.environ.get("BEDROCK_ENDPOINT")
+    base = next((os.environ[name] for name in _ENDPOINT_ENV[role] if os.environ.get(name)), "")
+    if not base and role == "judge":
+        return custom_endpoint("generator")
     if not base:
         return {}
     # Bedrock mantle speaks two protocols and hands out the full path for whichever you
@@ -68,16 +90,12 @@ def custom_endpoint() -> dict[str, str]:
     for suffix in ("/chat/completions", "/messages"):
         base = base.removesuffix(suffix)
     base = base.rstrip("/")
-    key = (
-        os.environ.get("LLM_API_KEY")
-        or os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
-        or os.environ.get("BEDROCK_API_KEY")
-    )
+    key = next((os.environ[name] for name in _KEY_ENV[role] if os.environ.get(name)), "")
     if not key:
         raise RuntimeError(
-            "An endpoint is configured but no key. Set LLM_API_KEY (or "
-            "AWS_BEARER_TOKEN_BEDROCK). The AWS access key/secret pair is NOT used on "
-            "this route — it is for the native bedrock/ SigV4 path, which we do not take."
+            f"{role}: an endpoint is configured but no key. Set {_KEY_ENV[role][0]}. The "
+            "AWS access key/secret pair is NOT used on this route — that is the native "
+            "bedrock/ SigV4 path, which we do not take."
         )
     return {"api_base": base, "api_key": key}
 

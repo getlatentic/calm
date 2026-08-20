@@ -28,7 +28,6 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
-import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -112,16 +111,9 @@ def build_judge_lm(model: str) -> dspy.LM:
             "homework is not a measurement; every judged run in this study has used a "
             "different one on purpose."
         )
-    # The judge shares the generator's endpoint unless it is given its own. Both live on
-    # Bedrock, so one pair normally serves for both.
-    endpoint: dict[str, str] = {}
-    if base := os.environ.get("JUDGE_API_BASE"):
-        key = os.environ.get("JUDGE_API_KEY")
-        if not key:
-            raise JudgeModelError("JUDGE_API_BASE is set but JUDGE_API_KEY is not.")
-        endpoint = {"api_base": base, "api_key": key}
-    else:
-        endpoint = custom_endpoint()
+    # JUDGE_API_* when the judge lives somewhere else, the generator's otherwise — which
+    # is the normal case, since one Bedrock host serves both roles and both protocols.
+    endpoint = custom_endpoint("judge")
     if _same_model(model, generator):
         raise JudgeModelError(
             f"judge model {model!r} and generator {generator!r} are the same model under "
