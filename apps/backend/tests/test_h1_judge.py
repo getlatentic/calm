@@ -152,7 +152,12 @@ def test_a_judge_endpoint_needs_its_own_key(monkeypatch):
 
 
 def test_the_judge_shares_the_generators_endpoint_by_default(monkeypatch):
-    """The normal case: one Bedrock host serves both roles and both protocols."""
+    """With nothing judge-specific set, the judge inherits host, key AND protocol.
+
+    The host and key are always inherited; the protocol is not — it follows the model
+    being called, so a Claude judge under a gpt-oss generator gets a different base.
+    That split is pinned in ``test_llm_endpoint_routing``; this pins the plain case.
+    """
     from app.infra.dspy_lm import custom_endpoint
 
     monkeypatch.delenv("JUDGE_API_BASE", raising=False)

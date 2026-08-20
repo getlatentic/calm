@@ -75,6 +75,7 @@ import sys
 from collections.abc import AsyncGenerator
 from pathlib import Path
 
+import pytest
 import pytest_asyncio
 import session_database
 from sqlalchemy.ext.asyncio import (
@@ -97,9 +98,42 @@ TEST_DATABASE_URL = session_database.claim(session_database.base_url())
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 
 
+#: The LLM role configuration, which no test may inherit from the developer's machine.
+#: ``import litellm`` calls ``load_dotenv()`` as an import side effect, so the real .env
+#: lands in os.environ during collection. That made the suite's result depend on a
+#: gitignored file: adding GENERATOR_MODEL to .env turned three green tests red in the
+#: full run only, while each still passed when run alone. Popping at conftest import is
+#: too early — litellm has not been imported yet — so it is done per test below.
+ROLE_SETTINGS = (
+    "GENERATOR_API_BASE",
+    "GENERATOR_API_KEY",
+    "GENERATOR_MODEL",
+    "GENERATOR_PROVIDER",
+    "JUDGE_API_BASE",
+    "JUDGE_API_KEY",
+    "JUDGE_MODEL",
+    "JUDGE_PROVIDER",
+    "LLM_API_BASE",
+    "LLM_API_KEY",
+    "BEDROCK_ENDPOINT",
+    "AWS_BEARER_TOKEN_BEDROCK",
+    "OPENROUTER_API_KEY",
+)
+
+
 def pytest_sessionfinish() -> None:
     """Hand this session's database back once the last test has finished."""
     session_database.release(TEST_DATABASE_URL)
+
+
+@pytest.fixture(autouse=True)
+def _no_ambient_llm_config(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every test starts with no LLM endpoint, key or model — see ``ROLE_SETTINGS``.
+
+    A test that needs one sets it with monkeypatch, which also restores it afterwards.
+    """
+    for setting in ROLE_SETTINGS:
+        monkeypatch.delenv(setting, raising=False)
 
 
 # Load the ORM model graph in the correct order BEFORE any test module imports the
