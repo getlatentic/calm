@@ -191,3 +191,33 @@ def test_a_malformed_tool_call_is_handed_back_rather_than_raised() -> None:
 
     assert message.tool_calls == []
     assert message.invalid_tool_calls[0]["name"] == "add_block"
+
+
+def test_deepseek_can_still_run_the_framework_arms():
+    """The frozen generator must not silently exclude three of the four harnesses.
+
+    DeepSeek speaks both OpenAI endpoints. Responses additionally returns
+    reasoning_content, which is why it was the default — but ``provider.litellm_request``
+    refuses anything that is not chat completions, so that default meant LangGraph, ADK
+    and DeepAgents could never run on a deepseek generation. The structured-output fix is
+    dropping ``response_format``, and that works on either endpoint.
+    """
+    from app.infra.dspy_lm import build_dspy_lm, set_model_override, set_reasoning_trace
+    from experiments.h1_condition_eval.frameworks.provider import litellm_request
+
+    set_model_override("deepseek/deepseek-v4-flash")
+    try:
+        set_reasoning_trace(False)
+        lm = build_dspy_lm()
+        assert lm.model_type == "chat"
+        assert "response_format" in (lm.kwargs.get("additional_drop_params") or [])
+        litellm_request()  # must not raise — the arms can run
+
+        # Asking for the reasoning trace is still possible, and still costs the arms.
+        set_reasoning_trace(True)
+        assert build_dspy_lm().model_type == "responses"
+        with pytest.raises(ValueError, match="chat completions"):
+            litellm_request()
+    finally:
+        set_reasoning_trace(False)
+        set_model_override(None)

@@ -103,11 +103,17 @@ def build_dspy_lm() -> dspy.LM:
         # DeepSeek rejects OUR json_schema response_format on both endpoints
         # ("This response_format type is unavailable now") — a small typed schema
         # passes, the nested section schema does not, so the feature gate is
-        # schema-shaped. Drop the param and let the ChatAdapter's field-marker
-        # parsing carry structured output; the Responses endpoint additionally
-        # returns reasoning_content.
-        kwargs["model_type"] = "responses"
+        # schema-shaped. Dropping the param is the fix, and it is the whole fix: the
+        # ChatAdapter's field-marker parsing carries structured output either way.
         kwargs["additional_drop_params"] = ["response_format"]
+        # DeepSeek speaks BOTH OpenAI endpoints. Responses additionally returns
+        # reasoning_content, which is why it was the default — but the framework arms
+        # call chat completions and nothing else, so that default silently excluded
+        # LangGraph, ADK and DeepAgents from every deepseek run. Chat by default so a
+        # frozen run can still be compared across harnesses; ask for responses when the
+        # reasoning trace is what you are after.
+        if _WANT_REASONING_TRACE:
+            kwargs["model_type"] = "responses"
     kwargs.update(_SAMPLING_OVERRIDE)
     return dspy.LM(model=model, **kwargs)
 
@@ -115,6 +121,9 @@ def build_dspy_lm() -> dspy.LM:
 # Harness arms override the model per process (e.g. --model deepseek/…); the
 # API/worker never set this, so production behaviour is unchanged.
 _MODEL_OVERRIDE: str | None = None
+# DeepSeek's Responses endpoint returns reasoning_content, which chat completions does
+# not. Off by default because the framework arms speak chat only.
+_WANT_REASONING_TRACE = False
 # dspy caches LM responses to disk by default. In production that is free speed; in
 # an experiment it is fatal — a repeated run replays the first sample instead of
 # drawing a new one, so a stochastic arm reports as perfectly reproducible. `packed`
@@ -166,6 +175,16 @@ def set_provider_routing(
 def provider_routing() -> dict[str, Any]:
     """What routing this process is pinned to — recorded in the run fingerprint."""
     return dict(_PROVIDER_ROUTING)
+
+
+def set_reasoning_trace(wanted: bool) -> None:
+    """Ask DeepSeek for its Responses endpoint, which carries ``reasoning_content``.
+
+    Costs the framework arms: they call chat completions and refuse anything else, so a
+    run with this on compares dspy against nothing.
+    """
+    global _WANT_REASONING_TRACE  # noqa: PLW0603 — deliberate process-wide switch
+    _WANT_REASONING_TRACE = wanted
 
 
 def set_model_override(model: str | None) -> None:
