@@ -115,12 +115,16 @@ def build_judge_lm(model: str) -> dspy.LM:
         endpoint = {"api_base": base, "api_key": key}
     else:
         endpoint = custom_endpoint()
-    if endpoint:
-        if _same_model(model, generator):
-            raise JudgeModelError(
-                f"judge model {model!r} and generator {generator!r} look like the same "
-                "model reached through two providers. The string check alone cannot see "
-                "that; name a different model or override it deliberately."
+    if _same_model(model, generator):
+        raise JudgeModelError(
+            f"judge model {model!r} and generator {generator!r} are the same model under "
+            "two provider ids. A model marking its own homework is not a measurement."
+        )
+    for role, name in (("judge", model), ("generator", generator)):
+        if model_family(name) is None:
+            print(
+                f"  WARNING: no recorded id for the {role} {name!r}, so this run cannot "
+                f"prove the judge is not the generator. Add it to judge.MODEL_IDS."
             )
     return dspy.LM(
         model=model,
@@ -131,24 +135,62 @@ def build_judge_lm(model: str) -> dspy.LM:
     )
 
 
+#: The models this study uses, and every id a provider gives them. A judge must not be
+#: the generator's model, and providers name one model many ways —
+#: ``anthropic.claude-sonnet-5-20250929-v1:0`` on Bedrock core,
+#: ``us.anthropic.claude-sonnet-5-v1:0`` on mantle, ``claude-sonnet-5`` on OpenRouter.
+#:
+#: This was a regex that tried to normalise those into a common shape. It was wrong three
+#: times — it fused a snapshot date into a version number, it read ``sonnet-4-5`` as a
+#: subset of ``sonnet-5`` — and it was the same mistake this whole corpus exists to stop
+#: making: a pattern deciding a fact instead of a person recording one. Add an id here
+#: when a provider gives you one; ``endpoint`` prints what yours serves.
+MODEL_IDS: dict[str, frozenset[str]] = {
+    "claude-sonnet-5": frozenset(
+        {
+            "openai/anthropic.claude-sonnet-5-v1:0",
+            "openai/us.anthropic.claude-sonnet-5-v1:0",
+            "openrouter/anthropic/claude-sonnet-5",
+        }
+    ),
+    "claude-sonnet-4.5": frozenset(
+        {
+            "openai/anthropic.claude-sonnet-4-5-v1:0",
+            "openai/us.anthropic.claude-sonnet-4-5-v1:0",
+            "openrouter/anthropic/claude-sonnet-4.5",
+        }
+    ),
+    "claude-haiku-4.5": frozenset(
+        {
+            "openai/anthropic.claude-haiku-4-5-v1:0",
+            "openai/us.anthropic.claude-haiku-4-5-v1:0",
+            "openrouter/anthropic/claude-haiku-4.5",
+        }
+    ),
+    "gpt-oss-120b": frozenset(
+        {
+            "openai/openai.gpt-oss-120b-1:0",
+            "openrouter/openai/gpt-oss-120b",
+        }
+    ),
+    "deepseek-v4-flash": frozenset(
+        {
+            "openrouter/deepseek/deepseek-v4-flash",
+            "deepseek/deepseek-v4-flash",
+        }
+    ),
+}
+
+
+def model_family(name: str) -> str | None:
+    """Which model an id names, or None if nobody has recorded that id."""
+    return next((family for family, ids in MODEL_IDS.items() if name in ids), None)
+
+
 def _same_model(judge: str, generator: str) -> bool:
-    """Whether two provider-qualified names denote the same underlying model.
-
-    ``openrouter/anthropic/claude-sonnet-4.5`` and a Bedrock id for the same weights are
-    different strings and the same marker of its own homework. Compared on the last
-    path segment with punctuation dropped, which is coarse and errs toward refusing.
-    """
-
-    def bare(name: str) -> str:
-        tail = name.rsplit("/", 1)[-1].split(":", 1)[0]
-        return "".join(ch for ch in tail.lower() if ch.isalnum())
-
-    # Containment, not equality. Bedrock qualifies an id with its vendor and region —
-    # `anthropic.claude-sonnet-4-5`, `us.anthropic.claude-haiku-4-5` — where OpenRouter
-    # puts the vendor in the path and leaves `claude-sonnet-4.5` as the tail. Equality
-    # called those different, which is the one case this exists to catch.
-    mine, theirs = bare(judge), bare(generator)
-    return mine in theirs or theirs in mine
+    """Whether two provider-qualified ids name one model. Looked up, never inferred."""
+    mine, theirs = model_family(judge), model_family(generator)
+    return mine is not None and mine == theirs
 
 
 def _as_judgment(candidate_id: str, prediction: Any) -> dict[str, Any]:

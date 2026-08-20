@@ -98,26 +98,40 @@ def test_the_run_pass_judges_every_candidate_the_packets_contain(
     assert len(lm.sent) == len(packets)
 
 
-def test_the_same_model_through_two_providers_is_refused(monkeypatch):
-    """Bedrock and OpenRouter name one model two ways; the string check cannot see it.
+def test_the_same_model_through_two_providers_is_refused():
+    """One model, many provider ids — looked up, never inferred.
 
-    ``anthropic.claude-sonnet-4-5`` and ``claude-sonnet-4.5`` are the same weights, so a
-    run naming one as judge and the other as generator would be a model marking its own
-    homework while passing the equality test. Compared on containment after punctuation
-    is dropped, which errs toward refusing.
+    Bedrock core, Bedrock mantle and OpenRouter each name a model differently, and this
+    began as a regex trying to normalise them into a common shape. It was wrong three
+    times: it fused a snapshot date into a version number, and it read `sonnet-4-5` as a
+    subset of `sonnet-5`. A declared table cannot be wrong in a way nobody can see.
     """
-    from experiments.h1_condition_eval.judge import _same_model
+    from experiments.h1_condition_eval.judge import MODEL_IDS, _same_model, model_family
 
-    assert _same_model(
-        "openai/anthropic.claude-sonnet-4-5", "openrouter/anthropic/claude-sonnet-4.5"
-    )
-    assert _same_model(
-        "openai/us.anthropic.claude-haiku-4-5", "openrouter/anthropic/claude-haiku-4.5"
-    )
-    assert not _same_model("openai/anthropic.claude-haiku-4-5", "openrouter/openai/gpt-oss-120b")
-    assert not _same_model(
-        "openai/anthropic.claude-sonnet-5", "openrouter/anthropic/claude-sonnet-4.5"
-    )
+    sonnet5 = sorted(MODEL_IDS["claude-sonnet-5"])
+    for other in sonnet5[1:]:
+        assert _same_model(sonnet5[0], other), other
+
+    gpt = "openai/openai.gpt-oss-120b-1:0"
+    assert not _same_model(sonnet5[0], gpt)
+    assert not _same_model(sonnet5[0], "openai/anthropic.claude-sonnet-4-5-v1:0")
+    assert not _same_model(sonnet5[0], "openai/anthropic.claude-haiku-4-5-v1:0")
+
+    # An id nobody has recorded is not claimed to match anything — build_judge_lm warns
+    # rather than pretending it proved something.
+    assert model_family("openai/anthropic.claude-sonnet-9-v1:0") is None
+    assert not _same_model("openai/anthropic.claude-sonnet-9-v1:0", gpt)
+
+
+def test_no_model_id_is_claimed_by_two_families():
+    """A duplicate id would make the guard answer differently depending on dict order."""
+    from experiments.h1_condition_eval.judge import MODEL_IDS
+
+    seen: dict[str, str] = {}
+    for family, ids in MODEL_IDS.items():
+        for name in ids:
+            assert name not in seen, f"{name} claimed by {seen.get(name)} and {family}"
+            seen[name] = family
 
 
 def test_a_custom_endpoint_needs_both_its_settings(monkeypatch):

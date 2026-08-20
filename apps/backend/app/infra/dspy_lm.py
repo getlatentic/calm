@@ -57,12 +57,24 @@ def custom_endpoint() -> dict[str, str]:
         LLM_API_BASE=https://bedrock-mantle.us-east-1.api.aws/v1
         LLM_API_KEY=<bedrock api key>
     """
-    base = os.environ.get("LLM_API_BASE")
+    base = os.environ.get("LLM_API_BASE") or os.environ.get("BEDROCK_ENDPOINT")
     if not base:
         return {}
-    key = os.environ.get("LLM_API_KEY")
+    # Bedrock's console hands out BEDROCK_ENDPOINT pointing at the full completions path,
+    # while litellm wants the base it appends to. Accept either rather than fail at the
+    # first call with a 404 that reads like a bad model id.
+    base = base.removesuffix("/chat/completions").rstrip("/")
+    key = (
+        os.environ.get("LLM_API_KEY")
+        or os.environ.get("AWS_BEARER_TOKEN_BEDROCK")
+        or os.environ.get("BEDROCK_API_KEY")
+    )
     if not key:
-        raise RuntimeError("LLM_API_BASE is set but LLM_API_KEY is not.")
+        raise RuntimeError(
+            "An endpoint is configured but no key. Set LLM_API_KEY (or "
+            "AWS_BEARER_TOKEN_BEDROCK). The AWS access key/secret pair is NOT used on "
+            "this route — it is for the native bedrock/ SigV4 path, which we do not take."
+        )
     return {"api_base": base, "api_key": key}
 
 
