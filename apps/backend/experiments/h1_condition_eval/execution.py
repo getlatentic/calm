@@ -9,7 +9,6 @@ import dspy
 from dotenv import load_dotenv
 from dspy.utils.exceptions import AdapterParseError
 
-from app.config import CONFIG
 from app.domains.artefacts.types.post_class_review_pack.application.generate_base import (
     GenerateBaseReviewPack,
 )
@@ -40,10 +39,8 @@ from app.domains.experiments.review_pack_study.conditions.profiles import H1_CON
 from app.infra.dspy_lm import (
     build_dspy_lm,
     set_model_override,
-    set_provider_routing,
     set_sampling_override,
 )
-from app.infra.openrouter_routing import pin_to
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR, RunConfig
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
@@ -162,13 +159,6 @@ def _selected_conditions(config: RunConfig) -> tuple[ConditionCode, ...]:
 def _configure_model(config: RunConfig) -> None:
     load_dotenv(override=False)
     set_model_override(config.model)
-    if config.providers:
-        set_provider_routing(**pin_to(config.model or CONFIG.dspy_model, list(config.providers)))
-    else:
-        set_provider_routing(
-            ignore=list(config.ignored_providers) or None,
-            require_parameters=config.require_parameters or None,
-        )
     set_sampling_override(cache=False, temperature=config.temperature)
 
 

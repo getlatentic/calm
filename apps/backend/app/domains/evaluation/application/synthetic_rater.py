@@ -18,7 +18,6 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import CONFIG
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.evaluation.application.identity_ports import RaterRegistrationStore
 from app.domains.evaluation.application.synthetic_support import (
@@ -30,6 +29,7 @@ from app.domains.evaluation.infrastructure.models import (
     EvaluationRating,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
@@ -162,7 +162,7 @@ async def rate_experiment(
 ) -> JsonObject:
     """Synthetically rate every packet of an experiment under each persona."""
     judge = dspy.ChainOfThought(PackJudge)
-    lm = dspy.LM(model=CONFIG.dspy_model)
+    lm = build_dspy_lm()
     chosen = [p for p in (personas or list(PERSONAS)) if p in PERSONAS]
 
     repository = ExperimentRepository(db)

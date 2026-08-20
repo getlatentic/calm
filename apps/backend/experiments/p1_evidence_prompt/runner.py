@@ -8,7 +8,7 @@ Replays a real H2 focal case (default: the dress-rehearsal case for Ngozi):
     learner state carries the spec's full internal LLM input (answer evidence,
     1-5 scores, plain-words misconception, session signals).
 
-Both run live against ``CONFIG.dspy_model`` and write paired outputs + the
+Both run live against the configured generator and write paired outputs + the
 captured rendered prompts to ``experiments/p1_evidence_prompt/out/`` for the
 independent comparison step (one assessor per approach + a blinded comparer).
 
@@ -30,7 +30,6 @@ import dspy
 from sqlalchemy import select
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
-from app.config import CONFIG
 from app.db.session import AsyncSessionLocal
 from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
@@ -57,7 +56,7 @@ from app.domains.experiments.infrastructure.models import (
 )
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
 from app.domains.learner_state.domain.models import LearnerState, SessionSurvey
-from app.infra.dspy_lm import build_dspy_lm
+from app.infra.dspy_lm import active_model_name, build_dspy_lm
 from app.shared.experiment_enums import Hypothesis
 from app.shared.session_plan_view import SessionPlanView
 from experiments.p1_evidence_prompt.evidence import (
@@ -161,7 +160,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
     # v1 — the exact production personaliser.
     v1 = PersonaliseSection(lm=build_dspy_lm())
     # v2 — same model, evidence-rich signature.
-    v2_lm = dspy.LM(model=CONFIG.dspy_model)
+    v2_lm = build_dspy_lm()
     v2_personalise = dspy.ChainOfThought(PersonaliseReviewPackSectionV2Signature)
 
     sections_report = []
@@ -216,7 +215,7 @@ async def run(focal_case_id: str, session: tuple[int, int], session_provenance: 
                 "student_id": focal_case.student_id,
                 "experiment_id": experiment.experiment_id,
                 "plan_version_id": experiment.plan_version_id,
-                "model": CONFIG.dspy_model,
+                "model": active_model_name(),
                 "provenance": {
                     "v1": "production request builder + SectionPersonalisation",
                     "v2": "experiments.p1_evidence_prompt.requests_v2 (evidence-rich)",

@@ -105,6 +105,7 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 #: full run only, while each still passed when run alone. Popping at conftest import is
 #: too early — litellm has not been imported yet — so it is done per test below.
 ROLE_SETTINGS = (
+    "BEDROCK_MANTLE_API_KEY",
     "GENERATOR_API_BASE",
     "GENERATOR_API_KEY",
     "GENERATOR_MODEL",
@@ -134,6 +135,10 @@ def _no_ambient_llm_config(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     for setting in ROLE_SETTINGS:
         monkeypatch.delenv(setting, raising=False)
+    # A stand-in for the host key. The model assignment lives in code now, so a test that
+    # builds an LM resolves a real host and is right to demand a key — but it must be this
+    # one and never the developer's. Tests about a MISSING key delete it themselves.
+    monkeypatch.setenv("BEDROCK_MANTLE_API_KEY", "test-key-not-a-real-one")
 
 
 # Load the ORM model graph in the correct order BEFORE any test module imports the

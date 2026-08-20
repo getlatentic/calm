@@ -5,7 +5,6 @@ import inspect
 import json
 from pathlib import Path
 
-from app.config import CONFIG
 from app.domains.artefacts.types.post_class_review_pack.application.request.artefact import (
     revision_pack_spec,
 )
@@ -60,7 +59,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tool
     reading_tools,
 )
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
-from app.infra.dspy_lm import provider_routing, sampling_settings
+from app.infra.dspy_lm import active_model_name, sampling_settings
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import CLEAN_DIR
@@ -88,7 +87,7 @@ def fingerprint_material(
 ) -> dict[str, str]:
     """Return every named input that decides what the model sees or produces."""
     return {
-        "arm.model": model or CONFIG.dspy_model,
+        "arm.model": model or active_model_name(),
         "arm.generator": generator,
         "arm.repair": repair,
         "arm.signatures": signatures,
@@ -129,7 +128,6 @@ def fingerprint_material(
         "arm.note_source": note_source,
         "arm.figures": figures,
         "arm.sampling": json.dumps(sampling_settings(), sort_keys=True),
-        "arm.provider": json.dumps(provider_routing(), sort_keys=True),
         "notes.clean": "".join(
             sorted(path.read_text(encoding="utf-8") for path in CLEAN_DIR.rglob("*.md"))
         )

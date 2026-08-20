@@ -2,7 +2,7 @@
 
     uv run python -m experiments.h1_condition_eval.bakeoff_judge \\
         experiments/h1_condition_eval/HARNESS-BAKEOFF-<date>.json \\
-        --judge-model openrouter/anthropic/claude-sonnet-4.5
+        --judge-model bedrock/converse/global.anthropic.claude-sonnet-4-6
 
 The packs are the ones the bake-off kept, so this rates the artefact that was screened
 rather than a fresh draw of it. Everything about how they are rated — two passes per pack,

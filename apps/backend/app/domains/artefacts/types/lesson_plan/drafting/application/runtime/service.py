@@ -12,6 +12,7 @@ import dspy
 from pydantic import ValidationError
 
 from app.config import CONFIG
+from app.infra.dspy_lm import active_model_name
 from app.shared.json_types import JsonObject
 
 from ...domain.generation_inputs import (
@@ -49,7 +50,7 @@ class _UnsupportedGenerationPayloadError(Exception):
 class LessonGenerationService:
     def __init__(self, *, final_writer_mode: str | None = None) -> None:
         self.logger = logging.getLogger(__name__)
-        self.model_name = CONFIG.dspy_model
+        self.model_name = active_model_name()
         self.lm = getattr(dspy.settings, "lm", None)
         self.final_writer_mode = (
             final_writer_mode or CONFIG.lesson_plan.final_writer_mode

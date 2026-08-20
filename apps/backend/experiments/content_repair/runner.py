@@ -3,7 +3,7 @@
     cd apps/backend
     uv run python -m experiments.content_repair.runner            # both cases
     uv run python -m experiments.content_repair.runner --case mechanical
-    DSPY_MODEL=openrouter/openai/gpt-oss-120b uv run python -m experiments.content_repair.runner
+    DSPY_MODEL=openai/openai.gpt-oss-120b uv run python -m experiments.content_repair.runner
 
 This RUNS the LLM. For each case it prints: the initial issues, the agent's full
 Thought/Action/Observation trajectory, then an INDEPENDENT deterministic gate over the
@@ -21,6 +21,7 @@ from typing import cast
 
 import dspy
 
+from app.infra.dspy_lm import active_model_name
 from app.shared.json_types import JsonObject
 
 from .agent import RepairSession, build_agent
@@ -135,7 +136,7 @@ def _ensure_env() -> None:
 
 
 def _configure_lm() -> str:
-    model = os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")
+    model = os.getenv("DSPY_MODEL") or active_model_name()
     if getattr(dspy.settings, "lm", None) is None:
         dspy.configure(lm=dspy.LM(model=model))
     return model

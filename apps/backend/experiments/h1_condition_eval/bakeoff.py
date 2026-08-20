@@ -12,7 +12,7 @@ which is the comparison.
 
     uv run python -m experiments.h1_condition_eval.bakeoff --repeats 3
     uv run python -m experiments.h1_condition_eval.bakeoff_judge HARNESS-BAKEOFF-<date>.json \
-        --judge-model openrouter/anthropic/claude-sonnet-4.5
+        --judge-model bedrock/converse/global.anthropic.claude-sonnet-4-6
 """
 
 from __future__ import annotations

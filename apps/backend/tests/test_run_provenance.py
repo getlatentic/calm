@@ -99,7 +99,11 @@ def test_a_condition_run_records_the_model_that_answered_it(arm_model: str) -> N
 
 
 def test_provenance_falls_back_to_the_configured_model() -> None:
-    """With no arm pinned, the configured model is the one that answers."""
-    from app.config import CONFIG
+    """With no arm pinned, the role's declared model is the one that answers.
 
-    assert active_model_name() == CONFIG.dspy_model
+    The assignment lives in ``llm_models.ROLES`` rather than in the environment, so a run
+    records what the repository says it used — a gitignored file cannot be provenance.
+    """
+    from app.infra.llm_models import for_role
+
+    assert active_model_name() == for_role("generator")

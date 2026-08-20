@@ -63,18 +63,15 @@ def test_each_wire_format_gets_its_own_base(
     assert custom_endpoint("generator")["api_base"] == expected
 
 
-def test_the_judge_inherits_the_host_but_not_the_protocol(monkeypatch: pytest.MonkeyPatch) -> None:
-    """One host, two roles, two formats — the usual case, and the one that broke."""
-    monkeypatch.setenv("GENERATOR_API_BASE", f"{MANTLE}/v1")
-    monkeypatch.setenv("GENERATOR_API_KEY", "k")
+def test_two_roles_on_one_host_share_its_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The key is the host's, so naming it once serves both roles and both protocols."""
+    monkeypatch.setenv("BEDROCK_MANTLE_API_KEY", "shared")
     monkeypatch.setenv("GENERATOR_PROVIDER", "openai")
     monkeypatch.setenv("GENERATOR_MODEL", "openai.gpt-oss-120b")
-    monkeypatch.delenv("JUDGE_API_BASE", raising=False)
-    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
     monkeypatch.setenv("JUDGE_PROVIDER", "anthropic")
     monkeypatch.setenv("JUDGE_MODEL", "anthropic.claude-sonnet-5")
-    assert custom_endpoint("generator")["api_base"] == f"{MANTLE}/v1"
-    assert custom_endpoint("judge") == {"api_base": f"{MANTLE}/anthropic", "api_key": "k"}
+    assert custom_endpoint("generator") == {"api_base": f"{MANTLE}/v1", "api_key": "shared"}
+    assert custom_endpoint("judge") == {"api_base": f"{MANTLE}/anthropic", "api_key": "shared"}
 
 
 def test_deepseek_takes_the_same_two_paths(monkeypatch: pytest.MonkeyPatch) -> None:

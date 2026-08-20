@@ -21,12 +21,12 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import CONFIG
 from app.domains.assessments.application.service import AssessmentApplicationService
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.schemas import ExitAssessmentAnswer, ExitAssessmentSubmitRequest
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.learners.models.learner import LearnerProfile
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
@@ -91,7 +91,7 @@ async def answer_diagnostic(
 ) -> JsonObject:
     """Have N synthetic students answer + submit the lesson's diagnostic (real path)."""
     student = dspy.ChainOfThought(StudentAnswer)
-    lm = dspy.LM(model=CONFIG.dspy_model)
+    lm = build_dspy_lm()
     assessment = AssessmentApplicationService()
 
     items = (

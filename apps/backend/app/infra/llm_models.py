@@ -25,7 +25,10 @@ class Model:
     call_as: str
     """``provider/id``. The provider is the wire format; see the module docstring."""
     ids: frozenset[str]
-    """Every id this model answers to, across providers. For the same-model guard."""
+    """Every id this model has answered to. For the same-model guard, and for reading old
+    runs: the ``openrouter/`` spellings are HISTORY ONLY — nothing routes there any more —
+    but they still appear in fingerprints written before the move to Bedrock, and those
+    have to keep resolving to a family."""
     host: str = "bedrock-mantle"
     """Which endpoint serves it — a token that appears in that endpoint's base URL.
 
@@ -177,3 +180,62 @@ def hosted_at(base_url: str) -> dict[str, Model]:
     DeepSeek's. Empty when no declared host matches, which is itself worth reporting.
     """
     return {family: model for family, model in MODELS.items() if model.host in base_url.lower()}
+
+
+@dataclass(frozen=True)
+class Host:
+    """Where a family of models is served, and which env var holds the secret.
+
+    The URL is not a secret and belongs in git; only the key is environment-specific.
+    Keys are per HOST rather than per role, because two roles on one host share one key —
+    which is what the old ``JUDGE_* falls back to GENERATOR_*`` chain was working around.
+    """
+
+    base: str
+    key_env: tuple[str, ...] = ()
+    """Env vars holding the key, first is canonical and the rest are legacy spellings."""
+
+
+HOSTS: dict[str, Host] = {
+    "bedrock-mantle": Host(
+        "https://bedrock-mantle.us-east-1.api.aws",
+        ("BEDROCK_MANTLE_API_KEY", "GENERATOR_API_KEY", "LLM_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"),
+    ),
+    # SigV4 through boto3's credential chain: no URL to call and no bearer token to hold.
+    "bedrock-runtime": Host(""),
+    "deepseek": Host("https://api.deepseek.com", ("DEEPSEEK_API_KEY",)),
+}
+
+
+#: Which model each role runs.
+#:
+#: This is an experimental condition, not a deployment detail, so it is versioned here
+#: rather than set in ``.env``. A gitignored file cannot record what a run used, and the
+#: study has already been bitten by exactly that: two judged runs were generated from RAW
+#: notes and only a SHA-256 in a fingerprint said so. The same reasoning as declaring
+#: dependencies in the lockfile — an undeclared choice is an unrecorded condition.
+#:
+#: Override per process for a bake-off arm (``--model``/``set_model_override``) or, for a
+#: one-off, with ``{ROLE}_MODEL`` + ``{ROLE}_PROVIDER`` in the environment.
+ROLES: dict[str, str] = {
+    "generator": "gpt-oss-120b",
+    "judge": "claude-sonnet-4.6",
+}
+
+
+def for_role(role: str) -> str:
+    """The id *role* calls by, from the versioned assignment above."""
+    if role not in ROLES:
+        raise KeyError(f"no model assigned to role {role!r}. Known: {sorted(ROLES)}")
+    return call_as(ROLES[role])
+
+
+def host_of(model: str) -> Host:
+    """Where *model* is served. Unrecorded models are assumed to be on mantle.
+
+    That default is what makes ad-hoc probing work — ``endpoint --callable`` walks ids
+    that are deliberately not in ``MODELS`` — and a wrong guess surfaces immediately as a
+    404 or an auth error rather than silently.
+    """
+    known = recorded(model)
+    return HOSTS[known.host] if known else HOSTS["bedrock-mantle"]

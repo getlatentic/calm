@@ -135,36 +135,32 @@ def test_no_model_id_is_claimed_by_two_families():
             seen[name] = family
 
 
-def test_a_judge_endpoint_needs_its_own_key(monkeypatch):
-    """A judge base with no key must fail, not quietly borrow the generator's.
+def test_a_host_without_its_key_fails_loudly(monkeypatch):
+    """A key belongs to a HOST, not to a role, and its absence must not be silent.
 
-    The two roles exist because the judge may be on a different host — Bedrock core and
-    mantle do not carry the same catalogue. Falling back to the generator's KEY while
-    using the judge's BASE would send the wrong credential to the right host and fail
-    somewhere far less legible.
+    Both roles sharing one key used to be a fallback chain from judge to generator; it is
+    now simply the same host answering to the same variable. What must not happen is an
+    LM built with no credential at all, which fails later and far less legibly.
     """
-    monkeypatch.setenv("JUDGE_API_BASE", "https://bedrock-core.us-east-1.api.aws/v1")
-    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
-    monkeypatch.setenv("GENERATOR_API_BASE", "https://bedrock-mantle.us-east-1.api.aws/v1")
-    monkeypatch.setenv("GENERATOR_API_KEY", "the-generator-key")
-    with pytest.raises(RuntimeError, match="Set JUDGE_API_KEY"):
-        build_judge_lm("anthropic/us.anthropic.claude-sonnet-5")
+    monkeypatch.delenv("BEDROCK_MANTLE_API_KEY", raising=False)
+    monkeypatch.setenv("JUDGE_PROVIDER", "anthropic")
+    monkeypatch.setenv("JUDGE_MODEL", "anthropic.claude-sonnet-5")
+    with pytest.raises(RuntimeError, match="BEDROCK_MANTLE_API_KEY"):
+        build_judge_lm("anthropic/anthropic.claude-sonnet-5")
 
 
-def test_the_judge_shares_the_generators_endpoint_by_default(monkeypatch):
-    """With nothing judge-specific set, the judge inherits host, key AND protocol.
+def test_the_judge_endpoint_comes_from_its_own_model(monkeypatch):
+    """Not from the generator's. The two roles run on different hosts by default.
 
-    The host and key are always inherited; the protocol is not — it follows the model
-    being called, so a Claude judge under a gpt-oss generator gets a different base.
-    That split is pinned in ``test_llm_endpoint_routing``; this pins the plain case.
+    The judge is on bedrock-runtime, which is SigV4 and has no URL; the generator is on
+    mantle, which has both a URL and a bearer key. Inheriting either from the other would
+    send one role's credential to the other's host.
     """
     from app.infra.dspy_lm import custom_endpoint
 
-    monkeypatch.delenv("JUDGE_API_BASE", raising=False)
-    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
-    monkeypatch.setenv("GENERATOR_API_BASE", "https://bedrock-mantle.us-east-1.api.aws/v1")
-    monkeypatch.setenv("GENERATOR_API_KEY", "shared")
-    assert custom_endpoint("judge") == custom_endpoint("generator")
+    generator, judge = custom_endpoint("generator"), custom_endpoint("judge")
+    assert generator["api_base"].endswith("/v1") and generator["api_key"]
+    assert judge == {"aws_region_name": "us-east-1"}
 
 
 def test_provider_and_model_compose_into_the_litellm_name(monkeypatch):

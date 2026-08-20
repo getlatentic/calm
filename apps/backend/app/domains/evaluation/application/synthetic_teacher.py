@@ -19,7 +19,6 @@ import dspy
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import CONFIG
 from app.domains.artefact_revision.infrastructure.wiring import (
     build_artefact_revision_service,
 )
@@ -28,6 +27,7 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.core.infrastructure.wiring import build_artefact_service
 from app.domains.evaluation.application.synthetic_rater import _pack_text
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 
 REVIEW_PACK_ARTEFACT_TYPE = "post_class_review_pack"
@@ -170,7 +170,7 @@ async def review_experiment(
     then give a final approval so the export gate can release the packet.
     """
     reviewer = dspy.ChainOfThought(TeacherReviewPack)
-    lm = dspy.LM(model=CONFIG.dspy_model)
+    lm = build_dspy_lm()
     persona_text = persona or DEFAULT_TEACHER_PERSONA
     revision = build_artefact_revision_service()
     artefacts = build_artefact_service()

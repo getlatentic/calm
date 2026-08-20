@@ -24,6 +24,7 @@ import dspy
 
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
+from app.infra.dspy_lm import active_model_name
 from app.shared.json_types import JsonObject
 from experiments.sequencing_bakeoff.judge import judge_step
 from experiments.sequencing_bakeoff.manifest import build_manifest
@@ -57,7 +58,7 @@ def _ensure_env() -> None:
 
 
 def _configure_lm() -> str:
-    model = os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")
+    model = os.getenv("DSPY_MODEL") or active_model_name()
     if getattr(dspy.settings, "lm", None) is None:
         dspy.configure(lm=dspy.LM(model=model))
     return model

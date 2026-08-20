@@ -17,8 +17,8 @@ from typing import Literal
 import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.config import CONFIG
 from app.domains.replay.application.recorder import replay_context
+from app.infra.dspy_lm import build_dspy_lm
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +127,7 @@ class DiagnosticReviser:
     """Produce a new, well-formed MCQ item set from the diagnostic + one instruction."""
 
     def __init__(self) -> None:
-        self.lm = dspy.LM(model=CONFIG.dspy_model)
+        self.lm = build_dspy_lm()
         self.revise_module = dspy.ChainOfThought(ReviseDiagnosticSignature)
 
     async def revise(

@@ -46,7 +46,7 @@ class LiteLLMChatModel(BaseChatModel):
 
     @property
     def _llm_type(self) -> str:
-        return "litellm-openrouter"
+        return "litellm"
 
     def bind_tools(
         self,

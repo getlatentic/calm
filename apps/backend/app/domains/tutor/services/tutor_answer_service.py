@@ -5,9 +5,9 @@ import json
 import dspy
 from pydantic import BaseModel, Field, ValidationError
 
-from app.config import CONFIG
 from app.domains.tutor.dspy.modules.tutor import TutorModule
 from app.domains.tutor.schemas import TutorQueryResponse
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 from app.shared.review_pack_view import ReviewPackManifestView, ReviewPackStepView
 
@@ -21,7 +21,7 @@ class TutorResponsePayload(BaseModel):
 
 class TutorAnswerService:
     def __init__(self) -> None:
-        self.lm = dspy.LM(model=CONFIG.dspy_model)
+        self.lm = build_dspy_lm()
         self.module = TutorModule()
 
     async def answer_question(

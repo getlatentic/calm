@@ -25,6 +25,7 @@ import dspy
 
 import app.db.metadata  # noqa: F401
 from app.db.session import AsyncSessionLocal
+from app.infra.dspy_lm import active_model_name
 from app.shared.json_types import JsonObject
 from experiments.sequencing_bakeoff.judge import judge_step
 from experiments.sequencing_bakeoff.manifest import Asset, build_manifest
@@ -304,7 +305,7 @@ def _aggregate(runs: list[JsonObject], stamp: str) -> str:
 
 def main() -> None:
     _ensure_env()
-    model = os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")
+    model = os.getenv("DSPY_MODEL") or active_model_name()
     if getattr(dspy.settings, "lm", None) is None:
         dspy.configure(lm=dspy.LM(model=model))
     dspy.configure_cache(enable_disk_cache=False, enable_memory_cache=False)

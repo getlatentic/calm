@@ -23,6 +23,7 @@ import dspy
 
 import app.db.metadata  # noqa: F401  (register ORM models for standalone use)
 from app.db.session import AsyncSessionLocal
+from app.infra.dspy_lm import active_model_name
 from app.shared.json_types import JsonObject
 from experiments.content_repair.validators import block_list, validate_latex, validate_step
 from experiments.source_transclusion.transclude import assemble_step, source_blocks
@@ -62,7 +63,7 @@ def _ensure_env() -> None:
 
 
 def _configure_lm() -> str:
-    model = os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")
+    model = os.getenv("DSPY_MODEL") or active_model_name()
     if getattr(dspy.settings, "lm", None) is None:
         dspy.configure(lm=dspy.LM(model=model))
     return model

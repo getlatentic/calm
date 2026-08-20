@@ -1,16 +1,12 @@
-"""Build the shared DSPy LM, with OpenRouter provider routing.
+"""Build the shared DSPy LM: one model, one endpoint, one set of quirks.
 
-Centralised so the API process (``app.main``) and the Celery worker
-(``app.infra.celery_app``) construct identical LMs instead of two drifting
-``dspy.LM(...)`` call sites.
+Centralised so the API process (``app.main``), the Celery worker
+(``app.infra.celery_app``) and the experiments construct identical LMs instead of
+drifting ``dspy.LM(...)`` call sites.
 
-``require_parameters`` tells OpenRouter to route only to providers that support
-every parameter in the request — including our structured-output JSON schema.
-Some providers (observed: Cerebras) reject schemas containing ``minLength`` with
-``wrong_api_format``, which surfaced as an intermittent generation failure when
-OpenRouter happened to route there. Requiring parameter support makes OpenRouter
-skip such providers instead. Only applied to ``openrouter/`` models, since the
-``provider`` routing block is OpenRouter-specific.
+Which model each role runs, where it is served, and what it cannot be sent are declared
+in ``app.infra.llm_models`` — in code, because they are experimental conditions and a
+gitignored ``.env`` cannot record what a run used. The environment holds secrets only.
 """
 
 from __future__ import annotations
@@ -20,8 +16,7 @@ from typing import Any
 
 import dspy
 
-from app.config import CONFIG
-from app.infra.llm_models import recorded
+from app.infra.llm_models import for_role, host_of, recorded
 
 # Per-LLM-call wall-clock cap (seconds). litellm's default is 6000s (100 min), so without
 # this one hung provider request would pin the single ``--pool=solo`` Celery worker for that
@@ -44,14 +39,15 @@ DEFAULT_AWS_REGION = "us-east-1"
 #: The wire formats litellm can be told to speak, which is all a provider is here.
 #: ``openai`` and ``anthropic`` are the two Bedrock mantle serves, and DeepSeek serves the
 #: first. ``bedrock`` is the runtime endpoint, which is not a URL at all — litellm signs
-#: with SigV4 through boto3, so it takes a region and a profile instead of a base and a
-#: key. ``openrouter`` remains only because past runs recorded it and their fingerprints
-#: must still parse.
-PROVIDERS = ("openai", "anthropic", "openrouter", "bedrock")
+#: with SigV4 through boto3, so it takes a region instead of a base and a key.
+PROVIDERS = ("openai", "anthropic", "bedrock")
 
 
 def configured_model(role: str) -> str:
-    """``{ROLE}_MODEL`` with ``{ROLE}_PROVIDER`` in front, or "" when unset.
+    """The model *role* runs: the environment's override, else ``llm_models.ROLES``.
+
+    The assignment lives in code because it is an experimental condition — see ``ROLES``.
+    The environment overrides it for a one-off without editing the repository.
 
     Composed rather than duplicated: the provider IS the wire format litellm picks, so
     setting them separately keeps one source for each half. A model given with a prefix
@@ -60,7 +56,7 @@ def configured_model(role: str) -> str:
     """
     model = os.environ.get(f"{role.upper()}_MODEL", "").strip()
     if not model:
-        return ""
+        return for_role(role)
     if model.partition("/")[0] in PROVIDERS:
         return model
     provider = os.environ.get(f"{role.upper()}_PROVIDER", "").strip().lower()
@@ -80,24 +76,15 @@ def active_model_name() -> str:
     Harness arms set an override per process, so the configured model is not
     necessarily the one that answered.
     """
-    return _MODEL_OVERRIDE or configured_model("generator") or CONFIG.dspy_model
+    return _MODEL_OVERRIDE or configured_model("generator")
 
 
-#: Where each role's endpoint is configured. Two roles, because a judge and a generator
-#: are two different models and may not live on the same host — Bedrock core and mantle
-#: do not serve the same catalogue. The judge falls back to the generator's, which is the
-#: normal case: one host, one key, both roles.
-#:
-#: The wire format is set per role as ``{ROLE}_PROVIDER`` and composed onto the model
-#: name; see ``configured_model``. ``llm_models.MODELS`` records the prefix each model
-#: should take.
+#: An escape hatch, not the configuration. A role's host normally comes from its model's
+#: record in ``llm_models``; this only exists so a one-off can be pointed at another
+#: endpoint without editing the repository.
 _ENDPOINT_ENV = {
     "generator": ("GENERATOR_API_BASE", "LLM_API_BASE", "BEDROCK_ENDPOINT"),
     "judge": ("JUDGE_API_BASE",),
-}
-_KEY_ENV = {
-    "generator": ("GENERATOR_API_KEY", "LLM_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"),
-    "judge": ("JUDGE_API_KEY",),
 }
 
 
@@ -106,7 +93,7 @@ _KEY_ENV = {
 #: body, and ``/v1/messages`` — the obvious guess, and what litellm builds from a ``/v1``
 #: base — 404s. Anthropic sits under ``/anthropic``. DeepSeek is the same shape, which is
 #: why one rule covers both hosts.
-_WIRE_ROOT = {"openai": "/v1", "anthropic": "/anthropic", "openrouter": "/api/v1"}
+_WIRE_ROOT = {"openai": "/v1", "anthropic": "/anthropic"}
 
 #: Everything a host root may already have appended, longest first so a full path is
 #: stripped before its prefix is.
@@ -118,7 +105,6 @@ _WIRE_PATHS = (
     "/messages",
     "/v1/responses",
     "/responses",
-    "/api/v1",
     "/anthropic",
     "/v1",
 )
@@ -141,7 +127,7 @@ def wire_format(role: str, model: str = "") -> str:
     OpenAI-shaped request to the Anthropic base and 404'd; the flag is documented, so
     that was reachable from the CLI as written.
     """
-    return (model or configured_model(role) or CONFIG.dspy_model).partition("/")[0]
+    return (model or configured_model(role)).partition("/")[0]
 
 
 def custom_endpoint(role: str = "generator", model: str = "") -> dict[str, str]:
@@ -164,22 +150,21 @@ def custom_endpoint(role: str = "generator", model: str = "") -> dict[str, str]:
         # region is the whole configuration and AWS_PROFILE (or the usual AWS_* vars)
         # carries the credentials. Returning a base or a key here would be ignored.
         return {"aws_region_name": os.environ.get("AWS_REGION") or DEFAULT_AWS_REGION}
-    base = next((os.environ[name] for name in _ENDPOINT_ENV[role] if os.environ.get(name)), "")
-    key = next((os.environ[name] for name in _KEY_ENV[role] if os.environ.get(name)), "")
-    if not base and role == "judge":
-        inherited = custom_endpoint("generator", model)
-        base, key = inherited.get("api_base", ""), key or inherited.get("api_key", "")
-        base = _host_root(base)
+    host = host_of(model or configured_model(role))
+    # An explicit base still wins, so a one-off can be pointed anywhere without a code
+    # change; otherwise the host comes from the model's own record.
+    override = next((os.environ[name] for name in _ENDPOINT_ENV[role] if os.environ.get(name)), "")
+    base = _host_root(override or host.base)
     if not base:
         return {}
+    key = next((os.environ[name] for name in host.key_env if os.environ.get(name)), "")
     if not key:
         raise RuntimeError(
-            f"{role}: an endpoint is configured but no key. Set {_KEY_ENV[role][0]}. The "
-            "AWS access key/secret pair is NOT used on this route — that is the native "
-            "bedrock/ SigV4 path, which we do not take."
+            f"{role}: {base} needs a key. Set {host.key_env[0] if host.key_env else '?'}. "
+            "The AWS access key/secret pair is NOT used on this route — that is the "
+            "bedrock/ SigV4 path, which the judge takes and this one does not."
         )
-    root = _host_root(base)
-    return {"api_base": root + _WIRE_ROOT.get(wire_format(role, model), "/v1"), "api_key": key}
+    return {"api_base": base + _WIRE_ROOT.get(wire_format(role, model), "/v1"), "api_key": key}
 
 
 def build_dspy_lm() -> dspy.LM:
@@ -190,8 +175,6 @@ def build_dspy_lm() -> dspy.LM:
         "num_retries": LLM_RATE_LIMIT_RETRIES,
         **custom_endpoint("generator", model),
     }
-    if model.startswith("openrouter/") and _PROVIDER_ROUTING:
-        kwargs["extra_body"] = {"provider": dict(_PROVIDER_ROUTING)}
     if (known := recorded(model)) and known.drops_response_format:
         # Declared per model in llm_models, not inferred from the name. These checks used
         # to read `model.startswith("deepseek/")`, and pointing DeepSeek at its own
@@ -218,52 +201,6 @@ _WANT_REASONING_TRACE = False
 # drawing a new one, so a stochastic arm reports as perfectly reproducible. `packed`
 # appeared deterministic across eight cells for exactly this reason.
 _SAMPLING_OVERRIDE: dict[str, Any] = {}
-
-
-# Which OpenRouter providers may serve a request. Build a pin with
-# ``openrouter_routing.pin_to``, which explains why a positive pin does not work and
-# translates one into the exclusion list OpenRouter honours.
-#
-# Empty by default. This carried ``require_parameters: True`` while Cerebras served the
-# account, because Cerebras rejected schemas containing ``minLength`` with
-# ``wrong_api_format``. With Cerebras disabled it protects against nothing and excludes
-# everything: it filters on DECLARED support, and Amazon Bedrock — now the endpoint that
-# serves us — does not declare ``response_format`` even though it answers one. Leaving it
-# on returned "No endpoints found that can handle the requested parameters" for every
-# request. Re-enable it per run with ``--require-parameters`` if a provider that mangles
-# schemas comes back into rotation.
-_PROVIDER_ROUTING: dict[str, Any] = {}
-
-
-def set_provider_routing(
-    *,
-    only: list[str] | None = None,
-    ignore: list[str] | None = None,
-    require_parameters: bool | None = None,
-    allow_fallbacks: bool | None = None,
-) -> None:
-    """Restrict which OpenRouter providers may serve subsequently built LMs.
-
-    ``require_parameters`` guards against a provider silently mangling our schema, but
-    it filters on DECLARED support, so it also excludes providers that under-declare and
-    work fine. ``allow_fallbacks=False`` makes a restriction binding instead of advisory.
-    """
-    global _PROVIDER_ROUTING  # noqa: PLW0603 — deliberate process-wide switch for harness arms
-    _PROVIDER_ROUTING = {
-        key: value
-        for key, value in (
-            ("only", only),
-            ("ignore", ignore),
-            ("require_parameters", require_parameters),
-            ("allow_fallbacks", allow_fallbacks),
-        )
-        if value is not None and value != []
-    }
-
-
-def provider_routing() -> dict[str, Any]:
-    """What routing this process is pinned to — recorded in the run fingerprint."""
-    return dict(_PROVIDER_ROUTING)
 
 
 def set_reasoning_trace(wanted: bool) -> None:

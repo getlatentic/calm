@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 
 import dspy
 
+from app.infra.dspy_lm import active_model_name
 from app.shared.json_types import JsonObject
 
 # Mirror of H1_RUBRIC (evaluation/application/service.py), 1-5 scale.
@@ -128,9 +129,7 @@ class LessonPlanJudge:
 
     def __init__(self, *, model: str | None = None) -> None:
         self.model = (
-            model
-            or os.getenv("JUDGE_DSPY_MODEL")
-            or os.getenv("DSPY_MODEL", "openrouter/openai/gpt-oss-120b")
+            model or os.getenv("JUDGE_DSPY_MODEL") or os.getenv("DSPY_MODEL") or active_model_name()
         )
         self._lm = dspy.LM(model=self.model)
         self._judge = dspy.ChainOfThought(JudgeLessonPlanSignature)

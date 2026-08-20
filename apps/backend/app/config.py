@@ -94,8 +94,9 @@ class ResearchDefaultsConfig(BaseModel):
 class AppConfig(_NoEnvSettings):
     """Top-level non-secret application config."""
 
-    # DSPy / LLM model id used across the app (the API key is a secret, in env).
-    dspy_model: str = "openrouter/openai/gpt-oss-120b"
+    # The model each role runs is declared in app/infra/llm_models.ROLES, not here:
+    # it is an experimental condition, and it must be one fact rather than a default
+    # that call sites can reach around. Build LMs with dspy_lm.build_dspy_lm().
     # Display name of the single source textbook the corpus was ingested from.
     # Shown to expert raters as the source of grounded references (the internal
     # per-block ids like ``ch01-b029`` are collapsed away on the rater worksheet).

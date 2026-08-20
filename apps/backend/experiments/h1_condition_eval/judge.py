@@ -20,7 +20,10 @@ Two properties the design has to keep, both of them the reason the study is blin
   measurement. :func:`build_judge_lm` refuses a judge model equal to the generator's.
 
     uv run python -m experiments.h1_condition_eval.judge <run-label> \\
-        --judge-model openrouter/anthropic/claude-sonnet-4.5
+        --judge-model bedrock/converse/global.anthropic.claude-sonnet-4-6
+
+Defaults to ``JUDGE_MODEL``/``JUDGE_PROVIDER``, else the judge named in
+``llm_models.ROLES``.
 """
 
 from __future__ import annotations

@@ -15,7 +15,7 @@ from typing import Literal
 import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.config import CONFIG
+from app.infra.dspy_lm import build_dspy_lm
 
 
 class DiagnosticMCQItem(BaseModel):
@@ -66,7 +66,7 @@ class DiagnosticItemGenerator:
     """LLM generator for objective-scoped MCQ diagnostic items."""
 
     def __init__(self) -> None:
-        self.lm = dspy.LM(model=CONFIG.dspy_model)
+        self.lm = build_dspy_lm()
         self.predict = dspy.ChainOfThought(GenerateDiagnosticItemsSignature)
         self.logger = logging.getLogger(__name__)
 

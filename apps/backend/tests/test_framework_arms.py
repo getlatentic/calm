@@ -30,7 +30,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tool
 )
 from app.domains.experiments.domain.types import ConditionCode
 from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
-from app.infra.dspy_lm import build_dspy_lm, set_provider_routing, set_sampling_override
+from app.infra.dspy_lm import build_dspy_lm, set_sampling_override
 from experiments.h1_condition_eval.frameworks.adk_arm import AdkComposeSection
 from experiments.h1_condition_eval.frameworks.brief import composed_brief
 from experiments.h1_condition_eval.frameworks.chat_model import _as_message
@@ -140,19 +140,24 @@ def test_the_brief_is_compose_v2s_own_contract_and_inputs() -> None:
 
 
 def test_every_framework_reaches_the_model_the_dspy_arms_reach() -> None:
+    """A framework arm must call the SAME model, the same way, or it is not a comparison.
+
+    This is the check that would have caught the half-adopted dspy upgrade, where the
+    ReAct arms went to a prompt-parsing path while the others used native tool calling
+    and 5 of 6 came back duds.
+    """
     set_sampling_override(cache=False, temperature=0.3)
-    set_provider_routing(ignore=["Cerebras"])
     try:
         lm, request = build_dspy_lm(), litellm_request()
     finally:
-        set_provider_routing()
         set_sampling_override()
 
     assert request["model"] == lm.model
     assert request["num_retries"] == lm.num_retries
     assert request["timeout"] == lm.kwargs["timeout"]
     assert request["temperature"] == lm.kwargs["temperature"]
-    assert request["extra_body"] == {"provider": {"ignore": ["Cerebras"]}}
+    # The endpoint travels with the model now, so an arm pointed elsewhere is a real risk.
+    assert request.get("api_base") == lm.kwargs.get("api_base")
     # A replayed sample is how a stochastic arm reports as perfectly reproducible.
     assert request["cache"] == {"no-cache": True, "no-store": True}
 

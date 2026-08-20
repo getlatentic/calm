@@ -14,7 +14,7 @@ import logging
 import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.config import CONFIG
+from app.infra.dspy_lm import build_dspy_lm
 
 
 class DerivedMisconceptions(BaseModel):
@@ -60,7 +60,7 @@ def valid_misconceptions(
 
 class MisconceptionDeriver:
     def __init__(self) -> None:
-        self.lm = dspy.LM(model=CONFIG.dspy_model)
+        self.lm = build_dspy_lm()
         self.predict = dspy.ChainOfThought(DeriveMisconceptionsSignature)
         self.logger = logging.getLogger(__name__)
 

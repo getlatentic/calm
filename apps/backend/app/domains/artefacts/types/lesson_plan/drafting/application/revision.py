@@ -32,6 +32,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_servi
     SessionPlanValidatorService,
 )
 from app.domains.replay.application.recorder import replay_context
+from app.infra.dspy_lm import build_dspy_lm
 from app.shared.json_types import JsonObject
 
 logger = logging.getLogger(__name__)
@@ -83,7 +84,7 @@ class LessonPlanReviser:
     """Produce a new, validated SessionPlan from the current plan + one instruction."""
 
     def __init__(self, validator: SessionPlanValidatorPort | None = None) -> None:
-        self.lm = dspy.LM(model=CONFIG.dspy_model)
+        self.lm = build_dspy_lm()
         self.revise = dspy.ChainOfThought(ReviseLessonPlanSignature)
         self.validator = validator or SessionPlanValidatorService()
 
