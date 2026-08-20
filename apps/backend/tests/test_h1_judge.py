@@ -96,3 +96,35 @@ def test_the_run_pass_judges_every_candidate_the_packets_contain(
 
     assert {j["candidate_id"] for j in judged} == {p["candidate_id"] for p in packets}
     assert len(lm.sent) == len(packets)
+
+
+def test_the_same_model_through_two_providers_is_refused(monkeypatch):
+    """Bedrock and OpenRouter name one model two ways; the string check cannot see it.
+
+    ``anthropic.claude-sonnet-4-5`` and ``claude-sonnet-4.5`` are the same weights, so a
+    run naming one as judge and the other as generator would be a model marking its own
+    homework while passing the equality test. Compared on containment after punctuation
+    is dropped, which errs toward refusing.
+    """
+    from experiments.h1_condition_eval.judge import _same_model
+
+    assert _same_model(
+        "openai/anthropic.claude-sonnet-4-5", "openrouter/anthropic/claude-sonnet-4.5"
+    )
+    assert _same_model(
+        "openai/us.anthropic.claude-haiku-4-5", "openrouter/anthropic/claude-haiku-4.5"
+    )
+    assert not _same_model("openai/anthropic.claude-haiku-4-5", "openrouter/openai/gpt-oss-120b")
+    assert not _same_model(
+        "openai/anthropic.claude-sonnet-5", "openrouter/anthropic/claude-sonnet-4.5"
+    )
+
+
+def test_a_custom_endpoint_needs_both_its_settings(monkeypatch):
+    """A base with no key would fall back to the default provider silently."""
+    from experiments.h1_condition_eval.judge import JudgeModelError, build_judge_lm
+
+    monkeypatch.setenv("JUDGE_API_BASE", "https://bedrock-mantle.us-east-1.api.aws/v1")
+    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
+    with pytest.raises(JudgeModelError, match="JUDGE_API_BASE is set but JUDGE_API_KEY"):
+        build_judge_lm("openai/anthropic.claude-haiku-4-5")

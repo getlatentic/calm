@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -88,6 +89,13 @@ def build_judge_lm(model: str) -> dspy.LM:
     replay the first rating and report a judge that never disagrees with itself — the same
     trap that made a stochastic generator arm look perfectly reproducible across eight
     cells. Measuring what the judge does to identical prose depends on this being off.
+
+    A judge may live behind any OpenAI-compatible endpoint — AWS Bedrock serves one at
+    ``/v1/chat/completions`` — by setting ``JUDGE_API_BASE`` and ``JUDGE_API_KEY`` and
+    naming the model ``openai/<id>``. That path needs no boto3 and no SigV4, because the
+    judge makes one structured call per candidate and uses no tools. Generation is the
+    harder case: the shipped arm is ReActV2, which wants native tool calling, and see
+    ``build_dspy_lm`` for why plain ``bedrock/`` breaks the ReAct loop.
     """
     generator = active_model_name()
     if model == generator:
@@ -96,12 +104,45 @@ def build_judge_lm(model: str) -> dspy.LM:
             "homework is not a measurement; every judged run in this study has used a "
             "different one on purpose."
         )
+    endpoint: dict[str, Any] = {}
+    if base := os.environ.get("JUDGE_API_BASE"):
+        key = os.environ.get("JUDGE_API_KEY")
+        if not key:
+            raise JudgeModelError("JUDGE_API_BASE is set but JUDGE_API_KEY is not.")
+        endpoint = {"api_base": base, "api_key": key}
+        if _same_model(model, generator):
+            raise JudgeModelError(
+                f"judge model {model!r} and generator {generator!r} look like the same "
+                "model reached through two providers. The string check alone cannot see "
+                "that; name a different model or override it deliberately."
+            )
     return dspy.LM(
         model=model,
         timeout=LLM_REQUEST_TIMEOUT_SECONDS,
         num_retries=LLM_RATE_LIMIT_RETRIES,
         cache=False,
+        **endpoint,
     )
+
+
+def _same_model(judge: str, generator: str) -> bool:
+    """Whether two provider-qualified names denote the same underlying model.
+
+    ``openrouter/anthropic/claude-sonnet-4.5`` and a Bedrock id for the same weights are
+    different strings and the same marker of its own homework. Compared on the last
+    path segment with punctuation dropped, which is coarse and errs toward refusing.
+    """
+
+    def bare(name: str) -> str:
+        tail = name.rsplit("/", 1)[-1].split(":", 1)[0]
+        return "".join(ch for ch in tail.lower() if ch.isalnum())
+
+    # Containment, not equality. Bedrock qualifies an id with its vendor and region —
+    # `anthropic.claude-sonnet-4-5`, `us.anthropic.claude-haiku-4-5` — where OpenRouter
+    # puts the vendor in the path and leaves `claude-sonnet-4.5` as the tail. Equality
+    # called those different, which is the one case this exists to catch.
+    mine, theirs = bare(judge), bare(generator)
+    return mine in theirs or theirs in mine
 
 
 def _as_judgment(candidate_id: str, prediction: Any) -> dict[str, Any]:
