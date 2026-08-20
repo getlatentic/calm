@@ -58,6 +58,36 @@ def note_path(lesson: str, step_id: str) -> Path:
     return CLEAN_DIR / lesson / f"{step_id}.md"
 
 
+#: What each ``--note-source`` actually is, spelled out. "clean" badly understates the
+#: second one — it is not tidied prose, it is a corrected and research-enhanced corpus —
+#: and the flag cannot be renamed without invalidating every recorded fingerprint. So the
+#: word stays and the meaning gets printed beside it, everywhere a run or a rating is
+#: reported.
+NOTE_SOURCES = {
+    "raw": (
+        "RAW — the frozen transcription, UNCORRECTED. Review commentary still in the "
+        "prose, figures as first drawn, drawings unlabelled. Not what the study intends "
+        "a condition to read."
+    ),
+    "clean": (
+        "CLEAN — notes-clean/, hand-corrected and research-enhanced: review commentary "
+        "removed, every drawing labelled and captioned, figures redrawn where they "
+        "contradicted the method, procedures completed. Each edit declared in "
+        "note_editorial.DECLARED_ADDITIONS."
+    ),
+}
+
+
+def describe_note_source(source: str) -> str:
+    """The note source in words, for anything a person reads.
+
+    Both judged runs recorded ``raw`` and nothing said so where anyone would look — the
+    fingerprint holds it as a SHA-256, which is unreadable by design. A number measured
+    on the uncorrected transcription must say so on its face.
+    """
+    return NOTE_SOURCES.get(source, f"UNKNOWN note source {source!r}")
+
+
 def export() -> int:
     """Seed the editable copies. Never overwrites — hand edits are the point."""
     written = skipped = 0

@@ -58,7 +58,7 @@ from experiments.h1_condition_eval.measurements import (
     validation_metrics,
 )
 from experiments.h1_condition_eval.metrics import notes_by_lesson, score
-from experiments.h1_condition_eval.note_editorial import clean_plan
+from experiments.h1_condition_eval.note_editorial import clean_plan, describe_note_source
 
 _NOTES = notes_by_lesson(EVAL_SET_PATH) if EVAL_SET_PATH.exists() else {}
 
@@ -204,6 +204,7 @@ async def run_evaluation(config: RunConfig) -> int:
         f"conditions: {[condition.value for condition in conditions]}   "
         f"lessons: {[case['lesson'] for case in cases]}"
     )
+    print(f"  NOTES: {describe_note_source(config.note_source)}")
     arm = GENERATOR_ARMS[config.generator]
     unsupported = [
         code.value for code in conditions if not arm.supports(H1_CONDITION_PROFILES[code])
@@ -293,7 +294,7 @@ async def run_evaluation(config: RunConfig) -> int:
         figures=config.figures,
     )
     _write_traces(run_dir)
-    _write_run(run_dir, label, rows)
+    _write_run(run_dir, label, rows, arm_record)
     log_path = append_run(
         label,
         [
@@ -336,14 +337,24 @@ def _write_traces(run_dir: Path) -> None:
     print(f"captured {len(traces)} agent traces -> traces.jsonl")
 
 
-def _write_run(run_dir: Path, label: str, rows: list[dict[str, Any]]) -> None:
+def _write_run(
+    run_dir: Path, label: str, rows: list[dict[str, Any]], arm: dict[str, object]
+) -> None:
+    """The run, with the arm written out in words.
+
+    ``fingerprint.json`` records the same settings as SHA-256 digests, which is what a
+    fingerprint is for and is unreadable by design. For nine days both judged runs
+    carried ``note_source`` = sha256("raw") there and nothing said so anywhere a person
+    would look, so the study's headline number was measured on the uncorrected
+    transcription without anyone noticing. A run now states what it read.
+    """
     plans_used = {
         case["lesson"]: case["plan_sha256"]
         for case in json.loads(EVAL_SET_PATH.read_text())["cases"]
     }
     (run_dir / "run.json").write_text(
         json.dumps(
-            {"label": label, "plans": plans_used, "cases": rows},
+            {"label": label, "arm": arm, "plans": plans_used, "cases": rows},
             indent=2,
             ensure_ascii=False,
         )
