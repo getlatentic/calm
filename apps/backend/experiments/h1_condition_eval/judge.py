@@ -40,6 +40,7 @@ from app.infra.dspy_lm import (
     LLM_RATE_LIMIT_RETRIES,
     LLM_REQUEST_TIMEOUT_SECONDS,
     active_model_name,
+    custom_endpoint,
 )
 from experiments.h1_condition_eval.collect_judgments import DIMENSIONS, collect
 from experiments.h1_condition_eval.rater_packets import build
@@ -104,12 +105,17 @@ def build_judge_lm(model: str) -> dspy.LM:
             "homework is not a measurement; every judged run in this study has used a "
             "different one on purpose."
         )
-    endpoint: dict[str, Any] = {}
+    # The judge shares the generator's endpoint unless it is given its own. Both live on
+    # Bedrock, so one pair normally serves for both.
+    endpoint: dict[str, str] = {}
     if base := os.environ.get("JUDGE_API_BASE"):
         key = os.environ.get("JUDGE_API_KEY")
         if not key:
             raise JudgeModelError("JUDGE_API_BASE is set but JUDGE_API_KEY is not.")
         endpoint = {"api_base": base, "api_key": key}
+    else:
+        endpoint = custom_endpoint()
+    if endpoint:
         if _same_model(model, generator):
             raise JudgeModelError(
                 f"judge model {model!r} and generator {generator!r} look like the same "

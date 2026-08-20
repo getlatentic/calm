@@ -15,6 +15,7 @@ skip such providers instead. Only applied to ``openrouter/`` models, since the
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 import dspy
@@ -45,12 +46,33 @@ def active_model_name() -> str:
     return _MODEL_OVERRIDE or CONFIG.dspy_model
 
 
+def custom_endpoint() -> dict[str, str]:
+    """An OpenAI-compatible endpoint to route through, when one is configured.
+
+    AWS Bedrock serves ``/v1/chat/completions``, so a Bedrock model is reached as
+    ``openai/<bedrock-model-id>`` with these two set — no boto3, no SigV4, and none of
+    the native ``bedrock/`` route's dropped ``response_format``. Secrets stay in env;
+    ``AppConfig`` reads code defaults only, deliberately.
+
+        LLM_API_BASE=https://bedrock-mantle.us-east-1.api.aws/v1
+        LLM_API_KEY=<bedrock api key>
+    """
+    base = os.environ.get("LLM_API_BASE")
+    if not base:
+        return {}
+    key = os.environ.get("LLM_API_KEY")
+    if not key:
+        raise RuntimeError("LLM_API_BASE is set but LLM_API_KEY is not.")
+    return {"api_base": base, "api_key": key}
+
+
 def build_dspy_lm() -> dspy.LM:
-    """The process-wide DSPy LM (model + OpenRouter provider routing + per-call timeout)."""
+    """The process-wide DSPy LM (model + provider routing + per-call timeout)."""
     model = active_model_name()
     kwargs: dict[str, Any] = {
         "timeout": LLM_REQUEST_TIMEOUT_SECONDS,
         "num_retries": LLM_RATE_LIMIT_RETRIES,
+        **custom_endpoint(),
     }
     if model.startswith("openrouter/") and _PROVIDER_ROUTING:
         kwargs["extra_body"] = {"provider": dict(_PROVIDER_ROUTING)}
