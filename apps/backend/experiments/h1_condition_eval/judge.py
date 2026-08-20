@@ -144,10 +144,12 @@ def build_judge_lm(model: str) -> dspy.LM:
 
 @dataclass(frozen=True)
 class Model:
-    """One model: the id to call it by, and every id any provider gives it."""
+    """One model: who serves it, the id to call it by, and every id it answers to."""
 
-    on_bedrock: str
-    """The id to use, on the protocol that is NATIVE for this model."""
+    served_by: str
+    """Which platform actually has it. Not everything is on Bedrock."""
+    call_as: str
+    """The id to use, on the protocol native to this model at that platform."""
     ids: frozenset[str]
     """Every id, across providers and protocols — for the same-model guard only."""
 
@@ -159,16 +161,20 @@ class Model:
 #: the mistake the rest of this corpus exists to stop making: a pattern deciding a fact
 #: instead of a person recording one.
 #:
-#: ``on_bedrock`` carries one rule, stated as data so nobody has to remember it at a
-#: command line: **the Anthropic protocol for Anthropic models, OpenAI for everything
-#: else.** A Claude model on ``anthropic/`` returns structured output as tool-use, which
-#: it does natively; on the compatibility layer the same request rides ``response_format``,
-#: which Bedrock accepts without enforcing — the documented cause of the ReAct loop
-#: breaking in ``build_dspy_lm``. Nothing else has a native option, so nothing else has a
-#: choice to make.
+#: ``call_as`` carries one rule, stated as data so nobody has to remember it at a command
+#: line: **the Anthropic protocol for Anthropic models, OpenAI for everything else.** A
+#: Claude model on ``anthropic/`` returns structured output as tool-use, which it does
+#: natively; on the compatibility layer the same request rides ``response_format``, which
+#: Bedrock accepts without enforcing — the documented cause of the ReAct loop breaking in
+#: ``build_dspy_lm``.
+#:
+#: ``served_by`` exists because I invented a Bedrock id for DeepSeek, which Bedrock does
+#: not carry. It is reached on its own platform with ``DEEPSEEK_API_KEY``, and a field
+#: that says so is harder to get wrong than a name implying everything lives in one place.
 MODELS: dict[str, Model] = {
     "claude-sonnet-5": Model(
-        on_bedrock="anthropic/us.anthropic.claude-sonnet-5",
+        served_by="bedrock",
+        call_as="anthropic/us.anthropic.claude-sonnet-5",
         ids=frozenset(
             {
                 "anthropic/us.anthropic.claude-sonnet-5",
@@ -180,7 +186,8 @@ MODELS: dict[str, Model] = {
         ),
     ),
     "claude-sonnet-4.5": Model(
-        on_bedrock="anthropic/us.anthropic.claude-sonnet-4-5",
+        served_by="bedrock",
+        call_as="anthropic/us.anthropic.claude-sonnet-4-5",
         ids=frozenset(
             {
                 "anthropic/us.anthropic.claude-sonnet-4-5",
@@ -191,7 +198,8 @@ MODELS: dict[str, Model] = {
         ),
     ),
     "claude-haiku-4.5": Model(
-        on_bedrock="anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+        served_by="bedrock",
+        call_as="anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
         ids=frozenset(
             {
                 "anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
@@ -203,18 +211,17 @@ MODELS: dict[str, Model] = {
         ),
     ),
     "gpt-oss-120b": Model(
-        on_bedrock="openai/openai.gpt-oss-120b-1:0",
+        served_by="bedrock",
+        call_as="openai/openai.gpt-oss-120b-1:0",
         ids=frozenset({"openai/openai.gpt-oss-120b-1:0", "openrouter/openai/gpt-oss-120b"}),
     ),
+    # NOT on Bedrock. Reached on DeepSeek's own platform, which litellm finds through
+    # DEEPSEEK_API_KEY. build_dspy_lm already has a deepseek branch: it rejects our
+    # json_schema response_format, so that arm drops the param and parses field markers.
     "deepseek-v4-flash": Model(
-        on_bedrock="openai/deepseek.v4-flash",
-        ids=frozenset(
-            {
-                "openai/deepseek.v4-flash",
-                "openrouter/deepseek/deepseek-v4-flash",
-                "deepseek/deepseek-v4-flash",
-            }
-        ),
+        served_by="deepseek",
+        call_as="deepseek/deepseek-v4-flash",
+        ids=frozenset({"deepseek/deepseek-v4-flash", "openrouter/deepseek/deepseek-v4-flash"}),
     ),
 }
 
@@ -224,11 +231,11 @@ def model_family(name: str) -> str | None:
     return next((family for family, model in MODELS.items() if name in model.ids), None)
 
 
-def on_bedrock(family: str) -> str:
-    """The id to call *family* by on Bedrock, on the protocol native to it."""
+def call_as(family: str) -> str:
+    """The id to call *family* by, on the platform and protocol native to it."""
     if family not in MODELS:
         raise JudgeModelError(f"no recorded ids for {family!r}. Known: {sorted(MODELS)}")
-    return MODELS[family].on_bedrock
+    return MODELS[family].call_as
 
 
 def _same_model(judge: str, generator: str) -> bool:

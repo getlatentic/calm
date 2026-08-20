@@ -152,13 +152,17 @@ def test_anthropic_models_take_the_anthropic_protocol_and_others_openai():
     which Bedrock accepts without enforcing — the documented cause of the ReAct loop
     breaking. Nothing else has a native option, so nothing else has a choice.
     """
-    from experiments.h1_condition_eval.judge import MODELS, on_bedrock
+    from experiments.h1_condition_eval.judge import MODELS, call_as
 
     for family, model in MODELS.items():
-        expected = "anthropic/" if family.startswith("claude") else "openai/"
-        assert model.on_bedrock.startswith(expected), family
-        # And the id it names is one the same-model guard knows.
-        assert model.on_bedrock in model.ids, family
+        if model.served_by == "bedrock":
+            expected = "anthropic/" if family.startswith("claude") else "openai/"
+            assert model.call_as.startswith(expected), family
+        # Whoever serves it, the id it names is one the same-model guard knows.
+        assert model.call_as in model.ids, family
 
-    assert on_bedrock("claude-sonnet-5").startswith("anthropic/")
-    assert on_bedrock("gpt-oss-120b").startswith("openai/")
+    assert call_as("claude-sonnet-5").startswith("anthropic/")
+    assert call_as("gpt-oss-120b").startswith("openai/")
+    # DeepSeek is not on Bedrock; it has its own platform and its own key.
+    assert MODELS["deepseek-v4-flash"].served_by == "deepseek"
+    assert call_as("deepseek-v4-flash").startswith("deepseek/")
