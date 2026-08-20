@@ -40,6 +40,7 @@ from app.infra.dspy_lm import (
     LLM_RATE_LIMIT_RETRIES,
     LLM_REQUEST_TIMEOUT_SECONDS,
     active_model_name,
+    configured_model,
     custom_endpoint,
 )
 from experiments.h1_condition_eval.collect_judgments import DIMENSIONS, collect
@@ -293,7 +294,11 @@ def _write(run_label: str, judgments: list[dict[str, Any]], source: Path, model:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("run_label")
-    parser.add_argument("--judge-model", required=True, help="must not be the generator's model")
+    parser.add_argument(
+        "--judge-model",
+        default="",
+        help="must not be the generator's model; defaults to JUDGE_MODEL/JUDGE_PROVIDER",
+    )
     parser.add_argument("--concurrency", type=int, default=DEFAULT_CONCURRENCY)
     parser.add_argument(
         "--out",
@@ -303,10 +308,15 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    lm = build_judge_lm(args.judge_model)
+    judge_model = args.judge_model or configured_model("judge")
+    if not judge_model:
+        raise JudgeModelError(
+            "No judge model. Pass --judge-model, or set JUDGE_MODEL and JUDGE_PROVIDER."
+        )
+    lm = build_judge_lm(judge_model)
     judgments = asyncio.run(judge_run(args.run_label, lm=lm, concurrency=args.concurrency))
     source = args.out or HERE / "runs" / args.run_label / "rating" / "_judged"
-    print(f"wrote {_write(args.run_label, judgments, source, args.judge_model)}")
+    print(f"wrote {_write(args.run_label, judgments, source, judge_model)}")
     print(f"rubric dimensions: {[c['criterion_id'] for c in H1_RUBRIC]}")
     return 0
 

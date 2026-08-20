@@ -159,3 +159,37 @@ def test_the_judge_shares_the_generators_endpoint_by_default(monkeypatch):
     monkeypatch.setenv("GENERATOR_API_BASE", "https://bedrock-mantle.us-east-1.api.aws/v1")
     monkeypatch.setenv("GENERATOR_API_KEY", "shared")
     assert custom_endpoint("judge") == custom_endpoint("generator")
+
+
+def test_provider_and_model_compose_into_the_litellm_name(monkeypatch):
+    """Two halves, one source each, rather than a prefix duplicated in two places.
+
+    The provider IS the wire format litellm picks, so it is not a second fact beside the
+    model id — it is the front of it. A model already carrying a prefix is taken as-is,
+    so both styles work and neither can contradict itself.
+    """
+    from app.infra.dspy_lm import active_model_name, configured_model
+
+    monkeypatch.setenv("GENERATOR_MODEL", "openai.gpt-oss-120b-1:0")
+    monkeypatch.setenv("GENERATOR_PROVIDER", "openai")
+    monkeypatch.setenv("JUDGE_MODEL", "us.anthropic.claude-sonnet-5")
+    monkeypatch.setenv("JUDGE_PROVIDER", "anthropic")
+    assert active_model_name() == "openai/openai.gpt-oss-120b-1:0"
+    assert configured_model("judge") == "anthropic/us.anthropic.claude-sonnet-5"
+
+    monkeypatch.setenv("JUDGE_MODEL", "anthropic/us.anthropic.claude-sonnet-5")
+    assert configured_model("judge") == "anthropic/us.anthropic.claude-sonnet-5"
+
+
+def test_a_model_without_its_provider_is_refused(monkeypatch):
+    """Silently guessing the wire format is how a run reaches the wrong endpoint."""
+    from app.infra.dspy_lm import configured_model
+
+    monkeypatch.setenv("JUDGE_MODEL", "us.anthropic.claude-sonnet-5")
+    monkeypatch.delenv("JUDGE_PROVIDER", raising=False)
+    with pytest.raises(RuntimeError, match="without JUDGE_PROVIDER"):
+        configured_model("judge")
+
+    monkeypatch.setenv("JUDGE_PROVIDER", "bedrock-mantle")
+    with pytest.raises(RuntimeError, match="expected one of"):
+        configured_model("judge")

@@ -37,13 +37,43 @@ LLM_REQUEST_TIMEOUT_SECONDS = 300
 LLM_RATE_LIMIT_RETRIES = 8
 
 
+#: Wire formats litellm can be told to speak. The provider prefix is how it chooses, so
+#: this is the same fact as the prefix rather than a second one: ``anthropic`` for
+#: Anthropic models, ``openai`` for everything else on an OpenAI-compatible endpoint.
+PROVIDERS = ("openai", "anthropic", "openrouter", "deepseek", "bedrock")
+
+
+def configured_model(role: str) -> str:
+    """``{ROLE}_MODEL`` with ``{ROLE}_PROVIDER`` in front, or "" when unset.
+
+    Composed rather than duplicated: the provider IS the wire format litellm picks, so
+    setting them separately keeps one source for each half. A model given with a prefix
+    already ("anthropic/us.anthropic.claude-sonnet-5") is taken as-is, so either style
+    works and neither can contradict itself.
+    """
+    model = os.environ.get(f"{role.upper()}_MODEL", "").strip()
+    if not model:
+        return ""
+    if "/" in model:
+        return model
+    provider = os.environ.get(f"{role.upper()}_PROVIDER", "").strip().lower()
+    if not provider:
+        raise RuntimeError(
+            f"{role.upper()}_MODEL is set without {role.upper()}_PROVIDER, and the "
+            f"provider is how litellm picks the wire format. One of: {', '.join(PROVIDERS)}"
+        )
+    if provider not in PROVIDERS:
+        raise RuntimeError(f"{role.upper()}_PROVIDER={provider!r} — expected one of {PROVIDERS}")
+    return f"{provider}/{model}"
+
+
 def active_model_name() -> str:
     """The model an LM built now would use — what a run records as its provenance.
 
     Harness arms set an override per process, so the configured model is not
     necessarily the one that answered.
     """
-    return _MODEL_OVERRIDE or CONFIG.dspy_model
+    return _MODEL_OVERRIDE or configured_model("generator") or CONFIG.dspy_model
 
 
 #: Where each role's endpoint is configured. Two roles, because a judge and a generator
