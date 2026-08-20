@@ -29,6 +29,7 @@ import argparse
 import asyncio
 import json
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -141,64 +142,93 @@ def build_judge_lm(model: str) -> dspy.LM:
     )
 
 
-#: The models this study uses, and every id a provider gives them. A judge must not be
-#: the generator's model, and providers name one model many ways —
+@dataclass(frozen=True)
+class Model:
+    """One model: the id to call it by, and every id any provider gives it."""
+
+    on_bedrock: str
+    """The id to use, on the protocol that is NATIVE for this model."""
+    ids: frozenset[str]
+    """Every id, across providers and protocols — for the same-model guard only."""
+
+
+#: The models this study uses. Providers name one model many ways —
 #: ``anthropic.claude-sonnet-5-20250929-v1:0`` on Bedrock core,
-#: ``us.anthropic.claude-sonnet-5-v1:0`` on mantle, ``claude-sonnet-5`` on OpenRouter.
+#: ``us.anthropic.claude-sonnet-5-v1:0`` on mantle, ``claude-sonnet-5`` on OpenRouter —
+#: and this was once a regex trying to normalise them. It was wrong three times, which is
+#: the mistake the rest of this corpus exists to stop making: a pattern deciding a fact
+#: instead of a person recording one.
 #:
-#: This was a regex that tried to normalise those into a common shape. It was wrong three
-#: times — it fused a snapshot date into a version number, it read ``sonnet-4-5`` as a
-#: subset of ``sonnet-5`` — and it was the same mistake this whole corpus exists to stop
-#: making: a pattern deciding a fact instead of a person recording one. Add an id here
-#: when a provider gives you one; ``endpoint`` prints what yours serves.
-MODEL_IDS: dict[str, frozenset[str]] = {
-    "claude-sonnet-5": frozenset(
-        {
-            # Bedrock mantle serves both protocols; litellm picks by prefix. `anthropic/`
-            # is the native path for a Claude model, so structured output rides
-            # tool-use rather than a `response_format` the OpenAI-compat layer may
-            # accept without enforcing.
-            "anthropic/us.anthropic.claude-sonnet-5",
-            "anthropic/anthropic.claude-sonnet-5",
-            "openai/anthropic.claude-sonnet-5-v1:0",
-            "openai/us.anthropic.claude-sonnet-5-v1:0",
-            "openrouter/anthropic/claude-sonnet-5",
-        }
+#: ``on_bedrock`` carries one rule, stated as data so nobody has to remember it at a
+#: command line: **the Anthropic protocol for Anthropic models, OpenAI for everything
+#: else.** A Claude model on ``anthropic/`` returns structured output as tool-use, which
+#: it does natively; on the compatibility layer the same request rides ``response_format``,
+#: which Bedrock accepts without enforcing — the documented cause of the ReAct loop
+#: breaking in ``build_dspy_lm``. Nothing else has a native option, so nothing else has a
+#: choice to make.
+MODELS: dict[str, Model] = {
+    "claude-sonnet-5": Model(
+        on_bedrock="anthropic/us.anthropic.claude-sonnet-5",
+        ids=frozenset(
+            {
+                "anthropic/us.anthropic.claude-sonnet-5",
+                "anthropic/anthropic.claude-sonnet-5",
+                "openai/anthropic.claude-sonnet-5-v1:0",
+                "openai/us.anthropic.claude-sonnet-5-v1:0",
+                "openrouter/anthropic/claude-sonnet-5",
+            }
+        ),
     ),
-    "claude-sonnet-4.5": frozenset(
-        {
-            "openai/anthropic.claude-sonnet-4-5-v1:0",
-            "openai/us.anthropic.claude-sonnet-4-5-v1:0",
-            "openrouter/anthropic/claude-sonnet-4.5",
-        }
+    "claude-sonnet-4.5": Model(
+        on_bedrock="anthropic/us.anthropic.claude-sonnet-4-5",
+        ids=frozenset(
+            {
+                "anthropic/us.anthropic.claude-sonnet-4-5",
+                "openai/anthropic.claude-sonnet-4-5-v1:0",
+                "openai/us.anthropic.claude-sonnet-4-5-v1:0",
+                "openrouter/anthropic/claude-sonnet-4.5",
+            }
+        ),
     ),
-    "claude-haiku-4.5": frozenset(
-        {
-            "anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
-            "openai/anthropic.claude-haiku-4-5-v1:0",
-            "openai/us.anthropic.claude-haiku-4-5-v1:0",
-            "openai/us.anthropic.claude-haiku-4-5-20251001-v1:0",
-            "openrouter/anthropic/claude-haiku-4.5",
-        }
+    "claude-haiku-4.5": Model(
+        on_bedrock="anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+        ids=frozenset(
+            {
+                "anthropic/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+                "openai/anthropic.claude-haiku-4-5-v1:0",
+                "openai/us.anthropic.claude-haiku-4-5-v1:0",
+                "openai/us.anthropic.claude-haiku-4-5-20251001-v1:0",
+                "openrouter/anthropic/claude-haiku-4.5",
+            }
+        ),
     ),
-    "gpt-oss-120b": frozenset(
-        {
-            "openai/openai.gpt-oss-120b-1:0",
-            "openrouter/openai/gpt-oss-120b",
-        }
+    "gpt-oss-120b": Model(
+        on_bedrock="openai/openai.gpt-oss-120b-1:0",
+        ids=frozenset({"openai/openai.gpt-oss-120b-1:0", "openrouter/openai/gpt-oss-120b"}),
     ),
-    "deepseek-v4-flash": frozenset(
-        {
-            "openrouter/deepseek/deepseek-v4-flash",
-            "deepseek/deepseek-v4-flash",
-        }
+    "deepseek-v4-flash": Model(
+        on_bedrock="openai/deepseek.v4-flash",
+        ids=frozenset(
+            {
+                "openai/deepseek.v4-flash",
+                "openrouter/deepseek/deepseek-v4-flash",
+                "deepseek/deepseek-v4-flash",
+            }
+        ),
     ),
 }
 
 
 def model_family(name: str) -> str | None:
     """Which model an id names, or None if nobody has recorded that id."""
-    return next((family for family, ids in MODEL_IDS.items() if name in ids), None)
+    return next((family for family, model in MODELS.items() if name in model.ids), None)
+
+
+def on_bedrock(family: str) -> str:
+    """The id to call *family* by on Bedrock, on the protocol native to it."""
+    if family not in MODELS:
+        raise JudgeModelError(f"no recorded ids for {family!r}. Known: {sorted(MODELS)}")
+    return MODELS[family].on_bedrock
 
 
 def _same_model(judge: str, generator: str) -> bool:

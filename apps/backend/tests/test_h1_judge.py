@@ -106,9 +106,9 @@ def test_the_same_model_through_two_providers_is_refused():
     times: it fused a snapshot date into a version number, and it read `sonnet-4-5` as a
     subset of `sonnet-5`. A declared table cannot be wrong in a way nobody can see.
     """
-    from experiments.h1_condition_eval.judge import MODEL_IDS, _same_model, model_family
+    from experiments.h1_condition_eval.judge import MODELS, _same_model, model_family
 
-    sonnet5 = sorted(MODEL_IDS["claude-sonnet-5"])
+    sonnet5 = sorted(MODELS["claude-sonnet-5"].ids)
     for other in sonnet5[1:]:
         assert _same_model(sonnet5[0], other), other
 
@@ -125,11 +125,11 @@ def test_the_same_model_through_two_providers_is_refused():
 
 def test_no_model_id_is_claimed_by_two_families():
     """A duplicate id would make the guard answer differently depending on dict order."""
-    from experiments.h1_condition_eval.judge import MODEL_IDS
+    from experiments.h1_condition_eval.judge import MODELS
 
     seen: dict[str, str] = {}
-    for family, ids in MODEL_IDS.items():
-        for name in ids:
+    for family, model in MODELS.items():
+        for name in model.ids:
             assert name not in seen, f"{name} claimed by {seen.get(name)} and {family}"
             seen[name] = family
 
@@ -142,3 +142,23 @@ def test_a_custom_endpoint_needs_both_its_settings(monkeypatch):
     monkeypatch.delenv("JUDGE_API_KEY", raising=False)
     with pytest.raises(JudgeModelError, match="JUDGE_API_BASE is set but JUDGE_API_KEY"):
         build_judge_lm("openai/anthropic.claude-haiku-4-5")
+
+
+def test_anthropic_models_take_the_anthropic_protocol_and_others_openai():
+    """The rule, as data rather than something to remember at a command line.
+
+    A Claude model on ``anthropic/`` returns structured output as tool-use, which it does
+    natively. On the OpenAI compatibility layer the same request rides ``response_format``,
+    which Bedrock accepts without enforcing — the documented cause of the ReAct loop
+    breaking. Nothing else has a native option, so nothing else has a choice.
+    """
+    from experiments.h1_condition_eval.judge import MODELS, on_bedrock
+
+    for family, model in MODELS.items():
+        expected = "anthropic/" if family.startswith("claude") else "openai/"
+        assert model.on_bedrock.startswith(expected), family
+        # And the id it names is one the same-model guard knows.
+        assert model.on_bedrock in model.ids, family
+
+    assert on_bedrock("claude-sonnet-5").startswith("anthropic/")
+    assert on_bedrock("gpt-oss-120b").startswith("openai/")
