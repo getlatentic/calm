@@ -76,7 +76,7 @@ def test_two_roles_on_one_host_share_its_key(monkeypatch: pytest.MonkeyPatch) ->
 
 def test_deepseek_takes_the_same_two_paths(monkeypatch: pytest.MonkeyPatch) -> None:
     """The frozen run's host, which is why one rule covers both rather than a special case."""
-    monkeypatch.setenv("GENERATOR_API_KEY", "k")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "k")
     monkeypatch.setenv("GENERATOR_MODEL", "deepseek-v4-flash")
     for provider, expected in (("openai", "/v1"), ("anthropic", "/anthropic")):
         monkeypatch.setenv("GENERATOR_API_BASE", "https://api.deepseek.com/v1")
@@ -100,7 +100,7 @@ def test_each_model_is_declared_on_exactly_one_host() -> None:
     """
     for base, expected in (
         (f"{MANTLE}/v1", {"claude-sonnet-5", "claude-haiku-4.5", "gpt-oss-120b"}),
-        ("https://api.deepseek.com/v1", {"deepseek-v4-flash"}),
+        ("https://api.deepseek.com/v1", {"deepseek-v4-flash", "deepseek-v4-pro"}),
         ("https://openrouter.ai/api/v1", set()),
     ):
         assert set(hosted_at(base)) == expected
@@ -161,3 +161,29 @@ def test_the_judge_models_resolve_to_the_family_they_are_configured_as() -> None
         assert model_family(MODELS[family].call_as) == family
         assert MODELS[family].host == "bedrock-runtime"
         assert MODELS[family].call_as.startswith("bedrock/converse/")
+
+
+def test_every_role_is_callable_as_declared(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Switching a role must be a one-line edit, so every candidate has to be complete.
+
+    A role names a family; the family has to exist, resolve to itself, and sit on a host
+    that either has a key variable or is the SigV4 one. Without this, swapping the
+    generator to deepseek-v4-flash for the frozen run fails at its first call rather than
+    here.
+    """
+    from app.infra.dspy_lm import custom_endpoint
+    from app.infra.llm_models import HOSTS, ROLES, for_role
+
+    monkeypatch.setenv("BEDROCK_MANTLE_API_KEY", "k")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "k")
+    for role, family in ROLES.items():
+        assert family in MODELS, f"{role} names an unknown model {family!r}"
+        assert model_family(for_role(role)) == family
+        host = HOSTS[MODELS[family].host]
+        assert host.key_env or not host.base, f"{family} sits on a host with no key"
+
+    for family, model in MODELS.items():
+        monkeypatch.setenv("GENERATOR_MODEL", model.call_as)
+        connection = custom_endpoint("generator")
+        assert connection, f"{family} resolves to no endpoint at all"
+        assert "api_key" in connection or "aws_region_name" in connection, family

@@ -137,8 +137,15 @@ MODELS: dict[str, Model] = {
             }
         ),
     ),
-    # Generator for the frozen run, on DeepSeek's own OpenAI-compatible endpoint. Mantle
-    # carries deepseek.v3.1 and v3.2 only, so this one does not come from Bedrock.
+    # Generator for the frozen run, on DeepSeek's own OpenAI-compatible endpoint at
+    # api.deepseek.com/v1. Mantle carries deepseek.v3.1 and v3.2 only, so this one does
+    # not come from Bedrock. Both ids below were read from that API's /v1/models.
+    "deepseek-v4-pro": Model(
+        call_as="openai/deepseek-v4-pro",
+        host="deepseek",
+        ids=frozenset({"openai/deepseek-v4-pro", "deepseek/deepseek-v4-pro"}),
+        drops_response_format=True,
+    ),
     "deepseek-v4-flash": Model(
         call_as="openai/deepseek-v4-flash",
         host="deepseek",
@@ -217,6 +224,10 @@ HOSTS: dict[str, Host] = {
 #:
 #: Override per process for a bake-off arm (``--model``/``set_model_override``) or, for a
 #: one-off, with ``{ROLE}_MODEL`` + ``{ROLE}_PROVIDER`` in the environment.
+#: Switching a role is a one-line edit here, and the endpoint, key and quirks follow from
+#: the model's own record — ``deepseek-v4-flash`` moves the generator to
+#: api.deepseek.com/v1 on DEEPSEEK_API_KEY with response_format dropped, without touching
+#: anything else. ``test_every_role_is_callable_as_declared`` guards that.
 ROLES: dict[str, str] = {
     "generator": "gpt-oss-120b",
     "judge": "claude-sonnet-4.6",
