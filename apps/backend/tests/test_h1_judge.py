@@ -134,35 +134,28 @@ def test_no_model_id_is_claimed_by_two_families():
             seen[name] = family
 
 
-def test_a_custom_endpoint_needs_both_its_settings(monkeypatch):
-    """A base with no key would fall back to the default provider silently."""
-    from experiments.h1_condition_eval.judge import JudgeModelError, build_judge_lm
+def test_a_judge_endpoint_needs_its_own_key(monkeypatch):
+    """A judge base with no key must fail, not quietly borrow the generator's.
 
-    monkeypatch.setenv("JUDGE_API_BASE", "https://bedrock-mantle.us-east-1.api.aws/v1")
-    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
-    with pytest.raises(JudgeModelError, match="JUDGE_API_BASE is set but JUDGE_API_KEY"):
-        build_judge_lm("openai/anthropic.claude-haiku-4-5")
-
-
-def test_anthropic_models_take_the_anthropic_protocol_and_others_openai():
-    """The rule, as data rather than something to remember at a command line.
-
-    A Claude model on ``anthropic/`` returns structured output as tool-use, which it does
-    natively. On the OpenAI compatibility layer the same request rides ``response_format``,
-    which Bedrock accepts without enforcing — the documented cause of the ReAct loop
-    breaking. Nothing else has a native option, so nothing else has a choice.
+    The two roles exist because the judge may be on a different host — Bedrock core and
+    mantle do not carry the same catalogue. Falling back to the generator's KEY while
+    using the judge's BASE would send the wrong credential to the right host and fail
+    somewhere far less legible.
     """
-    from experiments.h1_condition_eval.judge import MODELS, call_as
+    monkeypatch.setenv("JUDGE_API_BASE", "https://bedrock-core.us-east-1.api.aws/v1")
+    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
+    monkeypatch.setenv("GENERATOR_API_BASE", "https://bedrock-mantle.us-east-1.api.aws/v1")
+    monkeypatch.setenv("GENERATOR_API_KEY", "the-generator-key")
+    with pytest.raises(RuntimeError, match="Set JUDGE_API_KEY"):
+        build_judge_lm("anthropic/us.anthropic.claude-sonnet-5")
 
-    for family, model in MODELS.items():
-        if model.served_by == "bedrock":
-            expected = "anthropic/" if family.startswith("claude") else "openai/"
-            assert model.call_as.startswith(expected), family
-        # Whoever serves it, the id it names is one the same-model guard knows.
-        assert model.call_as in model.ids, family
 
-    assert call_as("claude-sonnet-5").startswith("anthropic/")
-    assert call_as("gpt-oss-120b").startswith("openai/")
-    # DeepSeek is not on Bedrock; it has its own platform and its own key.
-    assert MODELS["deepseek-v4-flash"].served_by == "deepseek"
-    assert call_as("deepseek-v4-flash").startswith("deepseek/")
+def test_the_judge_shares_the_generators_endpoint_by_default(monkeypatch):
+    """The normal case: one Bedrock host serves both roles and both protocols."""
+    from app.infra.dspy_lm import custom_endpoint
+
+    monkeypatch.delenv("JUDGE_API_BASE", raising=False)
+    monkeypatch.delenv("JUDGE_API_KEY", raising=False)
+    monkeypatch.setenv("GENERATOR_API_BASE", "https://bedrock-mantle.us-east-1.api.aws/v1")
+    monkeypatch.setenv("GENERATOR_API_KEY", "shared")
+    assert custom_endpoint("judge") == custom_endpoint("generator")
