@@ -119,6 +119,26 @@ function translateUsage(usage) {
   }
 }
 
+/**
+ * A tool name with gpt-oss harmony control tokens removed.
+ *
+ * Observed on mantle in multi-turn agent loops, never in a single-turn call:
+ * `check_sections<|channel|>commentary` and `str_replace_editor<|channel|>commentary`
+ * arrive as the function NAME. The token is gpt-oss's channel marker surviving
+ * whatever unwraps the harmony format upstream — it arrives concatenated, not as
+ * a separate delta, so it is not this adapter mis-joining fragments. DeepSeek's
+ * own endpoint never produces it.
+ *
+ * Passing it through means the harness looks up a tool that does not exist and
+ * the turn is wasted; the model then flails, which is what a 539-second run and
+ * an empty pack looked like from the outside. Trimming at the first token yields
+ * the name the model meant.
+ */
+function toolName(raw) {
+  const cut = String(raw ?? '').indexOf('<|')
+  return cut === -1 ? String(raw ?? '') : String(raw).slice(0, cut)
+}
+
 /** Provider finish_reason to the harness's FinishReason. */
 function translateFinish(reason) {
   if (reason === 'tool_calls') return { kind: 'tool-calls' }
@@ -226,14 +246,14 @@ async function* translate(payloads) {
           yield { type: 'block-start', index: block.index, blockType: 'tool-call' }
         }
         if (call.id) block.callId = call.id
-        if (call.function?.name) block.name = call.function.name
+        if (call.function?.name) block.name = toolName(call.function.name)
         const argumentsDelta = call.function?.arguments ?? ''
         block.text += argumentsDelta
         yield {
           type: 'tool-call-delta',
           index: block.index,
           id: block.callId,
-          ...(call.function?.name ? { name: call.function.name } : {}),
+          ...(call.function?.name ? { name: toolName(call.function.name) } : {}),
           // RAW JSON string fragments, end to end. Never parsed here.
           argumentsDelta,
         }

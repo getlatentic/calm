@@ -57,12 +57,8 @@ Rules for the shape, all of them load-bearing:
 
 ## Check before you finish
 
-`check_sections.py` is in the workspace. Run it, fix anything it reports, and run
-it again until it prints OK:
-
-```sh
-python3 check_sections.py
-```
+Call the **`check_sections`** tool. Fix anything it reports and call it again,
+until it returns OK.
 
 It checks the things that would otherwise reach a reader broken: that the file
 parses, that every objective has exactly one section in order, that each section

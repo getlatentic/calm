@@ -79,6 +79,12 @@
       * Please avoid commands that may produce a very large amount of output.
       * Please run long lived commands in the background, e.g. 'sleep 10 &' or start a server in the background.
 
+# Ours, loaded by a path relative to this file, exactly like the adapter above.
+# A plain object registered with ctx.tools.register — no @deepseek-ai dependency;
+# see tools/check-sections.mjs for why that matters.
+- id: check-sections
+  name: './tools/check-sections.mjs'
+
 - id: str-replace-editor
   name: '@deepseek-ai/dsh-tool-str-replace-editor'
   config:
