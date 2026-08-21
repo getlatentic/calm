@@ -55,10 +55,16 @@ Rules for the shape, all of them load-bearing:
 - Do not invent content the inputs do not support. Where the plan records
   nothing for an objective, teach the objective from the curriculum alone.
 
-Before finishing, check the file parses and has one section per objective:
+## Check before you finish
+
+`check_sections.py` is in the workspace. Run it, fix anything it reports, and run
+it again until it prints OK:
 
 ```sh
-python3 -c "import xml.etree.ElementTree as E;r=E.parse('sections.xml').getroot();print(len(r.findall('section')),'sections')"
+python3 check_sections.py
 ```
 
-Fix anything it reports, then stop.
+It checks the things that would otherwise reach a reader broken: that the file
+parses, that every objective has exactly one section in order, that each section
+has an explanation and a worked example, and that no answer has been written
+inside its own prompt. Do not stop while it still reports a problem.

@@ -170,12 +170,23 @@ left to the model — *"the answer sat under its own question in 9 of 12
 lesson/condition cells and the raters marked it down for defeating
 self-testing."*
 
-### Still not a guarantee
+### Validated twice, and only one of them is the gate
 
-XML makes the failure gentler, not impossible. A bare `<` in "if x &lt; 5" still
-breaks the parse — loudly, which is acceptable. The quieter risk is a model that
-writes `&lt;` correctly in one place and a raw `<` in another. Any real run
-should validate sections on ingest rather than trust the agent's own check.
+XML makes the failure gentler, not impossible: a bare `<` in "if x &lt; 5" still
+breaks the parse. So the pack is checked in two places, and they are not
+redundant.
+
+**In the workspace — `check_sections.py`.** Copied in beside the task so the
+agent can check its own output and repair it before finishing. Standard library
+only, no imports from this repository and no lxml, so it cannot fail for reasons
+unrelated to the pack. It reports the bare-`<` case with the cause named, since
+`<` and `&` are the only characters XML reserves and everything else — every
+backslash — is ordinary.
+
+**On ingest — `sections_document.py validate`.** RELAX NG against `sections.rng`,
+plus the cross-file checks a grammar cannot make. **This one is the gate.** An
+agent that skips its own check, or misreads it, must still not get a bad pack to
+a rater — the same reasoning as keeping the truncation check in the adapter.
 
 ### Why the shape must be held constant
 
