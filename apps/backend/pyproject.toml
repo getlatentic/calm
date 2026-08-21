@@ -57,6 +57,9 @@ dev = [
     "vulture>=2.16",
     "xenon>=0.9.3",
 ]
+harness = [
+    "deepseek-harness-sdk>=0.1.0rc7",
+]
 
 [tool.pytest.ini_options]
 markers = [
