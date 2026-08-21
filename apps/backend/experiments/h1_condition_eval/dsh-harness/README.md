@@ -10,7 +10,10 @@ apps/backend/experiments/h1_condition_eval/dsh-harness/
 │   ├── bedrock-mantle.mjs   the adapter (plain JS, never built)
 │   ├── package.json         its two dependencies, pinned to the runtime version
 │   └── node_modules/        gitignored
-├── mantle.cordis.yml        our composition; names the adapter by path
+├── mantle.cordis.yml        our composition; names the adapter by relative path
+├── task.md                  what the agent is asked for, and the output contract
+├── sections.rng             the grammar the output must satisfy
+├── check_sections.py        copied into the workspace; the agent's own check
 └── README.md
 ```
 
@@ -77,11 +80,11 @@ depends on it.
 
 ## Running it
 
-The composition takes the adapter path and endpoint from the environment, so it
-does not care where the repository is checked out:
+`mantle.cordis.yml` names the adapter by a path relative to itself, so the
+composition works from any checkout with nothing injected. Only the endpoint
+comes from the environment:
 
 ```python
-os.environ["DSH_ADAPTER_PATH"] = str(HERE / "adapters" / "bedrock-mantle.mjs")
 os.environ["BEDROCK_MANTLE_BASE_URL"] = conn["api_base"]
 os.environ["BEDROCK_MANTLE_API_KEY"] = conn["api_key"]
 
@@ -140,10 +143,17 @@ defect as issue #162, *"LaTeX commands written with one backslash are eaten by
 the JSON parse"*, arriving by a new route. The task's own validation step did
 not catch it.
 
-This is structural, not a prompt-tuning detail. DSPy never hits it because the
-model emits typed fields and the library serialises them; escaping is never the
-model's problem. An agent authoring JSON by hand must get several hundred
-escapes right with no feedback until parse time.
+**DSPy is not immune to this, and its version is worse.** The DSPy model also
+authors JSON — the ChatAdapter prompt says *"the value you produce must adhere to
+the JSON schema"* and `parse_value` validates the string it wrote. Issue #162
+records that path hitting the same defect **23 times across two runs**, and
+failing silently rather than loudly: `\t` is a VALID JSON escape, so `\times`
+parses cleanly into a tab plus `imes`, and two blinded judges marked packs down
+for the garbled maths without knowing the cause.
+
+So the difference between the arms is recovery, not immunity — dspy retries a
+parse failure, and a valid-but-wrong escape is not a parse failure. Here the
+agent's JSON attempt at least failed loudly.
 
 ### XML inverts which characters are dangerous
 
