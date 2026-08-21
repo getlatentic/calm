@@ -116,10 +116,70 @@ It is **not** a fix for the treatment definition. A harness executes C1; it does
 not define it. Where C1 hands a unit an objective, a position and a list of
 assessment questions, no harness recovers teaching that the plan never recorded.
 
-## Output shape, and a caveat for any comparison
+## Output shape: `sections.xml`
 
-DSPy returns a typed `DraftSection` per unit. This harness writes a markdown
-file. Comparing them means either parsing that markdown back into sections or
-accepting two different output shapes — and the difference could itself explain
-a rating gap, independently of harness quality. Control for it before reading
-any comparison as a harness result.
+**The raters never see a file.** `rater_packets.build()` reads `sections_json`
+from `run.json` and renders the packet from it, so the pipeline's currency is
+structured sections — `title`, `blocks[].text`, and
+`practice[].{prompt, answer, worked_solution}`. A free-form `pack.md` cannot
+enter the pipeline at all.
+
+`task.md` therefore asks for that structure. It asks for it as **XML, not JSON**,
+and the reason is the maths.
+
+### JSON was tried and failed on the first attempt
+
+Asked for `sections.json`, the agent wrote LaTeX with single backslashes:
+
+```
+\[ d = 2r = 2 \times 5\,\text{cm} = 10\,\text{cm} \]
+```
+
+JSON requires every one of those doubled. The file was unparseable — the same
+defect as issue #162, *"LaTeX commands written with one backslash are eaten by
+the JSON parse"*, arriving by a new route. The task's own validation step did
+not catch it.
+
+This is structural, not a prompt-tuning detail. DSPy never hits it because the
+model emits typed fields and the library serialises them; escaping is never the
+model's problem. An agent authoring JSON by hand must get several hundred
+escapes right with no feedback until parse time.
+
+### XML inverts which characters are dangerous
+
+JSON makes the *most common* character in this content hazardous. XML makes only
+`<` and `&` hazardous, and neither appears anywhere in the corpus.
+
+The same lesson, regenerated against the XML contract:
+
+| | JSON | XML |
+| --- | --- | --- |
+| raw LaTeX sequences carried | failed on the first bad escape | **65** |
+| escaping required | every backslash doubled | **none — zero entities used** |
+| parses | no | **yes** |
+| `prompt`/`answer` kept separate | n/a | yes, 0 leaks |
+
+There is project precedent: `lessons/*.xml` already carries
+`\begin{tikzpicture}`, `\draw`, `\frac` and `\mathrm` raw, with no CDATA and
+no escaping, and is parsed on every run by `lesson_document.py`.
+
+`prompt` and `answer` remain separate elements. That is load-bearing: the
+renderer places questions in the pack and collects answers into "Check your
+work" at the end, and its own comment records what happened when placement was
+left to the model — *"the answer sat under its own question in 9 of 12
+lesson/condition cells and the raters marked it down for defeating
+self-testing."*
+
+### Still not a guarantee
+
+XML makes the failure gentler, not impossible. A bare `<` in "if x &lt; 5" still
+breaks the parse — loudly, which is acceptable. The quieter risk is a model that
+writes `&lt;` correctly in one place and a raw `<` in another. Any real run
+should validate sections on ingest rather than trust the agent's own check.
+
+### Why the shape must be held constant
+
+With both arms emitting the same sections through the same packet builder, the
+generator is the only thing that differs. Two different output shapes would
+confound harness quality with format — and the format effect above is known to
+be worth rubric points.
