@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from app.domains.evaluation.application.constants import H1_RUBRIC
+from experiments.h1_condition_eval.rater_packets import rating_protocol
 
 HERE = Path(__file__).parent
 DIMENSIONS = tuple(str(c["criterion_id"]) for c in H1_RUBRIC)
@@ -113,6 +114,7 @@ def main() -> int:
                 "judge_model": args.judge_model,
                 "judges_per_candidate": args.judges_per_candidate,
                 "generation_draw": args.generation_draw,
+                "protocol": rating_protocol(),
                 "run": args.run_label,
                 "judgments": judgments,
             },

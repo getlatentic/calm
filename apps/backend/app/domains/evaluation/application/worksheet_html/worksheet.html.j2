@@ -211,6 +211,10 @@
       </tbody>
     </table>
 
+    {% for note in rating_guidance %}
+    <p class="rating-guidance">{{ note }}</p>
+    {% endfor %}
+
     <table class="rubric-table">
       <thead>
         <tr>

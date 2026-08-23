@@ -67,8 +67,10 @@ export function ReferenceSheetContent({
       </dl>
 
       <ListBlock label="Curriculum objectives" items={referenceSheet.curriculum_objectives} />
+      <ListBlock label="Previous knowledge" items={referenceSheet.entry_behaviour ?? []} />
       <ListBlock label="Lesson sequence" items={referenceSheet.lesson_sequence} />
       <ListBlock label="Instructional materials" items={referenceSheet.instructional_materials} />
+      <ListBlock label="Evaluation" items={referenceSheet.evaluation ?? []} />
     </div>
   );
 }

@@ -197,7 +197,7 @@ def test_a_model_without_its_provider_is_refused(monkeypatch):
         configured_model("judge")
 
 
-def test_a_models_quirk_is_declared_not_inferred_from_its_name():
+def test_a_models_quirk_is_declared_not_inferred_from_its_name(monkeypatch) -> None:
     """The bug this exists to stop.
 
     ``drops_response_format`` used to be ``model.startswith("deepseek/")``. Pointing
@@ -212,6 +212,9 @@ def test_a_models_quirk_is_declared_not_inferred_from_its_name():
     assert MODELS["gpt-oss-120b"].drops_response_format
     assert not MODELS["claude-sonnet-5"].drops_response_format
 
+    # Each model resolves its own host, and a host demands its own key before an LM
+    # is built. The stand-in is for the build; nothing here is sent anywhere.
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-a-real-one")
     for name in ("openai/deepseek-v4-flash", "openai/openai.gpt-oss-120b-1:0"):
         set_model_override(name)
         try:

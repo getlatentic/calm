@@ -15,6 +15,7 @@ from app.domains.evaluation.application.candidate_blinding import (
     blind_candidate_groups,
 )
 from app.domains.evaluation.application.constants import (
+    H1_ALIGNMENT_GUIDANCE,
     H1_RUBRIC,
     H2_RUBRIC,
     rubric_for_display,
@@ -129,6 +130,7 @@ async def _h1_detail_payload(
             manifest=candidate_manifest,
         ),
         "rubric": rubric_for_display(H1_RUBRIC),
+        "rating_guidance": list(H1_ALIGNMENT_GUIDANCE),
         "major_issue_flags": [
             {"key": key, "label": label, "description": gloss}
             for key, label, gloss in H1_MAJOR_ISSUE_FLAGS

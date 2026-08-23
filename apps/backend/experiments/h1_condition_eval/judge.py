@@ -48,7 +48,7 @@ from app.infra.dspy_lm import (
 )
 from app.infra.llm_models import model_family
 from experiments.h1_condition_eval.collect_judgments import DIMENSIONS, collect
-from experiments.h1_condition_eval.rater_packets import build
+from experiments.h1_condition_eval.rater_packets import build, rating_protocol
 
 HERE = Path(__file__).parent
 DEFAULT_CONCURRENCY = 12
@@ -192,6 +192,7 @@ def _write(run_label: str, judgments: list[dict[str, Any]], source: Path, model:
                 "judge_model": model,
                 "judges_per_candidate": 1,
                 "generation_draw": "every repeat",
+                "protocol": rating_protocol(),
                 "run": run_label,
                 "judgments": collect(run_label, source),
             },

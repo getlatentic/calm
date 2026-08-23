@@ -211,6 +211,15 @@ export function H1RubricForm({
           sibling below it — the footer must never overlay the score buttons,
           or clicks on half-covered buttons land on the footer. */}
       <div className="min-h-0 flex-1 space-y-4 p-4 min-[1200px]:overflow-y-auto">
+        {detail.rating_guidance?.length ? (
+          <div className="space-y-2 border-l-2 border-[color:var(--line)] bg-[color:var(--panel)] px-3 py-2">
+            {detail.rating_guidance.map((note) => (
+              <p key={note} className="text-sm leading-6 text-[color:var(--muted)]">
+                {note}
+              </p>
+            ))}
+          </div>
+        ) : null}
         <div className="space-y-3">
           {detail.rubric.map((criterion) => (
             <Controller
