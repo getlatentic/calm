@@ -198,7 +198,7 @@ def test_a_malformed_tool_call_is_handed_back_rather_than_raised() -> None:
     assert message.invalid_tool_calls[0]["name"] == "add_block"
 
 
-def test_deepseek_can_still_run_the_framework_arms():
+def test_deepseek_can_still_run_the_framework_arms(monkeypatch) -> None:
     """The frozen generator must not silently exclude three of the four harnesses.
 
     DeepSeek speaks both OpenAI endpoints. Responses additionally returns
@@ -211,7 +211,9 @@ def test_deepseek_can_still_run_the_framework_arms():
     from experiments.h1_condition_eval.frameworks.provider import litellm_request
 
     # DeepSeek reached through its own OpenAI-compatible endpoint, which is how it is
-    # configured now — `deepseek/` as a provider is gone.
+    # configured now — `deepseek/` as a provider is gone. Its host demands its own key
+    # to build an LM; the stand-in is for the build, nothing here is sent.
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-a-real-one")
     set_model_override("openai/deepseek-v4-flash")
     try:
         set_reasoning_trace(False)
