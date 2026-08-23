@@ -50,6 +50,9 @@ class ContextPolicy(BaseModel):
     include_lesson_sequence: bool = False
     include_instructional_events: bool = False
     include_student_tasks: bool = False
+    #: Carry the drawing with an assessment question that depends on one. The model
+    #: reads TikZ; the label summary it is otherwise given is not the same question.
+    include_assessment_figures: bool = False
 
 
 class RetrievalPolicy(BaseModel):

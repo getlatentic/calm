@@ -63,6 +63,16 @@ def _with_step_titles(context: ContextPolicy) -> ContextPolicy:
     return context.model_copy(update={"include_step_title": True})
 
 
+def _with_assessment_figures(context: ContextPolicy) -> ContextPolicy:
+    """Carry her drawing with the assessment question that needs it.
+
+    Stripped, t3-w02 item 8 reaches the model as "[the figure is not included
+    here, marked 1cm, 5cm, 9cm]" — three of its four measurements and no trace of
+    the semicircular arc. Every draw answers 15 cm; the figure gives 32.
+    """
+    return context.model_copy(update={"include_assessment_figures": True})
+
+
 def _without_assessment(context: ContextPolicy) -> ContextPolicy:
     """The ablation: her evaluation questions withheld, the work she set kept.
 
@@ -87,6 +97,7 @@ CONTEXT_VARIANTS: dict[str, Variant] = {
     "v4-activities": Variant("v3", _with_activities),
     "v4-activities-no-assessment": Variant("v4-activities", _without_assessment),
     "v5-narration": Variant("v4-activities", _with_narration),
+    "v6-assessment-figures": Variant("v4-activities", _with_assessment_figures),
     "v5-narration-titles": Variant("v5-narration", _with_step_titles),
 }
 

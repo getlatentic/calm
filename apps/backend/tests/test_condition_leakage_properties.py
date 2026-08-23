@@ -88,6 +88,9 @@ ALWAYS_ABSENT = frozenset(
         # per-step timings were the derivation's rather than the teacher's.
         "step_title",
         "step_content",
+        # The drawing an assessment question needs. No frozen condition carries it
+        # — `v6-assessment-figures` does, and that is a variant, not a condition.
+        "assessment_figures",
         "step_structure",
         "step_timing",
         "teacher_activities",
@@ -111,6 +114,10 @@ UNUSED_GATES = {
     "include_step_content": "her step content duplicates the activities and the note",
     "include_lesson_step_structure": "instructional_type is a lossy parse of the note",
     "include_teacher_student_activities": "who did what in the room, not teaching a learner reads",
+    "include_assessment_figures": (
+        "carries a drawing with the question that needs it; the v6-assessment-figures "
+        "variant turns it on, the frozen conditions do not"
+    ),
 }
 
 P1_PROFILE = profile_for(Hypothesis.H2, ConditionCode.P1)
