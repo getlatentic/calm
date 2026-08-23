@@ -223,9 +223,9 @@ def main() -> int:
         misses = unserved(args.base)
         for family, ident, near in misses:
             print(f"  MISSING  {family}: {ident!r} is not served. Nearest: {near}")
-        for family, model in sorted(mine.items()):
+        for family, declared in sorted(mine.items()):
             if family not in {m[0] for m in misses}:
-                print(f"  ok       {family}: {model.call_as}")
+                print(f"  ok       {family}: {declared.call_as}")
         print(f"{len(mine) - len(misses)}/{len(mine)} models declared for {where} are served")
         return 1 if misses else 0
     if args.cost:

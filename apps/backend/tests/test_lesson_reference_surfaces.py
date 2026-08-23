@@ -16,8 +16,8 @@ import re
 from html import unescape
 
 import pytest
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 
+from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.evaluation.api.schemas import EvaluationReferenceSheetResponse
 from app.domains.evaluation.application.lesson_reference import lesson_reference, reference_sheet
 from app.domains.evaluation.application.packet_payloads import PacketDetailPayloads
