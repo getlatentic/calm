@@ -43,6 +43,10 @@ from experiments.h1_condition_eval.config import RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from scripts.prompt_snapshots.arms import _UncallableLM
 
+#: Lesson versions a recorded run was built against that ``eval_set.json`` has
+#: since moved past. See ``experiments/h1_condition_eval/frozen/README.md``.
+FROZEN_DIR = RUNS_DIR.parent / "frozen"
+
 COMPOSING_ARMS = {"compose", "compose-v2", "compose-reader"}
 
 ContractFor = Callable[[ReviewPackRequest], type]
@@ -85,6 +89,18 @@ def pairs(label: str) -> list[Pair]:
     return found
 
 
+def _superseded(lesson: str, digest: str) -> dict | None:
+    """The archived version of a lesson a run recorded, if the corpus moved on.
+
+    Correcting a lesson would otherwise orphan every run before it: the digest a
+    run recorded stops resolving and its prompts can never be rebuilt. The
+    archive keeps the version it saw, so the refusal below still fires for a
+    plan nobody kept and not for one that was deliberately superseded.
+    """
+    path = FROZEN_DIR / f"{lesson}-{digest}.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
 def _plans_as_run_saw_them(record: dict) -> dict[str, SessionPlanView]:
     """The frozen plans, checked against the hashes this run recorded.
 
@@ -99,6 +115,8 @@ def _plans_as_run_saw_them(record: dict) -> dict[str, SessionPlanView]:
         case = by_lesson.get(lesson)
         if case is None:
             raise ValueError(f"{lesson} ran in this experiment and is not in the frozen set")
+        if case["plan_sha256"] != digest:
+            case = _superseded(lesson, digest) or case
         if case["plan_sha256"] != digest:
             raise ValueError(
                 f"{lesson} has been re-frozen since this run: "
