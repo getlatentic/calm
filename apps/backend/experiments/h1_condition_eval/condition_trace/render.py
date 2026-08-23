@@ -13,6 +13,8 @@ import json
 from html import escape
 from pathlib import Path
 
+from app.domains.evaluation.application.worksheet_html.renderer import html_to_pdf
+
 from .assemble import ConditionTrace
 from .layers import INPUT_LAYERS, LayerTrace, trace
 
@@ -182,8 +184,6 @@ def condition_html(item: ConditionTrace, plan_title: str) -> str:
 
 
 def to_pdf(html: str, path: Path) -> Path:
-    from weasyprint import HTML  # noqa: PLC0415 — heavy import, only needed to write
-
     path.parent.mkdir(parents=True, exist_ok=True)
-    HTML(string=html).write_pdf(path)
+    path.write_bytes(html_to_pdf(html))
     return path

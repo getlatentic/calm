@@ -128,6 +128,19 @@ def _stylesheet(name: str = _STYLESHEET_NAME) -> str:
     return raw.replace("{{ font_dir }}", font_url)
 
 
+def html_to_pdf(html: str) -> bytes:
+    """Any HTML to PDF bytes, through the same native-library setup as the worksheet.
+
+    The only place in the codebase that should import WeasyPrint: a caller that
+    imports it directly works on a machine with the library path exported and
+    fails on the next one with `cannot load library 'libgobject-2.0-0'`.
+    """
+    _ensure_native_lib_path()
+    from weasyprint import HTML  # imported lazily so the native-lib path is set first
+
+    return cast(bytes, HTML(string=html, base_url=str(_PACKAGE_DIR)).write_pdf())
+
+
 def render_h1_worksheet_html_pdf(detail: Mapping[str, object]) -> bytes:
     """Render the H1 reading-note review worksheet to PDF bytes via WeasyPrint.
 
@@ -136,12 +149,7 @@ def render_h1_worksheet_html_pdf(detail: Mapping[str, object]) -> bytes:
     detail`` and ``tests.test_h1_packet_worksheet_pdf._sample_detail``). Returns a
     complete PDF document as bytes.
     """
-    _ensure_native_lib_path()
-    from weasyprint import HTML  # imported lazily so the native-lib path is set first
-
-    html = _render_html(detail)
-    # base_url lets any relative URLs (none today) resolve against this package.
-    return cast(bytes, HTML(string=html, base_url=str(_PACKAGE_DIR)).write_pdf())
+    return html_to_pdf(_render_html(detail))
 
 
 def render_h1_worksheet_html(detail: Mapping[str, object]) -> str:
