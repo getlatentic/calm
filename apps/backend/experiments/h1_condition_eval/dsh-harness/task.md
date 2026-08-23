@@ -3,7 +3,9 @@ If `inputs/lesson-plan.json` is present, use it as evidence of how the lesson wa
 planned — prior knowledge, instructional emphasis, the work set, and the expected
 depth of assessment.
 
-The reader is a JSS1 student working alone at home, with no one to ask.
+The reader is **a junior secondary student aged about 11-13 who sat in this
+lesson and is revising alone at home**, with no one to ask. The artefact is a
+take-home revision pack.
 
 ## Output
 
@@ -36,6 +38,21 @@ Two characters are the exception, because XML reserves them:
 
 Everything else is literal.
 
+### What each part is for
+
+Carried from the study's own field definitions, so this arm is briefed in the
+same terms as the other one:
+
+- **`<title>`** — the reader-facing section title.
+- **`<block type="explanation">`** — the principle, relationship, rule or
+  representation the learner needs to review this objective. Concise and
+  relational, *not* a summary of the topic.
+- **`<block type="worked_example">`** — one or more worked or modelled examples:
+  the problem, then its solution worked through, demonstrating the knowledge or
+  procedure being taught.
+- **`<practice>`** — what the learner *does*, each with the answer they check
+  against.
+
 Rules for the shape, all of them load-bearing:
 
 - At least one `explanation` block and at least one `worked_example` block per
@@ -49,11 +66,28 @@ Rules for the shape, all of them load-bearing:
 
 ## Writing rules
 
-- Never mention the teacher, the classroom, the lesson as an event, or these
-  instructions. The reader is revising a topic, not reading about a lesson.
-- Write your own titles. Never copy a planning term into reader-facing text.
-- Do not invent content the inputs do not support. Where the plan records
-  nothing for an objective, teach the objective from the curriculum alone.
+These are the artefact requirements, carried verbatim from the study's shared
+`artefact_spec` so that this arm is held to exactly what the other one is held
+to. A comparison where one generator has requirements the other lacks measures
+the prompt, not the generator.
+
+1. Speak directly to the learner about the mathematics, never about the lesson as
+   an event: no mention of the teacher or what happened in class, no lesson step
+   or objective labels, no mention of where any material came from.
+2. Write your own learner-facing section title; nothing in the inputs is a
+   heading for the reader.
+3. Teach the objective inside this lesson's topic and subtopic: examples and
+   practice must be of the kind the topic names (a lesson on algebraic
+   expressions practises on algebraic terms, not on bare numbers).
+4. Every practice question must have its answer in the section — answers at the
+   end, so the learner attempts first and then checks. (Here that is structural:
+   `<prompt>` and `<answer>` are separate, and the renderer places them.)
+5. Never refer to a picture, space, partner or answer key that is not in the pack
+   itself.
+
+And one rule of this arm's own: do not invent content the inputs do not support.
+Where the plan records nothing for an objective, teach it from the curriculum
+alone.
 
 ## Check before you finish
 
