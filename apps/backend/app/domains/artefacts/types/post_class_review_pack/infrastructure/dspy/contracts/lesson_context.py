@@ -29,6 +29,17 @@ assessment_points
   self-check against. Where one reaches past the objective, it does not narrow
   or replace what this section teaches.
 
+step_title
+  Her own heading for the part of the lesson that taught this objective. A
+  label she wrote, not a heading for the reader: it names the ground, and
+  most of the time it restates the objective you already have. Never print it.
+
+step_content
+  Her narration of that part, as she wrote it in one piece — the same sentences
+  activities carries split by actor. Read it for what she taught and the order
+  she taught it in. Where it and activities say the same thing, they are one
+  account, not two: do not teach a point twice because it reached you twice.
+
 activities
   What the teacher and the students did for this objective, in the order the
   plan records it, in the teacher's own words. Read it for the representation

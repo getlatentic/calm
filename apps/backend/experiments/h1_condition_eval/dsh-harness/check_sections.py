@@ -22,10 +22,48 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 BLOCK_TYPES = {"explanation", "worked_example"}
+#: What may appear inside each element. The grammar on ingest enforces this, and
+#: this checker did not: a pack that nested <prompt> inside a <block> instead of a
+#: <practice> passed here and was refused there, because a loop over `practice`
+#: cannot see a prompt that is somewhere else. An agent told OK by its own gate
+#: and rejected by the real one has no way to repair itself.
+ALLOWED_CHILDREN = {
+    "sections": {"section"},
+    "section": {"title", "block", "practice"},
+    "block": set(),
+    "practice": {"prompt", "answer", "worked-solution"},
+}
 
 
 def text_of(element: ET.Element | None) -> str:
     return "".join(element.itertext()).strip() if element is not None else ""
+
+
+def misplaced(root: ET.Element) -> list[str]:
+    """Elements sitting under a parent that does not take them.
+
+    Named with the parent, because "did not expect <prompt> here" is only
+    actionable if you know where "here" was.
+    """
+    found: list[str] = []
+    for parent in root.iter():
+        allowed = ALLOWED_CHILDREN.get(parent.tag)
+        if allowed is None:
+            continue
+        for child in parent:
+            if child.tag not in allowed:
+                where = f"<{parent.tag}>" + (
+                    f' type="{parent.get("type")}"' if parent.get("type") else ""
+                )
+                found.append(
+                    f"<{child.tag}> cannot go inside {where}"
+                    + (
+                        " — a question and its answer belong in <practice>"
+                        if child.tag in {"prompt", "answer", "worked-solution"}
+                        else ""
+                    )
+                )
+    return found
 
 
 def problems(xml_path: Path, curriculum_path: Path) -> list[str]:
@@ -46,6 +84,8 @@ def problems(xml_path: Path, curriculum_path: Path) -> list[str]:
     sections = root.findall("section")
     found: list[str] = []
     out: list[str] = []
+
+    out += misplaced(root)
 
     for index, section in enumerate(sections, start=1):
         objective = section.get("objective")

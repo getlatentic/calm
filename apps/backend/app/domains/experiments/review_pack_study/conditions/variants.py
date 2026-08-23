@@ -99,6 +99,9 @@ CONTEXT_VARIANTS: dict[str, Variant] = {
     "v5-narration": Variant("v4-activities", _with_narration),
     "v6-assessment-figures": Variant("v4-activities", _with_assessment_figures),
     "v5-narration-titles": Variant("v5-narration", _with_step_titles),
+    # Everything her plan holds that the frozen definition withholds. The end of the
+    # chain, so each step above it stays separately measurable.
+    "v7-full": Variant("v5-narration-titles", _with_assessment_figures),
 }
 
 FROZEN_VARIANT = "v3"
