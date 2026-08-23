@@ -290,6 +290,13 @@ def _summary(comparison: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _shown(path: Path) -> str:
+    try:
+        return str(path.relative_to(HERE))
+    except ValueError:
+        return str(path)
+
+
 def load_plans() -> dict[str, SessionPlanView]:
     cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
     return {c["lesson"]: SessionPlanView.model_validate(c["plan"]) for c in cases}
@@ -330,14 +337,14 @@ def main() -> int:
                 ensure_ascii=False,
             )
         )
-        print(f"  {path.relative_to(HERE)}: {len(arm.units)} unit requests")
+        print(f"  {_shown(path)}: {len(arm.units)} unit requests")
 
     for left, right in zip(arms, arms[1:], strict=False):
         comparison = compare(left, right)
         path = args.out / f"{left.variant}--vs--{right.variant}.json"
         path.write_text(json.dumps(comparison, indent=1, ensure_ascii=False))
         print(_summary(comparison))
-        print(f"  {path.relative_to(HERE)}")
+        print(f"  {_shown(path)}")
     return 0
 
 

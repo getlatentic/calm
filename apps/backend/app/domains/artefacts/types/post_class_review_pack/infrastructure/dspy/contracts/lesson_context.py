@@ -29,8 +29,22 @@ assessment_points
   self-check against. Where one reaches past the objective, it does not narrow
   or replace what this section teaches.
 
+activities
+  What the teacher and the students did for this objective, in the order the
+  plan records it, in the teacher's own words. Read it for the representation
+  she chose, the order she taught in, what the students were asked to do and
+  how their work was checked, and keep to those. A student line marked
+  sets_work is work the lesson set; one not so marked is participation inside
+  the teacher's explanation, not a task. Where a line says the same thing as
+  student_tasks, student_tasks is the statement of the task — do not set it
+  twice. Never narrate any of this: the reader meets the mathematics, not the
+  classroom, and is never told what the teacher or the class did.
+
 INSTRUCTIONAL EVENTS. Where unit_context gives instructional_events, it names
 the teaching functions this section's material was taught through, in order.
+Where activities is also given, the events are its labels and the activities
+are what they label; read the events through the activities, not instead of
+them.
 Realise them for a learner working alone, following that order where it works
 on the page:
 

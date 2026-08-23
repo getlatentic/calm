@@ -178,12 +178,19 @@ class GenerationPolicyContext(BaseModel):
 
 
 class StepActivityView(BaseModel):
-    """One action in a lesson step, and who performs it."""
+    """One action in a lesson step, who performs it, and whether it is work set.
+
+    ``sets_work`` is the read verdict on a student line — performance the lesson
+    set, as against participation inside the teacher's exposition — and it is kept
+    here because dropping it leaves "identify their properties" and "construct
+    angle 90 degrees" looking like the same kind of line.
+    """
 
     model_config = ConfigDict(extra="ignore")
 
     who: str
     what: str
+    sets_work: bool | None = None
 
 
 class SectionGenerationUnit(BaseModel):
