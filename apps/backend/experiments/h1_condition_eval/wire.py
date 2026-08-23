@@ -23,9 +23,9 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import difflib
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -193,57 +193,80 @@ async def render_arm(
     return arm
 
 
-def _changed_span(before: str, after: str, context: int = 60) -> dict[str, str]:
-    """Where one line became another: the common prefix and suffix stripped.
+FIELD_HEADER = re.compile(r"\[\[ ## ([a-z_]+) ## \]\]\n", re.I)
 
-    A unit's context is one JSON line in the prompt, so a field added to it
-    changes one line, and a line-level diff shows two near-identical kilobyte
-    strings. This shows the inserted or replaced span and a little of what
-    surrounds it, which is what a reader needs to confirm that ONLY the intended
-    field moved.
+
+def _fields_in(messages: list[dict[str, Any]]) -> dict[str, Any]:
+    """The adapter's own field blocks, parsed where they are JSON.
+
+    The request is one string per message, and a field added to a unit's context
+    lands wherever the model's field order puts it — usually in the middle. A
+    text diff of that reports the whole shifted tail as removed-and-re-added,
+    and a character-level one invents alignments inside the JSON. The adapter
+    delimits its fields, so the honest comparison is per field, structural where
+    the field is structured.
     """
-    prefix = 0
-    while prefix < min(len(before), len(after)) and before[prefix] == after[prefix]:
-        prefix += 1
-    suffix = 0
-    while (
-        suffix < min(len(before), len(after)) - prefix and before[-1 - suffix] == after[-1 - suffix]
-    ):
-        suffix += 1
-    return {
-        "before_context": before[max(0, prefix - context) : prefix],
-        "removed": before[prefix : len(before) - suffix],
-        "added": after[prefix : len(after) - suffix],
-        "after_context": after[len(after) - suffix : len(after) - suffix + context],
-    }
-
-
-def _span_diff(a: str, b: str) -> list[dict[str, Any]]:
-    """Each changed line as its changed span; whole lines only when unpaired."""
-    out: list[dict[str, Any]] = []
-    removed: list[str] = []
-    added: list[str] = []
-
-    def flush() -> None:
-        for before, after in zip(removed, added, strict=False):
-            out.append(_changed_span(before, after))
-        for line in removed[len(added) :]:
-            out.append({"removed": line[:400]})
-        for line in added[len(removed) :]:
-            out.append({"added": line[:400]})
-        removed.clear()
-        added.clear()
-
-    for line in difflib.unified_diff(a.splitlines(), b.splitlines(), lineterm="", n=0):
-        if line.startswith(("---", "+++")):
+    out: dict[str, Any] = {}
+    for index, message in enumerate(messages):
+        content = str(message.get("content", ""))
+        parts = FIELD_HEADER.split(content)
+        if len(parts) == 1:
+            out[f"message[{index}].{message.get('role', '?')}"] = content
             continue
-        if line.startswith("@@"):
-            flush()
-        elif line.startswith("-"):
-            removed.append(line[1:])
-        elif line.startswith("+"):
-            added.append(line[1:])
-    flush()
+        out[f"message[{index}].preamble"] = parts[0]
+        for name, body in zip(parts[1::2], parts[2::2], strict=True):
+            body = body.strip()
+            try:
+                out[name] = json.loads(body)
+            except (ValueError, TypeError):
+                out[name] = body
+    return out
+
+
+def _diff_value(name: str, before: Any, after: Any) -> list[dict[str, Any]]:
+    """One entry per difference, naming the key rather than the byte offset."""
+    if before == after:
+        return []
+    if isinstance(before, dict) and isinstance(after, dict):
+        out = []
+        for key in sorted(set(before) | set(after)):
+            if key not in before:
+                out.append({"field": name, "key": key, "added": _short(after[key])})
+            elif key not in after:
+                out.append({"field": name, "key": key, "removed": _short(before[key])})
+            elif before[key] != after[key]:
+                out.append(
+                    {
+                        "field": name,
+                        "key": key,
+                        "removed": _short(before[key]),
+                        "added": _short(after[key]),
+                    }
+                )
+        return out
+    return [{"field": name, "removed": _short(before), "added": _short(after)}]
+
+
+def _short(value: Any, limit: int = 300) -> str:
+    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=str)
+    return text if len(text) <= limit else text[:limit] + "…"
+
+
+def _span_diff(left: WireRequest, right: WireRequest) -> list[dict[str, Any]]:
+    """Every difference between two requests, by name and key."""
+    before, after = _fields_in(left.messages), _fields_in(right.messages)
+    out: list[dict[str, Any]] = []
+    for name in sorted(set(before) | set(after)):
+        if name not in before:
+            out.append({"field": name, "added": _short(after[name])})
+        elif name not in after:
+            out.append({"field": name, "removed": _short(before[name])})
+        else:
+            out += _diff_value(name, before[name], after[name])
+    for key in sorted(set(left.body()["kwargs"]) | set(right.body()["kwargs"])):
+        a, b = left.body()["kwargs"].get(key), right.body()["kwargs"].get(key)
+        if a != b:
+            out.append({"field": f"kwargs.{key}", "removed": _short(a), "added": _short(b)})
     return out
 
 
@@ -273,7 +296,7 @@ def compare(left: ArmWire, right: ArmWire) -> dict[str, Any]:
             right.variant: b[key].digest,
         }
         if not same:
-            row["diff"] = _span_diff(a[key].request.readable(), b[key].request.readable())
+            row["diff"] = _span_diff(a[key].request, b[key].request)
         rows.append(row)
     return {"left": left.variant, "right": right.variant, "units": rows}
 

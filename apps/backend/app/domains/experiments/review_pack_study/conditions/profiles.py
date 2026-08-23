@@ -31,12 +31,13 @@ _FULL_LESSON_PLAN_CONTEXT = ContextPolicy(
     # prompt. ``instructional_events`` says the same thing from her Presentation column,
     # ordered and in her own terms, so this is superseded rather than merely dropped.
     include_lesson_step_structure=False,
-    # She writes a BARE step label — "STEP 1:", "Step II" — and runs the narration on the
-    # same line. Verified against the page images for t2-w09, t3-w06 and t3-w09; the one
-    # descriptor she wrote anywhere is t3-w09's "Meaning of statistics". Every other title
-    # in the transcripts is the transcriber's summary, and each paraphrases the step's
-    # OBJECTIVE, which the unit already carries verbatim in ``objective_text``. So the
-    # field adds no plan evidence and its content has no source in her document.
+    # Her own heading for each step. The descriptor of 12 of the 17 core-step titles
+    # appears verbatim on her page, so this is her text and not the transcriber's —
+    # an earlier note here said the opposite and was measured wrong. What it is NOT is
+    # new: 12 of 17 are half or more the objective's own words, which the unit already
+    # carries in ``objective_text``, and t3-w05's two are bare "Step 1"/"Step II" with
+    # no descriptor at all. The `v5-narration-titles` variant sends it; this frozen
+    # definition does not.
     include_step_title=False,
     # A step's ``content`` is her Presentation narration as one paragraph — the same
     # sentences ``activities`` carries split by actor — so sending both says everything

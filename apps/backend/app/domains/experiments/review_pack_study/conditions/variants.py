@@ -41,6 +41,28 @@ def _with_activities(context: ContextPolicy) -> ContextPolicy:
     return context.model_copy(update={"include_teacher_student_activities": True})
 
 
+def _with_narration(context: ContextPolicy) -> ContextPolicy:
+    """Her Presentation narration as she wrote it, unsplit by actor.
+
+    ``activities`` is the same sentences parsed into who/what; this is the
+    paragraph they came from. Measured against them it is 84% the same words,
+    the rest being the connectives a parse drops — so it is sent for
+    completeness of the plan as a document, not because it carries new content.
+    """
+    return context.model_copy(update={"include_step_content": True})
+
+
+def _with_step_titles(context: ContextPolicy) -> ContextPolicy:
+    """Her own heading for each step.
+
+    Provenance-clean: the descriptor of 12 of the cohort's 17 core-step titles
+    appears verbatim on her page. Two carry no descriptor at all ("Step 1"), and
+    12 are half or more the objective's own words, so most of what this adds the
+    unit already had under another name.
+    """
+    return context.model_copy(update={"include_step_title": True})
+
+
 def _without_assessment(context: ContextPolicy) -> ContextPolicy:
     """The ablation: her evaluation questions withheld, the work she set kept.
 
@@ -64,6 +86,8 @@ CONTEXT_VARIANTS: dict[str, Variant] = {
     "v3": Variant(None, _as_frozen),
     "v4-activities": Variant("v3", _with_activities),
     "v4-activities-no-assessment": Variant("v4-activities", _without_assessment),
+    "v5-narration": Variant("v4-activities", _with_narration),
+    "v5-narration-titles": Variant("v5-narration", _with_step_titles),
 }
 
 FROZEN_VARIANT = "v3"

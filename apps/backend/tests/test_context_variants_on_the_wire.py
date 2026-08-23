@@ -110,14 +110,22 @@ def test_on_the_wire_c0_is_byte_identical_across_variants(both_arms: tuple) -> N
 
 
 def test_on_the_wire_the_variant_is_a_pure_insertion_of_its_one_field(both_arms: tuple) -> None:
+    """One key added to one field, nothing removed and nothing else changed.
+
+    Asserted structurally, on the adapter's own field blocks. A text diff cannot
+    make this claim: the added key lands in the middle of the unit's JSON, so a
+    prefix/suffix diff reports the shifted tail as removed and a character-level
+    one invents alignments inside the JSON.
+    """
     rows = compare(*both_arms)["units"]
     differing = [r for r in rows if r["condition"] == "C1" and r["status"] == "differs"]
     assert differing, "t3-w02 has activities on its first two steps, so C1 must differ"
     for row in differing:
         assert len(row["diff"]) == 1, row["diff"]
-        span = row["diff"][0]
-        assert span["removed"] == ""
-        assert "activities" in (span["before_context"] + span["added"])
+        entry = row["diff"][0]
+        assert entry["field"] == "unit_context"
+        assert entry["key"] == "activities"
+        assert "removed" not in entry
 
 
 def test_a_unit_with_no_activities_is_identical_under_both(both_arms: tuple) -> None:
