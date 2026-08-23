@@ -208,18 +208,24 @@ def _fields_in(messages: list[dict[str, Any]]) -> dict[str, Any]:
     """
     out: dict[str, Any] = {}
     for index, message in enumerate(messages):
+        role = str(message.get("role", "?"))
         content = str(message.get("content", ""))
         parts = FIELD_HEADER.split(content)
+        # Namespaced by MESSAGE, not by field name. The system message describes
+        # `unit_context` and the user message carries its value, so a flat key let
+        # the value overwrite the description and dropped most of the system
+        # message from every comparison — a unit could differ with an empty diff.
+        prefix = f"{role}[{index}]"
         if len(parts) == 1:
-            out[f"message[{index}].{message.get('role', '?')}"] = content
+            out[prefix] = content
             continue
-        out[f"message[{index}].preamble"] = parts[0]
+        out[f"{prefix}.preamble"] = parts[0]
         for name, body in zip(parts[1::2], parts[2::2], strict=True):
             body = body.strip()
             try:
-                out[name] = json.loads(body)
+                out[f"{prefix}.{name}" if role != "user" else name] = json.loads(body)
             except (ValueError, TypeError):
-                out[name] = body
+                out[f"{prefix}.{name}" if role != "user" else name] = body
     return out
 
 

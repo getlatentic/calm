@@ -119,18 +119,28 @@ def test_on_the_wire_the_variant_is_a_pure_insertion_of_its_one_field(both_arms:
     """
     rows = compare(*both_arms)["units"]
     differing = [r for r in rows if r["condition"] == "C1" and r["status"] == "differs"]
-    assert differing, "t3-w02 has activities on its first two steps, so C1 must differ"
+    assert len(differing) == 3, "every C1 unit differs: the codebook gains the field's entry"
     for row in differing:
-        assert len(row["diff"]) == 1, row["diff"]
-        entry = row["diff"][0]
-        assert entry["field"] == "unit_context"
-        assert entry["key"] == "activities"
-        assert "removed" not in entry
+        payload = [x for x in row["diff"] if x["field"] == "unit_context"]
+        instructions = [x for x in row["diff"] if x["field"].startswith("system")]
+        assert instructions, "the condition must be told what the new field is"
+        # No removal from the PAYLOAD. The instructions are a block of text that
+        # gains an entry, so they show as replaced rather than appended; the data
+        # is what must only ever grow.
+        assert not any("removed" in x for x in payload), payload
+        # Two of t3-w02's three steps carry activities; the third has none, so its
+        # payload is unchanged and only the codebook moves.
+        assert [x["key"] for x in payload] in ([], ["activities"]), payload
 
 
-def test_a_unit_with_no_activities_is_identical_under_both(both_arms: tuple) -> None:
-    # t3-w02's perimeter step has no activities (its content is a researcher title),
-    # so the variant has nothing to add there and must say so.
+def test_a_unit_with_no_activities_gains_nothing_in_its_payload(both_arms: tuple) -> None:
+    """t3-w02's perimeter step has no activities, so only its codebook changes.
+
+    It is no longer byte-identical: a condition is told about the fields it
+    carries, so turning the field on changes what every one of its units is told
+    even where the lesson has nothing to put in it.
+    """
     rows = compare(*both_arms)["units"]
-    same = [r for r in rows if r["condition"] == "C1" and r["status"] == "identical"]
-    assert [r["objective"] for r in same] == ["lo-t3w02-03"]
+    bare = next(r for r in rows if r["condition"] == "C1" and r["objective"] == "lo-t3w02-03")
+    assert not [x for x in bare["diff"] if x["field"] == "unit_context"]
+    assert [x for x in bare["diff"] if x["field"].startswith("system")]

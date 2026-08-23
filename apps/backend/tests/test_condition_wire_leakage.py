@@ -319,8 +319,12 @@ def test_which_signature_each_condition_sends(
     if mode == "shared":
         assert len(set(fingerprints.values())) == 1
     else:
+        # Under `leveled` a signature carries the codebook for its OWN fields, so
+        # the prompt fingerprint separates conditions that differ in what they are
+        # given — C0 receives no lesson plan and is told about none. The signature
+        # NAME still groups by evidence level, which is what the table above pins.
         assert fingerprints[ConditionCode.C1] != fingerprints[ConditionCode.C2]
-        assert fingerprints[ConditionCode.C0] == fingerprints[ConditionCode.C1]
+        assert fingerprints[ConditionCode.C0] != fingerprints[ConditionCode.C1]
         assert fingerprints[ConditionCode.C2] == fingerprints[ConditionCode.C3]
 
 
