@@ -104,6 +104,14 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 #: gitignored file: adding GENERATOR_MODEL to .env turned three green tests red in the
 #: full run only, while each still passed when run alone. Popping at conftest import is
 #: too early — litellm has not been imported yet — so it is done per test below.
+# Seven test modules import ``app.main``, which builds the generator LM at import
+# time and so demands a key during COLLECTION — before any fixture has run. On a
+# machine with a .env that passed silently; in a clean checkout every one of them
+# failed to collect. A default set here is in place before the first test module
+# is imported, and ``load_dotenv`` never overrides a variable that is already set,
+# so it cannot be displaced by the developer's real key either.
+os.environ.setdefault("BEDROCK_MANTLE_API_KEY", "test-key-not-a-real-one")
+
 ROLE_SETTINGS = (
     "BEDROCK_MANTLE_API_KEY",
     "GENERATOR_API_BASE",
