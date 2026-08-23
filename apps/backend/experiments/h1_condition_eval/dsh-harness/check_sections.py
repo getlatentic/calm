@@ -64,9 +64,9 @@ def problems(xml_path: Path, curriculum_path: Path) -> list[str]:
             if kind not in BLOCK_TYPES:
                 out.append(f"{where}: block type {kind!r} — use one of {sorted(BLOCK_TYPES)}")
         if "explanation" not in kinds:
-            out.append(f"{where}: needs at least one <block type=\"explanation\">")
+            out.append(f'{where}: needs at least one <block type="explanation">')
         if "worked_example" not in kinds:
-            out.append(f"{where}: needs at least one <block type=\"worked_example\">")
+            out.append(f'{where}: needs at least one <block type="worked_example">')
 
         for position, item in enumerate(section.findall("practice"), start=1):
             prompt, answer = text_of(item.find("prompt")), text_of(item.find("answer"))
