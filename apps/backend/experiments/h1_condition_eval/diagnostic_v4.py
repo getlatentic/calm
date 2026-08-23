@@ -23,6 +23,9 @@ RUNS = HERE / "runs"
 OUT = RUNS / "DIAGNOSTIC-V4-RESULTS.md"
 
 ARMS = {"D0": ("diag-v3", "C0"), "D1": ("diag-v3", "C1"), "D2": ("diag-v4", "C1")}
+ABLATION = {"D3": ("diag-v4-noassess", "C1")}
+ABLATION_NULL_BAND = 0.25
+ABLATION_EFFECT = -0.5
 DIMENSIONS = (
     "taught_lesson_alignment",
     "objective_curriculum_alignment",
@@ -105,6 +108,79 @@ def _pool(cells: list[Cell]) -> Cell:
     return pooled
 
 
+def _ablation_available() -> bool:
+    run, _ = ABLATION["D3"]
+    return all((RUNS / run / "rating" / f"judgments_pass_{p}.json").exists() for p in PASSES)
+
+
+def _lesson_diff(treat: Cell, base: Cell, lesson: str) -> float:
+    c = _contrast(treat, base, ENDPOINT)
+    return float(dict(zip(c["lessons"], c["diffs"], strict=True))[lesson])
+
+
+def _ablation(per_pass: dict) -> list[str]:
+    """D3 against D2, read by the bands fixed before it was generated."""
+    run, cond = ABLATION["D3"]
+    d3 = {p: _load(run, cond, p) for p in PASSES}
+    pooled = {arm: _pool([per_pass[arm][p][0] for p in PASSES]) for arm in ARMS}
+    pooled["D3"] = _pool([d3[p][0] for p in PASSES])
+    c = _contrast(pooled["D3"], pooled["D2"], ENDPOINT)
+    if abs(c["mean"]) < ABLATION_NULL_BAND:
+        reading = (
+            "**within the null band** — reuse did not earn the score; the t2-w09 effect "
+            "is the plan, not the copying."
+        )
+    elif c["mean"] <= ABLATION_EFFECT:
+        reading = (
+            "**at or past the effect band** — her evaluation questions contribute to "
+            "judged alignment. Legitimate by the rubric guidance *and* indistinguishable "
+            "here from reuse being rewarded; both readings stand, neither is chosen."
+        )
+    else:
+        reading = "**between the bands** — reported as between, with the per-lesson diffs."
+    lines = [
+        "## Ablation — D3 (no assessment) against D2, pooled",
+        "",
+        f"Bands fixed before generation: |Δ| < {ABLATION_NULL_BAND} null; "
+        f"Δ ≤ {ABLATION_EFFECT} effect.",
+        "",
+        "| contrast | mean Δ | +/0/− | p | per lesson |",
+        "|---|---:|:-:|---:|---|",
+        _fmt_contrast("**D3 − D2** (the ablation)", c),
+        _fmt_contrast("D3 − D1", _contrast(pooled["D3"], pooled["D1"], ENDPOINT)),
+        _fmt_contrast("D3 − D0", _contrast(pooled["D3"], pooled["D0"], ENDPOINT)),
+        "",
+        f"Reading: {reading}",
+        "",
+        "t2-w09 alone, against D0: "
+        f"D2 {_lesson_diff(pooled['D2'], pooled['D0'], 't2-w09'):+.2f} → "
+        f"D3 {_lesson_diff(pooled['D3'], pooled['D0'], 't2-w09'):+.2f}.",
+        "",
+        "### Non-inferiority — D3 − D2 on the other dimensions",
+        "",
+        "| dimension | mean Δ | +/0/− | p | verdict |",
+        "|---|---:|:-:|---:|---|",
+    ]
+    for dim in DIMENSIONS[1:]:
+        k = _contrast(pooled["D3"], pooled["D2"], dim)
+        pos, zero, neg = k["signs"]
+        pv = "—" if k["p"] is None else f"{k['p']:.3f}"
+        verdict = "not inferior" if k["mean"] > -NON_INFERIORITY_MARGIN else "**inferior**"
+        lines.append(f"| {dim} | {k['mean']:+.2f} | {pos}/{zero}/{neg} | {pv} | {verdict} |")
+    lines += ["", "| D3 pass | overlap ρ | n |", "|---|---:|---:|"]
+    for p in PASSES:
+        rho, n = _overlap_rho(d3[p][1])
+        lines.append(f"| {p} | {'—' if rho is None else f'{rho:+.2f}'} | {n} |")
+    means = [statistics.fmean(_lesson_means(pooled["D3"], d).values()) for d in DIMENSIONS]
+    lines += [
+        "",
+        "D3 arm means, pooled: "
+        + ", ".join(f"{d} {m:.2f}" for d, m in zip(DIMENSIONS, means, strict=True)),
+        "",
+    ]
+    return lines
+
+
 def report() -> str:
     per_pass = {arm: {p: _load(run, cond, p) for p in PASSES} for arm, (run, cond) in ARMS.items()}
     lines = [
@@ -181,6 +257,8 @@ def report() -> str:
         pooled = _pool([per_pass[arm][p][0] for p in PASSES])
         means = [statistics.fmean(_lesson_means(pooled, d).values()) for d in DIMENSIONS]
         lines.append(f"| {arm} | " + " | ".join(f"{m:.2f}" for m in means) + " |")
+    if _ablation_available():
+        lines += [""] + _ablation(per_pass)
     lines += [
         "",
         "## Predeclared triggers for the no-assessment ablation",
