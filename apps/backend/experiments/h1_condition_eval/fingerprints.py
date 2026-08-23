@@ -58,7 +58,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tool
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
     reading_tools,
 )
-from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.infra.dspy_lm import active_model_name, sampling_settings
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
@@ -84,11 +84,14 @@ def fingerprint_material(
     signatures: str = "shared",
     note_source: str = "raw",
     figures: str = "reference",
+    context_variant: str = "v3",
 ) -> dict[str, str]:
     """Return every named input that decides what the model sees or produces."""
+    profiles = profiles_for_variant(context_variant)
     return {
         "arm.model": model or active_model_name(),
         "arm.generator": generator,
+        "arm.context_variant": context_variant,
         "arm.repair": repair,
         "arm.signatures": signatures,
         **{
@@ -105,7 +108,7 @@ def fingerprint_material(
         "generate.instructions": str(WriteSection.instructions),
         **{
             f"instruction_summary.{code.value}": instruction_summary(
-                H1_CONDITION_PROFILES[code].generation_policy()
+                profiles[code].generation_policy()
             )
             for code in H1_EVAL_CONDITIONS
         },
@@ -134,7 +137,7 @@ def fingerprint_material(
         if note_source == "clean"
         else "",
         **{
-            f"validation.{code.value}": H1_CONDITION_PROFILES[code].validation.model_dump_json()
+            f"validation.{code.value}": profiles[code].validation.model_dump_json()
             for code in H1_EVAL_CONDITIONS
         },
         **{
@@ -151,6 +154,7 @@ def material_digests(
     signatures: str = "shared",
     note_source: str = "raw",
     figures: str = "reference",
+    context_variant: str = "v3",
 ) -> dict[str, str]:
     """Return one short digest per named run input."""
     return {
@@ -162,6 +166,7 @@ def material_digests(
             signatures,
             note_source,
             figures,
+            context_variant=context_variant,
         ).items()
     }
 
@@ -173,6 +178,7 @@ def fingerprint(
     signatures: str = "shared",
     note_source: str = "raw",
     figures: str = "reference",
+    context_variant: str = "v3",
 ) -> str:
     """Return one label digest over every named run input."""
     material = [
@@ -184,6 +190,7 @@ def fingerprint(
             signatures,
             note_source,
             figures,
+            context_variant=context_variant,
         ).items()
     ]
     digest = hashlib.sha256("\n".join(material).encode()).hexdigest()[:10]
@@ -201,6 +208,7 @@ def write_fingerprint(
     signatures: str = "shared",
     note_source: str = "raw",
     figures: str = "reference",
+    context_variant: str = "v3",
 ) -> None:
     """Record the label's named input digests beside the generated run."""
     record = {
@@ -212,6 +220,7 @@ def write_fingerprint(
             signatures,
             note_source,
             figures,
+            context_variant=context_variant,
         ),
     }
     if note:

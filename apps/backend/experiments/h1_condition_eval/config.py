@@ -36,6 +36,7 @@ class RunConfig:
     figures: FigureSource = "reference"
     repeats: int = 1
     temperature: float = 0.0
+    context_variant: str = "v3"
     providers: tuple[str, ...] = ()
     ignored_providers: tuple[str, ...] = ()
     require_parameters: bool = False

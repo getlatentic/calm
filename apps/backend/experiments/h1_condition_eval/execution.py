@@ -35,7 +35,8 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repa
     RepairGeneratedSection,
 )
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
+from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.infra.dspy_lm import (
     build_dspy_lm,
     set_model_override,
@@ -65,6 +66,7 @@ async def run_case(
     lesson: str,
     plan_dict: dict[str, Any],
     condition: ConditionCode,
+    profile: ConditionProfile,
     arm: dict[str, object],
     *,
     figures: FigureSource,
@@ -72,7 +74,6 @@ async def run_case(
     """Generate and measure one lesson-condition cell."""
     plan = SessionPlanView.model_validate(plan_dict)
     sources = LessonSources.unresolved(plan.references)
-    profile = H1_CONDITION_PROFILES[condition]
     units = (
         BaseReviewPackRequestBuilder(figures=figures)
         .build(
@@ -174,6 +175,7 @@ async def run_evaluation(config: RunConfig) -> int:
         config.signatures,
         config.note_source,
         config.figures,
+        context_variant=config.context_variant,
     )
     arm_record: dict[str, object] = {
         "model": config.model or "config-default",
@@ -185,20 +187,24 @@ async def run_evaluation(config: RunConfig) -> int:
         "signatures": config.signatures,
         "note_source": config.note_source,
         "figures": config.figures,
+        # Which definition of the lesson-plan conditions this run executed. `v3` is the
+        # frozen one; anything else is a named diagnostic derived from it (variants.py),
+        # and a run that does not say which it ran cannot be compared to one that does.
+        "context_variant": config.context_variant,
     }
+    profiles = profiles_for_variant(config.context_variant)
     harness = harness_for(config.generator).recorded()
     print(
         f"run label: {label}   arm: {arm_record['generator']}/{arm_record['model']}   "
         f"harness: {harness['loop']} on {harness['framework']} "
         f"{harness['framework_version']}   "
         f"conditions: {[condition.value for condition in conditions]}   "
+        f"context: {config.context_variant}   "
         f"lessons: {[case['lesson'] for case in cases]}"
     )
     print(f"  NOTES: {describe_note_source(config.note_source)}")
     arm = GENERATOR_ARMS[config.generator]
-    unsupported = [
-        code.value for code in conditions if not arm.supports(H1_CONDITION_PROFILES[code])
-    ]
+    unsupported = [code.value for code in conditions if not arm.supports(profiles[code])]
     if unsupported:
         raise SystemExit(
             f"--generator {config.generator} reads evidence through tools, and "
@@ -214,7 +220,7 @@ async def run_evaluation(config: RunConfig) -> int:
 
     def generator_for(case: dict[str, Any], code: ConditionCode) -> GenerateBaseReviewPack:
         section_generator = arm.build(
-            profile=H1_CONDITION_PROFILES[code],
+            profile=profiles[code],
             case=case,
             workspace_root=RUNS_DIR / label / "workspace" / code.value / case["lesson"],
             signatures=config.signatures,
@@ -238,6 +244,7 @@ async def run_evaluation(config: RunConfig) -> int:
                     case["lesson"],
                     case["plan"],
                     code,
+                    profiles[code],
                     arm_record,
                     figures=config.figures,
                 )
@@ -248,6 +255,7 @@ async def run_evaluation(config: RunConfig) -> int:
                     case["lesson"],
                     case["plan"],
                     code,
+                    profiles[code],
                     arm_record,
                     figures=config.figures,
                 )
@@ -282,6 +290,7 @@ async def run_evaluation(config: RunConfig) -> int:
         signatures=config.signatures,
         note_source=config.note_source,
         figures=config.figures,
+        context_variant=config.context_variant,
     )
     _write_traces(run_dir)
     _write_run(run_dir, label, rows, arm_record)
