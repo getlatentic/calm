@@ -41,10 +41,12 @@ def test_c0_is_the_same_c0_under_every_variant(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", sorted(set(CONTEXT_VARIANTS) - {FROZEN_VARIANT}))
-def test_a_variant_changes_exactly_one_context_field(name: str) -> None:
-    frozen = H1_CONDITION_PROFILES[ConditionCode.C1].context.model_dump()
+def test_a_variant_changes_exactly_one_context_field_from_its_parent(name: str) -> None:
+    parent = CONTEXT_VARIANTS[name].parent
+    assert parent is not None
+    base = profiles_for_variant(parent)[ConditionCode.C1].context.model_dump()
     varied = profiles_for_variant(name)[ConditionCode.C1].context.model_dump()
-    changed = {k for k in frozen if frozen[k] != varied[k]}
+    changed = {k for k in base if base[k] != varied[k]}
     assert len(changed) == 1, changed
 
 

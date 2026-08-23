@@ -16,6 +16,7 @@ rung and leaving the rest on the old definition.
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from app.domains.experiments.domain.types import ConditionCode
 
@@ -40,12 +41,48 @@ def _with_activities(context: ContextPolicy) -> ContextPolicy:
     return context.model_copy(update={"include_teacher_student_activities": True})
 
 
-CONTEXT_VARIANTS: dict[str, Derivation] = {
-    "v3": _as_frozen,
-    "v4-activities": _with_activities,
+def _without_assessment(context: ContextPolicy) -> ContextPolicy:
+    """The ablation: her evaluation questions withheld, the work she set kept.
+
+    The rating reference carries those questions and a pack that reuses them
+    can score as aligned for it. Taking them out of the input, and nothing else,
+    is what separates "reuse earned the score" from "the richest plan made the
+    best pack" — the two readings the overlap trigger could not tell apart.
+    """
+    return context.model_copy(update={"include_assessment_points": False})
+
+
+@dataclass(frozen=True)
+class Variant:
+    """A named derivation from a parent, so each step is one field from the last."""
+
+    parent: str | None
+    derive: Derivation
+
+
+CONTEXT_VARIANTS: dict[str, Variant] = {
+    "v3": Variant(None, _as_frozen),
+    "v4-activities": Variant("v3", _with_activities),
+    "v4-activities-no-assessment": Variant("v4-activities", _without_assessment),
 }
 
 FROZEN_VARIANT = "v3"
+
+
+def derivation_chain(name: str) -> list[Derivation]:
+    """Every derivation from the frozen root down to ``name``, in order."""
+    chain: list[Derivation] = []
+    while name is not None:
+        try:
+            variant = CONTEXT_VARIANTS[name]
+        except KeyError:
+            raise ValueError(
+                f"unknown context variant {name!r}; known: {sorted(CONTEXT_VARIANTS)}"
+            ) from None
+        chain.append(variant.derive)
+        name = variant.parent  # type: ignore[assignment]
+    return list(reversed(chain))
+
 
 _CARRIES_LESSON_PLAN = frozenset(
     {ConditionCode.C1, ConditionCode.C2, ConditionCode.C3, ConditionCode.C4}
@@ -59,20 +96,18 @@ def profiles_for_variant(name: str) -> dict[ConditionCode, ConditionProfile]:
     so there is nothing for a context variant to change, and a run that compares
     a variant C1 against C0 must be comparing against the same C0.
     """
-    try:
-        derive = CONTEXT_VARIANTS[name]
-    except KeyError:
-        raise ValueError(
-            f"unknown context variant {name!r}; known: {sorted(CONTEXT_VARIANTS)}"
-        ) from None
+    chain = derivation_chain(name)
     if name == FROZEN_VARIANT:
         return dict(H1_CONDITION_PROFILES)
     out: dict[ConditionCode, ConditionProfile] = {}
     for code, profile in H1_CONDITION_PROFILES.items():
         if code in _CARRIES_LESSON_PLAN:
+            context = profile.context
+            for derive in chain:
+                context = derive(context)
             profile = profile.model_copy(
                 update={
-                    "context": derive(profile.context),
+                    "context": context,
                     "description": f"{profile.description} [context {name}]",
                 }
             )
