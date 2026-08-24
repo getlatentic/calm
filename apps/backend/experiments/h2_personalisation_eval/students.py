@@ -1,0 +1,106 @@
+"""The field classwork, read from the canonical XML in the thesis dataset.
+
+The XML lives beside the transcriptions it projects, in the dataset repository —
+never here. It holds identifiable work by minors, so this module reads it at
+runtime from the researcher's machine and nothing derived from it is committed:
+the run directories this experiment writes are ignored by git.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from lxml import etree
+
+from experiments.h1_condition_eval.dataset import THESIS
+
+TRANSCRIPTS = THESIS / "Dataset/transcripts"
+GRAMMAR = THESIS / "Dataset/classwork.rng"
+
+#: The lessons with transcribed, marked scripts.
+LESSONS = ("t2-w09", "t3-w02")
+
+
+@dataclass(frozen=True)
+class Question:
+    n: int
+    objective: str
+    text: str
+    answer: str | None
+    answer_source: str | None
+
+
+@dataclass(frozen=True)
+class Response:
+    n: int
+    mark: str  # correct | incorrect | unmarked
+    uncertain: bool
+    working: str
+
+
+@dataclass(frozen=True)
+class StudentScript:
+    id: str
+    teacher_total: str
+    capture_complete: bool
+    responses: tuple[Response, ...]
+
+
+@dataclass(frozen=True)
+class Classwork:
+    lesson: str
+    assessed_set: str
+    questions: dict[int, Question]
+    students: tuple[StudentScript, ...]
+
+
+def load(lesson: str) -> Classwork:
+    """One lesson's classwork, grammar-validated before anything reads it."""
+    path = TRANSCRIPTS / lesson / "classwork.xml"
+    if not path.exists():
+        raise SystemExit(
+            f"{path} is missing. It lives in the thesis dataset repository, not here — "
+            "regenerate it there with build_classwork.py."
+        )
+    tree = etree.parse(str(path))
+    grammar = etree.RelaxNG(etree.parse(str(GRAMMAR)))
+    if not grammar.validate(tree):
+        raise SystemExit(f"{path} fails its own grammar: {list(grammar.error_log)[:3]}")
+    root = tree.getroot()
+
+    questions = {}
+    for q in root.findall("question"):
+        answer = q.find("answer")
+        questions[int(q.get("n"))] = Question(
+            n=int(q.get("n")),
+            objective=str(q.get("objective")),
+            text=str(q.findtext("text") or "").strip(),
+            answer=answer.text.strip() if answer is not None and answer.text else None,
+            answer_source=answer.get("source") if answer is not None else None,
+        )
+
+    students = []
+    for s in root.findall("student"):
+        responses = tuple(
+            Response(
+                n=int(r.get("n")),
+                mark=str(r.get("mark")),
+                uncertain=r.get("uncertain") == "true",
+                working=str(r.findtext("working") or "").strip(),
+            )
+            for r in s.findall("response")
+        )
+        students.append(
+            StudentScript(
+                id=str(s.get("id")),
+                teacher_total=str(s.get("teacher-total")),
+                capture_complete=s.get("capture-complete") == "true",
+                responses=responses,
+            )
+        )
+    return Classwork(
+        lesson=lesson,
+        assessed_set=str(root.get("assessed-set")),
+        questions=questions,
+        students=tuple(students),
+    )

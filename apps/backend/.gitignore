@@ -24,3 +24,4 @@ var/uploads/
 
 # Hypothesis example database (per-machine failure replay cache)
 .hypothesis/
+experiments/h2_personalisation_eval/runs/
