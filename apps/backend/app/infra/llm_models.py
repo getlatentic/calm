@@ -139,11 +139,25 @@ MODELS: dict[str, Model] = {
         ),
     ),
     # Generator now. Bedrock's compatibility layer accepts the schema without enforcing —
-    # re-measured 2026-08-24 and still true, so this flag stays. json_schema with
-    # strict:true returns 200 and then ```json fences that do not parse, which is worse
-    # than no schema because it reads as enforcement. (json_object alone DOES work there;
-    # the flag drops both, deliberately, rather than carry a per-format exception for a
-    # path ChatAdapter never takes.)
+    # re-measured 2026-08-24 and still true, so this flag stays. Structured output on
+    # mantle is endpoint-dependent and no endpoint enforces it:
+    #
+    #   /v1/chat/completions  json_object   -> 200, valid conforming JSON
+    #   /v1/chat/completions  json_schema   -> 200, then ```json fences that do not parse
+    #   /v1/responses         json_object   -> 200 in 1.0s, PROSE — accepted and ignored
+    #   /v1/responses         json_schema   -> HANGS; 100s against a 1.1s control
+    #
+    # A schema that is accepted and not enforced is worse than none because it reads as
+    # enforcement, and one that hangs is worse still. So the flag stays and gpt-oss stays
+    # on chat completions with ChatAdapter, whose field markers it has never once
+    # malformed in 306 loops.
+    #
+    # `speaks_responses_api` is deliberately NOT set for it. Mantle does serve
+    # `/v1/responses` — 200, and native `function_call` for a sent tools list, so the
+    # transport CAN be matched to DeepSeek's if the confound in the generator contrast is
+    # ever worth closing — but going there would trade a working output contract for a
+    # broken one. It would have to be ChatAdapter on `/responses` with native tools, not
+    # JSONAdapter, and that is a change to a frozen arm rather than a free win.
     "gpt-oss-120b": Model(
         call_as="openai/openai.gpt-oss-120b",
         ids=frozenset(
