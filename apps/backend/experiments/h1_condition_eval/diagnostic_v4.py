@@ -24,6 +24,12 @@ OUT = RUNS / "DIAGNOSTIC-V4-RESULTS.md"
 
 ARMS = {"D0": ("diag-v3", "C0"), "D1": ("diag-v3", "C1"), "D2": ("diag-v4", "C1")}
 ABLATION = {"D3": ("diag-v4-noassess", "C1")}
+#: The v7-full contrast: C0 and the frozen C1 from one run, the fully represented
+#: C1 from another. C0 is generated once — identical across the variants on the
+#: wire — so both C1 arms pair against the same baseline.
+FULL_ARMS = {"E0": ("full-v3", "C0"), "E1": ("full-v3", "C1"), "E2": ("full-v7", "C1")}
+FULL_NULL_BAND = 0.25
+FULL_EFFECT = 0.5
 ABLATION_NULL_BAND = 0.25
 ABLATION_EFFECT = -0.5
 DIMENSIONS = (
@@ -181,6 +187,65 @@ def _ablation(per_pass: dict) -> list[str]:
     return lines
 
 
+def _full_available() -> bool:
+    return all(
+        (RUNS / run / "rating" / f"judgments_pass_{p}.json").exists()
+        for run, _ in FULL_ARMS.values()
+        for p in PASSES
+    )
+
+
+def full_contrast() -> list[str]:
+    """E2 against E1 and E0, by the bands fixed before it was generated."""
+    pooled = {
+        arm: _pool([_load(run, cond, p)[0] for p in PASSES])
+        for arm, (run, cond) in FULL_ARMS.items()
+    }
+    endpoint = _contrast(pooled["E2"], pooled["E1"], ENDPOINT)
+    if abs(endpoint["mean"]) < FULL_NULL_BAND:
+        verdict = (
+            "**within the null band** — representing her plan more fully changes "
+            "nothing the rubric sees."
+        )
+    elif endpoint["mean"] >= FULL_EFFECT:
+        verdict = (
+            "**at or past the effect band** — the frozen C1 was under-representing "
+            "the plan, and the definition should carry these fields."
+        )
+    else:
+        verdict = "**between the bands** — reported as between, with the per-lesson diffs."
+    lines = [
+        "## v7-full — every field her plan holds",
+        "",
+        f"Bands fixed before generation: |Δ| < {FULL_NULL_BAND} null; Δ ≥ {FULL_EFFECT} effect.",
+        "E0 = C0 and E1 = C1 under the frozen definition; E2 = C1 under `v7-full`.",
+        "",
+        "| contrast | mean Δ | +/0/− | p | per lesson |",
+        "|---|---:|:-:|---:|---|",
+        _fmt_contrast("**E2 − E1** (fuller plan vs frozen)", endpoint),
+        _fmt_contrast("E1 − E0 (frozen C1 vs C0)", _contrast(pooled["E1"], pooled["E0"], ENDPOINT)),
+        _fmt_contrast("E2 − E0 (fuller C1 vs C0)", _contrast(pooled["E2"], pooled["E0"], ENDPOINT)),
+        "",
+        f"Reading: {verdict}",
+        "",
+        "### Non-inferiority — E2 − E1 on the other dimensions",
+        "",
+        "| dimension | mean Δ | +/0/− | p | verdict |",
+        "|---|---:|:-:|---:|---|",
+    ]
+    for dim in DIMENSIONS[1:]:
+        k = _contrast(pooled["E2"], pooled["E1"], dim)
+        pos, zero, neg = k["signs"]
+        pv = "—" if k["p"] is None else f"{k['p']:.3f}"
+        ok = "not inferior" if k["mean"] > -NON_INFERIORITY_MARGIN else "**inferior**"
+        lines.append(f"| {dim} | {k['mean']:+.2f} | {pos}/{zero}/{neg} | {pv} | {ok} |")
+    lines += ["", "| arm | " + " | ".join(DIMENSIONS) + " |", "|---|" + "---:|" * len(DIMENSIONS)]
+    for arm in FULL_ARMS:
+        means = [statistics.fmean(_lesson_means(pooled[arm], d).values()) for d in DIMENSIONS]
+        lines.append(f"| {arm} | " + " | ".join(f"{m:.2f}" for m in means) + " |")
+    return [*lines, ""]
+
+
 def report() -> str:
     per_pass = {arm: {p: _load(run, cond, p) for p in PASSES} for arm, (run, cond) in ARMS.items()}
     lines = [
@@ -257,6 +322,8 @@ def report() -> str:
         pooled = _pool([per_pass[arm][p][0] for p in PASSES])
         means = [statistics.fmean(_lesson_means(pooled, d).values()) for d in DIMENSIONS]
         lines.append(f"| {arm} | " + " | ".join(f"{m:.2f}" for m in means) + " |")
+    if _full_available():
+        lines += [""] + full_contrast()
     if _ablation_available():
         lines += [""] + _ablation(per_pass)
     lines += [
