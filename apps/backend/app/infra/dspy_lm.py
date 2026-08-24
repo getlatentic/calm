@@ -179,7 +179,17 @@ def _declare_native_tools(model: str) -> None:
         return
     import litellm
 
-    entry = {"supports_function_calling": True, "litellm_provider": "openai", "mode": "chat"}
+    # `supports_response_schema` decides json_schema against json_object in JSONAdapter,
+    # and litellm infers it from the provider — so it is already True here by accident of
+    # `litellm_provider: openai`. Stated anyway: the two capabilities are what put this
+    # arm on native tools AND an enforced schema, and an inferred one can change under us
+    # on a litellm upgrade without anything failing loudly.
+    entry = {
+        "supports_function_calling": True,
+        "supports_response_schema": True,
+        "litellm_provider": "openai",
+        "mode": "chat",
+    }
     litellm.register_model({name: entry for name in (model, model.rsplit("/", 1)[-1])})
 
 
