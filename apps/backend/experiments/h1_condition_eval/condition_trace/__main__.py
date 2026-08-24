@@ -17,7 +17,7 @@ from pathlib import Path
 from app.shared.session_plan_view import SessionPlanView
 
 from .assemble import build, load_outputs, load_plans
-from .lesson_report import lesson_html
+from .lesson_report import lesson_html, scoreboard_html
 from .render import condition_html, to_pdf
 from .scores import load_scores
 from .summary import summary_html
@@ -59,11 +59,27 @@ def per_lesson(args: argparse.Namespace) -> int:
     repeat = args.repeat or _last_repeat(args.run)
     outputs = load_outputs(args.run, repeat=repeat)
     scores = load_scores(args.run.parent)
+    conditions = tuple(args.conditions.split(",")) if args.conditions else ("C0", "C1")
     out = args.out / args.run.parent.name
     for lesson in args.lesson or sorted(plans):
         traces = build(lesson, plans[lesson], outputs)
         path = out / f"{lesson}.pdf"
-        to_pdf(lesson_html(lesson, _title(plans[lesson]), traces, scores, repeat=repeat), path)
+        to_pdf(
+            lesson_html(
+                lesson,
+                _title(plans[lesson]),
+                traces,
+                scores,
+                repeat=repeat,
+                conditions=conditions,
+                plan=plans[lesson],
+            ),
+            path,
+        )
+        print(f"  {path.relative_to(HERE)}")
+    if scores:
+        path = out / "SUMMARY.pdf"
+        to_pdf(scoreboard_html(sorted(plans), plans, scores, conditions), path)
         print(f"  {path.relative_to(HERE)}")
     return 0
 
@@ -79,6 +95,7 @@ def main() -> int:
     parser.add_argument(
         "--per-lesson", action="store_true", help="one document per lesson with scores"
     )
+    parser.add_argument("--conditions", help="comma-separated, in ladder order, e.g. C0,C1,C2,C3")
     args = parser.parse_args()
     if args.run.is_dir():
         args.run = args.run / "run.json"

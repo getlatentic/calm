@@ -26,6 +26,10 @@ class RunScores:
     run: str
     passes: tuple[str, ...]
     by_draw: dict[Key, dict[str, float]]  # mean over passes
+    #: Every rationale the judge wrote, by lesson/condition/dimension. A score with no
+    #: reason beside it cannot be argued with, and the reason is the part a supervisor
+    #: reads: the number says what happened, the sentence says why.
+    reasons: dict[tuple[str, str, str], list[str]]
 
     def draw(self, lesson: str, condition: str, repeat: int) -> dict[str, float] | None:
         return self.by_draw.get((lesson, condition, repeat))
@@ -37,6 +41,9 @@ class RunScores:
         if not draws:
             return None
         return {d: statistics.fmean(x[d] for x in draws) for d in DIMENSIONS}
+
+    def why(self, lesson: str, condition: str, dimension: str) -> list[str]:
+        return self.reasons.get((lesson, condition, dimension), [])
 
     def draws_in(self, lesson: str, condition: str) -> int:
         return sum(1 for (les, cond, _) in self.by_draw if les == lesson and cond == condition)
@@ -50,6 +57,7 @@ def load_scores(run_dir: Path) -> RunScores | None:
         return None
     key = {r["candidate_id"]: r for r in json.loads(key_path.read_text())}
     per_pass: dict[Key, list[dict[str, float]]] = {}
+    reasons: dict[tuple[str, str, str], list[str]] = {}
     for path in passes:
         for j in json.loads(path.read_text())["judgments"]:
             row = key[j["candidate_id"]]
@@ -57,6 +65,11 @@ def load_scores(run_dir: Path) -> RunScores | None:
             per_pass.setdefault((row["lesson"], row["condition"], int(row["repeat"])), []).append(
                 scores
             )
+            for d in DIMENSIONS:
+                if text := str(j[d].get("rationale") or "").strip():
+                    seen = reasons.setdefault((row["lesson"], row["condition"], d), [])
+                    if text not in seen:
+                        seen.append(text)
     by_draw = {
         k: {d: statistics.fmean(s[d] for s in judged) for d in DIMENSIONS}
         for k, judged in per_pass.items()
@@ -65,4 +78,5 @@ def load_scores(run_dir: Path) -> RunScores | None:
         run=run_dir.name,
         passes=tuple(p.stem.removeprefix("judgments_pass_") for p in passes),
         by_draw=by_draw,
+        reasons=reasons,
     )
