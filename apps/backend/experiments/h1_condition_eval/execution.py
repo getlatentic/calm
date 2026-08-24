@@ -40,6 +40,7 @@ from app.domains.experiments.review_pack_study.conditions.variants import profil
 from app.infra.dspy_lm import (
     build_dspy_lm,
     set_model_override,
+    set_responses_api,
     set_sampling_override,
 )
 from app.shared.session_plan_view import SessionPlanView
@@ -161,6 +162,16 @@ def _configure_model(config: RunConfig) -> None:
     load_dotenv(override=False)
     set_model_override(config.model)
     set_sampling_override(cache=False, temperature=config.temperature)
+    # Only the dspy arms. The framework harnesses call chat completions and refuse
+    # anything else, so asking for `/responses` on their behalf would exclude them from
+    # their own run. Where it IS taken, JSONAdapter comes with it: `/responses` is only
+    # worth going to for the enforced schema and the native `function_call`, and
+    # ChatAdapter would go on writing `[[ ## tool_calls ## ]]` into prose regardless of
+    # which endpoint carried it.
+    on_dspy = harness_for(config.generator).recorded().get("framework") == "dspy"
+    set_responses_api(on_dspy)
+    if on_dspy:
+        dspy.configure(adapter=dspy.JSONAdapter())
 
 
 async def run_evaluation(config: RunConfig) -> int:

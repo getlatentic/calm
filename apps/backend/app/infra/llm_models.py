@@ -43,14 +43,34 @@ class Model:
     declared id against the host that should have it instead of against all of them.
     """
     drops_response_format: bool = False
-    """Whether our json_schema ``response_format`` must not be sent.
+    """Whether our json_schema ``response_format`` must not be sent on CHAT COMPLETIONS.
 
-    Two different reasons, one treatment. DeepSeek REJECTS it outright ("This
-    response_format type is unavailable now") — a small typed schema passes and the
-    nested section schema does not, so the gate is schema-shaped. Bedrock's OpenAI
-    compatibility layer ACCEPTS it and does not enforce it, which is worse: gpt-oss then
-    answers a ReAct turn in prose where dspy expects field markers and the adapter gives
-    up. Either way the ChatAdapter's field-marker parsing carries structured output.
+    Two different reasons, one treatment.
+
+    DeepSeek rejects it outright there — ``400 "This response_format type is unavailable
+    now"``. That was recorded as schema-shaped, "a small typed schema passes and the
+    nested section schema does not". Re-measured 2026-08-24 and it is **endpoint**-shaped:
+    flat and nested both 400 on ``/v1/chat/completions``, and both are accepted AND
+    enforced on ``/responses`` — including a schema shaped like a real section, with
+    nested block and practice arrays. See ``speaks_responses_api``.
+
+    Bedrock's OpenAI compatibility layer ACCEPTS it and does not enforce it, which is
+    worse: gpt-oss then answers a ReAct turn in prose where dspy expects field markers
+    and the adapter gives up. Its ``json_schema`` returns 200 and then ```json fences
+    that do not parse. (Its ``json_object`` alone does work; the flag drops both rather
+    than carry a per-format exception for a path ChatAdapter never takes.)
+    """
+    speaks_responses_api: bool = False
+    """Whether ``/responses`` is available, with enforced schemas and native tool calls.
+
+    This is the way out of field-marker parsing, not a preference. ``ChatAdapter`` writes
+    ``[[ ## tool_calls ## ]]`` into prose and reads it back by line, so a model that omits
+    one newline before the marker produces an unparseable turn — 13 of them on one
+    t3-w06 run, every one recovered by a second call. On ``/responses`` the tool call is
+    a ``function_call`` object and there is no marker to malform.
+
+    Declared, not assumed: measured against the live API, ``/responses`` returned a
+    conformant nested section schema and ``function_call {name: read_draft, args: {}}``.
     """
 
 
@@ -166,7 +186,8 @@ MODELS: dict[str, Model] = {
         call_as="openai/deepseek-v4-pro",
         host="deepseek",
         ids=frozenset({"openai/deepseek-v4-pro", "deepseek/deepseek-v4-pro"}),
-        drops_response_format=True,
+        drops_response_format=True,  # chat completions only; see speaks_responses_api
+        speaks_responses_api=True,
     ),
     "deepseek-v4-flash": Model(
         call_as="openai/deepseek-v4-flash",
@@ -178,7 +199,8 @@ MODELS: dict[str, Model] = {
                 "openrouter/deepseek/deepseek-v4-flash",
             }
         ),
-        drops_response_format=True,
+        drops_response_format=True,  # chat completions only; see speaks_responses_api
+        speaks_responses_api=True,
     ),
 }
 
