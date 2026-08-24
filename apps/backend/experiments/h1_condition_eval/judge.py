@@ -169,10 +169,32 @@ async def judge_packet(packet: dict[str, Any], *, lm: dspy.LM) -> dict[str, Any]
     return _as_judgment(packet["candidate_id"], prediction)
 
 
+class RunNotReadyError(RuntimeError):
+    """A precondition that must be checked BEFORE any judging is paid for."""
+
+
+def _ready(run_label: str) -> None:
+    """Refuse a run whose packets were never built.
+
+    The de-anonymisation key is only read at collection, which is after every call has
+    been made and paid for. Judging a run without it spent the whole pass and then
+    raised FileNotFoundError, leaving the judgments on disk under `_judged_<pass>` with
+    nothing to collect them against. Checking here costs a stat.
+    """
+    key = HERE / "runs" / run_label / "rating" / "_key.json"
+    if not key.exists():
+        raise RunNotReadyError(
+            f"{run_label} has no rating/_key.json, so nothing could de-anonymise this "
+            f"pass. Build the packets first:\n"
+            f"    uv run python -m experiments.h1_condition_eval.rater_packets {run_label}"
+        )
+
+
 async def judge_run(
     run_label: str, *, lm: dspy.LM, concurrency: int = DEFAULT_CONCURRENCY
 ) -> list[dict[str, Any]]:
     """Every candidate of a run, judged independently and concurrently."""
+    _ready(run_label)
     packets, _ = build(run_label)
     gate = asyncio.Semaphore(concurrency)
 
