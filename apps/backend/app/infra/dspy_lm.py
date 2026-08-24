@@ -31,6 +31,10 @@ LLM_REQUEST_TIMEOUT_SECONDS = 300
 # transient limit killed a 40-minute experiment run outright. Eight rides out a
 # minute-long window; the per-call timeout still bounds the pathological case.
 LLM_RATE_LIMIT_RETRIES = 8
+#: Output ceiling on `/responses`, where reasoning is billed from the same budget as the
+#: answer. Sized from the corpus: the largest section written is ~1,800 tokens and the
+#: longest reasoning seen ~3,000, so this leaves room for both and for a bad day.
+_RESPONSES_MAX_TOKENS = 8000
 
 #: Where the bedrock-runtime judge is called, when nothing in the environment says.
 DEFAULT_AWS_REGION = "us-east-1"
@@ -177,6 +181,16 @@ def build_dspy_lm() -> dspy.LM:
     }
     known = recorded(model)
     if known and known.speaks_responses_api and _USE_RESPONSES_API:
+        # Reasoning competes with output for the SAME budget on `/responses`, and chat
+        # completions never returned reasoning at all, so nothing needed a ceiling
+        # before. Left to the provider default, a hard section can be reasoned about
+        # until nothing is left to answer with: one t3-w02 loop spent ~3,000 tokens
+        # deliberating and returned `text: None`, having started to emit its tool calls
+        # inside the reasoning field where nothing reads them. Reproduced on demand —
+        # a 600-token budget yields 2,158 characters of reasoning and no text; 8,000
+        # yields 5,656 and 6,006. This is a ceiling, not a target: the model still stops
+        # when it is done.
+        kwargs["max_tokens"] = _RESPONSES_MAX_TOKENS
         # `/responses` enforces a json_schema — including one shaped like a real section,
         # measured — and returns tool calls as `function_call` objects rather than
         # `[[ ## tool_calls ## ]]` written into prose. That removes the whole class of

@@ -196,6 +196,48 @@ def test_tools_refuse_what_would_break_the_section() -> None:
     assert draft.practice == []
 
 
+def test_a_revise_names_the_ids_when_it_cannot_find_one() -> None:
+    """The loop this ends, which cost a whole generation.
+
+    A unit id is namespaced — `step:step-t2w09-03` — so a practice item reads
+    `step:step-t2w09-03:p0`: a leading `step:`, a nested `step-...`, two colons. A writer
+    read that back from read_draft, took the prefix for a display label, and sent
+    `step-t2w09-03:p0`. It was told the id was unknown and to call read_draft, which it
+    had just done. It looped until its output budget was gone and returned nothing, and
+    the abandoned turn still scored as a section.
+    """
+    draft = SectionDraft(_unit())
+    _, add_block, _, revise_block, add_practice, revise_practice = composition_tools(draft)
+    add_practice("Simplify 12-(7-2f)", "2 + 3f")
+    add_block("explanation", "Some teaching.")
+
+    # The failure now names what exists instead of pointing back at read_draft.
+    refusal = revise_practice("nope", "q", "a")
+    assert "The ids are:" in refusal
+    assert draft.practice[0].item_id in refusal
+    assert "read_draft" not in refusal
+
+    # And the writer's own reading of the id is accepted, since it is unambiguous.
+    unit_id = _unit().unit_id
+    assert "Revised" in revise_practice(f"{unit_id}:p0".split(":", 1)[1], "q", "a")
+    assert "Revised" in revise_practice("p0", "q2", "a2")
+    assert draft.practice[0].prompt == "q2"
+    assert "Revised" in revise_block("b0", "new text")
+    assert draft.blocks[0].text == "new text"
+
+
+def test_an_ambiguous_id_fragment_is_still_refused() -> None:
+    """Tolerance stops where the answer stops being knowable."""
+    draft = SectionDraft(_unit())
+    *_, add_practice, revise_practice = composition_tools(draft)
+    for n in range(12):
+        add_practice(f"question {n}", f"answer {n}")
+
+    # "1" ends p1 and p11 alike, so there is no one item it means.
+    assert "The ids are:" in revise_practice("1", "q", "a")
+    assert draft.practice[1].prompt == "question 1"
+
+
 def test_untitled_draft_falls_back_to_the_objective() -> None:
     draft = SectionDraft(_unit())
     _, add_block, *_ = composition_tools(draft)

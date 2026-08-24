@@ -223,6 +223,7 @@ async def run_evaluation(config: RunConfig) -> int:
         )
 
     observer = LoopObserver()
+    observer.watch_the_loop()
     dspy.configure(callbacks=[*(getattr(dspy.settings, "callbacks", None) or []), observer])
     dspy.configure(lm=build_dspy_lm())
     tracing.start_capture()

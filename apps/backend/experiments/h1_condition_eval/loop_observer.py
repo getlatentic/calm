@@ -18,6 +18,7 @@ wrapping its methods.
 
 from __future__ import annotations
 
+import logging
 from collections import Counter
 from typing import Any
 
@@ -37,6 +38,7 @@ class LoopObserver(BaseCallback):
 
     def __init__(self) -> None:
         self.parse_failures: Counter[str] = Counter()
+        self.abandonments: list[str] = []
         self.tool_errors: Counter[str] = Counter()
         self.terminations: Counter[str] = Counter()
         self.samples: list[str] = []
@@ -76,6 +78,25 @@ class LoopObserver(BaseCallback):
         """Loops that stopped without submitting — the silently short sections."""
         return sum(n for reason, n in self.terminations.items() if reason not in COMPLETED)
 
+    def watch_the_loop(self) -> None:
+        """Capture WHY a loop gave up, which only dspy's logger is told.
+
+        ``ReActV2`` catches its own failure, logs it, and returns a Prediction carrying
+        `termination_reason` and nothing else — so the count says a loop was abandoned
+        and never says what abandoned it. Diagnosing one meant finding a traceback in a
+        run log by hand. It also catches ValueError alongside AdapterParseError and
+        calls both "parse_error", so the reason cannot even be inferred from the name.
+        """
+        observer = self
+
+        class _Capture(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                if len(observer.abandonments) < observer.KEEP:
+                    observer.abandonments.append(record.getMessage().strip())
+
+        handler = _Capture(level=logging.WARNING)
+        logging.getLogger("dspy.predict.react_v2").addHandler(handler)
+
     def summary(self) -> str:
         completed = sum(n for r, n in self.terminations.items() if r in COMPLETED)
         parts = [f"{completed} loops submitted"]
@@ -90,7 +111,15 @@ class LoopObserver(BaseCallback):
 
     def detail(self) -> str:
         """The kept failure messages, one per line, for a run that had any."""
-        if not self.samples:
-            return ""
-        head = f"first {len(self.samples)} parse failure(s), verbatim:"
-        return "\n".join([head, *(f"  - {text}" for text in self.samples)])
+        parts: list[str] = []
+        if self.samples:
+            parts += [
+                f"first {len(self.samples)} parse failure(s), verbatim:",
+                *(f"  - {text}" for text in self.samples),
+            ]
+        if self.abandonments:
+            parts += [
+                f"first {len(self.abandonments)} abandonment(s), verbatim:",
+                *(f"  - {text[:1200]}" for text in self.abandonments),
+            ]
+        return "\n".join(parts)

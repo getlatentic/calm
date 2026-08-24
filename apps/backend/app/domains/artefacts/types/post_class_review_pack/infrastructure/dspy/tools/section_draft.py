@@ -115,13 +115,35 @@ def _instruction_tools(draft: SectionDraft) -> list:
 
     def revise_block(block_id: str, text: str) -> str:
         """Replace one block's text, leaving every other block untouched."""
-        block = draft.block(block_id)
+        known = [b.block_id for b in draft.blocks]
+        resolved = _resolve(block_id, known)
+        block = draft.block(resolved) if resolved else None
         if block is None:
-            return f"No block {block_id!r}. Call read_draft to see what exists."
+            listed = ", ".join(known) or "none yet — add_block first"
+            return f"No block {block_id!r}. The ids are: {listed}."
         block.text = text.strip()
-        return f"Revised {block_id}."
+        return f"Revised {block.block_id}."
 
     return [set_title, add_block, read_draft, revise_block]
+
+
+def _resolve(wanted: str, known: list[str]) -> str | None:
+    """The id the writer meant, when what it sent is not exactly an id.
+
+    Unit ids are namespaced — `step:step-t2w09-03` — so a practice item reads
+    `step:step-t2w09-03:p0`: a `step:` prefix, a nested `step-...`, and two colons. A
+    writer that takes the leading `step:` for a display label and sends
+    `step-t2w09-03:p0` is making the obvious reading of it, and refusing that is a
+    refusal on a technicality. So an unambiguous tail match is accepted.
+
+    This is not leniency for its own sake. One loop spent its whole budget on this: it
+    called read_draft, mis-copied the id, was told the id was unknown, called read_draft
+    again, and never wrote anything. The turn was scored as a section.
+    """
+    if wanted in known:
+        return wanted
+    tails = [k for k in known if k.endswith(wanted) or k.endswith(f":{wanted}")]
+    return tails[0] if len(tails) == 1 else None
 
 
 def _practice_tools(draft: SectionDraft) -> list:
@@ -140,11 +162,16 @@ def _practice_tools(draft: SectionDraft) -> list:
 
     def revise_practice(item_id: str, prompt: str, answer: str, worked_solution: str = "") -> str:
         """Replace one practice item, leaving every other item untouched."""
-        item = draft.item(item_id)
+        known = [i.item_id for i in draft.practice]
+        resolved = _resolve(item_id, known)
+        item = draft.item(resolved) if resolved else None
         if item is None:
-            return f"No practice item {item_id!r}. Call read_draft to see what exists."
+            # Name the ids. "Call read_draft to see what exists" is no help to a writer
+            # that has already read the draft and mis-copied what it saw.
+            listed = ", ".join(known) or "none yet — add_practice first"
+            return f"No practice item {item_id!r}. The ids are: {listed}."
         item.prompt, item.answer = prompt.strip(), answer.strip()
         item.worked_solution = worked_solution.strip() or None
-        return f"Revised {item_id}."
+        return f"Revised {item.item_id}."
 
     return [add_practice, revise_practice]
