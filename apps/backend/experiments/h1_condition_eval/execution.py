@@ -312,6 +312,8 @@ async def run_evaluation(config: RunConfig) -> int:
 
 def _report_run_warnings(observer: LoopObserver, rows: list[dict[str, Any]]) -> None:
     print(f"  loops: {observer.summary()}")
+    if detail := observer.detail():
+        print("  " + detail.replace("\n", "\n  "))
     if observer.abandoned_loops:
         print(
             f"  WARNING {observer.abandoned_loops} loop(s) gave up without submitting. "

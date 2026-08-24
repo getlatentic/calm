@@ -29,10 +29,17 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.trac
 class LoopObserver(BaseCallback):
     """Tallies parse failures, tool errors and non-submit loop terminations."""
 
+    #: How many failure messages to keep. A count says a model drifted off format;
+    #: it never says HOW, so a count alone cannot be acted on. Keeping the first few
+    #: is the difference between "DeepSeek had 13 parse failures" and knowing which
+    #: field it malformed.
+    KEEP = 5
+
     def __init__(self) -> None:
         self.parse_failures: Counter[str] = Counter()
         self.tool_errors: Counter[str] = Counter()
         self.terminations: Counter[str] = Counter()
+        self.samples: list[str] = []
 
     def on_adapter_parse_end(
         self,
@@ -42,6 +49,8 @@ class LoopObserver(BaseCallback):
     ) -> None:
         if exception is not None:
             self.parse_failures[type(exception).__name__] += 1
+            if len(self.samples) < self.KEEP:
+                self.samples.append(f"{type(exception).__name__}: {exception}")
 
     def on_tool_end(
         self,
@@ -78,3 +87,10 @@ class LoopObserver(BaseCallback):
         if self.tool_errors:
             parts.append(f"tool errors {dict(self.tool_errors)}")
         return " | ".join(parts)
+
+    def detail(self) -> str:
+        """The kept failure messages, one per line, for a run that had any."""
+        if not self.samples:
+            return ""
+        head = f"first {len(self.samples)} parse failure(s), verbatim:"
+        return "\n".join([head, *(f"  - {text}" for text in self.samples)])
