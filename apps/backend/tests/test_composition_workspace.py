@@ -32,6 +32,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prom
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
     SectionDraft,
     composition_tools,
+    handle,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
     evidence_toolset,
@@ -139,9 +140,9 @@ def test_tools_build_a_well_formed_section() -> None:
     set_title, add_block, read_draft, revise_block, add_practice, _ = composition_tools(draft)
 
     set_title("  Cylinders and spheres  ")
-    assert add_block("explanation", "A cylinder has two circular faces.") == "Added unit:lo-1:b0."
+    assert add_block("explanation", "A cylinder has two circular faces.") == "Added b0."
     add_block("worked_example", "Count the faces of a tin: 2 circles and 1 curved surface.")
-    assert add_practice("How many faces does a cylinder have?", "3") == "Added unit:lo-1:p0."
+    assert add_practice("How many faces does a cylinder have?", "3") == "Added p0."
 
     section = draft.to_section()
     assert section.title == "Cylinders and spheres"
@@ -152,9 +153,9 @@ def test_tools_build_a_well_formed_section() -> None:
     assert section.blocks[1].source_refs == []
     assert "A cylinder has two circular faces." in read_draft()
 
-    assert revise_block("unit:lo-1:b0", "A cylinder has two flat circular faces.") == (
-        "Revised unit:lo-1:b0."
-    )
+    # Addressed by the handle read_draft shows; the section keeps the qualified id.
+    assert revise_block("b0", "A cylinder has two flat circular faces.") == "Revised b0."
+    assert section.blocks[0].block_id == "unit:lo-1:b0"
     assert draft.blocks[0].text == "A cylinder has two flat circular faces."
 
 
@@ -175,7 +176,10 @@ def test_a_practice_question_is_stored_apart_from_its_answer() -> None:
     assert item.worked_solution == "Two circles and one curved."
     assert "Answer" not in item.prompt
 
-    assert revise_practice("unit:lo-1:p0", "How many edges?", "2") == "Revised unit:lo-1:p0."
+    # The tools address by the short handle; the STORED id keeps its unit prefix, which
+    # is what travels downstream and has to be unique across units.
+    assert revise_practice("p0", "How many edges?", "2") == "Revised p0."
+    assert draft.practice[0].item_id == "unit:lo-1:p0"
     assert draft.practice[0].answer == "2"
     assert draft.practice[0].worked_solution is None
 
@@ -214,12 +218,12 @@ def test_a_revise_names_the_ids_when_it_cannot_find_one() -> None:
     # The failure now names what exists instead of pointing back at read_draft.
     refusal = revise_practice("nope", "q", "a")
     assert "The ids are:" in refusal
-    assert draft.practice[0].item_id in refusal
+    assert handle(draft.practice[0].item_id) in refusal
+    assert draft.practice[0].item_id not in refusal  # the prefix is not the address
     assert "read_draft" not in refusal
 
-    # And the writer's own reading of the id is accepted, since it is unambiguous.
-    unit_id = _unit().unit_id
-    assert "Revised" in revise_practice(f"{unit_id}:p0".split(":", 1)[1], "q", "a")
+    # And a fully-qualified id still resolves, so an older caller is not broken.
+    assert "Revised" in revise_practice(draft.practice[0].item_id, "q", "a")
     assert "Revised" in revise_practice("p0", "q2", "a2")
     assert draft.practice[0].prompt == "q2"
     assert "Revised" in revise_block("b0", "new text")

@@ -35,9 +35,9 @@ class SectionDraft:
     def as_file(self) -> str:
         lines = [f"# {self.title}" if self.title else "# (no title yet)", ""]
         for block in self.blocks:
-            lines.extend([f"[{block.block_id}] ({block.block_type})", block.text, ""])
+            lines.extend([f"[{handle(block.block_id)}] ({block.block_type})", block.text, ""])
         for item in self.practice:
-            lines.append(f"[{item.item_id}] (practice)")
+            lines.append(f"[{handle(item.item_id)}] (practice)")
             lines.extend([item.prompt, f"answer: {item.answer}", ""])
         return "\n".join(lines).rstrip() + "\n"
 
@@ -107,24 +107,38 @@ def _instruction_tools(draft: SectionDraft) -> list:
             return f"Unknown block_type {block_type!r}. Use one of: {', '.join(AUTHORABLE)}."
         if not text.strip():
             return "Refused: a block must carry text."
-        return f"Added {draft.add(block_type, text)}."
+        return f"Added {handle(draft.add(block_type, text))}."
 
     def read_draft() -> str:
         """Read the whole draft as written so far."""
         return draft.as_file()
 
     def revise_block(block_id: str, text: str) -> str:
-        """Replace one block's text, leaving every other block untouched."""
+        """Replace one block's text, leaving every other block untouched.
+
+        block_id is the short id add_block returned and read_draft shows, like `b3`.
+        """
         known = [b.block_id for b in draft.blocks]
         resolved = _resolve(block_id, known)
         block = draft.block(resolved) if resolved else None
         if block is None:
-            listed = ", ".join(known) or "none yet — add_block first"
+            listed = ", ".join(handle(k) for k in known) or "none yet — add_block first"
             return f"No block {block_id!r}. The ids are: {listed}."
         block.text = text.strip()
-        return f"Revised {block.block_id}."
+        return f"Revised {handle(block.block_id)}."
 
     return [set_title, add_block, read_draft, revise_block]
+
+
+def handle(full_id: str) -> str:
+    """How a draft addresses one of its own parts: `b3`, `p0`.
+
+    Every id in a draft carries the same unit prefix — `step:step-t2w09-03:` on all of
+    them — so within a draft the prefix distinguishes nothing and only gives a writer
+    something to copy wrongly. It stays on the stored id, which travels downstream and
+    has to be unique across units; it comes off the address the tools take and show.
+    """
+    return full_id.rsplit(":", 1)[-1]
 
 
 def _resolve(wanted: str, known: list[str]) -> str | None:
@@ -142,6 +156,9 @@ def _resolve(wanted: str, known: list[str]) -> str | None:
     """
     if wanted in known:
         return wanted
+    exact = [k for k in known if handle(k) == wanted.rsplit(":", 1)[-1]]
+    if len(exact) == 1:
+        return exact[0]
     tails = [k for k in known if k.endswith(wanted) or k.endswith(f":{wanted}")]
     return tails[0] if len(tails) == 1 else None
 
@@ -158,20 +175,23 @@ def _practice_tools(draft: SectionDraft) -> list:
             return "Refused: a practice item must carry a question."
         if not answer.strip():
             return "Refused: a practice item must carry the answer it is checked against."
-        return f"Added {draft.add_practice(prompt, answer, worked_solution)}."
+        return f"Added {handle(draft.add_practice(prompt, answer, worked_solution))}."
 
     def revise_practice(item_id: str, prompt: str, answer: str, worked_solution: str = "") -> str:
-        """Replace one practice item, leaving every other item untouched."""
+        """Replace one practice item, leaving every other item untouched.
+
+        item_id is the short id add_practice returned and read_draft shows, like `p0`.
+        """
         known = [i.item_id for i in draft.practice]
         resolved = _resolve(item_id, known)
         item = draft.item(resolved) if resolved else None
         if item is None:
             # Name the ids. "Call read_draft to see what exists" is no help to a writer
             # that has already read the draft and mis-copied what it saw.
-            listed = ", ".join(known) or "none yet — add_practice first"
+            listed = ", ".join(handle(k) for k in known) or "none yet — add_practice first"
             return f"No practice item {item_id!r}. The ids are: {listed}."
         item.prompt, item.answer = prompt.strip(), answer.strip()
         item.worked_solution = worked_solution.strip() or None
-        return f"Revised {item.item_id}."
+        return f"Revised {handle(item.item_id)}."
 
     return [add_practice, revise_practice]
