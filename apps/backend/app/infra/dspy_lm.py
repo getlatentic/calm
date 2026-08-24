@@ -167,9 +167,26 @@ def custom_endpoint(role: str = "generator", model: str = "") -> dict[str, str]:
     return {"api_base": base + _WIRE_ROOT.get(wire_format(role, model), "/v1"), "api_key": key}
 
 
+def _declare_native_tools(model: str) -> None:
+    """Tell litellm what we measured, for ids its registry has never seen.
+
+    Without this `lm.supports_function_calling` is False, and dspy's adapter drops the
+    `tools` list on the floor rather than sending it — so the model is asked for tool
+    calls as text and is free to answer in a text format of its own choosing.
+    """
+    known = recorded(model)
+    if not (known and known.supports_native_tools):
+        return
+    import litellm
+
+    entry = {"supports_function_calling": True, "litellm_provider": "openai", "mode": "chat"}
+    litellm.register_model({name: entry for name in (model, model.rsplit("/", 1)[-1])})
+
+
 def build_dspy_lm() -> dspy.LM:
     """The process-wide DSPy LM (model + provider routing + per-call timeout)."""
     model = active_model_name()
+    _declare_native_tools(model)
     kwargs: dict[str, Any] = {
         "timeout": LLM_REQUEST_TIMEOUT_SECONDS,
         "num_retries": LLM_RATE_LIMIT_RETRIES,

@@ -60,6 +60,20 @@ class Model:
     that do not parse. (Its ``json_object`` alone does work; the flag drops both rather
     than carry a per-format exception for a path ChatAdapter never takes.)
     """
+    supports_native_tools: bool = False
+    """Whether the endpoint takes a `tools` list and answers with a tool-call object.
+
+    litellm decides this from its own model registry, and our ids are not in it —
+    `openai/deepseek-v4-flash`, `openai/openai.gpt-oss-120b` — so it answers False and
+    dspy silently never sends `tools` at all. Every tool call this project has ever made
+    was therefore TEXT: `[[ ## tool_calls ## ]]` parsed out of prose under ChatAdapter,
+    a `tool_calls` field inside JSON under JSONAdapter. That is the channel a model
+    wanders off, and DeepSeek wanders off it into its own `<|DSML|tool_calls>` markup.
+
+    Declared here so a measured capability is not lost to a registry that has never
+    heard of the id. Verified against the live API: `/responses` with a `tools` list
+    returns `function_call {name: read_draft, arguments: {}}`.
+    """
     speaks_responses_api: bool = False
     """Whether ``/responses`` is available, with enforced schemas and native tool calls.
 
@@ -188,6 +202,7 @@ MODELS: dict[str, Model] = {
         ids=frozenset({"openai/deepseek-v4-pro", "deepseek/deepseek-v4-pro"}),
         drops_response_format=True,  # chat completions only; see speaks_responses_api
         speaks_responses_api=True,
+        supports_native_tools=True,
     ),
     "deepseek-v4-flash": Model(
         call_as="openai/deepseek-v4-flash",
@@ -201,6 +216,7 @@ MODELS: dict[str, Model] = {
         ),
         drops_response_format=True,  # chat completions only; see speaks_responses_api
         speaks_responses_api=True,
+        supports_native_tools=True,
     ),
 }
 
