@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -27,16 +28,37 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from app.infra.dspy_lm import custom_endpoint
-from app.infra.llm_models import hosted_at
+from app.infra.llm_models import HOSTS, hosted_at
 
 HERE = Path(__file__).parent
+
+
+def _key_for(base: str) -> str:
+    """The credential the declared host at ``base`` uses, or "" if none is declared.
+
+    ``--base`` used to swap the URL and keep the configured key, which sends the
+    generator's credential to somebody else's endpoint. The reply is a 401 naming a key
+    that is valid — for the host it was issued by — and reads exactly like an expired
+    key for the host being asked. That cost a wrong conclusion once.
+    """
+    root = base.removesuffix("/chat/completions").rstrip("/").removesuffix("/v1")
+    for host in HOSTS.values():
+        if host.base and root.startswith(host.base.rstrip("/")):
+            for name in host.key_env:
+                if value := os.environ.get(name):
+                    return value
+    return ""
 
 
 def offered(base: str = "") -> list[str]:
     """Every model id an endpoint serves. Defaults to the configured one."""
     endpoint = custom_endpoint()
     if base:
-        endpoint = {**endpoint, "api_base": base.removesuffix("/chat/completions").rstrip("/")}
+        endpoint = {
+            **endpoint,
+            "api_base": base.removesuffix("/chat/completions").rstrip("/"),
+            "api_key": _key_for(base) or endpoint.get("api_key", ""),
+        }
     if not endpoint.get("api_base") or not endpoint.get("api_key"):
         raise SystemExit(
             "No endpoint configured. Set LLM_API_BASE and LLM_API_KEY — see "
