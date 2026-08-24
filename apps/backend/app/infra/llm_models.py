@@ -104,7 +104,12 @@ MODELS: dict[str, Model] = {
             }
         ),
     ),
-    # Generator now. Bedrock's compatibility layer accepts the schema without enforcing.
+    # Generator now. Bedrock's compatibility layer accepts the schema without enforcing —
+    # re-measured 2026-08-24 and still true, so this flag stays. json_schema with
+    # strict:true returns 200 and then ```json fences that do not parse, which is worse
+    # than no schema because it reads as enforcement. (json_object alone DOES work there;
+    # the flag drops both, deliberately, rather than carry a per-format exception for a
+    # path ChatAdapter never takes.)
     "gpt-oss-120b": Model(
         call_as="openai/openai.gpt-oss-120b",
         ids=frozenset(
@@ -140,6 +145,23 @@ MODELS: dict[str, Model] = {
     # Generator for the frozen run, on DeepSeek's own OpenAI-compatible endpoint at
     # api.deepseek.com/v1. Mantle carries deepseek.v3.1 and v3.2 only, so this one does
     # not come from Bedrock. Both ids below were read from that API's /v1/models.
+    #
+    # `drops_response_format` on these two is a WORKAROUND THAT HAS OUTLIVED ITS REASON,
+    # measured against the live API on 2026-08-24:
+    #
+    #   POST /v1/chat/completions  response_format {"type":"json_object"}  -> 200, valid JSON
+    #   POST /responses            text.format json_schema                 -> 200, conformant
+    #   POST /responses            tools + tool_choice                     -> 200, native
+    #                                                                          function_call
+    #
+    # v4 supports all three. Kept set only because clearing it changes how the DeepSeek
+    # arm behaves relative to the runs already recorded, and no result depends on it: the
+    # study's generator is gpt-oss, which has produced zero parse failures in 306 loops.
+    # What it costs today is one extra LM call per ChatAdapter recovery — 13 of them on
+    # t3-w06, every one a missing newline before a `[[ ## field ## ]]` marker. The route
+    # out is /responses with native tools, where there is no marker to malform; that path
+    # already exists in dspy_lm as `model_type="responses"`, gated off because the
+    # framework arms speak chat completions only.
     "deepseek-v4-pro": Model(
         call_as="openai/deepseek-v4-pro",
         host="deepseek",

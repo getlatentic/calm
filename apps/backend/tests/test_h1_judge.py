@@ -11,6 +11,7 @@ No API call — the LM boundary is replaced by the recorder, as in the leakage s
 from __future__ import annotations
 
 import asyncio
+from pathlib import Path
 
 import pytest
 from recording_lm import RecordingLM, completion
@@ -86,10 +87,17 @@ def test_a_judge_may_not_be_the_model_that_wrote_the_packs(monkeypatch: pytest.M
 
 
 def test_the_run_pass_judges_every_candidate_the_packets_contain(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     packets = [{"candidate_id": f"cand-{n}", "body": f"packet {n}"} for n in range(4)]
     monkeypatch.setattr("experiments.h1_condition_eval.judge.build", lambda label: (packets, []))
+    # A pass is refused unless the run's packets were built, because the key that
+    # de-anonymises it is only read after every call has been paid for. The stub stands
+    # in for the packets; the key has to be on disk like the real thing.
+    monkeypatch.setattr("experiments.h1_condition_eval.judge.HERE", tmp_path)
+    rating = tmp_path / "runs" / "any-run" / "rating"
+    rating.mkdir(parents=True)
+    (rating / "_key.json").write_text("[]")
     lm = RecordingLM(*(_answer() for _ in packets))
 
     judged = asyncio.run(judge_run("any-run", lm=lm, concurrency=2))
