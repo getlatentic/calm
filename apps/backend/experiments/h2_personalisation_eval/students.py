@@ -17,8 +17,13 @@ from experiments.h1_condition_eval.dataset import THESIS
 TRANSCRIPTS = THESIS / "Dataset/transcripts"
 GRAMMAR = THESIS / "Dataset/classwork.rng"
 
-#: The lessons with transcribed, marked scripts.
-LESSONS = ("t2-w09", "t3-w02")
+#: The lessons with transcribed, marked scripts. `t3-w05` joined on 2026-08-25 when its nine
+#: scripts were transcribed — they sit in the students' week-4 notebooks and assess volume, so
+#: they belong to this lesson and not to `t3-w04`. `t3-w06` has nine transcribed scripts too and
+#: is deliberately absent: its construction test is scored out of five an item rather than right
+#: or wrong, which this module's response model cannot carry honestly. See that lesson's
+#: `_question-set.md`.
+LESSONS = ("t2-w09", "t3-w02", "t3-w05")
 
 
 @dataclass(frozen=True)
