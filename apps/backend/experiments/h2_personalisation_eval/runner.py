@@ -34,7 +34,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
 )
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.experiments.review_pack_study.conditions.profiles import profile_for
-from app.infra.dspy_lm import set_model_override, set_responses_api, set_sampling_override
+from app.infra.dspy_lm import set_model_override, set_sampling_override, transport_for
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import clean_plan
@@ -46,7 +46,15 @@ RUNS = HERE / "runs"
 H1_RUNS = HERE.parent / "h1_condition_eval" / "runs"
 
 #: Where the base packs come from: the judged C3 packs of the clean-harness ladder.
-BASE_RUN = "c0c3-deepseek-native"
+#: Moved to `c0c3-prism-objective` on 2026-08-25 — the same arm re-run over the corrected
+#: eval set, so `t3-w05`'s base is built from an objective that names the prism its note
+#: teaches. The other five lessons' inputs are byte-identical between the two runs.
+#:
+#: The base is DeepSeek-generated whichever LM personalises it. That is the design, not a
+#: confound: P0 is the base reused unchanged, so holding it fixed across generator arms is
+#: what makes a P1 − P0 difference attributable to the personaliser rather than to whoever
+#: wrote the pack underneath.
+BASE_RUN = "c0c3-prism-objective"
 BASE_CONDITION = "C3"
 BASE_REPEAT = 1
 
@@ -55,8 +63,10 @@ def _configure(model: str) -> None:
     load_dotenv(override=False)
     set_model_override(model)
     set_sampling_override(cache=False, temperature=0.0)
-    set_responses_api(True)
-    dspy.configure(adapter=dspy.JSONAdapter())
+    # The endpoint and the adapter come from the model's own record. Hardcoding DeepSeek's
+    # pair here put gpt-oss on JSONAdapter with no schema to enforce it, and it invented a
+    # block field on the tenth learner.
+    dspy.configure(adapter=transport_for(model))
 
 
 def _base_sections(lesson: str) -> list[ReviewPackSection]:

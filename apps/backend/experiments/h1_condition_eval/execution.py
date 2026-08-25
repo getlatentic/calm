@@ -42,6 +42,7 @@ from app.infra.dspy_lm import (
     set_model_override,
     set_responses_api,
     set_sampling_override,
+    transport_for,
 )
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR, RunConfig
@@ -169,9 +170,10 @@ def _configure_model(config: RunConfig) -> None:
     # ChatAdapter would go on writing `[[ ## tool_calls ## ]]` into prose regardless of
     # which endpoint carried it.
     on_dspy = harness_for(config.generator).recorded().get("framework") == "dspy"
-    set_responses_api(on_dspy)
     if on_dspy:
-        dspy.configure(adapter=dspy.JSONAdapter())
+        dspy.configure(adapter=transport_for(config.model))
+    else:
+        set_responses_api(False)
 
 
 async def run_evaluation(config: RunConfig) -> int:

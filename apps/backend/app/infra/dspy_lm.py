@@ -262,6 +262,26 @@ def set_responses_api(wanted: bool) -> None:
     _USE_RESPONSES_API = wanted
 
 
+def transport_for(model: str = "") -> dspy.Adapter:
+    """The endpoint and output contract a model's own record says it works on.
+
+    One decision, not two. ``/responses`` is worth taking for the enforced schema and the
+    native ``function_call`` — and those are exactly what makes ``JSONAdapter`` safe. With
+    no enforced schema its "reply in JSON" is a request in the prompt and nothing more, so
+    a model is free to add a field and pydantic then rejects the whole object rather than
+    the field. gpt-oss did that the first time it was run through DeepSeek's adapter:
+    ``additional_info: null`` on a block, and a ``RevisedSection`` refused for it.
+
+    So a model that does not speak ``/responses`` gets ``ChatAdapter``, whose field markers
+    it has a measured record on. Pairing them by hand is how one model's transport ends up
+    imposed on another's.
+    """
+    known = recorded(model or active_model_name())
+    on_responses = bool(known and known.speaks_responses_api)
+    set_responses_api(on_responses)
+    return dspy.JSONAdapter() if on_responses else dspy.ChatAdapter()
+
+
 def set_model_override(model: str | None) -> None:
     """Route every subsequently built LM to *model* (None restores the config)."""
     global _MODEL_OVERRIDE  # noqa: PLW0603 — deliberate process-wide switch for harness arms
