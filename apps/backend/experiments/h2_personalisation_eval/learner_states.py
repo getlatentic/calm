@@ -33,9 +33,16 @@ _WORKING_CAP = 320
 
 
 def _flatten(working: str) -> str:
+    """The learner's working, on one line, truncated from the END if it must be.
+
+    It used to keep the tail — ``"… " + text[-CAP:]`` — which for worked mathematics drops
+    the method and keeps the answer. On `t3-w02` `student-01` Q7 that left the personaliser
+    with none of the learner's four-term sum and 320 characters of the researcher's reading
+    of it. The method is the evidence; the last line is the part already in `correct_option`.
+    """
     lines = [" ".join(line.split()) for line in working.splitlines() if line.strip()]
     text = "  ".join(lines)
-    return text if len(text) <= _WORKING_CAP else "… " + text[-_WORKING_CAP:]
+    return text if len(text) <= _WORKING_CAP else text[:_WORKING_CAP].rstrip() + " …"
 
 
 def _band(correct: int, marked: int) -> str:
