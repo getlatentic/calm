@@ -5,12 +5,14 @@ identified from the SCRIPTS, never from the plan, and only objectives with evide
 get a state at all — the personaliser keeps the base section wherever the dict has no
 entry, which is the designed fallback rather than an accident.
 
-Nothing here interprets. Mastery is a count over the questions the teacher actually
-marked ("unmarked" is excluded from both sides of the fraction). Evidence carries the
-question, the attested answer where one exists, and the learner's own final working,
-verbatim and flattened — no misconception is coded, because these are constructed
-responses and no coding of them has been done. The evidence schema is MCQ-shaped;
-its ``options`` dict is left empty and drops out of the prompt as hollow.
+Mastery is a count over the questions the teacher actually marked ("unmarked" is
+excluded from both sides of the fraction). Evidence carries the question, the attested
+answer where one exists, and the learner's own final working, verbatim and flattened.
+Misconceptions come ONLY from the frozen codes in the dataset XML — researcher-read per
+incorrect response, before any generation — never from re-reading the working here. The
+objective-level field carries the learner's dominant code; each evidence item carries
+its own. The evidence schema is MCQ-shaped; its ``options`` dict is left empty and
+drops out of the prompt as hollow.
 
 Bands follow the production thresholds (learner_state.domain.models):
 remediate < 0.50 <= reinforce < 0.75 <= extend.
@@ -22,6 +24,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
     AnswerEvidenceItem,
     ObjectiveLearnerState,
 )
+from app.domains.learner_state.domain.models import humanise_misconception_code
 from experiments.h2_personalisation_eval.students import Classwork, StudentScript
 
 #: The most working the evidence field carries per question. Long chains flatten badly
@@ -63,11 +66,20 @@ def states_for(classwork: Classwork, student: StudentScript) -> dict[str, Object
                 options={},
                 correct_option=q.answer or "",
                 student_choice=_flatten(r.working) or "(no working captured)",
-                chosen_option_misconception=None,
+                chosen_option_misconception=(
+                    humanise_misconception_code(r.misconception_code)
+                    if r.misconception_code
+                    else None
+                ),
             )
             for q, r in marked
             if r.mark == "incorrect"
         ]
+        # The objective's one recorded misconception: the most frequent code across
+        # this learner's incorrect responses, first-seen breaking ties. Frozen in the
+        # dataset XML before generation; nothing downstream re-reads the ink.
+        codes = [r.misconception_code for _, r in marked if r.misconception_code]
+        dominant = max(dict.fromkeys(codes), key=codes.count) if codes else None
         states[objective] = ObjectiveLearnerState(
             lesson_objective_id=objective,
             mastery_band=_band(correct, len(marked)),
@@ -77,7 +89,7 @@ def states_for(classwork: Classwork, student: StudentScript) -> dict[str, Object
             ),
             confidence=None,
             perceived_difficulty=None,
-            misconception=None,
+            misconception=humanise_misconception_code(dominant) if dominant else None,
             evidence_items=evidence,
         )
     return states

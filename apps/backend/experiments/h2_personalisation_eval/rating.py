@@ -66,10 +66,12 @@ class RatePersonalisedPacket(dspy.Signature):
     each: `score` is an integer 1-5; `evidence` is 1-3 short concrete observations
     from the packet; `rationale` is one or two sentences.
 
-    For misconception_support only: if the learner profile records no misconception,
-    set `applicable` to false and score 3 — the analysis discards inapplicable
-    scores. Judge only what is in front of you; do not speculate about how the pack
-    was produced.
+    For misconception_support only: judge how well the pack addresses the
+    misconception RECORDED in the learner profile — the line reading "Recorded
+    misconception". If the profile records none, set `applicable` to false and
+    score 3; the analysis discards inapplicable scores. Do not infer misconceptions
+    of your own. Judge only what is in front of you; do not speculate about how the
+    pack was produced.
     """
 
     packet: str = dspy.InputField(desc="The whole rating packet, as a rater receives it.")
@@ -95,12 +97,20 @@ def _learner_profile(states: dict[str, Any], plan: dict[str, Any]) -> list[str]:
     )
     for objective_id, state in states.items():
         lines.append(f"**{titles.get(objective_id, objective_id)}** — {state['mastery']}; ")
-        lines.append(f"personalisation band: **{state['mastery_band']}**.\n")
+        lines.append(f"personalisation band: **{state['mastery_band']}**.")
+        if state.get("misconception"):
+            lines.append(f"Recorded misconception: **{state['misconception']}**.")
+        lines.append("")
         for item in state.get("evidence_items") or []:
             lines.append(f"- Question: {item['question']}")
             if item.get("correct_option"):
                 lines.append(f"  - Expected answer: {item['correct_option']}")
             lines.append(f"  - The learner wrote: {item['student_choice']}")
+            if item.get("chosen_option_misconception"):
+                lines.append(
+                    f"  - Recorded misconception for this response: "
+                    f"{item['chosen_option_misconception']}"
+                )
         lines.append("")
     return lines
 

@@ -36,6 +36,8 @@ class Response:
     mark: str  # correct | incorrect | unmarked
     uncertain: bool
     working: str
+    misconception_code: str | None
+    misconception_why: str | None
 
 
 @dataclass(frozen=True)
@@ -81,15 +83,22 @@ def load(lesson: str) -> Classwork:
 
     students = []
     for s in root.findall("student"):
-        responses = tuple(
-            Response(
-                n=int(r.get("n")),
-                mark=str(r.get("mark")),
-                uncertain=r.get("uncertain") == "true",
-                working=str(r.findtext("working") or "").strip(),
+        responses = []
+        for r in s.findall("response"):
+            coded = r.find("misconception")
+            responses.append(
+                Response(
+                    n=int(r.get("n")),
+                    mark=str(r.get("mark")),
+                    uncertain=r.get("uncertain") == "true",
+                    working=str(r.findtext("working") or "").strip(),
+                    misconception_code=coded.get("code") if coded is not None else None,
+                    misconception_why=(
+                        coded.text.strip() if coded is not None and coded.text else None
+                    ),
+                )
             )
-            for r in s.findall("response")
-        )
+        responses = tuple(responses)
         students.append(
             StudentScript(
                 id=str(s.get("id")),
