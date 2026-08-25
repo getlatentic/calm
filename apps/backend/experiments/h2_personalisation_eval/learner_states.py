@@ -45,6 +45,21 @@ def _flatten(working: str) -> str:
     return text if len(text) <= _WORKING_CAP else text[:_WORKING_CAP].rstrip() + " …"
 
 
+def _named(code: str | None, why: str | None) -> str | None:
+    """A misconception as a title AND what it means.
+
+    ``humanise_misconception_code`` un-snake-cases a code and stops — its own docstring
+    says "no description is authored anywhere upstream". One IS authored: every
+    ``<misconception>`` in the dataset XML carries the researcher's reading as its text,
+    which ``students.py`` parses and this module used to discard. The model was being handed
+    "Re derives a given area" and left to infer what that meant.
+    """
+    if not code:
+        return None
+    title = humanise_misconception_code(code)
+    return f"{title} — {why}" if why else title
+
+
 def _band(correct: int, marked: int) -> str:
     share = correct / marked
     if share < 0.50:
@@ -73,10 +88,8 @@ def states_for(classwork: Classwork, student: StudentScript) -> dict[str, Object
                 options={},
                 correct_option=q.answer or "",
                 student_choice=_flatten(r.working) or "(no working captured)",
-                chosen_option_misconception=(
-                    humanise_misconception_code(r.misconception_code)
-                    if r.misconception_code
-                    else None
+                chosen_option_misconception=_named(
+                    r.misconception_code, r.misconception_why
                 ),
             )
             for q, r in marked
@@ -87,6 +100,10 @@ def states_for(classwork: Classwork, student: StudentScript) -> dict[str, Object
         # dataset XML before generation; nothing downstream re-reads the ink.
         codes = [r.misconception_code for _, r in marked if r.misconception_code]
         dominant = max(dict.fromkeys(codes), key=codes.count) if codes else None
+        why = next(
+            (r.misconception_why for _, r in marked if r.misconception_code == dominant),
+            None,
+        )
         states[objective] = ObjectiveLearnerState(
             lesson_objective_id=objective,
             mastery_band=_band(correct, len(marked)),
@@ -96,7 +113,7 @@ def states_for(classwork: Classwork, student: StudentScript) -> dict[str, Object
             ),
             confidence=None,
             perceived_difficulty=None,
-            misconception=humanise_misconception_code(dominant) if dominant else None,
+            misconception=_named(dominant, why),
             evidence_items=evidence,
         )
     return states
