@@ -64,7 +64,14 @@ class DraftBlock(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     block_type: AuthoredBlockType = Field(description="What this block is for the reader.")
-    text: str = Field(description="The block, written for the reader.")
+    text: str = Field(
+        description=(
+            "The block, written for the reader. Markdown only — **bold**, *italic*, "
+            "- lists, $LaTeX$. NEVER HTML: every reader-facing surface XML-escapes the "
+            "text before converting the markdown, so a <strong> tag is shown to the "
+            "reader as the literal characters <strong>."
+        )
+    )
 
 
 class DraftPractice(BaseModel):
