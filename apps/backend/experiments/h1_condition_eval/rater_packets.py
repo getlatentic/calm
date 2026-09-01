@@ -23,6 +23,9 @@ import json
 from pathlib import Path
 from typing import Any
 
+from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
+    WRITTEN_PRACTICE_FIELDS,
+)
 from app.domains.evaluation.application.constants import H1_ALIGNMENT_GUIDANCE, H1_RUBRIC
 from app.domains.evaluation.application.lesson_reference import (
     LessonReference,
@@ -125,7 +128,8 @@ def _candidate(sections: list[dict[str, Any]]) -> list[str]:
             if text := (block.get("text") or "").strip():
                 lines.append(text + "\n")
             elif caption := (block.get("caption") or "").strip():
-                lines.append(f"*[figure: {caption}]*\n")
+                label = block.get("figure_ref") or "figure"
+                lines.append(f"*[{label}: {caption}]*\n")
         practice = section.get("practice") or []
         if not practice:
             continue
@@ -217,7 +221,6 @@ def _reader_ready(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
     Both surfaces are built from the value this returns, so the markdown a judge reads
     and the worksheet a rater reads say the same thing.
     """
-    written = ("prompt", "answer", "worked_solution")
     return [
         {
             **section,
@@ -226,7 +229,10 @@ def _reader_ready(sections: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 for block in section.get("blocks") or []
             ],
             "practice": [
-                {**item, **{key: reader_ready(item.get(key) or "") for key in written}}
+                {
+                    **item,
+                    **{key: reader_ready(item.get(key) or "") for key in WRITTEN_PRACTICE_FIELDS},
+                }
                 for item in section.get("practice") or []
             ],
         }

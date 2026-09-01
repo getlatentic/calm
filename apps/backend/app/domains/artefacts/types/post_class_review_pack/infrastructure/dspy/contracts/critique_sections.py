@@ -46,7 +46,9 @@ class SectionCritique(dspy.Signature):
     audience — text written for anyone other than the learner: labels naming
       the lesson's own stages or objectives, narration of what the teacher does
       in class, or any mention of where the material came from ("the source",
-      "the textbook", "the evidence", "the lesson note"). Numbered steps inside
+      "the textbook", "the evidence", "the lesson note"). A "fig-NN" citation is
+      none of these: the figure it names is printed beside the text under that
+      label, and the citation is how the reader finds it. Numbered steps inside
       a worked solution or instructions to the reader are how a method is taught
       and are NOT a defect.
 

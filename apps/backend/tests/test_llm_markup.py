@@ -171,6 +171,22 @@ class TestReaderReady:
         assert reader_ready(text) == text
 
 
+class TestHtmlInsideReaderReady:
+    def test_html_is_demoted(self) -> None:
+        assert reader_ready("<p><strong>Answer:</strong> 10x</p>") == "**Answer:** 10x"
+
+    def test_the_close_sees_the_paragraph_the_html_made(self) -> None:
+        # The run is open across what the model wrote as two paragraphs. Demoted
+        # first, the break is there for the close to stop at; demoted after, the
+        # close would have run on to the end of the field.
+        stored = r"<p>Volume is \(V = lbh.</p><p>Try one.</p>"
+        assert reader_ready(stored) == "Volume is \\(V = lbh\\).\n\nTry one."
+
+    def test_it_is_idempotent(self) -> None:
+        once = reader_ready("<p>Use <b>4 \\times 5</b>.</p>")
+        assert reader_ready(once) == once
+
+
 def test_a_command_keeps_its_optional_argument_when_it_is_wrapped() -> None:
     r"""`\sqrt[3]{512}` is a cube root, and wrapping only the command destroys it.
 
