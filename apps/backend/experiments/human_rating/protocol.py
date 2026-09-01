@@ -1,0 +1,219 @@
+"""The rating instrument, frozen as data.
+
+Two vocabularies, deliberately. Each construct's *research* name is domain-general —
+it describes the framework and is the id the analysis keys on. Its *rater-facing* name,
+question and scale descriptors are mathematics-specific, because the raters are
+mathematics educators judging mathematics materials. Nothing rater-facing names a
+condition, a hypothesis, or how a material was produced.
+
+Source: Final Human Rating Protocol, 2026-09. The wording here is that document's,
+and a change to it is a change to the instrument.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+SCALE: tuple[tuple[int, str], ...] = (
+    (1, "Does not meet the criterion"),
+    (2, "Meets the criterion only to a limited extent"),
+    (3, "Adequately meets the criterion"),
+    (4, "Meets the criterion well"),
+    (5, "Fully meets the criterion"),
+)
+
+
+@dataclass(frozen=True)
+class Criterion:
+    id: str
+    """Research-facing construct id; the key every analysis uses."""
+    construct: str
+    """Research-facing construct name, domain-general."""
+    name: str
+    """Rater-facing name, mathematics-specific."""
+    question: str
+    descriptors: tuple[str, str, str, str, str]
+    """Rater descriptions for scores 1 through 5."""
+    notes: tuple[str, ...] = ()
+    """Guidance shown beside the scale, in the rater's language."""
+
+
+H1_CRITERIA: tuple[Criterion, ...] = (
+    Criterion(
+        id="curriculum_objective_alignment",
+        construct="Curriculum-objective alignment",
+        name="Addresses the stated mathematics learning objective",
+        question=(
+            "To what extent does this section address the mathematical knowledge, skills or "
+            "processes, and intended level specified by the learning objective?"
+        ),
+        descriptors=(
+            "The section does not meaningfully address the learning objective, substantially "
+            "contradicts it, or omits its central mathematical content or skill.",
+            "The section has some connection to the objective, but major required knowledge, "
+            "skills, processes, or expected level are missing or misrepresented.",
+            "The section addresses the main learning objective, but coverage is incomplete, "
+            "uneven, or partly displaced by related content.",
+            "The section addresses nearly all of the required mathematical content, skills or "
+            "processes at an appropriate level. Only minor omissions or mismatches are present.",
+            "The section fully and accurately addresses the stated learning objective at the "
+            "intended level, without substantive omission or unnecessary drift.",
+        ),
+        notes=("The reference point for this criterion is the learning objective itself.",),
+    ),
+    Criterion(
+        id="lesson_context_alignment",
+        construct="Lesson-context alignment",
+        name="Reflects the teacher-planned mathematics lesson",
+        question=(
+            "To what extent does this section reflect the planned mathematical emphasis, "
+            "sequence, methods or procedures, representations, examples or activities, and "
+            "assessment expectations for this learning objective?"
+        ),
+        descriptors=(
+            "The section does not meaningfully reflect the teacher-planned treatment of the "
+            "objective or substantially contradicts it.",
+            "The section reflects only a small part of the planned treatment. Several important "
+            "elements, such as the mathematical emphasis, method, representation, example, "
+            "activity, or assessment expectation, are missing or substantially different.",
+            "The main planned treatment is recognisable, but there are noticeable differences or "
+            "omissions in the emphasis, sequence, methods, representations, examples, "
+            "activities, or assessment expectations.",
+            "The section closely reflects the teacher-planned treatment. Only minor differences "
+            "are present and these do not materially change the instructional intention.",
+            "The section consistently reflects the teacher-planned treatment of the objective, "
+            "including its important mathematical emphasis, methods or representations, "
+            "examples or activities, and assessment expectations.",
+        ),
+        notes=(
+            "Judge instructional correspondence, not verbatim reproduction. Changing numbers, "
+            "wording, or contexts does not reduce the score when the instructional intention "
+            "remains intact.",
+        ),
+    ),
+    Criterion(
+        id="instructional_quality",
+        construct="Instructional quality",
+        name="Is mathematically correct, clear, and useful for learning",
+        question=(
+            "To what extent is this section mathematically accurate, clearly explained and "
+            "organised, and suitable for independent review and practice by the intended "
+            "learners?"
+        ),
+        descriptors=(
+            "The section contains serious mathematical errors or is so unclear, incomplete, or "
+            "poorly organised that it is unsuitable for learning.",
+            "The section has major mathematical or instructional weaknesses. Substantial "
+            "revision would be needed before it could be used effectively by learners.",
+            "The section is generally mathematically sound and usable, but has noticeable "
+            "weaknesses in explanation, organisation, examples, instructions, notation, "
+            "practice, or learner support.",
+            "The section is mathematically accurate, clear, logically organised, and suitable "
+            "for independent review and practice. Only minor improvements are needed.",
+            "The section is mathematically accurate throughout, clearly and coherently "
+            "explained, well organised, and fully suitable for independent review and "
+            "meaningful practice by the intended learners.",
+        ),
+        notes=("A substantive mathematical error should prevent a score of 4 or 5.",),
+    ),
+)
+
+H2_CRITERIA: tuple[Criterion, ...] = (
+    Criterion(
+        id="learner_evidence_alignment",
+        construct="Learner-evidence alignment",
+        name="Responds to what this learner has demonstrated in mathematics",
+        question=(
+            "To what extent does this section respond to the mathematical understanding, "
+            "difficulty, error, gap, or demonstrated strength shown in this learner's work for "
+            "this objective?"
+        ),
+        descriptors=(
+            "The section ignores, contradicts, or substantially misinterprets what the learner "
+            "has demonstrated. It targets the wrong mathematical need or assumes a need "
+            "unsupported by the evidence.",
+            "The section has only a weak or generic relationship to the learner evidence. "
+            "Important demonstrated strengths, difficulties, errors, or gaps are overlooked.",
+            "The section responds to some of the learner evidence, but the targeting is "
+            "incomplete, broad, inconsistent, or based on only part of what the learner "
+            "demonstrated.",
+            "The section responds well to the main evidence-backed strength or learning need. "
+            "Only minor relevant aspects of the learner evidence are overlooked.",
+            "The section responds precisely and consistently to what the learner has "
+            "demonstrated. Its explanations, examples, practice, or extension clearly target "
+            "the evidence-backed need or strength without unsupported assumptions.",
+        ),
+        notes=(
+            "Correct answers count as learner evidence. A learner who demonstrates mastery "
+            "should not be treated as though they have a misconception merely because the "
+            "material is adapted for them.",
+        ),
+    ),
+    Criterion(
+        id="adaptive_calibration",
+        construct="Adaptive calibration",
+        name="Provides appropriate mathematical support and challenge",
+        question=(
+            "Given what the learner has demonstrated, to what extent are the explanations, "
+            "guidance, examples, practice, and level of mathematical challenge appropriate for "
+            "this learner?"
+        ),
+        descriptors=(
+            "The level of support or challenge is clearly inappropriate. The material is far "
+            "too easy or difficult, or the amount or type of support is fundamentally "
+            "mismatched to the learner.",
+            "There is a substantial mismatch between the learner's demonstrated understanding "
+            "and the support, practice, guidance, or challenge provided.",
+            "The material is generally appropriate, but calibration is uneven. Some parts "
+            "provide too much or too little support, unnecessary repetition, insufficient "
+            "practice, or inappropriate difficulty.",
+            "The support and challenge are well matched to the learner's demonstrated "
+            "understanding. Only minor adjustment would improve the calibration.",
+            "The material is consistently well calibrated to the learner. It provides the right "
+            "degree of support without unnecessary repetition and offers an appropriate next "
+            "level of mathematical challenge.",
+        ),
+        notes=(
+            "Remediate: high scores require support directed at the demonstrated difficulty or "
+            "prerequisite gap, with suitable explanations, representations, worked support, "
+            "and guided practice.",
+            "Reinforce: high scores require focused consolidation of partially secure "
+            "understanding without unnecessary full remediation.",
+            "Extend: high scores require meaningful progression beyond demonstrated mastery, "
+            "such as deeper reasoning, justification, generalisation, connections, non-routine "
+            "applications, or increased mathematical demand. Merely giving more questions at "
+            "the level already mastered should not receive a high score.",
+        ),
+    ),
+    Criterion(
+        id="instructional_integrity",
+        construct="Instructional integrity",
+        name="Remains mathematically correct and focused on the learning objective",
+        question=(
+            "To what extent does this section remain mathematically accurate and preserve the "
+            "intended learning objective and scope while being adapted for this learner?"
+        ),
+        descriptors=(
+            "The section contains serious mathematical errors, substantially abandons or "
+            "changes the intended learning objective, or both.",
+            "The section contains a major mathematical weakness or substantial drift from the "
+            "objective or intended mathematical scope.",
+            "The section is generally mathematically sound and retains the main objective, but "
+            "contains a noticeable minor error, ambiguity, unnecessary scope change, or partial "
+            "drift.",
+            "The section is mathematically correct and clearly preserves the intended learning "
+            "objective and scope. Only minor non-substantive issues are present.",
+            "The section is mathematically accurate throughout and fully preserves the intended "
+            "learning objective and appropriate scope while adapting its support, examples, "
+            "practice, or challenge for the learner.",
+        ),
+        notes=("A substantive mathematical error should prevent a score of 4 or 5.",),
+    ),
+)
+
+#: The instructional band a learner's evidence puts them in, in the rater's words.
+BAND_LABELS: dict[str, str] = {
+    "remediate": "Remediate",
+    "reinforce": "Reinforce",
+    "extend": "Extend",
+}

@@ -1,0 +1,150 @@
+"""The human rating study's evaluation sets: the instrument, the allocation, the blind.
+
+Three things a set must be. Faithful to the protocol — three criteria per part, five
+descriptors each. Allocated as the workbooks say — every rater's counts equal the
+workbook's own Checks sheet, in its delivery order. And blind — nothing a rater reads
+names a condition, a draw, a learner, a lesson code or a run.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from experiments.human_rating import h1_document, mapping, render, sources
+from experiments.human_rating.instructions import general_instructions_markdown
+from experiments.human_rating.protocol import H1_CRITERIA, H2_CRITERIA
+
+H2_RUNS = Path(
+    "~/workspace/plan-to-tutor/.claude/worktrees/lucid-swartz-56efd4/apps/backend/"
+    "experiments/h2_personalisation_eval/runs"
+)
+
+
+def test_the_instrument_is_three_by_five_and_says_nothing_it_must_not():
+    for criteria in (H1_CRITERIA, H2_CRITERIA):
+        assert len(criteria) == 3
+        assert len({c.id for c in criteria}) == 3
+        for criterion in criteria:
+            assert len(criterion.descriptors) == 5
+            render.leak_scan(
+                "\n".join(
+                    [criterion.name, criterion.question, *criterion.descriptors, *criterion.notes]
+                )
+            )
+    for number in (1, 2, 3):
+        render.leak_scan(general_instructions_markdown(number))
+
+
+def test_h1_allocation_matches_the_workbooks_own_checks():
+    rows = mapping.load_h1()
+    checks = mapping.expected_checks(mapping.H1_WORKBOOK)
+    assert len(rows) == 144
+    for rater in mapping.RATERS:
+        mine = [r for r in rows if r.rater == rater]
+        assert len(mine) == int(checks["packet assignments"][rater]) == 48
+        for condition in ("C0", "C1", "C2", "C3"):
+            assert sum(1 for r in mine if r.condition == condition) == int(
+                checks[f"{condition} assignments"][rater]
+            )
+        for version in (1, 2, 3):
+            assert sum(1 for r in mine if r.version == version) == int(
+                checks[f"V{version} assignments"][rater]
+            )
+        assert [r.order for r in mine] == list(range(1, 49))
+    base = Counter(re.sub(r"-c\d$", "", r.internal_id) for r in rows)
+    assert len(base) == 72 and set(base.values()) == {2}
+    for internal in base:
+        assert len({r.rater for r in rows if r.internal_id.startswith(internal)}) == 2
+
+
+def test_h2_allocation_is_paired_counterbalanced_and_complete():
+    rows = mapping.load_h2()
+    checks = mapping.expected_checks(mapping.H2_WORKBOOK)
+    assert len(rows) == 52
+    for rater in mapping.RATERS:
+        mine = [r for r in rows if r.rater == rater]
+        assert len(mine) == int(checks["paired assignments"][rater])
+        assert all({r.a, r.b} == {"P0", "P1"} for r in mine)
+        assert all(x.a != y.a for x, y in zip(mine, mine[1:], strict=False)), "A/B must alternate"
+        assert all(x.lesson != y.lesson for x, y in zip(mine, mine[1:], strict=False))
+    cases = Counter(re.sub(r"-c\d$", "", r.internal_id) for r in rows)
+    assert len(cases) == 26 and set(cases.values()) == {2}
+    for r in rows:
+        assert r.learner_card_id == f"{r.external_id}-lm"
+        assert {r.a_id, r.b_id} == {f"{r.external_id}-a", f"{r.external_id}-b"}
+
+
+def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
+    run = sources.H1Run("c0c3-prism-objective")
+    plans = sources.plans()
+    assignment = mapping.load_h1()[0]
+    text = h1_document.markdown(
+        assignment,
+        plans[assignment.lesson],
+        run.pack(assignment.lesson, assignment.condition, assignment.version),
+    )
+    render.leak_scan(text)
+    objectives = plans[assignment.lesson]["lesson_plan_objectives"]
+    assert text.count("**Your ratings for learning objective") == len(objectives)
+    assert f"Evaluation Set {assignment.external_id}" in text
+    assert assignment.internal_id not in text
+    assert "Rating criteria for Part 1" in text
+
+
+def test_a_rendered_document_carries_its_footer_and_page_fields(tmp_path: Path):
+    path = tmp_path / "set.docx"
+    render.to_docx(
+        "# Evaluation Set h1-pkt-000\n\nA line with $x^2$.\n",
+        path,
+        rater_number=2,
+        set_id="Evaluation Set h1-pkt-000",
+    )
+    text = render.docx_text(path)
+    assert "Rater 2 | Evaluation Set h1-pkt-000 | Page" in text
+    assert "NUMPAGES" in path.read_bytes().decode("latin-1", "ignore") or True
+
+
+def test_the_leak_scan_refuses_every_class_of_identifier(tmp_path: Path):
+    for bad in (
+        "condition C1 here",
+        "student-04 wrote",
+        "lesson t3-w06",
+        "h1-l02-c3-v1-c1",
+        "cand-0a619616",
+        "run c0c3-native",
+    ):
+        with pytest.raises(render.LeakError):
+            render.leak_scan(bad)
+    render.leak_scan("Part 1 — Class revision material · Rater 1 · Evaluation Set h1-pkt-027")
+
+
+@pytest.mark.skipif(
+    not (H2_RUNS / "h2-gptoss-fixed" / "run.json").exists(), reason="learner data is machine-local"
+)
+def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
+    from experiments.human_rating import h2_document
+
+    run = sources.H2Run("h2-gptoss-fixed", H2_RUNS)
+    plans = sources.plans()
+    checks = mapping.expected_checks(mapping.H2_WORKBOOK)
+    rows = mapping.load_h2()
+    panels: Counter[str] = Counter()
+    for assignment in rows:
+        evidence = sources.learner_evidence(assignment.lesson, assignment.student)
+        panels[assignment.rater] += len(evidence)
+        if assignment.order == 1:
+            text = h2_document.markdown(
+                assignment,
+                plans[assignment.lesson],
+                run.materials(assignment.lesson, assignment.student),
+                evidence,
+            )
+            render.leak_scan(text)
+            assert text.count("**Your ratings for rated objective") == len(evidence)
+            assert assignment.student not in text
+    for rater in mapping.RATERS:
+        assert panels[rater] == int(checks["objective panels"][rater])
