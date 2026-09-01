@@ -66,11 +66,50 @@ def to_docx(markdown: str, path: Path, *, rater_number: int, set_id: str) -> Non
         check=True,
         capture_output=True,
     )
-    _stamp_footer(path, f"Rater {rater_number} | {set_id} | Page ")
-
-
-def _stamp_footer(path: Path, prefix: str) -> None:
+    footer = f"Rater {rater_number} | {set_id} | Page "
     document = Document(str(path))
+    _rule_grids(document)
+    _stamp_footer(document, footer)
+    document.save(str(path))
+    _check_written(path, footer)
+
+
+def _rule_grids(document) -> None:
+    """Visible cell borders on the rating grids, which raters fill in place."""
+    for table in document.tables:
+        if table.cell(0, 0).text.strip() != "Criterion":
+            continue
+        properties = table._tbl.tblPr
+        for existing in properties.findall(qn("w:tblBorders")):
+            properties.remove(existing)
+        borders = OxmlElement("w:tblBorders")
+        for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+            line = OxmlElement(f"w:{edge}")
+            line.set(qn("w:val"), "single")
+            line.set(qn("w:sz"), "6")
+            line.set(qn("w:space"), "0")
+            line.set(qn("w:color"), "808080")
+            borders.append(line)
+        properties.insert_element_before(
+            borders,
+            "w:shd",
+            "w:tblLayout",
+            "w:tblCellMar",
+            "w:tblLook",
+            "w:tblCaption",
+            "w:tblDescription",
+        )
+
+
+def _check_written(path: Path, footer: str) -> None:
+    """The document as written, not the markdown, is what a rater opens."""
+    text = docx_text(path)
+    leak_scan(text)
+    if footer not in text:
+        raise RuntimeError(f"{path.name}: footer not stamped")
+
+
+def _stamp_footer(document, prefix: str) -> None:
     for section in document.sections:
         section.footer.is_linked_to_previous = False
         paragraph = section.footer.paragraphs[0]
@@ -79,7 +118,6 @@ def _stamp_footer(path: Path, prefix: str) -> None:
         _field(paragraph.add_run(), "PAGE")
         paragraph.add_run(" of ")
         _field(paragraph.add_run(), "NUMPAGES")
-    document.save(str(path))
 
 
 def _field(run, instruction: str) -> None:
