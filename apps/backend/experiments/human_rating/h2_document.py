@@ -18,7 +18,7 @@ from .forms import (
     comments_box,
     final_ratings,
     learner_evidence_table,
-    rating_grid,
+    rating_page,
 )
 from .instructions import H2_STEPS, instructions_page
 from .layout import PAGE_BREAK, section_page
@@ -117,8 +117,8 @@ def markdown(
     lines += section_page(2, "Your ratings, one learning objective at a time")
     lines += [
         "Only the learning objectives the learner has marked classwork for are rated. Each "
-        "is rated on its own page: the learner's evidence, Material A's section, Material "
-        "B's section, then your scores.",
+        "is taken on its own: first the learner's evidence and both materials' sections, "
+        "then a page for your scores, which repeats the criteria.",
         "",
     ]
     for index, item in enumerate(evidence, start=1):
@@ -133,8 +133,14 @@ def markdown(
                 lines += material.one(section, level=4)
             if not grouped.get(item.objective_id):
                 lines += [f"*Material {label} has no section for this objective.*", ""]
-        lines += [f"**{GRID_LABEL_PREFIX} rated objective {index}**", ""]
-        lines += rating_grid(H2_CRITERIA, ("Material A", "Material B"), tag=str(index))
+        lines += [PAGE_BREAK, ""]
+        lines += rating_page(
+            H2_CRITERIA,
+            ("Material A", "Material B"),
+            tag=str(index),
+            heading=f"{GRID_LABEL_PREFIX} rated objective {index} of {len(evidence)}",
+            objective=text,
+        )
     for number, (label, sections, ident) in enumerate(
         (("A", a_sections, assignment.a_id), ("B", b_sections, assignment.b_id)), start=3
     ):

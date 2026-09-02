@@ -34,9 +34,44 @@ def rating_grid(criteria: tuple[Criterion, ...], columns: tuple[str, ...], tag: 
     return _table(GRID, widths, header, rows, tag)
 
 
-def rubric_matrix(criteria: tuple[Criterion, ...]) -> list[str]:
-    """The whole instrument on one page: a row per score, a column per criterion."""
-    header = ["Score", *[_criterion(n, c) for n, c in enumerate(criteria, start=1)]]
+def rating_page(
+    criteria: tuple[Criterion, ...],
+    columns: tuple[str, ...],
+    *,
+    tag: str,
+    heading: str,
+    objective: str,
+) -> list[str]:
+    """One objective's scoring page: what is being rated, the grid, and what each score means.
+
+    The instrument is repeated here rather than referred to: a rater choosing a number
+    should not have to turn back to the instructions to recall what the number means.
+    """
+    return [
+        f"### {heading}",
+        "",
+        f"**Learning objective.** {objective}",
+        "",
+        *rating_grid(criteria, columns, tag),
+        "**What each score means.**",
+        "",
+        *rubric_matrix(criteria, with_questions=False),
+    ]
+
+
+def rubric_matrix(criteria: tuple[Criterion, ...], *, with_questions: bool = True) -> list[str]:
+    """The whole instrument on one page: a row per score, a column per criterion.
+
+    Beside a grid that already asks each criterion's question, the columns carry the
+    criterion names alone: the same question twice on one page reads as two questions.
+    """
+    header = [
+        "Score",
+        *[
+            _criterion(n, c) if with_questions else f"**{n}. {escape(c.name)}**"
+            for n, c in enumerate(criteria, start=1)
+        ],
+    ]
     rows = [
         [f"**{score}**", *[escape(c.descriptors[score - 1]) for c in criteria]]
         for score in range(1, 6)

@@ -9,6 +9,7 @@ names a condition, a draw, a learner, a lesson code or a run.
 from __future__ import annotations
 
 import re
+import shutil
 import zipfile
 from collections import Counter
 from pathlib import Path
@@ -16,7 +17,15 @@ from pathlib import Path
 import pytest
 
 from app.config import CONFIG
-from experiments.human_rating import forms, h1_document, layout, mapping, render, sources
+from experiments.human_rating import (
+    forms,
+    h1_document,
+    inspect,
+    layout,
+    mapping,
+    render,
+    sources,
+)
 from experiments.human_rating.instructions import general_instructions_markdown
 from experiments.human_rating.protocol import H1_CRITERIA, H2_CRITERIA
 
@@ -92,7 +101,7 @@ def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
     )
     render.leak_scan(text)
     objectives = plans[assignment.lesson]["lesson_plan_objectives"]
-    assert text.count("**Your ratings for learning objective") == len(objectives)
+    assert text.count("### Your ratings for learning objective") == len(objectives)
     assert f"Evaluation Set {assignment.external_id}" in text
     assert assignment.internal_id not in text
     marks = [
@@ -108,7 +117,8 @@ def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
         "## Section 4 — Final ratings",
     ]
     assert [text.index(m) for m in marks] == sorted(text.index(m) for m in marks)
-    breaks = 1 + 4 + (len(objectives) - 1)  # instructions, four sections, extra objectives
+    # instructions, four sections, one per extra objective, one per scoring page
+    breaks = 1 + 4 + (len(objectives) - 1) + len(objectives)
     assert text.count(layout.PAGE_BREAK) == breaks, "a page per section and per objective"
     final = text[text.index("## Section 4 — Final ratings") :]
     assert len(re.findall(r"<tr><td>\d+\. ", final)) == len(objectives)
@@ -141,7 +151,9 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
             *layout.section_page(4, "Final ratings"),
             f"**{forms.GRID_LABEL_PREFIX} learning objective 1**",
             "",
-            *forms.rating_grid(H1_CRITERIA, ("Your",), tag="1"),
+            *forms.rating_page(
+                H1_CRITERIA, ("Your",), tag="1", heading="Your ratings", objective="an objective"
+            ),
             *forms.comments_box(),
         ]
     )
@@ -153,9 +165,9 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
     xml = archive.read("word/document.xml").decode()
     assert 'w:w="11906"' in xml, "A4"
     assert layout.FONT in archive.read("word/styles.xml").decode()
-    assert xml.count("<w:tbl>") == 4, "the reference table, the material's own, the grid, the box"
-    assert xml.count("<w:tblBorders>") == 3, "the reference table and the two forms are ruled"
-    assert xml.count(f'w:fill="{layout.FILL}"') == 2 + 3 + 1, "two keys, two header rows"
+    assert xml.count("<w:tbl>") == 5, "reference, the material's own, grid, rubric, box"
+    assert xml.count("<w:tblBorders>") == 4, "every authored table is ruled"
+    assert xml.count(f'w:fill="{layout.FILL}"') == 2 + 3 + 4 + 1, "keys and header rows"
     assert "<w:pBdr>" in xml, "the band rule"
     assert "<w:tab/>" in archive.read("word/footer1.xml").decode()
     assert xml.count("<m:oMath>") == 1
@@ -186,6 +198,33 @@ def test_the_leak_scan_refuses_every_class_of_identifier(tmp_path: Path):
 
 
 @pytest.mark.skipif(
+    not inspect.SOFFICE.exists() or not shutil.which("pdftotext"),
+    reason="LibreOffice and poppler are developer tools",
+)
+def test_a_set_reads_as_pages_a_rater_can_follow(tmp_path: Path):
+    """The structure lives on the page, so it is checked on the page."""
+    run = sources.H1Run("c0c3-prism-objective")
+    plans = sources.plans()
+    assignment = mapping.load_h1()[0]
+    plan = plans[assignment.lesson]
+    document = tmp_path / "Rater-1" / "Part 1" / "R1-P1-01 h1-pkt-000.docx"
+    render.to_docx(
+        h1_document.markdown(
+            assignment, plan, run.pack(assignment.lesson, assignment.condition, assignment.version)
+        ),
+        document,
+        rater_number=1,
+        set_id="Evaluation Set h1-pkt-000",
+    )
+    (pdf,) = inspect.to_pdfs([document], tmp_path / "pdf")
+    assert inspect.problems(pdf) == []
+    sheets = inspect.pages(pdf)
+    scoring = [s for s in sheets if s.lstrip().startswith("Your ratings for")]
+    assert len(scoring) == len(plan["lesson_plan_objectives"])
+    assert all("What each score means" in sheet for sheet in scoring)
+
+
+@pytest.mark.skipif(
     not (H2_RUNS / "h2-gptoss-fixed" / "run.json").exists(), reason="learner data is machine-local"
 )
 def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
@@ -207,8 +246,8 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
                 evidence,
             )
             render.leak_scan(text)
-            assert text.count("**Your ratings for rated objective") == len(evidence)
-            breaks = 1 + 5 + (len(evidence) - 1)  # instructions, five sections, extra objectives
+            assert text.count("### Your ratings for rated objective") == len(evidence)
+            breaks = 1 + 5 + (len(evidence) - 1) + len(evidence)
             assert text.count(layout.PAGE_BREAK) == breaks
             assert "### Per-objective learner evidence" in text
             assert assignment.student not in text
