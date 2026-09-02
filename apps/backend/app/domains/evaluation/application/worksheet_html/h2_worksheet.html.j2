@@ -94,6 +94,17 @@
       <div class="markdown"><strong>Answer:</strong> {{ block.answer_html | safe }}</div>
       {% endif %}
     </div>
+    {% elif block.type == "practice_set" %}
+    {#- `_step` collapses a section's practice items into one set, because they are one
+        activity to the learner. This branch was missing, so every practice question was
+        dropped from the H2 sheet — and "Challenge level" is one of the five dimensions the
+        rater scores. They were judging difficulty without seeing the questions. -#}
+    <div class="block">
+      <p class="block-label">Practice</p>
+      <ol class="markdown">
+        {% for question in block.questions_html %}<li>{{ question | safe }}</li>{% endfor %}
+      </ol>
+    </div>
     {% elif block.type == "visual" %}
     <div class="block block-visual">
       <p class="block-label">Visual</p>
