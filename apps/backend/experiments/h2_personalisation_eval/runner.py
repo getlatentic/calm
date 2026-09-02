@@ -89,54 +89,99 @@ def _plan(lesson: str) -> SessionPlanView:
     return SessionPlanView.model_validate(runner_plan)
 
 
-async def run(label: str, model: str) -> Path:
+#: Learners personalised at once. Every learner is an independent call over the same frozen
+#: base, so the only reason this was ever serial is that nobody made it otherwise: 26 learners
+#: took two hours at roughly five minutes each. DeepSeek allows 2,500 concurrent connections
+#: per account on flash, and one learner is two or three section calls, so even the whole
+#: cohort at once is under a hundred in flight. The default matches the H1 grid's gate rather
+#: than the provider's ceiling, because the mantle gateway the gpt-oss arm uses publishes no
+#: limit and this is shared credit.
+DEFAULT_CONCURRENCY = 6
+
+
+async def _one_learner(
+    *,
+    personaliser: object,
+    lesson: str,
+    plan: SessionPlanView,
+    base: list[ReviewPackSection],
+    base_dump: list[dict],
+    sources: LessonSources,
+    student: object,
+    states: dict,
+    policy: object,
+    gate: asyncio.Semaphore,
+) -> list[dict]:
+    """This learner's P0 and P1 rows, in that order.
+
+    P0 is the base reused unchanged, so it is a record of what was reused rather than
+    anything generated; only P1 costs a call.
+    """
+    dumped_states = {key: value.model_dump(mode="json") for key, value in states.items()}
+    async with gate:
+        pack = await personaliser.personalise(
+            session_plan=plan,
+            base_sections=base,
+            learner_states=states,
+            base_pack_id=f"{BASE_RUN}/{lesson}/{BASE_CONDITION}/r{BASE_REPEAT}",
+            focal_learner_id=student.id,
+            policy=policy,
+            sources=sources,
+        )
+    personalisation = [outcome.model_dump(mode="json") for outcome in pack.personalisation]
+    print(f"  {lesson} {student.id}: P1 outcomes {[o['outcome'] for o in personalisation]}")
+    return [
+        {
+            "lesson": lesson,
+            "student": student.id,
+            "condition": "P0",
+            "learner_states": dumped_states,
+            "sections": base_dump,
+            "personalisation": None,
+        },
+        {
+            "lesson": lesson,
+            "student": student.id,
+            "condition": "P1",
+            "learner_states": dumped_states,
+            "sections": [section.model_dump(mode="json") for section in pack.sections],
+            "personalisation": personalisation,
+        },
+    ]
+
+
+async def run(label: str, model: str, concurrency: int = DEFAULT_CONCURRENCY) -> Path:
     _configure(model)
     personaliser = build_review_pack_personaliser()
     policy = profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy()
-    cases = []
+    gate = asyncio.Semaphore(concurrency)
+
+    pending = []
     for lesson in LESSONS:
         classwork = load(lesson)
         plan = _plan(lesson)
         base = _base_sections(lesson)
+        base_dump = [section.model_dump(mode="json") for section in base]
         sources = LessonSources.unresolved(plan.references)
-        base_dump = [s.model_dump(mode="json") for s in base]
-        for student in classwork.students:
-            states = states_for(classwork, student)
-            cases.append(
-                {
-                    "lesson": lesson,
-                    "student": student.id,
-                    "condition": "P0",
-                    "learner_states": {k: v.model_dump(mode="json") for k, v in states.items()},
-                    "sections": base_dump,
-                    "personalisation": None,
-                }
-            )
-            pack = await personaliser.personalise(
-                session_plan=plan,
-                base_sections=base,
-                learner_states=states,
-                base_pack_id=f"{BASE_RUN}/{lesson}/{BASE_CONDITION}/r{BASE_REPEAT}",
-                focal_learner_id=student.id,
-                policy=policy,
+        pending += [
+            _one_learner(
+                personaliser=personaliser,
+                lesson=lesson,
+                plan=plan,
+                base=base,
+                base_dump=base_dump,
                 sources=sources,
+                student=student,
+                states=states_for(classwork, student),
+                policy=policy,
+                gate=gate,
             )
-            cases.append(
-                {
-                    "lesson": lesson,
-                    "student": student.id,
-                    "condition": "P1",
-                    "learner_states": {k: v.model_dump(mode="json") for k, v in states.items()},
-                    "sections": [s.model_dump(mode="json") for s in pack.sections],
-                    "personalisation": [o.model_dump(mode="json") for o in pack.personalisation],
-                }
-            )
-            outcomes = (
-                [o["outcome"] for o in cases[-1]["personalisation"]]
-                if cases[-1]["personalisation"]
-                else []
-            )
-            print(f"  {lesson} {student.id}: P1 outcomes {outcomes}")
+            for student in classwork.students
+        ]
+
+    # gather keeps its inputs' order, so the record is lesson-then-learner-then-condition
+    # whatever order the calls actually finish in. Only the progress lines interleave.
+    cases = [row for learner in await asyncio.gather(*pending) for row in learner]
 
     out = RUNS / label
     out.mkdir(parents=True, exist_ok=True)
@@ -160,8 +205,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--label", default="h2-deepseek-native")
     parser.add_argument("--model", default="openai/deepseek-v4-flash")
+    parser.add_argument(
+        "--concurrency",
+        type=int,
+        default=DEFAULT_CONCURRENCY,
+        help=f"learners personalised at once (default {DEFAULT_CONCURRENCY})",
+    )
     args = parser.parse_args()
-    path = asyncio.run(run(args.label, args.model))
+    path = asyncio.run(run(args.label, args.model, args.concurrency))
     print(f"wrote {path}")
     return 0
 
