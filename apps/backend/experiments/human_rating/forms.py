@@ -15,7 +15,6 @@ from .protocol import Criterion
 KEY_VALUE, LEARNER, RUBRIC, GRID, BOX = "kv", "learner", "rubric", "grid", "box"
 GUIDE, STEPS = "guide", "steps"
 ID_PREFIX = "hr"
-GRID_LABEL_PREFIX = "Your scores for"
 
 
 def kind_of(bookmark_name: str) -> str | None:
@@ -35,12 +34,11 @@ def rating_grid(criteria: tuple[Criterion, ...], columns: tuple[str, ...], tag: 
     return _table(GRID, widths, header, rows, tag)
 
 
-def rating_page(
+def scoring_body(
     criteria: tuple[Criterion, ...],
     columns: tuple[str, ...],
     *,
     tag: str,
-    heading: str,
     objective: str,
     instruction: str,
 ) -> list[str]:
@@ -50,8 +48,6 @@ def rating_page(
     should not have to turn back to the instructions to recall what the number means.
     """
     return [
-        f"### {heading}",
-        "",
         *guide(instruction),
         f"**Learning objective.** {objective}",
         "",

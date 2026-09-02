@@ -14,14 +14,13 @@ from typing import Any
 from . import material, reference
 from .cover import cover
 from .forms import (
-    GRID_LABEL_PREFIX,
     closing_comments,
     guide,
     learner_evidence_table,
-    rating_page,
+    scoring_body,
 )
 from .instructions import H2_STEPS, instructions_page
-from .layout import PAGE_BREAK, PANEL, RULE, section_page
+from .layout import PAGE_BREAK, PANEL, RULE, titled_page
 from .mapping import H2Assignment
 from .protocol import BAND_LABELS, H2_CRITERIA
 from .sources import Materials, ObjectiveEvidence
@@ -87,11 +86,10 @@ def markdown(
         welcome=WELCOME,
         contents=[
             "Instructions and criteria",
-            "Section 1, the lesson",
-            f"Section 2, the {len(evidence)} objectives with learner classwork, each read "
-            "then scored",
-            "Sections 3 and 4, the complete Material A and Material B",
-            "Section 5, closing comments",
+            "The lesson",
+            f"the {len(evidence)} objectives with learner classwork, each over four pages",
+            "The complete Material A and Material B",
+            "Closing comments",
         ],
         extra=[
             "### Per-objective learner evidence",
@@ -113,54 +111,50 @@ def markdown(
         ],
     )
     lines += [PAGE_BREAK, ""] + instructions_page(H2_STEPS, H2_CRITERIA)
-    lines += section_page(1, "The lesson")
+    lines += titled_page("The lesson")
     lines += guide(
         "Read this to see what the lesson taught and in what order. Nothing is scored here."
     )
     lines += reference.lesson_at_a_glance(plan)
-    lines += section_page(2, "Objective by objective")
-    lines += [
-        "Only the learning objectives the learner has marked classwork for are rated. Each "
-        "is taken on its own: first the learner's evidence and both materials' sections, "
-        "then a page for your scores, which repeats the criteria.",
-        "",
-    ]
     for index, item in enumerate(evidence, start=1):
-        if index > 1:
-            lines += [PAGE_BREAK, ""]
         text = titles.get(item.objective_id, item.objective_id)
-        lines += [f"### Objective {index} of {len(evidence)}: {text}", ""]
-        lines += guide(
-            "Read the learner's evidence and both materials' sections, then give your "
-            "scores on the next page."
-        )
+        label = f"Objective {index} of {len(evidence)}"
+        lines += titled_page(f"{label} — what the teacher taught and what the learner did")
+        lines += [f"**Learning objective.** {text}", ""]
+        lines += guide("Read this page, then each material's section on the pages that follow.")
         lines += reference.taught_for_objective(plan, item.objective_id)
         lines += evidence_card(item, text, assignment.learner_card_id)
-        for label, grouped, ident in (("A", a_by, assignment.a_id), ("B", b_by, assignment.b_id)):
+        for name, grouped, ident in (
+            ("A", a_by, assignment.a_id),
+            ("B", b_by, assignment.b_id),
+        ):
+            lines += titled_page(f"{label} — Material {name}")
             lines += [
-                PANEL.format(f"Material {label} — the section for this objective")
-                + f" *({ident})*",
-                "",
-                RULE,
+                f"**Learning objective.** {text}  ",
+                f"**Topic.** {plan.get('topic')} — {plan.get('subtopic')} *({ident})*",
                 "",
             ]
+            lines += guide(
+                f"This is Material {name}'s section for this objective. Score it with the "
+                "other material on the scoring page."
+            )
             for section in grouped.get(item.objective_id, []):
-                lines += material.one(section, level=4)
+                lines += material.one(section, level=3)
             if not grouped.get(item.objective_id):
-                lines += [f"*Material {label} has no section for this objective.*", ""]
-        lines += [PAGE_BREAK, ""]
-        lines += rating_page(
+                lines += [f"*Material {name} has no section for this objective.*", ""]
+        lines += titled_page(f"{label} — your scores")
+        lines += scoring_body(
             H2_CRITERIA,
             ("Material A", "Material B"),
             tag=str(index),
-            heading=f"{GRID_LABEL_PREFIX} objective {index} of {len(evidence)}",
             objective=text,
-            instruction=("Score Material A and Material B independently for this objective only."),
+            instruction="Score Material A and Material B independently for this objective only.",
         )
-    for number, (label, sections, ident) in enumerate(
-        (("A", a_sections, assignment.a_id), ("B", b_sections, assignment.b_id)), start=3
+    for label, sections, ident in (
+        ("A", a_sections, assignment.a_id),
+        ("B", b_sections, assignment.b_id),
     ):
-        lines += section_page(number, f"The complete Material {label} *({ident})*")
+        lines += titled_page(f"The complete Material {label} *({ident})*")
         lines += guide(
             "For context only. You have already scored the sections that carry learner "
             "evidence; the rest are not rated."
@@ -168,7 +162,7 @@ def markdown(
         lines += reference.material_header(plan)
         lines += material.whole(sections, level=3)
         lines.append("")
-    lines += section_page(5, "Closing comments")
+    lines += titled_page("Closing comments")
     lines += closing_comments(
         f"You should have given {len(rated) * len(H2_CRITERIA) * 2} scores in all: "
         f"{len(H2_CRITERIA)} criteria for each of Material A and Material B, "

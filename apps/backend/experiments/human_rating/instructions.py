@@ -15,12 +15,12 @@ STUDY_LINE = (
 )
 
 H1_STEPS: tuple[str, ...] = (
-    "Read Section 1 to see what the lesson taught and in what order.",
-    "Read the material pages of Section 2 straight through once. Together they are the "
+    "Read the lesson page to see what the lesson taught and in what order.",
+    "Read the revision material pages straight through once. Together they are the "
     "complete revision material, in its own order.",
-    "Then take the learning objectives one at a time. On each reading page, read what the "
-    "teacher taught for that objective, then the revision material for that objective.",
-    "On the scoring page that follows it, give three independent scores using the criteria "
+    "Then take the learning objectives one at a time. Read what the teacher taught for "
+    "that objective, then the revision material page for it.",
+    "On the scoring page that follows, give three independent scores using the criteria "
     "printed there, and add any comment that explains a score.",
     "Repeat for every learning objective. There is no overall score for the whole material.",
     "Add any general comments on the last page. Your scores stay where you gave them.",

@@ -20,7 +20,6 @@ from app.config import CONFIG
 from .forms import (
     BOX,
     GRID,
-    GRID_LABEL_PREFIX,
     GUIDE,
     KEY_VALUE,
     LEARNER,
@@ -39,12 +38,12 @@ RULE = "[[[rule]]]"
 PANEL = "**{}**"
 
 
-def section_page(number: int, title: str) -> list[str]:
-    """A numbered section, opening a page of its own.
+def titled_page(title: str) -> list[str]:
+    """A page of its own, opening with its title.
 
-    Not ``section``: both documents iterate over a pack's sections under that name.
+    Not ``section``: both documents bind that name to a pack's sections while iterating.
     """
-    return [PAGE_BREAK, "", f"## Section {number} — {title}", ""]
+    return [PAGE_BREAK, "", f"## {title}", ""]
 
 
 FONT = "Times New Roman"
@@ -68,7 +67,6 @@ def finish(document, footer_left: str) -> None:
     _break_pages(document)
     _rules(document)
     _tables(document, kinds)
-    _keep_labels_with_grids(document)
     _small_print(document)
     _footer(document, footer_left)
 
@@ -227,13 +225,6 @@ def _font_size(table, size) -> None:
             for paragraph in cell.paragraphs:
                 for run in paragraph.runs:
                     run.font.size = size
-
-
-def _keep_labels_with_grids(document) -> None:
-    """A grid's label stays on the grid's page, never orphaned at the foot of the previous one."""
-    for paragraph in document.paragraphs:
-        if paragraph.text.startswith(GRID_LABEL_PREFIX):
-            paragraph.paragraph_format.keep_with_next = True
 
 
 def _small_print(document) -> None:

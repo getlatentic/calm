@@ -25,10 +25,14 @@ from pathlib import Path
 from .__main__ import DEFAULT_OUT
 
 SOFFICE = Path("/Applications/LibreOffice.app/Contents/MacOS/soffice")
-SECTION = re.compile(r"^Section (\d+) —", re.M)
-OBJECTIVE = re.compile(r"^Objective (\d+) of", re.M)
+OBJECTIVE = re.compile(r"^Objective (\d+) of (\d+) — .+$", re.M)
+#: Every page title. A page without one is a continuation of the page before it.
+TITLE = re.compile(
+    r"^(?:The lesson|Objective \d+ of \d+ — .+|The complete Material .+|Closing comments)\s*$",
+    re.M,
+)
 FOOTER = re.compile(r"Rater \d+ \| Evaluation Set \S+.*Page \d+ of \d+", re.S)
-SCORING = "Your scores for"
+SCORING = "— your scores"
 
 
 def soffice() -> Path:
@@ -73,26 +77,26 @@ def problems(pdf: Path) -> list[str]:
         found.append(f"{pdf.name}: the cover is not a page of its own")
     if not sheets[1].lstrip().startswith("Instructions"):
         found.append(f"{pdf.name}: the instructions are not page 2")
-    numbers = []
+    if not sheets[2].lstrip().startswith("The lesson"):
+        found.append(f"{pdf.name}: the lesson is not page 3")
+    seen = []
+    for index, sheet in enumerate(sheets[2:], start=3):
+        top = sheet.index(sheet.lstrip())
+        for match in TITLE.finditer(sheet):
+            if match.start() != top:
+                found.append(f"{pdf.name} p{index}: {match.group(0)[:40]!r} starts mid-page")
+        for match in OBJECTIVE.finditer(sheet):
+            seen.append(int(match.group(1)))
+        if SCORING in sheet and "What each score means" not in sheet:
+            found.append(f"{pdf.name} p{index}: a scoring page without the criteria")
     for index, sheet in enumerate(sheets, start=1):
-        head = sheet.lstrip()
         if not FOOTER.search(sheet):
             found.append(f"{pdf.name} p{index}: no footer")
-        for match in SECTION.finditer(sheet):
-            numbers.append(int(match.group(1)))
-            if not head.startswith(match.group(0)):
-                found.append(f"{pdf.name} p{index}: section {match.group(1)} starts mid-page")
-        for match in OBJECTIVE.finditer(sheet):
-            if match.group(1) != "1" and match.start() != sheet.index(head):
-                found.append(f"{pdf.name} p{index}: {match.group(0)} starts mid-page")
-        if head.startswith(SCORING):
-            if "What each score means" not in sheet:
-                found.append(f"{pdf.name} p{index}: a scoring page without the criteria")
-            after = sheets[index].lstrip() if index < len(sheets) else "Section"
-            if not (SECTION.match(after) or OBJECTIVE.match(after)):
-                found.append(f"{pdf.name} p{index}: the scoring page spills over")
-    if numbers != sorted(numbers) or numbers != list(range(1, len(numbers) + 1)):
-        found.append(f"{pdf.name}: sections run {numbers}")
+    if seen != sorted(seen):
+        found.append(f"{pdf.name}: objective pages run {seen}")
+    expected = int(OBJECTIVE.search(sheets[3]).group(2)) if OBJECTIVE.search(sheets[3]) else 0
+    if expected and sorted(set(seen)) != list(range(1, expected + 1)):
+        found.append(f"{pdf.name}: objectives {sorted(set(seen))} of {expected}")
     return found
 
 
