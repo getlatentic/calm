@@ -15,8 +15,8 @@ from . import material, reference
 from .cover import cover
 from .forms import (
     GRID_LABEL_PREFIX,
-    comments_box,
-    final_ratings,
+    closing_comments,
+    guide,
     learner_evidence_table,
     rating_page,
 )
@@ -27,7 +27,6 @@ from .protocol import BAND_LABELS, H2_CRITERIA
 from .sources import Materials, ObjectiveEvidence
 
 PART_TITLE = "Part 2 — Student-specific revision material evaluation"
-NO_OVERALL = "There is no overall score, and no winner between Material A and Material B."
 WELCOME = (
     "You will see two revision materials, Material A and Material B, prepared for one "
     "learner after the lesson below, together with the learner's marked classwork. The "
@@ -86,11 +85,11 @@ def markdown(
         welcome=WELCOME,
         contents=[
             "Instructions and criteria",
-            "Section 1, the lesson as the teacher planned it",
-            f"Section 2, your ratings — one page for each of the {len(evidence)} objectives "
-            "the learner has classwork for",
+            "Section 1, the lesson",
+            f"Section 2, the {len(evidence)} objectives with learner classwork, each read "
+            "then scored",
             "Sections 3 and 4, the complete Material A and Material B",
-            "Section 5, final ratings",
+            "Section 5, closing comments",
         ],
         extra=[
             "### Per-objective learner evidence",
@@ -112,9 +111,12 @@ def markdown(
         ],
     )
     lines += [PAGE_BREAK, ""] + instructions_page(H2_STEPS, H2_CRITERIA)
-    lines += section_page(1, "The lesson as the teacher planned it")
-    lines += reference.lesson_as_planned(plan)
-    lines += section_page(2, "Your ratings, one learning objective at a time")
+    lines += section_page(1, "The lesson")
+    lines += guide(
+        "Read this to see what the lesson taught and in what order. Nothing is scored here."
+    )
+    lines += reference.lesson_at_a_glance(plan)
+    lines += section_page(2, "Objective by objective")
     lines += [
         "Only the learning objectives the learner has marked classwork for are rated. Each "
         "is taken on its own: first the learner's evidence and both materials' sections, "
@@ -125,7 +127,12 @@ def markdown(
         if index > 1:
             lines += [PAGE_BREAK, ""]
         text = titles.get(item.objective_id, item.objective_id)
-        lines += [f"### Rated objective {index} of {len(evidence)}: {text}", ""]
+        lines += [f"### Objective {index} of {len(evidence)}: {text}", ""]
+        lines += guide(
+            "Read the learner's evidence and both materials' sections, then give your "
+            "scores on the next page."
+        )
+        lines += reference.taught_for_objective(plan, item.objective_id)
         lines += evidence_card(item, text, assignment.learner_card_id)
         for label, grouped, ident in (("A", a_by, assignment.a_id), ("B", b_by, assignment.b_id)):
             lines += [f"**Material {label} — the section for this objective** *({ident})*", ""]
@@ -138,17 +145,25 @@ def markdown(
             H2_CRITERIA,
             ("Material A", "Material B"),
             tag=str(index),
-            heading=f"{GRID_LABEL_PREFIX} rated objective {index} of {len(evidence)}",
+            heading=f"{GRID_LABEL_PREFIX} objective {index} of {len(evidence)}",
             objective=text,
+            instruction=("Score Material A and Material B independently for this objective only."),
         )
     for number, (label, sections, ident) in enumerate(
         (("A", a_sections, assignment.a_id), ("B", b_sections, assignment.b_id)), start=3
     ):
         lines += section_page(number, f"The complete Material {label} *({ident})*")
+        lines += guide(
+            "For context only. You have already scored the sections that carry learner "
+            "evidence; the rest are not rated."
+        )
         lines += reference.material_header(plan)
         lines += material.whole(sections, level=3)
         lines.append("")
-    lines += section_page(5, "Final ratings")
-    lines += final_ratings(H2_CRITERIA, rated, ("A", "B"), NO_OVERALL)
-    lines += comments_box()
+    lines += section_page(5, "Closing comments")
+    lines += closing_comments(
+        f"You should have given {len(rated) * len(H2_CRITERIA) * 2} scores in all: "
+        f"{len(H2_CRITERIA)} criteria for each of Material A and Material B, "
+        f"for each of the {len(rated)} rated objectives."
+    )
     return "\n".join(lines)

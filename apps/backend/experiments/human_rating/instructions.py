@@ -15,15 +15,15 @@ STUDY_LINE = (
 )
 
 H1_STEPS: tuple[str, ...] = (
-    "Read the complete revision material once for context.",
-    "Read the lesson as the teacher planned it, including the learning objectives.",
-    "Take the learning objectives one at a time. For each, read the teacher's plan for that "
-    "objective and the part of the material that addresses it.",
-    "Give three independent scores for that objective, using the criteria below, and add "
-    "any comment that explains your score.",
+    "Read Section 1 to see what the lesson taught and in what order.",
+    "Read the material pages of Section 2 straight through once. Together they are the "
+    "complete revision material, in its own order.",
+    "Then take the learning objectives one at a time. On each reading page, read what the "
+    "teacher taught for that objective, then the revision material for that objective.",
+    "On the scoring page that follows it, give three independent scores using the criteria "
+    "printed there, and add any comment that explains a score.",
     "Repeat for every learning objective. There is no overall score for the whole material.",
-    "When every objective is scored, copy all your scores into the final ratings table on "
-    "the last page.",
+    "Add any general comments on the last page. Your scores stay where you gave them.",
 )
 
 H2_STEPS: tuple[str, ...] = (
@@ -34,9 +34,9 @@ H2_STEPS: tuple[str, ...] = (
     "Score Material A independently on the three criteria, then Material B independently on "
     "the same three criteria. A and B may receive identical scores.",
     "Do not choose a winner between A and B, and do not assume that one must score higher.",
-    "The complete Material A and Material B are included after the rated objectives, for context.",
-    "When every rated objective is scored, copy all your scores into the final ratings "
-    "table on the last page.",
+    "The complete Material A and Material B follow the rated objectives, for context. They "
+    "include sections that carry no learner evidence and are not rated.",
+    "Add any general comments on the last page. Your scores stay where you gave them.",
 )
 
 DO: tuple[str, ...] = (

@@ -12,9 +12,10 @@ from html import escape
 
 from .protocol import Criterion
 
-KEY_VALUE, LEARNER, RUBRIC, GRID, FINAL, BOX = "kv", "learner", "rubric", "grid", "final", "box"
+KEY_VALUE, LEARNER, RUBRIC, GRID, BOX = "kv", "learner", "rubric", "grid", "box"
+GUIDE, STEPS = "guide", "steps"
 ID_PREFIX = "hr"
-GRID_LABEL_PREFIX = "Your ratings for"
+GRID_LABEL_PREFIX = "Your scores for"
 
 
 def kind_of(bookmark_name: str) -> str | None:
@@ -41,6 +42,7 @@ def rating_page(
     tag: str,
     heading: str,
     objective: str,
+    instruction: str,
 ) -> list[str]:
     """One objective's scoring page: what is being rated, the grid, and what each score means.
 
@@ -50,6 +52,7 @@ def rating_page(
     return [
         f"### {heading}",
         "",
+        *guide(instruction),
         f"**Learning objective.** {objective}",
         "",
         *rating_grid(criteria, columns, tag),
@@ -80,30 +83,29 @@ def rubric_matrix(criteria: tuple[Criterion, ...], *, with_questions: bool = Tru
     return _table(RUBRIC, widths, header, rows)
 
 
-def final_ratings(
-    criteria: tuple[Criterion, ...],
-    objectives: list[str],
-    columns: tuple[str, ...],
-    closing: str,
-) -> list[str]:
-    """Every score of the set on one page, copied from the grids. Never an overall score."""
-    lines = [
-        "Copy each score from the rating grids above, so that every score for this set is "
-        f"on this page. {closing}",
+def guide(text: str) -> list[str]:
+    """One line saying what to do on this page, where the doing happens."""
+    return _table(GUIDE, ["100%"], None, [[f"**{escape(text)}**"]])
+
+
+def step_table(rows: list[tuple[str, str]]) -> list[str]:
+    """The lesson in order: each step as the teacher titled it, and the objective it serves."""
+    return _table(
+        STEPS, ["76%", "24%"], ["In order", "For"], [[escape(a), escape(b)] for a, b in rows]
+    )
+
+
+def closing_comments(expected: str) -> list[str]:
+    """The last page. Scores stay where they were given; nothing is copied here."""
+    return [
+        "Your scores are on the scoring pages, one for each objective. Nothing is copied here.",
         "",
+        f"**Before you finish.** {expected}",
+        "",
+        "Any general comments on this set are welcome below, and are optional.",
+        "",
+        *comments_box(),
     ]
-    lines += [f"**Criterion {n}** — {c.name}.  " for n, c in enumerate(criteria, start=1)]
-    if len(columns) > 1:
-        lines.append("  ".join(f"**{column}** — Material {column}." for column in columns) + "  ")
-    lines.append("")
-    heads = [
-        f"Criterion {n}" if len(columns) == 1 else f"{n} {column}"
-        for n in range(1, len(criteria) + 1)
-        for column in columns
-    ]
-    rows = [[f"{n}. {escape(text)}", *["" for _ in heads]] for n, text in enumerate(objectives, 1)]
-    widths = ["40%", *[f"{60 // len(heads)}%"] * len(heads)]
-    return lines + _table(FINAL, widths, ["Learning objective", *heads], rows)
 
 
 def comments_box() -> list[str]:

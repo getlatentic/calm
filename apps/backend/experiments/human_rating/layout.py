@@ -19,12 +19,13 @@ from app.config import CONFIG
 
 from .forms import (
     BOX,
-    FINAL,
     GRID,
     GRID_LABEL_PREFIX,
+    GUIDE,
     KEY_VALUE,
     LEARNER,
     RUBRIC,
+    STEPS,
     kind_of,
 )
 
@@ -152,17 +153,20 @@ def _tables(document, kinds: dict) -> None:
         if kind is None:
             continue
         _borders(table)
+        if kind == GUIDE:
+            _shade(table.cell(0, 0))
+            continue
         labels = [row.cells[0] for row in table.rows] if kind == KEY_VALUE else table.rows[0].cells
         for cell in labels:
             _shade(cell)
             _muted_bold(cell)
-        if kind in (GRID, FINAL, BOX):
+        if kind in (GRID, BOX):
             for row in table.rows:
                 row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         if kind == BOX:
             table.rows[1].height = Cm(6)
             table.rows[1].height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
-        if kind in (RUBRIC, LEARNER):
+        if kind in (RUBRIC, LEARNER, STEPS):
             _font_size(table, SMALL)
 
 

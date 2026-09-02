@@ -12,12 +12,14 @@ claims to know what happened in the room.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
     question_as_asked,
 )
 
+from .forms import step_table
 from .layout import RULE
 
 
@@ -57,38 +59,42 @@ def _text(value: Any) -> str:
     return str(value) if value not in (None, "") else "—"
 
 
-def lesson_as_planned(plan: dict[str, Any]) -> list[str]:
-    """How the teacher planned to teach it: objectives, presentation steps, evaluation.
+def lesson_at_a_glance(plan: dict[str, Any]) -> list[str]:
+    """The lesson's shape: what came before it, what it used, and the order of its steps.
 
-    The section heading is the document's, not this module's: the two parts number their
-    sections differently.
+    Only what the per-objective blocks cannot give. The narration, the activities and the
+    evaluation questions live beside the material they are judged against, not here.
     """
-    lines = ["**Learning objectives.** At the end of the lesson, students should be able to:", ""]
-    lines += [f"{i}. {text}" for i, (_, text) in enumerate(objectives(plan), start=1)]
-    lines.append("")
+    lines = []
     if plan.get("entry_behaviour"):
-        lines += ["**Previous knowledge.** Students have been taught:", ""]
-        lines += [f"- {item}" for item in plan["entry_behaviour"]] + [""]
+        lines += [
+            "**Previous knowledge.** Students had been taught: "
+            + "; ".join(item.rstrip(".") for item in plan["entry_behaviour"])
+            + ".",
+            "",
+        ]
     if plan.get("instructional_materials"):
-        lines += [f"**Instructional materials.** {'; '.join(plan['instructional_materials'])}", ""]
-    lines += ["**Presentation.** In order:", ""]
-    for index, step in enumerate(_core_steps(plan), start=1):
-        lines.append(f"{index}. **{step['title']}** — {_narration(step)}")
-        for activity in step.get("activities") or []:
-            lines.append(f"   - The {activity['who']} {activity['what'].rstrip('.')}.")
-        for task in _tasks(step):
-            lines.append(f"   - Set for the students: {_indent(task)}")
-    lines.append("")
-    evaluation = _evaluation_items(plan)
-    if evaluation:
-        lines += ["**Evaluation.** The teacher's own questions:", ""]
-        lines += [f"{i}. {_indent(q)}" for i, (_, q) in enumerate(evaluation, start=1)] + [""]
-    return lines
+        lines += [
+            "**Instructional materials.** " + "; ".join(plan["instructional_materials"]),
+            "",
+        ]
+    numbers = {oid: n for n, (oid, _) in enumerate(objectives(plan), start=1)}
+    rows = [
+        (step["title"], f"Objective {numbers[step['lesson_objective_id']]}")
+        for step in _core_steps(plan)
+        if step.get("lesson_objective_id") in numbers
+    ]
+    return lines + ["**The lesson in order.**", "", *step_table(rows)]
 
 
-def objective_reference(plan: dict[str, Any], objective_id: str) -> list[str]:
-    """The teacher's plan for one objective, drawn from the same plan as the common view."""
-    lines = ["**The teacher's plan for this objective**", ""]
+def taught_for_objective(plan: dict[str, Any], objective_id: str) -> list[str]:
+    """Everything the teacher intended and taught for one objective, in one block.
+
+    The plan says what was meant to happen and the teacher's note says what was taught in
+    it; a rater judging emphasis, methods, representations or examples needs both, and
+    needs them here rather than in two places.
+    """
+    lines = ["**What the teacher taught for this objective**", ""]
     curriculum = next(
         (
             o.get("curriculum_objective_text")
@@ -103,19 +109,24 @@ def objective_reference(plan: dict[str, Any], objective_id: str) -> list[str]:
     if not steps:
         lines += ["*The plan has no step dedicated to this objective.*", ""]
     for step in steps:
-        lines += [f"*Lesson step — {step['title']}.* {_narration(step)}", ""]
+        lines += [f"*In the lesson — {step['title']}.* {_narration(step)}", ""]
         activities = step.get("activities") or []
         if activities:
-            lines += ["*Teacher and learner activities:*", ""]
             lines += [f"- The {a['who']} {a['what'].rstrip('.')}." for a in activities] + [""]
+        note = (step.get("note") or "").strip()
+        if note:
+            lines += ["*What the teacher's note taught here:*", "", _attached_units(note), ""]
         tasks = _tasks(step)
         if tasks:
+            # Not a list: a task's own text often carries its numbering, and a numbered
+            # line inside a bullet renders as an empty bullet over a nested list.
             lines += ["*Work set in class:*", ""]
-            lines += [f"- {_indent(t)}" for t in tasks] + [""]
+            for task in tasks:
+                lines += [_attached_units(task), ""]
     questions = [q for oid, q in _evaluation_items(plan) if oid == objective_id]
     if questions:
         lines += ["*Evaluation questions for this objective:*", ""]
-        lines += [f"{i}. {_indent(q)}" for i, q in enumerate(questions, start=1)] + [""]
+        lines += [f"{i}. {_attached_units(_indent(q))}" for i, q in enumerate(questions, 1)] + [""]
     return lines
 
 
@@ -143,6 +154,17 @@ def _evaluation_items(plan: dict[str, Any]) -> list[tuple[str, str]]:
         for b in s.get("blocks") or []
         if b.get("type") == "practice" and b.get("question")
     ]
+
+
+#: A superscript the note left without a base, as in ``12cm$^{2}$``, renders as an empty
+#: box beside the digits. The unit belongs inside the same run.
+_DANGLING_SCRIPT = re.compile(r"([A-Za-z0-9]+)\$([_^])\{([^}]*)\}\$")
+
+
+def _attached_units(text: str) -> str:
+    return _DANGLING_SCRIPT.sub(
+        lambda m: f"$\\text{{{m.group(1)}}}{m.group(2)}{{{m.group(3)}}}$", text
+    )
 
 
 def _indent(text: str) -> str:

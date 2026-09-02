@@ -26,9 +26,9 @@ from .__main__ import DEFAULT_OUT
 
 SOFFICE = Path("/Applications/LibreOffice.app/Contents/MacOS/soffice")
 SECTION = re.compile(r"^Section (\d+) —", re.M)
-OBJECTIVE = re.compile(r"^(?:Learning|Rated) objective (\d+) of", re.M)
+OBJECTIVE = re.compile(r"^Objective (\d+) of", re.M)
 FOOTER = re.compile(r"Rater \d+ \| Evaluation Set \S+.*Page \d+ of \d+", re.S)
-SCORING = "Your ratings for"
+SCORING = "Your scores for"
 
 
 def soffice() -> Path:

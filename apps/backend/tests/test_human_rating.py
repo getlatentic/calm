@@ -90,18 +90,20 @@ def test_h2_allocation_is_paired_counterbalanced_and_complete():
         assert {r.a_id, r.b_id} == {f"{r.external_id}-a", f"{r.external_id}-b"}
 
 
-def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
+def test_an_h1_set_reads_and_scores_each_objective_and_says_nothing_identifying():
     run = sources.H1Run("c0c3-prism-objective")
     plans = sources.plans()
     assignment = mapping.load_h1()[0]
+    plan = plans[assignment.lesson]
     text = h1_document.markdown(
         assignment,
-        plans[assignment.lesson],
+        plan,
         run.pack(assignment.lesson, assignment.condition, assignment.version),
     )
     render.leak_scan(text)
-    objectives = plans[assignment.lesson]["lesson_plan_objectives"]
-    assert text.count("### Your ratings for learning objective") == len(objectives)
+    objectives = plan["lesson_plan_objectives"]
+    assert text.count("### Objective ") == len(objectives), "a reading page each"
+    assert text.count("### Your scores for objective") == len(objectives), "a scoring page each"
     assert f"Evaluation Set {assignment.external_id}" in text
     assert assignment.internal_id not in text
     marks = [
@@ -109,19 +111,21 @@ def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
         "### Lesson reference",
         "### Lesson objectives",
         "## Instructions",
-        "## Section 1 — The revision material",
+        "## Section 1 — The lesson",
+        "**The lesson in order.**",
+        "## Section 2 — Objective by objective",
         "**Topic:**",
-        "## Section 2 — The lesson as the teacher planned it",
-        "**Learning objectives.**",
-        "## Section 3 — Your ratings",
-        "## Section 4 — Final ratings",
+        "**What the teacher taught for this objective**",
+        "**The revision material for this objective**",
+        "## Section 3 — Closing comments",
     ]
     assert [text.index(m) for m in marks] == sorted(text.index(m) for m in marks)
-    # instructions, four sections, one per extra objective, one per scoring page
-    breaks = 1 + 4 + (len(objectives) - 1) + len(objectives)
-    assert text.count(layout.PAGE_BREAK) == breaks, "a page per section and per objective"
-    final = text[text.index("## Section 4 — Final ratings") :]
-    assert len(re.findall(r"<tr><td>\d+\. ", final)) == len(objectives)
+    # instructions, three sections, one per extra objective, one per scoring page
+    breaks = 1 + 3 + (len(objectives) - 1) + len(objectives)
+    assert text.count(layout.PAGE_BREAK) == breaks, "a page per section, reading and scoring"
+    closing = text[text.index("## Section 3 — Closing comments") :]
+    assert f"{len(objectives) * 3} scores in all" in closing
+    assert "Learning objective" not in closing, "nothing is copied to the last page"
 
 
 def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer(
@@ -152,7 +156,12 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
             f"**{forms.GRID_LABEL_PREFIX} learning objective 1**",
             "",
             *forms.rating_page(
-                H1_CRITERIA, ("Your",), tag="1", heading="Your ratings", objective="an objective"
+                H1_CRITERIA,
+                ("Your",),
+                tag="1",
+                heading="Your scores for objective 1 of 1",
+                objective="an objective",
+                instruction="Score this objective only.",
             ),
             *forms.comments_box(),
         ]
@@ -165,9 +174,9 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
     xml = archive.read("word/document.xml").decode()
     assert 'w:w="11906"' in xml, "A4"
     assert layout.FONT in archive.read("word/styles.xml").decode()
-    assert xml.count("<w:tbl>") == 5, "reference, the material's own, grid, rubric, box"
-    assert xml.count("<w:tblBorders>") == 4, "every authored table is ruled"
-    assert xml.count(f'w:fill="{layout.FILL}"') == 2 + 3 + 4 + 1, "keys and header rows"
+    assert xml.count("<w:tbl>") == 6, "reference, the material's own, guide, grid, rubric, box"
+    assert xml.count("<w:tblBorders>") == 5, "every authored table is ruled, the material's is not"
+    assert xml.count(f'w:fill="{layout.FILL}"') == 2 + 1 + 3 + 4 + 1, "keys, guide, header rows"
     assert "<w:pBdr>" in xml, "the band rule"
     assert "<w:tab/>" in archive.read("word/footer1.xml").decode()
     assert xml.count("<m:oMath>") == 1
@@ -179,7 +188,7 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
     assert "(a) Define statistic" in text, "no nested list"
     assert "hr-" not in xml and "**" not in text, "table markers read, then removed"
     assert "<w:b/>" in xml, "emphasis inside an authored table's cells"
-    assert xml.count("<w:keepNext/>") == 1, "the grid's label stays with the grid"
+    assert "<w:keepNext/>" in xml, "the grid's label stays with the grid"
     assert xml.count("<w:cantSplit/>") == 4 + 2, "form rows never split across pages"
 
 
@@ -219,7 +228,7 @@ def test_a_set_reads_as_pages_a_rater_can_follow(tmp_path: Path):
     (pdf,) = inspect.to_pdfs([document], tmp_path / "pdf")
     assert inspect.problems(pdf) == []
     sheets = inspect.pages(pdf)
-    scoring = [s for s in sheets if s.lstrip().startswith("Your ratings for")]
+    scoring = [s for s in sheets if s.lstrip().startswith(inspect.SCORING)]
     assert len(scoring) == len(plan["lesson_plan_objectives"])
     assert all("What each score means" in sheet for sheet in scoring)
 
@@ -246,7 +255,7 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
                 evidence,
             )
             render.leak_scan(text)
-            assert text.count("### Your ratings for rated objective") == len(evidence)
+            assert text.count("### Your scores for objective") == len(evidence)
             breaks = 1 + 5 + (len(evidence) - 1) + len(evidence)
             assert text.count(layout.PAGE_BREAK) == breaks
             assert "### Per-objective learner evidence" in text
