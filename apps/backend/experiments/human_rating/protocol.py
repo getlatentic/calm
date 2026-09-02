@@ -118,33 +118,37 @@ H1_CRITERIA: tuple[Criterion, ...] = (
     ),
 )
 
+#: Rater-facing wording says "student", where the protocol document says "learner": the
+#: pages call the same thing the student's class work, and one name for it is worth more
+#: to a rater than fidelity to a word. The research-facing ``construct`` names are the
+#: protocol's own and are untouched.
 H2_CRITERIA: tuple[Criterion, ...] = (
     Criterion(
         id="learner_evidence_alignment",
         construct="Learner-evidence alignment",
-        name="Responds to what this learner has demonstrated in mathematics",
+        name="Responds to what this student has demonstrated in mathematics",
         question=(
             "To what extent does this section respond to the mathematical understanding, "
-            "difficulty, error, gap, or demonstrated strength shown in this learner's work for "
+            "difficulty, error, gap, or demonstrated strength shown in this student's work for "
             "this objective?"
         ),
         descriptors=(
-            "The section ignores, contradicts, or substantially misinterprets what the learner "
+            "The section ignores, contradicts, or substantially misinterprets what the student "
             "has demonstrated. It targets the wrong mathematical need or assumes a need "
             "unsupported by the evidence.",
-            "The section has only a weak or generic relationship to the learner evidence. "
+            "The section has only a weak or generic relationship to the student's class work. "
             "Important demonstrated strengths, difficulties, errors, or gaps are overlooked.",
-            "The section responds to some of the learner evidence, but the targeting is "
-            "incomplete, broad, inconsistent, or based on only part of what the learner "
+            "The section responds to some of the student's class work, but the targeting is "
+            "incomplete, broad, inconsistent, or based on only part of what the student "
             "demonstrated.",
             "The section responds well to the main evidence-backed strength or learning need. "
-            "Only minor relevant aspects of the learner evidence are overlooked.",
-            "The section responds precisely and consistently to what the learner has "
+            "Only minor relevant aspects of the student's class work are overlooked.",
+            "The section responds precisely and consistently to what the student has "
             "demonstrated. Its explanations, examples, practice, or extension clearly target "
             "the evidence-backed need or strength without unsupported assumptions.",
         ),
         notes=(
-            "Correct answers count as learner evidence. A learner who demonstrates mastery "
+            "Correct answers count as class work evidence. A student who demonstrates mastery "
             "should not be treated as though they have a misconception merely because the "
             "material is adapted for them.",
         ),
@@ -154,22 +158,22 @@ H2_CRITERIA: tuple[Criterion, ...] = (
         construct="Adaptive calibration",
         name="Provides appropriate mathematical support and challenge",
         question=(
-            "Given what the learner has demonstrated, to what extent are the explanations, "
+            "Given what the student has demonstrated, to what extent are the explanations, "
             "guidance, examples, practice, and level of mathematical challenge appropriate for "
-            "this learner?"
+            "this student?"
         ),
         descriptors=(
             "The level of support or challenge is clearly inappropriate. The material is far "
             "too easy or difficult, or the amount or type of support is fundamentally "
-            "mismatched to the learner.",
-            "There is a substantial mismatch between the learner's demonstrated understanding "
+            "mismatched to the student.",
+            "There is a substantial mismatch between the student's demonstrated understanding "
             "and the support, practice, guidance, or challenge provided.",
             "The material is generally appropriate, but calibration is uneven. Some parts "
             "provide too much or too little support, unnecessary repetition, insufficient "
             "practice, or inappropriate difficulty.",
-            "The support and challenge are well matched to the learner's demonstrated "
+            "The support and challenge are well matched to the student's demonstrated "
             "understanding. Only minor adjustment would improve the calibration.",
-            "The material is consistently well calibrated to the learner. It provides the right "
+            "The material is consistently well calibrated to the student. It provides the right "
             "degree of support without unnecessary repetition and offers an appropriate next "
             "level of mathematical challenge.",
         ),
@@ -191,7 +195,7 @@ H2_CRITERIA: tuple[Criterion, ...] = (
         name="Remains mathematically correct and focused on the learning objective",
         question=(
             "To what extent does this section remain mathematically accurate and preserve the "
-            "intended learning objective and scope while being adapted for this learner?"
+            "intended learning objective and scope while being adapted for this student?"
         ),
         descriptors=(
             "The section contains serious mathematical errors, substantially abandons or "
@@ -205,13 +209,13 @@ H2_CRITERIA: tuple[Criterion, ...] = (
             "objective and scope. Only minor non-substantive issues are present.",
             "The section is mathematically accurate throughout and fully preserves the intended "
             "learning objective and appropriate scope while adapting its support, examples, "
-            "practice, or challenge for the learner.",
+            "practice, or challenge for the student.",
         ),
         notes=("A substantive mathematical error should prevent a score of 4 or 5.",),
     ),
 )
 
-#: The instructional band a learner's evidence puts them in, in the rater's words.
+#: The instructional band a student's evidence puts them in, in the rater's words.
 BAND_LABELS: dict[str, str] = {
     "remediate": "Remediate",
     "reinforce": "Reinforce",
