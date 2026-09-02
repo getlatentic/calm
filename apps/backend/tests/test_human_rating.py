@@ -15,7 +15,8 @@ from pathlib import Path
 
 import pytest
 
-from experiments.human_rating import forms, h1_document, mapping, render, sources
+from app.config import CONFIG
+from experiments.human_rating import forms, h1_document, layout, mapping, render, sources
 from experiments.human_rating.instructions import general_instructions_markdown
 from experiments.human_rating.protocol import H1_CRITERIA, H2_CRITERIA
 
@@ -31,6 +32,7 @@ def test_the_instrument_is_three_by_five_and_says_nothing_it_must_not():
         assert len({c.id for c in criteria}) == 3
         for criterion in criteria:
             assert len(criterion.descriptors) == 5
+            assert not any("|" in d for d in criterion.descriptors), "a bar splits a matrix cell"
             render.leak_scan(
                 "\n".join(
                     [criterion.name, criterion.question, *criterion.descriptors, *criterion.notes]
@@ -93,8 +95,16 @@ def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
     assert text.count("**Your ratings for learning objective") == len(objectives)
     assert f"Evaluation Set {assignment.external_id}" in text
     assert assignment.internal_id not in text
-    assert text.count(render.PAGE_BREAK) == 3
-    marks = ["# Evaluation Set", "## Instructions", "## The revision material", "## Final ratings"]
+    assert text.count(layout.PAGE_BREAK) == 3
+    marks = [
+        CONFIG.institution_name.upper(),
+        "### Lesson reference",
+        "### Lesson objectives",
+        "## Instructions",
+        "## The revision material",
+        "## The lesson as the teacher planned it",
+        "## Final ratings",
+    ]
     assert [text.index(m) for m in marks] == sorted(text.index(m) for m in marks)
     final = text[text.index("## Final ratings") :]
     assert len(re.findall(r"^\| \d+\. ", final, flags=re.M)) == len(objectives)
@@ -106,38 +116,54 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
     path = tmp_path / "set.docx"
     markdown = "\n".join(
         [
+            "**UNIVERSITY**",
+            "",
+            CONFIG.study_title,
+            "",
+            layout.RULE,
+            "",
             "# Evaluation Set h1-pkt-000",
             "",
             "A line with $x^2$ and cm<sup>3</sup>.",
             "",
             "1. (a) Define statistic",
             "",
+            *forms.key_value_table([("Subject", "Mathematics"), ("Curriculum target", ["a", "b"])]),
             "<table><tr><th>Shape</th><th>Sides</th></tr><tr><td>Triangle</td><td>3</td></tr>"
             "</table>",
             "",
-            render.PAGE_BREAK,
+            layout.PAGE_BREAK,
             "",
             "## Final ratings",
             "",
             f"**{forms.GRID_LABEL_PREFIX} learning objective 1**",
             "",
-            *forms.rating_grid(H1_CRITERIA, ("Your",)),
+            *forms.rating_grid(H1_CRITERIA, ("Your",), tag="1"),
             *forms.comments_box(),
         ]
     )
     render.to_docx(markdown, path, rater_number=2, set_id="Evaluation Set h1-pkt-000")
     text = render.docx_text(path)
-    assert "Rater 2 | Evaluation Set h1-pkt-000 | Page" in text
-    assert render.PAGE_BREAK not in text
-    xml = zipfile.ZipFile(path).read("word/document.xml").decode()
-    assert xml.count("<w:tbl>") == 3, "the material's own table, the grid, the comments box"
-    assert xml.count("<w:tblBorders>") == 2, "only the two forms are ruled"
+    assert "Rater 2 | Evaluation Set h1-pkt-000" in text and "Page" in text
+    assert layout.PAGE_BREAK not in text and layout.RULE not in text
+    archive = zipfile.ZipFile(path)
+    xml = archive.read("word/document.xml").decode()
+    assert 'w:w="11906"' in xml, "A4"
+    assert layout.FONT in archive.read("word/styles.xml").decode()
+    assert xml.count("<w:tbl>") == 4, "the reference table, the material's own, the grid, the box"
+    assert xml.count("<w:tblBorders>") == 3, "the reference table and the two forms are ruled"
+    assert xml.count(f'w:fill="{layout.FILL}"') == 2 + 3 + 1, "two keys, two header rows"
+    assert "<w:pBdr>" in xml, "the band rule"
+    assert "<w:tab/>" in archive.read("word/footer1.xml").decode()
     assert xml.count("<m:oMath>") == 1
     assert 'w:val="superscript"' in xml
     assert xml.count("<w:pageBreakBefore") == 1
     assert "<w:trHeight" in xml
     assert "bookmarkStart" not in xml, "Google Docs renders every pandoc bookmark as a flag"
-    assert xml.count("<w:numPr>") == 1 and "(a) Define statistic" in text, "no nested list"
+    assert xml.count("<w:numPr>") == 1 + 2, "one list item, plus the reference table's two"
+    assert "(a) Define statistic" in text, "no nested list"
+    assert "hr-" not in xml and "**" not in text, "table markers read, then removed"
+    assert 'w:val="Strong"' in xml, "emphasis inside an authored table's cells"
     assert xml.count("<w:keepNext/>") == 1, "the grid's label stays with the grid"
     assert xml.count("<w:cantSplit/>") == 4 + 2, "form rows never split across pages"
 
@@ -179,7 +205,8 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
             )
             render.leak_scan(text)
             assert text.count("**Your ratings for rated objective") == len(evidence)
-            assert text.count(render.PAGE_BREAK) == 3
+            assert text.count(layout.PAGE_BREAK) == 3
+            assert "### Per-objective learner evidence" in text
             assert assignment.student not in text
     for rater in mapping.RATERS:
         assert panels[rater] == int(checks["objective panels"][rater])

@@ -1,16 +1,15 @@
-"""Markdown to a Google-Docs-ready .docx, stamped with the footer every page must carry.
+"""Markdown to a Google-Docs-ready .docx: pandoc for the body, python-docx for the look.
 
 pandoc does the body, by way of HTML: the packs carry the HTML the model wrote — tables,
 lists, line breaks, superscripts — and read straight into docx those tags are dropped
 with their structure, while an HTML round trip keeps them. TeX becomes native Word
 equations, which Google Docs imports as equations, and pipe tables become tables a rater
-can type into. python-docx then turns each page-break sentinel into a break before the
-heading that follows it, rules the forms, and writes the footer: rater, evaluation set,
-and live page fields, so "Page 3 of 7" survives whatever the document is opened in.
+can type into. :mod:`layout` then gives the document the study's look.
 
-The leak scan is the last thing that runs before a document is written. Every token
-that could de-anonymise a set — a condition, a version, a student id, a lesson code, a
-candidate hash — refuses the build rather than warning about it.
+The leak scan is the last thing that runs before a document is written, and it runs
+again on the document as written. Every token that could de-anonymise a set — a
+condition, a version, a student id, a lesson code, a candidate hash — refuses the build
+rather than warning about it.
 """
 
 from __future__ import annotations
@@ -21,19 +20,12 @@ import zipfile
 from pathlib import Path
 
 from docx import Document
-from docx.enum.table import WD_ROW_HEIGHT_RULE
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
-from docx.shared import Cm
-from docx.text.paragraph import Paragraph
 
-from .forms import COMMENTS_FIRST_CELL, FORM_FIRST_CELLS, GRID_LABEL_PREFIX
+from . import layout
 
 #: fancy_lists is off: a teacher's "(a) Define statistic" is an item's text, not a nested
 #: lettered list.
 PANDOC_FROM = "markdown+tex_math_dollars+tex_math_single_backslash+pipe_tables+raw_html-fancy_lists"
-#: A paragraph of its own in the markdown; the page that follows starts on a new sheet.
-PAGE_BREAK = "[[[page-break]]]"
 
 #: Anything a rater must never read. Word-bounded where the token is short enough to
 #: occur inside ordinary prose or mathematics.
@@ -84,110 +76,22 @@ def to_docx(markdown: str, path: Path, *, rater_number: int, set_id: str) -> Non
         check=True,
         capture_output=True,
     )
-    footer = f"Rater {rater_number} | {set_id} | Page "
+    footer_left = f"Rater {rater_number} | {set_id}"
     document = Document(str(path))
-    _strip_bookmarks(document)
-    _break_pages(document)
-    _rule_forms(document)
-    _keep_labels_with_grids(document)
-    _stamp_footer(document, footer)
+    layout.finish(document, footer_left)
     document.save(str(path))
-    _check_written(path, footer)
+    _check_written(path, footer_left)
 
 
-_BOOKMARK_TAGS = {qn("w:bookmarkStart"), qn("w:bookmarkEnd")}
-
-
-def _strip_bookmarks(document) -> None:
-    """pandoc bookmarks every heading; Google Docs shows each as a flag a rater can see."""
-    body = document.element.body
-    for element in [el for el in body.iter() if el.tag in _BOOKMARK_TAGS]:
-        element.getparent().remove(element)
-
-
-def _break_pages(document) -> None:
-    """Each sentinel paragraph becomes a page break before the paragraph that follows it."""
-    for paragraph in list(document.paragraphs):
-        if paragraph.text.strip() != PAGE_BREAK:
-            continue
-        following = paragraph._p.getnext()
-        if following is None or following.tag != qn("w:p"):
-            raise RuntimeError("a page break must be followed by a paragraph")
-        Paragraph(following, paragraph._parent).paragraph_format.page_break_before = True
-        paragraph._p.getparent().remove(paragraph._p)
-
-
-def _keep_labels_with_grids(document) -> None:
-    """A grid's label stays on the grid's page, never orphaned at the foot of the previous one."""
-    for paragraph in document.paragraphs:
-        if paragraph.text.startswith(GRID_LABEL_PREFIX):
-            paragraph.paragraph_format.keep_with_next = True
-
-
-def _rule_forms(document) -> None:
-    """Visible cell borders on the forms raters fill in place; room to write in the box."""
-    for table in document.tables:
-        first = table.cell(0, 0).text.strip()
-        if first not in FORM_FIRST_CELLS:
-            continue
-        for row in table.rows:
-            row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
-        if first == COMMENTS_FIRST_CELL:
-            table.rows[1].height = Cm(6)
-            table.rows[1].height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
-        properties = table._tbl.tblPr
-        for existing in properties.findall(qn("w:tblBorders")):
-            properties.remove(existing)
-        borders = OxmlElement("w:tblBorders")
-        for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
-            line = OxmlElement(f"w:{edge}")
-            line.set(qn("w:val"), "single")
-            line.set(qn("w:sz"), "6")
-            line.set(qn("w:space"), "0")
-            line.set(qn("w:color"), "808080")
-            borders.append(line)
-        properties.insert_element_before(
-            borders,
-            "w:shd",
-            "w:tblLayout",
-            "w:tblCellMar",
-            "w:tblLook",
-            "w:tblCaption",
-            "w:tblDescription",
-        )
-
-
-def _check_written(path: Path, footer: str) -> None:
+def _check_written(path: Path, footer_left: str) -> None:
     """The document as written, not the markdown, is what a rater opens."""
     text = docx_text(path)
     leak_scan(text)
-    if footer not in text:
+    if footer_left not in text or "Page" not in text:
         raise RuntimeError(f"{path.name}: footer not stamped")
-    if PAGE_BREAK in text:
-        raise RuntimeError(f"{path.name}: a page-break sentinel reached the page")
-
-
-def _stamp_footer(document, prefix: str) -> None:
-    for section in document.sections:
-        section.footer.is_linked_to_previous = False
-        paragraph = section.footer.paragraphs[0]
-        paragraph.text = ""
-        paragraph.add_run(prefix)
-        _field(paragraph.add_run(), "PAGE")
-        paragraph.add_run(" of ")
-        _field(paragraph.add_run(), "NUMPAGES")
-
-
-def _field(run, instruction: str) -> None:
-    begin = OxmlElement("w:fldChar")
-    begin.set(qn("w:fldCharType"), "begin")
-    text = OxmlElement("w:instrText")
-    text.set(qn("xml:space"), "preserve")
-    text.text = instruction
-    end = OxmlElement("w:fldChar")
-    end.set(qn("w:fldCharType"), "end")
-    for element in (begin, text, end):
-        run._r.append(element)
+    for sentinel in (layout.PAGE_BREAK, layout.RULE):
+        if sentinel in text:
+            raise RuntimeError(f"{path.name}: {sentinel} reached the page")
 
 
 def docx_text(path: Path) -> str:

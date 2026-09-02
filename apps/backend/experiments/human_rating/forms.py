@@ -1,34 +1,48 @@
-"""The forms a rater fills in place: one rating grid per objective, and the final page.
+"""The tables the sets author: forms a rater fills in, and reference tables.
 
-Every table here opens with a cell the renderer recognises, so it can rule the cells a
-rater types into without touching a table the material carries.
+Every table here carries its kind in an HTML id. pandoc turns the id into a bookmark in
+front of the table; :mod:`layout` reads the bookmark to rule and shade the table, then
+removes it. A table the material carries has no such bookmark and is left as it is.
 """
 
 from __future__ import annotations
 
+import hashlib
+from html import escape
+
 from .protocol import Criterion
 
-GRID_FIRST_CELL = "Criterion"
-FINAL_FIRST_CELL = "Learning objective"
-COMMENTS_FIRST_CELL = "Your comments on this set (optional)"
-FORM_FIRST_CELLS = (GRID_FIRST_CELL, FINAL_FIRST_CELL, COMMENTS_FIRST_CELL)
+KEY_VALUE, LEARNER, RUBRIC, GRID, FINAL, BOX = "kv", "learner", "rubric", "grid", "final", "box"
+ID_PREFIX = "hr"
 GRID_LABEL_PREFIX = "Your ratings for"
 
 
-def rating_grid(criteria: tuple[Criterion, ...], columns: tuple[str, ...]) -> list[str]:
+def kind_of(bookmark_name: str) -> str | None:
+    """The table kind a pandoc bookmark names, or None for any other bookmark."""
+    prefix, _, rest = bookmark_name.partition("-")
+    return rest.split("-")[0] if prefix == ID_PREFIX and rest else None
+
+
+def rating_grid(criteria: tuple[Criterion, ...], columns: tuple[str, ...], tag: str) -> list[str]:
     """An empty grid: one numbered row per criterion, one score cell per column."""
-    head = (
-        f"| {GRID_FIRST_CELL} | "
-        + " | ".join(f"{column} score (1–5)" for column in columns)
-        + " | Comments |"
-    )
-    # The dashes set the relative column widths in the rendered table.
-    rule = "|" + "-" * 34 + "|" + ("-" * 10 + "|") * len(columns) + "-" * 26 + "|"
-    lines = [head, rule]
-    for number, criterion in enumerate(criteria, start=1):
-        cells = " | ".join("" for _ in columns)
-        lines.append(f"| **{number}. {criterion.name}** — *{criterion.question}* | {cells} | |")
-    return lines + [""]
+    header = ["Criterion", *[f"{column} score (1–5)" for column in columns], "Comments"]
+    rows = [
+        [_criterion(number, criterion), *["" for _ in columns], ""]
+        for number, criterion in enumerate(criteria, start=1)
+    ]
+    widths = ["44%", *["12%"] * len(columns), f"{56 - 12 * len(columns)}%"]
+    return _table(GRID, widths, header, rows, tag)
+
+
+def rubric_matrix(criteria: tuple[Criterion, ...]) -> list[str]:
+    """The whole instrument on one page: a row per score, a column per criterion."""
+    header = ["Rating", *[_criterion(n, c) for n, c in enumerate(criteria, start=1)]]
+    rows = [
+        [f"**{score}**", *[escape(c.descriptors[score - 1]) for c in criteria]]
+        for score in range(1, 6)
+    ]
+    widths = ["7%", *[f"{93 // len(criteria)}%"] * len(criteria)]
+    return _table(RUBRIC, widths, header, rows)
 
 
 def final_ratings(
@@ -54,12 +68,63 @@ def final_ratings(
         for n in range(1, len(criteria) + 1)
         for column in columns
     ]
-    lines.append(f"| {FINAL_FIRST_CELL} | " + " | ".join(heads) + " |")
-    lines.append("|" + "-" * 30 + "|" + ("-" * 12 + "|") * len(heads))
-    for number, text in enumerate(objectives, start=1):
-        lines.append(f"| {number}. {text} | " + " | ".join("" for _ in heads) + " |")
-    return lines + [""]
+    rows = [[f"{n}. {escape(text)}", *["" for _ in heads]] for n, text in enumerate(objectives, 1)]
+    widths = ["40%", *[f"{60 // len(heads)}%"] * len(heads)]
+    return lines + _table(FINAL, widths, ["Learning objective", *heads], rows)
 
 
 def comments_box() -> list[str]:
-    return [f"| {COMMENTS_FIRST_CELL} |", "|" + "-" * 70 + "|", "| &nbsp; |", ""]
+    return _table(BOX, ["100%"], ["Your comments on this set (optional)"], [["&nbsp;"]])
+
+
+def key_value_table(rows: list[tuple[str, str | list[str]]]) -> list[str]:
+    """A label column and a value column, no header row; the renderer shades the labels."""
+    return _table(KEY_VALUE, ["24%", "76%"], None, [[escape(k), _value(v)] for k, v in rows])
+
+
+def objectives_table(objectives: list[str]) -> list[str]:
+    rows = [[f"Objective {i}", escape(text)] for i, text in enumerate(objectives, start=1)]
+    return _table(KEY_VALUE, ["24%", "76%"], None, rows)
+
+
+def learner_evidence_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
+    header = [
+        "Objective",
+        "Result on the marked classwork",
+        "Instructional band",
+        "Interpretation of the evidence",
+    ]
+    body = [[escape(cell) for cell in row] for row in rows]
+    return _table(LEARNER, ["28%", "18%", "12%", "42%"], header, body)
+
+
+def _criterion(number: int, criterion: Criterion) -> str:
+    return f"**{number}. {escape(criterion.name)}** — *{escape(criterion.question)}*"
+
+
+def _value(value: str | list[str]) -> str:
+    if isinstance(value, list):
+        items = "".join(f"<li>{escape(item)}</li>" for item in value)
+        return f"<ul>{items}</ul>" if value else "—"
+    return escape(value)
+
+
+def _table(
+    kind: str,
+    widths: list[str],
+    header: list[str] | None,
+    rows: list[list[str]],
+    tag: str = "",
+) -> list[str]:
+    content = "\x1f".join([tag, *(cell for row in rows for cell in row)])
+    digest = hashlib.sha1(content.encode()).hexdigest()[:6]
+    columns = "".join(f'<col style="width:{width}">' for width in widths)
+    lines = [f'<table id="{ID_PREFIX}-{kind}-{digest}"><colgroup>{columns}</colgroup>']
+    if header:
+        lines.append(
+            "<thead><tr>" + "".join(f"<th>{cell}</th>" for cell in header) + "</tr></thead>"
+        )
+    lines.append("<tbody>")
+    lines += ["<tr>" + "".join(f"<td>{cell}</td>" for cell in row) + "</tr>" for row in rows]
+    lines += ["</tbody></table>", ""]
+    return lines

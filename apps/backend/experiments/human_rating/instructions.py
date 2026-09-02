@@ -6,6 +6,7 @@ material is expected to score higher than another. Raters learn that after the s
 
 from __future__ import annotations
 
+from .forms import rubric_matrix
 from .protocol import SCALE, Criterion
 
 STUDY_LINE = (
@@ -53,28 +54,25 @@ DO_NOT: tuple[str, ...] = (
 )
 
 
-def scale_lines() -> list[str]:
-    lines = ["Each criterion is scored 1 to 5, independently:", ""]
-    lines += [f"- **{score}** — {meaning}" for score, meaning in SCALE]
-    lines.append("")
-    lines.append("Each criterion also has its own specific 1–5 descriptions, given below.")
-    return lines
+def scale_line() -> str:
+    scale = "; ".join(f"**{score}** — {meaning}" for score, meaning in SCALE)
+    return f"**The scale.** Each criterion is scored 1 to 5, independently: {scale}."
 
 
 def instructions_page(steps: tuple[str, ...], criteria: tuple[Criterion, ...]) -> list[str]:
-    """What to do, the scale, and the full instrument for one part: the page after the cover."""
-    lines = ["## Instructions for this set", "", "### What to do", ""]
+    """What to do, the scale, and the whole instrument, on the one page after the cover."""
+    lines = ["## Instructions", "", "**What to do.**", ""]
     lines += [f"{i}. {step}" for i, step in enumerate(steps, start=1)]
-    lines += ["", "### The rating scale", ""] + scale_lines() + ["", "### The criteria", ""]
-    for number, criterion in enumerate(criteria, start=1):
-        lines += [f"#### {number}. {criterion.name}", "", f"*{criterion.question}*", ""]
-        lines += ["| Score | Description |", "|----------|" + "-" * 60 + "|"]
-        lines += [
-            f"| **{score}** | {text} |" for score, text in enumerate(criterion.descriptors, start=1)
-        ]
-        lines.append("")
-        lines += [f"{note}" for note in criterion.notes]
-        lines.append("")
+    lines += ["", scale_line(), ""]
+    lines += ["**The criteria.** Give each criterion the score whose description fits best:", ""]
+    lines += rubric_matrix(criteria)
+    guidance = [
+        f"- *{n}. {c.name}.* " + " ".join(c.notes)
+        for n, c in enumerate(criteria, start=1)
+        if c.notes
+    ]
+    if guidance:
+        lines += ["**Guidance.**", "", *guidance, ""]
     return lines
 
 

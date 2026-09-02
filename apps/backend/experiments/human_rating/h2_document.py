@@ -13,15 +13,30 @@ from typing import Any
 
 from . import material, reference
 from .cover import cover
-from .forms import GRID_LABEL_PREFIX, comments_box, final_ratings, rating_grid
+from .forms import (
+    GRID_LABEL_PREFIX,
+    comments_box,
+    final_ratings,
+    learner_evidence_table,
+    rating_grid,
+)
 from .instructions import H2_STEPS, instructions_page
+from .layout import PAGE_BREAK
 from .mapping import H2Assignment
 from .protocol import BAND_LABELS, H2_CRITERIA
-from .render import PAGE_BREAK
 from .sources import Materials, ObjectiveEvidence
 
 PART_TITLE = "Part 2 — Student-specific revision material evaluation"
 NO_OVERALL = "There is no overall score, and no winner between Material A and Material B."
+WELCOME = (
+    "You will see two revision materials, Material A and Material B, prepared for one "
+    "learner after the lesson below, together with the learner's marked classwork. The "
+    "learner evidence below shows what this learner demonstrated, objective by objective. "
+    "For each rated objective, read the evidence, then Material A's section and Material "
+    "B's section, and score each material independently using the criteria on the next "
+    "page. You are not asked to pick a winner, and neither material is expected to score "
+    "higher."
+)
 
 
 def evidence_card(evidence: ObjectiveEvidence, objective_text: str, card_id: str) -> list[str]:
@@ -62,27 +77,43 @@ def markdown(
     order = [objective_id for objective_id, _ in reference.objectives(plan)]
     titles = dict(reference.objectives(plan))
     evidence = sorted(evidence, key=lambda item: order.index(item.objective_id))
+    rated = [titles.get(item.objective_id, item.objective_id) for item in evidence]
     lines = cover(
-        assignment.external_id,
-        PART_TITLE,
-        assignment.rater_number,
-        plan,
-        [
-            "Instructions: what to do, the rating scale and the three criteria.",
-            "The lesson as the teacher planned it.",
-            f"{len(evidence)} rated objectives — for each, the learner's marked classwork, "
-            "Material A's section, Material B's section, and your grid.",
-            "The complete Material A and the complete Material B, for context.",
-            "The final ratings page.",
+        external_id=assignment.external_id,
+        part_title=PART_TITLE,
+        rater_number=assignment.rater_number,
+        plan=plan,
+        welcome=WELCOME,
+        contents=[
+            "Instructions and criteria",
+            "The lesson as the teacher planned it",
+            f"{len(evidence)} rated objectives, each with the learner's classwork and both "
+            "materials' sections",
+            "The complete Material A and Material B",
+            "Final ratings",
+        ],
+        extra=[
+            "### Per-objective learner evidence",
+            "",
+            "Only the learning objectives with marked classwork are rated; each is shown in "
+            "full before its ratings.",
+            "",
+            *learner_evidence_table(
+                [
+                    (
+                        text,
+                        item.summary,
+                        BAND_LABELS.get(item.band, item.band),
+                        item.recorded_misconception or "—",
+                    )
+                    for text, item in zip(rated, evidence, strict=True)
+                ]
+            ),
         ],
     )
     lines += [PAGE_BREAK, ""] + instructions_page(H2_STEPS, H2_CRITERIA)
-    lines += [PAGE_BREAK, ""] + reference.common_reference(plan)
+    lines += [PAGE_BREAK, ""] + reference.lesson_as_planned(plan)
     lines += ["## Your ratings, one learning objective at a time", ""]
-    lines += [
-        "Only the learning objectives for which the learner has marked classwork are rated here.",
-        "",
-    ]
     for index, item in enumerate(evidence, start=1):
         text = titles.get(item.objective_id, item.objective_id)
         lines += [f"### Rated objective {index}: {text}", ""]
@@ -94,7 +125,7 @@ def markdown(
             if not grouped.get(item.objective_id):
                 lines += [f"*Material {label} has no section for this objective.*", ""]
         lines += [f"**{GRID_LABEL_PREFIX} rated objective {index}**", ""]
-        lines += rating_grid(H2_CRITERIA, ("Material A", "Material B"))
+        lines += rating_grid(H2_CRITERIA, ("Material A", "Material B"), tag=str(index))
     for label, sections, ident in (
         ("A", a_sections, assignment.a_id),
         ("B", b_sections, assignment.b_id),
@@ -103,7 +134,6 @@ def markdown(
         lines += material.whole(sections, level=3)
         lines.append("")
     lines += [PAGE_BREAK, ""]
-    rated = [titles.get(item.objective_id, item.objective_id) for item in evidence]
     lines += final_ratings(H2_CRITERIA, rated, ("A", "B"), NO_OVERALL)
     lines += comments_box()
     return "\n".join(lines)

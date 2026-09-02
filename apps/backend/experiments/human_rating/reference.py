@@ -23,26 +23,29 @@ def objectives(plan: dict[str, Any]) -> list[tuple[str, str]]:
     return [(o["lesson_objective_id"], o["objective_text"]) for o in plan["lesson_plan_objectives"]]
 
 
-def common_reference(plan: dict[str, Any]) -> list[str]:
-    lines = [
-        "## The lesson as the teacher planned it",
-        "",
-        f"**Subject and class.** {plan.get('subject')}, {plan.get('grade')}, "
-        f"{plan.get('term')}, week {plan.get('week')}  ",
-        f"**Topic.** {plan.get('topic')}  ",
-        f"**Subtopic.** {plan.get('subtopic')}",
-        "",
-        "**Curriculum target.**",
-        "",
+def lesson_reference_rows(plan: dict[str, Any]) -> list[tuple[str, str | list[str]]]:
+    """The cover's key–value table: what the lesson is, and what it set out to teach."""
+    return [
+        ("Subject", _text(plan.get("subject"))),
+        ("Class", _text(plan.get("grade"))),
+        ("Term", _text(plan.get("term"))),
+        ("Week", _text(plan.get("week"))),
+        ("Topic", _text(plan.get("topic"))),
+        ("Subtopic", _text(plan.get("subtopic"))),
+        (
+            "Curriculum target",
+            [o["objective_text"] for o in plan.get("curriculum_objectives") or []],
+        ),
     ]
-    lines += [f"- {o['objective_text']}" for o in plan.get("curriculum_objectives") or []]
-    lines += [
-        "",
-        "**Learning objectives.** At the end of the lesson, students should be able to:",
-        "",
-    ]
-    lines += [f"{i}. {text}" for i, (_, text) in enumerate(objectives(plan), start=1)]
-    lines.append("")
+
+
+def _text(value: Any) -> str:
+    return str(value) if value not in (None, "") else "—"
+
+
+def lesson_as_planned(plan: dict[str, Any]) -> list[str]:
+    """How the teacher planned to teach it: the presentation steps and the evaluation."""
+    lines = ["## The lesson as the teacher planned it", ""]
     if plan.get("entry_behaviour"):
         lines += ["**Previous knowledge.** Students have been taught:", ""]
         lines += [f"- {item}" for item in plan["entry_behaviour"]] + [""]
