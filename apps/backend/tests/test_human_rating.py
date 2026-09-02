@@ -107,7 +107,7 @@ def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
     ]
     assert [text.index(m) for m in marks] == sorted(text.index(m) for m in marks)
     final = text[text.index("## Final ratings") :]
-    assert len(re.findall(r"^\| \d+\. ", final, flags=re.M)) == len(objectives)
+    assert len(re.findall(r"<tr><td>\d+\. ", final)) == len(objectives)
 
 
 def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer(
@@ -163,7 +163,7 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
     assert xml.count("<w:numPr>") == 1 + 2, "one list item, plus the reference table's two"
     assert "(a) Define statistic" in text, "no nested list"
     assert "hr-" not in xml and "**" not in text, "table markers read, then removed"
-    assert 'w:val="Strong"' in xml, "emphasis inside an authored table's cells"
+    assert "<w:b/>" in xml, "emphasis inside an authored table's cells"
     assert xml.count("<w:keepNext/>") == 1, "the grid's label stays with the grid"
     assert xml.count("<w:cantSplit/>") == 4 + 2, "form rows never split across pages"
 

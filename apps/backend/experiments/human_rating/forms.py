@@ -36,12 +36,12 @@ def rating_grid(criteria: tuple[Criterion, ...], columns: tuple[str, ...], tag: 
 
 def rubric_matrix(criteria: tuple[Criterion, ...]) -> list[str]:
     """The whole instrument on one page: a row per score, a column per criterion."""
-    header = ["Rating", *[_criterion(n, c) for n, c in enumerate(criteria, start=1)]]
+    header = ["Score", *[_criterion(n, c) for n, c in enumerate(criteria, start=1)]]
     rows = [
         [f"**{score}**", *[escape(c.descriptors[score - 1]) for c in criteria]]
         for score in range(1, 6)
     ]
-    widths = ["7%", *[f"{93 // len(criteria)}%"] * len(criteria)]
+    widths = ["9%", *[f"{91 // len(criteria)}%"] * len(criteria)]
     return _table(RUBRIC, widths, header, rows)
 
 
