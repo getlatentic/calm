@@ -12,7 +12,7 @@ from docx.enum.table import WD_ROW_HEIGHT_RULE
 from docx.enum.text import WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Emu, Mm, Pt, RGBColor
+from docx.shared import Cm, Emu, Pt, RGBColor
 from docx.text.paragraph import Paragraph
 
 from app.config import CONFIG
@@ -62,8 +62,6 @@ _BOOKMARK_TAGS = {qn("w:bookmarkStart"), qn("w:bookmarkEnd")}
 
 
 def finish(document, footer_left: str) -> None:
-    _page(document)
-    _fonts(document)
     kinds = _table_kinds(document)
     _strip_bookmarks(document)
     _break_pages(document)
@@ -72,34 +70,6 @@ def finish(document, footer_left: str) -> None:
     _fit_tables(document)
     _small_print(document)
     _footer(document, footer_left)
-
-
-def _page(document) -> None:
-    for section in document.sections:
-        section.page_width, section.page_height = Mm(210), Mm(297)
-        section.left_margin = section.right_margin = Mm(16)
-        section.top_margin = section.bottom_margin = Mm(16)
-
-
-def _fonts(document) -> None:
-    normal = document.styles["Normal"]
-    normal.font.name, normal.font.size, normal.font.color.rgb = FONT, BODY, INK
-    _all_scripts(normal)
-    for name, size in HEADINGS.items():
-        try:
-            style = document.styles[name]
-        except KeyError:
-            continue
-        style.font.name, style.font.size, style.font.bold = FONT, Pt(size), True
-        style.font.color.rgb = INK
-        _all_scripts(style)
-
-
-def _all_scripts(style) -> None:
-    fonts = style.element.get_or_add_rPr().find(qn("w:rFonts"))
-    if fonts is not None:
-        fonts.set(qn("w:eastAsia"), FONT)
-        fonts.set(qn("w:cs"), FONT)
 
 
 def _table_kinds(document) -> dict:
@@ -192,10 +162,11 @@ def _tables(document, kinds: dict) -> None:
 
 
 def _fit_tables(document) -> None:
-    """Tables sized against pandoc's assumed page, rescaled to the page this document has.
+    """Rescale every table's grid to the real text column.
 
-    pandoc fixes a table's grid before :func:`_page` widens the sheet to A4, so every
-    table would otherwise sit at about four fifths of the text column.
+    The reference document sets the page and the type, but pandoc still lays a table's
+    grid against a width of its own choosing — measured at 78% of this page's text
+    column — so the grid, and only the grid, is corrected here.
     """
     section = document.sections[0]
     text_width = Emu(section.page_width - section.left_margin - section.right_margin)

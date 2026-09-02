@@ -22,7 +22,7 @@ import tempfile
 from collections import defaultdict
 from pathlib import Path
 
-from .__main__ import DEFAULT_OUT
+from .__main__ import latest_build
 
 SOFFICE = Path("/Applications/LibreOffice.app/Contents/MacOS/soffice")
 OBJECTIVE = re.compile(r"^Objective (\d+) of (\d+) — .+$", re.M)
@@ -102,12 +102,15 @@ def problems(pdf: Path) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sets", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--sets", type=Path, default=None, help="defaults to the latest build")
     parser.add_argument("--pdfs", type=Path, help="where to keep the conversions")
     args = parser.parse_args()
-    documents = sorted(p for p in args.sets.glob("Rater-*/**/*.docx") if "-P" in p.name)
+    sets = args.sets or latest_build()
+    if sets is None:
+        raise SystemExit("no build to inspect: run experiments.human_rating first")
+    documents = sorted(p for p in sets.glob("Rater-*/**/*.docx") if "-P" in p.name)
     if not documents:
-        raise SystemExit(f"no evaluation sets under {args.sets}")
+        raise SystemExit(f"no evaluation sets under {sets}")
     directory = args.pdfs or Path(tempfile.mkdtemp(prefix="human-rating-"))
     pdfs = to_pdfs(documents, directory)
     counts: dict[str, list[int]] = defaultdict(list)
