@@ -21,6 +21,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sour
 
 from .forms import step_table
 from .layout import RULE
+from .sources import typesettable
 
 
 def objectives(plan: dict[str, Any]) -> list[tuple[str, str]]:
@@ -135,7 +136,12 @@ def taught_for_objective(plan: dict[str, Any], objective_id: str) -> list[str]:
             lines += [f"- The {a['who']} {a['what'].rstrip('.')}." for a in activities] + [""]
         note = (step.get("note") or "").strip()
         if note:
-            lines += ["*What the teacher's note taught here:*", "", _attached_units(note), ""]
+            lines += [
+                "*What the teacher's note taught here:*",
+                "",
+                typesettable(_attached_units(note)),
+                "",
+            ]
         tasks = _tasks(step)
         if tasks:
             # Not a list: a task's own text often carries its numbering, and a numbered

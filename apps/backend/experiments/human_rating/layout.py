@@ -12,7 +12,7 @@ from docx.enum.table import WD_ROW_HEIGHT_RULE
 from docx.enum.text import WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Mm, Pt, RGBColor
+from docx.shared import Cm, Emu, Mm, Pt, RGBColor
 from docx.text.paragraph import Paragraph
 
 from app.config import CONFIG
@@ -69,6 +69,7 @@ def finish(document, footer_left: str) -> None:
     _break_pages(document)
     _rules(document)
     _tables(document, kinds)
+    _fit_tables(document)
     _small_print(document)
     _footer(document, footer_left)
 
@@ -188,6 +189,34 @@ def _tables(document, kinds: dict) -> None:
             table.rows[1].height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
         if kind in (RUBRIC, LEARNER, STEPS):
             _font_size(table, SMALL)
+
+
+def _fit_tables(document) -> None:
+    """Tables sized against pandoc's assumed page, rescaled to the page this document has.
+
+    pandoc fixes a table's grid before :func:`_page` widens the sheet to A4, so every
+    table would otherwise sit at about four fifths of the text column.
+    """
+    section = document.sections[0]
+    text_width = Emu(section.page_width - section.left_margin - section.right_margin)
+    for table in document.tables:
+        grid = table._tbl.find(qn("w:tblGrid"))
+        if grid is None:
+            continue
+        columns = grid.findall(qn("w:gridCol"))
+        total = sum(int(column.get(qn("w:w")) or 0) for column in columns)
+        if not total:
+            continue
+        scale = text_width.twips / total
+        for column in columns:
+            column.set(qn("w:w"), str(round(int(column.get(qn("w:w"))) * scale)))
+        for row in table.rows:
+            for cell in row.cells:
+                properties = cell._tc.tcPr
+                width = None if properties is None else properties.find(qn("w:tcW"))
+                if width is not None and width.get(qn("w:type")) == "dxa":
+                    width.set(qn("w:w"), str(round(int(width.get(qn("w:w"))) * scale)))
+        table.autofit = False
 
 
 def _borders(table, colour: str = RULE_GREY) -> None:

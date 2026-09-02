@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from app.shared.llm_text import is_math_run, split_math_runs
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.rater_packets import _reader_ready
 from experiments.h2_personalisation_eval.learner_states import _named, states_for
@@ -31,8 +32,53 @@ def plans() -> dict[str, dict[str, Any]]:
     return {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
 
 
+#: A JSON escape the model or the transcription left inside a math run. ``reader_ready``
+#: never enters a run, which is right in general: ``\ne`` and ``\nu`` are commands, and a
+#: lowercase letter after it is left alone for that reason. A bare ``\n`` is not a command,
+#: and it makes the run invalid TeX, so pandoc gives up and prints the run with its
+#: delimiters showing. Across the frozen run this escape is followed by a non-letter 24
+#: times and by ``P`` 6 times, never by a lowercase letter.
+_ESCAPED_NEWLINE = re.compile(r"\\n(?![a-z])")
+
+
+def typesettable(text: str) -> str:
+    """Maths a renderer can typeset, leaving everything outside a math run alone."""
+    parts = []
+    for part in split_math_runs(text):
+        if is_math_run(part):
+            part = re.sub(r"\s+", " ", _ESCAPED_NEWLINE.sub(" ", part)).strip()
+            if part.startswith("$") and not part.startswith("$$") and part.endswith("$"):
+                # pandoc reads ``$x$`` but not ``$x $``: a closing dollar cannot follow a space.
+                inner = part[1:-1].strip()
+                part = f"${inner}$" if inner else ""
+        parts.append(part)
+    return "".join(parts)
+
+
+def _typeset(section: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **section,
+        "title": typesettable(str(section.get("title") or "")),
+        "blocks": [
+            {**b, **{k: typesettable(str(b.get(k) or "")) for k in ("text", "caption")}}
+            for b in section.get("blocks") or []
+        ],
+        "practice": [
+            {
+                **i,
+                **{
+                    k: typesettable(str(i.get(k) or ""))
+                    for k in ("prompt", "answer", "worked_solution")
+                },
+            }
+            for i in section.get("practice") or []
+        ],
+    }
+
+
 def _sections(raw: Any) -> Sections:
-    return _reader_ready(ast.literal_eval(raw) if isinstance(raw, str) else raw)
+    stored = ast.literal_eval(raw) if isinstance(raw, str) else raw
+    return [_typeset(s) for s in _reader_ready(stored)]
 
 
 class H1Run:
@@ -140,9 +186,9 @@ def learner_evidence(lesson: str, student: str) -> list[ObjectiveEvidence]:
     for objective_id, state in states.items():
         responses = tuple(
             Response(
-                question=classwork.questions[r.n].text,
-                expected=classwork.questions[r.n].answer,
-                working=r.working,
+                question=typesettable(classwork.questions[r.n].text),
+                expected=typesettable(classwork.questions[r.n].answer or "") or None,
+                working=typesettable(r.working),
                 result=_RESULT[r.mark],
                 interpretation=_for_rater(_named(r.misconception_code, r.misconception_why)),
             )
