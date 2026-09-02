@@ -23,6 +23,22 @@ def _is_authorable(block_type: str) -> TypeGuard[AuthorableBlockType]:
     return block_type in AUTHORABLE
 
 
+# The format a reader-facing string must be written in. It is stated on every tool that
+# takes one, because the tool roster is the only prompt the composer reads for its text:
+# the output schema's field descriptions never reach a loop that writes through tools.
+# Every surface escapes a field before converting its markdown, so a <strong> the model
+# emits is shown to the reader as the six characters <strong>.
+MARKDOWN_ONLY = (
+    "Text is markdown — **bold**, *italic*, - lists, $LaTeX$ for maths — and never HTML: "
+    "the page shows a <strong> tag to the reader as the literal characters <strong>."
+)
+
+
+def _markdown_only(tool):  # noqa: ANN001, ANN202 — a docstring decorator over nested tools
+    tool.__doc__ = f"{(tool.__doc__ or '').rstrip()}\n\n{MARKDOWN_ONLY}\n"
+    return tool
+
+
 class SectionDraft:
     """The draft the composer writes into, and the section it becomes."""
 
@@ -97,6 +113,7 @@ def _instruction_tools(draft: SectionDraft) -> list:
         draft.title = title.strip()
         return f"Title set to {draft.title!r}."
 
+    @_markdown_only
     def add_block(block_type: str, text: str) -> str:
         """Append one instructional block to the draft and return its id.
 
@@ -113,6 +130,7 @@ def _instruction_tools(draft: SectionDraft) -> list:
         """Read the whole draft as written so far."""
         return draft.as_file()
 
+    @_markdown_only
     def revise_block(block_id: str, text: str) -> str:
         """Replace one block's text, leaving every other block untouched.
 
@@ -164,6 +182,7 @@ def _resolve(wanted: str, known: list[str]) -> str | None:
 
 
 def _practice_tools(draft: SectionDraft) -> list:
+    @_markdown_only
     def add_practice(prompt: str, answer: str, worked_solution: str = "") -> str:
         """Append one practice question and the answer the learner checks it against.
 
@@ -177,6 +196,7 @@ def _practice_tools(draft: SectionDraft) -> list:
             return "Refused: a practice item must carry the answer it is checked against."
         return f"Added {handle(draft.add_practice(prompt, answer, worked_solution))}."
 
+    @_markdown_only
     def revise_practice(item_id: str, prompt: str, answer: str, worked_solution: str = "") -> str:
         """Replace one practice item, leaving every other item untouched.
 

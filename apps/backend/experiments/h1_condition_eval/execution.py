@@ -45,6 +45,7 @@ from app.infra.dspy_lm import (
     transport_for,
 )
 from app.shared.session_plan_view import SessionPlanView
+from experiments.h1_condition_eval.cell_store import read_cell, write_cell
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR, RunConfig
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.fingerprints import fingerprint, write_fingerprint
@@ -228,7 +229,9 @@ async def run_evaluation(config: RunConfig) -> int:
     observer.watch_the_loop()
     dspy.configure(callbacks=[*(getattr(dspy.settings, "callbacks", None) or []), observer])
     dspy.configure(lm=build_dspy_lm())
-    tracing.start_capture()
+    run_dir = RUNS_DIR / label
+    run_dir.mkdir(parents=True, exist_ok=True)
+    tracing.start_capture(stream_to=run_dir / "traces.jsonl")
     gate = asyncio.Semaphore(6)
     lm = build_dspy_lm()
 
@@ -250,10 +253,16 @@ async def run_evaluation(config: RunConfig) -> int:
             ),
         )
 
-    async def run_cell(case: dict[str, Any], code: ConditionCode) -> list[dict[str, Any]]:
+    async def run_cell(
+        case: dict[str, Any], code: ConditionCode, repeat: int
+    ) -> list[dict[str, Any]]:
+        cell = cells_dir / f"{case['lesson']}.{code.value}.r{repeat}.json"
+        if (done := read_cell(cell, arm_record)) is not None:
+            print(f"  {case['lesson']:8s} {code.value}  already done")
+            return done
         async with gate:
             try:
-                return await run_case(
+                rows = await run_case(
                     generator_for(case, code),
                     case["lesson"],
                     case["plan"],
@@ -264,7 +273,7 @@ async def run_evaluation(config: RunConfig) -> int:
                 )
             except Exception as error:  # noqa: BLE001 - one controlled stochastic redraw
                 print(f"  {case['lesson']:8s} {code.value}  re-drawing after {error!r}")
-                return await run_case(
+                rows = await run_case(
                     generator_for(case, code),
                     case["lesson"],
                     case["plan"],
@@ -273,26 +282,25 @@ async def run_evaluation(config: RunConfig) -> int:
                     arm_record,
                     figures=config.figures,
                 )
+        for row in rows:
+            row["repeat"] = repeat
+        write_cell(cell, arm_record, rows)
+        return rows
 
+    cells_dir = run_dir / "cells"
     cell_rows = []
     for repeat in range(1, config.repeats + 1):
         if config.repeats > 1:
             print(f"  --- repeat {repeat}/{config.repeats}")
-        batch = await asyncio.gather(
-            *(run_cell(case, code) for case in cases for code in conditions)
+        cell_rows += await asyncio.gather(
+            *(run_cell(case, code, repeat) for case in cases for code in conditions)
         )
-        for cell in batch:
-            for row in cell:
-                row["repeat"] = repeat
-        cell_rows += batch
 
     order = {code.value: index for index, code in enumerate(conditions)}
     rows = sorted(
         (row for cell in cell_rows for row in cell),
         key=lambda row: (row.get("repeat", 1), row["lesson"], order[row["condition"]]),
     )
-    run_dir = RUNS_DIR / label
-    run_dir.mkdir(parents=True, exist_ok=True)
     _report_run_warnings(observer, rows)
     write_fingerprint(
         run_dir,
@@ -342,14 +350,10 @@ def _report_run_warnings(observer: LoopObserver, rows: list[dict[str, Any]]) -> 
 
 
 def _write_traces(run_dir: Path) -> None:
+    """Close the capture window. The file was written as the loops ran."""
     traces = tracing.drain()
-    if not traces:
-        return
-    (run_dir / "traces.jsonl").write_text(
-        "\n".join(json.dumps(trace, ensure_ascii=False) for trace in traces) + "\n",
-        encoding="utf-8",
-    )
-    print(f"captured {len(traces)} agent traces -> traces.jsonl")
+    if traces:
+        print(f"captured {len(traces)} agent traces -> {(run_dir / 'traces.jsonl').name}")
 
 
 def _write_run(

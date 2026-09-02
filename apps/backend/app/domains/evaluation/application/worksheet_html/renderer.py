@@ -391,6 +391,10 @@ def _block(block: Mapping[str, object], *, numbered: bool = False) -> dict[str, 
         }
     if block_type == "visual":
         caption = _text_or_none(block.get("caption"))
+        # The prose cites the figure by its label — "as fig-01 shows" — so the label
+        # is printed with it, in the form the teacher's own note writes it.
+        if caption and (label := _text_or_none(block.get("figure_ref"))):
+            caption = f"**{label}.** {caption}"
         url = _text_or_none(block.get("url"))
         drawing = _drawing(block)
         if caption or url or drawing:

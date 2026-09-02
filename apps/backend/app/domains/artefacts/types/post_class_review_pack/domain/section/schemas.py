@@ -45,6 +45,11 @@ class ReviewPackPracticeItem(BaseModel):
     )
 
 
+#: The practice fields the model writes and a learner reads. Everything that cleans,
+#: measures or renders a practice item walks this rather than its own list.
+WRITTEN_PRACTICE_FIELDS = ("prompt", "answer", "worked_solution")
+
+
 class ReviewPackSection(BaseModel):
     """A generated or personalised review-pack section for one objective."""
 
