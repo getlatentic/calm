@@ -52,6 +52,8 @@ SMALL = Pt(8.5)
 INK = RGBColor(0x11, 0x11, 0x11)
 MUTED = RGBColor(0x55, 0x55, 0x55)
 RULE_GREY = "9A9A9A"
+#: The instruction on a page, in the one colour nothing else in the document uses.
+INSTRUCTION_RED = "C00000"
 GRID_GREY = "CFCFCF"
 FILL = "F2F2F2"
 HEADINGS = {"Heading 1": 18, "Heading 2": 14, "Heading 3": 11.5, "Heading 4": 10.5, "Heading 5": 10}
@@ -169,6 +171,10 @@ def _tables(document, kinds: dict) -> None:
         _borders(table)
         if kind == GUIDE:
             _shade(table.cell(0, 0))
+            _borders(table, colour=INSTRUCTION_RED)
+            for paragraph in table.cell(0, 0).paragraphs:
+                for run in paragraph.runs:
+                    run.font.color.rgb = RGBColor.from_string(INSTRUCTION_RED)
             continue
         labels = [row.cells[0] for row in table.rows] if kind == KEY_VALUE else table.rows[0].cells
         for cell in labels:
@@ -184,7 +190,7 @@ def _tables(document, kinds: dict) -> None:
             _font_size(table, SMALL)
 
 
-def _borders(table) -> None:
+def _borders(table, colour: str = RULE_GREY) -> None:
     properties = table._tbl.tblPr
     for existing in properties.findall(qn("w:tblBorders")):
         properties.remove(existing)
@@ -196,7 +202,7 @@ def _borders(table) -> None:
             ("val", "single"),
             ("sz", "6" if outer else "4"),
             ("space", "0"),
-            ("color", RULE_GREY if outer else GRID_GREY),
+            ("color", colour if outer else GRID_GREY),
         ):
             line.set(qn(f"w:{key}"), value)
         borders.append(line)

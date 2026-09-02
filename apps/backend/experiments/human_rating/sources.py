@@ -152,7 +152,7 @@ def learner_evidence(lesson: str, student: str) -> list[ObjectiveEvidence]:
         out.append(
             ObjectiveEvidence(
                 objective_id=objective_id,
-                summary=state.mastery,
+                summary=state.mastery.replace("classwork", "class work"),
                 band=state.mastery_band,
                 recorded_misconception=_for_rater(state.misconception),
                 responses=responses,

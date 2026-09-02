@@ -88,10 +88,13 @@ def guide(text: str) -> list[str]:
     return _table(GUIDE, ["100%"], None, [[f"**{escape(text)}**"]])
 
 
-def step_table(rows: list[tuple[str, str]]) -> list[str]:
-    """The lesson in order: each step as the teacher titled it, and the objective it serves."""
+def step_table(rows: list[tuple[str, str, str]]) -> list[str]:
+    """The lesson in order: each step, what it covered, and the objective it served."""
     return _table(
-        STEPS, ["76%", "24%"], ["In order", "For"], [[escape(a), escape(b)] for a, b in rows]
+        STEPS,
+        ["14%", "44%", "42%"],
+        ["Step", "What it covered", "For"],
+        [[escape(cell) for cell in row] for row in rows],
     )
 
 
@@ -122,12 +125,12 @@ def objectives_table(objectives: list[str]) -> list[str]:
     return _table(KEY_VALUE, ["24%", "76%"], None, rows)
 
 
-def learner_evidence_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
+def class_work_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
     header = [
         "Objective",
-        "Result on the marked classwork",
+        "Result on the marked class work",
         "Instructional band",
-        "Interpretation of the evidence",
+        "What the class work showed",
     ]
     body = [[escape(cell) for cell in row] for row in rows]
     return _table(LEARNER, ["28%", "18%", "12%", "42%"], header, body)

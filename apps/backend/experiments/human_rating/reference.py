@@ -79,12 +79,32 @@ def lesson_at_a_glance(plan: dict[str, Any]) -> list[str]:
             "",
         ]
     numbers = {oid: n for n, (oid, _) in enumerate(objectives(plan), start=1)}
+    texts = dict(objectives(plan))
     rows = [
-        (step["title"], f"Objective {numbers[step['lesson_objective_id']]}")
+        (
+            str(step["title"]).strip(),
+            _what_happened(step),
+            f"Objective {numbers[step['lesson_objective_id']]}: "
+            f"{texts[step['lesson_objective_id']]}",
+        )
         for step in _core_steps(plan)
         if step.get("lesson_objective_id") in numbers
     ]
     return lines + ["**The lesson in order.**", "", *step_table(rows)]
+
+
+#: A step titled only "Step 1" or "Step II" says nothing on its own.
+_BARE_TITLE = re.compile(r"^Step\s+[0-9IVXivx]+\s*[—–-]?\s*", re.I)
+
+
+def _what_happened(step: dict[str, Any]) -> str:
+    """What the step was about: the teacher's own title where it says something, else what
+    the teacher did in it."""
+    topic = _BARE_TITLE.sub("", str(step.get("title") or "")).strip()
+    if topic:
+        return topic
+    narration = _narration(step).strip()
+    return re.split(r"(?<=[.!?])\s", narration)[0] if narration else "—"
 
 
 def taught_for_objective(plan: dict[str, Any], objective_id: str) -> list[str]:

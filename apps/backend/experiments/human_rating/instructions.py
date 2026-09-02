@@ -27,15 +27,15 @@ H1_STEPS: tuple[str, ...] = (
 )
 
 H2_STEPS: tuple[str, ...] = (
-    "Read the lesson as the teacher planned it and the learner's classwork evidence.",
-    "Take the learning objectives that carry learner evidence one at a time. For each, read "
-    "the learner's evidence, then Material A's section and Material B's section for that "
-    "objective.",
+    "Read the lesson page to see what the lesson taught and in what order.",
+    "Take the learning objectives the student has class work for, one at a time. For each, "
+    "read what the teacher taught, then the student's class work, then Material A's "
+    "section and Material B's section.",
     "Score Material A independently on the three criteria, then Material B independently on "
     "the same three criteria. A and B may receive identical scores.",
     "Do not choose a winner between A and B, and do not assume that one must score higher.",
     "The complete Material A and Material B follow the rated objectives, for context. They "
-    "include sections that carry no learner evidence and are not rated.",
+    "include sections the student has no class work for, which are not rated.",
     "Add any general comments on the last page. Your scores stay where you gave them.",
 )
 
@@ -98,7 +98,7 @@ def general_instructions_markdown(rater_number: int) -> str:
         "## Part 2: Student-specific revision material evaluation",
         "",
         "You will evaluate two revision materials for an individual student. Each Evaluation "
-        "Set contains information about the student's classwork performance, Material A, and "
+        "Set contains the student's marked class work, Material A, and "
         "Material B. For each Evaluation Set:",
         "",
     ]

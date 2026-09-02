@@ -253,9 +253,17 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
             )
             render.leak_scan(text)
             assert text.count("— your scores") == len(evidence)
-            breaks = 1 + 1 + 4 * len(evidence) + 2 + 1
+            breaks = 1 + 1 + 5 * len(evidence) + 2 + 1
             assert text.count(layout.PAGE_BREAK) == breaks
-            assert "### Per-objective learner evidence" in text
+            assert "### The student's class work, objective by objective" in text
+            assert "— the student's class work" in text
+            # The protocol's own descriptors say "learner"; only our own labels changed.
+            for retired in (
+                "Learner evidence for this objective",
+                "Per-objective learner evidence",
+                "Classwork question",
+            ):
+                assert retired not in text
             assert assignment.student not in text
     assert all(len(counts) == 1 for counts in per_case.values()), "a case's two copies differ"
     assert sum(panels.values()) == 2 * sum(next(iter(c)) for c in per_case.values())
