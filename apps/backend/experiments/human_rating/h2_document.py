@@ -131,6 +131,7 @@ def markdown(
         ("B", b_sections, assignment.b_id),
     ):
         lines += [f"## The complete Material {label} *({ident})*", ""]
+        lines += reference.material_header(plan)
         lines += material.whole(sections, level=3)
         lines.append("")
     lines += [PAGE_BREAK, ""]

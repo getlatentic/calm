@@ -49,6 +49,7 @@ def markdown(assignment: H1Assignment, plan: dict[str, Any], sections: list[dict
     )
     lines += [PAGE_BREAK, ""] + instructions_page(H1_STEPS, H1_CRITERIA)
     lines += [PAGE_BREAK, "", "## The revision material", ""]
+    lines += reference.material_header(plan)
     lines += material.whole(sections, level=3)
     lines += [""] + reference.lesson_as_planned(plan)
     lines += ["## Your ratings, one learning objective at a time", ""]

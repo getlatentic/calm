@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from .layout import RULE
+
 from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
     question_as_asked,
 )
@@ -36,6 +38,18 @@ def lesson_reference_rows(plan: dict[str, Any]) -> list[tuple[str, str | list[st
             "Curriculum target",
             [o["objective_text"] for o in plan.get("curriculum_objectives") or []],
         ),
+    ]
+
+
+def material_header(plan: dict[str, Any]) -> list[str]:
+    """What a material is about, at the head of the material: topic, class, subject, week."""
+    return [
+        f"**Topic:** {_text(plan.get('topic'))} — {_text(plan.get('subtopic'))}  ",
+        f"**Class:** {_text(plan.get('grade'))} · **Subject:** {_text(plan.get('subject'))} · "
+        f"**Term:** {_text(plan.get('term'))} · **Week:** {_text(plan.get('week'))}",
+        "",
+        RULE,
+        "",
     ]
 
 

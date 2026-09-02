@@ -102,6 +102,7 @@ def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
         "### Lesson objectives",
         "## Instructions",
         "## The revision material",
+        "**Topic:**",
         "## The lesson as the teacher planned it",
         "## Final ratings",
     ]
