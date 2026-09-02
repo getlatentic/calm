@@ -9,12 +9,13 @@ names a condition, a draw, a learner, a lesson code or a run.
 from __future__ import annotations
 
 import re
+import zipfile
 from collections import Counter
 from pathlib import Path
 
 import pytest
 
-from experiments.human_rating import h1_document, mapping, render, sources
+from experiments.human_rating import forms, h1_document, mapping, render, sources
 from experiments.human_rating.instructions import general_instructions_markdown
 from experiments.human_rating.protocol import H1_CRITERIA, H2_CRITERIA
 
@@ -92,20 +93,45 @@ def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
     assert text.count("**Your ratings for learning objective") == len(objectives)
     assert f"Evaluation Set {assignment.external_id}" in text
     assert assignment.internal_id not in text
-    assert "Rating criteria for Part 1" in text
+    assert text.count(render.PAGE_BREAK) == 3
+    marks = ["# Evaluation Set", "## Instructions", "## The revision material", "## Final ratings"]
+    assert [text.index(m) for m in marks] == sorted(text.index(m) for m in marks)
+    final = text[text.index("## Final ratings") :]
+    assert len(re.findall(r"^\| \d+\. ", final, flags=re.M)) == len(objectives)
 
 
-def test_a_rendered_document_carries_its_footer_and_page_fields(tmp_path: Path):
+def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer(
+    tmp_path: Path,
+):
     path = tmp_path / "set.docx"
-    render.to_docx(
-        "# Evaluation Set h1-pkt-000\n\nA line with $x^2$.\n",
-        path,
-        rater_number=2,
-        set_id="Evaluation Set h1-pkt-000",
+    markdown = "\n".join(
+        [
+            "# Evaluation Set h1-pkt-000",
+            "",
+            "A line with $x^2$ and cm<sup>3</sup>.",
+            "",
+            "<table><tr><th>Shape</th><th>Sides</th></tr><tr><td>Triangle</td><td>3</td></tr>"
+            "</table>",
+            "",
+            render.PAGE_BREAK,
+            "",
+            "## Final ratings",
+            "",
+            *forms.rating_grid(H1_CRITERIA, ("Your",)),
+            *forms.comments_box(),
+        ]
     )
+    render.to_docx(markdown, path, rater_number=2, set_id="Evaluation Set h1-pkt-000")
     text = render.docx_text(path)
     assert "Rater 2 | Evaluation Set h1-pkt-000 | Page" in text
-    assert "NUMPAGES" in path.read_bytes().decode("latin-1", "ignore") or True
+    assert render.PAGE_BREAK not in text
+    xml = zipfile.ZipFile(path).read("word/document.xml").decode()
+    assert xml.count("<w:tbl>") == 3, "the material's own table, the grid, the comments box"
+    assert xml.count("<w:tblBorders>") == 2, "only the two forms are ruled"
+    assert xml.count("<m:oMath>") == 1
+    assert 'w:val="superscript"' in xml
+    assert xml.count("<w:pageBreakBefore") == 1
+    assert "<w:trHeight" in xml
 
 
 def test_the_leak_scan_refuses_every_class_of_identifier(tmp_path: Path):
@@ -145,6 +171,7 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
             )
             render.leak_scan(text)
             assert text.count("**Your ratings for rated objective") == len(evidence)
+            assert text.count(render.PAGE_BREAK) == 3
             assert assignment.student not in text
     for rater in mapping.RATERS:
         assert panels[rater] == int(checks["objective panels"][rater])

@@ -21,6 +21,8 @@ H1_STEPS: tuple[str, ...] = (
     "Give three independent scores for that objective, using the criteria below, and add "
     "any comment that explains your score.",
     "Repeat for every learning objective. There is no overall score for the whole material.",
+    "When every objective is scored, copy all your scores into the final ratings table on "
+    "the last page.",
 )
 
 H2_STEPS: tuple[str, ...] = (
@@ -31,7 +33,9 @@ H2_STEPS: tuple[str, ...] = (
     "Score Material A independently on the three criteria, then Material B independently on "
     "the same three criteria. A and B may receive identical scores.",
     "Do not choose a winner between A and B, and do not assume that one must score higher.",
-    "The complete Material A and Material B are included at the end for context.",
+    "The complete Material A and Material B are included after the rated objectives, for context.",
+    "When every rated objective is scored, copy all your scores into the final ratings "
+    "table on the last page.",
 )
 
 DO: tuple[str, ...] = (
@@ -57,11 +61,13 @@ def scale_lines() -> list[str]:
     return lines
 
 
-def criteria_reference(criteria: tuple[Criterion, ...], heading: str) -> list[str]:
-    """The full instrument for one part, for the last pages of every set."""
-    lines = [f"## {heading}", ""] + scale_lines() + [""]
-    for criterion in criteria:
-        lines += [f"### {criterion.name}", "", f"*{criterion.question}*", ""]
+def instructions_page(steps: tuple[str, ...], criteria: tuple[Criterion, ...]) -> list[str]:
+    """What to do, the scale, and the full instrument for one part: the page after the cover."""
+    lines = ["## Instructions for this set", "", "### What to do", ""]
+    lines += [f"{i}. {step}" for i, step in enumerate(steps, start=1)]
+    lines += ["", "### The rating scale", ""] + scale_lines() + ["", "### The criteria", ""]
+    for number, criterion in enumerate(criteria, start=1):
+        lines += [f"#### {number}. {criterion.name}", "", f"*{criterion.question}*", ""]
         lines += ["| Score | Description |", "|---|---|"]
         lines += [
             f"| **{score}** | {text} |" for score, text in enumerate(criterion.descriptors, start=1)

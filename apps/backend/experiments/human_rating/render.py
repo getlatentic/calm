@@ -1,9 +1,12 @@
 """Markdown to a Google-Docs-ready .docx, stamped with the footer every page must carry.
 
-pandoc does the body — its markdown reader turns the packs' TeX into native Word
-equations, which Google Docs imports as equations, and pipe tables into tables a rater
-can type into. python-docx then writes the footer: rater, evaluation set, and live page
-fields, so "Page 3 of 7" survives whatever the document is opened in.
+pandoc does the body, by way of HTML: the packs carry the HTML the model wrote — tables,
+lists, line breaks, superscripts — and read straight into docx those tags are dropped
+with their structure, while an HTML round trip keeps them. TeX becomes native Word
+equations, which Google Docs imports as equations, and pipe tables become tables a rater
+can type into. python-docx then turns each page-break sentinel into a break before the
+heading that follows it, rules the forms, and writes the footer: rater, evaluation set,
+and live page fields, so "Page 3 of 7" survives whatever the document is opened in.
 
 The leak scan is the last thing that runs before a document is written. Every token
 that could de-anonymise a set — a condition, a version, a student id, a lesson code, a
@@ -18,10 +21,17 @@ import zipfile
 from pathlib import Path
 
 from docx import Document
+from docx.enum.table import WD_ROW_HEIGHT_RULE
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
+from docx.shared import Cm
+from docx.text.paragraph import Paragraph
+
+from .forms import COMMENTS_FIRST_CELL, FORM_FIRST_CELLS
 
 PANDOC_FROM = "markdown+tex_math_dollars+tex_math_single_backslash+pipe_tables+raw_html"
+#: A paragraph of its own in the markdown; the page that follows starts on a new sheet.
+PAGE_BREAK = "[[[page-break]]]"
 
 #: Anything a rater must never read. Word-bounded where the token is short enough to
 #: occur inside ordinary prose or mathematics.
@@ -60,25 +70,53 @@ def sensitive_words(text: str) -> list[str]:
 def to_docx(markdown: str, path: Path, *, rater_number: int, set_id: str) -> None:
     leak_scan(markdown)
     path.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(
-        ["pandoc", "-f", PANDOC_FROM, "-t", "docx", "-o", str(path)],
+    html = subprocess.run(
+        ["pandoc", "-f", PANDOC_FROM, "-t", "html", "--mathml"],
         input=markdown.encode("utf-8"),
+        check=True,
+        capture_output=True,
+    ).stdout
+    subprocess.run(
+        ["pandoc", "-f", "html", "-t", "docx", "-o", str(path)],
+        input=html,
         check=True,
         capture_output=True,
     )
     footer = f"Rater {rater_number} | {set_id} | Page "
     document = Document(str(path))
-    _rule_grids(document)
+    _break_pages(document)
+    _rule_forms(document)
     _stamp_footer(document, footer)
     document.save(str(path))
     _check_written(path, footer)
 
 
-def _rule_grids(document) -> None:
-    """Visible cell borders on the rating grids, which raters fill in place."""
-    for table in document.tables:
-        if table.cell(0, 0).text.strip() != "Criterion":
+_BOOKMARK_TAGS = {qn("w:bookmarkStart"), qn("w:bookmarkEnd")}
+
+
+def _break_pages(document) -> None:
+    """Each sentinel paragraph becomes a page break before the paragraph that follows it."""
+    for paragraph in list(document.paragraphs):
+        if paragraph.text.strip() != PAGE_BREAK:
             continue
+        following = paragraph._p.getnext()
+        while following is not None and following.tag in _BOOKMARK_TAGS:
+            following = following.getnext()
+        if following is None or following.tag != qn("w:p"):
+            raise RuntimeError("a page break must be followed by a paragraph")
+        Paragraph(following, paragraph._parent).paragraph_format.page_break_before = True
+        paragraph._p.getparent().remove(paragraph._p)
+
+
+def _rule_forms(document) -> None:
+    """Visible cell borders on the forms raters fill in place; room to write in the box."""
+    for table in document.tables:
+        first = table.cell(0, 0).text.strip()
+        if first not in FORM_FIRST_CELLS:
+            continue
+        if first == COMMENTS_FIRST_CELL:
+            table.rows[1].height = Cm(6)
+            table.rows[1].height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
         properties = table._tbl.tblPr
         for existing in properties.findall(qn("w:tblBorders")):
             properties.remove(existing)
@@ -107,6 +145,8 @@ def _check_written(path: Path, footer: str) -> None:
     leak_scan(text)
     if footer not in text:
         raise RuntimeError(f"{path.name}: footer not stamped")
+    if PAGE_BREAK in text:
+        raise RuntimeError(f"{path.name}: a page-break sentinel reached the page")
 
 
 def _stamp_footer(document, prefix: str) -> None:
@@ -137,4 +177,4 @@ def docx_text(path: Path) -> str:
     with zipfile.ZipFile(path) as archive:
         parts = [n for n in archive.namelist() if n.startswith("word/") and n.endswith(".xml")]
         xml = "".join(archive.read(n).decode("utf-8", "replace") for n in parts)
-    return " ".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml))
+    return re.sub(r"\s+", " ", " ".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml)))

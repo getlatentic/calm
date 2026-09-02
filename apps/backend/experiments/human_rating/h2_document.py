@@ -1,10 +1,10 @@
-"""One Part 2 Evaluation Set: two materials for one learner, rated one objective at a time.
+"""One Part 2 Evaluation Set: cover, instructions, one learner's evidence and two materials
+rated one objective at a time, the complete materials, final page.
 
 Only the objectives that carry learner evidence are rated. For each, the rater sees the
 learner's classwork for that objective as it was marked, then Material A's section and
-Material B's section, and scores each independently on the three criteria. The complete
-A and B are at the end for context. Which of A and B is which is fixed by the assignment
-and appears in the researcher's key, never here.
+Material B's section, and scores each independently on the three criteria. Which of A
+and B is which is fixed by the assignment and appears in the researcher's key, never here.
 """
 
 from __future__ import annotations
@@ -12,11 +12,16 @@ from __future__ import annotations
 from typing import Any
 
 from . import material, reference
-from .h1_document import SET_HEADING, rating_grid
-from .instructions import H2_STEPS, STUDY_LINE, criteria_reference
+from .cover import cover
+from .forms import comments_box, final_ratings, rating_grid
+from .instructions import H2_STEPS, instructions_page
 from .mapping import H2Assignment
 from .protocol import BAND_LABELS, H2_CRITERIA
+from .render import PAGE_BREAK
 from .sources import Materials, ObjectiveEvidence
+
+PART_TITLE = "Part 2 — Student-specific revision material evaluation"
+NO_OVERALL = "There is no overall score, and no winner between Material A and Material B."
 
 
 def evidence_card(evidence: ObjectiveEvidence, objective_text: str, card_id: str) -> list[str]:
@@ -57,24 +62,25 @@ def markdown(
     order = [objective_id for objective_id, _ in reference.objectives(plan)]
     titles = dict(reference.objectives(plan))
     evidence = sorted(evidence, key=lambda item: order.index(item.objective_id))
-    lines = [
-        f"# {SET_HEADING} {assignment.external_id}",
-        "",
-        f"**Part 2 — Student-specific revision material evaluation** · "
-        f"Rater {assignment.rater_number}",
-        "",
-        STUDY_LINE + " This set contains two revision materials prepared for one learner, "
-        "Material A and Material B, together with the learner's marked classwork.",
-        "",
-        "## What to do",
-        "",
-    ]
-    lines += [f"{i}. {step}" for i, step in enumerate(H2_STEPS, start=1)]
-    lines += [""] + reference.common_reference(plan)
+    lines = cover(
+        assignment.external_id,
+        PART_TITLE,
+        assignment.rater_number,
+        plan,
+        [
+            "Instructions: what to do, the rating scale and the three criteria.",
+            "The lesson as the teacher planned it.",
+            f"{len(evidence)} rated objectives — for each, the learner's marked classwork, "
+            "Material A's section, Material B's section, and your grid.",
+            "The complete Material A and the complete Material B, for context.",
+            "The final ratings page.",
+        ],
+    )
+    lines += [PAGE_BREAK, ""] + instructions_page(H2_STEPS, H2_CRITERIA)
+    lines += [PAGE_BREAK, ""] + reference.common_reference(plan)
     lines += ["## Your ratings, one learning objective at a time", ""]
     lines += [
-        "Only the learning objectives for which the learner has marked classwork are rated "
-        "here. The complete Material A and Material B follow at the end.",
+        "Only the learning objectives for which the learner has marked classwork are rated here.",
         "",
     ]
     for index, item in enumerate(evidence, start=1):
@@ -96,5 +102,8 @@ def markdown(
         lines += [f"## The complete Material {label} *({ident})*", ""]
         lines += material.whole(sections, level=3)
         lines.append("")
-    lines += criteria_reference(H2_CRITERIA, "Rating criteria for Part 2")
+    lines += [PAGE_BREAK, ""]
+    rated = [titles.get(item.objective_id, item.objective_id) for item in evidence]
+    lines += final_ratings(H2_CRITERIA, rated, ("A", "B"), NO_OVERALL)
+    lines += comments_box()
     return "\n".join(lines)
