@@ -24,7 +24,11 @@ var/uploads/
 
 # Hypothesis example database (per-machine failure replay cache)
 .hypothesis/
-experiments/h2_personalisation_eval/runs/
+# H2 personalisation runs are COMMITTED: they are anonymised experiment data and part
+# of the record. A run.json carries pseudonymous student-NN ids, the derived learner
+# state (band, mastery count, the misconception reading) and the generated packs. It
+# carries no name, no school, and no verbatim pupil working — that stays in the Dataset
+# repo, which has no remote. Check a new run against those five before committing it.
 
 # Human rating evaluation sets: Part 2 embeds learners' classwork
 experiments/human_rating/sets/
