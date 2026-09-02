@@ -115,14 +115,14 @@ _OTHER_SCRIPT = re.compile(r"`?student-\d\d`?(?P<possessive>'s)?")
 
 
 def _for_rater(reading: str | None) -> str | None:
-    """The researcher's reading, with any other script it cites shown as "another learner".
+    """The researcher's reading, with any other script it cites shown as "another student".
 
-    A rater sees one learner's classwork and must not be able to identify any other.
+    A rater sees one student's class work and must not be able to identify any other.
     """
     if reading is None:
         return None
     return _OTHER_SCRIPT.sub(
-        lambda m: "another learner's" if m.group("possessive") else "another learner", reading
+        lambda m: "another student's" if m.group("possessive") else "another student", reading
     )
 
 

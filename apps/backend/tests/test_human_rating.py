@@ -41,6 +41,8 @@ def test_part_2_speaks_of_the_student_while_the_constructs_keep_their_names():
         " ".join([c.name, c.question, *c.descriptors, *c.notes]) for c in H2_CRITERIA
     )
     assert "learner" not in rater_facing.lower()
+    # Nothing we write into a Part 2 page says it either, including the anonymiser.
+    assert "learner" not in sources._for_rater("as on `student-01`, and student-04").lower()
     assert "student" in rater_facing.lower()
     # The research-facing names stay the protocol's, so no analysis key moves.
     assert [c.id for c in H2_CRITERIA] == [
