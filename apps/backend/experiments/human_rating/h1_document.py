@@ -12,7 +12,7 @@ from typing import Any
 
 from . import material, reference
 from .cover import cover
-from .forms import comments_box, final_ratings, rating_grid
+from .forms import GRID_LABEL_PREFIX, comments_box, final_ratings, rating_grid
 from .instructions import H1_STEPS, instructions_page
 from .mapping import H1Assignment
 from .protocol import H1_CRITERIA
@@ -52,7 +52,7 @@ def markdown(assignment: H1Assignment, plan: dict[str, Any], sections: list[dict
             lines += material.one(section, level=4)
         if not grouped.get(objective_id):
             lines += ["*No part of the material addresses this objective.*", ""]
-        lines += [f"**Your ratings for learning objective {index}**", ""]
+        lines += [f"**{GRID_LABEL_PREFIX} learning objective {index}**", ""]
         lines += rating_grid(H1_CRITERIA, ("Your",))
     lines += [PAGE_BREAK, ""]
     lines += final_ratings(H1_CRITERIA, [text for _, text in objectives], ("Your",), NO_OVERALL)

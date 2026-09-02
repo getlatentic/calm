@@ -119,6 +119,8 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
             "",
             "## Final ratings",
             "",
+            f"**{forms.GRID_LABEL_PREFIX} learning objective 1**",
+            "",
             *forms.rating_grid(H1_CRITERIA, ("Your",)),
             *forms.comments_box(),
         ]
@@ -136,6 +138,8 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
     assert "<w:trHeight" in xml
     assert "bookmarkStart" not in xml, "Google Docs renders every pandoc bookmark as a flag"
     assert xml.count("<w:numPr>") == 1 and "(a) Define statistic" in text, "no nested list"
+    assert xml.count("<w:keepNext/>") == 1, "the grid's label stays with the grid"
+    assert xml.count("<w:cantSplit/>") == 4 + 2, "form rows never split across pages"
 
 
 def test_the_leak_scan_refuses_every_class_of_identifier(tmp_path: Path):

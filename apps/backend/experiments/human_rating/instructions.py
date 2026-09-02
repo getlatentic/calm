@@ -68,7 +68,7 @@ def instructions_page(steps: tuple[str, ...], criteria: tuple[Criterion, ...]) -
     lines += ["", "### The rating scale", ""] + scale_lines() + ["", "### The criteria", ""]
     for number, criterion in enumerate(criteria, start=1):
         lines += [f"#### {number}. {criterion.name}", "", f"*{criterion.question}*", ""]
-        lines += ["| Score | Description |", "|------|" + "-" * 64 + "|"]
+        lines += ["| Score | Description |", "|----------|" + "-" * 60 + "|"]
         lines += [
             f"| **{score}** | {text} |" for score, text in enumerate(criterion.descriptors, start=1)
         ]

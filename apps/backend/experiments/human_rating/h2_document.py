@@ -13,7 +13,7 @@ from typing import Any
 
 from . import material, reference
 from .cover import cover
-from .forms import comments_box, final_ratings, rating_grid
+from .forms import GRID_LABEL_PREFIX, comments_box, final_ratings, rating_grid
 from .instructions import H2_STEPS, instructions_page
 from .mapping import H2Assignment
 from .protocol import BAND_LABELS, H2_CRITERIA
@@ -93,7 +93,7 @@ def markdown(
                 lines += material.one(section, level=4)
             if not grouped.get(item.objective_id):
                 lines += [f"*Material {label} has no section for this objective.*", ""]
-        lines += [f"**Your ratings for rated objective {index}**", ""]
+        lines += [f"**{GRID_LABEL_PREFIX} rated objective {index}**", ""]
         lines += rating_grid(H2_CRITERIA, ("Material A", "Material B"))
     for label, sections, ident in (
         ("A", a_sections, assignment.a_id),

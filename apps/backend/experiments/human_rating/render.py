@@ -27,7 +27,7 @@ from docx.oxml.ns import qn
 from docx.shared import Cm
 from docx.text.paragraph import Paragraph
 
-from .forms import COMMENTS_FIRST_CELL, FORM_FIRST_CELLS
+from .forms import COMMENTS_FIRST_CELL, FORM_FIRST_CELLS, GRID_LABEL_PREFIX
 
 #: fancy_lists is off: a teacher's "(a) Define statistic" is an item's text, not a nested
 #: lettered list.
@@ -89,6 +89,7 @@ def to_docx(markdown: str, path: Path, *, rater_number: int, set_id: str) -> Non
     _strip_bookmarks(document)
     _break_pages(document)
     _rule_forms(document)
+    _keep_labels_with_grids(document)
     _stamp_footer(document, footer)
     document.save(str(path))
     _check_written(path, footer)
@@ -116,12 +117,21 @@ def _break_pages(document) -> None:
         paragraph._p.getparent().remove(paragraph._p)
 
 
+def _keep_labels_with_grids(document) -> None:
+    """A grid's label stays on the grid's page, never orphaned at the foot of the previous one."""
+    for paragraph in document.paragraphs:
+        if paragraph.text.startswith(GRID_LABEL_PREFIX):
+            paragraph.paragraph_format.keep_with_next = True
+
+
 def _rule_forms(document) -> None:
     """Visible cell borders on the forms raters fill in place; room to write in the box."""
     for table in document.tables:
         first = table.cell(0, 0).text.strip()
         if first not in FORM_FIRST_CELLS:
             continue
+        for row in table.rows:
+            row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         if first == COMMENTS_FIRST_CELL:
             table.rows[1].height = Cm(6)
             table.rows[1].height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST

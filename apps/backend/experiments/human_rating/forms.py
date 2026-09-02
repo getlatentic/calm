@@ -12,6 +12,7 @@ GRID_FIRST_CELL = "Criterion"
 FINAL_FIRST_CELL = "Learning objective"
 COMMENTS_FIRST_CELL = "Your comments on this set (optional)"
 FORM_FIRST_CELLS = (GRID_FIRST_CELL, FINAL_FIRST_CELL, COMMENTS_FIRST_CELL)
+GRID_LABEL_PREFIX = "Your ratings for"
 
 
 def rating_grid(criteria: tuple[Criterion, ...], columns: tuple[str, ...]) -> list[str]:
