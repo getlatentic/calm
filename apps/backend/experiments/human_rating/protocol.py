@@ -129,7 +129,8 @@ H2_CRITERIA: tuple[Criterion, ...] = (
         name="Responds to what this student has demonstrated in mathematics",
         question=(
             "To what extent does this section respond to the mathematical understanding, "
-            "difficulty, error, gap, or demonstrated strength shown in this student's work for "
+            "difficulty, error, gap, or demonstrated strength shown in this student's class "
+            "work for "
             "this objective?"
         ),
         descriptors=(

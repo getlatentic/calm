@@ -35,6 +35,22 @@ H2_RUNS = Path(
 )
 
 
+def test_part_2_speaks_of_the_student_while_the_constructs_keep_their_names():
+    """The pages call it the student's class work, so the criteria a rater reads do too."""
+    rater_facing = " ".join(
+        " ".join([c.name, c.question, *c.descriptors, *c.notes]) for c in H2_CRITERIA
+    )
+    assert "learner" not in rater_facing.lower()
+    assert "student" in rater_facing.lower()
+    # The research-facing names stay the protocol's, so no analysis key moves.
+    assert [c.id for c in H2_CRITERIA] == [
+        "learner_evidence_alignment",
+        "adaptive_calibration",
+        "instructional_integrity",
+    ]
+    assert H2_CRITERIA[0].construct == "Learner-evidence alignment"
+
+
 def test_the_instrument_is_three_by_five_and_says_nothing_it_must_not():
     for criteria in (H1_CRITERIA, H2_CRITERIA):
         assert len(criteria) == 3
