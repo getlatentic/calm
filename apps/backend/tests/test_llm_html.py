@@ -134,3 +134,35 @@ def test_it_is_idempotent(text: str) -> None:
 
 def test_the_count_is_what_the_demotion_removes() -> None:
     assert count_html_tags("<p><b>x</b></p> and $a<b$ and 3 < 5") == 4
+
+
+class TestMathIsNeverEntered:
+    r"""The guarantee the .docx layer depends on: math runs pass through untouched.
+
+    Practice prompts, answers and worked solutions render as OMML equations in the rater
+    documents, so a conversion inside `$…$` would reach a rater as broken mathematics.
+    Checked over the whole corpus in `test_no_math_run_changes_across_the_corpus`; these
+    pin the shapes that would break it.
+    """
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            r"Volume is $V = l \times b \times h$ and <b>not</b> $l + b$.",
+            r"$$\frac{22}{7} \times r^2$$ then <p>a paragraph</p>",
+            r"Compare $a<b$ with $b>a$ — <em>both</em> hold.",
+            r"\(P = 2(l+b)\) in a <strong>rectangle</strong>",
+            r"cm<sup>3</sup> beside $35\,\text{cm} \times 4\,\text{cm}^{2}$",
+        ],
+    )
+    def test_every_math_run_survives_byte_for_byte(self, text: str) -> None:
+        from app.shared.llm_text import is_math_run, split_math_runs
+
+        math = [p for p in split_math_runs(text) if is_math_run(p)]
+        assert math, "the fixture must contain math to be a test of math"
+        assert [p for p in split_math_runs(demote_html(text)) if is_math_run(p)] == math
+
+    def test_a_tag_inside_math_is_left_for_a_reader_to_see(self) -> None:
+        # Not ours to repair: inside a run it is the model's mathematics, and a silent
+        # rewrite there would be a worse defect than the one being fixed.
+        assert demote_html(r"$a <b> c$") == r"$a <b> c$"
