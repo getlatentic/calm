@@ -40,15 +40,19 @@ def scoring_body(
     *,
     tag: str,
     objective: str,
+    subject: str,
     instruction: str,
 ) -> list[str]:
     """One objective's scoring page: what is being rated, the grid, and what each score means.
 
-    The instrument is repeated here rather than referred to: a rater choosing a number
-    should not have to turn back to the instructions to recall what the number means.
+    The criteria ask about "this section", so the page says which section that is. The
+    instrument is repeated here rather than referred to: a rater choosing a number should
+    not have to turn back to the instructions to recall what the number means.
     """
     return [
         *guide(instruction),
+        f"**What you are scoring.** {subject}",
+        "",
         f"**Learning objective.** {objective}",
         "",
         *rating_grid(criteria, columns, tag),

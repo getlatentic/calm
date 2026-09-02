@@ -142,13 +142,26 @@ def markdown(
                 lines += material.one(section, level=3)
             if not grouped.get(item.objective_id):
                 lines += [f"*Material {name} has no section for this objective.*", ""]
+        named = " and ".join(
+            f"Material {name}\u2019s section"
+            for name, grouped in (("A", a_by), ("B", b_by))
+            if grouped.get(item.objective_id)
+        )
         lines += titled_page(f"{label} — your scores")
         lines += scoring_body(
             H2_CRITERIA,
             ("Material A", "Material B"),
             tag=str(index),
             objective=text,
-            instruction="Score Material A and Material B independently for this objective only.",
+            subject=(
+                f"{named} for this objective, on the pages before this one."
+                if named
+                else "Neither material has a section for this objective."
+            ),
+            instruction=(
+                "Score each material's section for this objective independently, using the "
+                "descriptions below."
+            ),
         )
     for label, sections, ident in (
         ("A", a_sections, assignment.a_id),

@@ -75,13 +75,24 @@ def markdown(assignment: H1Assignment, plan: dict[str, Any], sections: list[dict
             lines += material.one(section, level=3)
         if not grouped.get(objective_id):
             lines += ["*The material has no section for this objective.*", ""]
+        titles = [str(s.get("title") or "").strip() for s in grouped.get(objective_id, [])]
+        named = ", ".join(f"\u201c{t}\u201d" for t in titles if t)
         lines += titled_page(f"{label} — your scores")
         lines += scoring_body(
             H1_CRITERIA,
             ("Your",),
             tag=str(index),
             objective=text,
-            instruction="Score this objective only, using the descriptions below.",
+            subject=(
+                f"The revision material's section for this objective, {named}, on the page "
+                "before this one."
+                if named
+                else "The revision material, which has no section for this objective."
+            ),
+            instruction=(
+                "Score the revision material's section for this objective only, using the "
+                "descriptions below."
+            ),
         )
     lines += titled_page("Closing comments")
     lines += closing_comments(
