@@ -103,23 +103,28 @@ def _check_h2_coverage(h2: list[mapping.H2Assignment], run: sources.H2Run) -> No
 
 
 def _report(h1, h2, panels: Counter, sensitive: Counter, out: Path) -> None:
-    expected_h1 = mapping.expected_checks(mapping.H1_WORKBOOK)
-    expected_h2 = mapping.expected_checks(mapping.H2_WORKBOOK)
+    """Sets built against the workbook's own printed-row count; panels are reported.
+
+    The workbook states how many sets each rater is printed, not how many objective
+    panels those sets carry, so the panel counts are shown rather than checked here —
+    every set's panels are checked against its own lesson as it is written.
+    """
+    expected_h1 = mapping.expected_checks(mapping.H1_WORKBOOK)["printed rows"]
+    expected_h2 = mapping.expected_checks(mapping.H2_WORKBOOK)["printed rows"]
     print(f"  {out}")
     print(
-        f"  {'rater':9s} {'part 1 sets':>12s} {'panels':>8s} {'expected':>9s} | "
-        f"{'part 2 sets':>12s} {'panels':>8s} {'expected':>9s}"
+        f"  {'rater':9s} {'part 1 sets':>12s} {'expected':>9s} {'panels':>8s} | "
+        f"{'part 2 sets':>12s} {'expected':>9s} {'panels':>8s}"
     )
     for rater in mapping.RATERS:
         n1 = sum(1 for a in h1 if a.rater == rater)
         n2 = sum(1 for a in h2 if a.rater == rater)
-        e1 = expected_h1["objective panels"][rater]
-        e2 = expected_h2["objective panels"][rater]
-        flag1 = "" if str(panels[rater]) == e1 else "  <- MISMATCH"
-        flag2 = "" if str(panels[f"{rater} h2"]) == e2 else "  <- MISMATCH"
+        e1, e2 = expected_h1[rater], expected_h2[rater]
+        flag1 = "" if str(n1) == e1 else "  <- MISMATCH"
+        flag2 = "" if str(n2) == e2 else "  <- MISMATCH"
         print(
-            f"  {rater:9s} {n1:>12d} {panels[rater]:>8d} {e1:>9s}{flag1} | "
-            f"{n2:>12d} {panels[f'{rater} h2']:>8d} {e2:>9s}{flag2}"
+            f"  {rater:9s} {n1:>12d} {e1:>9s} {panels[rater]:>8d}{flag1} | "
+            f"{n2:>12d} {e2:>9s} {panels[f'{rater} h2']:>8d}{flag2}"
         )
     if sensitive:
         print(f"  words to review by eye: {dict(sensitive)}")

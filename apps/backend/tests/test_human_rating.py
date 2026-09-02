@@ -54,19 +54,13 @@ def test_the_instrument_is_three_by_five_and_says_nothing_it_must_not():
 def test_h1_allocation_matches_the_workbooks_own_checks():
     rows = mapping.load_h1()
     checks = mapping.expected_checks(mapping.H1_WORKBOOK)
-    assert len(rows) == 144
+    assert len(rows) == 144 and len(mapping.RATERS) == 4
     for rater in mapping.RATERS:
         mine = [r for r in rows if r.rater == rater]
-        assert len(mine) == int(checks["packet assignments"][rater]) == 48
-        for condition in ("C0", "C1", "C2", "C3"):
-            assert sum(1 for r in mine if r.condition == condition) == int(
-                checks[f"{condition} assignments"][rater]
-            )
-        for version in (1, 2, 3):
-            assert sum(1 for r in mine if r.version == version) == int(
-                checks[f"V{version} assignments"][rater]
-            )
-        assert [r.order for r in mine] == list(range(1, 49))
+        assert len(mine) == int(checks["printed rows"][rater]) == 36
+        assert Counter(r.condition for r in mine) == {"C0": 9, "C1": 9, "C2": 9, "C3": 9}
+        assert Counter(r.version for r in mine) == {1: 12, 2: 12, 3: 12}
+        assert [r.order for r in mine] == list(range(1, 37)), "the sheet order is delivery order"
     base = Counter(re.sub(r"-c\d$", "", r.internal_id) for r in rows)
     assert len(base) == 72 and set(base.values()) == {2}
     for internal in base:
@@ -79,12 +73,14 @@ def test_h2_allocation_is_paired_counterbalanced_and_complete():
     assert len(rows) == 52
     for rater in mapping.RATERS:
         mine = [r for r in rows if r.rater == rater]
-        assert len(mine) == int(checks["paired assignments"][rater])
+        assert len(mine) == int(checks["printed rows"][rater]) == 13
         assert all({r.a, r.b} == {"P0", "P1"} for r in mine)
         assert all(x.a != y.a for x, y in zip(mine, mine[1:], strict=False)), "A/B must alternate"
         assert all(x.lesson != y.lesson for x, y in zip(mine, mine[1:], strict=False))
+        assert all(x.student != y.student for x, y in zip(mine, mine[1:], strict=False))
     cases = Counter(re.sub(r"-c\d$", "", r.internal_id) for r in rows)
     assert len(cases) == 26 and set(cases.values()) == {2}
+    assert sum(1 for r in rows if r.a == "P0") == 26, "P0 leads in half the pairs"
     for r in rows:
         assert r.learner_card_id == f"{r.external_id}-lm"
         assert {r.a_id, r.b_id} == {f"{r.external_id}-a", f"{r.external_id}-b"}
@@ -105,6 +101,7 @@ def test_an_h1_set_reads_and_scores_each_objective_and_says_nothing_identifying(
     assert text.count("— what the teacher taught") == len(objectives)
     assert text.count("— the revision material") == len(objectives)
     assert text.count("— your scores") == len(objectives)
+    assert text.count("**What you are scoring.**") == len(objectives)
     assert f"Evaluation Set {assignment.external_id}" in text
     assert assignment.internal_id not in text
     marks = [
@@ -159,6 +156,7 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
                 ("Your",),
                 tag="1",
                 objective="an objective",
+                subject="The revision material's section for this objective.",
                 instruction="Score this objective only.",
             ),
             *forms.comments_box(),
@@ -238,12 +236,14 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
 
     run = sources.H2Run("h2-gptoss-fixed", H2_RUNS)
     plans = sources.plans()
-    checks = mapping.expected_checks(mapping.H2_WORKBOOK)
     rows = mapping.load_h2()
     panels: Counter[str] = Counter()
+    per_case: dict[str, set[int]] = {}
     for assignment in rows:
         evidence = sources.learner_evidence(assignment.lesson, assignment.student)
         panels[assignment.rater] += len(evidence)
+        case = re.sub(r"-c\d$", "", assignment.internal_id)
+        per_case.setdefault(case, set()).add(len(evidence))
         if assignment.order == 1:
             text = h2_document.markdown(
                 assignment,
@@ -257,5 +257,5 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
             assert text.count(layout.PAGE_BREAK) == breaks
             assert "### Per-objective learner evidence" in text
             assert assignment.student not in text
-    for rater in mapping.RATERS:
-        assert panels[rater] == int(checks["objective panels"][rater])
+    assert all(len(counts) == 1 for counts in per_case.values()), "a case's two copies differ"
+    assert sum(panels.values()) == 2 * sum(next(iter(c)) for c in per_case.values())

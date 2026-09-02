@@ -23,7 +23,7 @@ _H1_INTERNAL = re.compile(
     r"^h1-(?P<lesson>l\d\d)-c(?P<condition>\d)-v(?P<version>\d)-c(?P<copy>\d)$"
 )
 _H2_INTERNAL = re.compile(r"^h2-(?P<lesson>l\d\d)-s(?P<student>\d\d)-c(?P<copy>\d)$")
-RATERS: tuple[str, ...] = ("rater-1", "rater-2", "rater-3")
+RATERS: tuple[str, ...] = ("rater-1", "rater-2", "rater-3", "rater-4")
 
 
 @dataclass(frozen=True)
@@ -132,11 +132,19 @@ def load_h2(path: Path = H2_WORKBOOK) -> list[H2Assignment]:
 
 
 def expected_checks(path: Path) -> dict[str, dict[str, str]]:
-    """The workbook's own `Checks` sheet: what each rater's allocation must add up to."""
+    """The workbook's own `Checks` sheet: what each rater's allocation must add up to.
+
+    Read by position, not by header: a second block follows under its own header
+    ("structural check"), and it describes the workbook rather than any rater.
+    """
     book = openpyxl.load_workbook(path, data_only=True, read_only=True)
+    rows = list(book["Checks"].iter_rows(values_only=True))
+    head = [str(h).strip() if h is not None else "" for h in rows[0]]
+    columns = {rater: head.index(rater) for rater in RATERS if rater in head}
     out: dict[str, dict[str, str]] = {}
-    for row in _rows(book["Checks"]):
-        name = row.get("check", "")
-        if name and row.get("expected"):
-            out[name] = {r: row.get(r, "") for r in RATERS}
+    for row in rows[1:]:
+        cells = ["" if value is None else str(value).strip() for value in row]
+        if not cells or not cells[0] or cells[0] == "structural check":
+            break
+        out[cells[0]] = {rater: cells[index] for rater, index in columns.items()}
     return out
