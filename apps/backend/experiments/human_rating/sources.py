@@ -41,8 +41,16 @@ def plans() -> dict[str, dict[str, Any]]:
 _ESCAPED_NEWLINE = re.compile(r"\\n(?![a-z])")
 
 
+#: A superscript written with no base, as in ``80 m$^{3}$``. The unit sits outside the
+#: run, so the run renders as an empty box carrying an exponent.
+_DANGLING_SCRIPT = re.compile(r"([A-Za-z0-9]+)\$([_^])\{([^}]*)\}\$")
+
+
 def typesettable(text: str) -> str:
     """Maths a renderer can typeset, leaving everything outside a math run alone."""
+    text = _DANGLING_SCRIPT.sub(
+        lambda m: f"$\\text{{{m.group(1)}}}{m.group(2)}{{{m.group(3)}}}$", text
+    )
     parts = []
     for part in split_math_runs(text):
         if is_math_run(part):

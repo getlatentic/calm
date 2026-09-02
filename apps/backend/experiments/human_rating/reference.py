@@ -139,7 +139,7 @@ def taught_for_objective(plan: dict[str, Any], objective_id: str) -> list[str]:
             lines += [
                 "*What the teacher's note taught here:*",
                 "",
-                typesettable(_attached_units(note)),
+                typesettable(note),
                 "",
             ]
         tasks = _tasks(step)
@@ -148,11 +148,11 @@ def taught_for_objective(plan: dict[str, Any], objective_id: str) -> list[str]:
             # line inside a bullet renders as an empty bullet over a nested list.
             lines += ["*Work set in class:*", ""]
             for task in tasks:
-                lines += [_attached_units(task), ""]
+                lines += [typesettable(task), ""]
     questions = [q for oid, q in _evaluation_items(plan) if oid == objective_id]
     if questions:
         lines += ["*Evaluation questions for this objective:*", ""]
-        lines += [f"{i}. {_attached_units(_indent(q))}" for i, q in enumerate(questions, 1)] + [""]
+        lines += [f"{i}. {typesettable(_indent(q))}" for i, q in enumerate(questions, 1)] + [""]
     return lines
 
 
@@ -180,17 +180,6 @@ def _evaluation_items(plan: dict[str, Any]) -> list[tuple[str, str]]:
         for b in s.get("blocks") or []
         if b.get("type") == "practice" and b.get("question")
     ]
-
-
-#: A superscript the note left without a base, as in ``12cm$^{2}$``, renders as an empty
-#: box beside the digits. The unit belongs inside the same run.
-_DANGLING_SCRIPT = re.compile(r"([A-Za-z0-9]+)\$([_^])\{([^}]*)\}\$")
-
-
-def _attached_units(text: str) -> str:
-    return _DANGLING_SCRIPT.sub(
-        lambda m: f"$\\text{{{m.group(1)}}}{m.group(2)}{{{m.group(3)}}}$", text
-    )
 
 
 def _indent(text: str) -> str:
