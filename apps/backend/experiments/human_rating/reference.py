@@ -14,11 +14,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from .layout import RULE
-
 from app.domains.artefacts.types.post_class_review_pack.application.request.source_content import (
     question_as_asked,
 )
+
+from .layout import RULE
 
 
 def objectives(plan: dict[str, Any]) -> list[tuple[str, str]]:
