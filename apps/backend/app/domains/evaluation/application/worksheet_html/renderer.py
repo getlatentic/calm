@@ -37,6 +37,7 @@ from app.config import CONFIG
 
 # Imported from its source-of-truth module (not ``service``) to avoid a circular
 # import: ``service`` imports this renderer for the active download path.
+from app.domains.evaluation.application.constants import H1_ALIGNMENT_GUIDANCE
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
 from app.shared.item_numbering import under_supplied_number
 from app.shared.llm_markup import reader_ready
@@ -127,6 +128,19 @@ def _stylesheet(name: str = _STYLESHEET_NAME) -> str:
     return raw.replace("{{ font_dir }}", font_url)
 
 
+def html_to_pdf(html: str) -> bytes:
+    """Any HTML to PDF bytes, through the same native-library setup as the worksheet.
+
+    The only place in the codebase that should import WeasyPrint: a caller that
+    imports it directly works on a machine with the library path exported and
+    fails on the next one with `cannot load library 'libgobject-2.0-0'`.
+    """
+    _ensure_native_lib_path()
+    from weasyprint import HTML  # imported lazily so the native-lib path is set first
+
+    return cast(bytes, HTML(string=html, base_url=str(_PACKAGE_DIR)).write_pdf())
+
+
 def render_h1_worksheet_html_pdf(detail: Mapping[str, object]) -> bytes:
     """Render the H1 reading-note review worksheet to PDF bytes via WeasyPrint.
 
@@ -135,12 +149,7 @@ def render_h1_worksheet_html_pdf(detail: Mapping[str, object]) -> bytes:
     detail`` and ``tests.test_h1_packet_worksheet_pdf._sample_detail``). Returns a
     complete PDF document as bytes.
     """
-    _ensure_native_lib_path()
-    from weasyprint import HTML  # imported lazily so the native-lib path is set first
-
-    html = _render_html(detail)
-    # base_url lets any relative URLs (none today) resolve against this package.
-    return cast(bytes, HTML(string=html, base_url=str(_PACKAGE_DIR)).write_pdf())
+    return html_to_pdf(_render_html(detail))
 
 
 def render_h1_worksheet_html(detail: Mapping[str, object]) -> str:
@@ -181,6 +190,7 @@ def _render_html(detail: Mapping[str, object]) -> str:
         "steps": steps,
         "answer_key": _answer_key(_sequence(manifest.get("steps"))),
         "rubric": _rubric(detail.get("rubric")),
+        "rating_guidance": list(H1_ALIGNMENT_GUIDANCE),
         "scale_headers": [{"num": num, "word": word} for num, word in _SCALE_HEADERS],
         "major_issue_flags": _major_issue_flags(),
         "stylesheet": _stylesheet(),
@@ -222,8 +232,10 @@ def _reference_rows(reference_sheet: Mapping[str, object]) -> list[dict[str, obj
         _scalar_row("Subtopic", reference_sheet.get("subtopic")),
         _scalar_row("Theme", reference_sheet.get("theme")),
         _list_row("Curriculum objectives", reference_sheet.get("curriculum_objectives")),
+        _list_row("Previous knowledge", reference_sheet.get("entry_behaviour")),
         _list_row("Lesson sequence", reference_sheet.get("lesson_sequence")),
         _list_row("Instructional materials", reference_sheet.get("instructional_materials")),
+        _list_row("Evaluation", reference_sheet.get("evaluation")),
     ]
 
 
@@ -232,7 +244,17 @@ def _scalar_row(label: str, value: object) -> dict[str, object]:
 
 
 def _list_row(label: str, value: object) -> dict[str, object]:
-    return {"label": label, "value": None, "list_items": _string_list(value)}
+    """A list row, each item rendered as the pack's own text is.
+
+    Her evaluation questions and the work she set carry maths the same way the
+    pack does, and a rater comparing the two should meet it typeset in both
+    places rather than as source on one side.
+    """
+    return {
+        "label": label,
+        "value": None,
+        "list_items": [_render_markdown(item) for item in _string_list(value)],
+    }
 
 
 def _objectives(value: object) -> list[str]:
@@ -369,6 +391,10 @@ def _block(block: Mapping[str, object], *, numbered: bool = False) -> dict[str, 
         }
     if block_type == "visual":
         caption = _text_or_none(block.get("caption"))
+        # The prose cites the figure by its label — "as fig-01 shows" — so the label
+        # is printed with it, in the form the teacher's own note writes it.
+        if caption and (label := _text_or_none(block.get("figure_ref"))):
+            caption = f"**{label}.** {caption}"
         url = _text_or_none(block.get("url"))
         drawing = _drawing(block)
         if caption or url or drawing:

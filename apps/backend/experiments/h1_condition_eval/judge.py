@@ -19,8 +19,13 @@ Two properties the design has to keep, both of them the reason the study is blin
 - **Not the generator's model.** A model marking its own homework is not a
   measurement. :func:`build_judge_lm` refuses a judge model equal to the generator's.
 
-    uv run python -m experiments.h1_condition_eval.judge <run-label> \\
+    uv run python -m experiments.h1_condition_eval.judge <run-label> --pass a \\
         --judge-model bedrock/converse/global.anthropic.claude-sonnet-4-6
+    uv run python -m experiments.h1_condition_eval.judge <run-label> --pass b
+
+Run it twice. The second pass is not a check on the first — it measures how far the
+judge moves on prose it has already seen, which on this rubric was about 0.45. A
+margin under that is not a finding, and the analysis cannot say so with one pass.
 
 Defaults to ``JUDGE_MODEL``/``JUDGE_PROVIDER``, else the judge named in
 ``llm_models.ROLES``.
@@ -48,7 +53,7 @@ from app.infra.dspy_lm import (
 )
 from app.infra.llm_models import model_family
 from experiments.h1_condition_eval.collect_judgments import DIMENSIONS, collect
-from experiments.h1_condition_eval.rater_packets import build
+from experiments.h1_condition_eval.rater_packets import build, rating_protocol
 
 HERE = Path(__file__).parent
 DEFAULT_CONCURRENCY = 12
@@ -164,10 +169,32 @@ async def judge_packet(packet: dict[str, Any], *, lm: dspy.LM) -> dict[str, Any]
     return _as_judgment(packet["candidate_id"], prediction)
 
 
+class RunNotReadyError(RuntimeError):
+    """A precondition that must be checked BEFORE any judging is paid for."""
+
+
+def _ready(run_label: str) -> None:
+    """Refuse a run whose packets were never built.
+
+    The de-anonymisation key is only read at collection, which is after every call has
+    been made and paid for. Judging a run without it spent the whole pass and then
+    raised FileNotFoundError, leaving the judgments on disk under `_judged_<pass>` with
+    nothing to collect them against. Checking here costs a stat.
+    """
+    key = HERE / "runs" / run_label / "rating" / "_key.json"
+    if not key.exists():
+        raise RunNotReadyError(
+            f"{run_label} has no rating/_key.json, so nothing could de-anonymise this "
+            f"pass. Build the packets first:\n"
+            f"    uv run python -m experiments.h1_condition_eval.rater_packets {run_label}"
+        )
+
+
 async def judge_run(
     run_label: str, *, lm: dspy.LM, concurrency: int = DEFAULT_CONCURRENCY
 ) -> list[dict[str, Any]]:
     """Every candidate of a run, judged independently and concurrently."""
+    _ready(run_label)
     packets, _ = build(run_label)
     gate = asyncio.Semaphore(concurrency)
 
@@ -180,18 +207,33 @@ async def judge_run(
     return list(await asyncio.gather(*(one(packet) for packet in packets)))
 
 
-def _write(run_label: str, judgments: list[dict[str, Any]], source: Path, model: str) -> Path:
-    """Through the collector, so an in-code pass meets the same refusals as a hand one."""
+def _write(
+    run_label: str, judgments: list[dict[str, Any]], source: Path, model: str, rating_pass: str
+) -> Path:
+    """Through the collector, so an in-code pass meets the same refusals as a hand one.
+
+    Named by its pass. Every candidate is rated twice — the second pass measures the
+    judge's own spread, not the first pass's correctness — and both have to survive to
+    be compared. Writing them to one filename does not raise anything; it silently
+    leaves the run holding pass B twice, which is indistinguishable from a judge that
+    agreed with itself perfectly.
+    """
     source.mkdir(parents=True, exist_ok=True)
     for judgment in judgments:
         (source / f"{judgment['candidate_id']}.json").write_text(json.dumps(judgment, indent=2))
-    out = HERE / "runs" / run_label / "rating" / "judgments.json"
+    out = HERE / "runs" / run_label / "rating" / f"judgments_pass_{rating_pass}.json"
+    if out.exists():
+        raise JudgeModelError(
+            f"{out.name} already exists for {run_label}. Choose another --pass, or move it "
+            "aside; a rating pass is never overwritten."
+        )
     out.write_text(
         json.dumps(
             {
                 "judge_model": model,
                 "judges_per_candidate": 1,
                 "generation_draw": "every repeat",
+                "protocol": rating_protocol(),
                 "run": run_label,
                 "judgments": collect(run_label, source),
             },
@@ -199,6 +241,8 @@ def _write(run_label: str, judgments: list[dict[str, Any]], source: Path, model:
         )
         + "\n"
     )
+    # The collector, the trace tooling and the analysis all still look for this name.
+    (out.parent / "judgments.json").write_text(out.read_text(encoding="utf-8"), encoding="utf-8")
     return out
 
 
@@ -216,6 +260,12 @@ def main() -> int:
     )
     parser.add_argument("--concurrency", type=int, default=DEFAULT_CONCURRENCY)
     parser.add_argument(
+        "--pass",
+        dest="rating_pass",
+        default="a",
+        help="which rating pass this is; names judgments_pass_<x>.json and _judged_<x>",
+    )
+    parser.add_argument(
         "--out",
         type=Path,
         default=None,
@@ -230,8 +280,9 @@ def main() -> int:
         )
     lm = build_judge_lm(judge_model)
     judgments = asyncio.run(judge_run(args.run_label, lm=lm, concurrency=args.concurrency))
-    source = args.out or HERE / "runs" / args.run_label / "rating" / "_judged"
-    print(f"wrote {_write(args.run_label, judgments, source, judge_model)}")
+    rating = HERE / "runs" / args.run_label / "rating"
+    source = args.out or rating / f"_judged_{args.rating_pass}"
+    print(f"wrote {_write(args.run_label, judgments, source, judge_model, args.rating_pass)}")
     print(f"rubric dimensions: {[c['criterion_id'] for c in H1_RUBRIC]}")
     return 0
 

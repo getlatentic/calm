@@ -45,6 +45,11 @@ class ReviewPackPracticeItem(BaseModel):
     )
 
 
+#: The practice fields the model writes and a learner reads. Everything that cleans,
+#: measures or renders a practice item walks this rather than its own list.
+WRITTEN_PRACTICE_FIELDS = ("prompt", "answer", "worked_solution")
+
+
 class ReviewPackSection(BaseModel):
     """A generated or personalised review-pack section for one objective."""
 
@@ -64,7 +69,14 @@ class DraftBlock(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     block_type: AuthoredBlockType = Field(description="What this block is for the reader.")
-    text: str = Field(description="The block, written for the reader.")
+    text: str = Field(
+        description=(
+            "The block, written for the reader. Markdown only — **bold**, *italic*, "
+            "- lists, $LaTeX$. NEVER HTML: every reader-facing surface XML-escapes the "
+            "text before converting the markdown, so a <strong> tag is shown to the "
+            "reader as the literal characters <strong>."
+        )
+    )
 
 
 class DraftPractice(BaseModel):

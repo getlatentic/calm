@@ -32,6 +32,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prom
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.section_draft import (  # noqa: E501
     SectionDraft,
     composition_tools,
+    handle,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.tools.source_reading import (  # noqa: E501
     evidence_toolset,
@@ -139,9 +140,9 @@ def test_tools_build_a_well_formed_section() -> None:
     set_title, add_block, read_draft, revise_block, add_practice, _ = composition_tools(draft)
 
     set_title("  Cylinders and spheres  ")
-    assert add_block("explanation", "A cylinder has two circular faces.") == "Added unit:lo-1:b0."
+    assert add_block("explanation", "A cylinder has two circular faces.") == "Added b0."
     add_block("worked_example", "Count the faces of a tin: 2 circles and 1 curved surface.")
-    assert add_practice("How many faces does a cylinder have?", "3") == "Added unit:lo-1:p0."
+    assert add_practice("How many faces does a cylinder have?", "3") == "Added p0."
 
     section = draft.to_section()
     assert section.title == "Cylinders and spheres"
@@ -152,9 +153,9 @@ def test_tools_build_a_well_formed_section() -> None:
     assert section.blocks[1].source_refs == []
     assert "A cylinder has two circular faces." in read_draft()
 
-    assert revise_block("unit:lo-1:b0", "A cylinder has two flat circular faces.") == (
-        "Revised unit:lo-1:b0."
-    )
+    # Addressed by the handle read_draft shows; the section keeps the qualified id.
+    assert revise_block("b0", "A cylinder has two flat circular faces.") == "Revised b0."
+    assert section.blocks[0].block_id == "unit:lo-1:b0"
     assert draft.blocks[0].text == "A cylinder has two flat circular faces."
 
 
@@ -175,7 +176,10 @@ def test_a_practice_question_is_stored_apart_from_its_answer() -> None:
     assert item.worked_solution == "Two circles and one curved."
     assert "Answer" not in item.prompt
 
-    assert revise_practice("unit:lo-1:p0", "How many edges?", "2") == "Revised unit:lo-1:p0."
+    # The tools address by the short handle; the STORED id keeps its unit prefix, which
+    # is what travels downstream and has to be unique across units.
+    assert revise_practice("p0", "How many edges?", "2") == "Revised p0."
+    assert draft.practice[0].item_id == "unit:lo-1:p0"
     assert draft.practice[0].answer == "2"
     assert draft.practice[0].worked_solution is None
 
@@ -194,6 +198,48 @@ def test_tools_refuse_what_would_break_the_section() -> None:
     assert "No practice item" in revise_practice("unit:lo-1:p9", "q", "a")
     assert draft.blocks == []
     assert draft.practice == []
+
+
+def test_a_revise_names_the_ids_when_it_cannot_find_one() -> None:
+    """The loop this ends, which cost a whole generation.
+
+    A unit id is namespaced — `step:step-t2w09-03` — so a practice item reads
+    `step:step-t2w09-03:p0`: a leading `step:`, a nested `step-...`, two colons. A writer
+    read that back from read_draft, took the prefix for a display label, and sent
+    `step-t2w09-03:p0`. It was told the id was unknown and to call read_draft, which it
+    had just done. It looped until its output budget was gone and returned nothing, and
+    the abandoned turn still scored as a section.
+    """
+    draft = SectionDraft(_unit())
+    _, add_block, _, revise_block, add_practice, revise_practice = composition_tools(draft)
+    add_practice("Simplify 12-(7-2f)", "2 + 3f")
+    add_block("explanation", "Some teaching.")
+
+    # The failure now names what exists instead of pointing back at read_draft.
+    refusal = revise_practice("nope", "q", "a")
+    assert "The ids are:" in refusal
+    assert handle(draft.practice[0].item_id) in refusal
+    assert draft.practice[0].item_id not in refusal  # the prefix is not the address
+    assert "read_draft" not in refusal
+
+    # And a fully-qualified id still resolves, so an older caller is not broken.
+    assert "Revised" in revise_practice(draft.practice[0].item_id, "q", "a")
+    assert "Revised" in revise_practice("p0", "q2", "a2")
+    assert draft.practice[0].prompt == "q2"
+    assert "Revised" in revise_block("b0", "new text")
+    assert draft.blocks[0].text == "new text"
+
+
+def test_an_ambiguous_id_fragment_is_still_refused() -> None:
+    """Tolerance stops where the answer stops being knowable."""
+    draft = SectionDraft(_unit())
+    *_, add_practice, revise_practice = composition_tools(draft)
+    for n in range(12):
+        add_practice(f"question {n}", f"answer {n}")
+
+    # "1" ends p1 and p11 alike, so there is no one item it means.
+    assert "The ids are:" in revise_practice("1", "q", "a")
+    assert draft.practice[1].prompt == "question 1"
 
 
 def test_untitled_draft_falls_back_to_the_objective() -> None:

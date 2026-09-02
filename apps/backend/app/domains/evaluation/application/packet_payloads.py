@@ -9,6 +9,10 @@ from typing import TYPE_CHECKING, cast
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
+from app.domains.evaluation.application.lesson_reference import (
+    lesson_reference,
+    reference_sheet,
+)
 from app.domains.evaluation.infrastructure.models import EvaluationPacket, EvaluationRating
 from app.domains.learner_state.domain.models import humanise_misconception_code
 
@@ -246,18 +250,21 @@ class PacketDetailPayloads:
         *,
         pack_manifest: PostClassReviewPack | None,
     ) -> dict[str, object]:
-        curriculum_objectives = [
-            text
-            for raw in session_plan.curriculum_objectives
-            if (
-                text := _first_stripped_text(
-                    raw, ("objective_text", "text", "description", "title")
-                )
-            )
-            is not None
-        ]
-        manifest_curriculum_objectives = (
-            [
+        """The lesson as the rater is shown it: one reference, rendered here as the drawer.
+
+        Built by ``lesson_reference`` and rendered by ``reference_sheet``, the same
+        pair the worksheet PDF and the LLM judge's packet render from, so that the
+        three surfaces describe one lesson. The pack manifest fills an identity field
+        or the objective list only where the plan left it empty.
+
+        Textbook references are NOT shown to H1/H2 raters (Final Evaluation Protocol
+        §6/§9). Source faithfulness is checked in the separate source-grounding audit,
+        which reads references from the condition run.
+        """
+        sheet = reference_sheet(lesson_reference(session_plan))
+        sheet.update(_coalesced_identity(session_plan, pack_manifest))
+        if not sheet["curriculum_objectives"] and pack_manifest is not None:
+            sheet["curriculum_objectives"] = [
                 text
                 for raw in pack_manifest.curriculum_objectives
                 if (
@@ -267,30 +274,9 @@ class PacketDetailPayloads:
                 )
                 is not None
             ]
-            if pack_manifest
-            else []
-        )
-        # Derive the slim lesson sequence from the session plan's ordered step
-        # titles. The rubric calls for a "short lesson sequence" so the rater
-        # can judge whether the revision note matches the taught arc — the step
-        # titles are the most authoritative authored order we have.
-        lesson_sequence = [
-            (step.title or step.step_id).strip()
-            for step in session_plan.steps
-            if (step.title or step.step_id) and (step.title or step.step_id).strip()
-        ]
-        return {
-            **_coalesced_identity(session_plan, pack_manifest),
-            "curriculum_objectives": curriculum_objectives or manifest_curriculum_objectives,
-            "lesson_sequence": lesson_sequence,
-            "instructional_materials": (
-                list(session_plan.instructional_materials)
-                or (list(pack_manifest.instructional_materials) if pack_manifest else [])
-            ),
-            # Textbook references are NOT shown to H1/H2 raters (Final Evaluation
-            # Protocol §6/§9). Source faithfulness is checked in the separate
-            # source-grounding audit, which reads references from the condition run.
-        }
+        if not sheet["instructional_materials"] and pack_manifest is not None:
+            sheet["instructional_materials"] = list(pack_manifest.instructional_materials)
+        return sheet
 
     def review_pack_payload(
         self,

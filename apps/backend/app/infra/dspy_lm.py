@@ -167,25 +167,67 @@ def custom_endpoint(role: str = "generator", model: str = "") -> dict[str, str]:
     return {"api_base": base + _WIRE_ROOT.get(wire_format(role, model), "/v1"), "api_key": key}
 
 
+def _declare_native_tools(model: str) -> None:
+    """Tell litellm what we measured, for ids its registry has never seen.
+
+    Without this `lm.supports_function_calling` is False, and dspy's adapter drops the
+    `tools` list on the floor rather than sending it — so the model is asked for tool
+    calls as text and is free to answer in a text format of its own choosing.
+    """
+    known = recorded(model)
+    if not (known and known.supports_native_tools):
+        return
+    import litellm
+
+    # `supports_response_schema` decides json_schema against json_object in JSONAdapter,
+    # and litellm infers it from the provider — so it is already True here by accident of
+    # `litellm_provider: openai`. Stated anyway: the two capabilities are what put this
+    # arm on native tools AND an enforced schema, and an inferred one can change under us
+    # on a litellm upgrade without anything failing loudly.
+    entry = {
+        "supports_function_calling": True,
+        "supports_response_schema": True,
+        "litellm_provider": "openai",
+        "mode": "chat",
+    }
+    litellm.register_model({name: entry for name in (model, model.rsplit("/", 1)[-1])})
+
+
 def build_dspy_lm() -> dspy.LM:
     """The process-wide DSPy LM (model + provider routing + per-call timeout)."""
     model = active_model_name()
+    _declare_native_tools(model)
     kwargs: dict[str, Any] = {
         "timeout": LLM_REQUEST_TIMEOUT_SECONDS,
         "num_retries": LLM_RATE_LIMIT_RETRIES,
         **custom_endpoint("generator", model),
     }
-    if (known := recorded(model)) and known.drops_response_format:
+    known = recorded(model)
+    if known and known.speaks_responses_api and _USE_RESPONSES_API:
+        # No output ceiling here, and that is a decision with a measurement behind it.
+        # Reasoning and answer DO share one budget on `/responses`, where chat
+        # completions returned no reasoning at all, and a loop that reasons until
+        # nothing is left returns `text: None` and is abandoned. An 8,000-token ceiling
+        # was added to leave room for both. It made it SEVEN TIMES WORSE — 1 abandoned
+        # loop in 102 without it, 7 in 102 with it, every one "the LM returned an empty
+        # or null response". The provider's own default is evidently larger, so naming a
+        # number tightened the budget rather than protecting it. Do not add one back
+        # without measuring the default first.
+        # `/responses` enforces a json_schema — including one shaped like a real section,
+        # measured — and returns tool calls as `function_call` objects rather than
+        # `[[ ## tool_calls ## ]]` written into prose. That removes the whole class of
+        # parse failure where a model omits the newline before a field marker.
+        kwargs["model_type"] = "responses"
+    elif known and known.drops_response_format:
         # Declared per model in llm_models, not inferred from the name. These checks used
         # to read `model.startswith("deepseek/")`, and pointing DeepSeek at its own
         # OpenAI-compatible endpoint as `openai/deepseek-v4-flash` silently stopped them
         # firing — the param came back and the first call would have failed.
+        #
+        # Chat path only. DeepSeek's rejection is endpoint-shaped, not schema-shaped:
+        # `/v1/chat/completions` 400s on any json_schema, flat or nested, while
+        # `/responses` accepts and enforces both.
         kwargs["additional_drop_params"] = ["response_format"]
-    if model.startswith("openai/deepseek") and _WANT_REASONING_TRACE:
-        # DeepSeek speaks both OpenAI endpoints; Responses adds reasoning_content. Off by
-        # default because the framework arms call chat completions and refuse anything
-        # else, so switching excludes LangGraph, ADK and DeepAgents from the run.
-        kwargs["model_type"] = "responses"
     kwargs.update(_SAMPLING_OVERRIDE)
     return dspy.LM(model=model, **kwargs)
 
@@ -193,9 +235,11 @@ def build_dspy_lm() -> dspy.LM:
 # Harness arms override the model per process (e.g. --model deepseek/…); the
 # API/worker never set this, so production behaviour is unchanged.
 _MODEL_OVERRIDE: str | None = None
-# DeepSeek's Responses endpoint returns reasoning_content, which chat completions does
-# not. Off by default because the framework arms speak chat only.
-_WANT_REASONING_TRACE = False
+# Whether a model that declares `speaks_responses_api` is called on `/responses`. Off by
+# default because the framework arms speak chat only — `provider.litellm_request` refuses
+# anything else — so a run with this on would compare dspy against nothing. The dspy arms
+# turn it on for themselves.
+_USE_RESPONSES_API = False
 # dspy caches LM responses to disk by default. In production that is free speed; in
 # an experiment it is fatal — a repeated run replays the first sample instead of
 # drawing a new one, so a stochastic arm reports as perfectly reproducible. `packed`
@@ -203,14 +247,39 @@ _WANT_REASONING_TRACE = False
 _SAMPLING_OVERRIDE: dict[str, Any] = {}
 
 
-def set_reasoning_trace(wanted: bool) -> None:
-    """Ask DeepSeek for its Responses endpoint, which carries ``reasoning_content``.
+def set_responses_api(wanted: bool) -> None:
+    """Call models that declare ``speaks_responses_api`` on ``/responses``.
 
-    Costs the framework arms: they call chat completions and refuse anything else, so a
-    run with this on compares dspy against nothing.
+    What it buys: schemas the endpoint actually enforces, native ``function_call`` tool
+    calls instead of field markers parsed out of prose, and DeepSeek's
+    ``reasoning_content``, which chat completions does not return.
+
+    What it costs: the framework arms. They call chat completions and refuse anything
+    else, so a run with this on compares dspy against nothing. Hence off by default and
+    turned on per run by the arms that can use it.
     """
-    global _WANT_REASONING_TRACE  # noqa: PLW0603 — deliberate process-wide switch
-    _WANT_REASONING_TRACE = wanted
+    global _USE_RESPONSES_API  # noqa: PLW0603 — deliberate process-wide switch
+    _USE_RESPONSES_API = wanted
+
+
+def transport_for(model: str = "") -> dspy.Adapter:
+    """The endpoint and output contract a model's own record says it works on.
+
+    One decision, not two. ``/responses`` is worth taking for the enforced schema and the
+    native ``function_call`` — and those are exactly what makes ``JSONAdapter`` safe. With
+    no enforced schema its "reply in JSON" is a request in the prompt and nothing more, so
+    a model is free to add a field and pydantic then rejects the whole object rather than
+    the field. gpt-oss did that the first time it was run through DeepSeek's adapter:
+    ``additional_info: null`` on a block, and a ``RevisedSection`` refused for it.
+
+    So a model that does not speak ``/responses`` gets ``ChatAdapter``, whose field markers
+    it has a measured record on. Pairing them by hand is how one model's transport ends up
+    imposed on another's.
+    """
+    known = recorded(model or active_model_name())
+    on_responses = bool(known and known.speaks_responses_api)
+    set_responses_api(on_responses)
+    return dspy.JSONAdapter() if on_responses else dspy.ChatAdapter()
 
 
 def set_model_override(model: str | None) -> None:

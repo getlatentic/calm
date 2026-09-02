@@ -57,10 +57,16 @@ class EvaluationReferenceSheetResponse(BaseModel):
     subtopic: str | None = None
     theme: str | None = None
     curriculum_objectives: list[str] = Field(default_factory=list)
-    # Derived from session_plan.steps[*].title so the rater can judge whether
-    # the revision note matches the taught lesson arc.
+    # Her previous-knowledge line, so the rater can see what the lesson assumed.
+    entry_behaviour: list[str] = Field(default_factory=list)
+    # One line per core step: the objective it taught, her activities in her own
+    # words, and the work it set — so the rater can judge the pack against the
+    # taught arc, not against a list of titles.
     lesson_sequence: list[str] = Field(default_factory=list)
     instructional_materials: list[str] = Field(default_factory=list)
+    # The questions she assessed the lesson with. Rated against for assessment
+    # congruence; the rubric says that reproducing them alone is not alignment.
+    evaluation: list[str] = Field(default_factory=list)
     # Textbook references are intentionally absent from the rater-facing sheet
     # (Final Evaluation Protocol) — they live in the source-grounding audit.
 
@@ -151,6 +157,8 @@ class H1PacketDetailResponse(BaseModel):
     reference_sheet: EvaluationReferenceSheetResponse
     candidate_pack: EvaluationReviewPackResponse
     rubric: list[EvaluationRubricCriterionResponse] = Field(default_factory=list)
+    # Shown beside the rubric, on every H1 rating surface alike (see constants).
+    rating_guidance: list[str] = Field(default_factory=list)
     major_issue_flags: list[EvaluationMajorIssueFlagResponse] = Field(default_factory=list)
     existing_rating: EvaluationRatingResponse | None = None
 

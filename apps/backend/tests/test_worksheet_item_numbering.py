@@ -316,15 +316,21 @@ def test_the_reference_sheet_shows_a_figure_as_a_reference_not_as_tikz() -> None
     """
     import json
 
+    from app.domains.evaluation.application.lesson_reference import lesson_reference
     from app.shared.llm_markup import count_bare_math
+    from app.shared.session_plan_view import SessionPlanView
     from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
     from experiments.h1_condition_eval.rater_packets import _plan_reference
 
     plans = {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
+
+    def sheet_for(plan: dict) -> str:
+        return "\n".join(_plan_reference(lesson_reference(SessionPlanView.model_validate(plan))))
+
     for lesson, plan in plans.items():
-        sheet = "\n".join(_plan_reference(plan))
+        sheet = sheet_for(plan)
         assert count_bare_math(sheet) == 0, lesson
         assert "tikzpicture" not in sheet, lesson
 
-    illustrated = "\n".join(_plan_reference(plans["t3-w02"]))
+    illustrated = sheet_for(plans["t3-w02"])
     assert "[the figure is not included here, marked 1cm, 5cm, 9cm]" in illustrated

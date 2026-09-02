@@ -35,13 +35,17 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.repa
     RepairGeneratedSection,
 )
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.review_pack_study.conditions.policies import ConditionProfile
+from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.infra.dspy_lm import (
     build_dspy_lm,
     set_model_override,
+    set_responses_api,
     set_sampling_override,
+    transport_for,
 )
 from app.shared.session_plan_view import SessionPlanView
+from experiments.h1_condition_eval.cell_store import read_cell, write_cell
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR, RunConfig
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.fingerprints import fingerprint, write_fingerprint
@@ -65,6 +69,7 @@ async def run_case(
     lesson: str,
     plan_dict: dict[str, Any],
     condition: ConditionCode,
+    profile: ConditionProfile,
     arm: dict[str, object],
     *,
     figures: FigureSource,
@@ -72,7 +77,6 @@ async def run_case(
     """Generate and measure one lesson-condition cell."""
     plan = SessionPlanView.model_validate(plan_dict)
     sources = LessonSources.unresolved(plan.references)
-    profile = H1_CONDITION_PROFILES[condition]
     units = (
         BaseReviewPackRequestBuilder(figures=figures)
         .build(
@@ -160,6 +164,17 @@ def _configure_model(config: RunConfig) -> None:
     load_dotenv(override=False)
     set_model_override(config.model)
     set_sampling_override(cache=False, temperature=config.temperature)
+    # Only the dspy arms. The framework harnesses call chat completions and refuse
+    # anything else, so asking for `/responses` on their behalf would exclude them from
+    # their own run. Where it IS taken, JSONAdapter comes with it: `/responses` is only
+    # worth going to for the enforced schema and the native `function_call`, and
+    # ChatAdapter would go on writing `[[ ## tool_calls ## ]]` into prose regardless of
+    # which endpoint carried it.
+    on_dspy = harness_for(config.generator).recorded().get("framework") == "dspy"
+    if on_dspy:
+        dspy.configure(adapter=transport_for(config.model))
+    else:
+        set_responses_api(False)
 
 
 async def run_evaluation(config: RunConfig) -> int:
@@ -174,6 +189,7 @@ async def run_evaluation(config: RunConfig) -> int:
         config.signatures,
         config.note_source,
         config.figures,
+        context_variant=config.context_variant,
     )
     arm_record: dict[str, object] = {
         "model": config.model or "config-default",
@@ -185,20 +201,24 @@ async def run_evaluation(config: RunConfig) -> int:
         "signatures": config.signatures,
         "note_source": config.note_source,
         "figures": config.figures,
+        # Which definition of the lesson-plan conditions this run executed. `v3` is the
+        # frozen one; anything else is a named diagnostic derived from it (variants.py),
+        # and a run that does not say which it ran cannot be compared to one that does.
+        "context_variant": config.context_variant,
     }
+    profiles = profiles_for_variant(config.context_variant)
     harness = harness_for(config.generator).recorded()
     print(
         f"run label: {label}   arm: {arm_record['generator']}/{arm_record['model']}   "
         f"harness: {harness['loop']} on {harness['framework']} "
         f"{harness['framework_version']}   "
         f"conditions: {[condition.value for condition in conditions]}   "
+        f"context: {config.context_variant}   "
         f"lessons: {[case['lesson'] for case in cases]}"
     )
     print(f"  NOTES: {describe_note_source(config.note_source)}")
     arm = GENERATOR_ARMS[config.generator]
-    unsupported = [
-        code.value for code in conditions if not arm.supports(H1_CONDITION_PROFILES[code])
-    ]
+    unsupported = [code.value for code in conditions if not arm.supports(profiles[code])]
     if unsupported:
         raise SystemExit(
             f"--generator {config.generator} reads evidence through tools, and "
@@ -206,15 +226,18 @@ async def run_evaluation(config: RunConfig) -> int:
         )
 
     observer = LoopObserver()
+    observer.watch_the_loop()
     dspy.configure(callbacks=[*(getattr(dspy.settings, "callbacks", None) or []), observer])
     dspy.configure(lm=build_dspy_lm())
-    tracing.start_capture()
+    run_dir = RUNS_DIR / label
+    run_dir.mkdir(parents=True, exist_ok=True)
+    tracing.start_capture(stream_to=run_dir / "traces.jsonl")
     gate = asyncio.Semaphore(6)
     lm = build_dspy_lm()
 
     def generator_for(case: dict[str, Any], code: ConditionCode) -> GenerateBaseReviewPack:
         section_generator = arm.build(
-            profile=H1_CONDITION_PROFILES[code],
+            profile=profiles[code],
             case=case,
             workspace_root=RUNS_DIR / label / "workspace" / code.value / case["lesson"],
             signatures=config.signatures,
@@ -230,47 +253,54 @@ async def run_evaluation(config: RunConfig) -> int:
             ),
         )
 
-    async def run_cell(case: dict[str, Any], code: ConditionCode) -> list[dict[str, Any]]:
+    async def run_cell(
+        case: dict[str, Any], code: ConditionCode, repeat: int
+    ) -> list[dict[str, Any]]:
+        cell = cells_dir / f"{case['lesson']}.{code.value}.r{repeat}.json"
+        if (done := read_cell(cell, arm_record)) is not None:
+            print(f"  {case['lesson']:8s} {code.value}  already done")
+            return done
         async with gate:
             try:
-                return await run_case(
+                rows = await run_case(
                     generator_for(case, code),
                     case["lesson"],
                     case["plan"],
                     code,
+                    profiles[code],
                     arm_record,
                     figures=config.figures,
                 )
             except Exception as error:  # noqa: BLE001 - one controlled stochastic redraw
                 print(f"  {case['lesson']:8s} {code.value}  re-drawing after {error!r}")
-                return await run_case(
+                rows = await run_case(
                     generator_for(case, code),
                     case["lesson"],
                     case["plan"],
                     code,
+                    profiles[code],
                     arm_record,
                     figures=config.figures,
                 )
+        for row in rows:
+            row["repeat"] = repeat
+        write_cell(cell, arm_record, rows)
+        return rows
 
+    cells_dir = run_dir / "cells"
     cell_rows = []
     for repeat in range(1, config.repeats + 1):
         if config.repeats > 1:
             print(f"  --- repeat {repeat}/{config.repeats}")
-        batch = await asyncio.gather(
-            *(run_cell(case, code) for case in cases for code in conditions)
+        cell_rows += await asyncio.gather(
+            *(run_cell(case, code, repeat) for case in cases for code in conditions)
         )
-        for cell in batch:
-            for row in cell:
-                row["repeat"] = repeat
-        cell_rows += batch
 
     order = {code.value: index for index, code in enumerate(conditions)}
     rows = sorted(
         (row for cell in cell_rows for row in cell),
         key=lambda row: (row.get("repeat", 1), row["lesson"], order[row["condition"]]),
     )
-    run_dir = RUNS_DIR / label
-    run_dir.mkdir(parents=True, exist_ok=True)
     _report_run_warnings(observer, rows)
     write_fingerprint(
         run_dir,
@@ -282,6 +312,7 @@ async def run_evaluation(config: RunConfig) -> int:
         signatures=config.signatures,
         note_source=config.note_source,
         figures=config.figures,
+        context_variant=config.context_variant,
     )
     _write_traces(run_dir)
     _write_run(run_dir, label, rows, arm_record)
@@ -303,6 +334,8 @@ async def run_evaluation(config: RunConfig) -> int:
 
 def _report_run_warnings(observer: LoopObserver, rows: list[dict[str, Any]]) -> None:
     print(f"  loops: {observer.summary()}")
+    if detail := observer.detail():
+        print("  " + detail.replace("\n", "\n  "))
     if observer.abandoned_loops:
         print(
             f"  WARNING {observer.abandoned_loops} loop(s) gave up without submitting. "
@@ -317,14 +350,10 @@ def _report_run_warnings(observer: LoopObserver, rows: list[dict[str, Any]]) -> 
 
 
 def _write_traces(run_dir: Path) -> None:
+    """Close the capture window. The file was written as the loops ran."""
     traces = tracing.drain()
-    if not traces:
-        return
-    (run_dir / "traces.jsonl").write_text(
-        "\n".join(json.dumps(trace, ensure_ascii=False) for trace in traces) + "\n",
-        encoding="utf-8",
-    )
-    print(f"captured {len(traces)} agent traces -> traces.jsonl")
+    if traces:
+        print(f"captured {len(traces)} agent traces -> {(run_dir / 'traces.jsonl').name}")
 
 
 def _write_run(

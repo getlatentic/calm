@@ -50,7 +50,7 @@ class SectionGenerationUnitProjector:
             objective.lesson_objective_id: objective.objective_text
             for objective in plan.lesson_plan_objectives
         }
-        assessment_points = self._assessment_points(plan)
+        assessment_points = self._assessment_points(plan, policy.context.include_assessment_figures)
         return [
             self._step_unit(
                 step=step,
@@ -149,7 +149,9 @@ class SectionGenerationUnitProjector:
         return written or work_the_step_sets(step.activities)
 
     @staticmethod
-    def _assessment_points(plan: SessionPlanView) -> dict[str, list[str]]:
+    def _assessment_points(
+        plan: SessionPlanView, keep_drawings: bool = False
+    ) -> dict[str, list[str]]:
         points: dict[str, list[str]] = {}
         for step in plan.steps:
             if step.step_kind != "evaluation":
@@ -161,5 +163,7 @@ class SectionGenerationUnitProjector:
                 objective_id = str(block.get("lesson_objective_id") or "").strip()
                 if not question or not objective_id:
                     continue
-                points.setdefault(objective_id, []).append(question_as_asked(question))
+                points.setdefault(objective_id, []).append(
+                    question_as_asked(question, keep_drawing=keep_drawings)
+                )
         return points

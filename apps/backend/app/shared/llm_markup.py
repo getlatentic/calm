@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import re
 
+from app.shared.llm_html import demote_html
 from app.shared.llm_text import (
     decode_llm_json_escapes,
     is_math_run,
@@ -135,14 +136,17 @@ def reader_ready(text: str) -> str:
        way to lose a command, turning a surviving ``\\times`` into a tab;
     3. cut punctuation the field carried in from the enclosing JSON object, before
        any of it can be read as a delimiter;
-    4. close a run the model opened and left open — while it is open the whole tail
+    4. demote the HTML the model wrote to markdown — before the close, because a
+       ``<p>`` is a paragraph break and the paragraph is as far as the close reaches;
+    5. close a run the model opened and left open — while it is open the whole tail
        of the field reads as prose, which the next step would then delimit *inside*
        maths;
-    5. delimit what is left standing bare.
+    6. delimit what is left standing bare.
 
     Every step is idempotent, so a section cleaned at generation passes through
     unchanged on its way to a page, and one stored before any of this existed is
     repaired on the way.
     """
     decoded = repair_math_control_chars(decode_llm_json_escapes(text))
-    return delimit_bare_math(close_unclosed_math(strip_json_residue(decoded)))
+    prose = demote_html(strip_json_residue(decoded))
+    return delimit_bare_math(close_unclosed_math(prose))

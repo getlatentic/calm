@@ -24,3 +24,7 @@ var/uploads/
 
 # Hypothesis example database (per-machine failure replay cache)
 .hypothesis/
+experiments/h2_personalisation_eval/runs/
+
+# Human rating evaluation sets: Part 2 embeds learners' classwork
+experiments/human_rating/sets/

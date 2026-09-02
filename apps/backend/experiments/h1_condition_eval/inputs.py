@@ -36,7 +36,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.cont
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.prompt_projection import (  # noqa: E501
     prompt_unit,
 )
-from app.domains.experiments.review_pack_study.conditions.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.config import H1_EVAL_CONDITIONS, RUNS_DIR
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
@@ -81,18 +81,19 @@ def _leak_report(prompt: str, plan: SessionPlanView) -> dict[str, Any]:
     }
 
 
-def dump(label: str, lessons: list[str] | None) -> int:
+def dump(label: str, lessons: list[str] | None, context_variant: str = "v3") -> int:
     cases = json.loads(EVAL_SET_PATH.read_text())["cases"]
     if lessons:
         cases = [case for case in cases if case["lesson"] in lessons]
     builder = BaseReviewPackRequestBuilder()
+    profiles = profiles_for_variant(context_variant)
     out_root = RUNS_DIR / label / "inputs"
     summary: list[dict[str, Any]] = []
 
     for case in cases:
         plan = SessionPlanView.model_validate(case["plan"])
         for code in H1_EVAL_CONDITIONS:
-            profile = H1_CONDITION_PROFILES[code]
+            profile = profiles[code]
             request = builder.build(
                 session_plan=plan,
                 policy=profile.generation_policy(),

@@ -253,8 +253,20 @@ def _reference_sheet_table(
             _table_value(cast(list, reference_sheet.get("curriculum_objectives", [])), styles),
         ],
         [
+            _table_label("Previous knowledge", styles),
+            _table_value(cast(list, reference_sheet.get("entry_behaviour", [])), styles),
+        ],
+        [
+            _table_label("Lesson sequence", styles),
+            _table_value(cast(list, reference_sheet.get("lesson_sequence", [])), styles),
+        ],
+        [
             _table_label("Instructional materials", styles),
             _table_value(cast(list, reference_sheet.get("instructional_materials", [])), styles),
+        ],
+        [
+            _table_label("Evaluation", styles),
+            _table_value(cast(list, reference_sheet.get("evaluation", [])), styles),
         ],
         # Textbook references are not shown to H1/H2 raters (they are not part of what
         # H1/H2 measures) — source faithfulness is checked in the source-grounding audit.

@@ -10,7 +10,8 @@ separate signature only because it genuinely adds an input field.
 from __future__ import annotations
 
 import inspect
-from typing import Literal
+from functools import cache
+from typing import Literal, cast
 
 import dspy
 
@@ -19,11 +20,26 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
     GenerationPolicyContext,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
+    ContextPolicy,
     ReviewPackGenerationPolicy,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import DraftSection
 
-from .lesson_context import LESSON_PLAN_FIELD_CONTRACT
+from .lesson_context import lesson_plan_field_contract
+
+#: Every context flag that puts a lesson-plan field in front of the model. Shared
+#: mode renders one contract for all conditions, so it describes all of them.
+_EVERY_PLAN_FLAG = (
+    "include_entry_behaviour",
+    "include_lesson_sequence",
+    "include_materials",
+    "include_student_tasks",
+    "include_assessment_points",
+    "include_step_title",
+    "include_step_content",
+    "include_teacher_student_activities",
+    "include_instructional_events",
+)
 
 ContractMode = Literal["shared", "leveled"]
 """Which contract family a generator renders: one signature for every condition, or
@@ -66,7 +82,11 @@ class WriteSection(dspy.Signature):
     section: DraftSection = dspy.OutputField(desc="The finished section, ready for its reader.")
 
 
-WriteSection.__doc__ = inspect.cleandoc(WriteSection.__doc__ or "") + LESSON_PLAN_FIELD_CONTRACT
+# The shared-mode signature is one contract for every condition by definition, so it
+# carries the codebook for every field any condition can deliver.
+WriteSection.__doc__ = inspect.cleandoc(WriteSection.__doc__ or "") + lesson_plan_field_contract(
+    ContextPolicy(generation_unit="lesson_step", **dict.fromkeys(_EVERY_PLAN_FLAG, True))
+)
 
 
 class WriteSectionFromSources(dspy.Signature):
@@ -93,11 +113,6 @@ class WriteObjectiveSection(dspy.Signature):
     Write your own reader-facing title and never copy a planning term into the
     section. Every practice question ends with its answer. Preserve the lesson
     objective exactly.
-
-    lesson_context and unit_context may carry more than the objective — what the
-    learner already knows, how the lesson taught this material, what it asked
-    them to do and what it assessed. Read those fields as the contract below
-    defines them.
     """
 
     artefact_spec: ArtefactSpec = dspy.InputField(desc="The brief to follow exactly.")
@@ -137,22 +152,33 @@ class WriteGroundedSectionFromSources(WriteObjectiveSection):
     """
 
 
-# Appended to every level. DSPy replaces a parent docstring rather than extending it,
-# so the field codebook must be present on every concrete signature. ``instructions``
-# reads ``__doc__`` lazily, so appending here reaches DSPy.
-#
-# ``cleandoc`` strips the COMMON indent, so appending flush-left text to a class docstring
-# indented four spaces leaves the task text indented and the codebook not. Dedent first.
-for _signature in (
-    WriteObjectiveSection,
-    WriteGroundedSection,
-    WriteGroundedSectionFromSources,
-):
-    _signature.__doc__ = inspect.cleandoc(_signature.__doc__ or "") + LESSON_PLAN_FIELD_CONTRACT
-
-
 def signature_for(policy: ReviewPackGenerationPolicy) -> type[dspy.Signature]:
-    """Choose a signature from product policy capabilities."""
-    if policy.retrieval.enabled:
-        return WriteGroundedSection
-    return WriteObjectiveSection
+    """The signature for this condition, carrying the codebook for its own fields.
+
+    Built per policy rather than chosen from a pair. The codebook used to be
+    appended to each class at import, so every condition — C0 included — was told
+    what a lesson plan's fields are. A control briefed on the treatment's inputs
+    is describing a plan it will never receive, and any edit to the codebook moved
+    the baseline's prompt.
+
+    ``cleandoc`` strips the COMMON indent, so appending flush-left text to a class
+    docstring indented four spaces would leave the task text indented and the
+    codebook not. Dedent first.
+    """
+    return _leveled_signature(policy.retrieval.enabled, policy.context)
+
+
+@cache
+def _leveled_signature(grounded: bool, context: ContextPolicy) -> type[dspy.Signature]:
+    """One signature object per distinct condition, not one per call.
+
+    Cached because callers compare signatures by identity and dspy keys its own
+    work on the class. ``ContextPolicy`` is frozen, so it is a sound cache key:
+    two conditions with the same context ARE the same contract.
+    """
+    base = WriteGroundedSection if grounded else WriteObjectiveSection
+    instructions = inspect.cleandoc(base.__doc__ or "") + lesson_plan_field_contract(context)
+    return cast(
+        "type[dspy.Signature]",
+        dspy.make_signature(base.fields, instructions, signature_name=base.__name__),
+    )

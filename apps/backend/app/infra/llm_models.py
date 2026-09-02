@@ -43,14 +43,48 @@ class Model:
     declared id against the host that should have it instead of against all of them.
     """
     drops_response_format: bool = False
-    """Whether our json_schema ``response_format`` must not be sent.
+    """Whether our json_schema ``response_format`` must not be sent on CHAT COMPLETIONS.
 
-    Two different reasons, one treatment. DeepSeek REJECTS it outright ("This
-    response_format type is unavailable now") — a small typed schema passes and the
-    nested section schema does not, so the gate is schema-shaped. Bedrock's OpenAI
-    compatibility layer ACCEPTS it and does not enforce it, which is worse: gpt-oss then
-    answers a ReAct turn in prose where dspy expects field markers and the adapter gives
-    up. Either way the ChatAdapter's field-marker parsing carries structured output.
+    Two different reasons, one treatment.
+
+    DeepSeek rejects it outright there — ``400 "This response_format type is unavailable
+    now"``. That was recorded as schema-shaped, "a small typed schema passes and the
+    nested section schema does not". Re-measured 2026-08-24 and it is **endpoint**-shaped:
+    flat and nested both 400 on ``/v1/chat/completions``, and both are accepted AND
+    enforced on ``/responses`` — including a schema shaped like a real section, with
+    nested block and practice arrays. See ``speaks_responses_api``.
+
+    Bedrock's OpenAI compatibility layer ACCEPTS it and does not enforce it, which is
+    worse: gpt-oss then answers a ReAct turn in prose where dspy expects field markers
+    and the adapter gives up. Its ``json_schema`` returns 200 and then ```json fences
+    that do not parse. (Its ``json_object`` alone does work; the flag drops both rather
+    than carry a per-format exception for a path ChatAdapter never takes.)
+    """
+    supports_native_tools: bool = False
+    """Whether the endpoint takes a `tools` list and answers with a tool-call object.
+
+    litellm decides this from its own model registry, and our ids are not in it —
+    `openai/deepseek-v4-flash`, `openai/openai.gpt-oss-120b` — so it answers False and
+    dspy silently never sends `tools` at all. Every tool call this project has ever made
+    was therefore TEXT: `[[ ## tool_calls ## ]]` parsed out of prose under ChatAdapter,
+    a `tool_calls` field inside JSON under JSONAdapter. That is the channel a model
+    wanders off, and DeepSeek wanders off it into its own `<|DSML|tool_calls>` markup.
+
+    Declared here so a measured capability is not lost to a registry that has never
+    heard of the id. Verified against the live API: `/responses` with a `tools` list
+    returns `function_call {name: read_draft, arguments: {}}`.
+    """
+    speaks_responses_api: bool = False
+    """Whether ``/responses`` is available, with enforced schemas and native tool calls.
+
+    This is the way out of field-marker parsing, not a preference. ``ChatAdapter`` writes
+    ``[[ ## tool_calls ## ]]`` into prose and reads it back by line, so a model that omits
+    one newline before the marker produces an unparseable turn — 13 of them on one
+    t3-w06 run, every one recovered by a second call. On ``/responses`` the tool call is
+    a ``function_call`` object and there is no marker to malform.
+
+    Declared, not assumed: measured against the live API, ``/responses`` returned a
+    conformant nested section schema and ``function_call {name: read_draft, args: {}}``.
     """
 
 
@@ -104,7 +138,26 @@ MODELS: dict[str, Model] = {
             }
         ),
     ),
-    # Generator now. Bedrock's compatibility layer accepts the schema without enforcing.
+    # Generator now. Bedrock's compatibility layer accepts the schema without enforcing —
+    # re-measured 2026-08-24 and still true, so this flag stays. Structured output on
+    # mantle is endpoint-dependent and no endpoint enforces it:
+    #
+    #   /v1/chat/completions  json_object   -> 200, valid conforming JSON
+    #   /v1/chat/completions  json_schema   -> 200, then ```json fences that do not parse
+    #   /v1/responses         json_object   -> 200 in 1.0s, PROSE — accepted and ignored
+    #   /v1/responses         json_schema   -> HANGS; 100s against a 1.1s control
+    #
+    # A schema that is accepted and not enforced is worse than none because it reads as
+    # enforcement, and one that hangs is worse still. So the flag stays and gpt-oss stays
+    # on chat completions with ChatAdapter, whose field markers it has never once
+    # malformed in 306 loops.
+    #
+    # `speaks_responses_api` is deliberately NOT set for it. Mantle does serve
+    # `/v1/responses` — 200, and native `function_call` for a sent tools list, so the
+    # transport CAN be matched to DeepSeek's if the confound in the generator contrast is
+    # ever worth closing — but going there would trade a working output contract for a
+    # broken one. It would have to be ChatAdapter on `/responses` with native tools, not
+    # JSONAdapter, and that is a change to a frozen arm rather than a free win.
     "gpt-oss-120b": Model(
         call_as="openai/openai.gpt-oss-120b",
         ids=frozenset(
@@ -140,11 +193,30 @@ MODELS: dict[str, Model] = {
     # Generator for the frozen run, on DeepSeek's own OpenAI-compatible endpoint at
     # api.deepseek.com/v1. Mantle carries deepseek.v3.1 and v3.2 only, so this one does
     # not come from Bedrock. Both ids below were read from that API's /v1/models.
+    #
+    # `drops_response_format` on these two is a WORKAROUND THAT HAS OUTLIVED ITS REASON,
+    # measured against the live API on 2026-08-24:
+    #
+    #   POST /v1/chat/completions  response_format {"type":"json_object"}  -> 200, valid JSON
+    #   POST /responses            text.format json_schema                 -> 200, conformant
+    #   POST /responses            tools + tool_choice                     -> 200, native
+    #                                                                          function_call
+    #
+    # v4 supports all three. Kept set only because clearing it changes how the DeepSeek
+    # arm behaves relative to the runs already recorded, and no result depends on it: the
+    # study's generator is gpt-oss, which has produced zero parse failures in 306 loops.
+    # What it costs today is one extra LM call per ChatAdapter recovery — 13 of them on
+    # t3-w06, every one a missing newline before a `[[ ## field ## ]]` marker. The route
+    # out is /responses with native tools, where there is no marker to malform; that path
+    # already exists in dspy_lm as `model_type="responses"`, gated off because the
+    # framework arms speak chat completions only.
     "deepseek-v4-pro": Model(
         call_as="openai/deepseek-v4-pro",
         host="deepseek",
         ids=frozenset({"openai/deepseek-v4-pro", "deepseek/deepseek-v4-pro"}),
-        drops_response_format=True,
+        drops_response_format=True,  # chat completions only; see speaks_responses_api
+        speaks_responses_api=True,
+        supports_native_tools=True,
     ),
     "deepseek-v4-flash": Model(
         call_as="openai/deepseek-v4-flash",
@@ -156,7 +228,9 @@ MODELS: dict[str, Model] = {
                 "openrouter/deepseek/deepseek-v4-flash",
             }
         ),
-        drops_response_format=True,
+        drops_response_format=True,  # chat completions only; see speaks_responses_api
+        speaks_responses_api=True,
+        supports_native_tools=True,
     ),
 }
 

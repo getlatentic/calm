@@ -14,6 +14,7 @@ from typing import Any
 
 from condition_canaries import (
     ASSESSMENT,
+    ASSESSMENT_FIGURE,
     BLOCK_ASIDE,
     CORE_MINUTES,
     ENTRY_BEHAVIOUR,
@@ -177,6 +178,21 @@ def _core_step(index: int, objective_id: str, suffix: str, activities: int) -> d
     }
 
 
+def _drawn_question() -> str:
+    """A question's drawing, with the canary OUTSIDE any node.
+
+    ``drawn_labels`` keeps node text when the source is stripped, so a token in a
+    node would survive the strip and the gate would look open when it is shut.
+    """
+    return (
+        "\n\n\\begin{tikzpicture}\n"
+        f"  % {ASSESSMENT_FIGURE}\n"
+        "  \\draw (0,0)--(4,0)--(4,3)--cycle;\n"
+        "  \\node[below] at (2,0) {4cm};\n"
+        "\\end{tikzpicture}\n"
+    )
+
+
 def _non_core_step(index: int, kind: str, suffix: str, owners: list[str]) -> dict[str, Any]:
     return {
         "step_id": f"{NON_CORE}STEPID{index}{suffix}",
@@ -195,7 +211,9 @@ def _non_core_step(index: int, kind: str, suffix: str, owners: list[str]) -> dic
                 {
                     "id": f"nc{index}q{n}",
                     "type": "practice",
-                    "question": f"{ASSESSMENT}{index}x{n}{suffix}",
+                    # Every one carries a drawing: the canary is asserted per unit,
+                    # and a unit whose question had none would read as a leak.
+                    "question": f"{ASSESSMENT}{index}x{n}{suffix}" + _drawn_question(),
                     "lesson_objective_id": owner,
                 }
                 for n, owner in enumerate(dict.fromkeys(owners))

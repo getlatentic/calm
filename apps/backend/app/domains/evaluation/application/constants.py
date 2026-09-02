@@ -12,6 +12,19 @@ from app.config import CONFIG
 from app.shared.experiment_enums import Hypothesis
 from app.shared.json_types import JsonObject
 
+# Shown beside the rubric on every rating surface — the LLM packet, the worksheet,
+# the platform drawer — and recorded in each judge pass's header. The reference
+# sheet carries the teacher's evaluation questions so that assessment congruence
+# can be rated at all; this is what keeps a pack that merely copies them from
+# scoring as aligned for it. The rubric itself is frozen and unchanged.
+H1_ALIGNMENT_GUIDANCE: tuple[str, ...] = (
+    "The reference sheet includes the teacher's evaluation questions. A pack that "
+    "reuses them, reworded or verbatim, may be credited for matching how the lesson "
+    "was assessed — but reuse on its own does not establish taught-lesson alignment. "
+    "Rate alignment on the whole of it: the objectives covered, the order taught, "
+    "what the activities had the students do, the method, and the expected depth.",
+)
+
 H1_RUBRIC = (
     {
         "criterion_id": "objective_curriculum_alignment",

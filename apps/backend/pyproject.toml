@@ -51,6 +51,7 @@ dev = [
     "pytest>=9.0.2",
     "pytest-asyncio>=1.3.0",
     "pytest-cov>=7.0.0",
+    "python-docx>=1.2.0",
     "radon>=6.0.1",
     "ruff>=0.14.10",
     "ty>=0.0.7",
@@ -145,6 +146,10 @@ extend-immutable-calls = [
 # wired via `npm run type-check`; mypy is the deeper second opinion.) ---
 [tool.mypy]
 python_version = "3.10"
+# An agent workspace is scratch, not source. The harness arm copies
+# `check_sections.py` into every draw's directory, and mypy reads each copy as
+# another definition of the same module and stops before checking anything.
+exclude = ["experiments/h1_condition_eval/runs/"]
 plugins = ["returns.contrib.mypy.returns_plugin"]
 # `scripts` and `experiments/h1_condition_eval` are in scope because they are CALLERS of
 # app/, and an unchecked caller rots silently: making the service's model-backed

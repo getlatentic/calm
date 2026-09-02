@@ -28,9 +28,27 @@
 import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
 
-const run = promisify(execFile)
+/**
+ * `execFile`, promised explicitly rather than through `util.promisify`.
+ *
+ * `promisify(execFile)` returns `{stdout, stderr}` ONLY because execFile carries
+ * a `util.promisify.custom` implementation. That symbol does not survive into
+ * the harness's bundled runtime, so promisify falls back to its generic wrapper,
+ * resolves with the bare stdout string, and `const { stdout } = await run(...)`
+ * destructures a string into undefined. The tool then died on `undefined.trim()`
+ * and reported "the check itself failed to run" on every call — the agent's own
+ * gate answering an error instead of a verdict, in every draw of every run.
+ */
+function run(command, args, options) {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, options, (error, stdout, stderr) => {
+      const output = { stdout: String(stdout ?? ''), stderr: String(stderr ?? '') }
+      if (error) reject(Object.assign(error, output))
+      else resolve(output)
+    })
+  })
+}
 
 
 

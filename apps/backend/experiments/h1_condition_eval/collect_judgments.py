@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from app.domains.evaluation.application.constants import H1_RUBRIC
+from experiments.h1_condition_eval.rater_packets import rating_protocol
 
 HERE = Path(__file__).parent
 DIMENSIONS = tuple(str(c["criterion_id"]) for c in H1_RUBRIC)
@@ -99,6 +100,12 @@ def main() -> int:
     parser.add_argument("--judge-model", required=True, help="who judged, recorded in the report")
     parser.add_argument("--judges-per-candidate", type=int, default=1)
     parser.add_argument(
+        "--pass",
+        dest="rating_pass",
+        default="",
+        help="name this pass, writing judgments_pass_<x>.json beside judgments.json",
+    )
+    parser.add_argument(
         "--generation-draw",
         default="every repeat",
         help="which draws were judged, recorded in the report",
@@ -106,13 +113,16 @@ def main() -> int:
     args = parser.parse_args()
 
     judgments = collect(args.run_label, args.source)
-    out = HERE / "runs" / args.run_label / "rating" / "judgments.json"
+    rating = HERE / "runs" / args.run_label / "rating"
+    named = f"judgments_pass_{args.rating_pass}.json" if args.rating_pass else "judgments.json"
+    out = rating / named
     out.write_text(
         json.dumps(
             {
                 "judge_model": args.judge_model,
                 "judges_per_candidate": args.judges_per_candidate,
                 "generation_draw": args.generation_draw,
+                "protocol": rating_protocol(),
                 "run": args.run_label,
                 "judgments": judgments,
             },
@@ -120,6 +130,10 @@ def main() -> int:
         )
         + "\n"
     )
+    if args.rating_pass:
+        # Same as judge.py: the collector, the trace tooling and the analysis all still
+        # look for judgments.json, and a named pass is what survives a second one.
+        (rating / "judgments.json").write_text(out.read_text(encoding="utf-8"), encoding="utf-8")
     print(f"collected {len(judgments)} judgments -> {out}")
     return 0
 

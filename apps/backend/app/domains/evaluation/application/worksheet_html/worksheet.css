@@ -1007,3 +1007,13 @@ ol .markdown ol {
 .rubric-key-table .rk-label .rk-display {
   font-weight: bold;
 }
+
+/* The alignment note that sits between the rating header and the rubric. */
+.rating-guidance {
+  margin: 2mm 0 2.5mm;
+  padding: 1.8mm 2.5mm;
+  border-left: 1.2pt solid #555;
+  background: #f4f4f2;
+  font-size: 8pt;
+  line-height: 1.4;
+}

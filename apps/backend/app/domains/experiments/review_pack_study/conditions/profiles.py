@@ -31,28 +31,29 @@ _FULL_LESSON_PLAN_CONTEXT = ContextPolicy(
     # prompt. ``instructional_events`` says the same thing from her Presentation column,
     # ordered and in her own terms, so this is superseded rather than merely dropped.
     include_lesson_step_structure=False,
-    # She writes a BARE step label — "STEP 1:", "Step II" — and runs the narration on the
-    # same line. Verified against the page images for t2-w09, t3-w06 and t3-w09; the one
-    # descriptor she wrote anywhere is t3-w09's "Meaning of statistics". Every other title
-    # in the transcripts is the transcriber's summary, and each paraphrases the step's
-    # OBJECTIVE, which the unit already carries verbatim in ``objective_text``. So the
-    # field adds no plan evidence and its content has no source in her document.
+    # Her own heading for each step. The descriptor of 12 of the 17 core-step titles
+    # appears verbatim on her page, so this is her text and not the transcriber's —
+    # an earlier note here said the opposite and was measured wrong. What it is NOT is
+    # new: 12 of 17 are half or more the objective's own words, which the unit already
+    # carries in ``objective_text``, and t3-w05's two are bare "Step 1"/"Step II" with
+    # no descriptor at all. The `v5-narration-titles` variant sends it; this frozen
+    # definition does not.
     include_step_title=False,
-    # A step's ``content`` is its activities as one unsplit paragraph, so sending it
-    # alongside the structured activities says everything twice. On four of the fourteen
-    # core steps it says something worse: `t3-w06`'s carries the full construction
-    # procedure and `t2-w09`'s the bracket sign rule — her NOTE, misfiled. That reaches
-    # C1, which is defined as plan structure WITHOUT the note, and `t3-w06` is the one
-    # lesson where C1 outscored C2. The same text is also in ``blocks``, so C2/C3 keep it
-    # as evidence and only C1 loses what it should never have had.
+    # A step's ``content`` is her Presentation narration as one paragraph — the same
+    # sentences ``activities`` carries split by actor — so sending both says everything
+    # twice. Where she wrote no narration (t3-w02's perimeter step, t3-w09's tallying
+    # step) the researcher-supplied title stands in, and a title is not plan evidence.
+    # Every sentence of all seventeen core steps' ``content`` is in her Presentation and
+    # none is in her note: `experiments.h1_condition_eval.source_boundary` measures this.
     include_step_content=False,
-    # Activities are who-did-what in the room — "teacher solves some questions on the
-    # board", "student copy worked examples into their notes". The artefact spec forbids
-    # writing about the lesson as an event, so this is a block of text the model is told
-    # to ignore, on 9 of the 14 core steps. What it encodes pedagogically — explain, then
-    # example, then practice — is already in ``instructional_type``, cleanly and in a form
-    # the pack may act on. t3-w05 is the one lesson with no activities on any step and the
-    # one lesson where C1 did not score below C0.
+    # Activities are who-did-what in the room, in her words — "teacher solves some
+    # questions on the board", "student copy worked examples into their notes" — on 15 of
+    # the 17 core steps. The artefact spec forbids writing about the lesson as an event,
+    # so under this definition they reach the model only as the Gagné labels derived from
+    # them (``instructional_events``), which carry a step's function and none of its
+    # wording. Whether the wording adds anything the labels lost is the question the
+    # `v4-activities` context variant asks, in ``variants.py``; the frozen definition here
+    # is what every judged run to date was generated under.
     include_teacher_student_activities=False,
     include_assessment_points=True,
     # Lesson-level in every plan she writes — one list for the whole lesson, never per

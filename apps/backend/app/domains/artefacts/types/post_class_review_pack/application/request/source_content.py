@@ -59,15 +59,33 @@ def drawings_as_references(note: str, step_id: str) -> str:
     return _TIKZ_SOURCE.sub(reference, note)
 
 
-def question_as_asked(question: str) -> str:
-    """Remove drawing source from a question while retaining drawn measurements."""
+def question_as_asked(question: str, *, keep_drawing: bool = False) -> str:
+    """Her question as its reader meets it, with the drawing removed or carried.
+
+    Removed by default, and that default is for READERS. A rater's sheet and a
+    learner's pack render practice text as markdown, so TikZ source placed there
+    is source code on the page — which happened, nine commands deep, on this
+    lesson's reference sheet.
+
+    ``keep_drawing`` is for the MODEL, which reads TikZ perfectly well and cannot
+    answer without it. The label summary the removal leaves behind is not a
+    weaker version of the picture: on t3-w02 item 8 it keeps 1cm, 5cm and 9cm and
+    drops both the semicircular arc and the second 1cm, so the only answer those
+    three numbers support is 15 against a true 32. A question whose figure cannot
+    travel is unanswerable, and it should look unanswerable rather than tidy.
+    """
 
     def replace(match: re.Match[str]) -> str:
+        if keep_drawing:
+            return f"\n{match.group(0)}\n"
         written = drawn_labels(match.group(0))
         marked = f", marked {', '.join(written)}" if written else ""
         return f"[the figure is not included here{marked}]"
 
-    return re.sub(r"\s*\n+\s*", " ", _TIKZ_SOURCE.sub(replace, question)).strip()
+    carried = _TIKZ_SOURCE.sub(replace, question)
+    if keep_drawing and carried != question:
+        return carried.strip()
+    return re.sub(r"\s*\n+\s*", " ", carried).strip()
 
 
 def block_text(block: Mapping[str, Any]) -> str:

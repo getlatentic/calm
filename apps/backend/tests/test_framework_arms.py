@@ -198,33 +198,41 @@ def test_a_malformed_tool_call_is_handed_back_rather_than_raised() -> None:
     assert message.invalid_tool_calls[0]["name"] == "add_block"
 
 
-def test_deepseek_can_still_run_the_framework_arms():
+def test_deepseek_can_still_run_the_framework_arms(monkeypatch) -> None:
     """The frozen generator must not silently exclude three of the four harnesses.
 
-    DeepSeek speaks both OpenAI endpoints. Responses additionally returns
-    reasoning_content, which is why it was the default — but ``provider.litellm_request``
-    refuses anything that is not chat completions, so that default meant LangGraph, ADK
-    and DeepAgents could never run on a deepseek generation. The structured-output fix is
-    dropping ``response_format``, and that works on either endpoint.
+    DeepSeek speaks both OpenAI endpoints, and ``/responses`` is the better one: it
+    enforces a json_schema and returns native ``function_call`` tool calls, where chat
+    completions 400s on any json_schema and leaves dspy parsing ``[[ ## field ## ]]``
+    markers out of prose. But ``provider.litellm_request`` refuses anything that is not
+    chat completions, so making it the default would mean LangGraph, ADK and DeepAgents
+    could never run on a deepseek generation. It is therefore off by default and turned
+    on by the arms that can use it.
     """
-    from app.infra.dspy_lm import build_dspy_lm, set_model_override, set_reasoning_trace
+    from app.infra.dspy_lm import build_dspy_lm, set_model_override, set_responses_api
     from experiments.h1_condition_eval.frameworks.provider import litellm_request
 
     # DeepSeek reached through its own OpenAI-compatible endpoint, which is how it is
-    # configured now — `deepseek/` as a provider is gone.
+    # configured now — `deepseek/` as a provider is gone. Its host demands its own key
+    # to build an LM; the stand-in is for the build, nothing here is sent.
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "test-key-not-a-real-one")
     set_model_override("openai/deepseek-v4-flash")
     try:
-        set_reasoning_trace(False)
+        set_responses_api(False)
         lm = build_dspy_lm()
         assert lm.model_type == "chat"
+        # Chat completions 400s on json_schema, flat or nested, so it must not be sent.
         assert "response_format" in (lm.kwargs.get("additional_drop_params") or [])
         litellm_request()  # must not raise — the arms can run
 
-        # Asking for the reasoning trace is still possible, and still costs the arms.
-        set_reasoning_trace(True)
-        assert build_dspy_lm().model_type == "responses"
+        # On /responses the schema is accepted AND enforced, so it is NOT dropped —
+        # which is the whole point of going there. It still costs the arms.
+        set_responses_api(True)
+        lm = build_dspy_lm()
+        assert lm.model_type == "responses"
+        assert "response_format" not in (lm.kwargs.get("additional_drop_params") or [])
         with pytest.raises(ValueError, match="chat completions"):
             litellm_request()
     finally:
-        set_reasoning_trace(False)
+        set_responses_api(False)
         set_model_override(None)

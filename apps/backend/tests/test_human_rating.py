@@ -1,0 +1,287 @@
+"""The human rating study's evaluation sets: the instrument, the allocation, the blind.
+
+Three things a set must be. Faithful to the protocol — three criteria per part, five
+descriptors each. Allocated as the workbooks say — every rater's counts equal the
+workbook's own Checks sheet, in its delivery order. And blind — nothing a rater reads
+names a condition, a draw, a learner, a lesson code or a run.
+"""
+
+from __future__ import annotations
+
+import re
+import shutil
+import zipfile
+from collections import Counter
+from pathlib import Path
+
+import pytest
+
+from app.config import CONFIG
+from experiments.human_rating import (
+    forms,
+    h1_document,
+    inspect,
+    layout,
+    mapping,
+    render,
+    sources,
+)
+from experiments.human_rating.instructions import general_instructions_markdown
+from experiments.human_rating.protocol import H1_CRITERIA, H2_CRITERIA
+
+H2_RUNS = Path(
+    "~/workspace/plan-to-tutor/.claude/worktrees/lucid-swartz-56efd4/apps/backend/"
+    "experiments/h2_personalisation_eval/runs"
+)
+
+
+def test_part_2_speaks_of_the_student_while_the_constructs_keep_their_names():
+    """The pages call it the student's class work, so the criteria a rater reads do too."""
+    rater_facing = " ".join(
+        " ".join([c.name, c.question, *c.descriptors, *c.notes]) for c in H2_CRITERIA
+    )
+    assert "learner" not in rater_facing.lower()
+    # Nothing we write into a Part 2 page says it either, including the anonymiser.
+    assert "learner" not in sources._for_rater("as on `student-01`, and student-04").lower()
+    assert "student" in rater_facing.lower()
+    # The research-facing names stay the protocol's, so no analysis key moves.
+    assert [c.id for c in H2_CRITERIA] == [
+        "learner_evidence_alignment",
+        "adaptive_calibration",
+        "instructional_integrity",
+    ]
+    assert H2_CRITERIA[0].construct == "Learner-evidence alignment"
+
+
+def test_the_instrument_is_three_by_five_and_says_nothing_it_must_not():
+    for criteria in (H1_CRITERIA, H2_CRITERIA):
+        assert len(criteria) == 3
+        assert len({c.id for c in criteria}) == 3
+        for criterion in criteria:
+            assert len(criterion.descriptors) == 5
+            assert not any("|" in d for d in criterion.descriptors), "a bar splits a matrix cell"
+            render.leak_scan(
+                "\n".join(
+                    [criterion.name, criterion.question, *criterion.descriptors, *criterion.notes]
+                )
+            )
+    for number in (1, 2, 3):
+        render.leak_scan(general_instructions_markdown(number))
+
+
+def test_h1_allocation_matches_the_workbooks_own_checks():
+    rows = mapping.load_h1()
+    checks = mapping.expected_checks(mapping.H1_WORKBOOK)
+    assert len(rows) == 144 and len(mapping.RATERS) == 4
+    for rater in mapping.RATERS:
+        mine = [r for r in rows if r.rater == rater]
+        assert len(mine) == int(checks["printed rows"][rater]) == 36
+        assert Counter(r.condition for r in mine) == {"C0": 9, "C1": 9, "C2": 9, "C3": 9}
+        assert Counter(r.version for r in mine) == {1: 12, 2: 12, 3: 12}
+        assert [r.order for r in mine] == list(range(1, 37)), "the sheet order is delivery order"
+    base = Counter(re.sub(r"-c\d$", "", r.internal_id) for r in rows)
+    assert len(base) == 72 and set(base.values()) == {2}
+    for internal in base:
+        assert len({r.rater for r in rows if r.internal_id.startswith(internal)}) == 2
+
+
+def test_h2_allocation_is_paired_counterbalanced_and_complete():
+    rows = mapping.load_h2()
+    checks = mapping.expected_checks(mapping.H2_WORKBOOK)
+    assert len(rows) == 52
+    for rater in mapping.RATERS:
+        mine = [r for r in rows if r.rater == rater]
+        assert len(mine) == int(checks["printed rows"][rater]) == 13
+        assert all({r.a, r.b} == {"P0", "P1"} for r in mine)
+        assert all(x.a != y.a for x, y in zip(mine, mine[1:], strict=False)), "A/B must alternate"
+        assert all(x.lesson != y.lesson for x, y in zip(mine, mine[1:], strict=False))
+        assert all(x.student != y.student for x, y in zip(mine, mine[1:], strict=False))
+    cases = Counter(re.sub(r"-c\d$", "", r.internal_id) for r in rows)
+    assert len(cases) == 26 and set(cases.values()) == {2}
+    assert sum(1 for r in rows if r.a == "P0") == 26, "P0 leads in half the pairs"
+    for r in rows:
+        assert r.learner_card_id == f"{r.external_id}-lm"
+        assert {r.a_id, r.b_id} == {f"{r.external_id}-a", f"{r.external_id}-b"}
+
+
+def test_an_h1_set_reads_and_scores_each_objective_and_says_nothing_identifying():
+    run = sources.H1Run("c0c3-prism-objective")
+    plans = sources.plans()
+    assignment = mapping.load_h1()[0]
+    plan = plans[assignment.lesson]
+    text = h1_document.markdown(
+        assignment,
+        plan,
+        run.pack(assignment.lesson, assignment.condition, assignment.version),
+    )
+    render.leak_scan(text)
+    objectives = plan["lesson_plan_objectives"]
+    assert text.count("— what the teacher taught") == len(objectives)
+    assert text.count("— the revision material") == len(objectives)
+    assert text.count("— your scores") == len(objectives)
+    assert text.count("**What you are scoring.**") == len(objectives)
+    assert f"Evaluation Set {assignment.external_id}" in text
+    assert assignment.internal_id not in text
+    marks = [
+        CONFIG.institution_name.upper(),
+        "### Lesson reference",
+        "### Lesson objectives",
+        "## Instructions",
+        "## The lesson",
+        "**The lesson in order.**",
+        "## Objective 1 of ",
+        "**Topic.**",
+        "## Closing comments",
+    ]
+    assert [text.index(m) for m in marks] == sorted(text.index(m) for m in marks)
+    # instructions, the lesson, three pages an objective, closing comments
+    breaks = 1 + 1 + 3 * len(objectives) + 1
+    assert text.count(layout.PAGE_BREAK) == breaks, "a page each for taught, material, scores"
+    closing = text[text.index("## Closing comments") :]
+    assert f"{len(objectives) * 3} scores in all" in closing
+    assert "Learning objective" not in closing, "nothing is copied to the last page"
+
+
+def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer(
+    tmp_path: Path,
+):
+    path = tmp_path / "set.docx"
+    markdown = "\n".join(
+        [
+            "**UNIVERSITY**",
+            "",
+            CONFIG.study_title,
+            "",
+            layout.RULE,
+            "",
+            "# Evaluation Set h1-pkt-000",
+            "",
+            "A line with $x^2$ and cm<sup>3</sup>.",
+            "",
+            "1. (a) Define statistic",
+            "",
+            *forms.key_value_table([("Subject", "Mathematics"), ("Curriculum target", ["a", "b"])]),
+            "<table><tr><th>Shape</th><th>Sides</th></tr><tr><td>Triangle</td><td>3</td></tr>"
+            "</table>",
+            "",
+            layout.PAGE_BREAK,
+            "",
+            *layout.titled_page("Closing comments"),
+            "**A label the renderer must not confuse with a form.**",
+            "",
+            *forms.scoring_body(
+                H1_CRITERIA,
+                ("Your",),
+                tag="1",
+                objective="an objective",
+                subject="The revision material's section for this objective.",
+                instruction="Score this objective only.",
+            ),
+            *forms.comments_box(),
+        ]
+    )
+    render.to_docx(markdown, path, rater_number=2, set_id="Evaluation Set h1-pkt-000")
+    text = render.docx_text(path)
+    assert "Rater 2 | Evaluation Set h1-pkt-000" in text and "Page" in text
+    assert layout.PAGE_BREAK not in text and layout.RULE not in text
+    archive = zipfile.ZipFile(path)
+    xml = archive.read("word/document.xml").decode()
+    assert 'w:w="11906"' in xml, "A4"
+    assert layout.FONT in archive.read("word/styles.xml").decode()
+    assert xml.count("<w:tbl>") == 6, "reference, the material's own, guide, grid, rubric, box"
+    assert xml.count("<w:tblBorders>") == 5, "every authored table is ruled, the material's is not"
+    assert xml.count(f'w:fill="{layout.FILL}"') == 2 + 1 + 3 + 4 + 1, "keys, guide, header rows"
+    assert "<w:pBdr>" in xml, "the band rule"
+    assert "<w:tab/>" in archive.read("word/footer1.xml").decode()
+    assert xml.count("<m:oMath>") == 1
+    assert 'w:val="superscript"' in xml
+    assert xml.count("<w:pageBreakBefore") == 1
+    assert "<w:trHeight" in xml
+    assert "bookmarkStart" not in xml, "Google Docs renders every pandoc bookmark as a flag"
+    assert xml.count("<w:numPr>") == 1 + 2, "one list item, plus the reference table's two"
+    assert "(a) Define statistic" in text, "no nested list"
+    assert "hr-" not in xml and "**" not in text, "table markers read, then removed"
+    assert "<w:b/>" in xml, "emphasis inside an authored table's cells"
+    assert xml.count("<w:cantSplit/>") == 4 + 2, "form rows never split across pages"
+
+
+def test_the_leak_scan_refuses_every_class_of_identifier(tmp_path: Path):
+    for bad in (
+        "condition C1 here",
+        "student-04 wrote",
+        "lesson t3-w06",
+        "h1-l02-c3-v1-c1",
+        "cand-0a619616",
+        "run c0c3-native",
+    ):
+        with pytest.raises(render.LeakError):
+            render.leak_scan(bad)
+    render.leak_scan("Part 1 — Class revision material · Rater 1 · Evaluation Set h1-pkt-027")
+
+
+@pytest.mark.skipif(
+    not inspect.SOFFICE.exists() or not shutil.which("pdftotext"),
+    reason="LibreOffice and poppler are developer tools",
+)
+def test_a_set_reads_as_pages_a_rater_can_follow(tmp_path: Path):
+    """The structure lives on the page, so it is checked on the page."""
+    run = sources.H1Run("c0c3-prism-objective")
+    plans = sources.plans()
+    assignment = mapping.load_h1()[0]
+    plan = plans[assignment.lesson]
+    document = tmp_path / "Rater-1" / "Part 1" / "R1-P1-01 h1-pkt-000.docx"
+    render.to_docx(
+        h1_document.markdown(
+            assignment, plan, run.pack(assignment.lesson, assignment.condition, assignment.version)
+        ),
+        document,
+        rater_number=1,
+        set_id="Evaluation Set h1-pkt-000",
+    )
+    (pdf,) = inspect.to_pdfs([document], tmp_path / "pdf")
+    assert inspect.problems(pdf) == []
+    sheets = inspect.pages(pdf)
+    scoring = [s for s in sheets if inspect.SCORING in s]
+    assert len(scoring) == len(plan["lesson_plan_objectives"])
+    assert all("What each score means" in sheet for sheet in scoring)
+
+
+@pytest.mark.skipif(
+    not (H2_RUNS / "h2-gptoss-fixed" / "run.json").exists(), reason="learner data is machine-local"
+)
+def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
+    from experiments.human_rating import h2_document
+
+    run = sources.H2Run("h2-gptoss-fixed", H2_RUNS)
+    plans = sources.plans()
+    rows = mapping.load_h2()
+    panels: Counter[str] = Counter()
+    per_case: dict[str, set[int]] = {}
+    for assignment in rows:
+        evidence = sources.learner_evidence(assignment.lesson, assignment.student)
+        panels[assignment.rater] += len(evidence)
+        case = re.sub(r"-c\d$", "", assignment.internal_id)
+        per_case.setdefault(case, set()).add(len(evidence))
+        if assignment.order == 1:
+            text = h2_document.markdown(
+                assignment,
+                plans[assignment.lesson],
+                run.materials(assignment.lesson, assignment.student),
+                evidence,
+            )
+            render.leak_scan(text)
+            assert text.count("— your scores") == len(evidence)
+            breaks = 1 + 1 + 5 * len(evidence) + 2 + 1
+            assert text.count(layout.PAGE_BREAK) == breaks
+            assert "### The student's class work, objective by objective" in text
+            assert "— the student's class work" in text
+            # The protocol's own descriptors say "learner"; only our own labels changed.
+            for retired in (
+                "Learner evidence for this objective",
+                "Per-objective learner evidence",
+                "Classwork question",
+            ):
+                assert retired not in text
+            assert assignment.student not in text
+    assert all(len(counts) == 1 for counts in per_case.values()), "a case's two copies differ"
+    assert sum(panels.values()) == 2 * sum(next(iter(c)) for c in per_case.values())

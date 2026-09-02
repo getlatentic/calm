@@ -17,6 +17,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.evid
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.write_section import (  # noqa: E501
     ContractMode,
 )
+from app.domains.experiments.review_pack_study.conditions.variants import CONTEXT_VARIANTS
 from experiments.h1_condition_eval.config import RunConfig
 from experiments.h1_condition_eval.execution import run_evaluation
 from experiments.h1_condition_eval.fingerprints import diff_fingerprints
@@ -44,6 +45,12 @@ def _parser() -> argparse.ArgumentParser:
         help="; ".join(f"{name} = {arm.description}" for name, arm in GENERATOR_ARMS.items()),
     )
     parser.add_argument("--conditions", nargs="*", help="restrict to these condition codes")
+    parser.add_argument(
+        "--context-variant",
+        default="v3",
+        choices=tuple(CONTEXT_VARIANTS),
+        help="which definition of the lesson-plan conditions to run; v3 is the frozen one",
+    )
     parser.add_argument(
         "--repeats",
         type=int,
@@ -118,6 +125,7 @@ def main() -> int:
                 figures=args.figures,
                 repeats=args.repeats,
                 temperature=args.temperature,
+                context_variant=args.context_variant,
                 providers=tuple(args.provider or ()),
                 ignored_providers=tuple(args.ignore_provider or ()),
                 require_parameters=args.require_parameters,
