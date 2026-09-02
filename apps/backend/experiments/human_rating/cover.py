@@ -49,8 +49,7 @@ def cover(
         "",
         *objectives_table([text for _, text in reference.objectives(plan)]),
         *extra,
-        "**In this set, in order.** "
-        + " · ".join(f"{i}. {item}" for i, item in enumerate(contents, start=1)),
+        "**In this set, in order.** " + " · ".join(contents),
         "",
         "**Date completed:** ____________________",
         "",

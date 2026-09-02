@@ -58,8 +58,14 @@ def _text(value: Any) -> str:
 
 
 def lesson_as_planned(plan: dict[str, Any]) -> list[str]:
-    """How the teacher planned to teach it: the presentation steps and the evaluation."""
-    lines = ["## The lesson as the teacher planned it", ""]
+    """How the teacher planned to teach it: objectives, presentation steps, evaluation.
+
+    The section heading is the document's, not this module's: the two parts number their
+    sections differently.
+    """
+    lines = ["**Learning objectives.** At the end of the lesson, students should be able to:", ""]
+    lines += [f"{i}. {text}" for i, (_, text) in enumerate(objectives(plan), start=1)]
+    lines.append("")
     if plan.get("entry_behaviour"):
         lines += ["**Previous knowledge.** Students have been taught:", ""]
         lines += [f"- {item}" for item in plan["entry_behaviour"]] + [""]

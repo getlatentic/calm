@@ -32,6 +32,16 @@ from .forms import (
 #: new sheet; a rule becomes a hairline under the paragraph that precedes it.
 PAGE_BREAK = "[[[page-break]]]"
 RULE = "[[[rule]]]"
+
+
+def section_page(number: int, title: str) -> list[str]:
+    """A numbered section, opening a page of its own.
+
+    Not ``section``: both documents iterate over a pack's sections under that name.
+    """
+    return [PAGE_BREAK, "", f"## Section {number} — {title}", ""]
+
+
 FONT = "Times New Roman"
 BODY = Pt(10)
 SMALL = Pt(8.5)

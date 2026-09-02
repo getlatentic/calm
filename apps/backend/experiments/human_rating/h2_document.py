@@ -21,7 +21,7 @@ from .forms import (
     rating_grid,
 )
 from .instructions import H2_STEPS, instructions_page
-from .layout import PAGE_BREAK
+from .layout import PAGE_BREAK, section_page
 from .mapping import H2Assignment
 from .protocol import BAND_LABELS, H2_CRITERIA
 from .sources import Materials, ObjectiveEvidence
@@ -86,11 +86,11 @@ def markdown(
         welcome=WELCOME,
         contents=[
             "Instructions and criteria",
-            "The lesson as the teacher planned it",
-            f"{len(evidence)} rated objectives, each with the learner's classwork and both "
-            "materials' sections",
-            "The complete Material A and Material B",
-            "Final ratings",
+            "Section 1, the lesson as the teacher planned it",
+            f"Section 2, your ratings — one page for each of the {len(evidence)} objectives "
+            "the learner has classwork for",
+            "Sections 3 and 4, the complete Material A and Material B",
+            "Section 5, final ratings",
         ],
         extra=[
             "### Per-objective learner evidence",
@@ -112,11 +112,20 @@ def markdown(
         ],
     )
     lines += [PAGE_BREAK, ""] + instructions_page(H2_STEPS, H2_CRITERIA)
-    lines += [PAGE_BREAK, ""] + reference.lesson_as_planned(plan)
-    lines += ["## Your ratings, one learning objective at a time", ""]
+    lines += section_page(1, "The lesson as the teacher planned it")
+    lines += reference.lesson_as_planned(plan)
+    lines += section_page(2, "Your ratings, one learning objective at a time")
+    lines += [
+        "Only the learning objectives the learner has marked classwork for are rated. Each "
+        "is rated on its own page: the learner's evidence, Material A's section, Material "
+        "B's section, then your scores.",
+        "",
+    ]
     for index, item in enumerate(evidence, start=1):
+        if index > 1:
+            lines += [PAGE_BREAK, ""]
         text = titles.get(item.objective_id, item.objective_id)
-        lines += [f"### Rated objective {index}: {text}", ""]
+        lines += [f"### Rated objective {index} of {len(evidence)}: {text}", ""]
         lines += evidence_card(item, text, assignment.learner_card_id)
         for label, grouped, ident in (("A", a_by, assignment.a_id), ("B", b_by, assignment.b_id)):
             lines += [f"**Material {label} — the section for this objective** *({ident})*", ""]
@@ -126,15 +135,14 @@ def markdown(
                 lines += [f"*Material {label} has no section for this objective.*", ""]
         lines += [f"**{GRID_LABEL_PREFIX} rated objective {index}**", ""]
         lines += rating_grid(H2_CRITERIA, ("Material A", "Material B"), tag=str(index))
-    for label, sections, ident in (
-        ("A", a_sections, assignment.a_id),
-        ("B", b_sections, assignment.b_id),
+    for number, (label, sections, ident) in enumerate(
+        (("A", a_sections, assignment.a_id), ("B", b_sections, assignment.b_id)), start=3
     ):
-        lines += [f"## The complete Material {label} *({ident})*", ""]
+        lines += section_page(number, f"The complete Material {label} *({ident})*")
         lines += reference.material_header(plan)
         lines += material.whole(sections, level=3)
         lines.append("")
-    lines += [PAGE_BREAK, ""]
+    lines += section_page(5, "Final ratings")
     lines += final_ratings(H2_CRITERIA, rated, ("A", "B"), NO_OVERALL)
     lines += comments_box()
     return "\n".join(lines)

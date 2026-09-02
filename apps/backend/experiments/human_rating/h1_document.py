@@ -14,7 +14,7 @@ from . import material, reference
 from .cover import cover
 from .forms import GRID_LABEL_PREFIX, comments_box, final_ratings, rating_grid
 from .instructions import H1_STEPS, instructions_page
-from .layout import PAGE_BREAK
+from .layout import PAGE_BREAK, section_page
 from .mapping import H1Assignment
 from .protocol import H1_CRITERIA
 
@@ -41,20 +41,29 @@ def markdown(assignment: H1Assignment, plan: dict[str, Any], sections: list[dict
         welcome=WELCOME,
         contents=[
             "Instructions and criteria",
-            "The complete revision material",
-            "The lesson as the teacher planned it",
-            f"{len(objectives)} rating panels, one per learning objective",
-            "Final ratings",
+            "Section 1, the complete revision material",
+            "Section 2, the lesson as the teacher planned it",
+            f"Section 3, your ratings — one page for each of the {len(objectives)} learning "
+            "objectives",
+            "Section 4, final ratings",
         ],
     )
     lines += [PAGE_BREAK, ""] + instructions_page(H1_STEPS, H1_CRITERIA)
-    lines += [PAGE_BREAK, "", "## The revision material", ""]
+    lines += section_page(1, "The revision material")
     lines += reference.material_header(plan)
     lines += material.whole(sections, level=3)
-    lines += [""] + reference.lesson_as_planned(plan)
-    lines += ["## Your ratings, one learning objective at a time", ""]
+    lines += section_page(2, "The lesson as the teacher planned it")
+    lines += reference.lesson_as_planned(plan)
+    lines += section_page(3, "Your ratings, one learning objective at a time")
+    lines += [
+        "Each learning objective is rated on its own page: the teacher's plan for that "
+        "objective, the part of the material that addresses it, then your scores.",
+        "",
+    ]
     for index, (objective_id, text) in enumerate(objectives, start=1):
-        lines += [f"### Learning objective {index}: {text}", ""]
+        if index > 1:
+            lines += [PAGE_BREAK, ""]
+        lines += [f"### Learning objective {index} of {len(objectives)}: {text}", ""]
         lines += reference.objective_reference(plan, objective_id)
         lines += ["**The part of the material that addresses this objective**", ""]
         for section in grouped.get(objective_id, []):
@@ -63,7 +72,7 @@ def markdown(assignment: H1Assignment, plan: dict[str, Any], sections: list[dict
             lines += ["*No part of the material addresses this objective.*", ""]
         lines += [f"**{GRID_LABEL_PREFIX} learning objective {index}**", ""]
         lines += rating_grid(H1_CRITERIA, ("Your",), tag=str(index))
-    lines += [PAGE_BREAK, ""]
+    lines += section_page(4, "Final ratings")
     lines += final_ratings(H1_CRITERIA, [text for _, text in objectives], ("Your",), NO_OVERALL)
     lines += comments_box()
     return "\n".join(lines)

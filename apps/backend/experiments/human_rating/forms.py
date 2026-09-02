@@ -53,8 +53,6 @@ def final_ratings(
 ) -> list[str]:
     """Every score of the set on one page, copied from the grids. Never an overall score."""
     lines = [
-        "## Final ratings",
-        "",
         "Copy each score from the rating grids above, so that every score for this set is "
         f"on this page. {closing}",
         "",

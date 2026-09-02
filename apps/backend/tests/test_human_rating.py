@@ -95,19 +95,22 @@ def test_an_h1_set_has_one_panel_per_objective_and_nothing_identifying():
     assert text.count("**Your ratings for learning objective") == len(objectives)
     assert f"Evaluation Set {assignment.external_id}" in text
     assert assignment.internal_id not in text
-    assert text.count(layout.PAGE_BREAK) == 3
     marks = [
         CONFIG.institution_name.upper(),
         "### Lesson reference",
         "### Lesson objectives",
         "## Instructions",
-        "## The revision material",
+        "## Section 1 — The revision material",
         "**Topic:**",
-        "## The lesson as the teacher planned it",
-        "## Final ratings",
+        "## Section 2 — The lesson as the teacher planned it",
+        "**Learning objectives.**",
+        "## Section 3 — Your ratings",
+        "## Section 4 — Final ratings",
     ]
     assert [text.index(m) for m in marks] == sorted(text.index(m) for m in marks)
-    final = text[text.index("## Final ratings") :]
+    breaks = 1 + 4 + (len(objectives) - 1)  # instructions, four sections, extra objectives
+    assert text.count(layout.PAGE_BREAK) == breaks, "a page per section and per objective"
+    final = text[text.index("## Section 4 — Final ratings") :]
     assert len(re.findall(r"<tr><td>\d+\. ", final)) == len(objectives)
 
 
@@ -135,8 +138,7 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
             "",
             layout.PAGE_BREAK,
             "",
-            "## Final ratings",
-            "",
+            *layout.section_page(4, "Final ratings"),
             f"**{forms.GRID_LABEL_PREFIX} learning objective 1**",
             "",
             *forms.rating_grid(H1_CRITERIA, ("Your",), tag="1"),
@@ -206,7 +208,8 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
             )
             render.leak_scan(text)
             assert text.count("**Your ratings for rated objective") == len(evidence)
-            assert text.count(layout.PAGE_BREAK) == 3
+            breaks = 1 + 5 + (len(evidence) - 1)  # instructions, five sections, extra objectives
+            assert text.count(layout.PAGE_BREAK) == breaks
             assert "### Per-objective learner evidence" in text
             assert assignment.student not in text
     for rater in mapping.RATERS:
