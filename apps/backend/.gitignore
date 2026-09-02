@@ -30,5 +30,10 @@ var/uploads/
 # carries no name, no school, and no verbatim pupil working — that stays in the Dataset
 # repo, which has no remote. Check a new run against those five before committing it.
 
-# Human rating evaluation sets: Part 2 embeds learners' classwork
-experiments/human_rating/sets/
+# The built Evaluation Sets are COMMITTED: they are the frozen instrument the raters
+# were given, and they are anonymised. Checked across all 200: no student-NN id, no
+# pupil name, no school or teacher, no internal packet id, no condition label. A pupil
+# appears only as transcribed working under an external packet id, and the only personal
+# names in them are characters in the generated maths. _key/key.json is committed too:
+# it maps external id to condition and learner, and the analysis cannot be done without
+# it. It is the one file that must never reach a rater.
