@@ -110,6 +110,8 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
             "",
             "A line with $x^2$ and cm<sup>3</sup>.",
             "",
+            "1. (a) Define statistic",
+            "",
             "<table><tr><th>Shape</th><th>Sides</th></tr><tr><td>Triangle</td><td>3</td></tr>"
             "</table>",
             "",
@@ -132,6 +134,8 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
     assert 'w:val="superscript"' in xml
     assert xml.count("<w:pageBreakBefore") == 1
     assert "<w:trHeight" in xml
+    assert "bookmarkStart" not in xml, "Google Docs renders every pandoc bookmark as a flag"
+    assert xml.count("<w:numPr>") == 1 and "(a) Define statistic" in text, "no nested list"
 
 
 def test_the_leak_scan_refuses_every_class_of_identifier(tmp_path: Path):

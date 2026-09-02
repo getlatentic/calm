@@ -29,7 +29,9 @@ from docx.text.paragraph import Paragraph
 
 from .forms import COMMENTS_FIRST_CELL, FORM_FIRST_CELLS
 
-PANDOC_FROM = "markdown+tex_math_dollars+tex_math_single_backslash+pipe_tables+raw_html"
+#: fancy_lists is off: a teacher's "(a) Define statistic" is an item's text, not a nested
+#: lettered list.
+PANDOC_FROM = "markdown+tex_math_dollars+tex_math_single_backslash+pipe_tables+raw_html-fancy_lists"
 #: A paragraph of its own in the markdown; the page that follows starts on a new sheet.
 PAGE_BREAK = "[[[page-break]]]"
 
@@ -84,6 +86,7 @@ def to_docx(markdown: str, path: Path, *, rater_number: int, set_id: str) -> Non
     )
     footer = f"Rater {rater_number} | {set_id} | Page "
     document = Document(str(path))
+    _strip_bookmarks(document)
     _break_pages(document)
     _rule_forms(document)
     _stamp_footer(document, footer)
@@ -94,14 +97,19 @@ def to_docx(markdown: str, path: Path, *, rater_number: int, set_id: str) -> Non
 _BOOKMARK_TAGS = {qn("w:bookmarkStart"), qn("w:bookmarkEnd")}
 
 
+def _strip_bookmarks(document) -> None:
+    """pandoc bookmarks every heading; Google Docs shows each as a flag a rater can see."""
+    body = document.element.body
+    for element in [el for el in body.iter() if el.tag in _BOOKMARK_TAGS]:
+        element.getparent().remove(element)
+
+
 def _break_pages(document) -> None:
     """Each sentinel paragraph becomes a page break before the paragraph that follows it."""
     for paragraph in list(document.paragraphs):
         if paragraph.text.strip() != PAGE_BREAK:
             continue
         following = paragraph._p.getnext()
-        while following is not None and following.tag in _BOOKMARK_TAGS:
-            following = following.getnext()
         if following is None or following.tag != qn("w:p"):
             raise RuntimeError("a page break must be followed by a paragraph")
         Paragraph(following, paragraph._parent).paragraph_format.page_break_before = True

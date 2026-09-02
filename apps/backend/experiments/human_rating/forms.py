@@ -54,7 +54,7 @@ def final_ratings(
         for column in columns
     ]
     lines.append(f"| {FINAL_FIRST_CELL} | " + " | ".join(heads) + " |")
-    lines.append("|" + "-" * 40 + "|" + ("-" * 8 + "|") * len(heads))
+    lines.append("|" + "-" * 30 + "|" + ("-" * 12 + "|") * len(heads))
     for number, text in enumerate(objectives, start=1):
         lines.append(f"| {number}. {text} | " + " | ".join("" for _ in heads) + " |")
     return lines + [""]
