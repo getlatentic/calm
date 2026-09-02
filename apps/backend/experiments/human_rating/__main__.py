@@ -15,14 +15,19 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 from collections import Counter
+from datetime import UTC, datetime
 from pathlib import Path
 
 from . import h1_document, h2_document, mapping, render, sources
 from .instructions import general_instructions_markdown
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_OUT = HERE / "sets"
+#: Each build writes a folder of its own, stamped with the minute it started, so a
+#: rebuild never overwrites one that has been sent to a rater. The published copy is
+#: archived separately under ``delivered/``.
+BUILDS = HERE / "builds"
 DEFAULT_H1_RUN = "c0c3-prism-objective"
 
 
@@ -30,7 +35,38 @@ def _name(part: int, order: int, external_id: str) -> str:
     return f"R{{}}-P{part}-{order:02d} {external_id}.docx"
 
 
+def latest_build(builds: Path = BUILDS) -> Path | None:
+    """The most recent build, which is what a check without arguments should read."""
+    folders = sorted(p for p in builds.glob("*") if p.is_dir())
+    return folders[-1] if folders else None
+
+
+def _provenance(out: Path, h1: sources.H1Run, h2: sources.H2Run, started: str) -> None:
+    """What this build was made from, beside the documents it made."""
+    revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=HERE
+    ).stdout.strip()
+    (out / "build.json").write_text(
+        json.dumps(
+            {
+                "built": started,
+                "commit": revision or None,
+                "h1_run": h1.label,
+                "h1_arm": h1.arm,
+                "h2_run": h2.label,
+                "h2_model": h2.model,
+                "h2_base": h2.base,
+            },
+            indent=2,
+        )
+        + "\n"
+    )
+
+
 def build(args: argparse.Namespace) -> int:
+    started = datetime.now(UTC).strftime("%Y-%m-%dT%H%M%SZ")
+    if args.out is None:
+        args.out = BUILDS / started
     plans = sources.plans()
     h1_run = sources.H1Run(args.h1_run, args.h1_runs_dir)
     h2_run = sources.H2Run(args.h2_run, args.h2_runs_dir)
@@ -91,6 +127,7 @@ def build(args: argparse.Namespace) -> int:
     key_dir = args.out / "_key"
     key_dir.mkdir(parents=True, exist_ok=True)
     (key_dir / "key.json").write_text(json.dumps(key, indent=2) + "\n")
+    _provenance(args.out, h1_run, h2_run, started)
     _report(h1, h2, panels, sensitive, args.out)
     return 0
 
@@ -140,7 +177,9 @@ def main() -> int:
     parser.add_argument("--h1-runs-dir", type=Path, default=sources.H1_RUNS)
     parser.add_argument("--h2-run", required=True, help="the personalisation run holding P0 and P1")
     parser.add_argument("--h2-runs-dir", type=Path, default=sources.H2_RUNS)
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument(
+        "--out", type=Path, default=None, help="defaults to a new timestamped build folder"
+    )
     return build(parser.parse_args())
 
 
