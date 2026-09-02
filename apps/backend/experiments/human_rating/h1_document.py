@@ -15,7 +15,7 @@ from . import material, reference
 from .cover import cover
 from .forms import GRID_LABEL_PREFIX, closing_comments, guide, rating_page
 from .instructions import H1_STEPS, instructions_page
-from .layout import PAGE_BREAK, section_page
+from .layout import PAGE_BREAK, PANEL, RULE, section_page
 from .mapping import H1Assignment
 from .protocol import H1_CRITERIA
 
@@ -67,7 +67,7 @@ def markdown(assignment: H1Assignment, plan: dict[str, Any], sections: list[dict
         lines += [f"### Objective {index} of {total}: {text}", ""]
         lines += guide("Read both parts of this page, then give your scores on the next page.")
         lines += reference.taught_for_objective(plan, objective_id)
-        lines += ["**The revision material for this objective**", ""]
+        lines += [PANEL.format("The revision material for this objective"), "", RULE, ""]
         for section in grouped.get(objective_id, []):
             lines += material.one(section, level=4)
         if not grouped.get(objective_id):

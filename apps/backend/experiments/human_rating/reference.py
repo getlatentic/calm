@@ -20,7 +20,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sour
 )
 
 from .forms import step_table
-from .layout import RULE
+from .layout import PANEL, RULE
 
 
 def objectives(plan: dict[str, Any]) -> list[tuple[str, str]]:
@@ -94,7 +94,7 @@ def taught_for_objective(plan: dict[str, Any], objective_id: str) -> list[str]:
     it; a rater judging emphasis, methods, representations or examples needs both, and
     needs them here rather than in two places.
     """
-    lines = ["**What the teacher taught for this objective**", ""]
+    lines = [PANEL.format("What the teacher taught for this objective"), "", RULE, ""]
     curriculum = next(
         (
             o.get("curriculum_objective_text")

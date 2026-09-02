@@ -21,7 +21,7 @@ from .forms import (
     rating_page,
 )
 from .instructions import H2_STEPS, instructions_page
-from .layout import PAGE_BREAK, section_page
+from .layout import PAGE_BREAK, PANEL, RULE, section_page
 from .mapping import H2Assignment
 from .protocol import BAND_LABELS, H2_CRITERIA
 from .sources import Materials, ObjectiveEvidence
@@ -40,7 +40,9 @@ WELCOME = (
 
 def evidence_card(evidence: ObjectiveEvidence, objective_text: str, card_id: str) -> list[str]:
     lines = [
-        f"**Learner evidence for this objective** *(learner card {card_id})*",
+        PANEL.format("Learner evidence for this objective") + f" *(learner card {card_id})*",
+        "",
+        RULE,
         "",
         f"*Learning objective:* {objective_text}",
         "",
@@ -135,7 +137,13 @@ def markdown(
         lines += reference.taught_for_objective(plan, item.objective_id)
         lines += evidence_card(item, text, assignment.learner_card_id)
         for label, grouped, ident in (("A", a_by, assignment.a_id), ("B", b_by, assignment.b_id)):
-            lines += [f"**Material {label} — the section for this objective** *({ident})*", ""]
+            lines += [
+                PANEL.format(f"Material {label} — the section for this objective")
+                + f" *({ident})*",
+                "",
+                RULE,
+                "",
+            ]
             for section in grouped.get(item.objective_id, []):
                 lines += material.one(section, level=4)
             if not grouped.get(item.objective_id):

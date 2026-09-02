@@ -33,6 +33,10 @@ from .forms import (
 #: new sheet; a rule becomes a hairline under the paragraph that precedes it.
 PAGE_BREAK = "[[[page-break]]]"
 RULE = "[[[rule]]]"
+#: A block of one comparison, opened by its own label over a hairline. The two blocks a
+#: rater weighs against each other are too long to sit in columns, so they are stacked at
+#: full width and told apart by their labels.
+PANEL = "**{}**"
 
 
 def section_page(number: int, title: str) -> list[str]:
@@ -141,10 +145,22 @@ def _rules(document) -> None:
         border = OxmlElement("w:bottom")
         for key, value in (("val", "single"), ("sz", "6"), ("space", "1"), ("color", RULE_GREY)):
             border.set(qn(f"w:{key}"), value)
+        properties = paragraph._p.get_or_add_pPr()
         frame = OxmlElement("w:pBdr")
         frame.append(border)
-        paragraph._p.get_or_add_pPr().append(frame)
-        paragraph.paragraph_format.space_after = Pt(6)
+        properties.append(frame)
+        # The rule belongs under the line it follows, so the empty paragraph carrying it
+        # is given no height of its own.
+        marks = properties.find(qn("w:rPr")) or OxmlElement("w:rPr")
+        size = OxmlElement("w:sz")
+        size.set(qn("w:val"), "2")
+        marks.append(size)
+        properties.append(marks)
+        paragraph.paragraph_format.space_before = Pt(0)
+        paragraph.paragraph_format.space_after = Pt(5)
+        previous = paragraph._p.getprevious()
+        if previous is not None and previous.tag == qn("w:p"):
+            Paragraph(previous, paragraph._parent).paragraph_format.space_after = Pt(1)
 
 
 def _tables(document, kinds: dict) -> None:
