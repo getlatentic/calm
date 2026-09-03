@@ -6,6 +6,7 @@ the answer beside the question cannot judge whether the practice tests anything.
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from experiments.h1_condition_eval.rater_packets import _numbered_here
@@ -36,9 +37,34 @@ def one(section: Section, *, level: int = 4) -> list[str]:
     return lines
 
 
+def _figure_number(block: dict[str, Any]) -> int:
+    match = re.search(r"(\d+)", str(block.get("figure_ref") or ""))
+    return int(match.group(1)) if match else 0
+
+
+def in_figure_order(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """A run of figures in the order the prose cites them.
+
+    The packs store some runs descending — fig-07, fig-06, fig-05 — so a reader working
+    through examples 1, 2 and 3 met the third drawing first. Only a consecutive run of
+    figures is reordered, never across the prose between them, so a drawing cannot move
+    away from the passage it belongs to.
+    """
+    ordered: list[dict[str, Any]] = []
+    run: list[dict[str, Any]] = []
+    for block in blocks:
+        if (block.get("block_type") or "") == "visual":
+            run.append(block)
+            continue
+        ordered += sorted(run, key=_figure_number)
+        run = []
+        ordered.append(block)
+    return ordered + sorted(run, key=_figure_number)
+
+
 def body(section: Section, *, level: int) -> list[str]:
     lines = [f"{'#' * level} {section.get('title')}", ""]
-    for block in section.get("blocks") or []:
+    for block in in_figure_order(section.get("blocks") or []):
         if text := (block.get("text") or "").strip():
             lines += [text, ""]
         elif caption := (block.get("caption") or "").strip():
