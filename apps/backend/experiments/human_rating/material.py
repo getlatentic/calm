@@ -10,6 +10,8 @@ from typing import Any
 
 from experiments.h1_condition_eval.rater_packets import _numbered_here
 
+from . import figures
+
 Section = dict[str, Any]
 
 
@@ -40,7 +42,13 @@ def body(section: Section, *, level: int) -> list[str]:
         if text := (block.get("text") or "").strip():
             lines += [text, ""]
         elif caption := (block.get("caption") or "").strip():
-            lines += [f"*[Figure: {caption}]*", ""]
+            drawing = figures.png_for(block)
+            label = block.get("figure_ref") or "Figure"
+            if drawing:
+                # No alt text: pandoc turns it into a second caption under the drawing.
+                lines += [f"![]({drawing})", "", f"*{label}. {caption}*", ""]
+            else:
+                lines += [f"*[{label}: {caption}]*", ""]
     if practice := section.get("practice") or []:
         lines += ["**Practice**", ""]
         lines += [
