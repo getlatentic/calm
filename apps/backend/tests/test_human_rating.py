@@ -23,16 +23,17 @@ from experiments.human_rating import (
     inspect,
     layout,
     mapping,
+    material,
     render,
     sources,
 )
 from experiments.human_rating.instructions import general_instructions_markdown
 from experiments.human_rating.protocol import H1_CRITERIA, H2_CRITERIA
 
-H2_RUNS = Path(
-    "~/workspace/plan-to-tutor/.claude/worktrees/lucid-swartz-56efd4/apps/backend/"
-    "experiments/h2_personalisation_eval/runs"
-)
+#: The personalisation runs are in the repository; the learner evidence they are read
+#: against is not, so anything that needs a whole set still skips off this machine.
+H2_RUNS = sources.H2_RUNS
+H2_RUN = "h2-deepseek-clean"
 
 
 def test_part_2_speaks_of_the_student_while_the_constructs_keep_their_names():
@@ -247,12 +248,12 @@ def test_a_set_reads_as_pages_a_rater_can_follow(tmp_path: Path):
 
 
 @pytest.mark.skipif(
-    not (H2_RUNS / "h2-gptoss-fixed" / "run.json").exists(), reason="learner data is machine-local"
+    not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
 )
 def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
     from experiments.human_rating import h2_document
 
-    run = sources.H2Run("h2-gptoss-fixed", H2_RUNS)
+    run = sources.H2Run(H2_RUN, H2_RUNS)
     plans = sources.plans()
     rows = mapping.load_h2()
     panels: Counter[str] = Counter()
@@ -285,3 +286,57 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
             assert assignment.student not in text
     assert all(len(counts) == 1 for counts in per_case.values()), "a case's two copies differ"
     assert sum(panels.values()) == 2 * sum(next(iter(c)) for c in per_case.values())
+
+
+def test_a_comparison_cell_opens_bold_so_the_table_keeps_its_page():
+    """A Word heading keeps itself with the block after it.
+
+    In a cell taller than the space left on the page, that pair takes the whole table to
+    the next page and leaves the page it was on empty. Measured: a heading at the top of
+    the cell moved the table every time, and bold text never did.
+    """
+    section = {"title": "Perimeter", "blocks": [{"text": "Add the sides."}], "practice": []}
+    explanation, practice, answers = material.parts(section)
+    assert explanation[0] == "**Perimeter**"
+    assert not explanation[0].startswith("#")
+    assert practice == [] and answers == []
+    assert material.prose(section, level=4)[0].startswith("#### ")
+
+
+def test_a_comparison_sets_the_two_materials_row_for_row():
+    """Each part faces its own counterpart, whatever length the other side runs to."""
+    rows = [(["left one"], ["right one"]), ([], ["right only"]), (["left only"], [])]
+    table = "\n".join(forms.side_by_side(rows, ("Material A", "Material B"), tag="1"))
+    assert table.count("<tr><td>") == 3
+    assert forms.kind_of(re.search(r'id="([^"]+)"', table).group(1)) == forms.COMPARE
+    empty = "\n".join(forms.side_by_side([([], [])], ("Material A", "Material B"), tag="1"))
+    assert "<tr><td>" not in empty
+
+
+@pytest.mark.skipif(
+    not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
+)
+def test_a_comparative_set_pairs_the_materials_and_turns_the_page_sideways():
+    from experiments.human_rating import h2_comparative
+
+    run = sources.H2Run(H2_RUN, H2_RUNS)
+    plans = sources.plans()
+    assignment = next(a for a in mapping.load_h2() if a.order == 1)
+    evidence = sources.learner_evidence(assignment.lesson, assignment.student)
+    text = h2_comparative.markdown(
+        assignment,
+        plans[assignment.lesson],
+        run.materials(assignment.lesson, assignment.student),
+        evidence,
+    )
+    render.leak_scan(text)
+    assert text.count("— the two materials") == len(evidence)
+    assert text.count("— your comparison") == len(evidence)
+    # Every objective turns the page sideways once and turns it back once, and the last
+    # one is turned back before the complete materials.
+    assert text.count(layout.SHAPE[layout.LANDSCAPE]) == len(evidence)
+    assert text.count(layout.SHAPE[layout.PORTRAIT]) == len(evidence)
+    shapes = re.findall(r"\[\[\[(landscape|portrait)\]\]\]", text)
+    assert shapes == ["landscape", "portrait"] * len(evidence)
+    # Nothing asks for a score out of five any more.
+    assert "score (1–5)" not in text

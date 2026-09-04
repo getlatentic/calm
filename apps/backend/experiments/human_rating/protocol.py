@@ -14,6 +14,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+#: The comparative response, from one material to the other. "About the same" is a real
+#: answer: two materials can both be good, and forcing a winner would manufacture a
+#: difference the rater did not see.
+COMPARISON: tuple[str, ...] = (
+    "A clearly better",
+    "A slightly better",
+    "About the same",
+    "B slightly better",
+    "B clearly better",
+)
+
 SCALE: tuple[tuple[int, str], ...] = (
     (1, "Does not meet the criterion"),
     (2, "Meets the criterion only to a limited extent"),
@@ -36,6 +47,12 @@ class Criterion:
     """Rater descriptions for scores 1 through 5."""
     notes: tuple[str, ...] = ()
     """Guidance shown beside the scale, in the rater's language."""
+    better: str = ""
+    """What "better" means for this criterion, when two materials are weighed directly.
+
+    One line drawn from the criterion's own top descriptor. A comparative judgement asks
+    which way a criterion leans, and the anchor says which way is up.
+    """
 
 
 H1_CRITERIA: tuple[Criterion, ...] = (
@@ -125,6 +142,10 @@ H1_CRITERIA: tuple[Criterion, ...] = (
 H2_CRITERIA: tuple[Criterion, ...] = (
     Criterion(
         id="learner_evidence_alignment",
+        better=(
+            "targets what this student's class work actually showed, without assuming "
+            "a need the evidence does not support"
+        ),
         construct="Learner-evidence alignment",
         name="Responds to what this student has demonstrated in mathematics",
         question=(
@@ -156,6 +177,10 @@ H2_CRITERIA: tuple[Criterion, ...] = (
     ),
     Criterion(
         id="adaptive_calibration",
+        better=(
+            "pitched where this student actually is — the right support for a "
+            "difficulty, real progression beyond a mastery"
+        ),
         construct="Adaptive calibration",
         name="Provides appropriate mathematical support and challenge",
         question=(
@@ -192,6 +217,7 @@ H2_CRITERIA: tuple[Criterion, ...] = (
     ),
     Criterion(
         id="instructional_integrity",
+        better=("mathematically accurate throughout, and still on the stated objective and scope"),
         construct="Instructional integrity",
         name="Remains mathematically correct and focused on the learning objective",
         question=(

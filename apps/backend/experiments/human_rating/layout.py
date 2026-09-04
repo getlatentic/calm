@@ -12,7 +12,7 @@ from docx.enum.table import WD_ROW_HEIGHT_RULE
 from docx.enum.text import WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Emu, Pt, RGBColor
+from docx.shared import Cm, Mm, Pt, RGBColor
 from docx.text.paragraph import Paragraph
 
 from app.config import CONFIG
@@ -22,6 +22,7 @@ from .forms import (
     GRID,
     GUIDE,
     KEY_VALUE,
+    LEAN,
     LEARNER,
     RUBRIC,
     STEPS,
@@ -32,6 +33,14 @@ from .forms import (
 #: new sheet; a rule becomes a hairline under the paragraph that precedes it.
 PAGE_BREAK = "[[[page-break]]]"
 RULE = "[[[rule]]]"
+#: The shape the pages after this sentinel are cut to. A landscape run gives a
+#: side-by-side comparison a column each that is wider than the drawings in it, so
+#: nothing has to be shrunk to be set beside anything else.
+PORTRAIT, LANDSCAPE = "portrait", "landscape"
+SHAPE = {PORTRAIT: "[[[portrait]]]", LANDSCAPE: "[[[landscape]]]"}
+_SHAPE_OF = {sentinel: shape for shape, sentinel in SHAPE.items()}
+PAGE_MM = {PORTRAIT: (210, 297), LANDSCAPE: (297, 210)}
+MARGIN = Mm(16)
 #: A block of one comparison, opened by its own label over a hairline. The two blocks a
 #: rater weighs against each other are too long to sit in columns, so they are stacked at
 #: full width and told apart by their labels.
@@ -44,6 +53,11 @@ def titled_page(title: str) -> list[str]:
     Not ``section``: both documents bind that name to a pack's sections while iterating.
     """
     return [PAGE_BREAK, "", f"## {title}", ""]
+
+
+def shaped_page(title: str, shape: str) -> list[str]:
+    """A page of its own in the given shape. The break between shapes opens the page."""
+    return [SHAPE[shape], "", f"## {title}", ""]
 
 
 FONT = "Times New Roman"
@@ -67,6 +81,7 @@ def finish(document, footer_left: str) -> None:
     _break_pages(document)
     _rules(document)
     _tables(document, kinds)
+    _shape_pages(document)
     _fit_tables(document)
     _small_print(document)
     _footer(document, footer_left)
@@ -151,14 +166,78 @@ def _tables(document, kinds: dict) -> None:
         for cell in labels:
             _shade(cell)
             _muted_bold(cell)
-        if kind in (GRID, BOX):
+        if kind in (GRID, LEAN, BOX):
             for row in table.rows:
                 row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         if kind == BOX:
             table.rows[1].height = Cm(6)
             table.rows[1].height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
-        if kind in (RUBRIC, LEARNER, STEPS):
+        if kind in (RUBRIC, LEARNER, STEPS, LEAN):
             _font_size(table, SMALL)
+
+
+def _shape_pages(document) -> None:
+    """Cut each run of pages to the shape its sentinel asks for.
+
+    Word keeps a section's page setup in the last paragraph of that section, so a
+    sentinel carries the shape of the run it closes and the body's own setup carries the
+    shape of the last one. The break starts its own page; nothing else has to.
+    """
+    shape = PORTRAIT
+    for paragraph in list(document.paragraphs):
+        wanted = _SHAPE_OF.get(paragraph.text.strip())
+        if wanted is None:
+            continue
+        for run in paragraph.runs:
+            run._r.getparent().remove(run._r)
+        properties = paragraph._p.get_or_add_pPr()
+        properties.append(_page_setup(OxmlElement("w:sectPr"), shape))
+        shape = wanted
+    _page_setup(document.element.body.find(qn("w:sectPr")), shape)
+
+
+def _page_setup(section_properties, shape: str):
+    """A section's paper and margins, on a new or an existing ``sectPr``."""
+    width, height = PAGE_MM[shape]
+    for tag, values in (
+        ("w:type", {"w:val": "nextPage"}),
+        ("w:pgSz", {"w:w": Mm(width).twips, "w:h": Mm(height).twips, "w:orient": shape}),
+        (
+            "w:pgMar",
+            {f"w:{edge}": MARGIN.twips for edge in ("top", "right", "bottom", "left")}
+            | {"w:header": 708, "w:footer": 708, "w:gutter": 0},
+        ),
+    ):
+        element = section_properties.find(qn(tag))
+        if element is None:
+            element = OxmlElement(tag)
+            section_properties.append(element)
+        for key, value in values.items():
+            element.set(qn(key), str(value))
+    return section_properties
+
+
+def _text_widths(document) -> dict:
+    """The text column each table sits in, which is not the same one on every page."""
+    widths, pending = {}, []
+    for element in document.element.body.iterchildren():
+        if element.tag == qn("w:tbl"):
+            pending.append(element)
+        elif element.tag == qn("w:p"):
+            properties = element.find(qn("w:pPr"))
+            found = None if properties is None else properties.find(qn("w:sectPr"))
+            if found is not None:
+                widths |= dict.fromkeys(pending, _text_width(found))
+                pending = []
+    return widths | dict.fromkeys(pending, _text_width(document.element.body.find(qn("w:sectPr"))))
+
+
+def _text_width(section_properties) -> int:
+    """Twips between the margins of a section, read from its own setup."""
+    size = section_properties.find(qn("w:pgSz"))
+    margins = section_properties.find(qn("w:pgMar"))
+    page = int(size.get(qn("w:w")))
+    return page - int(margins.get(qn("w:left"))) - int(margins.get(qn("w:right")))
 
 
 def _fit_tables(document) -> None:
@@ -168,8 +247,7 @@ def _fit_tables(document) -> None:
     grid against a width of its own choosing — measured at 78% of this page's text
     column — so the grid, and only the grid, is corrected here.
     """
-    section = document.sections[0]
-    text_width = Emu(section.page_width - section.left_margin - section.right_margin)
+    widths = _text_widths(document)
     for table in document.tables:
         grid = table._tbl.find(qn("w:tblGrid"))
         if grid is None:
@@ -178,7 +256,7 @@ def _fit_tables(document) -> None:
         total = sum(int(column.get(qn("w:w")) or 0) for column in columns)
         if not total:
             continue
-        scale = text_width.twips / total
+        scale = widths[table._tbl] / total
         for column in columns:
             column.set(qn("w:w"), str(round(int(column.get(qn("w:w"))) * scale)))
         for row in table.rows:

@@ -10,10 +10,12 @@ from __future__ import annotations
 import hashlib
 from html import escape
 
-from .protocol import Criterion
+from .protocol import COMPARISON, Criterion
 
 KEY_VALUE, LEARNER, RUBRIC, GRID, BOX = "kv", "learner", "rubric", "grid", "box"
 GUIDE, STEPS = "guide", "steps"
+#: Both materials in one row, and the row of choices that weighs them against each other.
+COMPARE, LEAN = "compare", "lean"
 ID_PREFIX = "hr"
 
 
@@ -32,6 +34,86 @@ def rating_grid(criteria: tuple[Criterion, ...], columns: tuple[str, ...], tag: 
     ]
     widths = ["44%", *["12%"] * len(columns), f"{56 - 12 * len(columns)}%"]
     return _table(GRID, widths, header, rows, tag)
+
+
+def side_by_side(
+    rows: list[tuple[list[str], list[str]]], labels: tuple[str, str], tag: str
+) -> list[str]:
+    """Both materials in columns, one row for each part they have in common.
+
+    A comparative judgement only cancels a rater's own severity if both materials are in
+    front of them at once. Read one after the other, the second is weighed against a
+    memory of the first, which is the standard that does not hold steady. A row per part
+    keeps the two explanations, the two sets of practice and the two sets of answers
+    level with each other however differently the two are written.
+    """
+    filled = [(left, right) for left, right in rows if left or right]
+    seed = "\x1f".join([tag, *(line for row in filled for side in row for line in side)])
+    digest = hashlib.sha1(seed.encode()).hexdigest()[:6]
+    header = "".join(f"<th>{label}</th>" for label in labels)
+    lines = [
+        f'<table id="{ID_PREFIX}-{COMPARE}-{digest}">'
+        '<colgroup><col style="width:50%"><col style="width:50%"></colgroup>',
+        f"<thead><tr>{header}</tr></thead>",
+        "<tbody>",
+    ]
+    for left, right in filled:
+        lines += ["<tr><td>", "", *left, "", "</td><td>", "", *right, "", "</td></tr>"]
+    return [*lines, "</tbody></table>", ""]
+
+
+def comparison_grid(criteria: tuple[Criterion, ...], tag: str) -> list[str]:
+    """One row per criterion: which way the pair leans, and why.
+
+    The criterion cell carries what "better" means for it, so a rater choosing a
+    direction does not have to reconstruct the direction from the descriptors.
+    """
+    header = ["Criterion", *COMPARISON, "Your comment"]
+    rows = [
+        [
+            f"**{number}. {escape(criterion.name)}**<br/>*Better: {escape(criterion.better)}*",
+            *["" for _ in COMPARISON],
+            "",
+        ]
+        for number, criterion in enumerate(criteria, start=1)
+    ]
+    widths = ["30%", *["9%"] * len(COMPARISON), "25%"]
+    return _table(LEAN, widths, header, rows, tag)
+
+
+def comparison_body(
+    criteria: tuple[Criterion, ...], *, tag: str, objective: str, subject: str
+) -> list[str]:
+    """One objective's scoring page under the comparative instrument."""
+    return [
+        *guide(
+            "Type an X in one box on each row. Both materials can be good — “about the "
+            "same” is a real answer, not a failure to decide."
+        ),
+        f"**What you are comparing.** {subject}",
+        "",
+        f"**Learning objective.** {objective}",
+        "",
+        *comparison_grid(criteria, tag),
+        "**What each criterion asks.**",
+        "",
+        *(f"{_criterion(number, criterion)}  " for number, criterion in enumerate(criteria, 1)),
+        "",
+    ]
+
+
+def criteria_reference(criteria: tuple[Criterion, ...]) -> list[str]:
+    """Each criterion, what it asks, and which way is up."""
+    rows = [
+        [
+            f"**{number}. {escape(criterion.name)}**",
+            escape(criterion.question),
+            escape(criterion.better),
+        ]
+        for number, criterion in enumerate(criteria, start=1)
+    ]
+    header = ["Criterion", "What it asks", "Better means"]
+    return _table(RUBRIC, ["26%", "44%", "30%"], header, rows)
 
 
 def scoring_body(

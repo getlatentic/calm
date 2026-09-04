@@ -6,8 +6,8 @@ material is expected to score higher than another. Raters learn that after the s
 
 from __future__ import annotations
 
-from .forms import rubric_matrix
-from .protocol import SCALE, Criterion
+from .forms import criteria_reference, rubric_matrix
+from .protocol import COMPARISON, SCALE, Criterion
 
 STUDY_LINE = (
     "This research evaluates mathematics revision materials intended for students to use "
@@ -39,6 +39,22 @@ H2_STEPS: tuple[str, ...] = (
     "Add any general comments on the last page. Your scores stay where you gave them.",
 )
 
+#: The same reading, ending in one comparison rather than two independent scores.
+H2_COMPARISON_STEPS: tuple[str, ...] = (
+    "Read the lesson page to see what the lesson taught and in what order.",
+    "Take the learning objectives the student has class work for, one at a time. For each, "
+    "read what the teacher taught, then the student's class work.",
+    "Then read Material A and Material B, which are set out side by side on one page. Read "
+    "both of them before you decide anything.",
+    "On the comparison page, type an X in one box on each of the three rows: which material is "
+    "stronger on that criterion, and by how much.",
+    "\u201cAbout the same\u201d is a real answer. Both materials can be good, or both weak, on "
+    "a criterion \u2014 mark the middle whenever neither is clearly ahead.",
+    "The complete Material A and Material B follow the compared objectives, for context. "
+    "They include sections the student has no class work for, which are not compared.",
+    "Add any general comments on the last page. Your marks stay where you made them.",
+)
+
 DO: tuple[str, ...] = (
     "Use the supplied rating criteria.",
     "Make your own professional judgement.",
@@ -57,6 +73,31 @@ DO_NOT: tuple[str, ...] = (
 def scale_line() -> str:
     scale = "; ".join(f"**{score}** — {meaning}" for score, meaning in SCALE)
     return f"**The scale.** Each criterion is scored 1 to 5, independently: {scale}."
+
+
+def comparison_scale_line() -> str:
+    points = ", ".join(f"*{point}*" for point in COMPARISON)
+    return (
+        "**The scale.** Each criterion is marked once, on a five-point row: "
+        f"{points}. You are not scoring either material on its own."
+    )
+
+
+def comparison_instructions_page(criteria: tuple[Criterion, ...]) -> list[str]:
+    """What to do and what each criterion asks, on the one page after the cover."""
+    lines = ["## Instructions", "", "**What to do.**", ""]
+    lines += [f"{i}. {step}" for i, step in enumerate(H2_COMPARISON_STEPS, start=1)]
+    lines += ["", comparison_scale_line(), ""]
+    lines += ["**The criteria.**", ""]
+    lines += criteria_reference(criteria)
+    guidance = [
+        f"- *{n}. {c.name}.* " + " ".join(c.notes)
+        for n, c in enumerate(criteria, start=1)
+        if c.notes
+    ]
+    if guidance:
+        lines += ["**Guidance.**", "", *guidance, ""]
+    return lines
 
 
 def instructions_page(steps: tuple[str, ...], criteria: tuple[Criterion, ...]) -> list[str]:

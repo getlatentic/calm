@@ -62,8 +62,13 @@ def in_figure_order(blocks: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return ordered + sorted(run, key=_figure_number)
 
 
-def body(section: Section, *, level: int) -> list[str]:
-    lines = [f"{'#' * level} {section.get('title')}", ""]
+def prose(section: Section, *, level: int) -> list[str]:
+    """The section's title, what it says and what it draws — everything but the practice."""
+    return [f"{'#' * level} {section.get('title')}", ""] + _content(section)
+
+
+def _content(section: Section) -> list[str]:
+    lines: list[str] = []
     for block in in_figure_order(section.get("blocks") or []):
         if text := (block.get("text") or "").strip():
             lines += [text, ""]
@@ -75,13 +80,43 @@ def body(section: Section, *, level: int) -> list[str]:
                 lines += [f"![]({drawing})", "", f"*{label}. {caption}*", ""]
             else:
                 lines += [f"*[{label}: {caption}]*", ""]
-    if practice := section.get("practice") or []:
-        lines += ["**Practice**", ""]
-        lines += [
-            f"{i}. {_numbered_here(item.get('prompt'))}" for i, item in enumerate(practice, 1)
-        ]
-        lines.append("")
     return lines
+
+
+def practice(section: Section) -> list[str]:
+    items = section.get("practice") or []
+    if not items:
+        return []
+    return [
+        "**Practice**",
+        "",
+        *(f"{i}. {_numbered_here(item.get('prompt'))}" for i, item in enumerate(items, 1)),
+        "",
+    ]
+
+
+def parts(section: Section) -> list[list[str]]:
+    """One section in the pieces a comparison sets against each other.
+
+    Two materials rarely explain at the same length, so a single column of each drifts
+    out of step and a rater hunting for the other one's practice reads down the page
+    instead of across it. The named pieces are returned apart so they can be set in a
+    row each.
+
+    The title is set bold rather than as a heading: a Word heading keeps itself with the
+    block that follows, and in a cell taller than the page that is left, the pair takes
+    the whole table to the next page and leaves the one it was on empty.
+    """
+    answers = section.get("practice") and ["**Answers**", "", *_answers(section), ""]
+    return [
+        [f"**{section.get('title')}**", "", *_content(section)],
+        practice(section),
+        answers or [],
+    ]
+
+
+def body(section: Section, *, level: int) -> list[str]:
+    return prose(section, level=level) + practice(section)
 
 
 def _answers(section: Section) -> list[str]:
