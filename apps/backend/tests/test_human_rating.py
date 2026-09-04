@@ -28,7 +28,7 @@ from experiments.human_rating import (
     sources,
 )
 from experiments.human_rating.instructions import general_instructions_markdown
-from experiments.human_rating.protocol import H1_CRITERIA, H2_CRITERIA
+from experiments.human_rating.protocol import COMPARISON, H1_CRITERIA, H2_CRITERIA
 
 #: The personalisation runs are in the repository; the learner evidence they are read
 #: against is not, so anything that needs a whole set still skips off this machine.
@@ -345,14 +345,20 @@ def test_a_comparative_set_pairs_the_materials_and_turns_the_page_sideways():
     assert "score (1–5)" not in text
 
 
-def test_the_worked_example_is_not_readable_as_an_answer():
-    """The grids a rater answers are found by their first heading when marks are read back.
+def test_only_the_grid_a_rater_answers_looks_like_one():
+    """A page carries three tables that begin with "Criterion"; one is the answer sheet.
 
-    The example on the instructions page is filled in by design. Sharing that heading
-    would have it counted as three comparisons nobody made — it did, until this test.
+    A reader gathering the marks must key on a column heading only the answer sheet has,
+    not on the first cell: the criteria reference shares that word, and the worked
+    example is filled in by design. Keying on the first cell counted both — the example
+    as three comparisons nobody made, the reference as an empty one.
     """
     answered = "\n".join(forms.comparison_grid(H2_CRITERIA, tag="1"))
     example = "\n".join(forms.comparison_example())
-    assert "<th>Criterion</th>" in answered
+    catalogue = "\n".join(forms.criteria_reference(H2_CRITERIA))
+    marker = f"<th>{COMPARISON[0]}</th>"
+    assert marker in answered
+    assert marker not in catalogue, "the criteria reference must not read as an answer sheet"
+    assert marker in example, "the example is a grid; its own heading is what sets it apart"
     assert "<th>Criterion</th>" not in example
     assert forms.CHOSEN in example and forms.CHOSEN not in answered

@@ -140,12 +140,12 @@ def general_instructions_markdown(rater_number: int) -> str:
         "",
         "## Part 2: Student-specific revision material evaluation",
         "",
-        "You will evaluate two revision materials for an individual student. Each Evaluation "
-        "Set contains the student's marked class work, Material A, and "
-        "Material B. For each Evaluation Set:",
+        "You will compare two revision materials for an individual student. Each Evaluation "
+        "Set contains the student's marked class work, Material A, and Material B, set out "
+        "side by side. For each Evaluation Set:",
         "",
     ]
-    lines += [f"{i}. {step}" for i, step in enumerate(H2_STEPS, start=1)]
+    lines += [f"{i}. {step}" for i, step in enumerate(H2_COMPARISON_STEPS, start=1)]
     lines += ["", "## Please", ""] + [f"- {item}" for item in DO]
     lines += ["", "## Please do not", ""] + [f"- {item}" for item in DO_NOT]
     lines += [

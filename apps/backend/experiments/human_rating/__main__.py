@@ -20,7 +20,7 @@ from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
 
-from . import h1_document, h2_document, mapping, render, sources
+from . import h1_document, h2_comparative, mapping, render, sources
 from .instructions import general_instructions_markdown
 
 HERE = Path(__file__).resolve().parent
@@ -104,7 +104,7 @@ def build(args: argparse.Namespace) -> int:
             plan = plans[a.lesson]
             materials = h2_run.materials(a.lesson, a.student)
             evidence = sources.learner_evidence(a.lesson, a.student)
-            text = h2_document.markdown(a, plan, materials, evidence)
+            text = h2_comparative.markdown(a, plan, materials, evidence)
             path = (
                 folder
                 / "Part 2 - Student-specific revision material"
