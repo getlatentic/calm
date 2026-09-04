@@ -46,8 +46,8 @@ H2_COMPARISON_STEPS: tuple[str, ...] = (
     "read what the teacher taught, then the student's class work.",
     "Then read Material A and Material B, which are set out side by side on one page. Read "
     "both of them before you decide anything.",
-    "On the comparison page, type an X in one box on each of the three rows: which material is "
-    "stronger on that criterion, and by how much.",
+    "On the comparison page, replace one ☐ with an X on each of the three rows: which material "
+    "is stronger on that criterion, and by how much.",
     "\u201cAbout the same\u201d is a real answer. Both materials can be good, or both weak, on "
     "a criterion \u2014 mark the middle whenever neither is clearly ahead.",
     "The complete Material A and Material B follow the compared objectives, for context. "

@@ -83,8 +83,8 @@ def markdown(
             "Instructions and criteria",
             "The lesson",
             f"the {len(evidence)} objectives the student has class work for, five pages each",
-            "The complete Material A and Material B",
             "Closing comments",
+            "The complete Material A and Material B, for context",
         ],
         extra=[
             "### The student's class work, objective by objective",
@@ -157,6 +157,12 @@ def markdown(
                 "descriptions below."
             ),
         )
+    lines += titled_page("Closing comments")
+    lines += closing_comments(
+        f"You should have given {len(rated) * len(H2_CRITERIA) * 2} scores in all: "
+        f"{len(H2_CRITERIA)} criteria for each of Material A and Material B, "
+        f"for each of the {len(rated)} rated objectives."
+    )
     for label, sections, ident in (
         ("A", a_sections, assignment.a_id),
         ("B", b_sections, assignment.b_id),
@@ -169,10 +175,4 @@ def markdown(
         lines += reference.material_header(plan)
         lines += material.whole(sections, level=3)
         lines.append("")
-    lines += titled_page("Closing comments")
-    lines += closing_comments(
-        f"You should have given {len(rated) * len(H2_CRITERIA) * 2} scores in all: "
-        f"{len(H2_CRITERIA)} criteria for each of Material A and Material B, "
-        f"for each of the {len(rated)} rated objectives."
-    )
     return "\n".join(lines)

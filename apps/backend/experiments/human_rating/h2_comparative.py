@@ -68,8 +68,8 @@ def markdown(
             "Instructions and criteria",
             "The lesson",
             f"the {len(evidence)} objectives the student has class work for, four pages each",
-            "The complete Material A and Material B",
             "Closing comments",
+            "The complete Material A and Material B, for context",
         ],
         extra=[
             "### The student's class work, objective by objective",
@@ -129,11 +129,17 @@ def markdown(
             ),
         )
 
-    for position, (label, sections, ident) in enumerate(
-        (("A", a_sections, assignment.a_id), ("B", b_sections, assignment.b_id))
+    lines += shaped_page("Closing comments", PORTRAIT)
+    lines += closing_comments(
+        f"You should have made {len(rated) * len(H2_CRITERIA)} marks in all: one on each of "
+        f"the {len(H2_CRITERIA)} criteria, for each of the {len(rated)} compared objectives.",
+        given="Your marks are on the comparison pages",
+    )
+    for label, sections, ident in (
+        ("A", a_sections, assignment.a_id),
+        ("B", b_sections, assignment.b_id),
     ):
-        title = f"The complete Material {label} *({ident})*"
-        lines += shaped_page(title, PORTRAIT) if position == 0 else titled_page(title)
+        lines += titled_page(f"The complete Material {label} *({ident})*")
         lines += guide(
             "For context only. You have already compared the objectives the student has "
             "class work for; the rest are not compared."
@@ -141,12 +147,6 @@ def markdown(
         lines += reference.material_header(plan)
         lines += material.whole(sections, level=3)
         lines.append("")
-
-    lines += titled_page("Closing comments")
-    lines += closing_comments(
-        f"You should have made {len(rated) * len(H2_CRITERIA)} marks in all: one on each of "
-        f"the {len(H2_CRITERIA)} criteria, for each of the {len(rated)} compared objectives."
-    )
     return "\n".join(lines)
 
 

@@ -62,6 +62,12 @@ def side_by_side(
     return [*lines, "</tbody></table>", ""]
 
 
+#: An empty box for the rater to strike through. Google Docs has no radio button a
+#: document can carry, so the affordance has to be a character: five empty boxes read as
+#: a choice, where five empty cells read as five things to write in.
+TICK = "☐"
+
+
 def comparison_grid(criteria: tuple[Criterion, ...], tag: str) -> list[str]:
     """One row per criterion: which way the pair leans, and why.
 
@@ -72,7 +78,7 @@ def comparison_grid(criteria: tuple[Criterion, ...], tag: str) -> list[str]:
     rows = [
         [
             f"**{number}. {escape(criterion.name)}**<br/>*Better: {escape(criterion.better)}*",
-            *["" for _ in COMPARISON],
+            *[TICK for _ in COMPARISON],
             "",
         ]
         for number, criterion in enumerate(criteria, start=1)
@@ -87,8 +93,8 @@ def comparison_body(
     """One objective's scoring page under the comparative instrument."""
     return [
         *guide(
-            "Type an X in one box on each row. Both materials can be good — “about the "
-            "same” is a real answer, not a failure to decide."
+            f"On each row, replace one {TICK} with an X. Both materials can be good — "
+            "“about the same” is a real answer, not a failure to decide."
         ),
         f"**What you are comparing.** {subject}",
         "",
@@ -180,10 +186,12 @@ def step_table(rows: list[tuple[str, str, str]]) -> list[str]:
     )
 
 
-def closing_comments(expected: str) -> list[str]:
-    """The last page. Scores stay where they were given; nothing is copied here."""
+def closing_comments(
+    expected: str, *, given: str = "Your scores are on the scoring pages"
+) -> list[str]:
+    """The last page. Answers stay where they were given; nothing is copied here."""
     return [
-        "Your scores are on the scoring pages, one for each objective. Nothing is copied here.",
+        f"{given}, one for each objective. Nothing is copied here.",
         "",
         f"**Before you finish.** {expected}",
         "",

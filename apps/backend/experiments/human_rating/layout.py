@@ -8,8 +8,8 @@ next sheet in the same study, not a new instrument.
 
 from __future__ import annotations
 
-from docx.enum.table import WD_ROW_HEIGHT_RULE
-from docx.enum.text import WD_TAB_ALIGNMENT
+from docx.enum.table import WD_ALIGN_VERTICAL, WD_ROW_HEIGHT_RULE
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Mm, Pt, RGBColor
@@ -174,6 +174,8 @@ def _tables(document, kinds: dict) -> None:
             table.rows[1].height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
         if kind in (RUBRIC, LEARNER, STEPS, LEAN):
             _font_size(table, SMALL)
+        if kind == LEAN:
+            _centre_choices(table)
 
 
 def _shape_pages(document) -> None:
@@ -238,6 +240,21 @@ def _text_width(section_properties) -> int:
     margins = section_properties.find(qn("w:pgMar"))
     page = int(size.get(qn("w:w")))
     return page - int(margins.get(qn("w:left"))) - int(margins.get(qn("w:right")))
+
+
+def _centre_choices(table) -> None:
+    """The boxes a rater picks from, set in the middle of their own cell.
+
+    They are the only thing on the row that is aimed at rather than read, so they are
+    left at reading size while the criterion beside them is set small.
+    """
+    for row in table.rows[1:]:
+        for cell in row.cells[1:-1]:
+            cell.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
+            for paragraph in cell.paragraphs:
+                paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                for run in paragraph.runs:
+                    run.font.size = BODY
 
 
 def _fit_tables(document) -> None:
