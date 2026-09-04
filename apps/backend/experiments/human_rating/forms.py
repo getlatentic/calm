@@ -106,8 +106,13 @@ _EXAMPLE_ROWS: tuple[tuple[str, int, str], ...] = (
 
 
 def comparison_example() -> list[str]:
-    """A filled-in grid, so a rater sees what an answered row looks like before meeting one."""
-    header = ["Criterion", *COMPARISON, "Your comment"]
+    """A filled-in grid, so a rater sees what an answered row looks like before meeting one.
+
+    Its first heading is not "Criterion". The grids a rater answers are found by that
+    word when the marks are read back, and an example that reads as an answered row
+    would be counted as three comparisons nobody made.
+    """
+    header = ["Example criterion", *COMPARISON, "Your comment"]
     rows = [
         [
             f"*{escape(label)}*",

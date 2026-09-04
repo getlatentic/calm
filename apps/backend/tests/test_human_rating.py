@@ -343,3 +343,16 @@ def test_a_comparative_set_pairs_the_materials_and_turns_the_page_sideways():
     assert shapes == ["landscape", "portrait"] * len(evidence)
     # Nothing asks for a score out of five any more.
     assert "score (1–5)" not in text
+
+
+def test_the_worked_example_is_not_readable_as_an_answer():
+    """The grids a rater answers are found by their first heading when marks are read back.
+
+    The example on the instructions page is filled in by design. Sharing that heading
+    would have it counted as three comparisons nobody made — it did, until this test.
+    """
+    answered = "\n".join(forms.comparison_grid(H2_CRITERIA, tag="1"))
+    example = "\n".join(forms.comparison_example())
+    assert "<th>Criterion</th>" in answered
+    assert "<th>Criterion</th>" not in example
+    assert forms.CHOSEN in example and forms.CHOSEN not in answered
