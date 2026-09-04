@@ -22,7 +22,7 @@ from .h2_document import PART_TITLE, class_work_page
 from .instructions import comparison_instructions_page
 from .layout import LANDSCAPE, PAGE_BREAK, PORTRAIT, shaped_page, titled_page
 from .mapping import H2Assignment
-from .protocol import BAND_LABELS, H2_CRITERIA
+from .protocol import H2_CRITERIA
 from .sources import Materials, ObjectiveEvidence
 
 WELCOME = (
@@ -37,14 +37,9 @@ WELCOME = (
 
 def _class_work_rows(
     rated: list[str], evidence: list[ObjectiveEvidence]
-) -> list[tuple[str, str, str, str]]:
+) -> list[tuple[str, str, str]]:
     return [
-        (
-            text,
-            item.summary,
-            BAND_LABELS.get(item.band, item.band),
-            item.recorded_misconception or "—",
-        )
+        (text, item.summary, item.recorded_misconception or "—")
         for text, item in zip(rated, evidence, strict=True)
     ]
 

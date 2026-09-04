@@ -203,16 +203,20 @@ H2_CRITERIA: tuple[Criterion, ...] = (
             "degree of support without unnecessary repetition and offers an appropriate next "
             "level of mathematical challenge.",
         ),
+        #: Written against what the class work shows rather than against a band. The band
+        #: is the instruction the adapted material was written from, and a rater given it
+        #: is being handed one material's brief and asked to mark both against it.
         notes=(
-            "Remediate: high scores require support directed at the demonstrated difficulty or "
-            "prerequisite gap, with suitable explanations, representations, worked support, "
-            "and guided practice.",
-            "Reinforce: high scores require focused consolidation of partially secure "
-            "understanding without unnecessary full remediation.",
-            "Extend: high scores require meaningful progression beyond demonstrated mastery, "
-            "such as deeper reasoning, justification, generalisation, connections, non-routine "
-            "applications, or increased mathematical demand. Merely giving more questions at "
-            "the level already mastered should not receive a high score.",
+            "Where the class work shows a difficulty or a prerequisite gap, high scores "
+            "require support directed at it, with suitable explanations, representations, "
+            "worked support, and guided practice.",
+            "Where the class work shows partially secure understanding, high scores require "
+            "focused consolidation without unnecessary full re-teaching.",
+            "Where the class work shows the objective already mastered, high scores require "
+            "meaningful progression beyond it, such as deeper reasoning, justification, "
+            "generalisation, connections, non-routine applications, or increased mathematical "
+            "demand. Merely giving more questions at the level already mastered should not "
+            "receive a high score.",
         ),
     ),
     Criterion(

@@ -121,6 +121,9 @@ def build(args: argparse.Namespace) -> int:
                     "run": h2_run.label,
                     "base": h2_run.base,
                     "rated_objectives": [e.objective_id for e in evidence],
+                    # Not on any page a rater reads: it is the instruction the adapted
+                    # material was written from, so it is kept for the analysis only.
+                    "bands": {e.objective_id: e.band for e in evidence},
                     "sha256": _sha(path),
                 }
             )

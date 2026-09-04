@@ -203,7 +203,10 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
     assert "(a) Define statistic" in text, "no nested list"
     assert "hr-" not in xml and "**" not in text, "table markers read, then removed"
     assert "<w:b/>" in xml, "emphasis inside an authored table's cells"
-    assert xml.count("<w:cantSplit/>") == 4 + 2, "form rows never split across pages"
+    assert xml.count("<w:cantSplit/>") == 4 + 2 + 2, (
+        "form rows never split across pages: the grid, the box, and the key-value rows "
+        "that carry a student's working"
+    )
 
 
 def test_the_leak_scan_refuses_every_class_of_identifier(tmp_path: Path):

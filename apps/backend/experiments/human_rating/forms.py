@@ -207,15 +207,37 @@ def objectives_table(objectives: list[str]) -> list[str]:
     return _table(KEY_VALUE, ["24%", "76%"], None, rows)
 
 
-def class_work_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
-    header = [
-        "Objective",
-        "Result on the marked class work",
-        "Instructional band",
-        "What the class work showed",
-    ]
+def class_work_table(rows: list[tuple[str, str, str]]) -> list[str]:
+    header = ["Objective", "Result on the marked class work", "What the class work showed"]
     body = [[escape(cell) for cell in row] for row in rows]
-    return _table(LEARNER, ["28%", "18%", "12%", "42%"], header, body)
+    return _table(LEARNER, ["28%", "22%", "50%"], header, body)
+
+
+def marked_question(
+    number: int,
+    *,
+    question: str,
+    wrote: str,
+    expected: str | None,
+    result: str,
+    interpretation: str | None,
+) -> list[str]:
+    """One marked class work question: what was asked, what the student did, how it went.
+
+    A table rather than a run of prose. The four things a rater weighs are the same four
+    every time, and set against their own labels they can be found without reading.
+    Values are not escaped: they are reader-ready mathematics and carry their own TeX.
+    """
+    rows = [
+        (f"Question {number}", question),
+        ("The student wrote", wrote or "*(no working captured)*"),
+    ]
+    if expected:
+        rows.append(("Expected answer", expected))
+    rows.append(("Result", f"**{result}**"))
+    if interpretation:
+        rows.append(("Interpretation", interpretation))
+    return _table(KEY_VALUE, ["24%", "76%"], None, [[escape(label), v] for label, v in rows])
 
 
 def _criterion(number: int, criterion: Criterion) -> str:

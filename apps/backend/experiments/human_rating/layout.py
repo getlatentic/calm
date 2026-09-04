@@ -166,7 +166,7 @@ def _tables(document, kinds: dict) -> None:
         for cell in labels:
             _shade(cell)
             _muted_bold(cell)
-        if kind in (GRID, LEAN, BOX):
+        if kind in (GRID, LEAN, BOX, KEY_VALUE):
             for row in table.rows:
                 row._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))
         if kind == BOX:
