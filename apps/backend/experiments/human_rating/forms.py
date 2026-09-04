@@ -62,10 +62,12 @@ def side_by_side(
     return [*lines, "</tbody></table>", ""]
 
 
-#: An empty box for the rater to strike through. Google Docs has no radio button a
-#: document can carry, so the affordance has to be a character: five empty boxes read as
-#: a choice, where five empty cells read as five things to write in.
-TICK = "☐"
+#: What a rater writes in the cell they choose. Google Docs has no control a document
+#: can carry — no radio button, and a box character is only a character, which has to be
+#: selected exactly before it can be replaced. An empty cell is the one thing a rater can
+#: already click into and type, so the answer is a word rather than a mark.
+CHOSEN = "Yes"
+_COMPARISON_WIDTHS = ["30%", *["9%"] * len(COMPARISON), "25%"]
 
 
 def comparison_grid(criteria: tuple[Criterion, ...], tag: str) -> list[str]:
@@ -78,13 +80,43 @@ def comparison_grid(criteria: tuple[Criterion, ...], tag: str) -> list[str]:
     rows = [
         [
             f"**{number}. {escape(criterion.name)}**<br/>*Better: {escape(criterion.better)}*",
-            *[TICK for _ in COMPARISON],
+            *["" for _ in COMPARISON],
             "",
         ]
         for number, criterion in enumerate(criteria, start=1)
     ]
-    widths = ["30%", *["9%"] * len(COMPARISON), "25%"]
-    return _table(LEAN, widths, header, rows, tag)
+    return _table(LEAN, _COMPARISON_WIDTHS, header, rows, tag)
+
+
+#: One filled row per kind of answer — towards A, neither, towards B. Showing only one
+#: would teach the mechanics and suggest an answer at the same time; three balance out.
+_EXAMPLE_ROWS: tuple[tuple[str, int, str], ...] = (
+    (
+        "Example — a criterion where A was the stronger of the two",
+        1,
+        "B repeats what the student can already do.",
+    ),
+    (
+        "Example — a criterion where neither was ahead",
+        2,
+        "Both are accurate and both stay on the objective.",
+    ),
+    ("Example — a criterion where B was clearly the stronger", 4, ""),
+)
+
+
+def comparison_example() -> list[str]:
+    """A filled-in grid, so a rater sees what an answered row looks like before meeting one."""
+    header = ["Criterion", *COMPARISON, "Your comment"]
+    rows = [
+        [
+            f"*{escape(label)}*",
+            *[CHOSEN if column == chosen else "" for column in range(len(COMPARISON))],
+            escape(comment),
+        ]
+        for label, chosen, comment in _EXAMPLE_ROWS
+    ]
+    return _table(LEAN, _COMPARISON_WIDTHS, header, rows, "example")
 
 
 def comparison_body(
@@ -93,8 +125,8 @@ def comparison_body(
     """One objective's scoring page under the comparative instrument."""
     return [
         *guide(
-            f"On each row, replace one {TICK} with an X. Both materials can be good — "
-            "“about the same” is a real answer, not a failure to decide."
+            f"Write {CHOSEN} in one box on each row, and nothing in the other four. Both "
+            "materials can be good — “about the same” is a real answer, not a failure to decide."
         ),
         f"**What you are comparing.** {subject}",
         "",

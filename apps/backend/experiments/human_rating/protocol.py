@@ -131,7 +131,7 @@ H1_CRITERIA: tuple[Criterion, ...] = (
             "explained, well organised, and fully suitable for independent review and "
             "meaningful practice by the intended learners.",
         ),
-        notes=("A substantive mathematical error should prevent a score of 4 or 5.",),
+        notes=("A substantive mathematical error is a serious weakness, not a minor one.",),
     ),
 )
 
@@ -206,17 +206,18 @@ H2_CRITERIA: tuple[Criterion, ...] = (
         #: Written against what the class work shows rather than against a band. The band
         #: is the instruction the adapted material was written from, and a rater given it
         #: is being handed one material's brief and asked to mark both against it.
+        #: Written as properties of the material rather than of a score, so the same
+        #: guidance serves a judgement made on a scale and one made between two materials.
         notes=(
-            "Where the class work shows a difficulty or a prerequisite gap, high scores "
-            "require support directed at it, with suitable explanations, representations, "
-            "worked support, and guided practice.",
-            "Where the class work shows partially secure understanding, high scores require "
-            "focused consolidation without unnecessary full re-teaching.",
-            "Where the class work shows the objective already mastered, high scores require "
-            "meaningful progression beyond it, such as deeper reasoning, justification, "
-            "generalisation, connections, non-routine applications, or increased mathematical "
-            "demand. Merely giving more questions at the level already mastered should not "
-            "receive a high score.",
+            "Where the class work shows a difficulty or a prerequisite gap, the material "
+            "must direct support at it, with suitable explanations, representations, worked "
+            "support, and guided practice.",
+            "Where the class work shows partially secure understanding, it must consolidate "
+            "that understanding without unnecessary full re-teaching.",
+            "Where the class work shows the objective already mastered, it must progress "
+            "meaningfully beyond it, such as deeper reasoning, justification, generalisation, "
+            "connections, non-routine applications, or increased mathematical demand. More "
+            "questions at the level already mastered is not progression.",
         ),
     ),
     Criterion(
@@ -242,7 +243,7 @@ H2_CRITERIA: tuple[Criterion, ...] = (
             "learning objective and appropriate scope while adapting its support, examples, "
             "practice, or challenge for the student.",
         ),
-        notes=("A substantive mathematical error should prevent a score of 4 or 5.",),
+        notes=("A substantive mathematical error is a serious weakness, not a minor one.",),
     ),
 )
 

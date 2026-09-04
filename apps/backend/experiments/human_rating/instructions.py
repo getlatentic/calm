@@ -6,7 +6,7 @@ material is expected to score higher than another. Raters learn that after the s
 
 from __future__ import annotations
 
-from .forms import criteria_reference, rubric_matrix
+from .forms import CHOSEN, comparison_example, criteria_reference, rubric_matrix
 from .protocol import COMPARISON, SCALE, Criterion
 
 STUDY_LINE = (
@@ -46,8 +46,8 @@ H2_COMPARISON_STEPS: tuple[str, ...] = (
     "read what the teacher taught, then the student's class work.",
     "Then read Material A and Material B, which are set out side by side on one page. Read "
     "both of them before you decide anything.",
-    "On the comparison page, replace one ☐ with an X on each of the three rows: which material "
-    "is stronger on that criterion, and by how much.",
+    f"On the comparison page, write {CHOSEN} in one box on each of the three rows, and "
+    "nothing in the other four: which material is stronger on that criterion, and by how much.",
     "\u201cAbout the same\u201d is a real answer. Both materials can be good, or both weak, on "
     "a criterion \u2014 mark the middle whenever neither is clearly ahead.",
     "The complete Material A and Material B follow the compared objectives, for context. "
@@ -88,6 +88,8 @@ def comparison_instructions_page(criteria: tuple[Criterion, ...]) -> list[str]:
     lines = ["## Instructions", "", "**What to do.**", ""]
     lines += [f"{i}. {step}" for i, step in enumerate(H2_COMPARISON_STEPS, start=1)]
     lines += ["", comparison_scale_line(), ""]
+    lines += ["**What an answered row looks like.** The three shown are illustrations only.", ""]
+    lines += comparison_example()
     lines += ["**The criteria.**", ""]
     lines += criteria_reference(criteria)
     guidance = [
