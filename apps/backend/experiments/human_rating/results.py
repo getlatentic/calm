@@ -1,0 +1,220 @@
+"""What the raters wrote, read back out of the documents and joined to the key.
+
+The answer sheets are the record: a rater types into the .docx in Google Docs and there
+is no database behind it. This reads the delivered folder, pairs every mark with the
+internal id it was blind to, and writes one workbook the analysis can open.
+
+An answer sheet is found by two headings, not one. Three tables on a page begin with
+"Criterion" — the sheet, the criteria reference and the worked example — and two carry
+the comparison columns. Only the sheet carries both, and keying on either alone has
+already counted a neighbour.
+
+Run with::
+
+    uv run python -m experiments.human_rating.results "<delivered folder>" ratings.xlsx
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+from xml.etree import ElementTree as ET
+
+import openpyxl
+
+from . import mapping, reference, sources
+from .protocol import COMPARISON
+
+W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+DOCUMENT = re.compile(
+    r"^R(?P<rater>\d)-P(?P<part>\d)-(?P<order>\d+) (?P<external>h\d-pkt-\d+)\.docx$"
+)
+SCORE = re.compile(r"^\s*([1-5])\s*$")
+SCORED_COLUMN = re.compile(r" score \(1–5\)$")
+
+
+@dataclass(frozen=True)
+class Answer:
+    """One mark, before it is joined to anything."""
+
+    objective: int
+    """Which answer sheet in the document, counting from one."""
+    criterion: int
+    column: str
+    """The score column's material, or the comparison point that was chosen."""
+    value: str
+    comment: str
+
+
+def _cell(cell) -> str:
+    return "".join(t.text or "" for t in cell.iter(f"{W}t")).strip()
+
+
+def answers(path: Path) -> tuple[list[Answer], int, int]:
+    """Every mark in one document, with how many sheets it had and how many are unanswered."""
+    with zipfile.ZipFile(path) as archive:
+        root = ET.fromstring(archive.read("word/document.xml"))
+    found: list[Answer] = []
+    sheets = unanswered = 0
+    for table in root.iter(f"{W}tbl"):
+        rows = [[_cell(c) for c in r.findall(f"{W}tc")] for r in table.findall(f"{W}tr")]
+        if not rows or not rows[0] or rows[0][0] != "Criterion":
+            continue
+        header = rows[0]
+        comparative = COMPARISON[0] in header
+        if not comparative and not any(SCORED_COLUMN.search(h) for h in header):
+            continue
+        sheets += 1
+        for criterion, row in enumerate(rows[1:], start=1):
+            marked = False
+            for offset, raw in enumerate(row[1:-1]):
+                column = header[1 + offset]
+                if comparative and raw.strip():
+                    found.append(Answer(sheets, criterion, column, raw.strip(), row[-1]))
+                    marked = True
+                elif not comparative and (m := SCORE.match(raw)):
+                    label = SCORED_COLUMN.sub("", column)
+                    found.append(Answer(sheets, criterion, label, m.group(1), row[-1]))
+                    marked = True
+            unanswered += not marked
+    return found, sheets, unanswered
+
+
+def _objective_ids(lesson: str, plans: dict[str, Any]) -> list[str]:
+    return [objective_id for objective_id, _ in reference.objectives(plans[lesson])]
+
+
+def h1_rows(folder: Path, plans: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every Part 1 score, against the condition and draw the rater could not see."""
+    key = {(a.rater, a.external_id): a for a in mapping.load_h1()}
+    out = []
+    for path in sorted(folder.glob("Part 1*/Rater */*.docx")):
+        match = DOCUMENT.match(path.name)
+        if not match:
+            continue
+        assignment = key[(f"rater-{match['rater']}", match["external"])]
+        ids = _objective_ids(assignment.lesson, plans)
+        for answer in answers(path)[0]:
+            out.append(
+                {
+                    "rater": assignment.rater,
+                    "delivery_order": assignment.order,
+                    "external_packet_id": assignment.external_id,
+                    "internal_packet_id": assignment.internal_id,
+                    "lesson": assignment.lesson,
+                    "condition": assignment.condition,
+                    "draw": assignment.version,
+                    "objective_index": answer.objective,
+                    "lesson_objective_id": (
+                        ids[answer.objective - 1] if answer.objective <= len(ids) else ""
+                    ),
+                    "criterion": answer.criterion,
+                    "score": int(answer.value),
+                    "comment": answer.comment,
+                }
+            )
+    return out
+
+
+def h2_rows(folder: Path) -> list[dict[str, Any]]:
+    """Every Part 2 comparison, with the chosen side resolved to the arm it was."""
+    key = {(a.rater, a.external_id): a for a in mapping.load_h2()}
+    out = []
+    for path in sorted(folder.glob("Part 2*/Rater */*.docx")):
+        match = DOCUMENT.match(path.name)
+        if not match:
+            continue
+        assignment = key[(f"rater-{match['rater']}", match["external"])]
+        for answer in answers(path)[0]:
+            side = next((s for s in "AB" if answer.column.startswith(f"{s} ")), "")
+            out.append(
+                {
+                    "rater": assignment.rater,
+                    "delivery_order": assignment.order,
+                    "external_packet_id": assignment.external_id,
+                    "internal_packet_id": assignment.internal_id,
+                    "lesson": assignment.lesson,
+                    "student": assignment.student,
+                    "objective_index": answer.objective,
+                    "criterion": answer.criterion,
+                    "chose": answer.column,
+                    "favoured_arm": {"A": assignment.a, "B": assignment.b}.get(side, "neither"),
+                    "a_was": assignment.a,
+                    "b_was": assignment.b,
+                    "comment": answer.comment,
+                }
+            )
+    return out
+
+
+def coverage(folder: Path) -> list[dict[str, Any]]:
+    """One row per document: how much of it is answered."""
+    out = []
+    for path in sorted(folder.glob("Part */Rater */*.docx")):
+        match = DOCUMENT.match(path.name)
+        if not match:
+            continue
+        marks, sheets, unanswered = answers(path)
+        out.append(
+            {
+                "part": int(match["part"]),
+                "rater": f"rater-{match['rater']}",
+                "delivery_order": int(match["order"]),
+                "external_packet_id": match["external"],
+                "answer_sheets": sheets,
+                "marks": len(marks),
+                "rows_unanswered": unanswered,
+                "state": _state(len(marks), unanswered),
+            }
+        )
+    return out
+
+
+def _state(marks: int, unanswered: int) -> str:
+    if not marks:
+        return "untouched"
+    return "complete" if not unanswered else "partial"
+
+
+def _sheet(book, title: str, rows: list[dict[str, Any]]) -> None:
+    page = book.create_sheet(title)
+    if not rows:
+        page.append([f"no {title.lower()} yet"])
+        return
+    page.append(list(rows[0]))
+    for row in rows:
+        page.append(list(row.values()))
+    page.freeze_panes = "A2"
+    for index, name in enumerate(rows[0], start=1):
+        width = max(len(name), *(len(str(r[name])) for r in rows))
+        page.column_dimensions[page.cell(1, index).column_letter].width = min(width + 2, 60)
+
+
+def workbook(folder: Path, out: Path) -> Path:
+    """The de-anonymised record: every mark, every comment, and what is still outstanding."""
+    plans = sources.plans()
+    book = openpyxl.Workbook()
+    book.remove(book.active)
+    _sheet(book, "H1 scores", h1_rows(folder, plans))
+    _sheet(book, "H2 comparisons", h2_rows(folder))
+    _sheet(book, "Coverage", coverage(folder))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    book.save(out)
+    return out
+
+
+def main() -> int:
+    if len(sys.argv) != 3:
+        print(__doc__)
+        return 2
+    written = workbook(Path(sys.argv[1]), Path(sys.argv[2]))
+    print(f"wrote {written}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
