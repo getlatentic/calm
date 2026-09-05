@@ -345,20 +345,22 @@ def test_a_comparative_set_pairs_the_materials_and_turns_the_page_sideways():
     assert "score (1–5)" not in text
 
 
-def test_only_the_grid_a_rater_answers_looks_like_one():
-    """A page carries three tables that begin with "Criterion"; one is the answer sheet.
+def test_only_the_grid_a_rater_answers_carries_both_marks_of_one():
+    """Two headings tell an answer sheet from its neighbours, and it takes both.
 
-    A reader gathering the marks must key on a column heading only the answer sheet has,
-    not on the first cell: the criteria reference shares that word, and the worked
-    example is filled in by design. Keying on the first cell counted both — the example
-    as three comparisons nobody made, the reference as an empty one.
+    A page carries three tables that begin with "Criterion" and two that carry the
+    comparison columns. The answer sheet is the only one with both. Each test alone has
+    already let something through: keying on the first cell counted the criteria
+    reference, keying on the columns counted the worked example — as three comparisons
+    nobody made, on every set.
     """
+    first, columns = "<th>Criterion</th>", f"<th>{COMPARISON[0]}</th>"
     answered = "\n".join(forms.comparison_grid(H2_CRITERIA, tag="1"))
     example = "\n".join(forms.comparison_example())
     catalogue = "\n".join(forms.criteria_reference(H2_CRITERIA))
-    marker = f"<th>{COMPARISON[0]}</th>"
-    assert marker in answered
-    assert marker not in catalogue, "the criteria reference must not read as an answer sheet"
-    assert marker in example, "the example is a grid; its own heading is what sets it apart"
-    assert "<th>Criterion</th>" not in example
+    assert first in answered and columns in answered, "the answer sheet carries both"
+    for other, name in ((example, "the worked example"), (catalogue, "the criteria reference")):
+        assert not (first in other and columns in other), f"{name} reads as an answer sheet"
+    # Each heading alone still matches one of them, which is why both are required.
+    assert columns in example and first in catalogue
     assert forms.CHOSEN in example and forms.CHOSEN not in answered
