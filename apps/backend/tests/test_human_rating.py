@@ -25,6 +25,7 @@ from experiments.human_rating import (
     mapping,
     material,
     render,
+    results,
     sources,
 )
 from experiments.human_rating.instructions import general_instructions_markdown
@@ -364,3 +365,22 @@ def test_only_the_grid_a_rater_answers_carries_both_marks_of_one():
     # Each heading alone still matches one of them, which is why both are required.
     assert columns in example and first in catalogue
     assert forms.CHOSEN in example and forms.CHOSEN not in answered
+
+
+def test_a_row_a_rater_added_is_not_a_missing_rating(tmp_path: Path):
+    """Google Docs adds a table row when Tab is pressed in the last cell.
+
+    One such row exists in the delivered Part 1 documents. Counted as a criterion, it
+    reports a rating absent that the instrument never asked for — which is how a
+    coverage total came to disagree with the design by one.
+    """
+    grid = forms.rating_grid(H1_CRITERIA, ("Your",), tag="1")
+    filled = [line.replace("<td></td>", "<td>4</td>", 1) for line in grid]
+    stray = "<tr><td></td><td></td><td></td></tr>"
+    markdown = "\n".join([*filled[:-2], stray, *filled[-2:]])
+    path = tmp_path / "set.docx"
+    render.to_docx(markdown, path, rater_number=1, set_id="Evaluation Set h1-pkt-000")
+    marks, sheets, unanswered = results.answers(path)
+    assert sheets == 1
+    assert len(marks) == len(H1_CRITERIA), "every criterion row is read"
+    assert unanswered == 0, "the blank row a rater created is not a missing rating"

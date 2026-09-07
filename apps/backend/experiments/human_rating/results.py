@@ -82,7 +82,11 @@ def answers(path: Path) -> tuple[list[Answer], int, int]:
         if not comparative and not any(SCORED_COLUMN.search(h) for h in header):
             continue
         sheets += 1
-        for criterion, row in enumerate(rows[1:], start=1):
+        # A rater who presses Tab in the last cell adds a row to the table in Google
+        # Docs. One such row exists across the 144 Part 1 documents, entirely blank, and
+        # counting it as unanswered reported a rating missing that was never asked for.
+        body = [row for row in rows[1:] if row and row[0].strip()]
+        for criterion, row in enumerate(body, start=1):
             marked = False
             for offset, raw in enumerate(row[1:-1]):
                 column = header[1 + offset]
