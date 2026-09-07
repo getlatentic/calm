@@ -35,6 +35,13 @@ var/uploads/
 # copy that was actually published is archived under delivered/, so they stay local.
 experiments/human_rating/builds/
 
+# ratings/ IS committed: dated snapshots of what the raters had entered on that day,
+# read back out of the live Drive documents by results.py. The documents keep changing
+# while raters work, so a snapshot is the citable record and a rebuild is not. Comments
+# are rater free text and were scanned against the same five checks as delivered/ — no
+# student id, no internal packet id, no condition label, no lesson code, no school or
+# teacher name.
+
 # Rendered TikZ, cached by content and rebuilt on demand from the packs.
 experiments/human_rating/.figures/
 
