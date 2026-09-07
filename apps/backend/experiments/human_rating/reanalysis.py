@@ -19,7 +19,6 @@ Run with::
 
 from __future__ import annotations
 
-import json
 import statistics as st
 import sys
 from collections import defaultdict
@@ -29,14 +28,9 @@ from typing import Any
 import openpyxl
 from scipy import stats
 
-from .sources import H1_RUNS
+from .results import JUDGE_DIMENSIONS
+from .results import judge as _judge
 
-JUDGE_DIMENSIONS = (
-    "objective_curriculum_alignment",
-    "taught_lesson_alignment",
-    "scope_conceptual_correctness",
-    "clarity_usefulness",
-)
 CONDITIONS = ("C0", "C1", "C2", "C3")
 
 
@@ -114,17 +108,6 @@ def missingness(rows: list[dict[str, Any]], expected_criteria: int = 3) -> dict[
     if sum(counts) and all(total.get(c) for c in CONDITIONS):
         result["chi2_p"] = float(stats.chisquare(counts).pvalue) if sum(counts) > 4 else None
     return result
-
-
-def _judge(run: str) -> dict[str, dict[str, Any]]:
-    """Every judged candidate, by candidate id, with the key's lesson and condition."""
-    folder = H1_RUNS / run / "rating"
-    key = {row["candidate_id"]: row for row in json.loads((folder / "_key.json").read_text())}
-    passes = {}
-    for name in ("judgments_pass_a.json", "judgments_pass_b.json"):
-        record = json.loads((folder / name).read_text())
-        passes[name[-6]] = {j["candidate_id"]: j for j in record["judgments"]}
-    return key, passes
 
 
 def judge_repeat(run: str) -> dict[str, Any]:

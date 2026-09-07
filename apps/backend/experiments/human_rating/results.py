@@ -1,8 +1,13 @@
-"""What the raters wrote, read back out of the documents and joined to the key.
+"""Every rating of these artefacts, from both instruments, joined to the key.
 
 The answer sheets are the record: a rater types into the .docx in Google Docs and there
 is no database behind it. This reads the delivered folder, pairs every mark with the
 internal id it was blind to, and writes one workbook the analysis can open.
+
+The same packs were scored by an LLM judge, twice, and were produced under a generation
+record that says whether each condition's components ran and whether validation closed.
+Both are read from the run folder into the same workbook, because a reader comparing the
+two instruments should not have to join two files to do it.
 
 An answer sheet is found by two headings, not one. Three tables on a page begin with
 "Criterion" — the sheet, the criteria reference and the worked example — and two carry
@@ -16,6 +21,7 @@ Run with::
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import zipfile
@@ -28,6 +34,13 @@ import openpyxl
 
 from . import mapping, reference, sources
 from .protocol import COMPARISON
+
+JUDGE_DIMENSIONS = (
+    "objective_curriculum_alignment",
+    "taught_lesson_alignment",
+    "scope_conceptual_correctness",
+    "clarity_usefulness",
+)
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 DOCUMENT = re.compile(
@@ -151,6 +164,69 @@ def h2_rows(folder: Path) -> list[dict[str, Any]]:
     return out
 
 
+def judge(run: str) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """The run's de-anonymisation key, and each judging pass by candidate id."""
+    folder = sources.H1_RUNS / run / "rating"
+    key = {row["candidate_id"]: row for row in json.loads((folder / "_key.json").read_text())}
+    passes = {}
+    for name in ("judgments_pass_a.json", "judgments_pass_b.json"):
+        record = json.loads((folder / name).read_text())
+        passes[name[-6]] = {j["candidate_id"]: j for j in record["judgments"]}
+    return key, passes
+
+
+def judge_rows(run: str) -> list[dict[str, Any]]:
+    """One row per candidate, pass and dimension, with the reason the judge gave."""
+    key, passes = judge(run)
+    out = []
+    for letter, judged in sorted(passes.items()):
+        for candidate, record in judged.items():
+            meta = key[candidate]
+            for dimension in JUDGE_DIMENSIONS:
+                scored = record[dimension]
+                out.append(
+                    {
+                        "candidate_id": candidate,
+                        "lesson": meta["lesson"],
+                        "condition": meta["condition"],
+                        "draw": int(meta["repeat"]),
+                        "pass": letter,
+                        "dimension": dimension,
+                        "score": scored["score"],
+                        "evidence": " | ".join(scored.get("evidence") or []),
+                    }
+                )
+    return out
+
+
+#: What the run recorded about producing each pack. ``passed`` and ``failed_checks`` are
+#: the validation rung's own verdict on itself and exist only where validation ran.
+GENERATION_FIELDS = (
+    "lesson",
+    "condition",
+    "repeat",
+    "units",
+    "blocks",
+    "blocks_with_source_refs",
+    "evidence_items",
+    "evidence_chars",
+    "chars",
+    "recall",
+    "validated",
+    "passed",
+    "findings",
+    "repaired",
+    "repair_rounds",
+    "failed_checks",
+)
+
+
+def generation_rows(run: str) -> list[dict[str, Any]]:
+    """Whether each condition's components ran, and whether validation closed."""
+    record = json.loads((sources.H1_RUNS / run / "run.json").read_text())
+    return [{field: case.get(field) for field in GENERATION_FIELDS} for case in record["cases"]]
+
+
 def coverage(folder: Path) -> list[dict[str, Any]]:
     """One row per document: how much of it is answered."""
     out = []
@@ -194,13 +270,15 @@ def _sheet(book, title: str, rows: list[dict[str, Any]]) -> None:
         page.column_dimensions[page.cell(1, index).column_letter].width = min(width + 2, 60)
 
 
-def workbook(folder: Path, out: Path) -> Path:
+def workbook(folder: Path, out: Path, run: str = "c0c3-prism-objective") -> Path:
     """The de-anonymised record: every mark, every comment, and what is still outstanding."""
     plans = sources.plans()
     book = openpyxl.Workbook()
     book.remove(book.active)
     _sheet(book, "H1 scores", h1_rows(folder, plans))
     _sheet(book, "H2 comparisons", h2_rows(folder))
+    _sheet(book, "Judge scores", judge_rows(run))
+    _sheet(book, "Generation record", generation_rows(run))
     _sheet(book, "Coverage", coverage(folder))
     out.parent.mkdir(parents=True, exist_ok=True)
     book.save(out)
