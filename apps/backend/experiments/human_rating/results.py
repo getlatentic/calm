@@ -140,6 +140,7 @@ def h1_rows(folder: Path, plans: dict[str, Any]) -> list[dict[str, Any]]:
 def h2_rows(folder: Path) -> list[dict[str, Any]]:
     """Every Part 2 comparison, with the chosen side resolved to the arm it was."""
     key = {(a.rater, a.external_id): a for a in mapping.load_h2()}
+    stratum = {row["student"]: row["ability_stratum"] for row in students()}
     out = []
     for path in sorted(folder.glob("Part 2*/Rater */*.docx")):
         match = DOCUMENT.match(path.name)
@@ -156,6 +157,7 @@ def h2_rows(folder: Path) -> list[dict[str, Any]]:
                     "internal_packet_id": assignment.internal_id,
                     "lesson": assignment.lesson,
                     "student": assignment.student,
+                    "ability_stratum": stratum.get(assignment.student, ""),
                     "objective_index": answer.objective,
                     "criterion": answer.criterion,
                     "chose": answer.column,
@@ -231,6 +233,50 @@ def generation_rows(run: str) -> list[dict[str, Any]]:
     return [{field: case.get(field) for field in GENERATION_FIELDS} for case in record["cases"]]
 
 
+#: The nine were drawn at random from three ability categories in a class of forty. The
+#: category itself was never written down, but the teacher's own totals were, so the
+#: grouping is recovered from the record rather than from anyone's memory of the draw.
+STRATA = ("top", "middle", "lower")
+MARK = re.compile(r"(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?)")
+
+
+def _share(total: Any) -> float | None:
+    """A teacher's mark, written "6/8", as the share of the paper they got right."""
+    found = MARK.search(str(total or ""))
+    return float(found.group(1)) / float(found.group(2)) if found else None
+
+
+def students(lessons: tuple[str, ...] = ("t2-w09", "t3-w02", "t3-w05")) -> list[dict[str, Any]]:
+    """Each student, what the teacher marked them across the lessons, and their third.
+
+    Ranked on the mean share rather than a raw total: the three papers are out of four,
+    eight and six, so totals are not comparable and a sum would weight the longest paper
+    heaviest.
+    """
+    from experiments.h2_personalisation_eval.students import load
+
+    marked: dict[str, dict[str, Any]] = {}
+    for lesson in lessons:
+        for script in load(lesson).students:
+            marked.setdefault(script.id, {})[lesson] = script.teacher_total
+    rows = []
+    for student, totals in marked.items():
+        shares = [v for v in (_share(t) for t in totals.values()) if v is not None]
+        rows.append(
+            {
+                "student": student,
+                **{lesson: totals.get(lesson) for lesson in lessons},
+                "mean_share_correct": round(sum(shares) / len(shares), 3) if shares else None,
+                "lessons_sat": len(shares),
+            }
+        )
+    rows.sort(key=lambda r: r["mean_share_correct"] or 0, reverse=True)
+    for rank, row in enumerate(rows):
+        row["ability_rank"] = rank + 1
+        row["ability_stratum"] = STRATA[min(rank * len(STRATA) // len(rows), len(STRATA) - 1)]
+    return rows
+
+
 def coverage(folder: Path) -> list[dict[str, Any]]:
     """One row per document: how much of it is answered."""
     out = []
@@ -281,6 +327,7 @@ def workbook(folder: Path, out: Path, run: str = "c0c3-prism-objective") -> Path
     book.remove(book.active)
     _sheet(book, "H1 scores", h1_rows(folder, plans))
     _sheet(book, "H2 comparisons", h2_rows(folder))
+    _sheet(book, "Students", students())
     _sheet(book, "Judge scores", judge_rows(run))
     _sheet(book, "Generation record", generation_rows(run))
     _sheet(book, "Coverage", coverage(folder))

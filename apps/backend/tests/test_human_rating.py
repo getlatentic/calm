@@ -384,3 +384,33 @@ def test_a_row_a_rater_added_is_not_a_missing_rating(tmp_path: Path):
     assert sheets == 1
     assert len(marks) == len(H1_CRITERIA), "every criterion row is read"
     assert unanswered == 0, "the blank row a rater created is not a missing rating"
+
+
+def test_a_teachers_mark_is_read_as_a_share_not_a_total():
+    """The three papers are out of four, eight and six, so totals do not compare.
+
+    Ranking on a sum would put whoever sat the eight-mark paper best at the top of the
+    class regardless of the other two.
+    """
+    assert results._share("6/8") == 0.75
+    assert results._share("1/4") == 0.25
+    assert results._share(None) is None and results._share("") is None
+    assert results._share("no mark recorded") is None
+
+
+@pytest.mark.skipif(
+    not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
+)
+def test_the_nine_are_split_into_three_ability_thirds():
+    """The sample was drawn from three ability categories; the categories were not kept.
+
+    They are recovered from the teacher's own totals so the grouping comes from the
+    record. Every student sat at least two of the three papers, so no third rests on one.
+    """
+    rows = results.students()
+    assert len(rows) == 9
+    assert Counter(r["ability_stratum"] for r in rows) == {"top": 3, "middle": 3, "lower": 3}
+    shares = [r["mean_share_correct"] for r in rows]
+    assert shares == sorted(shares, reverse=True), "ranked best first"
+    assert min(shares) < 0.5 < max(shares), "the sample spans the ability range"
+    assert all(r["lessons_sat"] >= 2 for r in rows)
