@@ -34,7 +34,7 @@ print("flags:", dict(zip(CONDS,fails)))
 
 plt.rcParams.update({"font.family":"serif","font.serif":["Times New Roman","DejaVu Serif"],
                      "font.size":10.5,"axes.linewidth":0.7})
-fig,(ax1,ax2)=plt.subplots(1,2,figsize=(6.6,2.45),gridspec_kw={"width_ratios":[1.35,1]})
+fig,(ax1,ax2)=plt.subplots(1,2,figsize=(6.6,2.0),gridspec_kw={"width_ratios":[1.35,1]})
 x=range(4)
 for l in L: ax1.plot(x,[cf(l,c) for c in CONDS],color="0.75",lw=0.8,marker="o",ms=2.6,zorder=2)
 ax1.plot(x,fid,color="#1a1a1a",lw=2.0,marker="o",ms=5,zorder=4,label="fidelity (primary)")
@@ -48,12 +48,12 @@ ax1.spines[['top','right']].set_visible(False)
 bars=ax2.bar([0,1,2,3],fails,color=["#b03a2e","#8d9499","#8d9499","#8d9499"],width=0.62)
 ax2.set_xticks([0,1,2,3]); ax2.set_xticklabels(CONDS)
 ax2.set_ylabel("packs with a judge score < 4"); ax2.set_xlabel("component added")
-ax2.set_ylim(0,10)
+ax2.set_ylim(0,10); ax2.set_yticks([0,2,4,6,8,10])
 ax2.set_title("Packs receiving a judge score below 4", fontsize=10.5, pad=6)
 ax2.spines[['top','right']].set_visible(False)
 for b,v in zip(bars,fails):
     ax2.text(b.get_x()+b.get_width()/2, v+0.25, str(v), ha="center", fontsize=10,
              fontweight="bold" if v else "normal")
-fig.tight_layout(pad=0.6)
+fig.tight_layout(pad=0.6, w_pad=1.6)
 fig.savefig("~/workspace/plan-to-tutor/.claude/worktrees/goofy-chatelet-f77782/apps/backend/experiments/submissions/africa-in-ai-neurips26/results.pdf", bbox_inches="tight")
 print("written")
