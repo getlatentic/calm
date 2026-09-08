@@ -33,26 +33,26 @@ fails=[sum(low.get(k,False) for k in pm_c if k[1]==c) for c in CONDS]
 print("flags:", dict(zip(CONDS,fails)))
 
 plt.rcParams.update({"font.family":"serif","font.serif":["Times New Roman","DejaVu Serif"],
-                     "font.size":8.5,"axes.linewidth":0.7})
-fig,(ax1,ax2)=plt.subplots(1,2,figsize=(6.6,2.15),gridspec_kw={"width_ratios":[1.35,1]})
+                     "font.size":10.5,"axes.linewidth":0.7})
+fig,(ax1,ax2)=plt.subplots(1,2,figsize=(6.6,2.45),gridspec_kw={"width_ratios":[1.35,1]})
 x=range(4)
-for l in L: ax1.plot(x,[cf(l,c) for c in CONDS],color="0.75",lw=0.8,marker="o",ms=2.2,zorder=2)
+for l in L: ax1.plot(x,[cf(l,c) for c in CONDS],color="0.75",lw=0.8,marker="o",ms=2.6,zorder=2)
 ax1.plot(x,fid,color="#1a1a1a",lw=2.0,marker="o",ms=5,zorder=4,label="fidelity (primary)")
 ax1.plot(x,comp,color="#4a6fa5",lw=1.3,ls="--",marker="s",ms=3.4,zorder=3,label="composite (4 dims)")
 ax1.set_xticks(list(x)); ax1.set_xticklabels(CONDS)
 ax1.set_ylabel("judge score (1–5)"); ax1.set_xlabel("component added")
-ax1.set_title("Lesson-specification fidelity by rung", fontsize=9, pad=6)
-ax1.legend(frameon=False, fontsize=7, loc="lower right")
+ax1.set_title("Lesson-specification fidelity by rung", fontsize=10.5, pad=6)
+ax1.legend(frameon=False, fontsize=9, loc="lower right")
 ax1.spines[['top','right']].set_visible(False)
 
 bars=ax2.bar([0,1,2,3],fails,color=["#b03a2e","#8d9499","#8d9499","#8d9499"],width=0.62)
 ax2.set_xticks([0,1,2,3]); ax2.set_xticklabels(CONDS)
 ax2.set_ylabel("packs with a judge score < 4"); ax2.set_xlabel("component added")
 ax2.set_ylim(0,10)
-ax2.set_title("Packs receiving a judge score below 4", fontsize=9, pad=6)
+ax2.set_title("Packs receiving a judge score below 4", fontsize=10.5, pad=6)
 ax2.spines[['top','right']].set_visible(False)
 for b,v in zip(bars,fails):
-    ax2.text(b.get_x()+b.get_width()/2, v+0.25, str(v), ha="center", fontsize=8.5,
+    ax2.text(b.get_x()+b.get_width()/2, v+0.25, str(v), ha="center", fontsize=10,
              fontweight="bold" if v else "normal")
 fig.tight_layout(pad=0.6)
 fig.savefig("~/workspace/plan-to-tutor/.claude/worktrees/goofy-chatelet-f77782/apps/backend/experiments/submissions/africa-in-ai-neurips26/results.pdf", bbox_inches="tight")
