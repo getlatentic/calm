@@ -18,6 +18,7 @@ import pytest
 
 from app.config import CONFIG
 from experiments.human_rating import (
+    export,
     forms,
     h1_document,
     inspect,
@@ -414,3 +415,49 @@ def test_the_nine_are_split_into_three_ability_thirds():
     assert shares == sorted(shares, reverse=True), "ranked best first"
     assert min(shares) < 0.5 < max(shares), "the sample spans the ability range"
     assert all(r["lessons_sat"] >= 2 for r in rows)
+
+
+#: The committed snapshot as published: the full assignment roster, before any rater
+#: touched it. That is what makes it the right fixture for the export's roster and
+#: blinding guarantees — every cell in it is legitimately unanswered.
+DELIVERED = Path(__file__).resolve().parents[1] / "experiments" / "human_rating" / "delivered"
+
+
+def test_a_comparative_response_is_the_column_not_the_tick_the_rater_typed():
+    """The rater writes only "Yes"; the answer is which column carries it.
+
+    Reading the typed mark as the response loses the whole scale — every row scores
+    alike, or not at all. The export did exactly that until the CSV came back with an
+    empty score on every answered row.
+    """
+    assert export._score("B clearly better", "P0", "P1") == ("P1", 2)
+    assert export._score("B clearly better", "P1", "P0") == ("P0", -2)
+    assert export._score("A slightly better", "P0", "P1") == ("P0", -1)
+    assert export._score("A slightly better", "P1", "P0") == ("P1", 1)
+    assert export._score("About the same", "P0", "P1") == ("neither", 0)
+
+
+def test_the_export_carries_every_assigned_cell_and_scores_no_silence_as_a_tie():
+    """Zero is a rater calling the two equal. A cell nobody answered is not a zero."""
+    rows = export.ratings_long(DELIVERED, sources.plans())
+    assert len(rows) == 210, "the roster is 70 objective panels by three criteria"
+    blank = [r for r in rows if r["response_status"] == "blank"]
+    assert len(blank) == len(rows), "nothing in the as-published snapshot is answered"
+    assert all(r["score_used"] == "" and r["response_raw"] == "" for r in blank)
+
+
+def test_both_copies_of_a_case_share_a_panel_id_though_they_swap_a_and_b():
+    """The join key has to survive the blinding, or two ratings look like two targets.
+
+    Keying on the packet id instead once made a fully doubly-rated design read as having
+    no overlap at all.
+    """
+    rows = export.ratings_long(DELIVERED, sources.plans())
+    raters, sides, packets = {}, {}, {}
+    for row in rows:
+        raters.setdefault(row["panel_id"], set()).add(row["rater_id"])
+        sides.setdefault(row["panel_id"], set()).add((row["condition_a"], row["condition_b"]))
+        packets.setdefault(row["panel_id"], set()).add(row["external_packet_id"])
+    assert raters and all(len(v) == 2 for v in raters.values())
+    assert all(v == {("P0", "P1"), ("P1", "P0")} for v in sides.values())
+    assert all(len(v) == 2 for v in packets.values()), "the two copies stay separately blinded"
