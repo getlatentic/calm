@@ -26,6 +26,7 @@ from experiments.human_rating import (
     mapping,
     material,
     panels,
+    provenance,
     render,
     results,
     sources,
@@ -513,3 +514,49 @@ def test_a_heading_that_matches_no_objective_resolves_to_nothing_rather_than_gue
     )
     assert shown and shown[0].objective_id is None
     assert not shown[0].resolved
+
+
+def _panel_row(case: str, objective: str, rater: str, ordinal: int = 1) -> dict:
+    return {
+        "case_id": case,
+        "objective_id": objective,
+        "rater_id": rater,
+        "panel_ordinal": ordinal,
+    }
+
+
+def test_the_copy_guard_answers_no_when_the_two_copies_name_different_objectives():
+    """The guard has to be able to fail, or it is not a guard.
+
+    Its first version keyed on the panel ordinal and read back with the objective id, so
+    all 35 lookups missed and every panel inherited a default of True — a check that
+    could only ever agree.
+    """
+    agreed = provenance._copies_agree(
+        [
+            _panel_row("les/stu", "lo-01", "rater-1"),
+            _panel_row("les/stu", "lo-01", "rater-2"),
+        ]
+    )
+    assert agreed == {("les/stu", "lo-01"): "yes"}
+
+    disagreed = provenance._copies_agree(
+        [
+            _panel_row("les/stu", "lo-01", "rater-1"),
+            _panel_row("les/stu", "lo-02", "rater-2"),
+        ]
+    )
+    assert disagreed == {("les/stu", "lo-01"): "no", ("les/stu", "lo-02"): "no"}
+
+
+def test_the_copy_guard_will_not_pass_one_rater_or_the_same_objective_at_two_positions():
+    one_rater = provenance._copies_agree([_panel_row("les/stu", "lo-01", "rater-1")])
+    assert one_rater == {("les/stu", "lo-01"): "no"}
+
+    shifted = provenance._copies_agree(
+        [
+            _panel_row("les/stu", "lo-01", "rater-1", ordinal=1),
+            _panel_row("les/stu", "lo-01", "rater-2", ordinal=2),
+        ]
+    )
+    assert shifted == {("les/stu", "lo-01"): "no"}

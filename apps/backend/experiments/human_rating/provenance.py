@@ -60,12 +60,26 @@ def panel_provenance(folder: Path, plans: dict[str, Any]) -> list[dict[str, Any]
     return rows
 
 
-def _copies_agree(rows: list[dict[str, Any]]) -> dict[str, bool]:
-    """Whether the two raters' copies of a panel named the same objective."""
-    seen: dict[tuple[str, int], set[str]] = {}
+def _copies_agree(rows: list[dict[str, Any]]) -> dict[tuple[str, str], str]:
+    """Whether both raters' copies of a case-objective named that same objective.
+
+    Keyed by ``(case_id, objective_id)`` — the tuple the caller holds. An earlier version
+    built the key from the panel *ordinal* and read it back with the objective id, so all
+    35 lookups missed and every panel inherited a default of ``True``: a guard that could
+    only ever agree. Absent evidence now answers ``unknown``, never ``yes``.
+    """
+    raters: dict[tuple[str, str], set[str]] = {}
+    ordinals: dict[tuple[str, str], set[int]] = {}
     for row in rows:
-        seen.setdefault((row["case_id"], row["panel_ordinal"]), set()).add(row["objective_id"])
-    return {f"{case}/obj{ordinal}": len(v) == 1 for (case, ordinal), v in seen.items()}
+        if not row["objective_id"]:
+            continue
+        key = (row["case_id"], row["objective_id"])
+        raters.setdefault(key, set()).add(row["rater_id"])
+        ordinals.setdefault(key, set()).add(row["panel_ordinal"])
+    return {
+        key: "yes" if len(who) == 2 and len(ordinals[key]) == 1 else "no"
+        for key, who in raters.items()
+    }
 
 
 def objective_generation_audit(
@@ -105,11 +119,9 @@ def objective_generation_audit(
                     "generation_outcome": outcomes.get(objective, "not_recorded"),
                     "evidence_in_prompt": "unknown",
                     "displayed_to_rater": "yes" if seen else "no",
-                    "copies_agree_on_objective": str(
-                        agree.get(f"{case}/obj{objective}", True)
-                    ).lower()
+                    "copies_agree_on_objective": agree.get((case, objective), "unknown")
                     if seen
-                    else "n/a",
+                    else "not_displayed",
                     "p0_section_sha256": _sha(before) if before else "",
                     "p1_section_sha256": _sha(after) if after else "",
                     "sections_in_p0": len(before or []),
