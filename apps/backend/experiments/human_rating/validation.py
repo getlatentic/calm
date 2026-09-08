@@ -155,23 +155,42 @@ def aggregation(rows: list[dict[str, Any]]) -> list[str]:
 
 
 def evidence(rows: list[dict[str, Any]]) -> list[str]:
-    counts = Counter(r["learner_evidence_status"] for r in rows)
-    n = len(rows)
+    """What the personaliser held for the objectives raters actually saw."""
+    counts = Counter(r["model_learner_state"] for r in rows)
+    resolution = Counter(r["objective_resolved_from"] for r in rows)
+    moved = [r for r in rows if r["objective_id"] != r["objective_id_legacy_positional"]]
     return [
-        "The personalisation run records, per objective, whether it had learner state to work "
-        "from. Carried into the ratings table as `learner_evidence_status`:",
+        "Each panel's objective is read from the heading the delivered document prints, "
+        "not from the panel's position.",
         "",
-        f"- **available: {counts['available']}** of {n} assigned cells "
-        f"({counts['available'] / n:.0%})",
-        f"- **unavailable (`no_learner_state`): {counts['unavailable']}** of {n} "
-        f"({counts['unavailable'] / n:.0%})",
+        f"- objective resolved from the document heading: **{resolution['document heading']}** "
+        f"of {len(rows)} rows",
+        f"- personaliser held learner state: **{counts['state_present']}** of {len(rows)}",
+        f"- state absent: {counts['state_absent']}  |  unknown: {counts['unknown']}",
         "",
-        "**More than half the assigned cells concern objectives for which the personaliser had "
-        "no learner evidence**, yet P1 differs from P0 on every one of the 26 cases (no pair is "
-        "byte-identical). Raters were asked whether the material responds to what the learner "
-        "demonstrated, on objectives where nothing was demonstrated. This is a first-order "
-        "candidate explanation for the ratings and should be examined before any subgroup "
-        "interpretation.",
+        "**Every objective shown to a rater had learner state.** The renderer emits a panel "
+        "only for objectives a student has class work for, so this is the design working, "
+        "not a finding.",
+        "",
+        "### A previously reported finding, withdrawn",
+        "",
+        f"An earlier export took each panel's objective from its **ordinal**, which is wrong "
+        f"whenever the shown objectives are not the first ones in the lesson: "
+        f"**{len(moved)} of {len(rows)} rows** carried the wrong objective id, across "
+        f"{len({r['panel_id'] for r in moved})} of {len({r['panel_id'] for r in rows})} panels. "
+        "That mislabelling alone produced the reported claim that 108 assigned cells "
+        "concerned objectives with no learner evidence. **The claim was an artefact of the "
+        "export and is withdrawn.** `objective_id_legacy_positional` keeps the old value so "
+        "the diff is inspectable.",
+        "",
+        "### What personalisation changed, per objective",
+        "",
+        "Comparing P0 and P1 **section by section within an objective**, rather than hashing "
+        "the whole pack: P1 changed exactly the **35** objectives it held state for and left "
+        "the **34** it did not **byte-identical**. A whole-pack hash differs as soon as one "
+        "section does, so the earlier observation that P1 differs from P0 in all 26 cases "
+        "carried no implication about untargeted rewriting. See "
+        "`objective_generation_audit.csv`.",
     ]
 
 

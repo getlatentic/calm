@@ -23,7 +23,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from . import export, sources, validation
+from . import export, provenance, sources, validation
 from .protocol import COMPARISON, H2_CRITERIA
 
 #: Every estimate reported to the researcher from this dataset, with the metadata that
@@ -108,8 +108,10 @@ def rubric_markdown() -> str:
         "",
         "## Rated objectives",
         "",
-        "Not every objective carries a panel — only those the pipeline emitted a comparison",
-        "for. Documents hold one or two panels; 35 distinct panels across 26 cases.",
+        "Not every objective carries a panel — only those the student has class work for, sorted",
+        "into curriculum order. Documents hold one or two panels; 35 distinct panels across 26",
+        "cases. **The panel's ordinal therefore does not identify its objective**; the heading",
+        "does, and `objective_resolved_from` records that it was read from there.",
         "",
         "## Missingness",
         "",
@@ -163,16 +165,26 @@ Rebuild with::
 1. `reproduction/validation_report.md` — every count recomputed from the exported table
 2. `part2/rubric_and_design.md` — what a rater saw, the response coding, the A/B rule
 3. `reproduction/reported_results.csv` — every previously reported estimate with its
-   method, unit, weighting and status. **Five of nine are withdrawn or not defended.**
-4. `part2/ratings_long.csv` — the data
+   method, unit, weighting and status. **Seven of eleven are withdrawn, not defended, or
+   flagged as misleading as stated.**
+4. `part2/panel_provenance.csv` — what each of the 70 rater-panels actually displayed
+5. `part2/objective_generation_audit.csv` — per objective: learner state, whether it was
+   shown, and whether P1 changed that objective's sections
+6. `part2/ratings_long.csv` — the data
 
-## Three things that will bite an analyst who skips the above
+## Four things that will bite an analyst who skips the above
 
 **Join on `panel_id`, never on a packet id.** Each case was delivered twice, with
 different blind packet ids and opposite A/B order. The internal id carries a copy suffix
 (`h2-l01-s02-c1` / `-c2`); joining on it treats two independent ratings of the same
 material as two different targets. That exact error was made here and produced a claim
 that the design had no rater overlap, when in fact every panel is doubly rated.
+
+**A panel's objective is the one its heading names, never the one at its position.** Only
+objectives a student has class work for get a panel, so the shown objectives are a subset
+of the lesson's list, not a prefix. Reading the ordinal misidentified 36 of 70 panels here
+and manufactured an entire reported finding — see `panel_provenance.csv`, which keeps the
+old value beside the right one.
 
 **The 26 cases are not independent.** Nine learners recur across three lessons, and one
 P0 pack per lesson is shared by every learner in it — three base packs behind 26 cases.
@@ -242,7 +254,15 @@ def _structural_facts(run: str) -> dict[str, Any]:
 
 
 def build(folder: Path, out: Path, run: str = export.RUN) -> Path:
+    plans = sources.plans()
     export.bundle(folder, out)
+    export.write_csv(
+        out / "part2" / "panel_provenance.csv", provenance.panel_provenance(folder, plans)
+    )
+    export.write_csv(
+        out / "part2" / "objective_generation_audit.csv",
+        provenance.objective_generation_audit(folder, plans, run),
+    )
     (out / "part2" / "rubric_and_design.md").write_text(rubric_markdown(), encoding="utf-8")
     (out / "README.md").write_text(README, encoding="utf-8")
 

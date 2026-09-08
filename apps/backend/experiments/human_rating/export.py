@@ -34,7 +34,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import mapping, reference, sources
+from . import mapping, panels, reference, sources
 from .protocol import H2_CRITERIA
 from .results import DOCUMENT, answers, students
 
@@ -115,10 +115,15 @@ def ratings_long(folder: Path, plans: dict[str, Any], run: str = RUN) -> list[di
         job = key[(f"rater-{match['rater']}", match["external"])]
         marks, sheets, _ = answers(path)
         given = {(m.objective, m.criterion): m for m in marks}
-        ids = _objectives(job.lesson, plans)
+        # The document names its own objective. Its ordinal does not: only objectives the
+        # student has class work for get a panel, so panel 1 is whichever of those comes
+        # first in curriculum order. Reading position instead misidentified 36 of 70.
+        shown = {p.ordinal: p for p in panels.displayed(path, plans[job.lesson])}
+        legacy = _objectives(job.lesson, plans)
         pack = packs[(job.lesson, job.student)]
         for sheet in range(1, sheets + 1):
-            objective = ids[sheet - 1] if sheet <= len(ids) else ""
+            panel = shown.get(sheet)
+            objective = (panel.objective_id or "") if panel else ""
             for criterion in range(1, len(H2_CRITERIA) + 1):
                 mark = given.get((sheet, criterion))
                 arm, score = _score(mark.column, job.a, job.b) if mark else ("", None)
@@ -131,7 +136,11 @@ def ratings_long(folder: Path, plans: dict[str, Any], run: str = RUN) -> list[di
                         "learner_id": job.student,
                         "lesson_id": job.lesson,
                         "objective_id": objective,
-                        "objective_index": sheet,
+                        "objective_resolved_from": "document heading" if panel else "not found",
+                        "objective_id_legacy_positional": (
+                            legacy[sheet - 1] if sheet <= len(legacy) else ""
+                        ),
+                        "panel_ordinal": sheet,
                         "rater_id": job.rater,
                         "criterion_id": H2_CRITERIA[criterion - 1].id,
                         "criterion_index": criterion,
@@ -151,9 +160,12 @@ def ratings_long(folder: Path, plans: dict[str, Any], run: str = RUN) -> list[di
                         "chosen_arm": arm,
                         "score_used": "" if score is None else score,
                         "score_coding_id": SCORE_CODING if mark else "",
-                        "learner_evidence_status": {
-                            "personalised": "available",
-                            "no_learner_state": "unavailable",
+                        # What the personaliser held, not what the rater saw and not
+                        # whether the learner demonstrated anything. Three different
+                        # questions; only this one is answerable from the run record.
+                        "model_learner_state": {
+                            "personalised": "state_present",
+                            "no_learner_state": "state_absent",
                         }.get(pack.evidence.get(objective, ""), "unknown"),
                         "rater_reference_id": f"{job.external_id}-lm",
                         "submitted_at": "",
@@ -170,7 +182,8 @@ def learner_rows() -> list[dict[str, Any]]:
     return [
         {
             "learner_id": row["student"],
-            "sampling_stratum": row["ability_stratum"],
+            "reconstructed_attainment_group": row["ability_stratum"],
+            "original_sampling_stratum": "unknown",
             "attainment_rank": row["ability_rank"],
             "attainment_score": row["mean_share_correct"],
             "attainment_score_definition": "mean share correct across the lessons sat",
@@ -178,8 +191,8 @@ def learner_rows() -> list[dict[str, Any]]:
             "population_ranked": "the nine selected learners, NOT the class of forty",
             "attainment_source": "teacher's marks on the three study lessons' class work",
             "attainment_measured": "same class work that produced the P1 learner state",
-            "stratum_definition": "reconstructed post hoc: rank thirds of the nine",
-            "stratum_recorded_at_sampling": "no",
+            "group_definition": "reconstructed post hoc: rank thirds of the nine",
+            "group_recorded_at_sampling": "no",
             "selection_method": "stratified random from three teacher-assigned ability "
             "categories in a class of forty; the categories were not recorded",
             "eligible_stratum_population_n": "",
@@ -254,7 +267,9 @@ def manifest(out: Path, folder: Path, ratings: list[dict[str, Any]]) -> dict[str
         "collection_complete": False,
         "collection_note": "rater-4 has 11 unanswered cells; all other raters complete",
         "code_commit": _commit(),
-        "source_folder": str(folder),
+        # The delivered folder sits under a personal cloud-storage path carrying the
+        # researcher's address. The bundle circulates; the path does not.
+        "source_folder": f".../{folder.name}",
         "part2_run": RUN,
         "counts": {
             "assigned_criterion_cells": len(ratings),
@@ -274,6 +289,8 @@ def manifest(out: Path, folder: Path, ratings: list[dict[str, Any]]) -> dict[str
             "missing_reason: never recorded; all blanks are 'unknown'",
             "response_code_raw: the form stores free text, not a code",
             "the sampling strata were not recorded at selection and are reconstructed",
+            "evidence_in_prompt: whether learner state reached the prompt is recorded "
+            "nowhere and is NOT inferred from the generation outcome",
         ],
         "not_included": [
             "P0/P1 pack text and learner class work — real minors' data, held back "

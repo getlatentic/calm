@@ -25,6 +25,7 @@ from experiments.human_rating import (
     layout,
     mapping,
     material,
+    panels,
     render,
     results,
     sources,
@@ -461,3 +462,54 @@ def test_both_copies_of_a_case_share_a_panel_id_though_they_swap_a_and_b():
     assert raters and all(len(v) == 2 for v in raters.values())
     assert all(v == {("P0", "P1"), ("P1", "P0")} for v in sides.values())
     assert all(len(v) == 2 for v in packets.values()), "the two copies stay separately blinded"
+
+
+def _comparison_stream(*titles: str) -> list[tuple[str, str]]:
+    """A document's styled paragraphs, carrying one comparison panel per title."""
+    stream = [("Heading1", "Revision Material Evaluation Worksheet")]
+    for ordinal, title in enumerate(titles, start=1):
+        stream += [
+            ("Heading2", f"Objective {ordinal} of {len(titles)} — your comparison"),
+            ("Normal", "Write Yes in one box on each row."),
+            ("Normal", f"Learning objective. {title}"),
+        ]
+    return stream
+
+
+def _two_objective_plan() -> dict:
+    """A plan whose objectives are deliberately not what a positional read would pick."""
+    return {
+        "lesson_plan_objectives": [
+            {"lesson_objective_id": "lo-01", "objective_text": "first objective"},
+            {"lesson_objective_id": "lo-02", "objective_text": "second objective"},
+            {"lesson_objective_id": "lo-03", "objective_text": "third objective"},
+        ]
+    }
+
+
+def test_a_panel_resolves_to_the_objective_it_names_not_the_one_at_its_position():
+    """Only objectives the student has class work for are shown, so panel 1 is not lo-01.
+
+    Reading the ordinal instead misidentified 36 of the 70 delivered panels, and that
+    error alone produced a reported finding that half the rated objectives had no learner
+    evidence behind them.
+    """
+    plan = _two_objective_plan()
+    only_second = panels.resolve(_comparison_stream("second objective"), plan)
+    assert [p.objective_id for p in only_second] == ["lo-02"]
+    assert only_second[0].ordinal == 1
+
+
+def test_a_gap_in_the_shown_objectives_does_not_shift_the_ones_after_it():
+    plan = _two_objective_plan()
+    shown = panels.resolve(_comparison_stream("first objective", "third objective"), plan)
+    assert [p.objective_id for p in shown] == ["lo-01", "lo-03"]
+
+
+def test_a_heading_that_matches_no_objective_resolves_to_nothing_rather_than_guessing():
+    """A wrong id that looks plausible is worse than a gap that announces itself."""
+    shown = panels.resolve(
+        _comparison_stream("an objective this lesson never had"), _two_objective_plan()
+    )
+    assert shown and shown[0].objective_id is None
+    assert not shown[0].resolved
