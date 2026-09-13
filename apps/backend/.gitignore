@@ -21,3 +21,12 @@ wheels/
 
 # FD-04 local provenance-image uploads (prod uses UPLOADS_DIR outside the checkout)
 var/uploads/
+
+# H1 condition-eval rendered rating packets/worksheets and LM traces. These are
+# regenerated from the GTC field dataset, which concerns real minors and is kept
+# out of git. Scoped one level below rating/ on purpose: run.json,
+# fingerprint.json and rating/{RATING-RESULTS.md,_key.json,judgments.json} under
+# the same run dirs are committed inputs and verdicts.
+experiments/h1_condition_eval/runs/*/rating/packets/
+experiments/h1_condition_eval/runs/*/rating/worksheets/
+experiments/h1_condition_eval/runs/*/traces.jsonl
