@@ -4,7 +4,10 @@ pandoc does the body, by way of HTML: the packs carry the HTML the model wrote �
 lists, line breaks, superscripts — and read straight into docx those tags are dropped
 with their structure, while an HTML round trip keeps them. TeX becomes native Word
 equations, which Google Docs imports as equations, and pipe tables become tables a rater
-can type into. :mod:`layout` then gives the document the study's look.
+can type into. The page, the type and every table's width come from
+:mod:`template`'s reference document, so pandoc sizes them correctly rather than being
+corrected afterwards. :mod:`layout` supplies what a reference document cannot: the
+footer fields, the page breaks, and the ruling on the forms.
 
 The leak scan is the last thing that runs before a document is written, and it runs
 again on the document as written. Every token that could de-anonymise a set — a
@@ -21,7 +24,7 @@ from pathlib import Path
 
 from docx import Document
 
-from . import layout
+from . import layout, template
 
 #: fancy_lists is off: a teacher's "(a) Define statistic" is an item's text, not a nested
 #: lettered list.
@@ -71,7 +74,17 @@ def to_docx(markdown: str, path: Path, *, rater_number: int, set_id: str) -> Non
         capture_output=True,
     ).stdout
     subprocess.run(
-        ["pandoc", "-f", "html", "-t", "docx", "-o", str(path)],
+        [
+            "pandoc",
+            "-f",
+            "html",
+            "-t",
+            "docx",
+            "--reference-doc",
+            str(template.PATH),
+            "-o",
+            str(path),
+        ],
         input=html,
         check=True,
         capture_output=True,

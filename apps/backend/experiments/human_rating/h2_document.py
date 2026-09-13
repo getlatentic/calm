@@ -16,12 +16,13 @@ from .forms import (
     class_work_table,
     closing_comments,
     guide,
+    marked_question,
     scoring_body,
 )
 from .instructions import H2_STEPS, instructions_page
 from .layout import PAGE_BREAK, titled_page
 from .mapping import H2Assignment
-from .protocol import BAND_LABELS, H2_CRITERIA
+from .protocol import H2_CRITERIA
 from .sources import Materials, ObjectiveEvidence
 
 PART_TITLE = "Part 2 — Student-specific revision material evaluation"
@@ -42,23 +43,20 @@ def class_work_page(evidence: ObjectiveEvidence, objective_text: str, record_id:
         f"**Class work record.** {record_id}",
         "",
         *guide("Read what this student did for this objective. Nothing is scored on this page."),
-        f"**Result on the marked class work.** {evidence.summary}.  ",
-        f"**Instructional band.** {BAND_LABELS.get(evidence.band, evidence.band)}.",
+        f"**Result on the marked class work.** {evidence.summary}.",
         "",
     ]
     if evidence.recorded_misconception:
         lines += [f"**What the class work showed.** {evidence.recorded_misconception}", ""]
-    for i, response in enumerate(evidence.responses, start=1):
-        lines += [f"*Class work question {i}.* {response.question}", ""]
-        if response.expected:
-            lines += [f"Expected answer: {response.expected}", ""]
-        lines += ["The student wrote:", ""]
-        lines += [
-            f"> {line}" for line in (response.working or "(no working captured)").splitlines()
-        ]
-        lines += ["", f"Result: **{response.result}**", ""]
-        if response.interpretation:
-            lines += [f"Interpretation: {response.interpretation}", ""]
+    for number, response in enumerate(evidence.responses, start=1):
+        lines += marked_question(
+            number,
+            question=response.question,
+            wrote="<br/>".join((response.working or "").splitlines()),
+            expected=response.expected,
+            result=response.result,
+            interpretation=response.interpretation,
+        )
     return lines
 
 
@@ -85,8 +83,8 @@ def markdown(
             "Instructions and criteria",
             "The lesson",
             f"the {len(evidence)} objectives the student has class work for, five pages each",
-            "The complete Material A and Material B",
             "Closing comments",
+            "The complete Material A and Material B, for context",
         ],
         extra=[
             "### The student's class work, objective by objective",
@@ -96,12 +94,7 @@ def markdown(
             "",
             *class_work_table(
                 [
-                    (
-                        text,
-                        item.summary,
-                        BAND_LABELS.get(item.band, item.band),
-                        item.recorded_misconception or "—",
-                    )
+                    (text, item.summary, item.recorded_misconception or "—")
                     for text, item in zip(rated, evidence, strict=True)
                 ]
             ),
@@ -164,6 +157,12 @@ def markdown(
                 "descriptions below."
             ),
         )
+    lines += titled_page("Closing comments")
+    lines += closing_comments(
+        f"You should have given {len(rated) * len(H2_CRITERIA) * 2} scores in all: "
+        f"{len(H2_CRITERIA)} criteria for each of Material A and Material B, "
+        f"for each of the {len(rated)} rated objectives."
+    )
     for label, sections, ident in (
         ("A", a_sections, assignment.a_id),
         ("B", b_sections, assignment.b_id),
@@ -176,10 +175,4 @@ def markdown(
         lines += reference.material_header(plan)
         lines += material.whole(sections, level=3)
         lines.append("")
-    lines += titled_page("Closing comments")
-    lines += closing_comments(
-        f"You should have given {len(rated) * len(H2_CRITERIA) * 2} scores in all: "
-        f"{len(H2_CRITERIA)} criteria for each of Material A and Material B, "
-        f"for each of the {len(rated)} rated objectives."
-    )
     return "\n".join(lines)

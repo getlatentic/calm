@@ -14,6 +14,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+#: The comparative response, from one material to the other. "About the same" is a real
+#: answer: two materials can both be good, and forcing a winner would manufacture a
+#: difference the rater did not see.
+COMPARISON: tuple[str, ...] = (
+    "A clearly better",
+    "A slightly better",
+    "About the same",
+    "B slightly better",
+    "B clearly better",
+)
+
 SCALE: tuple[tuple[int, str], ...] = (
     (1, "Does not meet the criterion"),
     (2, "Meets the criterion only to a limited extent"),
@@ -36,6 +47,12 @@ class Criterion:
     """Rater descriptions for scores 1 through 5."""
     notes: tuple[str, ...] = ()
     """Guidance shown beside the scale, in the rater's language."""
+    better: str = ""
+    """What "better" means for this criterion, when two materials are weighed directly.
+
+    One line drawn from the criterion's own top descriptor. A comparative judgement asks
+    which way a criterion leans, and the anchor says which way is up.
+    """
 
 
 H1_CRITERIA: tuple[Criterion, ...] = (
@@ -114,7 +131,7 @@ H1_CRITERIA: tuple[Criterion, ...] = (
             "explained, well organised, and fully suitable for independent review and "
             "meaningful practice by the intended learners.",
         ),
-        notes=("A substantive mathematical error should prevent a score of 4 or 5.",),
+        notes=("A substantive mathematical error is a serious weakness, not a minor one.",),
     ),
 )
 
@@ -125,6 +142,10 @@ H1_CRITERIA: tuple[Criterion, ...] = (
 H2_CRITERIA: tuple[Criterion, ...] = (
     Criterion(
         id="learner_evidence_alignment",
+        better=(
+            "targets what this student's class work actually showed, without assuming "
+            "a need the evidence does not support"
+        ),
         construct="Learner-evidence alignment",
         name="Responds to what this student has demonstrated in mathematics",
         question=(
@@ -156,6 +177,10 @@ H2_CRITERIA: tuple[Criterion, ...] = (
     ),
     Criterion(
         id="adaptive_calibration",
+        better=(
+            "pitched where this student actually is — the right support for a "
+            "difficulty, real progression beyond a mastery"
+        ),
         construct="Adaptive calibration",
         name="Provides appropriate mathematical support and challenge",
         question=(
@@ -178,20 +203,26 @@ H2_CRITERIA: tuple[Criterion, ...] = (
             "degree of support without unnecessary repetition and offers an appropriate next "
             "level of mathematical challenge.",
         ),
+        #: Written against what the class work shows rather than against a band. The band
+        #: is the instruction the adapted material was written from, and a rater given it
+        #: is being handed one material's brief and asked to mark both against it.
+        #: Written as properties of the material rather than of a score, so the same
+        #: guidance serves a judgement made on a scale and one made between two materials.
         notes=(
-            "Remediate: high scores require support directed at the demonstrated difficulty or "
-            "prerequisite gap, with suitable explanations, representations, worked support, "
-            "and guided practice.",
-            "Reinforce: high scores require focused consolidation of partially secure "
-            "understanding without unnecessary full remediation.",
-            "Extend: high scores require meaningful progression beyond demonstrated mastery, "
-            "such as deeper reasoning, justification, generalisation, connections, non-routine "
-            "applications, or increased mathematical demand. Merely giving more questions at "
-            "the level already mastered should not receive a high score.",
+            "Where the class work shows a difficulty or a prerequisite gap, the material "
+            "must direct support at it, with suitable explanations, representations, worked "
+            "support, and guided practice.",
+            "Where the class work shows partially secure understanding, it must consolidate "
+            "that understanding without unnecessary full re-teaching.",
+            "Where the class work shows the objective already mastered, it must progress "
+            "meaningfully beyond it, such as deeper reasoning, justification, generalisation, "
+            "connections, non-routine applications, or increased mathematical demand. More "
+            "questions at the level already mastered is not progression.",
         ),
     ),
     Criterion(
         id="instructional_integrity",
+        better=("mathematically accurate throughout, and still on the stated objective and scope"),
         construct="Instructional integrity",
         name="Remains mathematically correct and focused on the learning objective",
         question=(
@@ -212,7 +243,7 @@ H2_CRITERIA: tuple[Criterion, ...] = (
             "learning objective and appropriate scope while adapting its support, examples, "
             "practice, or challenge for the student.",
         ),
-        notes=("A substantive mathematical error should prevent a score of 4 or 5.",),
+        notes=("A substantive mathematical error is a serious weakness, not a minor one.",),
     ),
 )
 

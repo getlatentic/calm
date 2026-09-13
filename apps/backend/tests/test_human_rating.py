@@ -18,21 +18,26 @@ import pytest
 
 from app.config import CONFIG
 from experiments.human_rating import (
+    export,
     forms,
     h1_document,
     inspect,
     layout,
     mapping,
+    material,
+    panels,
+    provenance,
     render,
+    results,
     sources,
 )
 from experiments.human_rating.instructions import general_instructions_markdown
-from experiments.human_rating.protocol import H1_CRITERIA, H2_CRITERIA
+from experiments.human_rating.protocol import COMPARISON, H1_CRITERIA, H2_CRITERIA
 
-H2_RUNS = Path(
-    "~/workspace/plan-to-tutor/.claude/worktrees/lucid-swartz-56efd4/apps/backend/"
-    "experiments/h2_personalisation_eval/runs"
-)
+#: The personalisation runs are in the repository; the learner evidence they are read
+#: against is not, so anything that needs a whole set still skips off this machine.
+H2_RUNS = sources.H2_RUNS
+H2_RUN = "h2-deepseek-clean"
 
 
 def test_part_2_speaks_of_the_student_while_the_constructs_keep_their_names():
@@ -202,7 +207,10 @@ def test_a_rendered_document_keeps_structure_breaks_pages_and_carries_its_footer
     assert "(a) Define statistic" in text, "no nested list"
     assert "hr-" not in xml and "**" not in text, "table markers read, then removed"
     assert "<w:b/>" in xml, "emphasis inside an authored table's cells"
-    assert xml.count("<w:cantSplit/>") == 4 + 2, "form rows never split across pages"
+    assert xml.count("<w:cantSplit/>") == 4 + 2 + 2, (
+        "form rows never split across pages: the grid, the box, and the key-value rows "
+        "that carry a student's working"
+    )
 
 
 def test_the_leak_scan_refuses_every_class_of_identifier(tmp_path: Path):
@@ -247,12 +255,12 @@ def test_a_set_reads_as_pages_a_rater_can_follow(tmp_path: Path):
 
 
 @pytest.mark.skipif(
-    not (H2_RUNS / "h2-gptoss-fixed" / "run.json").exists(), reason="learner data is machine-local"
+    not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
 )
 def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
     from experiments.human_rating import h2_document
 
-    run = sources.H2Run("h2-gptoss-fixed", H2_RUNS)
+    run = sources.H2Run(H2_RUN, H2_RUNS)
     plans = sources.plans()
     rows = mapping.load_h2()
     panels: Counter[str] = Counter()
@@ -285,3 +293,270 @@ def test_an_h2_set_rates_only_objectives_with_evidence_and_hides_the_learner():
             assert assignment.student not in text
     assert all(len(counts) == 1 for counts in per_case.values()), "a case's two copies differ"
     assert sum(panels.values()) == 2 * sum(next(iter(c)) for c in per_case.values())
+
+
+def test_a_comparison_cell_opens_bold_so_the_table_keeps_its_page():
+    """A Word heading keeps itself with the block after it.
+
+    In a cell taller than the space left on the page, that pair takes the whole table to
+    the next page and leaves the page it was on empty. Measured: a heading at the top of
+    the cell moved the table every time, and bold text never did.
+    """
+    section = {"title": "Perimeter", "blocks": [{"text": "Add the sides."}], "practice": []}
+    explanation, practice, answers = material.parts(section)
+    assert explanation[0] == "**Perimeter**"
+    assert not explanation[0].startswith("#")
+    assert practice == [] and answers == []
+    assert material.prose(section, level=4)[0].startswith("#### ")
+
+
+def test_a_comparison_sets_the_two_materials_row_for_row():
+    """Each part faces its own counterpart, whatever length the other side runs to."""
+    rows = [(["left one"], ["right one"]), ([], ["right only"]), (["left only"], [])]
+    table = "\n".join(forms.side_by_side(rows, ("Material A", "Material B"), tag="1"))
+    assert table.count("<tr><td>") == 3
+    assert forms.kind_of(re.search(r'id="([^"]+)"', table).group(1)) == forms.COMPARE
+    empty = "\n".join(forms.side_by_side([([], [])], ("Material A", "Material B"), tag="1"))
+    assert "<tr><td>" not in empty
+
+
+@pytest.mark.skipif(
+    not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
+)
+def test_a_comparative_set_pairs_the_materials_and_turns_the_page_sideways():
+    from experiments.human_rating import h2_comparative
+
+    run = sources.H2Run(H2_RUN, H2_RUNS)
+    plans = sources.plans()
+    assignment = next(a for a in mapping.load_h2() if a.order == 1)
+    evidence = sources.learner_evidence(assignment.lesson, assignment.student)
+    text = h2_comparative.markdown(
+        assignment,
+        plans[assignment.lesson],
+        run.materials(assignment.lesson, assignment.student),
+        evidence,
+    )
+    render.leak_scan(text)
+    assert text.count("— the two materials") == len(evidence)
+    assert text.count("— your comparison") == len(evidence)
+    # Every objective turns the page sideways once and turns it back once, and the last
+    # one is turned back before the complete materials.
+    assert text.count(layout.SHAPE[layout.LANDSCAPE]) == len(evidence)
+    assert text.count(layout.SHAPE[layout.PORTRAIT]) == len(evidence)
+    shapes = re.findall(r"\[\[\[(landscape|portrait)\]\]\]", text)
+    assert shapes == ["landscape", "portrait"] * len(evidence)
+    # Nothing asks for a score out of five any more.
+    assert "score (1–5)" not in text
+
+
+def test_only_the_grid_a_rater_answers_carries_both_marks_of_one():
+    """Two headings tell an answer sheet from its neighbours, and it takes both.
+
+    A page carries three tables that begin with "Criterion" and two that carry the
+    comparison columns. The answer sheet is the only one with both. Each test alone has
+    already let something through: keying on the first cell counted the criteria
+    reference, keying on the columns counted the worked example — as three comparisons
+    nobody made, on every set.
+    """
+    first, columns = "<th>Criterion</th>", f"<th>{COMPARISON[0]}</th>"
+    answered = "\n".join(forms.comparison_grid(H2_CRITERIA, tag="1"))
+    example = "\n".join(forms.comparison_example())
+    catalogue = "\n".join(forms.criteria_reference(H2_CRITERIA))
+    assert first in answered and columns in answered, "the answer sheet carries both"
+    for other, name in ((example, "the worked example"), (catalogue, "the criteria reference")):
+        assert not (first in other and columns in other), f"{name} reads as an answer sheet"
+    # Each heading alone still matches one of them, which is why both are required.
+    assert columns in example and first in catalogue
+    assert forms.CHOSEN in example and forms.CHOSEN not in answered
+
+
+def test_a_row_a_rater_added_is_not_a_missing_rating(tmp_path: Path):
+    """Google Docs adds a table row when Tab is pressed in the last cell.
+
+    One such row exists in the delivered Part 1 documents. Counted as a criterion, it
+    reports a rating absent that the instrument never asked for — which is how a
+    coverage total came to disagree with the design by one.
+    """
+    grid = forms.rating_grid(H1_CRITERIA, ("Your",), tag="1")
+    filled = [line.replace("<td></td>", "<td>4</td>", 1) for line in grid]
+    stray = "<tr><td></td><td></td><td></td></tr>"
+    markdown = "\n".join([*filled[:-2], stray, *filled[-2:]])
+    path = tmp_path / "set.docx"
+    render.to_docx(markdown, path, rater_number=1, set_id="Evaluation Set h1-pkt-000")
+    marks, sheets, unanswered = results.answers(path)
+    assert sheets == 1
+    assert len(marks) == len(H1_CRITERIA), "every criterion row is read"
+    assert unanswered == 0, "the blank row a rater created is not a missing rating"
+
+
+def test_a_teachers_mark_is_read_as_a_share_not_a_total():
+    """The three papers are out of four, eight and six, so totals do not compare.
+
+    Ranking on a sum would put whoever sat the eight-mark paper best at the top of the
+    class regardless of the other two.
+    """
+    assert results._share("6/8") == 0.75
+    assert results._share("1/4") == 0.25
+    assert results._share(None) is None and results._share("") is None
+    assert results._share("no mark recorded") is None
+
+
+@pytest.mark.skipif(
+    not (H2_RUNS / H2_RUN / "run.json").exists(), reason="learner data is machine-local"
+)
+def test_the_nine_are_split_into_three_ability_thirds():
+    """The sample was drawn from three ability categories; the categories were not kept.
+
+    They are recovered from the teacher's own totals so the grouping comes from the
+    record. Every student sat at least two of the three papers, so no third rests on one.
+    """
+    rows = results.students()
+    assert len(rows) == 9
+    assert Counter(r["ability_stratum"] for r in rows) == {"top": 3, "middle": 3, "lower": 3}
+    shares = [r["mean_share_correct"] for r in rows]
+    assert shares == sorted(shares, reverse=True), "ranked best first"
+    assert min(shares) < 0.5 < max(shares), "the sample spans the ability range"
+    assert all(r["lessons_sat"] >= 2 for r in rows)
+
+
+#: The committed snapshot as published: the full assignment roster, before any rater
+#: touched it. That is what makes it the right fixture for the export's roster and
+#: blinding guarantees — every cell in it is legitimately unanswered.
+DELIVERED = Path(__file__).resolve().parents[1] / "experiments" / "human_rating" / "delivered"
+
+
+def test_a_comparative_response_is_the_column_not_the_tick_the_rater_typed():
+    """The rater writes only "Yes"; the answer is which column carries it.
+
+    Reading the typed mark as the response loses the whole scale — every row scores
+    alike, or not at all. The export did exactly that until the CSV came back with an
+    empty score on every answered row.
+    """
+    assert export._score("B clearly better", "P0", "P1") == ("P1", 2)
+    assert export._score("B clearly better", "P1", "P0") == ("P0", -2)
+    assert export._score("A slightly better", "P0", "P1") == ("P0", -1)
+    assert export._score("A slightly better", "P1", "P0") == ("P1", 1)
+    assert export._score("About the same", "P0", "P1") == ("neither", 0)
+
+
+def test_the_export_carries_every_assigned_cell_and_scores_no_silence_as_a_tie():
+    """Zero is a rater calling the two equal. A cell nobody answered is not a zero."""
+    rows = export.ratings_long(DELIVERED, sources.plans())
+    assert len(rows) == 210, "the roster is 70 objective panels by three criteria"
+    blank = [r for r in rows if r["response_status"] == "blank"]
+    assert len(blank) == len(rows), "nothing in the as-published snapshot is answered"
+    assert all(r["score_used"] == "" and r["response_raw"] == "" for r in blank)
+
+
+def test_both_copies_of_a_case_share_a_panel_id_though_they_swap_a_and_b():
+    """The join key has to survive the blinding, or two ratings look like two targets.
+
+    Keying on the packet id instead once made a fully doubly-rated design read as having
+    no overlap at all.
+    """
+    rows = export.ratings_long(DELIVERED, sources.plans())
+    raters, sides, packets = {}, {}, {}
+    for row in rows:
+        raters.setdefault(row["panel_id"], set()).add(row["rater_id"])
+        sides.setdefault(row["panel_id"], set()).add((row["condition_a"], row["condition_b"]))
+        packets.setdefault(row["panel_id"], set()).add(row["external_packet_id"])
+    assert raters and all(len(v) == 2 for v in raters.values())
+    assert all(v == {("P0", "P1"), ("P1", "P0")} for v in sides.values())
+    assert all(len(v) == 2 for v in packets.values()), "the two copies stay separately blinded"
+
+
+def _comparison_stream(*titles: str) -> list[tuple[str, str]]:
+    """A document's styled paragraphs, carrying one comparison panel per title."""
+    stream = [("Heading1", "Revision Material Evaluation Worksheet")]
+    for ordinal, title in enumerate(titles, start=1):
+        stream += [
+            ("Heading2", f"Objective {ordinal} of {len(titles)} — your comparison"),
+            ("Normal", "Write Yes in one box on each row."),
+            ("Normal", f"Learning objective. {title}"),
+        ]
+    return stream
+
+
+def _two_objective_plan() -> dict:
+    """A plan whose objectives are deliberately not what a positional read would pick."""
+    return {
+        "lesson_plan_objectives": [
+            {"lesson_objective_id": "lo-01", "objective_text": "first objective"},
+            {"lesson_objective_id": "lo-02", "objective_text": "second objective"},
+            {"lesson_objective_id": "lo-03", "objective_text": "third objective"},
+        ]
+    }
+
+
+def test_a_panel_resolves_to_the_objective_it_names_not_the_one_at_its_position():
+    """Only objectives the student has class work for are shown, so panel 1 is not lo-01.
+
+    Reading the ordinal instead misidentified 36 of the 70 delivered panels, and that
+    error alone produced a reported finding that half the rated objectives had no learner
+    evidence behind them.
+    """
+    plan = _two_objective_plan()
+    only_second = panels.resolve(_comparison_stream("second objective"), plan)
+    assert [p.objective_id for p in only_second] == ["lo-02"]
+    assert only_second[0].ordinal == 1
+
+
+def test_a_gap_in_the_shown_objectives_does_not_shift_the_ones_after_it():
+    plan = _two_objective_plan()
+    shown = panels.resolve(_comparison_stream("first objective", "third objective"), plan)
+    assert [p.objective_id for p in shown] == ["lo-01", "lo-03"]
+
+
+def test_a_heading_that_matches_no_objective_resolves_to_nothing_rather_than_guessing():
+    """A wrong id that looks plausible is worse than a gap that announces itself."""
+    shown = panels.resolve(
+        _comparison_stream("an objective this lesson never had"), _two_objective_plan()
+    )
+    assert shown and shown[0].objective_id is None
+    assert not shown[0].resolved
+
+
+def _panel_row(case: str, objective: str, rater: str, ordinal: int = 1) -> dict:
+    return {
+        "case_id": case,
+        "objective_id": objective,
+        "rater_id": rater,
+        "panel_ordinal": ordinal,
+    }
+
+
+def test_the_copy_guard_answers_no_when_the_two_copies_name_different_objectives():
+    """The guard has to be able to fail, or it is not a guard.
+
+    Its first version keyed on the panel ordinal and read back with the objective id, so
+    all 35 lookups missed and every panel inherited a default of True — a check that
+    could only ever agree.
+    """
+    agreed = provenance._copies_agree(
+        [
+            _panel_row("les/stu", "lo-01", "rater-1"),
+            _panel_row("les/stu", "lo-01", "rater-2"),
+        ]
+    )
+    assert agreed == {("les/stu", "lo-01"): "yes"}
+
+    disagreed = provenance._copies_agree(
+        [
+            _panel_row("les/stu", "lo-01", "rater-1"),
+            _panel_row("les/stu", "lo-02", "rater-2"),
+        ]
+    )
+    assert disagreed == {("les/stu", "lo-01"): "no", ("les/stu", "lo-02"): "no"}
+
+
+def test_the_copy_guard_will_not_pass_one_rater_or_the_same_objective_at_two_positions():
+    one_rater = provenance._copies_agree([_panel_row("les/stu", "lo-01", "rater-1")])
+    assert one_rater == {("les/stu", "lo-01"): "no"}
+
+    shifted = provenance._copies_agree(
+        [
+            _panel_row("les/stu", "lo-01", "rater-1", ordinal=1),
+            _panel_row("les/stu", "lo-01", "rater-2", ordinal=2),
+        ]
+    )
+    assert shifted == {("les/stu", "lo-01"): "no"}

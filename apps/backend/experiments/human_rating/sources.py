@@ -32,13 +32,24 @@ def plans() -> dict[str, dict[str, Any]]:
     return {c["lesson"]: c["plan"] for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
 
 
-#: A JSON escape the model or the transcription left inside a math run. ``reader_ready``
-#: never enters a run, which is right in general: ``\ne`` and ``\nu`` are commands, and a
-#: lowercase letter after it is left alone for that reason. A bare ``\n`` is not a command,
-#: and it makes the run invalid TeX, so pandoc gives up and prints the run with its
-#: delimiters showing. Across the frozen run this escape is followed by a non-letter 24
-#: times and by ``P`` 6 times, never by a lowercase letter.
-_ESCAPED_NEWLINE = re.compile(r"\\n(?![a-z])")
+#: Every TeX command that begins with ``n``. A ``\n`` followed by anything else is a JSON
+#: escape the model or the transcription left inside a math run: ``reader_ready`` never
+#: enters a run, which is right in general, but the escape makes the run invalid TeX and
+#: pandoc gives up and prints it with its delimiters showing.
+_TEX_N_COMMANDS = frozenset(
+    """
+    nabla natural ne nearrow neg negmedspace negthickspace negthinspace neq newline
+    nexists ngeq ngtr ni nleftarrow nleftrightarrow nleq nless nmid nolimits nonumber
+    normalsize not notin nparallel nprec nrightarrow nsim nsubseteq nsucc nsupseteq
+    nu nwarrow
+    """.split()
+)
+_BACKSLASH_N = re.compile(r"\\n([a-zA-Z]*)")
+
+
+def _unescape_newline(match: re.Match[str]) -> str:
+    """Keep a real command; turn anything else into the line break it stood for."""
+    return match.group(0) if f"n{match.group(1)}" in _TEX_N_COMMANDS else f" {match.group(1)}"
 
 
 #: A superscript written with no base, as in ``80 m$^{3}$``. The unit sits outside the
@@ -54,7 +65,7 @@ def typesettable(text: str) -> str:
     parts = []
     for part in split_math_runs(text):
         if is_math_run(part):
-            part = re.sub(r"\s+", " ", _ESCAPED_NEWLINE.sub(" ", part)).strip()
+            part = re.sub(r"\s+", " ", _BACKSLASH_N.sub(_unescape_newline, part)).strip()
             if part.startswith("$") and not part.startswith("$$") and part.endswith("$"):
                 # pandoc reads ``$x$`` but not ``$x $``: a closing dollar cannot follow a space.
                 inner = part[1:-1].strip()

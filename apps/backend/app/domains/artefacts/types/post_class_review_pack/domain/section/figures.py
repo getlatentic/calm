@@ -33,6 +33,12 @@ def append_grounded_figures(section: ReviewPackSection, unit: SectionGenerationU
                 if block.text and placed.figure_ref in block.text:
                     position = index + 1
                     break
+        # Figures citing the same block share an anchor, so step past the ones already
+        # placed there. Inserting each at the anchor put every new figure in front of
+        # the last, and a passage citing fig-05, fig-06 and fig-07 was answered by
+        # fig-07, fig-06, fig-05.
+        while position < len(section.blocks) and section.blocks[position].block_type == "visual":
+            position += 1
         section.blocks.insert(position, placed)
 
 

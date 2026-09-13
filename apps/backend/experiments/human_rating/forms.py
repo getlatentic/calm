@@ -10,10 +10,12 @@ from __future__ import annotations
 import hashlib
 from html import escape
 
-from .protocol import Criterion
+from .protocol import COMPARISON, Criterion
 
 KEY_VALUE, LEARNER, RUBRIC, GRID, BOX = "kv", "learner", "rubric", "grid", "box"
 GUIDE, STEPS = "guide", "steps"
+#: Both materials in one row, and the row of choices that weighs them against each other.
+COMPARE, LEAN = "compare", "lean"
 ID_PREFIX = "hr"
 
 
@@ -32,6 +34,129 @@ def rating_grid(criteria: tuple[Criterion, ...], columns: tuple[str, ...], tag: 
     ]
     widths = ["44%", *["12%"] * len(columns), f"{56 - 12 * len(columns)}%"]
     return _table(GRID, widths, header, rows, tag)
+
+
+def side_by_side(
+    rows: list[tuple[list[str], list[str]]], labels: tuple[str, str], tag: str
+) -> list[str]:
+    """Both materials in columns, one row for each part they have in common.
+
+    A comparative judgement only cancels a rater's own severity if both materials are in
+    front of them at once. Read one after the other, the second is weighed against a
+    memory of the first, which is the standard that does not hold steady. A row per part
+    keeps the two explanations, the two sets of practice and the two sets of answers
+    level with each other however differently the two are written.
+    """
+    filled = [(left, right) for left, right in rows if left or right]
+    seed = "\x1f".join([tag, *(line for row in filled for side in row for line in side)])
+    digest = hashlib.sha1(seed.encode()).hexdigest()[:6]
+    header = "".join(f"<th>{label}</th>" for label in labels)
+    lines = [
+        f'<table id="{ID_PREFIX}-{COMPARE}-{digest}">'
+        '<colgroup><col style="width:50%"><col style="width:50%"></colgroup>',
+        f"<thead><tr>{header}</tr></thead>",
+        "<tbody>",
+    ]
+    for left, right in filled:
+        lines += ["<tr><td>", "", *left, "", "</td><td>", "", *right, "", "</td></tr>"]
+    return [*lines, "</tbody></table>", ""]
+
+
+#: What a rater writes in the cell they choose. Google Docs has no control a document
+#: can carry — no radio button, and a box character is only a character, which has to be
+#: selected exactly before it can be replaced. An empty cell is the one thing a rater can
+#: already click into and type, so the answer is a word rather than a mark.
+CHOSEN = "Yes"
+_COMPARISON_WIDTHS = ["30%", *["9%"] * len(COMPARISON), "25%"]
+
+
+def comparison_grid(criteria: tuple[Criterion, ...], tag: str) -> list[str]:
+    """One row per criterion: which way the pair leans, and why.
+
+    The criterion cell carries what "better" means for it, so a rater choosing a
+    direction does not have to reconstruct the direction from the descriptors.
+    """
+    header = ["Criterion", *COMPARISON, "Your comment"]
+    rows = [
+        [
+            f"**{number}. {escape(criterion.name)}**<br/>*Better: {escape(criterion.better)}*",
+            *["" for _ in COMPARISON],
+            "",
+        ]
+        for number, criterion in enumerate(criteria, start=1)
+    ]
+    return _table(LEAN, _COMPARISON_WIDTHS, header, rows, tag)
+
+
+#: One filled row per kind of answer — towards A, neither, towards B. Showing only one
+#: would teach the mechanics and suggest an answer at the same time; three balance out.
+_EXAMPLE_ROWS: tuple[tuple[str, int, str], ...] = (
+    (
+        "Example — a criterion where A was the stronger of the two",
+        1,
+        "B repeats what the student can already do.",
+    ),
+    (
+        "Example — a criterion where neither was ahead",
+        2,
+        "Both are accurate and both stay on the objective.",
+    ),
+    ("Example — a criterion where B was clearly the stronger", 4, ""),
+)
+
+
+def comparison_example() -> list[str]:
+    """A filled-in grid, so a rater sees what an answered row looks like before meeting one.
+
+    Its first heading is not "Criterion". The grids a rater answers are found by that
+    word when the marks are read back, and an example that reads as an answered row
+    would be counted as three comparisons nobody made.
+    """
+    header = ["Example criterion", *COMPARISON, "Your comment"]
+    rows = [
+        [
+            f"*{escape(label)}*",
+            *[CHOSEN if column == chosen else "" for column in range(len(COMPARISON))],
+            escape(comment),
+        ]
+        for label, chosen, comment in _EXAMPLE_ROWS
+    ]
+    return _table(LEAN, _COMPARISON_WIDTHS, header, rows, "example")
+
+
+def comparison_body(
+    criteria: tuple[Criterion, ...], *, tag: str, objective: str, subject: str
+) -> list[str]:
+    """One objective's scoring page under the comparative instrument."""
+    return [
+        *guide(
+            f"Write {CHOSEN} in one box on each row, and nothing in the other four. Both "
+            "materials can be good — “about the same” is a real answer, not a failure to decide."
+        ),
+        f"**What you are comparing.** {subject}",
+        "",
+        f"**Learning objective.** {objective}",
+        "",
+        *comparison_grid(criteria, tag),
+        "**What each criterion asks.**",
+        "",
+        *(f"{_criterion(number, criterion)}  " for number, criterion in enumerate(criteria, 1)),
+        "",
+    ]
+
+
+def criteria_reference(criteria: tuple[Criterion, ...]) -> list[str]:
+    """Each criterion, what it asks, and which way is up."""
+    rows = [
+        [
+            f"**{number}. {escape(criterion.name)}**",
+            escape(criterion.question),
+            escape(criterion.better),
+        ]
+        for number, criterion in enumerate(criteria, start=1)
+    ]
+    header = ["Criterion", "What it asks", "Better means"]
+    return _table(RUBRIC, ["26%", "44%", "30%"], header, rows)
 
 
 def scoring_body(
@@ -98,10 +223,12 @@ def step_table(rows: list[tuple[str, str, str]]) -> list[str]:
     )
 
 
-def closing_comments(expected: str) -> list[str]:
-    """The last page. Scores stay where they were given; nothing is copied here."""
+def closing_comments(
+    expected: str, *, given: str = "Your scores are on the scoring pages"
+) -> list[str]:
+    """The last page. Answers stay where they were given; nothing is copied here."""
     return [
-        "Your scores are on the scoring pages, one for each objective. Nothing is copied here.",
+        f"{given}, one for each objective. Nothing is copied here.",
         "",
         f"**Before you finish.** {expected}",
         "",
@@ -125,15 +252,37 @@ def objectives_table(objectives: list[str]) -> list[str]:
     return _table(KEY_VALUE, ["24%", "76%"], None, rows)
 
 
-def class_work_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
-    header = [
-        "Objective",
-        "Result on the marked class work",
-        "Instructional band",
-        "What the class work showed",
-    ]
+def class_work_table(rows: list[tuple[str, str, str]]) -> list[str]:
+    header = ["Objective", "Result on the marked class work", "What the class work showed"]
     body = [[escape(cell) for cell in row] for row in rows]
-    return _table(LEARNER, ["28%", "18%", "12%", "42%"], header, body)
+    return _table(LEARNER, ["28%", "22%", "50%"], header, body)
+
+
+def marked_question(
+    number: int,
+    *,
+    question: str,
+    wrote: str,
+    expected: str | None,
+    result: str,
+    interpretation: str | None,
+) -> list[str]:
+    """One marked class work question: what was asked, what the student did, how it went.
+
+    A table rather than a run of prose. The four things a rater weighs are the same four
+    every time, and set against their own labels they can be found without reading.
+    Values are not escaped: they are reader-ready mathematics and carry their own TeX.
+    """
+    rows = [
+        (f"Question {number}", question),
+        ("The student wrote", wrote or "*(no working captured)*"),
+    ]
+    if expected:
+        rows.append(("Expected answer", expected))
+    rows.append(("Result", f"**{result}**"))
+    if interpretation:
+        rows.append(("Interpretation", interpretation))
+    return _table(KEY_VALUE, ["24%", "76%"], None, [[escape(label), v] for label, v in rows])
 
 
 def _criterion(number: int, criterion: Criterion) -> str:
