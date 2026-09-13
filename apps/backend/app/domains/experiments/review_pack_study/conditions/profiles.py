@@ -1,7 +1,7 @@
 """Condition profiles — the source of truth for what each ablation condition allows.
 
 eval-plan §7, §9-11. Each profile declares, per condition, which lesson-plan
-context is passed, whether scoped textbook evidence is retrieved and required,
+context is passed, whether scoped source evidence is retrieved and required,
 whether deterministic validation/retry runs, and whether personalisation is
 active. The request builder and validator read these; DSPy never decides what a
 condition means.
@@ -124,7 +124,7 @@ H1_CONDITION_PROFILES: dict[ConditionCode, ConditionProfile] = {
         hypothesis=Hypothesis.H1,
         condition_code=ConditionCode.C2,
         generated_by=ConditionCode.C2,
-        description="Lesson-plan condition with explicit scoped textbook grounding.",
+        description="Lesson-plan condition with explicit scoped grounding in the lesson note.",
         context=_FULL_LESSON_PLAN_CONTEXT,
         retrieval=_SCOPED_RETRIEVAL,
     ),

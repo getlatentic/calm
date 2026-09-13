@@ -44,7 +44,7 @@ class SourceRegion(BaseModel):
 
 
 class SourceEvidenceItem(BaseModel):
-    """Approved textbook evidence passed in for retrieval-grounded conditions."""
+    """Approved source evidence passed in for retrieval-grounded conditions."""
 
     model_config = ConfigDict(extra="forbid")
 
