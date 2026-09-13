@@ -24,6 +24,10 @@ var/uploads/
 
 # Hypothesis example database (per-machine failure replay cache)
 .hypothesis/
+
+# mutmut's working copy: a whole mutated tree of app/ and tests/ plus its stats,
+# ~14 MB, rewritten from scratch on every run.
+mutants/
 # H2 personalisation runs are COMMITTED: they are anonymised experiment data and part
 # of the record. A run.json carries pseudonymous student-NN ids, the derived learner
 # state (band, mastery count, the misconception reading) and the generated packs. It

@@ -1,5 +1,6 @@
-# Dependencies
-node_modules/
+# Dependencies. No trailing slash: every worktree links node_modules back to the
+# main checkout, and a symlink is not a directory to git.
+node_modules
 .pnp
 .pnp.js
 
