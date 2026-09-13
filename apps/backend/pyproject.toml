@@ -147,6 +147,31 @@ ignore_missing_imports = true
 [tool.ty.src]
 include = ["app"]
 
+# --- THROWAWAY mutation-testing scaffolding (measurement worktree only) ---
+[tool.mutmut]
+source_paths = ["app"]
+only_mutate = [
+    "app/domains/experiments/study_pack/request_builder.py",
+    "app/domains/experiments/study_pack/profiles.py",
+    "app/domains/experiments/study_pack/service.py",
+    "app/domains/experiments/study_pack/validator.py",
+    "app/domains/experiments/study_pack/generation.py",
+]
+pytest_add_cli_args_test_selection = [
+    "tests/test_study_pack_conditioning.py",
+    "tests/test_study_pack_prompt_hygiene.py",
+    "tests/test_study_pack_figures.py",
+    "tests/test_source_evidence_excerpts.py",
+    "tests/test_repair_targeting.py",
+    "tests/test_no_invented_source_claims.py",
+    "tests/test_survey_less_p1.py",
+    "tests/test_conditioned_runner_fork.py",
+    "tests/test_experiment_export_gate.py",
+    "tests/test_runner_persistence_atomicity.py",
+]
+use_git_change_detection = false
+track_dependencies = false
+
 # --- coverage.py with branch coverage (line coverage alone lies on branchy code) ---
 [tool.coverage.run]
 branch = true
