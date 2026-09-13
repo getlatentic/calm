@@ -17,8 +17,8 @@ from app.domains.experiments.study_pack.level_signatures import (
     signature_for,
 )
 from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import revision_pack_spec
 from app.domains.experiments.study_pack.requests import LessonContextForGeneration
+from app.domains.experiments.study_pack.revision_pack_spec import revision_pack_spec
 
 
 def test_levels_map_by_what_the_profile_provides() -> None:

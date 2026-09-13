@@ -22,7 +22,6 @@ from app.domains.experiments.study_pack.level_signatures import (
     SectionSignature,
 )
 from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import revision_pack_spec
 from app.domains.experiments.study_pack.requests import (
     GenerationPolicyContext,
     LessonContextForGeneration,
@@ -30,6 +29,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationRequest,
     StudyPackGenerationUnit,
 )
+from app.domains.experiments.study_pack.revision_pack_spec import revision_pack_spec
 
 
 def _unit(with_evidence: bool = False) -> StudyPackGenerationUnit:

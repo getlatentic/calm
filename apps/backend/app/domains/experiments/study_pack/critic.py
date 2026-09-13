@@ -16,12 +16,12 @@ import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.domains.experiments.study_pack.profiles import ValidationCheck
-from app.domains.experiments.study_pack.request_builder import learner_setting
 from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationRequest,
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.revision_pack_spec import learner_setting
 from app.domains.experiments.study_pack.validator import CheckResult
 
 # What the critic is asked to look for, and the profile check each one answers.

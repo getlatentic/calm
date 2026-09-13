@@ -34,7 +34,6 @@ from app.domains.experiments.domain.types import (
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.experiments.study_pack import runner as runner_mod
 from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import revision_pack_spec
 from app.domains.experiments.study_pack.requests import (
     GenerationPolicyContext,
     LessonContextForGeneration,
@@ -43,6 +42,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.revision_pack_spec import revision_pack_spec
 from app.domains.experiments.study_pack.runner import (
     ConditionedExperimentRunner,
     _RunPersistencePayload,

@@ -18,11 +18,9 @@ from app.domains.experiments.study_pack.profiles import (
     condition_codes,
     profile_for,
 )
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
-    learner_setting,
-)
+from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.domains.experiments.study_pack.requests import LessonContextForGeneration
+from app.domains.experiments.study_pack.revision_pack_spec import learner_setting
 
 # Each instruction sentence, and the profile question that decides whether the
 # model is told it. Read off the profile so a registry edit moves the

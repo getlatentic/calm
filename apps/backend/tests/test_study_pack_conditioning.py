@@ -21,6 +21,7 @@ from app.domains.experiments.study_pack.generation import (
     prompt_lesson,
     section_from_draft,
 )
+from app.domains.experiments.study_pack.generation_units import EVIDENCE_LABEL
 from app.domains.experiments.study_pack.level_signatures import (
     GroundedSectionSignature,
     ReadGroundedSectionSignature,
@@ -34,10 +35,7 @@ from app.domains.experiments.study_pack.profiles import (
     ValidationCheck,
     profile_for,
 )
-from app.domains.experiments.study_pack.request_builder import (
-    EVIDENCE_LABEL,
-    StudyPackConditionRequestBuilder,
-)
+from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.domains.experiments.study_pack.requests import (
     DraftSection,
     PracticeItem,

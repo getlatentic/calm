@@ -19,7 +19,6 @@ from app.domains.experiments.study_pack.critic import (
     _as_check_result,
 )
 from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import revision_pack_spec
 from app.domains.experiments.study_pack.requests import (
     GenerationPolicyContext,
     LessonContextForGeneration,
@@ -28,6 +27,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.revision_pack_spec import revision_pack_spec
 from app.domains.experiments.study_pack.service import (
     ConditionedStudyPackService,
     _implicated_objectives,

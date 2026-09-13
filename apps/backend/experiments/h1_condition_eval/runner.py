@@ -34,7 +34,7 @@ from dspy.utils.exceptions import AdapterParseError
 
 from app.config import CONFIG
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack import request_builder as request_builder_module
+from app.domains.experiments.study_pack import evidence_text as evidence_text_module
 from app.domains.experiments.study_pack import tracing
 from app.domains.experiments.study_pack.agentic_generation import (
     AgenticStudyPackSectionGenerator,
@@ -63,6 +63,7 @@ from app.domains.experiments.study_pack.generation import (
     StudyPackSectionGenerator,
     prompt_unit,
 )
+from app.domains.experiments.study_pack.generation_units import GenerationUnitBuilder
 from app.domains.experiments.study_pack.level_signatures import (
     GroundedSectionSignature,
     ReadGroundedSectionSignature,
@@ -72,11 +73,9 @@ from app.domains.experiments.study_pack.profiles import (
     H1_CONDITION_PROFILES,
     ConditionProfile,
 )
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
-    revision_pack_spec,
-)
+from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.domains.experiments.study_pack.requests import StudyPackGenerationUnit
+from app.domains.experiments.study_pack.revision_pack_spec import revision_pack_spec
 from app.domains.experiments.study_pack.revision_workspace import (
     FileEditingReviser,
     ReviseSectionByEditingSignature,
@@ -290,14 +289,12 @@ def fingerprint_material(
             )
             for code in CONDITIONS
         },
-        "evidence._block_text": inspect.getsource(request_builder_module._block_text),
+        "evidence._block_text": inspect.getsource(evidence_text_module._block_text),
         "evidence._drawings_as_references": inspect.getsource(
-            request_builder_module._drawings_as_references
+            evidence_text_module._drawings_as_references
         ),
         "prompt.prompt_unit": inspect.getsource(prompt_unit),
-        "evidence._step_evidence": inspect.getsource(
-            StudyPackConditionRequestBuilder._step_evidence
-        ),
+        "evidence._step_evidence": inspect.getsource(GenerationUnitBuilder._step_evidence),
         # Validation decides what a failing pack is rewritten into, so it changes
         # what C3 ships even though no generation prompt moved.
         "critique.instructions": str(CritiqueStudyPackSectionSignature.instructions),
@@ -516,7 +513,7 @@ async def _run_case(
     rows: list[dict[str, Any]] = []
     for code in conditions:
         profile = H1_CONDITION_PROFILES[code]
-        units = builder._build_units(plan=plan, profile=profile, learner_states={})
+        units = builder._units.build(plan=plan, profile=profile, learner_states={})
         evidence = [item for unit in units for item in (unit.source_evidence or [])]
         try:
             result = await service.generate_base(

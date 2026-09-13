@@ -19,11 +19,9 @@ from app.domains.experiments.study_pack.generation import (
     prompt_lesson,
     prompt_unit,
 )
+from app.domains.experiments.study_pack.generation_units import EVIDENCE_LABEL
 from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import (
-    EVIDENCE_LABEL,
-    StudyPackConditionRequestBuilder,
-)
+from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.domains.experiments.study_pack.requests import (
     StudyPackBlock,
     StudyPackSectionOutput,

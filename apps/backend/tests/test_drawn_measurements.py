@@ -13,7 +13,7 @@ import json
 
 import pytest
 
-from app.domains.experiments.study_pack.request_builder import (
+from app.domains.experiments.study_pack.evidence_text import (
     _drawings_as_references,
     drawn_labels,
 )

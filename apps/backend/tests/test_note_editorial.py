@@ -14,12 +14,12 @@ import re
 import pytest
 
 from app.domains.experiments.domain.types import ConditionCode
-from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
+from app.domains.experiments.study_pack.evidence_text import (
     _drawings_as_references,
     without_review_markup,
 )
+from app.domains.experiments.study_pack.profiles import H1_CONDITION_PROFILES
+from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import (

@@ -25,10 +25,7 @@ from app.domains.experiments.study_pack.generation import (
     shared_inputs,
 )
 from app.domains.experiments.study_pack.profiles import profile_for
-from app.domains.experiments.study_pack.request_builder import (
-    StudyPackConditionRequestBuilder,
-    revision_pack_spec,
-)
+from app.domains.experiments.study_pack.request_builder import StudyPackConditionRequestBuilder
 from app.domains.experiments.study_pack.requests import (
     LessonContextForGeneration,
     StudyPackBlock,
@@ -36,6 +33,7 @@ from app.domains.experiments.study_pack.requests import (
     StudyPackGenerationUnit,
     StudyPackSectionOutput,
 )
+from app.domains.experiments.study_pack.revision_pack_spec import revision_pack_spec
 from app.domains.learner_state.domain.models import (
     AnswerEvidence,
     LearnerState,
