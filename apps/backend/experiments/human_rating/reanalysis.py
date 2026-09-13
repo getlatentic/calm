@@ -1,10 +1,12 @@
-"""What the 1,199 human scores support, read without throwing them away.
+"""What the human scores support beyond the test that reduces them to six differences.
 
-The pre-registered test reduces every score to six lesson means and runs a Wilcoxon on
-those. That estimator cannot see the rater variance it is drowning in; it can only be
-destroyed by it. This fits the scores as they were collected — crossed by rater, lesson,
-objective and packet — so the rater term is estimated rather than averaged over, and a
-condition effect arrives with an interval instead of a rank.
+The declared test reduces every score to six lesson means and runs a Wilcoxon on those.
+That estimator cannot see the rater variance it is drowning in; it can only be destroyed
+by it. The crossed model in :mod:`.mixed_model` fits the scores as they were collected, so
+the rater term is estimated rather than averaged over and a condition effect arrives with
+an interval instead of a rank. This module reads that fit alongside the things only the
+run record can answer: what never arrived, and whether the judge measures the same
+property the panel does.
 
 The same run was also scored by an LLM judge, twice, on the same 72 packets. That gives
 two things nothing else here can: the judge's own repeat reliability, and whether judge
@@ -28,6 +30,7 @@ from typing import Any
 import openpyxl
 from scipy import stats
 
+from . import mixed_model
 from .results import JUDGE_DIMENSIONS
 from .results import judge as _judge
 
@@ -40,52 +43,6 @@ def scores(path: Path) -> list[dict[str, Any]]:
     rows = list(page.iter_rows(values_only=True))
     head = [str(h) for h in rows[0]]
     return [dict(zip(head, row, strict=True)) for row in rows[1:] if row[0]]
-
-
-def variance_components(rows: list[dict[str, Any]]) -> tuple[dict[str, float], Any]:
-    """How much of the score moves with each thing it could move with.
-
-    Fitted as crossed variance components on all observations at once. Reported as
-    shares so the condition term can be read against the rater term directly.
-    """
-    import pandas as pd
-    import statsmodels.formula.api as smf
-
-    frame = pd.DataFrame(rows)
-    frame["packet"] = frame["internal_packet_id"]
-    frame["objective"] = frame["lesson"] + "/" + frame["lesson_objective_id"].astype(str)
-    frame["rater_condition"] = frame["rater"] + ":" + frame["condition"]
-    frame["one"] = 1
-    model = smf.mixedlm(
-        "score ~ C(condition) + C(criterion)",
-        frame,
-        groups=frame["one"],
-        re_formula="0",
-        vc_formula={
-            "rater": "0 + C(rater)",
-            "lesson": "0 + C(lesson)",
-            "objective": "0 + C(objective)",
-            "packet": "0 + C(packet)",
-            "rater_by_condition": "0 + C(rater_condition)",
-        },
-    )
-    fit = model.fit(reml=True, method="lbfgs")
-    parts = dict(zip(model.exog_vc.names, (float(v) for v in fit.vcomp), strict=True))
-    parts["residual"] = float(fit.scale)
-    return parts, fit
-
-
-def condition_effects(fit) -> list[tuple[str, float, float, float, float]]:
-    """Each condition against C0, with a 95% interval and a p-value."""
-    out = []
-    frame = fit.conf_int()
-    for name in fit.params.index:
-        if not name.startswith("C(condition)"):
-            continue
-        label = name.split("T.")[-1].rstrip("]")
-        lo, hi = float(frame.loc[name][0]), float(frame.loc[name][1])
-        out.append((label, float(fit.params[name]), lo, hi, float(fit.pvalues[name])))
-    return out
 
 
 def missingness(rows: list[dict[str, Any]], expected_criteria: int = 3) -> dict[str, Any]:
@@ -164,16 +121,18 @@ def report(path: Path, run: str = "c0c3-prism-objective") -> None:
     rows = scores(path)
     print(f"═══ {len(rows)} human scores from {path.name} ═══\n")
 
-    parts, fit = variance_components(rows)
-    total = sum(parts.values())
-    print("── where the score actually moves ──")
-    for name, value in sorted(parts.items(), key=lambda kv: -kv[1]):
-        print(f"   {name:22s} {value:8.4f}   {value / total:6.1%} of total variance")
+    fit = mixed_model.secondary(mixed_model.scores(path))
+    print(f"── where the score actually moves ({fit.optimiser}, llf {fit.log_likelihood:.2f}) ──")
+    for name, share in sorted(fit.shares.items(), key=lambda part: -part[1]):
+        print(f"   {name:22s} {share:6.1%} of total variance")
 
     print("\n── condition against C0, with intervals ──")
-    for label, effect, lo, hi, p in condition_effects(fit):
-        zero = "includes zero" if lo <= 0 <= hi else "excludes zero"
-        print(f"   {label:4s} {effect:+7.3f}   95% CI [{lo:+.3f}, {hi:+.3f}]   p={p:.3f}   {zero}")
+    for item in fit.contrasts:
+        zero = "includes zero" if item.low <= 0 <= item.high else "excludes zero"
+        print(
+            f"   {item.condition:4s} {item.estimate:+7.3f}   "
+            f"95% CI [{item.low:+.3f}, {item.high:+.3f}]   p={item.p_value:.3f}   {zero}"
+        )
 
     print("\n── the scores that never arrived ──")
     for name, value in missingness(rows).items():

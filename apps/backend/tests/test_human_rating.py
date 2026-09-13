@@ -25,6 +25,7 @@ from experiments.human_rating import (
     layout,
     mapping,
     material,
+    mixed_model,
     panels,
     provenance,
     render,
@@ -560,3 +561,85 @@ def test_the_copy_guard_will_not_pass_one_rater_or_the_same_objective_at_two_pos
         ]
     )
     assert shifted == {("les/stu", "lo-01"): "no"}
+
+
+def _h1_workbook(rows: list[tuple], path: Path) -> Path:
+    """A one-sheet workbook shaped like the H1 scores the analysis reads."""
+    import openpyxl
+
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "H1 scores"
+    sheet.append(
+        [
+            "rater",
+            "internal_packet_id",
+            "lesson",
+            "condition",
+            "draw",
+            "lesson_objective_id",
+            "criterion",
+            "score",
+        ]
+    )
+    for row in rows:
+        sheet.append(list(row))
+    book.save(path)
+    return path
+
+
+def test_the_pack_effect_groups_both_raters_copies_of_one_pack(tmp_path: Path):
+    """The -cN suffix names a rater's copy, not a pack. Grouping on it halves every pack."""
+    path = _h1_workbook(
+        [
+            ("rater-1", "h1-l06-c0-v3-c1", "t3-w09", "C0", 3, "lo-t3w09-01", 2, 4),
+            ("rater-2", "h1-l06-c0-v3-c2", "t3-w09", "C0", 3, "lo-t3w09-01", 2, 5),
+        ],
+        tmp_path / "two-copies.xlsx",
+    )
+
+    frame = mixed_model.scores(path)
+
+    assert frame["internal_packet_id"].nunique() == 2
+    assert frame["packet"].nunique() == 1
+    assert set(frame["packet"]) == {"h1-l06-c0-v3"}
+
+
+def test_the_minimum_detectable_effect_is_the_number_the_dissertation_prints():
+    """SE 0.1679 on the primary endpoint, at the level and power the study reports."""
+    assert round(mixed_model.minimum_detectable_effect(0.1679), 2) == 0.47
+    assert round(mixed_model.minimum_detectable_effect(0.1679, one_sided=True), 2) == 0.42
+    assert round(mixed_model.minimum_detectable_effect(0.1679, power=0.90), 2) == 0.54
+
+
+def test_a_fit_reports_which_optimiser_reached_it_and_how_well():
+    """A near-singular fit is optimiser-dependent, so it has to carry its own provenance."""
+    import random
+
+    import pandas as pd
+
+    generator = random.Random(20260913)
+    rows = [
+        {
+            "score": generator.choice([3, 4, 5]),
+            "condition": f"C{condition}",
+            "rater": f"rater-{rater}",
+            "lesson": f"lesson-{lesson}",
+            "objective": f"lesson-{lesson}/objective-{objective}",
+            "packet": f"pack-{lesson}-{condition}",
+            "rater_condition": f"rater-{rater}:C{condition}",
+            "one": 1,
+        }
+        for lesson in range(6)
+        for condition in range(4)
+        for rater in range(4)
+        for objective in range(2)
+    ]
+    frame = pd.DataFrame(rows)
+
+    fit = mixed_model.fit_crossed(frame, "score ~ C(condition)", "synthetic")
+
+    assert fit.optimiser in mixed_model.OPTIMISERS
+    assert fit.observations == 192
+    assert {item.condition for item in fit.contrasts} == {"C1", "C2", "C3"}
+    assert round(sum(fit.shares.values()), 6) == 1.0
