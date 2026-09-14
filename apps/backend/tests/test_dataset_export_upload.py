@@ -36,10 +36,13 @@ class _Hub:
 
 def test_every_dataset_goes_up_private_as_an_exact_mirror_and_joins_one_private_collection():
     hub = _Hub()
-    roots = [Path("/out/lpcg-jss1-curriculum"), Path("/out/lpcg-alignment-ratings")]
+    roots = [Path("/out/ng-jss1-math-curriculum"), Path("/out/ng-jss1-math-alignment-ratings")]
     uploaded, collection = upload(roots, api=hub)  # type: ignore[arg-type]
 
-    expected = [f"{NAMESPACE}/lpcg-jss1-curriculum", f"{NAMESPACE}/lpcg-alignment-ratings"]
+    expected = [
+        f"{NAMESPACE}/ng-jss1-math-curriculum",
+        f"{NAMESPACE}/ng-jss1-math-alignment-ratings",
+    ]
     assert [target for target, _ in hub.made("create_repo")] == expected
     assert all(
         o["private"] is True and o["repo_type"] == "dataset" for _, o in hub.made("create_repo")

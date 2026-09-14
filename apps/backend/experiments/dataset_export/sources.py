@@ -73,21 +73,21 @@ def datasets() -> tuple[Dataset, ...]:
     study = partial(Source, STUDY, "HEAD")
     return (
         Dataset(
-            "lpcg-jss1-curriculum",
+            "ng-jss1-math-curriculum",
             (
                 code(f"{PROCESSED}/curriculum", "curriculum"),
                 code(f"{PROCESSED}/scheme-of-work", "scheme-of-work"),
             ),
         ),
         Dataset(
-            "lpcg-jss1-textbook-linkage",
+            "ng-jss1-math-textbook-linkage",
             (
                 code(f"{PROCESSED}/textbook", "textbook"),
                 code(LINKAGE, "linkage"),
             ),
         ),
         Dataset(
-            "lpcg-jss1-lesson-plans",
+            "ng-jss1-math-lesson-plans",
             (
                 code(f"{H1}/lessons", "lessons"),
                 code(f"{H1}/notes-clean", "notes"),
@@ -98,7 +98,7 @@ def datasets() -> tuple[Dataset, ...]:
             ),
         ),
         Dataset(
-            "lpcg-alignment-ratings",
+            "ng-jss1-math-alignment-ratings",
             (
                 code(f"{H1}/eval_set.json", "inputs/eval_set.json"),
                 code(f"{H1}/frozen", "inputs/frozen"),
