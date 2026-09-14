@@ -1,11 +1,13 @@
-"""Build and verify the four LPCG datasets.
+"""Build, verify and upload the four LPCG datasets.
 
     uv run python -m experiments.dataset_export build [--out DIR] [--replace]
     uv run python -m experiments.dataset_export verify [--out DIR]
+    uv run python -m experiments.dataset_export upload [--out DIR]
 
 The four are always built and verified together: a digest published in one of them can give
-back what another rewrote. Nothing here uploads; a dataset is built, checked, and read by a
-person before any of it goes anywhere.
+back what another rewrote. A build is always verified, and an upload re-verifies what is on
+disk against the sources first; it sends nothing unless every dataset is clean and carries its
+card, and it creates every repository private.
 """
 
 from __future__ import annotations
@@ -13,13 +15,56 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from .build import collect, write
+from .build import Release, collect, write
+from .cards import write_cards
 from .seal import seal
 from .sources import datasets
+from .upload import upload
 from .verify import Report, against, leaks, verify
 
 #: Not ``Thesis/dataset``: on a case-insensitive disk that is the private ``Thesis/Dataset``.
 DEFAULT_OUT = Path.home() / "Documents/Unilag/Masters/Thesis/public-dataset"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("command", choices=("build", "verify", "upload"))
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--replace", action="store_true")
+    args = parser.parse_args(argv)
+
+    releases = [collect(dataset) for dataset in datasets()]
+    replaced = seal(releases)
+    if args.command == "build":
+        for release in releases:
+            root = write(release, args.out, replace=args.replace)
+            write_cards(release, root, len(replaced))
+            print(f"built {release.name} -> {root}")
+    print(f"{len(replaced)} digest(s) of an original replaced with the published form's")
+    if _problems(args.out, releases):
+        return 1
+    if args.command == "upload":
+        uploaded, collection = upload(args.out / release.name for release in releases)
+        for item in uploaded:
+            print(f"  {item.repo_id} at {item.commit[:12]}: {item.url}")
+        print(f"  collection: {collection}")
+    return 0
+
+
+def _problems(out: Path, releases: list[Release]) -> int:
+    reports = [verify(out / release.name) for release in releases]
+    for report, release in zip(reports, releases, strict=True):
+        report.problems.extend(against(release, out / release.name))
+        if not (out / release.name / "README.md").exists():
+            report.problems.append("README.md: the dataset has no card")
+        _print(report)
+    across = leaks(reports, releases)
+    print(f"  across datasets: {f'{len(across)} problem(s)' if across else 'clean'}")
+    for problem in across[:25]:
+        print(f"    {problem}")
+    return len(across) + sum(len(report.problems) for report in reports)
 
 
 def _print(report: Report) -> None:
@@ -29,32 +74,6 @@ def _print(report: Report) -> None:
     print(f"{line}; not text-read: {unread}" if unread else line)
     for problem in report.problems[:25]:
         print(f"    {problem}")
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
-    parser.add_argument("command", choices=("build", "verify"))
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
-    parser.add_argument("--replace", action="store_true")
-    args = parser.parse_args(argv)
-
-    releases = [collect(dataset) for dataset in datasets()]
-    replaced = seal(releases)
-    if args.command == "build":
-        for release in releases:
-            print(f"built {release.name} -> {write(release, args.out, replace=args.replace)}")
-    print(f"{len(replaced)} digest(s) of an original replaced with the published form's")
-    reports = [verify(args.out / release.name) for release in releases]
-    for report, release in zip(reports, releases, strict=True):
-        report.problems.extend(against(release, args.out / release.name))
-        _print(report)
-    across = leaks(reports, releases)
-    print(f"  across datasets: {f'{len(across)} problem(s)' if across else 'clean'}")
-    for problem in across[:25]:
-        print(f"    {problem}")
-    return 1 if across or any(report.problems for report in reports) else 0
 
 
 if __name__ == "__main__":

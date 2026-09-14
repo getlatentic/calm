@@ -36,6 +36,7 @@ dependencies = [
     "deepagents>=0.7.7",
     "lxml>=6.1.2",
     "boto3>=1.43.75",
+    "huggingface-hub>=1.8,<2",
 ]
 
 [dependency-groups]

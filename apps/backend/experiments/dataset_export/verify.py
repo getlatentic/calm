@@ -33,7 +33,7 @@ ZIPPED = frozenset({".docx", ".pptx", ".xlsx"})
 OPAQUE_ID_LENGTH = 12
 
 #: Files a build adds beside what it copies.
-BUILD_FILES = frozenset({"PROVENANCE.json", "README.md"})
+BUILD_FILES = frozenset({"PROVENANCE.json", "README.md", "LICENSE.md"})
 
 
 @dataclass
