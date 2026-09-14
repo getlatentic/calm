@@ -27,6 +27,9 @@ apps/frontend/      Vite/React SPA            (deploys to Cloudflare Pages)
 apps/backend/       FastAPI + Celery + DSPy   (deploys to an Ubuntu server)
 dataset/processed/  Seed corpus (curriculum, textbook, AO-linkage) — committed,
                     required by the seed chain. dataset/raw/ (source PDFs) is not.
+                    The same files are published on Hugging Face at the versions in
+                    dataset/datasets.lock.json; apps/backend/scripts/fetch_datasets.py
+                    downloads them and checks every file.
 deploy/ansible/     One-command server provisioning + deploy (see its README)
 ```
 
