@@ -18,7 +18,7 @@ viewer: false
 # Nigerian JSS1 Mathematics Lesson Plans
 
 Six mathematics lessons that a practising teacher planned and taught to a Junior Secondary School 1
-(JSS1) class in Nigeria in the 2025/26 school year, following the Lagos State scheme of work.
+(JSS1) class in Nigeria in the 2025/26 school year, following the national NERDC curriculum.
 Each lesson is here as the teacher wrote it, as a cleaned transcription, as structured JSON, and
 as a declared XML document valid against a RELAX NG grammar. The three lessons that ended in a
 class exercise also carry the learners' de-identified, marked answers.
