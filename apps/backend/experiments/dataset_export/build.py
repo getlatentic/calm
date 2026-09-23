@@ -25,6 +25,8 @@ class Entry:
     original: bytes
     body: bytes
     path: str = field(default="")
+    #: The published paths a table built by the export was read from; empty for a copied file.
+    derived_from: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         self.path = self.path or self.landed
@@ -133,12 +135,16 @@ def provenance(release: Release) -> dict[str, Any]:
         "file_count": len(files),
         "rewritten_count": sum(entry.rewritten for entry in files),
         "left_out": list(release.left_out),
-        "files": [
-            {
-                "path": entry.path,
-                "sha256": hashlib.sha256(entry.body).hexdigest(),
-                "rewritten": entry.rewritten,
-            }
-            for entry in files
-        ],
+        "files": [_file_record(entry) for entry in files],
     }
+
+
+def _file_record(entry: Entry) -> dict[str, Any]:
+    record: dict[str, Any] = {
+        "path": entry.path,
+        "sha256": hashlib.sha256(entry.body).hexdigest(),
+        "rewritten": entry.rewritten,
+    }
+    if entry.derived_from:
+        record["derived_from"] = list(entry.derived_from)
+    return record

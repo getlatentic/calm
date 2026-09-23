@@ -28,9 +28,7 @@ State Ministry of Education uses to pace it across the three terms of the school
 here as readable Markdown and as structured JSON, with the curriculum's performance objectives
 split into atomic objectives.
 
-This is one of four datasets released with the LPCG framework from the MSc study *Design and
-Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation of Personalised
-Learning Materials* (University of Lagos, 2026). Its subtopic and objective ids are what the other
+This is one of four datasets released with the LPCG framework from the MSc study *Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026). Its subtopic and objective ids are what the other
 three join on.
 
 $file_count files, $size.
@@ -86,7 +84,7 @@ atomic objectives — is this work's, released under
 ```bibtex
 @mastersthesis{amuda2026lpcg,
   author = {Amuda, Tosin},
-  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation of Personalised Learning Materials},
+  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
   school = {University of Lagos},
   type   = {MSc dissertation},
   year   = {2026}

@@ -12,7 +12,13 @@ tags:
 - junior-secondary
 size_categories:
 - $size_category
-viewer: false
+configs:
+- config_name: lesson_steps
+  data_files:
+  - split: train
+    path: lessons/steps.csv
+  default: true
+
 ---
 
 # Nigerian JSS1 Mathematics Lesson Plans
@@ -23,9 +29,7 @@ Each lesson is here as the teacher wrote it, as a cleaned transcription, as stru
 as a declared XML document valid against a RELAX NG grammar. The three lessons that ended in a
 class exercise also carry the learners' de-identified, marked answers.
 
-This is one of four datasets released with the LPCG framework from the MSc study *Design and
-Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation of Personalised
-Learning Materials* (University of Lagos, 2026). The framework generates revision material from
+This is one of four datasets released with the LPCG framework from the MSc study *Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026). The framework generates revision material from
 these lessons; `ng-jss1-math-alignment-ratings` holds what it generated.
 
 $file_count files, $size.
@@ -45,6 +49,7 @@ $file_count files, $size.
 
 | path | what it holds |
 | --- | --- |
+| `lessons/steps.csv` | one row per lesson step: its lesson, objective, planned content and minutes, with the path to the lesson document, the step's note, the cleaned transcription and the class work. Built from the files below; it adds nothing to them |
 | `lessons/<lesson>.xml`, `lessons/lesson.rng` | each lesson as a declared document — objectives, steps and activities, with the notes each step draws on pinned by SHA-256 — and the grammar it is valid against |
 | `notes/<lesson>/` | the lesson notes as the generator read them: transcribed, then corrected by hand |
 | `transcripts/<lesson>/teacher.md` | the teacher's plan, transcribed as written |
@@ -104,7 +109,7 @@ a child. The photographs the class work was transcribed from are not released.
 ```bibtex
 @mastersthesis{amuda2026lpcg,
   author = {Amuda, Tosin},
-  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation of Personalised Learning Materials},
+  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
   school = {University of Lagos},
   type   = {MSc dissertation},
   year   = {2026}

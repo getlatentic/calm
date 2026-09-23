@@ -36,11 +36,11 @@ RATING = "apps/backend/experiments/human_rating"
 #: that account for each row's status sit beside them and ship with them.
 LINKAGE = f"{PROCESSED}/ao_textbook_linkage/manual"
 
-#: The study record kept outside the code repository. Its workbook is the complete one:
-#: the snapshot committed beside the rating code was taken before rating finished.
+#: The study record kept outside the code repository. Its workbook is the only one released:
+#: the snapshot committed beside the rating code was taken before rating closed. Results are
+#: reported in the dissertation, so no analysis output is released.
 STUDY_RECORD = "experiments"
 COMPLETE_RATINGS = "2026-09-13-ratings.xlsx"
-MIXED_MODEL = "2026-09-13-crossed-mixed-model.txt"
 RATER_GUIDE = "Research_Assistant_Guide_Mathematics_Revision_Evaluation.docx"
 PILOT_SHEETS = "t3-w05-rater-worksheets-C0-C3.pdf"
 
@@ -107,12 +107,9 @@ def datasets() -> tuple[Dataset, ...]:
                 code(f"{H2}/runs", "runs/h2"),
                 code(f"{RATING}/delivered", "ratings/delivered"),
                 code(f"{RATING}/mapping", "ratings/allocation"),
-                code(f"{RATING}/ratings", "ratings/workbooks"),
-                code(f"{RATING}/reported_results.csv", "ratings/analysis/reported_results.csv"),
                 study(
                     f"{STUDY_RECORD}/{COMPLETE_RATINGS}", f"ratings/workbooks/{COMPLETE_RATINGS}"
                 ),
-                study(f"{STUDY_RECORD}/{MIXED_MODEL}", f"ratings/analysis/{MIXED_MODEL}"),
                 study(f"{STUDY_RECORD}/{RATER_GUIDE}", f"ratings/instrument/{RATER_GUIDE}"),
                 study(f"{STUDY_RECORD}/{PILOT_SHEETS}", f"ratings/instrument/pilot/{PILOT_SHEETS}"),
             ),

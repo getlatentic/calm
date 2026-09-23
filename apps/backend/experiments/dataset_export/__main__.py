@@ -17,6 +17,7 @@ from pathlib import Path
 
 from .build import Release, collect, write
 from .cards import missing_tables, write_cards
+from .indexes import indexed
 from .seal import seal
 from .sources import datasets
 from .upload import upload
@@ -35,8 +36,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--replace", action="store_true")
     args = parser.parse_args(argv)
 
-    releases = [collect(dataset) for dataset in datasets()]
-    replaced = seal(releases)
+    collected = [collect(dataset) for dataset in datasets()]
+    replaced = seal(collected)
+    releases = [indexed(release) for release in collected]
     if args.command == "build":
         for release in releases:
             root = write(release, args.out, replace=args.replace)

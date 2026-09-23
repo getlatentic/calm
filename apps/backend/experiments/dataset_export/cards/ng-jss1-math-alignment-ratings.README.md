@@ -13,7 +13,17 @@ tags:
 - nigeria
 size_categories:
 - $size_category
-viewer: false
+configs:
+- config_name: part1_ratings
+  data_files:
+  - split: train
+    path: ratings/part1_ratings.csv
+  default: true
+- config_name: part2_judgements
+  data_files:
+  - split: train
+    path: ratings/part2_judgements.csv
+
 ---
 
 # Nigerian JSS1 Mathematics Alignment Ratings
@@ -22,9 +32,7 @@ What the LPCG framework generated from six JSS1 mathematics lessons, and how fou
 a model judge rated it: the inputs as frozen, every run with its record, the documents the raters
 received and returned, and the ratings.
 
-This is one of four datasets released with the LPCG framework from the MSc study *Design and
-Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation of Personalised
-Learning Materials* (University of Lagos, 2026). The lessons themselves are in
+This is one of four datasets released with the LPCG framework from the MSc study *Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics* (University of Lagos, 2026). The lessons themselves are in
 `ng-jss1-math-lesson-plans`.
 
 $file_count files, $size.
@@ -55,16 +63,20 @@ issued, 51 returned with comparisons, **199 comparisons**.
 | `runs/h2/` | the Part 2 runs: `h2-deepseek-clean`, which is reported, and two development runs |
 | `ratings/delivered/` | the 204 documents as the raters returned them, by part and rater, with the record of how they were built |
 | `ratings/allocation/` | which packet went to which rater, and in what order |
-| `ratings/workbooks/` | every score and comparison, with the learner table, the judge's scores and the generation record |
-| `ratings/analysis/` | the crossed mixed-effects model output and the register of reported results |
+| `ratings/part1_ratings.csv` | the 1,212 Part 1 scores, one row each, with the returned document it was read from |
+| `ratings/part2_judgements.csv` | the 199 Part 2 comparisons, one row each, with the returned document it was read from |
+| `ratings/workbooks/2026-09-13-ratings.xlsx` | the workbook the scores and comparisons were entered into, with the learner table, the judge's scores and the generation record |
+
 | `ratings/instrument/` | the guide the raters worked from, and the pilot worksheets |
 | `PROVENANCE.json` | every file with its SHA-256, the repository commits it was read from, and which files differ from the study's record |
 
-## Which workbook to use
+## The rating tables
 
-`ratings/workbooks/2026-09-13-ratings.xlsx` is complete. `2026-09-07-ratings.xlsx` is a snapshot
-taken before rating finished: 1,199 of the 1,212 Part 1 scores, each identical in the complete
-workbook, and no Part 2 comparisons.
+`ratings/part1_ratings.csv` and `ratings/part2_judgements.csv` hold the scores and comparisons of
+`ratings/workbooks/2026-09-13-ratings.xlsx`, the workbook as it stood when rating closed, one row
+each. Each row adds the path of the document the rater returned, so every rating can be checked
+against the page it was written on. The tables are built from the workbook and the documents and
+add nothing to them.
 
 ## Blinding
 
@@ -101,7 +113,8 @@ same written parental consent as `ng-jss1-math-lesson-plans`.
 - Generated material is published as generated, errors included. Some packs contain literal HTML
   tags where formatting was escaped.
 - Runs identify the code that produced them by digest; the code is not part of this dataset.
-- Results are reported in the dissertation; `ratings/analysis/` holds what they were computed from.
+- Results are reported in the dissertation, not here: this dataset holds the ratings they were
+  computed from.
 
 ## Licence and credit
 
@@ -120,7 +133,7 @@ raters' and `claude-sonnet-4-6`'s.
 ```bibtex
 @mastersthesis{amuda2026lpcg,
   author = {Amuda, Tosin},
-  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation of Personalised Learning Materials},
+  title  = {Design and Evaluation of a Lesson-Plan-Driven Framework for Curriculum-Constrained Generation and Personalisation of Learning Materials: A Case Study of Nigerian Junior Secondary Mathematics},
   school = {University of Lagos},
   type   = {MSc dissertation},
   year   = {2026}
