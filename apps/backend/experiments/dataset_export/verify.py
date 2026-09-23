@@ -20,7 +20,7 @@ from pathlib import Path, PurePosixPath
 
 from . import digests
 from .build import Release, provenance
-from .rewrite import CLASSWORK_WARNING, TEXT_SUFFIXES
+from .rewrite import CAPTURES, CLASSWORK_WARNING, TEXT_SUFFIXES
 from .seal import candidates
 from .sources import PHOTOGRAPHS
 
@@ -124,7 +124,7 @@ def _check_text(name: str, text: str, report: Report) -> None:
         report.problems.append(f"{name}: the school's abbreviation is still there")
     elif any(not _inside_opaque_id(text, match) for match in SCHOOL_LETTERS.finditer(text)):
         report.problems.append(f"{name}: 'gtc' appears outside an opaque id")
-    if "private-dataset" in text:
+    if CAPTURES in text:
         report.problems.append(f"{name}: names the private captures folder")
     if PurePosixPath(name).name == "classwork.xml" and CLASSWORK_WARNING in text:
         report.problems.append(f"{name}: still carries the never-leave-this-repository warning")

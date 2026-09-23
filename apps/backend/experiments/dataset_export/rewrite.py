@@ -47,7 +47,8 @@ CLASSWORK_RELEASE = (
 
 #: A path into the private captures: in backticks as prose names it, or as a field's value to
 #: the end of its line.
-PRIVATE_PATH = re.compile(r"`\.\./private-dataset/[^`\n]*`|\.\./private-dataset/[^\n]*")
+CAPTURES = "original-captures"
+PRIVATE_PATH = re.compile(rf"`\.\./{CAPTURES}/[^`\n]*`|\.\./{CAPTURES}/[^\n]*")
 PRIVATE_NOTE = "[original captures, not released]"
 
 

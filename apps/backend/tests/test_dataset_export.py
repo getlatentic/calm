@@ -17,8 +17,8 @@ from experiments.dataset_export.rewrite import (
 
 def test_the_school_is_replaced_wherever_it_stands_as_a_word_and_keeps_its_case():
     assert without_school('"session_id": "gtc-t2-w09",') == '"session_id": "sch-t2-w09",'
-    assert without_school("source_directory: ../private-dataset/GTC Data/week 5") == (
-        "source_directory: ../private-dataset/SCH Data/week 5"
+    assert without_school("source_directory: ../original-captures/GTC Data/week 5") == (
+        "source_directory: ../original-captures/SCH Data/week 5"
     )
     assert without_school("# Transcript schema (GTC field capture)") == (
         "# Transcript schema (SCH field capture)"
@@ -50,16 +50,18 @@ def test_a_binary_is_copied_byte_for_byte_even_when_its_bytes_spell_the_school()
 
 
 def test_a_path_into_the_private_captures_leaves_as_a_note_that_they_are_not_released():
-    field = "scripts_directory: ../private-dataset/SCH Data/student/*/week-4 - 3rd Term"
+    field = "scripts_directory: ../original-captures/SCH Data/student/*/week-4 - 3rd Term"
     assert without_private_paths(field) == f"scripts_directory: {PRIVATE_NOTE}"
-    prose = "The scripts sit in `../private-dataset/SCH Data/student/*/Not Picked/`, which the"
+    prose = "The scripts sit in `../original-captures/SCH Data/student/*/Not Picked/`, which the"
     assert without_private_paths(prose) == f"The scripts sit in {PRIVATE_NOTE}, which the"
     assert without_private_paths(
-        "fields in `../private-dataset/sch-normalized/manifest.json`."
+        "fields in `../original-captures/sch-normalized/manifest.json`."
     ) == (f"fields in {PRIVATE_NOTE}.")
 
 
 def test_a_published_transcript_names_neither_the_school_nor_the_private_folder():
-    source = "source_directory: ../private-dataset/GTC Data/week 5 - 3rd Term\nlesson: gtc-t3-w05\n"
+    source = (
+        "source_directory: ../original-captures/GTC Data/week 5 - 3rd Term\nlesson: gtc-t3-w05\n"
+    )
     out = published("transcripts/t3-w05/teacher.md", source.encode()).decode()
     assert out == f"source_directory: {PRIVATE_NOTE}\nlesson: sch-t3-w05\n"
