@@ -1,9 +1,12 @@
 """The only ways a published file may differ from the file in the repository.
 
-There are two, and each concerns a participant rather than the study. The school's
+There are three, and each concerns a participant rather than the study. The school's
 abbreviation is replaced wherever it stands as a word. The warning at the head of each
 classwork file, written for a repository the file was never meant to leave, is replaced
-with the basis on which it is released. Everything else is copied byte for byte.
+with the basis on which it is released. And a path into the private captures, which the
+transcriptions record as their source, is replaced by a note that the captures are not
+released, since a reader of the release has no such folder. Everything else is copied byte
+for byte.
 
 The school rewrite is whole-word on purpose. Development traces record tool-call ids such
 as ``call_00_zpQGTC…`` whose letters happen to spell it; rewriting those would change the
@@ -42,6 +45,12 @@ CLASSWORK_RELEASE = (
 )
 
 
+#: A path into the private captures: in backticks as prose names it, or as a field's value to
+#: the end of its line.
+PRIVATE_PATH = re.compile(r"`\.\./private-dataset/[^`\n]*`|\.\./private-dataset/[^\n]*")
+PRIVATE_NOTE = "[original captures, not released]"
+
+
 class ExportError(ValueError):
     """A file could not be published the way the manifest requires."""
 
@@ -68,7 +77,12 @@ def published(path: str, data: bytes) -> bytes:
         raise ExportError(f"{path}: not UTF-8, so it cannot be rewritten safely") from error
     if PurePosixPath(path).name == "classwork.xml":
         text = _released_classwork(path, text)
-    return without_school(text).encode("utf-8")
+    return without_private_paths(without_school(text)).encode("utf-8")
+
+
+def without_private_paths(text: str) -> str:
+    """Replace every path into the private captures with a note that they are not released."""
+    return PRIVATE_PATH.sub(PRIVATE_NOTE, text)
 
 
 def _released_classwork(path: str, text: str) -> str:

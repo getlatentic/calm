@@ -23,7 +23,7 @@ class Repository:
 
 CODE = Repository("lpcg", Path(__file__).resolve().parents[4])
 STUDY = Repository(
-    "thesis-dataset", Path.home() / "Documents/Unilag/Masters/Thesis/Dataset/private/record"
+    "thesis-dataset", Path.home() / "Documents/Unilag/Masters/Thesis/Dataset/private/study-record"
 )
 
 #: The study as reported. Every run fingerprint in the corpus was recorded against it.

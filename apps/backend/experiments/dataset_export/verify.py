@@ -124,6 +124,8 @@ def _check_text(name: str, text: str, report: Report) -> None:
         report.problems.append(f"{name}: the school's abbreviation is still there")
     elif any(not _inside_opaque_id(text, match) for match in SCHOOL_LETTERS.finditer(text)):
         report.problems.append(f"{name}: 'gtc' appears outside an opaque id")
+    if "private-dataset" in text:
+        report.problems.append(f"{name}: names the private captures folder")
     if PurePosixPath(name).name == "classwork.xml" and CLASSWORK_WARNING in text:
         report.problems.append(f"{name}: still carries the never-leave-this-repository warning")
     for run in digests.hex_runs(text):
