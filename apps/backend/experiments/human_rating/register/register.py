@@ -14,13 +14,15 @@ IN_ABSTRACT = frozenset({"P1-H1a", "P1-H1c", "P1-H1c-cluster", "P2-H2-count", "P
 TITLE = "RESULTS REGISTER | EVERY RESULT THE DISSERTATION REPORTS"
 NOTE = (
     "One row per result, and the single list of the study's results. Each reported result is "
-    "recomputed from this workbook's raw and calculated sheets, or read from the recorded model "
-    "output where the status says so, and checked against the figure the dissertation prints: "
+    "recomputed from this workbook's raw and calculated sheets, or read from a recorded output "
+    "where the status says so, and checked against the figure the dissertation prints: "
     "'Reproduces' records that check, and 'Recomputed' the values it compared. Archived rows are "
     "earlier results kept for the record with their status; the dissertation does not report "
-    "them. Written by experiments.human_rating.register in the code repository; rerun it after "
-    "any change to the raw sheets or to the dissertation."
+    "them. The mixed models are fitted into 61_Mixed_Models and the comments coded in "
+    "62_Comment_Coding. Written by experiments.human_rating.register in the code repository; "
+    "rerun it after any change to the raw sheets or to the dissertation."
 )
+WIDTHS = (14, 14, 26, 40, 12, 18, 10, 12, 30, 22, 24, 30, 12, 34, 22, 26, 50)
 COLUMNS = (
     "ID",
     "Part",

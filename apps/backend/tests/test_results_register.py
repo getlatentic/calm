@@ -6,10 +6,11 @@ import zipfile
 from fractions import Fraction
 from pathlib import Path
 
+import numpy
 import openpyxl
 import pytest
 
-from experiments.human_rating.register import xlsx
+from experiments.human_rating.register import comments, xlsx
 from experiments.human_rating.register.exact import (
     cluster_sign_flip,
     sign_flip,
@@ -171,25 +172,37 @@ def _fixture(path: Path) -> None:
             archive.writestr(name, text.encode())
 
 
+GENERATED = [
+    xlsx.Sheet(
+        xlsx.REGISTER,
+        "RESULTS REGISTER",
+        "one list",
+        ["ID", "Estimate"],
+        [["P1-H1c", "+0.333"], ["P2-H2", "+0.455"]],
+        (14, 12),
+    ),
+    xlsx.Sheet(
+        "61_Mixed_Models",
+        "MIXED MODELS",
+        "fits",
+        ["Fit", "Observations", "Estimate"],
+        [["primary", 405, numpy.float64(0.30784)]],
+        (14, 12, 12),
+    ),
+]
+
+
 def _write(path: Path) -> xlsx.Parts:
     parts, infos = xlsx.read(str(path))
     index = [
         xlsx.IndexEntry(
             "44_Archive_Reported_Statistics", "ARCHIVE", "44_Reported_Statistics TITLE", 1, "note"
         ),
-        xlsx.IndexEntry(xlsx.REGISTER, "RESULTS", "RESULTS REGISTER", 2, "one list"),
+        *(xlsx.IndexEntry(s.name, "RESULTS", s.title, len(s.rows), s.note) for s in GENERATED),
     ]
-    updated = xlsx.with_register(
-        parts,
-        ["ID", "Estimate"],
-        [["P1-H1c", "+0.333"], ["P2-H2", "+0.455"]],
-        "RESULTS REGISTER",
-        "one list",
-        index,
-    )
-    stray = [
-        n for n in updated if parts.get(n) != updated[n] and n not in xlsx.edited_parts(updated)
-    ]
+    updated = xlsx.with_sheets(parts, GENERATED, index)
+    allowed = xlsx.edited_parts(updated, [sheet.name for sheet in GENERATED])
+    stray = [n for n in updated if parts.get(n) != updated[n] and n not in allowed]
     assert stray == []
     xlsx.write(str(path), updated, infos)
     return parts
@@ -209,6 +222,7 @@ def test_the_register_is_written_beside_the_existing_parts_without_touching_the_
         "58_Agreement_Recomputed",
         "59_Number_Provenance",
         xlsx.REGISTER,
+        "61_Mixed_Models",
     ]
     register = list(book[xlsx.REGISTER].iter_rows(min_row=5, values_only=True))
     assert register == [("ID", "Estimate"), ("P1-H1c", "+0.333"), ("P2-H2", "+0.455")]
@@ -220,9 +234,13 @@ def test_the_register_is_written_beside_the_existing_parts_without_touching_the_
         0
     ]
     assert note.startswith("44_Archive_Reported_Statistics carries")
+    models = list(book["61_Mixed_Models"].iter_rows(min_row=6, values_only=True))
+    assert models == [("primary", 405, 0.30784)]
     index = [row[0] for row in book["00_Start"].iter_rows(min_row=6, values_only=True)]
-    assert index[-1] == xlsx.REGISTER
-    assert f'ref="A5:E{5 + len(SHEETS) + 1}"' in after["xl/tables/table1.xml"].decode()
+    assert index[-2:] == [xlsx.REGISTER, "61_Mixed_Models"]
+    assert f'ref="A5:E{5 + len(SHEETS) + 2}"' in after["xl/tables/table1.xml"].decode()
+    tables = {after[name] for name in after if name.startswith("xl/tables/")}
+    assert len(tables) == 3
 
 
 def test_writing_the_register_again_changes_nothing(tmp_path):
@@ -233,3 +251,45 @@ def test_writing_the_register_again_changes_nothing(tmp_path):
     _write(path)
     second, _ = xlsx.read(str(path))
     assert [name for name in first if first[name] != second[name]] == []
+
+
+class _Comments:
+    """A stand-in for the workbook's sources, holding only the comments sheet."""
+
+    def __init__(self, rows: list[dict[str, object]]) -> None:
+        self.rows = rows
+
+    def sheet(self, name: str) -> list[dict[str, object]]:
+        assert name == comments.COMMENTS
+        return self.rows
+
+
+def _comment(key: tuple[str, str, str, str], text: str) -> dict[str, object]:
+    rater, learner, objective, criterion = key
+    return {
+        "Rater": rater,
+        "Learner": learner,
+        "Objective": objective,
+        "Criterion": criterion,
+        "Comment": text,
+    }
+
+
+def _all_comments() -> list[dict[str, object]]:
+    return [_comment(key, f"... {coding.quote} ...") for key, coding in comments.CODED.items()]
+
+
+def test_every_comment_carries_one_code_from_the_fixed_set_and_a_reading():
+    assert {coding.code for coding in comments.CODED.values()} <= comments.CODEBOOK.keys()
+    assert all(coding.reading for coding in comments.CODED.values())
+    coded = comments.coded(_Comments(_all_comments()))  # type: ignore[arg-type]
+    assert len(coded) == len(comments.CODED)
+
+
+def test_a_comment_without_a_coding_or_with_other_words_is_refused():
+    rows = _all_comments()
+    with pytest.raises(ValueError, match="out of step"):
+        comments.coded(_Comments(rows[1:]))  # type: ignore[arg-type]
+    rows[0] = {**rows[0], "Comment": "a comment the coding does not quote"}
+    with pytest.raises(ValueError, match="deciding words"):
+        comments.coded(_Comments(rows))  # type: ignore[arg-type]

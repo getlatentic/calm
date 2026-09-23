@@ -10,15 +10,15 @@ from typing import Any
 
 from scipy import stats
 
+from . import comments
 from .exact import sign_flip
-from .record import READING, Printed, Result
+from .record import Printed, Result
 from .sources import Row, Sources
 
 DECODED = "26_P2_Decoded"
 SCOPE = "16_P2_Scope_Raw"
 LEARNERS = "13_P2_Learners"
 EXACT_84 = "43_Exact_84"
-COMMENTS = "35_P2_Comments"
 CALIBRATION = "adaptive_calibration"
 CRITERIA = {
     "learner_evidence_alignment": ("25/67", "24/67", "18/67", "6/32", "-0.106"),
@@ -36,7 +36,7 @@ def results(sources: Sources) -> list[Result]:
         *_overall(sources, decoded, answered),
         *_by_criterion(sources, answered),
         *_attainment(sources, answered),
-        *_responsiveness(sources, answered),
+        *comments.results(sources, len(answered)),
     ]
 
 
@@ -351,41 +351,6 @@ def _attainment(sources: Sources, answered: list[Row]) -> list[Result]:
             unit="learner (n = 9)",
             computed_from=f"{DECODED}; {EXACT_84}",
             note="exploratory; no further analysis",
-            **common,
-        ),
-    ]
-
-
-def _responsiveness(sources: Sources, answered: list[Row]) -> list[Result]:
-    comments = sources.sheet(COMMENTS)
-    lessons = Counter(r["Lesson"] for r in comments)
-    common = {
-        "question": "RQ2, responsiveness",
-        "location": sources.where("sec:identifiable-responsiveness"),
-        "computed_from": COMMENTS,
-    }
-    return [
-        _row(
-            id="P2-R1",
-            quantity="Comments written across the answered judgements",
-            estimate=Printed("15", str(len(comments))),
-            also=(
-                ("raters", Printed("4", str(len({r["Rater"] for r in comments})))),
-                ("panels", Printed("9", str(len({r["Panel"] for r in comments})))),
-                ("cases", Printed("7", str(len({(r["Lesson"], r["Learner"]) for r in comments})))),
-                ("from one lesson", Printed("13", str(lessons.most_common(1)[0][1]))),
-            ),
-            unit=f"comment (of {len(answered)} answered cells)",
-            **common,
-        ),
-        _row(
-            id="P2-R2",
-            quantity="Comments identifying responsiveness to the learner's own error",
-            estimate=Printed("5", None),
-            status=READING,
-            unit="comment",
-            note="two raters, two learners; the classification is the researcher's reading "
-            "of the comments",
             **common,
         ),
     ]

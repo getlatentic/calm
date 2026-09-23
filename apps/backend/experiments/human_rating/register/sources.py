@@ -1,5 +1,5 @@
-"""Where the register reads from: the study workbook, the run record, the mixed-model output,
-and the dissertation's cross-reference file for section and table numbers."""
+"""Where the register reads from: the study workbook, the run record, and the dissertation's
+cross-reference file for section and table numbers."""
 
 from __future__ import annotations
 
@@ -16,7 +16,6 @@ THESIS = Path.home() / "Documents/Unilag/Masters/Thesis"
 DATASET = THESIS / "Dataset"
 WORKBOOK = DATASET / "report/Lesson_Plan_Study_Raw_to_Charts.xlsx"
 RUN_RECORD = DATASET / "public/ng-jss1-math-alignment-ratings/runs/h2/h2-deepseek-clean/run.json"
-MIXED_MODEL = DATASET / "private/study-record/experiments/2026-09-13-crossed-mixed-model.txt"
 AUX = THESIS / "writing/latex/main.aux"
 
 #: Every sheet the workbook builds puts its column names on row 5, under a title and a note.
@@ -29,7 +28,6 @@ Row = dict[str, Any]
 class Sources:
     workbook: Path = WORKBOOK
     run_record: Path = RUN_RECORD
-    mixed_model: Path = MIXED_MODEL
     aux: Path = AUX
 
     def sheet(self, name: str) -> list[Row]:
@@ -38,9 +36,6 @@ class Sources:
     def run(self) -> dict[str, Any]:
         record: dict[str, Any] = json.loads(self.run_record.read_text(encoding="utf-8"))
         return record
-
-    def mixed_model_text(self) -> str:
-        return self.mixed_model.read_text(encoding="utf-8")
 
     def where(self, *labels: str) -> str:
         """The dissertation's numbers for these labels, e.g. '6.4.2, Table 6.3'."""

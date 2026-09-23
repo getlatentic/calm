@@ -121,7 +121,7 @@ def report(path: Path, run: str = "c0c3-prism-objective") -> None:
     rows = scores(path)
     print(f"═══ {len(rows)} human scores from {path.name} ═══\n")
 
-    fit = mixed_model.secondary(mixed_model.scores(path))
+    fit = mixed_model.fit(mixed_model.SECONDARY, mixed_model.scores(path))
     print(f"── where the score actually moves ({fit.optimiser}, llf {fit.log_likelihood:.2f}) ──")
     for name, share in sorted(fit.shares.items(), key=lambda part: -part[1]):
         print(f"   {name:22s} {share:6.1%} of total variance")
@@ -130,7 +130,7 @@ def report(path: Path, run: str = "c0c3-prism-objective") -> None:
     for item in fit.contrasts:
         zero = "includes zero" if item.low <= 0 <= item.high else "excludes zero"
         print(
-            f"   {item.condition:4s} {item.estimate:+7.3f}   "
+            f"   {item.name:4s} {item.estimate:+7.3f}   "
             f"95% CI [{item.low:+.3f}, {item.high:+.3f}]   p={item.p_value:.3f}   {zero}"
         )
 

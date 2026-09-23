@@ -1,12 +1,13 @@
 """Recompute every reported result from the study workbook, and write the register into it.
 
     uv run python -m experiments.human_rating.register            # check, write nothing
-    uv run python -m experiments.human_rating.register --write    # also write 60_Results_Register
+    uv run python -m experiments.human_rating.register --write    # also write sheets 60 to 62
 
-A check prints how many results reproduce the figure the dissertation prints, and every one that
-does not. A write also refuses to proceed unless the register would change only the parts
-``xlsx.edited_parts`` names; it writes beside the workbook, re-reads what it wrote, keeps a dated
-backup of the original, and only then replaces it.
+A check fits Appendix D's mixed models, reads the comment coding, recomputes every result, and
+prints how many reproduce the figure the dissertation prints, and every one that does not. A write
+adds or replaces 60_Results_Register, 61_Mixed_Models and 62_Comment_Coding. It refuses to proceed
+unless only the parts ``xlsx.edited_parts`` names would change; it writes beside the workbook,
+re-reads what it wrote, keeps a dated backup of the original, and only then replaces it.
 """
 
 from __future__ import annotations
@@ -20,9 +21,9 @@ from pathlib import Path
 
 import openpyxl
 
-from . import register, xlsx
+from . import comments, models, register, xlsx
 from .record import Result
-from .sources import AUX, MIXED_MODEL, RUN_RECORD, WORKBOOK, Sources
+from .sources import AUX, RUN_RECORD, WORKBOOK, Sources
 
 #: Sheets the start sheet's index must list, with the layer each belongs to.
 INDEXED = {
@@ -33,6 +34,8 @@ INDEXED = {
     "58_Agreement_Recomputed": "AUDIT",
     "59_Number_Provenance": "AUDIT",
     xlsx.REGISTER: "RESULTS",
+    models.SHEET: "CALCULATED",
+    comments.SHEET: "QUALITATIVE",
 }
 
 
@@ -42,15 +45,27 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--workbook", type=Path, default=WORKBOOK)
     parser.add_argument("--run-record", type=Path, default=RUN_RECORD)
-    parser.add_argument("--mixed-model", type=Path, default=MIXED_MODEL)
     parser.add_argument("--aux", type=Path, default=AUX)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args(argv)
-    sources = Sources(args.workbook, args.run_record, args.mixed_model, args.aux)
+    sources = Sources(args.workbook, args.run_record, args.aux)
     results = register.results(sources)
     failed = _report(results)
     if args.write:
-        _write(args.workbook, results)
+        generated = [
+            xlsx.Sheet(
+                xlsx.REGISTER,
+                register.TITLE,
+                register.NOTE,
+                register.COLUMNS,
+                [register.cells(result) for result in results],
+                register.WIDTHS,
+                keys=4,
+            ),
+            models.sheet(sources),
+            comments.sheet(sources),
+        ]
+        _write(args.workbook, generated)
     return 1 if failed else 0
 
 
@@ -69,13 +84,10 @@ def _report(results: list[Result]) -> int:
     return tally["NO"]
 
 
-def _write(workbook: Path, results: list[Result]) -> None:
+def _write(workbook: Path, generated: list[xlsx.Sheet]) -> None:
     parts, infos = xlsx.read(str(workbook))
-    rows = [register.cells(result) for result in results]
-    updated = xlsx.with_register(
-        parts, register.COLUMNS, rows, register.TITLE, register.NOTE, _index(workbook, len(rows))
-    )
-    allowed = xlsx.edited_parts(updated)
+    updated = xlsx.with_sheets(parts, generated, _index(workbook, generated))
+    allowed = xlsx.edited_parts(updated, [sheet.name for sheet in generated])
     stray = sorted(
         name for name in updated if parts.get(name) != updated[name] and name not in allowed
     )
@@ -83,26 +95,23 @@ def _write(workbook: Path, results: list[Result]) -> None:
         raise SystemExit(f"refusing to write: the register would also change {', '.join(stray)}")
     staged = workbook.with_name(f".{workbook.stem}.staging.xlsx")
     xlsx.write(str(staged), updated, infos)
-    _confirm(staged, parts, allowed, len(rows))
+    _confirm(staged, parts, allowed, generated)
     backup = workbook.with_name(
         f"{workbook.stem}.BACKUP-{datetime.now():%Y%m%d-%H%M%S}{workbook.suffix}"
     )
     shutil.copy2(workbook, backup)
     os.replace(staged, workbook)
-    print(
-        f"wrote {xlsx.REGISTER} ({len(rows)} rows) into {workbook.name}; original kept as "
-        f"{backup.name}"
-    )
+    written = ", ".join(f"{sheet.name} ({len(sheet.rows)} rows)" for sheet in generated)
+    print(f"wrote {written} into {workbook.name}; original kept as {backup.name}")
 
 
-def _index(workbook: Path, register_rows: int) -> list[xlsx.IndexEntry]:
+def _index(workbook: Path, generated: list[xlsx.Sheet]) -> list[xlsx.IndexEntry]:
     book = openpyxl.load_workbook(workbook, read_only=True, data_only=True)
+    written = {sheet.name: sheet for sheet in generated}
     entries = []
     for name, layer in INDEXED.items():
-        if name == xlsx.REGISTER:
-            entries.append(
-                xlsx.IndexEntry(name, layer, register.TITLE, register_rows, register.NOTE)
-            )
+        if sheet := written.get(name):
+            entries.append(xlsx.IndexEntry(name, layer, sheet.title, len(sheet.rows), sheet.note))
             continue
         prefix = name.split("_", 1)[0] + "_"
         sheet = book[next(title for title in book.sheetnames if title.startswith(prefix))]
@@ -119,8 +128,10 @@ def _index(workbook: Path, register_rows: int) -> list[xlsx.IndexEntry]:
     return entries
 
 
-def _confirm(staged: Path, original: xlsx.Parts, allowed: set[str], rows: int) -> None:
-    """Unchanged parts stay byte-identical, charts included, and the register reads back."""
+def _confirm(
+    staged: Path, original: xlsx.Parts, allowed: set[str], generated: list[xlsx.Sheet]
+) -> None:
+    """Unchanged parts stay byte-identical, charts included, and every sheet reads back."""
     written, _ = xlsx.read(str(staged))
     moved = sorted(
         name for name in original if name not in allowed and written.get(name) != original[name]
@@ -131,18 +142,17 @@ def _confirm(staged: Path, original: xlsx.Parts, allowed: set[str], rows: int) -
     if any(written.get(name) != original[name] for name in charts):
         raise SystemExit("refusing to replace the workbook: a chart or drawing changed")
     book = openpyxl.load_workbook(staged, read_only=True)
-    body = sum(
-        1
-        for row in book[xlsx.REGISTER].iter_rows(min_row=6, values_only=True)
-        if row[0] is not None
-    )
-    if body != rows:
-        raise SystemExit(
-            f"refusing to replace the workbook: the register read back {body} rows, not {rows}"
-        )
+    for sheet in generated:
+        body = sum(1 for row in book[sheet.name].iter_rows(min_row=6, values_only=True) if row[0])
+        if body != len(sheet.rows):
+            raise SystemExit(
+                f"refusing to replace the workbook: {sheet.name} read back {body} rows, "
+                f"not {len(sheet.rows)}"
+            )
     print(
         f"checked: {len(original) - len(allowed & original.keys())} parts unchanged, "
-        f"{len(charts)} chart and drawing parts intact, {body} register rows read back"
+        f"{len(charts)} chart and drawing parts intact, "
+        f"{sum(len(sheet.rows) for sheet in generated)} generated rows read back"
     )
 
 

@@ -14,8 +14,8 @@ from lxml import etree
 
 from experiments.h1_condition_eval.dataset import THESIS
 
-TRANSCRIPTS = THESIS / "Dataset/transcripts"
-GRAMMAR = THESIS / "Dataset/classwork.rng"
+TRANSCRIPTS = THESIS / "Dataset/private/study-record/transcripts"
+GRAMMAR = THESIS / "Dataset/private/study-record/classwork.rng"
 
 #: The lessons with transcribed, marked scripts. `t3-w05` joined on 2026-08-25 when its nine
 #: scripts were transcribed — they sit in the students' week-4 notebooks and assess volume, so

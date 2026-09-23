@@ -10,7 +10,6 @@ from dataclasses import dataclass
 RECOMPUTED = "reported; recomputed from the workbook"
 CARRIED = "reported; read from a recorded output"
 READING = "reported; the researcher's reading, counted here"
-NOT_RECOMPUTED = "reported; no recorded output to recompute from"
 NOT_REPORTED = "archived; not reported in the dissertation"
 
 Number = float | int

@@ -420,9 +420,8 @@ def test_the_nine_are_split_into_three_ability_thirds():
     assert all(r["lessons_sat"] >= 2 for r in rows)
 
 
-#: The committed snapshot as published: the full assignment roster, before any rater
-#: touched it. That is what makes it the right fixture for the export's roster and
-#: blinding guarantees — every cell in it is legitimately unanswered.
+#: The committed snapshot as the raters returned it: the full assignment roster, with every
+#: mark they made and every cell they left blank.
 DELIVERED = Path(__file__).resolve().parents[1] / "experiments" / "human_rating" / "delivered"
 
 
@@ -445,8 +444,10 @@ def test_the_export_carries_every_assigned_cell_and_scores_no_silence_as_a_tie()
     rows = export.ratings_long(DELIVERED, sources.plans())
     assert len(rows) == 210, "the roster is 70 objective panels by three criteria"
     blank = [r for r in rows if r["response_status"] == "blank"]
-    assert len(blank) == len(rows), "nothing in the as-published snapshot is answered"
+    answered = [r for r in rows if r["response_status"] == "answered"]
+    assert (len(answered), len(blank)) == (199, 11), "the cells the panel returned"
     assert all(r["score_used"] == "" and r["response_raw"] == "" for r in blank)
+    assert all(r["score_used"] != "" and r["response_raw"] != "" for r in answered)
 
 
 def test_both_copies_of_a_case_share_a_panel_id_though_they_swap_a_and_b():
@@ -641,5 +642,73 @@ def test_a_fit_reports_which_optimiser_reached_it_and_how_well():
 
     assert fit.optimiser in mixed_model.OPTIMISERS
     assert fit.observations == 192
-    assert {item.condition for item in fit.contrasts} == {"C1", "C2", "C3"}
+    assert {item.name for item in fit.contrasts} == {"C1", "C2", "C3"}
     assert round(sum(fit.shares.values()), 6) == 1.0
+
+
+def test_the_workbook_ratings_join_each_pack_length_and_drop_what_was_not_answered():
+    rating = {
+        "rater_id": "rater-1",
+        "internal_packet_id": "h1-l06-c3-v2-c1",
+        "lesson_id": "t3-w09",
+        "condition": "C3",
+        "draw": 2,
+        "objective_id": "lo-t3w09-01",
+        "criterion_index": 2,
+        "score": 4,
+        "response_status": "answered",
+    }
+    skipped = {**rating, "rater_id": "rater-2", "score": None, "response_status": "missing"}
+    generation = [
+        {"lesson": "t3-w09", "condition": "C3", "repeat": 2, "chars": 6250},
+        {"lesson": "t3-w09", "condition": "C3", "repeat": 1, "chars": 9000},
+    ]
+
+    frame = mixed_model.workbook_scores([rating, skipped], generation)
+
+    assert len(frame) == 1
+    assert frame.iloc[0][mixed_model.LENGTH_TERM] == 6.25
+    assert frame.iloc[0]["packet"] == "h1-l06-c3-v2"
+    assert frame.iloc[0]["objective"] == "t3-w09/lo-t3w09-01"
+
+
+def test_a_specification_fits_its_own_components_and_reports_its_covariates():
+    import random
+
+    import pandas as pd
+
+    generator = random.Random(20260923)
+    rater_effect = {rater: generator.gauss(0, 0.6) for rater in range(4)}
+    lesson_effect = {lesson: generator.gauss(0, 0.4) for lesson in range(6)}
+    frame = pd.DataFrame(
+        [
+            {
+                "score": 3.5
+                + 0.2 * condition
+                + rater_effect[rater]
+                + lesson_effect[lesson]
+                + generator.gauss(0, 0.7),
+                "condition": f"C{condition}",
+                "criterion": mixed_model.LESSON_CONTEXT_CRITERION,
+                "rater": f"rater-{rater}",
+                "lesson": f"lesson-{lesson}",
+                "objective": f"lesson-{lesson}/objective-1",
+                "packet": f"pack-{lesson}-{condition}",
+                "rater_condition": f"rater-{rater}:C{condition}",
+                mixed_model.LENGTH_TERM: generator.uniform(5, 10),
+                "one": 1,
+            }
+            for lesson in range(6)
+            for condition in range(4)
+            for rater in range(4)
+            for _ in range(3)
+        ]
+    )
+
+    fit = mixed_model.fit(mixed_model.PRIMARY_LENGTH, frame)
+
+    assert [term.name for term in fit.covariates] == [mixed_model.LENGTH_TERM]
+    assert {term.name for term in fit.contrasts} == {"C1", "C2", "C3"}
+    assert fit.optimiser in fit.converged
+    refit = mixed_model.fit(mixed_model.SECONDARY_REFITS[2], frame.assign(criterion=1))
+    assert set(refit.shares) == {"rater", "lesson", "packet", "residual"}

@@ -1,11 +1,12 @@
 """Write the register into the workbook by editing its XML parts, and nothing else.
 
-The workbook holds native charts and Excel tables that openpyxl drops when it saves, so the
-register is written as parts added beside the existing ones: a worksheet, its table and their
-relationships. The only existing parts edited are the ones that name sheets — the workbook's sheet
-list and relationships, the content types, the start sheet's index and its table, the two archived
-sheets' titles, and two notes that name the first archived sheet. ``edited_parts`` states that set,
-and a write fails if any other part would change.
+The workbook holds native charts and Excel tables that openpyxl drops when it saves, so each
+generated sheet — the register and the sheets it is computed through — is written as parts added
+beside the existing ones: a worksheet, its table and their relationships. The only existing parts
+edited are the ones that name sheets — the workbook's sheet list and relationships, the content
+types, the start sheet's index and its table, the two archived sheets' titles, and two notes that
+name the first archived sheet. ``edited_parts`` states that set, and a write fails if any other
+part would change.
 """
 
 from __future__ import annotations
@@ -29,13 +30,26 @@ ARCHIVED = {
     "45_P2_Result_History": "45_Archive_P2_Result_History",
 }
 SUPERSEDED = f"ARCHIVE, SUPERSEDED BY {REGISTER} | "
-REGISTER_RID = "Rresultsregister60"
-TABLE_RID = "Rresultsregister60table"
 TITLE_STYLE, NOTE_STYLE, HEADER_STYLE, KEY_STYLE, BODY_STYLE, INDEX_STYLE = 58, 59, 62, 72, 18, 20
-WIDTHS = (14, 14, 26, 40, 12, 18, 10, 12, 30, 22, 24, 30, 12, 34, 22, 26, 50)
+#: The workbook's own four-decimal number style, for every fractional value a sheet carries.
+DECIMAL_STYLE = 40
 HEADER_ROW = 5
 
 Parts = dict[str, bytes]
+
+
+@dataclass(frozen=True)
+class Sheet:
+    """A generated sheet: a title, a note, and one table under a header on row 5."""
+
+    name: str
+    title: str
+    note: str
+    header: Sequence[str]
+    rows: Sequence[Sequence[object]]
+    widths: Sequence[int]
+    #: Leading columns that identify a row, set in the key style.
+    keys: int = 1
 
 
 @dataclass(frozen=True)
@@ -63,9 +77,10 @@ def write(path: str, parts: Parts, infos: Sequence[zipfile.ZipInfo]) -> None:
             archive.writestr(name, parts[name], compress_type=zipfile.ZIP_DEFLATED)
 
 
-def edited_parts(parts: Parts) -> set[str]:
-    """Every part the register may add or change; any other difference is a failure."""
+def edited_parts(parts: Parts, generated: Iterable[str]) -> set[str]:
+    """Every part a write may add or change; any other difference is a failure."""
     sheets = _sheet_parts(parts)
+    written = [part for name in generated if (part := sheets.get(name))]
     return {
         "[Content_Types].xml",
         "xl/workbook.xml",
@@ -75,20 +90,14 @@ def edited_parts(parts: Parts) -> set[str]:
         *(sheets.get(old) or sheets[new] for old, new in ARCHIVED.items()),
         sheets["58_Agreement_Recomputed"],
         sheets["59_Number_Provenance"],
-        *_register_parts(parts),
-        *(_rels_of(part) for part in _register_parts(parts)[:1]),
+        *written,
+        *(_rels_of(part) for part in written),
+        *(_table_of(parts, part) for part in written),
     }
 
 
-def with_register(
-    parts: Parts,
-    header: Sequence[str],
-    rows: Iterable[Sequence[str]],
-    title: str,
-    note: str,
-    index: Sequence[IndexEntry],
-) -> Parts:
-    """The parts with the register written, the archived sheets marked, and the index."""
+def with_sheets(parts: Parts, generated: Sequence[Sheet], index: Sequence[IndexEntry]) -> Parts:
+    """The parts with each sheet written, the archived sheets marked, and the index set."""
     out = dict(parts)
     sheets = _sheet_parts(out)
     for old, new in ARCHIVED.items():
@@ -97,13 +106,25 @@ def with_register(
     sheets = _sheet_parts(out)
     for new in ARCHIVED.values():
         out[sheets[new]] = _mark_superseded(out[sheets[new]])
-    sheet_part, table_part = _register_parts(out) or _new_register_parts(out)
-    table_rows = [list(row) for row in rows]
-    out[sheet_part] = _worksheet(header, table_rows, title, note)
-    out[_rels_of(sheet_part)] = _relationships([(TABLE_RID, TABLE_TYPE, f"/{table_part}")])
-    out[table_part] = _table(out, table_part, header, HEADER_ROW + len(table_rows))
+    for sheet in generated:
+        _put(out, sheet)
     _index(out, sheets["00_Start"], index)
     return out
+
+
+def _put(parts: Parts, sheet: Sheet) -> None:
+    existing = _sheet_parts(parts).get(sheet.name)
+    sheet_part, table_part = (
+        (existing, _table_of(parts, existing)) if existing else _new_parts(parts, sheet.name)
+    )
+    table_rid = f"{_rid(sheet.name)}table"
+    parts[sheet_part] = _worksheet(sheet, table_rid)
+    parts[_rels_of(sheet_part)] = _relationships([(table_rid, TABLE_TYPE, f"/{table_part}")])
+    parts[table_part] = _table(parts, table_part, sheet, HEADER_ROW + len(sheet.rows))
+
+
+def _rid(name: str) -> str:
+    return "R" + re.sub(r"[^a-z0-9]", "", name.lower())
 
 
 def _sheet_parts(parts: Parts) -> dict[str, str]:
@@ -135,11 +156,6 @@ def _table_of(parts: Parts, sheet_part: str) -> str:
     if found is None:
         raise ValueError(f"{sheet_part}: no table relationship")
     return found.group(1)
-
-
-def _register_parts(parts: Parts) -> tuple[str, str] | tuple[()]:
-    sheet = _sheet_parts(parts).get(REGISTER)
-    return (sheet, _table_of(parts, sheet)) if sheet else ()
 
 
 def _replace_once(text: str, old: str, new: str, where: str) -> str:
@@ -174,7 +190,7 @@ def _mark_superseded(body: bytes) -> bytes:
     ).encode("utf-8")
 
 
-def _new_register_parts(parts: Parts) -> tuple[str, str]:
+def _new_parts(parts: Parts, name: str) -> tuple[str, str]:
     sheet_numbers = [
         int(n)
         for n in re.findall(r"xl/worksheets/sheet(\d+)\.xml$", "\n".join(parts), re.MULTILINE)
@@ -187,14 +203,14 @@ def _new_register_parts(parts: Parts) -> tuple[str, str]:
     workbook = parts["xl/workbook.xml"].decode("utf-8")
     sheet_id = max(int(n) for n in re.findall(r'sheetId="(\d+)"', workbook)) + 1
     entry = (
-        f'<x:sheet name="{REGISTER}" sheetId="{sheet_id}" r:id="{REGISTER_RID}" '
+        f'<x:sheet name="{name}" sheetId="{sheet_id}" r:id="{_rid(name)}" '
         f'xmlns:r="{RELATIONSHIPS}" />'
     )
     parts["xl/workbook.xml"] = _replace_once(
         workbook, "</x:sheets>", f"{entry}</x:sheets>", "workbook"
     ).encode("utf-8")
     rels = parts["xl/_rels/workbook.xml.rels"].decode("utf-8-sig")
-    link = f'<Relationship Type="{WORKSHEET_TYPE}" Target="/{sheet_part}" Id="{REGISTER_RID}" />'
+    link = f'<Relationship Type="{WORKSHEET_TYPE}" Target="/{sheet_part}" Id="{_rid(name)}" />'
     parts["xl/_rels/workbook.xml.rels"] = _bom(
         _replace_once(rels, "</Relationships>", f"{link}</Relationships>", "rels")
     )
@@ -238,7 +254,9 @@ def _cell(row: int, index: int, value: object, style: int) -> str:
     reference = f"{column(index)}{row}"
     if value is None or value == "":
         return f'<x:c r="{reference}" s="{style}" />'
-    if isinstance(value, int):
+    if isinstance(value, float):
+        return f'<x:c r="{reference}" s="{style}" t="n"><x:v>{float(value)!r}</x:v></x:c>'
+    if isinstance(value, int) and not isinstance(value, bool):
         return f'<x:c r="{reference}" s="{style}" t="n"><x:v>{value}</x:v></x:c>'
     return f'<x:c r="{reference}" s="{style}" t="str"><x:v>{escape(str(value))}</x:v></x:c>'
 
@@ -253,23 +271,31 @@ def _row(
     return f'<x:row r="{number}"{size}>{cells}</x:row>'
 
 
-def _worksheet(header: Sequence[str], rows: list[list[str]], title: str, note: str) -> bytes:
-    width = len(header)
+def _body_style(index: int, value: object, keys: int) -> int:
+    if isinstance(value, float):
+        return DECIMAL_STYLE
+    return KEY_STYLE if index < keys else BODY_STYLE
+
+
+def _worksheet(sheet: Sheet, table_rid: str) -> bytes:
+    width = len(sheet.header)
     last = column(width - 1)
     cols = "".join(
         f'<x:col min="{i}" max="{i}" width="{w}" customWidth="1" />'
-        for i, w in enumerate(WIDTHS[:width], start=1)
+        for i, w in enumerate(sheet.widths[:width], start=1)
     )
     body = [
-        _row(1, [title] + [None] * (width - 1), [TITLE_STYLE] * width, 34),
-        _row(2, [note] + [None] * (width - 1), [NOTE_STYLE] * width, 40),
+        _row(1, [sheet.title] + [None] * (width - 1), [TITLE_STYLE] * width, 34),
+        _row(2, [sheet.note] + [None] * (width - 1), [NOTE_STYLE] * width, 40),
         _row(3, [None] * width, [NOTE_STYLE] * width, 40),
-        _row(HEADER_ROW, list(header), [HEADER_STYLE] * width, 34),
+        _row(HEADER_ROW, list(sheet.header), [HEADER_STYLE] * width, 34),
         *(
             _row(
-                HEADER_ROW + 1 + i, row, [KEY_STYLE if c < 4 else BODY_STYLE for c in range(width)]
+                HEADER_ROW + 1 + i,
+                row,
+                [_body_style(c, value, sheet.keys) for c, value in enumerate(row)],
             )
-            for i, row in enumerate(rows)
+            for i, row in enumerate(sheet.rows)
         ),
     ]
     return (
@@ -282,13 +308,13 @@ def _worksheet(header: Sequence[str], rows: list[list[str]], title: str, note: s
         f'<x:mergeCell ref="A2:{last}3" /></x:mergeCells>'
         '<x:pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" '
         'header="0.3" footer="0.3" />'
-        f'<x:tableParts count="1"><x:tablePart r:id="{TABLE_RID}" '
+        f'<x:tableParts count="1"><x:tablePart r:id="{table_rid}" '
         f'xmlns:r="{RELATIONSHIPS}" /></x:tableParts>'
         "</x:worksheet>"
     ).encode()
 
 
-def _table(parts: Parts, table_part: str, header: Sequence[str], last_row: int) -> bytes:
+def _table(parts: Parts, table_part: str, sheet: Sheet, last_row: int) -> bytes:
     existing = parts.get(table_part)
     ids = [
         int(n)
@@ -299,14 +325,14 @@ def _table(parts: Parts, table_part: str, header: Sequence[str], last_row: int) 
     table_id = int(_table_id(existing)) if existing else max(ids) + 1
     columns = "".join(
         f'<x:tableColumn id="{i}" name="{escape(name)}" />'
-        for i, name in enumerate(header, start=1)
+        for i, name in enumerate(sheet.header, start=1)
     )
     return (
         f'<?xml version="1.0" encoding="utf-8"?><x:table id="{table_id}" '
-        'name="T_60_Results_Register" displayName="T_60_Results_Register" '
-        f'ref="A{HEADER_ROW}:{column(len(header) - 1)}{last_row}" headerRowCount="1" '
+        f'name="T_{sheet.name}" displayName="T_{sheet.name}" '
+        f'ref="A{HEADER_ROW}:{column(len(sheet.header) - 1)}{last_row}" headerRowCount="1" '
         f'totalsRowCount="0" totalsRowShown="0" xmlns:x="{MAIN}">'
-        f'<x:tableColumns count="{len(header)}">{columns}</x:tableColumns>'
+        f'<x:tableColumns count="{len(sheet.header)}">{columns}</x:tableColumns>'
         '<x:tableStyleInfo name="TableStyleMedium2" showFirstColumn="0" showLastColumn="0" '
         'showRowStripes="1" showColumnStripes="0" /></x:table>'
     ).encode()
