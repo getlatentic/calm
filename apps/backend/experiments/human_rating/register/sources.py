@@ -13,11 +13,10 @@ from typing import Any
 import openpyxl
 
 THESIS = Path.home() / "Documents/Unilag/Masters/Thesis"
-WORKBOOK = THESIS / "paper/report/Lesson_Plan_Study_Raw_to_Charts.xlsx"
-RUN_RECORD = (
-    THESIS / "public-dataset/ng-jss1-math-alignment-ratings/runs/h2/h2-deepseek-clean/run.json"
-)
-MIXED_MODEL = THESIS / "Dataset/experiments/2026-09-13-crossed-mixed-model.txt"
+DATASET = THESIS / "Dataset"
+WORKBOOK = DATASET / "report/Lesson_Plan_Study_Raw_to_Charts.xlsx"
+RUN_RECORD = DATASET / "public/ng-jss1-math-alignment-ratings/runs/h2/h2-deepseek-clean/run.json"
+MIXED_MODEL = DATASET / "private/record/experiments/2026-09-13-crossed-mixed-model.txt"
 AUX = THESIS / "writing/latex/main.aux"
 
 #: Every sheet the workbook builds puts its column names on row 5, under a title and a note.

@@ -23,8 +23,8 @@ from .sources import datasets
 from .upload import upload
 from .verify import Report, against, leaks, verify
 
-#: Not ``Thesis/dataset``: on a case-insensitive disk that is the private ``Thesis/Dataset``.
-DEFAULT_OUT = Path.home() / "Documents/Unilag/Masters/Thesis/public-dataset"
+#: Beside the private study record, under the one study-data folder.
+DEFAULT_OUT = Path.home() / "Documents/Unilag/Masters/Thesis/Dataset/public"
 
 
 def main(argv: list[str] | None = None) -> int:

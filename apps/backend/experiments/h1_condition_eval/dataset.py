@@ -27,15 +27,15 @@ THESIS = Path.home() / "Documents/Unilag/Masters/Thesis"
 # it does not — cylinders/spheres and volume — are `t3-w05`'s, which is where she taught
 # them. Each lesson conditions on the objectives it actually delivered.
 LESSONS: dict[str, Path] = {
-    "t2-w09": THESIS / "Dataset/transcripts/t2-w09/session-plan.json",
-    "t3-w02": THESIS / "Dataset/transcripts/t3-w02/session-plan.json",
-    "t3-w04": THESIS / "Dataset/transcripts/t3-w04/session-plan.json",
+    "t2-w09": THESIS / "Dataset/private/record/transcripts/t2-w09/session-plan.json",
+    "t3-w02": THESIS / "Dataset/private/record/transcripts/t3-w02/session-plan.json",
+    "t3-w04": THESIS / "Dataset/private/record/transcripts/t3-w04/session-plan.json",
     # Her week-5 Presentation and Note pages were captured in 2026-08 and supersede the
     # authored supplement this pointed at, whose Step I was written from Siyavula and
     # which carried no activities on either step.
-    "t3-w05": THESIS / "Dataset/transcripts/t3-w05/session-plan.json",
-    "t3-w06": THESIS / "Dataset/transcripts/t3-w06/session-plan.json",
-    "t3-w09": THESIS / "Dataset/transcripts/t3-w09/session-plan.json",
+    "t3-w05": THESIS / "Dataset/private/record/transcripts/t3-w05/session-plan.json",
+    "t3-w06": THESIS / "Dataset/private/record/transcripts/t3-w06/session-plan.json",
+    "t3-w09": THESIS / "Dataset/private/record/transcripts/t3-w09/session-plan.json",
 }
 
 
