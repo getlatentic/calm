@@ -12,7 +12,12 @@ tags:
 - junior-secondary
 size_categories:
 - $size_category
-viewer: false
+configs:
+- config_name: atomic_objectives
+  data_files:
+  - split: train
+    path: curriculum/manual_authoring/jss1-math_atomic_objectives_all_topics.jsonl
+  default: true
 ---
 
 # Nigerian JSS1 Mathematics Curriculum and Lagos State Scheme of Work

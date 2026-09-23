@@ -10,6 +10,8 @@ from __future__ import annotations
 from pathlib import Path
 from string import Template
 
+import yaml
+
 from .build import Release
 
 TEMPLATES = Path(__file__).with_name("cards")
@@ -37,6 +39,20 @@ def cards(release: Release, replaced: int) -> dict[str, str]:
 def write_cards(release: Release, root: Path, replaced: int) -> None:
     for name, text in cards(release, replaced).items():
         (root / name).write_text(text, encoding="utf-8")
+
+
+def viewer_tables(readme: str) -> list[str]:
+    """The files a card asks the Hub's Dataset Viewer to read as tables, by published path."""
+    metadata = yaml.safe_load(readme.removeprefix("---\n").partition("\n---\n")[0]) or {}
+    return [
+        split["path"] for config in metadata.get("configs", []) for split in config["data_files"]
+    ]
+
+
+def missing_tables(root: Path) -> list[str]:
+    """Viewer tables the built dataset's card names but the dataset does not hold."""
+    readme = (root / "README.md").read_text(encoding="utf-8")
+    return [path for path in viewer_tables(readme) if not (root / path).is_file()]
 
 
 def _values(release: Release, replaced: int) -> dict[str, str]:

@@ -14,7 +14,12 @@ tags:
 - junior-secondary
 size_categories:
 - $size_category
-viewer: false
+configs:
+- config_name: linked_records
+  data_files:
+  - split: train
+    path: textbook/jsonl/linked/records.jsonl
+  default: true
 ---
 
 # Nigerian JSS1 Mathematics Textbook and Objective Linkage

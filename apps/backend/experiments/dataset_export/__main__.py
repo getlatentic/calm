@@ -16,7 +16,7 @@ import argparse
 from pathlib import Path
 
 from .build import Release, collect, write
-from .cards import write_cards
+from .cards import missing_tables, write_cards
 from .seal import seal
 from .sources import datasets
 from .upload import upload
@@ -59,6 +59,11 @@ def _problems(out: Path, releases: list[Release]) -> int:
         report.problems.extend(against(release, out / release.name))
         if not (out / release.name / "README.md").exists():
             report.problems.append("README.md: the dataset has no card")
+        else:
+            report.problems.extend(
+                f"README.md: the viewer reads {path}, which the dataset does not hold"
+                for path in missing_tables(out / release.name)
+            )
         _print(report)
     across = leaks(reports, releases)
     print(f"  across datasets: {f'{len(across)} problem(s)' if across else 'clean'}")
