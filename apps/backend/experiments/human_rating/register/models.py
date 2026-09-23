@@ -13,7 +13,7 @@ from typing import Any
 
 from .. import mixed_model
 from ..mixed_model import OPTIMISERS, Fit, Specification, Term
-from .record import Printed, Result
+from .record import Printed, Result, agrees
 from .sources import Sources
 from .xlsx import Sheet
 
@@ -127,10 +127,13 @@ SHARES_PRINTED = {
         ("objective", "2.5%"),
     ),
 }
-#: Appendix D: the refits leave the estimates "unchanged to three decimal places" at these.
-REFIT_PRINTED = ("+0.058", "+0.104", "+0.153")
-#: Appendix D: "Dropping the rater-by-condition term ... C3 against C0 becomes" this interval.
-WITHOUT_RATER_BY_CONDITION_C3 = ("-0.017", "+0.325")
+#: Appendix D gives each estimate's range across the refits: C1, C2 and C3 against C0.
+REFIT_RANGES = (("+0.058", "+0.059"), ("+0.104", "+0.105"), ("+0.153", "+0.154"))
+#: Appendix D's C3 against C0 interval for the two refits that drop rater-by-condition.
+REFIT_INTERVALS = {
+    "secondary-without-rater-by-condition": ("-0.018", "+0.325"),
+    "secondary-rater-lesson-pack": ("-0.017", "+0.325"),
+}
 
 
 def _row(**fields: Any) -> Result:
@@ -212,41 +215,34 @@ def _refits(sources: Sources, found: dict[str, Fit]) -> list[Result]:
     for spec in mixed_model.SECONDARY_REFITS:
         fit = found[spec.name]
         c1, c2, c3 = (fit.contrast(c) for c in ("C1", "C2", "C3"))
-        dropped = "rater_by_condition" not in spec.components
-        interval = (
-            (Printed(WITHOUT_RATER_BY_CONDITION_C3[0], c3.low), Printed("+0.325", c3.high))
-            if spec.name == "secondary-without-rater-by-condition"
-            else None
-        )
+        printed = REFIT_INTERVALS.get(spec.name)
         rows.append(
             _row(
                 id=f"D-M-refit-{spec.name.removeprefix('secondary-')}",
                 question="Crossed mixed model, secondary measure",
                 location=sources.where("app:mixed-model"),
                 quantity=f"C3 − C0, {fit.label.split(', ', 1)[1]}",
-                estimate=Printed(REFIT_PRINTED[2], c3.estimate),
-                interval=interval,
+                estimate=_in_range(REFIT_RANGES[2], c3.estimate),
+                interval=(Printed(printed[0], c3.low), Printed(printed[1], c3.high))
+                if printed
+                else None,
                 also=(
-                    ("C1 − C0", Printed(REFIT_PRINTED[0], c1.estimate)),
-                    ("C2 − C0", Printed(REFIT_PRINTED[1], c2.estimate)),
+                    ("C1 − C0", _in_range(REFIT_RANGES[0], c1.estimate)),
+                    ("C2 − C0", _in_range(REFIT_RANGES[1], c2.estimate)),
                 ),
                 test="crossed random effects, REML",
                 unit=f"rating ({fit.observations:,})",
-                note=_refit_note(fit, c1, c2, c3, dropped),
+                note="Appendix D gives each estimate's range across the three refits; the "
+                "figure shown is the end of that range this refit reaches"
+                + (f"; statsmodels warned: {'; '.join(fit.warnings)}" if fit.warnings else ""),
             )
         )
     return rows
 
 
-def _refit_note(fit: Fit, c1: Term, c2: Term, c3: Term, dropped: bool) -> str:
-    estimates = ", ".join(f"{t.estimate:+.3f}" for t in (c1, c2, c3))
-    note = (
-        f"this refit gives {estimates}; Appendix D says the refits leave the estimates "
-        f"unchanged to three decimal places at {', '.join(REFIT_PRINTED)}"
-    )
-    if dropped:
-        note += f"; C3 − C0 interval [{c3.low:+.3f}, {c3.high:+.3f}]"
-    return note + (f"; statsmodels warned: {'; '.join(fit.warnings)}" if fit.warnings else "")
+def _in_range(ends: tuple[str, str], value: float) -> Printed:
+    """The end of a printed range the value rounds to, or the range if it rounds to neither."""
+    return Printed(next((end for end in ends if agrees(value, end)), " to ".join(ends)), value)
 
 
 def length(sources: Sources) -> Result:

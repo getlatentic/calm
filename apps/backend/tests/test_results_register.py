@@ -264,7 +264,7 @@ class _Comments:
         return self.rows
 
 
-def _comment(key: tuple[str, str, str, str], text: str) -> dict[str, object]:
+def _comment(key: tuple[str, str, str, str], text: str, arm: str) -> dict[str, object]:
     rater, learner, objective, criterion = key
     return {
         "Rater": rater,
@@ -272,11 +272,16 @@ def _comment(key: tuple[str, str, str, str], text: str) -> dict[str, object]:
         "Objective": objective,
         "Criterion": criterion,
         "Comment": text,
+        "Preferred arm": arm,
     }
 
 
 def _all_comments() -> list[dict[str, object]]:
-    return [_comment(key, f"... {coding.quote} ...") for key, coding in comments.CODED.items()]
+    arm = {reading: recorded for recorded, reading in comments.ARM.items()}
+    return [
+        _comment(key, f"... {coding.quote} ...", arm[coding.favours])
+        for key, coding in comments.CODED.items()
+    ]
 
 
 def test_every_comment_carries_one_code_from_the_fixed_set_and_a_reading():
@@ -293,3 +298,17 @@ def test_a_comment_without_a_coding_or_with_other_words_is_refused():
     rows[0] = {**rows[0], "Comment": "a comment the coding does not quote"}
     with pytest.raises(ValueError, match="deciding words"):
         comments.coded(_Comments(rows))  # type: ignore[arg-type]
+
+
+def test_a_comment_read_as_favouring_the_other_material_is_refused():
+    rows = _all_comments()
+    rows[0] = {**rows[0], "Preferred arm": "P0" if rows[0]["Preferred arm"] == "P1" else "P1"}
+    with pytest.raises(ValueError, match="read as favouring"):
+        comments.coded(_Comments(rows))  # type: ignore[arg-type]
+
+
+def test_only_the_error_codes_take_a_side_on_personalisation():
+    sided = {name: code.direction for name, code in comments.CODEBOOK.items()}
+    assert sided.pop(comments.OWN_ERROR) == comments.FOR
+    assert sided.pop(comments.ERROR_TYPE) == comments.AGAINST
+    assert set(sided.values()) == {comments.EITHER}
