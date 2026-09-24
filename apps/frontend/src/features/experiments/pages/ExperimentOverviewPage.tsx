@@ -99,8 +99,7 @@ function unmetPreconditions(
   if (!readiness.lesson_approved) missing.push("lesson plan not approved");
   if (!readiness.baseline_selected) missing.push("baseline version not chosen");
   if (hypothesis === "h2") {
-    if (!readiness.base_pack_ready) missing.push("base pack not generated");
-    if (readiness.base_pack_approved === false) missing.push("base pack not approved");
+    if (!readiness.h2_base_approved) missing.push("first-draw C3 pack not ready");
     if (!readiness.learner_evidence_ready) missing.push("learner evidence not collected");
   }
   return missing;

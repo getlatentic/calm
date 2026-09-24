@@ -32,7 +32,7 @@ _TWO_OBJECTIVES = {
 }
 
 
-async def _noop_enqueue(self, *args: object, **kwargs: object) -> None:
+async def _noop_request(self, *args: object, **kwargs: object) -> None:
     return None
 
 
@@ -75,7 +75,7 @@ def test_enter_on_behalf_capability_is_seeded() -> None:
 
 @pytest.mark.asyncio
 async def test_score_only_entry_yields_bandable_results_and_attribution(db, monkeypatch) -> None:
-    monkeypatch.setattr(AssessmentApplicationService, "_enqueue_student_pack", _noop_enqueue)
+    monkeypatch.setattr(AssessmentApplicationService, "_request_student_pack", _noop_request)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add(_student("ST-OB1"))
     db.add(_plan("LPV-OB1"))
@@ -108,7 +108,7 @@ async def test_score_only_entry_yields_bandable_results_and_attribution(db, monk
 
 @pytest.mark.asyncio
 async def test_chosen_option_entry_persists_responses_and_misconception(db, monkeypatch) -> None:
-    monkeypatch.setattr(AssessmentApplicationService, "_enqueue_student_pack", _noop_enqueue)
+    monkeypatch.setattr(AssessmentApplicationService, "_request_student_pack", _noop_request)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add(_student("ST-OB2"))
     db.add(_plan("LPV-OB2"))
@@ -152,7 +152,7 @@ async def test_chosen_option_entry_persists_responses_and_misconception(db, monk
 
 @pytest.mark.asyncio
 async def test_rejects_duplicate_submission(db, monkeypatch) -> None:
-    monkeypatch.setattr(AssessmentApplicationService, "_enqueue_student_pack", _noop_enqueue)
+    monkeypatch.setattr(AssessmentApplicationService, "_request_student_pack", _noop_request)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add(_student("ST-OB3"))
     db.add(_plan("LPV-OB3"))
@@ -176,14 +176,15 @@ async def test_rejects_duplicate_submission(db, monkeypatch) -> None:
 
 
 @pytest.mark.asyncio
-async def test_onbehalf_entry_enqueues_pack_immediately(db, monkeypatch) -> None:
-    # FD-05 AC#1: the field flow never waits for a survey — the pack enqueues now.
-    enqueued: list[str] = []
+async def test_onbehalf_entry_requests_pack_immediately(db, monkeypatch) -> None:
+    # FD-05 AC#1: the field flow never waits for a survey — the pack is asked for now, and
+    # the learner-pack gate makes it once the class pack is approved.
+    requested: list[str] = []
 
-    async def spy_enqueue(self, db_, student_id, plan_version_id):
-        enqueued.append(student_id)
+    async def spy_request(self, db_, student_id, plan_version_id):
+        requested.append(student_id)
 
-    monkeypatch.setattr(AssessmentApplicationService, "_enqueue_student_pack", spy_enqueue)
+    monkeypatch.setattr(AssessmentApplicationService, "_request_student_pack", spy_request)
     await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
     db.add(_student("ST-OB-ENQ"))
     db.add(_plan("LPV-OB-ENQ"))
@@ -200,4 +201,4 @@ async def test_onbehalf_entry_enqueues_pack_immediately(db, monkeypatch) -> None
         ),
         entered_by="T",
     )
-    assert enqueued == ["ST-OB-ENQ"]
+    assert requested == ["ST-OB-ENQ"]

@@ -86,7 +86,7 @@ export function buildLessonPrepSteps(
     {
       title: "Create each student's draft revision note",
       detail:
-        "A personalised draft is created for each student automatically when they submit the assessment.",
+        "A personalised draft is created for each student once the class revision note is accepted and they have submitted the assessment.",
       status: pendingStudentNotes > 0 ? "done" : studentNotesStarted ? "auto" : "upcoming",
     },
     {

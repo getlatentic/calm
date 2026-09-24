@@ -69,6 +69,7 @@ from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas i
     ReviewPackSection,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
+    the_lessons_approved_class_pack,
     the_lessons_class_pack,
 )
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
@@ -119,14 +120,18 @@ class StudentPackGenerationService:
             **grounding.refs(),
         }
 
-    async def _learner_grounding(self, db: AsyncSession, plan_version_id: str) -> Grounding:
+    async def _approved_class_pack(self, db: AsyncSession, plan_version_id: str) -> Artefact:
+        """The class pack a learner's pack adapts; a pending one is never read."""
+        class_pack = await the_lessons_approved_class_pack(db, plan_version_id)
+        if class_pack is None:
+            raise StudentPackGenerationError("class_pack_not_approved")
+        return class_pack
+
+    async def _learner_grounding(self, db: AsyncSession, class_pack: Artefact) -> Grounding:
         """A learner's note is grounded as the class note it adapts; else by the study's rule."""
-        class_pack = await the_lessons_class_pack(db, plan_version_id)
-        recorded = await recorded_grounding(
-            self.lesson_notes, db, class_pack.artefact_refs if class_pack else None
-        )
+        recorded = await recorded_grounding(self.lesson_notes, db, class_pack.artefact_refs)
         return recorded or await chosen_grounding(
-            self.lesson_notes, db, plan_version_id, ExpertSources.LESSON_NOTE
+            self.lesson_notes, db, class_pack.plan_version_id, ExpertSources.LESSON_NOTE
         )
 
     async def _lesson_inputs(
@@ -150,7 +155,8 @@ class StudentPackGenerationService:
         if row is None:
             raise StudentPackGenerationError("plan_version_not_found")
         plan_version, _plan = row
-        grounding = await self._learner_grounding(db, plan_version_id)
+        class_pack = await self._approved_class_pack(db, plan_version_id)
+        grounding = await self._learner_grounding(db, class_pack)
         session_plan, sources = await self._lesson_inputs(db, plan_version, grounding)
 
         student_profile = (
@@ -198,16 +204,11 @@ class StudentPackGenerationService:
             plan_version_id=plan_version_id,
             student_id=student_id,
         ):
-            base_sections = await self._ensure_base(
-                db=db,
-                plan_version_id=plan_version_id,
-                session_plan=session_plan,
-                sources=sources,
-                grounding=grounding,
-            )
             result = await self.learner_personaliser.personalise(
                 session_plan=session_plan,
-                base_sections=base_sections,
+                base_sections=review_pack_manifest_to_sections(
+                    PostClassReviewPack.model_validate(class_pack.manifest)
+                ),
                 learner_states=spec_states,
                 base_pack_id=f"c3-base:{plan_version_id}",
                 focal_learner_id=student_id,
@@ -253,9 +254,8 @@ class StudentPackGenerationService:
             sources=sources,
             specification=specification,
         )
-        # A new base lands as "pending": the teacher iterates on + approves it (step
-        # 4a) before it becomes the class-level base. Per-student generation still
-        # proceeds (each student pack is itself teacher-reviewed before reveal).
+        # A new base lands as "pending": the teacher revises and approves it before any
+        # learner's pack is made from it.
         artefact = self._materialise(
             db=db,
             sections=base.sections,
@@ -269,53 +269,17 @@ class StudentPackGenerationService:
         return artefact, base.sections
 
     async def _lock_plan_version(self, db: AsyncSession, plan_version_id: str) -> None:
-        """Row-lock the plan version to serialize base-pack creation across workers.
+        """Row-lock the plan version to serialize class-pack creation.
 
-        Concurrent per-student generations would otherwise each find no base and
-        each generate one duplicate base. The lock makes the winner generate
-        + commit while the rest wait, then find it — held only for the brief base
-        creation, not for the student-pack generation that follows.
+        Two requests to review a lesson that has no class pack would otherwise each find
+        none and each generate one. The lock makes the winner generate + commit while the
+        rest wait, then find it.
         """
         await db.execute(
             select(PlanVersion.version_id)
             .where(PlanVersion.version_id == plan_version_id)
             .with_for_update()
         )
-
-    async def _ensure_base(
-        self,
-        *,
-        db: AsyncSession,
-        plan_version_id: str,
-        session_plan: SessionPlanView,
-        sources: LessonSources,
-        grounding: Grounding,
-    ) -> list[ReviewPackSection]:
-        existing = await the_lessons_class_pack(db, plan_version_id)
-        if existing is not None:
-            return review_pack_manifest_to_sections(
-                PostClassReviewPack.model_validate(existing.manifest)
-            )
-        await self._lock_plan_version(db, plan_version_id)
-        # Re-check under the lock with a CURRENT (locking) read — a plain snapshot read
-        # would still miss the base a rival committed while we waited (REPEATABLE READ),
-        # and we'd generate a duplicate base.
-        existing = await the_lessons_class_pack(db, plan_version_id, lock=True)
-        if existing is not None:
-            return review_pack_manifest_to_sections(
-                PostClassReviewPack.model_validate(existing.manifest)
-            )
-        _artefact, sections = await self._generate_base_artefact(
-            db=db,
-            plan_version_id=plan_version_id,
-            session_plan=session_plan,
-            sources=sources,
-            grounding=grounding,
-        )
-        # Commit the base now, releasing the lock before the (slow) student-pack
-        # generation continues. Nothing student-specific is written before this.
-        await db.commit()
-        return sections
 
     async def ensure_base_artefact(
         self,
@@ -336,8 +300,8 @@ class StudentPackGenerationService:
             raise StudentPackGenerationError("plan_version_not_found")
         plan_version, _plan = row
         await self._lock_plan_version(db, plan_version_id)
-        # Re-check under the lock with a CURRENT (locking) read — see _ensure_base: a
-        # snapshot read would miss a rival's just-committed base and duplicate it.
+        # Re-check under the lock with a CURRENT (locking) read: a snapshot read would
+        # miss a rival's just-committed base and duplicate it (REPEATABLE READ).
         existing = await the_lessons_class_pack(db, plan_version_id, lock=True)
         if existing is not None:
             return existing

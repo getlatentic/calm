@@ -7,6 +7,7 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.ports import (
+    ApprovalFollowUp,
     ArtefactReadPort,
     ContentApprovals,
     ReviewPackExportPort,
@@ -42,10 +43,12 @@ class ArtefactApplicationService:
         artefact_store: ReviewPackExportPort,
         *,
         approvals: ContentApprovals,
+        after_approval: ApprovalFollowUp | None = None,
     ) -> None:
         self.repository = repository
         self.artefact_store = artefact_store
         self.approvals = approvals
+        self.after_approval = after_approval
 
     async def get_artefact(
         self,
@@ -119,6 +122,8 @@ class ArtefactApplicationService:
         target.version = target.version + 1
         await db.commit()
         await db.refresh(target)
+        if self.after_approval is not None:
+            await self.after_approval.after_approval(db, target)
         return target
 
     async def get_latest_class_level_artefact(

@@ -1,15 +1,13 @@
-"""Resolve the teacher-validated C4 base pack and enforce the H1-to-H2 gate.
+"""The C4 pack: C3's pack put through the teacher's review gate.
 
-H2 personalises from the **teacher-validated C4 pack** rather than the
-auto-approved C3 pack, because the teacher gate is the experimental control: what
-H2 varies is personalisation, against a base a human has signed off. C4 is that
-sign-off. The teacher reviews and edits the C3 base pack through the pack
-revision loop and approves it.
+In the teacher's flow, C4's pack is the lesson's class pack: the teacher reviews, revises and
+approves it, and learners' personalised packs are made from it once approved. In the condition
+study the approval is programmatic instead: the first draw's C3 pack, approved once its
+validation has run, takes C4's place as H2's base (``h2_base_pack``).
 
-There is no separate decision-recording surface. The teacher approves the C4
-condition-run artefact *itself* — the PENDING pack the H1 pipeline forks from C3
-— so ``current_c4_artefact`` is the single source of truth for "the base pack the
-teacher validates", and the gate below reads its review status.
+There is no separate decision-recording surface. The teacher approves the C4 condition-run
+artefact itself, so ``current_c4_artefact`` is the single source of truth for the pack the
+teacher validates, and ``c4_pack_approved`` reads its review status.
 """
 
 from __future__ import annotations
@@ -17,24 +15,14 @@ from __future__ import annotations
 import uuid
 from typing import Protocol
 
-from pydantic import ValidationError
-
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.manifest_adapter import (
-    review_pack_manifest_to_sections,
-)
-from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.experiments.domain import ConditionCode, Hypothesis
-from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.infrastructure.models import (
     Experiment,
     ExperimentConditionRun,
     ExperimentExecution,
 )
-from app.domains.experiments.review_pack_study.h2.execution import ApprovedBasePack
-
-C4_BASE_PACK_ID_PREFIX = "c4-base:"
 
 
 class C4ArtefactReader(Protocol):
@@ -82,39 +70,6 @@ async def c4_pack_approved(
     experiments: C4ArtefactReader,
     experiment: Experiment,
 ) -> bool:
-    """Whether the teacher has approved C4 — H2 personalisation's precondition."""
+    """Whether the teacher has approved C4, the lesson's class pack."""
     artefact = await current_c4_artefact(experiments=experiments, experiment=experiment)
     return artefact is not None and artefact.review_status == ArtefactReviewStatus.APPROVED
-
-
-async def approved_c4_base(
-    *,
-    experiments: C4ArtefactReader,
-    experiment: Experiment,
-) -> ApprovedBasePack:
-    """The teacher-validated C4 pack H2 personalises from, or why it is not usable.
-
-    Only H2's worker path calls this, so an unmet gate is an input the run does
-    not have — recorded on the execution row, never answered to an HTTP caller.
-    """
-    artefact = await current_c4_artefact(experiments=experiments, experiment=experiment)
-    if artefact is None:
-        raise ConditionedInputsMissingError("h2_requires_approved_c4_base")
-    if artefact.review_status != ArtefactReviewStatus.APPROVED:
-        raise ConditionedInputsMissingError("h2_requires_approved_c4_base")
-
-    try:
-        pack = PostClassReviewPack.model_validate(artefact.manifest)
-    except ValidationError as exc:
-        raise ConditionedInputsMissingError("c4_base_pack_manifest_invalid") from exc
-
-    sections = review_pack_manifest_to_sections(pack)
-    if not sections:
-        # An approved artefact that yields nothing is malformed data, not a gate
-        # a teacher can clear by approving something.
-        raise ConditionedInputsMissingError("c4_base_pack_has_no_sections")
-
-    return ApprovedBasePack(
-        pack_id=f"{C4_BASE_PACK_ID_PREFIX}{artefact.artefact_id}",
-        sections=sections,
-    )
