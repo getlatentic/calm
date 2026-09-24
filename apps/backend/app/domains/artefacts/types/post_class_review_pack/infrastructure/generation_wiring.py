@@ -54,8 +54,16 @@ class SectionCollaborators:
 
 
 def live_section_collaborators() -> SectionCollaborators:
-    """The live DSPy modules, over one language model."""
-    lm = build_dspy_lm()
+    """The live DSPy modules, over the configured language model."""
+    return section_collaborators(build_dspy_lm())
+
+
+def section_collaborators(lm: dspy.BaseLM) -> SectionCollaborators:
+    """The DSPy modules production runs, over one given language model.
+
+    The served-prompt snapshots build through here with a recording model, so they
+    capture the call production would make rather than a reconstruction of it.
+    """
     return SectionCollaborators(
         # ComposeSection over ReActV2, matching the harness the H1 evaluation judged:
         # 72 packs, 144 judgments and all four rendering fixes were verified on it, and

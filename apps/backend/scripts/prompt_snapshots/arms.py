@@ -1,10 +1,9 @@
 """One prepared model call per condition arm, built from the fixed lesson.
 
 The call is built by the generator itself rather than reassembled here, so a snapshot
-always describes a call the generator would actually make. ``contract_mode`` is left at
-its default: that is what ``generation_wiring`` binds in production and what the eval
-runner's default arm uses, so the snapshot is of the served prompt rather than of a mode
-only an experiment selects.
+always describes a call the generator would actually make. These render
+``GenerateSection``'s shared contract, which pins what each condition's request carries.
+The prompt production serves comes from ``ComposeSection`` and is pinned by ``served.py``.
 
 P0 appears with no call. Its policy reuses the approved base sections unchanged, so no
 prompt exists to snapshot — recorded as a fact rather than an omission.

@@ -11,3 +11,4 @@ from pathlib import Path
 
 SNAPSHOT_DIR = Path(__file__).resolve().parents[2] / "tests" / "snapshots" / "prompts"
 PROVENANCE_PATH = SNAPSHOT_DIR / "FIELD-PROVENANCE.md"
+SERVED_DIR = SNAPSHOT_DIR / "served"

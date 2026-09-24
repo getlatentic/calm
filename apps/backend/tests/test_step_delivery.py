@@ -207,7 +207,7 @@ def test_the_runner_defaults_to_the_harness_production_ships() -> None:
     assert defaults.generator == "compose-v2"
     assert defaults.signatures == "leveled"
 
-    wired = inspect.getsource(generation_wiring.live_section_collaborators)
+    wired = inspect.getsource(generation_wiring.section_collaborators)
     assert "ComposeSection(" in wired
     assert 'contract_mode="leveled"' in wired
     assert "dspy.ReActV2" in wired
