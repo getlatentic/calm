@@ -69,3 +69,21 @@ def test_a_kind_registers_once_and_an_unknown_kind_is_refused() -> None:
         registry.specification(ArtefactType.POST_CLASS_REVIEW_PACK)
     assert registry.kinds() == (ArtefactType.LESSON_NOTE,)
     assert ArtefactType.LESSON_NOTE in registry
+
+
+def test_the_listing_route_reports_every_registered_kind_with_its_specification() -> None:
+    import asyncio
+
+    from fastapi.routing import APIRoute
+
+    from app.domains.artefacts.core.api.materials import list_materials
+    from app.main import app
+
+    assert "/artefacts/materials" in {r.path for r in app.routes if isinstance(r, APIRoute)}
+    listed = asyncio.run(list_materials(_actor=None))  # type: ignore[arg-type]
+
+    assert [item.kind for item in listed] == list(MATERIALS.kinds())
+    pack = listed[0]
+    assert pack.levels == [ArtefactScope.CLASS_LEVEL, ArtefactScope.LEARNER_LEVEL]
+    assert pack.adaptable == list(REVISION_PACK.adaptable)
+    assert pack.requirements == list(REVISION_PACK.requirements)
