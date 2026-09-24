@@ -31,6 +31,7 @@ from app.domains.experiments.review_pack_study.conditions.profiles import (
     condition_codes,
     profile_for,
 )
+from app.domains.experiments.review_pack_study.conditions.variants import profiles_for_variant
 
 # Each instruction sentence, and the profile question that decides whether the
 # model is told it. Read off the profile so a registry edit moves the
@@ -103,14 +104,26 @@ def test_personalisation_properties_are_not_interchangeable() -> None:
     assert p1.adapts_to_learner_state is True
 
 
-def test_production_policies_match_the_study_treatments_they_replace() -> None:
-    assert (
-        profile_for(Hypothesis.H1, ConditionCode.C3).generation_policy() == BASE_REVIEW_PACK_POLICY
-    )
+def test_production_policies_match_the_study_treatments_that_were_rated() -> None:
+    """The class note as the rated Part 1 run wrote C3 — context variant v7-full, not the
+    frozen v3 — and a learner's note as Part 2 wrote P1."""
+    rated_c3 = profiles_for_variant("v7-full")[ConditionCode.C3]
+    assert rated_c3.generation_policy() == BASE_REVIEW_PACK_POLICY
     assert (
         profile_for(Hypothesis.H2, ConditionCode.P1).generation_policy()
         == PERSONALISED_REVIEW_PACK_POLICY
     )
+
+
+def test_the_class_note_sends_the_teachers_drawings_as_part_1_did() -> None:
+    from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (  # noqa: E501
+        build_base_review_pack_generator,
+        section_collaborators,
+    )
+
+    generator = build_base_review_pack_generator(section_collaborators(object()))  # type: ignore[arg-type]
+
+    assert generator._request_builder._figures == "source"
 
 
 def test_p1_declares_retry_and_objective_preservation() -> None:

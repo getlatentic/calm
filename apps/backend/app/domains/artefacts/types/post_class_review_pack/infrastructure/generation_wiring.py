@@ -14,6 +14,9 @@ from app.domains.artefacts.types.post_class_review_pack.application.generate_bas
 from app.domains.artefacts.types.post_class_review_pack.application.personalise import (
     PersonaliseReviewPack,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
+    BaseReviewPackRequestBuilder,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.revision.finalise_pack import (
     FinaliseReviewPack,
 )
@@ -95,6 +98,8 @@ def build_base_review_pack_generator(
     """Build the live base review-pack generator."""
     collaborators = collaborators or live_section_collaborators()
     return GenerateBaseReviewPack(
+        # The teacher's drawings travel as their source, as they did for the rated notes.
+        request_builder=BaseReviewPackRequestBuilder(figures="source"),
         generator=collaborators.generator,
         finalise=_finalise(collaborators, validator),
     )
