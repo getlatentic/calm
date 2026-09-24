@@ -40,6 +40,7 @@ from app.domains.experiments.application.experiment_views.experiment_response im
 )
 from app.domains.experiments.application.experiment_views.readiness import readiness_response
 from app.domains.experiments.application.filters import ExperimentListFilters
+from app.domains.experiments.application.h2_base_pack import BasePack, first_draw_c3_artefact
 from app.domains.experiments.application.loaded_experiment import LoadedExperiment
 from app.domains.experiments.application.results_summary_query import (
     ExperimentResultsSummaryQuery,
@@ -199,6 +200,7 @@ async def build_experiment_view(
         experiment=experiment
     )
     base_pack = await current_c4_artefact(experiments=experiments, experiment=experiment)
+    h2_base_pack = await first_draw_c3_artefact(experiments=experiments, experiment=experiment)
     return experiment_view(
         LoadedExperiment(
             experiment=experiment,
@@ -206,13 +208,18 @@ async def build_experiment_view(
             executions=executions,
             focal_learners=focal_learners,
             base_pack=base_pack,
+            h2_base_pack=h2_base_pack,
         )
     )
 
 
+def _approved(pack: BasePack | None) -> bool:
+    return pack is not None and pack.review_status == ArtefactReviewStatus.APPROVED
+
+
 def experiment_view(loaded: LoadedExperiment) -> ExperimentView:
     """Render one loaded experiment, however its inputs were fetched."""
-    base_pack = loaded.base_pack
+    base_pack, h2_base = loaded.base_pack, loaded.h2_base_pack
     selected_focal_learners = [
         focal_candidate_response(candidate) for candidate in loaded.focal_learners
     ]
@@ -221,9 +228,9 @@ def experiment_view(loaded: LoadedExperiment) -> ExperimentView:
         context=loaded.context,
         selected_focal_learners=selected_focal_learners,
         base_pack_artefact_id=None if base_pack is None else base_pack.artefact_id,
-        base_pack_approved=(
-            base_pack is not None and base_pack.review_status == ArtefactReviewStatus.APPROVED
-        ),
+        base_pack_approved=_approved(base_pack),
+        h2_base_pack_artefact_id=None if h2_base is None else h2_base.artefact_id,
+        h2_base_approved=_approved(h2_base),
     )
     return ExperimentView(
         response=assemble_experiment_response(

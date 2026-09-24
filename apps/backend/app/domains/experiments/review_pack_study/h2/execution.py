@@ -18,7 +18,7 @@ from ..run import ExperimentRun, LessonUnderStudy
 
 @dataclass(frozen=True)
 class ApprovedBasePack:
-    """The teacher-approved C4 pack every H2 condition starts from."""
+    """The approved first-draw C3 pack every H2 condition starts from."""
 
     pack_id: str
     sections: list[ReviewPackSection]

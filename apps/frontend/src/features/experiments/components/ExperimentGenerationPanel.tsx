@@ -40,7 +40,7 @@ function blockedReason(
   if (hypothesis === "H1") {
     return readiness.h1_ready ? null : "Approve the lesson baseline first.";
   }
-  if (!readiness.base_pack_ready) return "Generate + approve the class-level base pack first.";
+  if (!readiness.h2_base_approved) return "Run H1 first: H2 personalises its first draw's C3 pack.";
   if (!readiness.learner_evidence_ready) return "Collect learner evidence first.";
   return null;
 }

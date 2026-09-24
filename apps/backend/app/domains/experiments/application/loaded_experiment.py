@@ -1,4 +1,4 @@
-"""An experiment plus the four things its dashboard view is rendered from.
+"""An experiment plus the things its dashboard view is rendered from.
 
 The two view paths differ only in how they obtain these. The detail endpoint
 loads one experiment's set directly (four round-trips); the list endpoint
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
         ExperimentContext,
         ExperimentFocalLearnerCandidate,
     )
+    from app.domains.experiments.application.h2_base_pack import BasePack
     from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
 
 
@@ -30,5 +31,7 @@ class LoadedExperiment:
     context: ExperimentContext
     executions: list[ExperimentExecution]
     focal_learners: list[ExperimentFocalLearnerCandidate]
-    # The C4 base pack, at whatever review status. Absent until a C4 run produces one.
+    # The C4 pack, the lesson's class pack the teacher reviews, at whatever review status.
     base_pack: Artefact | None
+    # H2's base, the first draw's C3 pack, at whatever review status.
+    h2_base_pack: BasePack | None = None
