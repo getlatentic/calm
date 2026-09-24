@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
+from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -73,6 +74,12 @@ class GenerationFailedError(Exception):
     pass
 
 
+class DiagnosticGenerator(Protocol):
+    """Generates a plan version's class test."""
+
+    async def generate_for_plan(self, *, db: AsyncSession, plan_version_id: str) -> int: ...
+
+
 class LessonPlanApplicationService:
     def __init__(
         self,
@@ -80,10 +87,12 @@ class LessonPlanApplicationService:
         db: AsyncSession,
         generator: LessonPlanGeneratorPort,
         validator: SessionPlanValidatorPort,
+        diagnostic_service: DiagnosticGenerator | None = None,
     ) -> None:
         self._db = db
         self._generator = generator
         self._validator = validator
+        self._diagnostic_service = diagnostic_service
         self._payload_builder = SessionContextPayloadBuilder()
 
     async def approve(
@@ -140,10 +149,9 @@ class LessonPlanApplicationService:
             DiagnosticGenerationService,
         )
 
+        service = self._diagnostic_service or DiagnosticGenerationService()
         try:
-            await DiagnosticGenerationService().generate_for_plan(
-                db=self._db, plan_version_id=plan_version_id
-            )
+            await service.generate_for_plan(db=self._db, plan_version_id=plan_version_id)
         except Exception:  # noqa: BLE001 - diagnostic generation is best-effort
             logging.getLogger(__name__).warning(
                 "diagnostic auto-generation failed for %s", plan_version_id, exc_info=True

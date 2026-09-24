@@ -10,8 +10,10 @@ from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.retry import run_with_deadlock_retry
+from app.domains.artefacts.core.application.specifications import MaterialSpecifications
+from app.domains.artefacts.core.domain.specification import MaterialSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
-from app.domains.artefacts.materials import MATERIALS
+from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import DiagnosticItemGenerator
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
@@ -38,7 +40,12 @@ class DiagnosticGenerationError(Exception):
 
 
 class DiagnosticGenerationService:
-    def __init__(self, generator: DiagnosticItemGenerator | None = None) -> None:
+    def __init__(
+        self,
+        generator: DiagnosticItemGenerator | None = None,
+        specifications: MaterialSpecifications | None = None,
+    ) -> None:
+        self.specifications = specifications
         self.generator = generator or DiagnosticItemGenerator()
 
     async def generate_for_plan(
@@ -90,6 +97,7 @@ class DiagnosticGenerationService:
             subtopic_id=subtopic_id,
         ):
             item_payloads = await self._build_item_payloads(
+                specification=await self._specification(db),
                 objectives=objectives,
                 subtopic_id=subtopic_id,
                 plan_version_id=plan_version_id,
@@ -111,9 +119,16 @@ class DiagnosticGenerationService:
 
         return await run_with_deadlock_retry(db, _persist)
 
+    async def _specification(self, db: AsyncSession) -> MaterialSpecification:
+        """The class test's current stored specification; the seed when none is wired."""
+        if self.specifications is None:
+            return seed_specification(ArtefactType.DIAGNOSTIC)
+        return await self.specifications.current(db, ArtefactType.DIAGNOSTIC)
+
     async def _build_item_payloads(
         self,
         *,
+        specification: MaterialSpecification,
         objectives: list[LessonPlanObjectiveView],
         subtopic_id: str,
         plan_version_id: str,
@@ -127,7 +142,7 @@ class DiagnosticGenerationService:
         Pure generation — no DB writes — so the caller can run it outside any
         write transaction and persist the result in one short, lock-safe commit.
         """
-        brief = MATERIALS.specification(ArtefactType.DIAGNOSTIC).brief(reader_for(grade))
+        brief = specification.brief(reader_for(grade))
         payloads: list[dict[str, object]] = []
         for objective in objectives:
             with replay_context(lesson_objective_id=objective.lesson_objective_id):

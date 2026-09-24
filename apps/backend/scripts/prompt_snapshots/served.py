@@ -17,6 +17,7 @@ from dataclasses import dataclass
 
 import dspy
 
+from app.domains.artefacts.core.domain.specification import MaterialSpecification
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
@@ -73,13 +74,19 @@ def _was_refused(error: BaseException | None) -> bool:
     return False
 
 
-def served_arm(condition: ConditionCode) -> ServedArm:
-    """Record the first request production's composer makes for the fixture's first unit."""
+def served_arm(
+    condition: ConditionCode, specification: MaterialSpecification | None = None
+) -> ServedArm:
+    """Record the first request production's composer makes for the fixture's first unit.
+
+    ``specification`` is a stored revision; without one the seed revision is used.
+    """
     profile = profile_for(Hypothesis.H1, condition)
     request = BaseReviewPackRequestBuilder().build(
         session_plan=fixture.SESSION_PLAN,
         policy=profile.generation_policy(),
         sources=fixture.LESSON_SOURCES,
+        specification=specification,
     )
     lm = _RecordingLM()
     composer = section_collaborators(lm).generator

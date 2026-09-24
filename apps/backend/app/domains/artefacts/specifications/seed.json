@@ -1,0 +1,86 @@
+{
+  "specifications": [
+    {
+      "kind": "post_class_review_pack",
+      "revision": 1,
+      "material": "one section of a take-home revision pack",
+      "audience": "{reader} who sat in this lesson and is revising alone at home",
+      "levels": [
+        "class_level",
+        "learner_level"
+      ],
+      "structure": [
+        "one section per lesson objective, in the plan's order",
+        "title",
+        "instructional support: explanation blocks",
+        "worked examples",
+        "practice, each item with the answer it is checked against",
+        "answers collected after the activities"
+      ],
+      "requirements": [
+        "Speak directly to the learner about the mathematics, never about the lesson as an event: no mention of the teacher or what happened in class, no lesson step or objective labels, no mention of where any material came from.",
+        "Write your own learner-facing section title; nothing in the inputs is a heading for the reader.",
+        "Teach the objective inside this lesson's topic and subtopic: examples and practice must be of the kind the topic names (a lesson on algebraic expressions practises on algebraic terms, not on bare numbers).",
+        "Every practice question must have its answer in the section - answers at the end, so the learner attempts first and then checks.",
+        "Never refer to a picture, space, partner or answer key that is not in the pack itself."
+      ],
+      "adaptable": [
+        "depth of explanation",
+        "worked support",
+        "hints",
+        "feedback",
+        "practice difficulty"
+      ]
+    },
+    {
+      "kind": "diagnostic",
+      "revision": 1,
+      "material": "a short multiple-choice class test on one lesson objective, taken after the lesson",
+      "audience": "{reader} who sat in this lesson",
+      "levels": [
+        "class_level"
+      ],
+      "structure": [
+        "items for each lesson objective, in the plan's order",
+        "stem",
+        "four options keyed A-D",
+        "one correct option",
+        "a misconception code for each wrong option",
+        "difficulty"
+      ],
+      "requirements": [
+        "Each item has a clear stem, exactly four options keyed \"A\"-\"D\" and one correct_option.",
+        "For EACH of the three wrong options, give a short snake_case misconception code in distractor_misconceptions naming the specific error a student who picks it likely holds (e.g. \"area_perimeter_confusion\").",
+        "Assign each item a difficulty of easy, medium or hard.",
+        "Stay strictly within the objective and keep numbers grade-appropriate.",
+        "Add no commentary outside the schema."
+      ],
+      "adaptable": []
+    },
+    {
+      "kind": "lesson_note_draft",
+      "revision": 1,
+      "material": "one part of a lesson note, drafted from the lesson plan for the teacher to check",
+      "audience": "the teacher who will teach this lesson to the class",
+      "levels": [
+        "class_level"
+      ],
+      "structure": [
+        "one part per lesson step, in the plan's order",
+        "title",
+        "teaching points: what to explain, in the order to explain it",
+        "worked examples, each with its solution worked through",
+        "questions to ask the class, each with the answer expected",
+        "board summary"
+      ],
+      "requirements": [
+        "Write for the teacher, not the learner: notes to teach from, not a script to read out.",
+        "Teach exactly this step's objective within the lesson's topic; add nothing the plan does not ask for.",
+        "Every worked example and expected answer must be mathematically correct, with the working shown.",
+        "Keep numbers and language right for the class's grade.",
+        "Never present the draft as the teacher's own note or as something already taught."
+      ],
+      "adaptable": []
+    }
+  ]
+}

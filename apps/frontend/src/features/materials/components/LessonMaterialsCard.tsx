@@ -36,7 +36,7 @@ function MaterialRow({
       </p>
       <details className="text-xs text-(--ink-2)">
         <summary className="cursor-pointer text-(--accent-deep)">
-          What this material must do
+          What this material must do (specification revision {specification.revision})
         </summary>
         <div className="mt-2 space-y-2">
           <p className="font-semibold">Structure</p>

@@ -29,6 +29,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.deps import (
     get_lesson_generation_service,
     get_session_plan_validator,
 )
+from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
@@ -39,6 +40,7 @@ if TYPE_CHECKING:
     from app.domains.artefacts.types.lesson_plan.drafting.validation.validator_service import (
         SessionPlanValidatorService,
     )
+
 
 router = APIRouter(prefix="/artefacts/lesson-plans", tags=["lesson-plans"])
 
@@ -52,6 +54,7 @@ def get_lesson_plan_application_service(
         db=db,
         generator=generator,
         validator=validator,
+        diagnostic_service=build_diagnostic_service(),
     )
 
 

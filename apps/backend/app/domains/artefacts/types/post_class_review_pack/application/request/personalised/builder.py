@@ -1,5 +1,6 @@
 """Build learner-scoped review-pack requests."""
 
+from app.domains.artefacts.core.domain.specification import MaterialSpecification
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
@@ -31,6 +32,7 @@ class PersonalisedReviewPackRequestBuilder:
         policy: ReviewPackGenerationPolicy,
         session_signals: SessionSignals | None = None,
         sources: LessonSources,
+        specification: MaterialSpecification | None = None,
     ) -> PersonalisedReviewPackRequest:
         return PersonalisedReviewPackRequest(
             **project_condition_request_fields(
@@ -39,6 +41,7 @@ class PersonalisedReviewPackRequestBuilder:
                 learner_states=learner_states,
                 sources=sources,
                 figures=self._figures,
+                specification=specification,
             ),
             base_pack_id=base_pack_id,
             focal_learner_id=focal_learner_id,

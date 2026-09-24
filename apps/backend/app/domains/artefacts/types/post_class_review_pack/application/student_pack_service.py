@@ -15,12 +15,18 @@ from typing import TypedDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.application.specifications import MaterialSpecifications
+from app.domains.artefacts.core.domain.specification import (
+    MaterialSpecification,
+    specification_ref,
+)
 from app.domains.artefacts.core.domain.types import (
     ArtefactReviewStatus,
     ArtefactScope,
     ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import get_plan_row
 from app.domains.artefacts.types.post_class_review_pack.application.generation_roles import (
@@ -82,10 +88,18 @@ class StudentPackGenerationService:
         base_generator: BaseReviewPackGenerator,
         learner_personaliser: ReviewPackPersonaliser,
         learner_state_service: LearnerStateService | None = None,
+        specifications: MaterialSpecifications | None = None,
     ) -> None:
         self.base_generator = base_generator
         self.learner_personaliser = learner_personaliser
         self.learner_state_service = learner_state_service or LearnerStateService()
+        self.specifications = specifications
+
+    async def _specification(self, db: AsyncSession) -> MaterialSpecification:
+        """The pack's current stored specification; the seed revision when none is wired."""
+        if self.specifications is None:
+            return seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK)
+        return await self.specifications.current(db, ArtefactType.POST_CLASS_REVIEW_PACK)
 
     async def generate_for_student(
         self, *, db: AsyncSession, student_id: str, plan_version_id: str
@@ -135,6 +149,7 @@ class StudentPackGenerationService:
         }
 
         sources = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
+        specification = await self._specification(db)
         with replay_context(
             kind="student_pack",
             correlation_id=f"{plan_version_id}:{student_id}",
@@ -156,6 +171,7 @@ class StudentPackGenerationService:
                 policy=PERSONALISED_REVIEW_PACK_POLICY,
                 session_signals=to_session_signals(learner_state),
                 sources=sources,
+                specification=specification,
             )
 
         artefact = self._materialise(
@@ -166,6 +182,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.LEARNER_LEVEL,
             student_id=student_id,
             review_status=ArtefactReviewStatus.PENDING,
+            artefact_refs=specification_ref(specification),
             # The learner's band per objective (remediate / reinforce / extend),
             # so the student's review note can explain how it was pitched.
             personalisation_bands={
@@ -219,10 +236,12 @@ class StudentPackGenerationService:
     ) -> tuple[Artefact, list[ReviewPackSection]]:
         if sources is None:
             sources = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
+        specification = await self._specification(db)
         base = await self.base_generator.generate(
             session_plan=session_plan,
             policy=BASE_REVIEW_PACK_POLICY,
             sources=sources,
+            specification=specification,
         )
         # A new base lands as "pending": the teacher iterates on + approves it (step
         # 4a) before it becomes the class-level base. Per-student generation still
@@ -235,7 +254,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.CLASS_LEVEL,
             student_id=None,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs=dict(_BASE_PACK_MARKER),
+            artefact_refs={**_BASE_PACK_MARKER, **specification_ref(specification)},
         )
         return artefact, base.sections
 

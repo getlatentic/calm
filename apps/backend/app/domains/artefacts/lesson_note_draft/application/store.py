@@ -21,6 +21,7 @@ class StoredDraft(Protocol):
     scope: str
     plan_version_id: str
     manifest: JsonObject
+    artefact_refs: JsonObject | None
     review_status: ArtefactReviewStatus
     reviewed_at: datetime | None
     created_at: datetime
@@ -32,7 +33,9 @@ class LessonNoteDrafts(Protocol):
 
     async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None: ...
 
-    async def add(self, db: AsyncSession, draft: LessonNoteDraft) -> StoredDraft: ...
+    async def add(
+        self, db: AsyncSession, draft: LessonNoteDraft, artefact_refs: JsonObject
+    ) -> StoredDraft: ...
 
     async def latest(self, db: AsyncSession, plan_version_id: str) -> StoredDraft | None: ...
 

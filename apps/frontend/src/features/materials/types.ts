@@ -1,6 +1,8 @@
-/** One registered kind of material and its specification (α, β, γ, F, R, D). */
+/** One kind of material and its current stored specification (α, β, γ, F, R, D). */
 export type MaterialSpecification = {
   kind: string;
+  /** The stored revision of this kind's specification that is current. */
+  revision: number;
   material: string;
   audience: string;
   levels: ("class_level" | "learner_level")[];

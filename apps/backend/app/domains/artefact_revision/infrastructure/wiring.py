@@ -18,6 +18,9 @@ from app.domains.artefact_revision.application.review_pack_executor import (
 )
 from app.domains.artefact_revision.application.service import ArtefactRevisionService
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
+from app.domains.artefacts.core.infrastructure.specifications import (
+    SqlAlchemyMaterialSpecifications,
+)
 from app.domains.artefacts.lesson_note_draft.infrastructure.dspy.write_note_step import (
     DSPyLessonNoteReviser,
 )
@@ -39,7 +42,9 @@ def build_artefact_revision_service() -> ArtefactRevisionService:
             ReviewPackRevisionExecutor(ArtefactRepository()),
             DiagnosticRevisionExecutor(),
             LessonNoteDraftRevisionExecutor(
-                SqlAlchemyLessonNoteDrafts(), DSPyLessonNoteReviser(lm=build_dspy_lm())
+                SqlAlchemyLessonNoteDrafts(),
+                DSPyLessonNoteReviser(lm=build_dspy_lm()),
+                SqlAlchemyMaterialSpecifications(),
             ),
         )
     )

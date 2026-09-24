@@ -14,6 +14,7 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.lesson_note_draft.domain.note import LessonNoteDraft
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
 _KIND = ArtefactType.LESSON_NOTE_DRAFT.value
@@ -32,13 +33,16 @@ class SqlAlchemyLessonNoteDrafts:
             return None
         return SessionPlanView.model_validate(session_plan)
 
-    async def add(self, db: AsyncSession, draft: LessonNoteDraft) -> Artefact:
+    async def add(
+        self, db: AsyncSession, draft: LessonNoteDraft, artefact_refs: JsonObject
+    ) -> Artefact:
         artefact = Artefact(
             artefact_id=new_public_id(PublicIdPrefix.ARTEFACT),
             artefact_type=_KIND,
             scope=ArtefactScope.CLASS_LEVEL.value,
             plan_version_id=draft.plan_version_id,
             manifest=draft.model_dump(mode="json"),
+            artefact_refs=artefact_refs,
             review_status=ArtefactReviewStatus.PENDING,
         )
         db.add(artefact)

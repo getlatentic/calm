@@ -33,14 +33,13 @@ from app.domains.artefacts.lesson_note_draft.domain.note import (
     NoteStepDraft,
     WorkedExample,
 )
-from app.domains.artefacts.lesson_note_draft.domain.specification import LESSON_NOTE_DRAFT
 from app.domains.artefacts.lesson_note_draft.infrastructure.dspy.write_note_step import (
     WriteNoteStep,
 )
 from app.domains.artefacts.lesson_note_draft.infrastructure.repository import (
     SqlAlchemyLessonNoteDrafts,
 )
-from app.domains.artefacts.materials import MATERIALS
+from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.session_plan_view import SessionPlanView
@@ -111,8 +110,10 @@ class _Reviser:
         return revised, "Changed the first board summary."
 
 
-def test_the_draft_is_a_registered_class_level_kind() -> None:
-    assert MATERIALS.specification(ArtefactType.LESSON_NOTE_DRAFT) is LESSON_NOTE_DRAFT
+LESSON_NOTE_DRAFT = seed_specification(ArtefactType.LESSON_NOTE_DRAFT)
+
+
+def test_the_draft_is_a_seeded_class_level_kind() -> None:
     assert LESSON_NOTE_DRAFT.levels == frozenset({ArtefactScope.CLASS_LEVEL})
 
 
@@ -128,7 +129,9 @@ def test_one_part_per_step_is_written_against_the_registered_brief() -> None:
     writer = _Writer()
     draft = asyncio.run(
         DraftLessonNote(writer).draft(
-            plan=SessionPlanView.model_validate(SESSION_PLAN), plan_version_id="LPV-N1"
+            plan=SessionPlanView.model_validate(SESSION_PLAN),
+            plan_version_id="LPV-N1",
+            specification=LESSON_NOTE_DRAFT,
         )
     )
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, text
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -150,6 +150,29 @@ class Artefact(Base):
     )
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     reviewed_by: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+    )
+
+
+class MaterialSpecificationRecord(Base):
+    """One revision of one kind's specification. Revisions are added, never edited."""
+
+    __tablename__ = "material_specifications"
+    __table_args__ = (
+        UniqueConstraint("kind", "revision", name="uq_material_specifications_kind_revision"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    kind: Mapped[str] = mapped_column(String(64), index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    material: Mapped[str] = mapped_column(Text)
+    audience: Mapped[str] = mapped_column(Text)
+    levels: Mapped[list] = mapped_column(JSON)
+    structure: Mapped[list] = mapped_column(JSON)
+    requirements: Mapped[list] = mapped_column(JSON)
+    adaptable: Mapped[list] = mapped_column(JSON)
+    created_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
     )

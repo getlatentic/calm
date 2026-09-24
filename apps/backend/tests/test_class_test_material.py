@@ -8,13 +8,12 @@ import dspy
 
 from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
-from app.domains.artefacts.materials import MATERIALS
+from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import (
     DiagnosticMCQItem,
     GenerateDiagnosticItemsSignature,
 )
 from app.domains.assessments.application.diagnostic_service import DiagnosticGenerationService
-from app.domains.assessments.domain.specification import CLASS_TEST
 from app.shared.session_plan_view import LessonPlanObjectiveView
 
 
@@ -35,8 +34,10 @@ class _RecordingGenerator:
         ]
 
 
-def test_the_class_test_is_registered_class_level_and_never_adapted() -> None:
-    assert MATERIALS.specification(ArtefactType.DIAGNOSTIC) is CLASS_TEST
+CLASS_TEST = seed_specification(ArtefactType.DIAGNOSTIC)
+
+
+def test_the_class_test_is_seeded_class_level_and_never_adapted() -> None:
     assert CLASS_TEST.levels == frozenset({ArtefactScope.CLASS_LEVEL})
     assert CLASS_TEST.adaptable == ()
 
@@ -51,6 +52,7 @@ def test_every_objective_is_generated_against_the_registered_brief() -> None:
 
     payloads = asyncio.run(
         service._build_item_payloads(
+            specification=CLASS_TEST,
             objectives=objectives,
             subtopic_id="sub-1",
             plan_version_id="LPV-1",

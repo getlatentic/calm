@@ -13,7 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
+from app.domains.artefacts.core.application.specifications import MaterialSpecifications
+from app.domains.artefacts.core.domain.specification import ArtefactSpec, MaterialSpecification
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactType
 from app.domains.artefacts.lesson_note_draft.application.store import LessonNoteDrafts
 from app.domains.artefacts.lesson_note_draft.domain.note import (
@@ -21,7 +22,7 @@ from app.domains.artefacts.lesson_note_draft.domain.note import (
     NoteStep,
     NoteStepDraft,
 )
-from app.domains.artefacts.materials import MATERIALS
+from app.domains.artefacts.specifications.seed import seed_specification
 from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 
@@ -44,9 +45,26 @@ class LessonNoteDraftRevisionExecutor:
 
     artefact_type = ArtefactType.LESSON_NOTE_DRAFT.value
 
-    def __init__(self, drafts: LessonNoteDrafts, reviser: LessonNoteReviser) -> None:
+    def __init__(
+        self,
+        drafts: LessonNoteDrafts,
+        reviser: LessonNoteReviser,
+        specifications: MaterialSpecifications | None = None,
+    ) -> None:
         self._drafts = drafts
         self._reviser = reviser
+        self._specifications = specifications
+
+    async def _specification(
+        self, db: AsyncSession, refs: JsonObject | None
+    ) -> MaterialSpecification:
+        """The revision the draft was generated against, so a revision keeps its brief."""
+        kind = ArtefactType.LESSON_NOTE_DRAFT
+        recorded = (refs or {}).get("specification")
+        revision = recorded.get("revision") if isinstance(recorded, dict) else None
+        if self._specifications is None or not isinstance(revision, int):
+            return seed_specification(kind)
+        return await self._specifications.revision(db, kind, revision)
 
     async def current_artefact(
         self, *, db: AsyncSession, subject_id: str
@@ -70,9 +88,7 @@ class LessonNoteDraftRevisionExecutor:
         if draft is None:
             raise LookupError("artefact_not_found")
         note = LessonNoteDraft.model_validate(draft.manifest)
-        brief = MATERIALS.specification(ArtefactType.LESSON_NOTE_DRAFT).brief(
-            reader_for(note.grade)
-        )
+        brief = (await self._specification(db, draft.artefact_refs)).brief(reader_for(note.grade))
         parts, change_summary = await self._reviser.revise(
             brief=brief,
             current_parts=note.steps,

@@ -2,7 +2,7 @@
 
 from typing import TypedDict
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
+from app.domains.artefacts.core.domain.specification import ArtefactSpec, MaterialSpecification
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
@@ -39,6 +39,7 @@ def project_condition_request_fields(
     learner_states: dict[str, ObjectiveLearnerState],
     sources: LessonSources,
     figures: FigureSource = "reference",
+    specification: MaterialSpecification | None = None,
 ) -> ConditionRequestFields:
     """Assemble common fields without choosing a concrete request type."""
     policy = ReviewPackGenerationPolicy.model_validate(policy, from_attributes=True)
@@ -50,7 +51,7 @@ def project_condition_request_fields(
     )
     return {
         "generation_policy": policy,
-        "artefact_spec": revision_pack_spec(session_plan.grade or ""),
+        "artefact_spec": revision_pack_spec(session_plan.grade or "", specification),
         "policy": build_generation_policy(policy),
         "lesson_context": project_lesson_context(session_plan, policy),
         "units": units,

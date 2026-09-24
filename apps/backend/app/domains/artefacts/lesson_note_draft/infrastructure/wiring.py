@@ -1,5 +1,8 @@
 """Build the lesson-note draft service over the live model and the database."""
 
+from app.domains.artefacts.core.infrastructure.specifications import (
+    SqlAlchemyMaterialSpecifications,
+)
 from app.domains.artefacts.lesson_note_draft.application.draft import DraftLessonNote
 from app.domains.artefacts.lesson_note_draft.application.service import (
     LessonNoteDraftService,
@@ -18,4 +21,5 @@ def build_lesson_note_draft_service() -> LessonNoteDraftService:
     return LessonNoteDraftService(
         SqlAlchemyLessonNoteDrafts(),
         DraftLessonNote(DSPyNoteStepWriter(lm=build_dspy_lm())),
+        SqlAlchemyMaterialSpecifications(),
     )

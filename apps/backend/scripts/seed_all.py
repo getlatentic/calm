@@ -23,6 +23,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 # that joins them; users (which bind to the seeded class/curriculum) come last.
 SEED_STEPS = (
     "seed_casbin_policies",
+    "seed_material_specifications",
     "seed_jss1_curriculum",
     "seed_textbook_records",
     "seed_ao_textbook_linkage",

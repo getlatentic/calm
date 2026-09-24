@@ -12,14 +12,13 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec
+from app.domains.artefacts.core.domain.specification import ArtefactSpec, MaterialSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.lesson_note_draft.domain.note import (
     LessonNoteDraft,
     NoteStep,
     NoteStepDraft,
 )
-from app.domains.artefacts.materials import MATERIALS
 from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 from app.shared.session_plan_view import SessionPlanView
@@ -95,13 +94,19 @@ class DraftLessonNote:
     def __init__(self, writer: NoteStepWriter) -> None:
         self._writer = writer
 
-    async def draft(self, *, plan: SessionPlanView, plan_version_id: str) -> LessonNoteDraft:
+    async def draft(
+        self,
+        *,
+        plan: SessionPlanView,
+        plan_version_id: str,
+        specification: MaterialSpecification,
+    ) -> LessonNoteDraft:
         lesson, steps = note_inputs(plan)
         if not steps:
             raise ValueError("plan_has_no_steps")
-        brief = MATERIALS.specification(ArtefactType.LESSON_NOTE_DRAFT).brief(
-            reader_for(lesson.grade)
-        )
+        if specification.kind is not ArtefactType.LESSON_NOTE_DRAFT:
+            raise ValueError(f"not_a_lesson_note_draft_specification:{specification.kind.value}")
+        brief = specification.brief(reader_for(lesson.grade))
         written = await asyncio.gather(
             *(self._writer.write(brief=brief, lesson=lesson, step=step) for step in steps)
         )

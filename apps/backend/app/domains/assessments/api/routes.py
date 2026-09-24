@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 
 if TYPE_CHECKING:
     from app.domains.assessments.models import ExitTicketSubmission
@@ -126,7 +127,7 @@ async def generate_exit_assessment(
     db: AsyncSession = Depends(get_db),
 ) -> GenerateDiagnosticResponse:
     """Generate + persist the MCQ diagnostic (tagged distractors) for a lesson."""
-    service = AssessmentApplicationService()
+    service = AssessmentApplicationService(diagnostic_service=build_diagnostic_service())
     try:
         written = await service.generate_diagnostic(
             db=db, plan_version_id=plan_version_id, item_count=item_count

@@ -8,7 +8,10 @@
 from app.db.base import Base
 from app.domains.artefact_revision.models import RevisionThread, RevisionTurn
 from app.domains.artefacts.core.infrastructure.models import Artefact as BuiltArtefact
-from app.domains.artefacts.core.infrastructure.models import ArtefactPlan
+from app.domains.artefacts.core.infrastructure.models import (
+    ArtefactPlan,
+    MaterialSpecificationRecord,
+)
 from app.domains.artefacts.types.lesson_note.infrastructure.models import LessonNote
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
@@ -76,6 +79,7 @@ from app.domains.users.models import User
 __all__ = [
     "AcademicYear",
     "ArtefactPlan",
+    "MaterialSpecificationRecord",
     "Attachment",
     "Base",
     "BuiltArtefact",
