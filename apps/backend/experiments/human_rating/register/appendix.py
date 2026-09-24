@@ -14,15 +14,13 @@ from scipy import stats
 
 from . import judgements, models
 from .exact import signed_rank_two_sided
-from .part1 import contrast, objective_scores
-from .record import CARRIED, Printed, Result
+from .part1 import LCA
+from .record import Printed, Result
 from .sources import Row, Sources
 
 CONDITIONS = ("C0", "C1", "C2", "C3")
 RAW = "10_P1_Raw"
 DECODED = "26_P2_Decoded"
-#: Sheet 44 under its archive name; the register reads the one figure it still carries.
-ARCHIVED_STATISTICS = "44_Archive_Reported_Statistics"
 
 
 def results(sources: Sources) -> list[Result]:
@@ -110,39 +108,24 @@ def _holm(raw: list[float]) -> list[float]:
 
 
 def _procedures(sources: Sources, ratings: list[Row]) -> list[Result]:
-    """H1c under the analyses Appendix D sets beside the objective-level test."""
-    scores, lesson_of = objective_scores(ratings)
-    by_lesson: dict[str, list[Fraction]] = defaultdict(list)
-    for objective, lesson in lesson_of.items():
-        by_lesson[lesson].append(contrast(scores, objective, ("C3",)))
-    lesson_weighted = mean(float(mean(values)) for values in by_lesson.values())
-    bootstrap = next(
-        r
-        for r in sources.sheet(ARCHIVED_STATISTICS)
-        if r["Contrast / quantity"] == "C3 − C0" and r["Method"] == "Packet cluster bootstrap"
+    """H1c on the six lesson means Table 6.3 tests: each lesson's ratings pooled per condition."""
+    pooled: dict[tuple[str, str], list[int]] = defaultdict(list)
+    for r in ratings:
+        if r["criterion_id"] == LCA:
+            pooled[(r["lesson_id"], r["condition"])].append(int(r["score"]))
+    lessons = sorted({lesson for lesson, _ in pooled})
+    lesson_level = mean(
+        float(mean(pooled[(lesson, "C3")]) - mean(pooled[(lesson, "C0")])) for lesson in lessons
     )
-    common = {
-        "question": "RQ1, H1c under other procedures",
-        "location": sources.where("app:mixed-model"),
-    }
     return [
         _row(
             id="D-H1c-lessons",
-            quantity="C3 − C0 with lessons, not objectives, weighted equally",
-            estimate=Printed("+0.299", lesson_weighted),
+            quantity="C3 − C0 on the six lesson means",
+            estimate=Printed("+0.280", lesson_level),
             unit="lesson (n = 6)",
             computed_from=RAW,
-            **common,
-        ),
-        _row(
-            id="D-H1c-bootstrap",
-            quantity="C3 − C0 under the packet bootstrap",
-            estimate=Printed("+0.283", float(bootstrap["Estimate"])),
-            status=CARRIED,
-            computed_from=f"{ARCHIVED_STATISTICS} (investigator-reported, 20,000 packet "
-            "resamples; not rerun)",
-            unit="packet",
-            **common,
+            question="RQ1, H1c under other procedures",
+            location=sources.where("app:mixed-model", "tab:human-contrasts"),
         ),
     ]
 
