@@ -21,6 +21,10 @@ from app.domains.artefacts.core.domain.specification import MaterialSpecificatio
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (  # noqa: E501
     ComposeSection,
 )
@@ -75,7 +79,9 @@ def _was_refused(error: BaseException | None) -> bool:
 
 
 def served_arm(
-    condition: ConditionCode, specification: MaterialSpecification | None = None
+    condition: ConditionCode,
+    specification: MaterialSpecification | None = None,
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
 ) -> ServedArm:
     """Record the first request production's composer makes for the fixture's first unit.
 
@@ -89,7 +95,7 @@ def served_arm(
         specification=specification,
     )
     lm = _RecordingLM()
-    composer = section_collaborators(lm).generator
+    composer = section_collaborators(lm, pipeline).generator
     assert isinstance(composer, ComposeSection), "production no longer composes sections"
     try:
         asyncio.run(composer.generate_section(request=request, unit=request.units[0]))

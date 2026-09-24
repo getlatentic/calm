@@ -25,6 +25,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.section_gene
     SectionPersonaliser,
     SectionReviser,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import ReviewPackPipeline
 from app.domains.artefacts.types.post_class_review_pack.domain.section.evidence import (
     clear_unit_fields,
 )
@@ -115,7 +116,11 @@ def test_live_composition_wires_each_collaborator_once(
     # The generator is not a free choice: it is the harness the H1 evaluation judged,
     # so that the evidence base describes the system that ships. Changing it means
     # revisiting HARNESS-DECISION.md, not editing this line.
-    assert built["generator"].kwargs == {"contract_mode": "leveled", "loop": dspy.ReActV2}
+    assert built["generator"].kwargs == {
+        "contract_mode": "leveled",
+        "loop": dspy.ReActV2,
+        "pipeline": ReviewPackPipeline.V2,
+    }
     assert learner_packs._personaliser is built["personaliser"]
     assert condition_packs._finalise._critic is built["critic"]
     assert learner_packs._finalise._critic is built["critic"]

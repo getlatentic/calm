@@ -116,7 +116,7 @@ def test_the_app_wires_the_database_store_into_pack_generation(monkeypatch) -> N
     from tests.condition_leakage_support import EchoModel, stand_in_collaborators
 
     monkeypatch.setattr(
-        wiring, "live_section_collaborators", lambda: stand_in_collaborators(EchoModel())
+        wiring, "live_section_collaborators", lambda *_: stand_in_collaborators(EchoModel())
     )
 
     assert isinstance(

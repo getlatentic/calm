@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Literal, TypeGuard
 
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     SectionGenerationUnit,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackBlock,
@@ -34,7 +39,10 @@ MARKDOWN_ONLY = (
 )
 
 
-def _markdown_only(tool):  # noqa: ANN001, ANN202 — a docstring decorator over nested tools
+_TAKES_READER_TEXT = frozenset({"add_block", "revise_block", "add_practice", "revise_practice"})
+
+
+def _markdown_only(tool: Callable[..., str]) -> Callable[..., str]:
     tool.__doc__ = f"{(tool.__doc__ or '').rstrip()}\n\n{MARKDOWN_ONLY}\n"
     return tool
 
@@ -100,9 +108,19 @@ class SectionDraft:
         )
 
 
-def composition_tools(draft: SectionDraft) -> list:
-    """The whole roster: title, the instructional stream, and the practice stream."""
-    return [*_instruction_tools(draft), *_practice_tools(draft)]
+def composition_tools(draft: SectionDraft, pipeline: ReviewPackPipeline = CURRENT_PIPELINE) -> list:
+    """The whole roster: title, the instructional stream, and the practice stream.
+
+    Pipeline v2 states the text format on every tool that takes reader-facing text; v1,
+    the evaluated path, does not. The tools are built fresh per call, so stating it here
+    changes only this roster.
+    """
+    tools = [*_instruction_tools(draft), *_practice_tools(draft)]
+    if pipeline is ReviewPackPipeline.V2:
+        for tool in tools:
+            if tool.__name__ in _TAKES_READER_TEXT:
+                _markdown_only(tool)
+    return tools
 
 
 def _instruction_tools(draft: SectionDraft) -> list:
@@ -113,7 +131,6 @@ def _instruction_tools(draft: SectionDraft) -> list:
         draft.title = title.strip()
         return f"Title set to {draft.title!r}."
 
-    @_markdown_only
     def add_block(block_type: str, text: str) -> str:
         """Append one instructional block to the draft and return its id.
 
@@ -130,7 +147,6 @@ def _instruction_tools(draft: SectionDraft) -> list:
         """Read the whole draft as written so far."""
         return draft.as_file()
 
-    @_markdown_only
     def revise_block(block_id: str, text: str) -> str:
         """Replace one block's text, leaving every other block untouched.
 
@@ -182,7 +198,6 @@ def _resolve(wanted: str, known: list[str]) -> str | None:
 
 
 def _practice_tools(draft: SectionDraft) -> list:
-    @_markdown_only
     def add_practice(prompt: str, answer: str, worked_solution: str = "") -> str:
         """Append one practice question and the answer the learner checks it against.
 
@@ -196,7 +211,6 @@ def _practice_tools(draft: SectionDraft) -> list:
             return "Refused: a practice item must carry the answer it is checked against."
         return f"Added {handle(draft.add_practice(prompt, answer, worked_solution))}."
 
-    @_markdown_only
     def revise_practice(item_id: str, prompt: str, answer: str, worked_solution: str = "") -> str:
         """Replace one practice item, leaving every other item untouched.
 

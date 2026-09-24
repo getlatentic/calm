@@ -27,6 +27,10 @@ from app.domains.artefacts.types.post_class_review_pack.application.section_gene
 from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
     ReviewPackStructuralValidator,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (  # noqa: E501
     ComposeSection,
 )
@@ -53,12 +57,16 @@ class SectionCollaborators:
     reviser: SectionReviser | None = None
 
 
-def live_section_collaborators() -> SectionCollaborators:
-    """The live DSPy modules, over the configured language model."""
-    return section_collaborators(build_dspy_lm())
+def live_section_collaborators(
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
+) -> SectionCollaborators:
+    """The live DSPy modules of one pipeline version, over the configured language model."""
+    return section_collaborators(build_dspy_lm(), pipeline)
 
 
-def section_collaborators(lm: dspy.BaseLM) -> SectionCollaborators:
+def section_collaborators(
+    lm: dspy.BaseLM, pipeline: ReviewPackPipeline = CURRENT_PIPELINE
+) -> SectionCollaborators:
     """The DSPy modules production runs, over one given language model.
 
     The served-prompt snapshots build through here with a recording model, so they
@@ -70,10 +78,12 @@ def section_collaborators(lm: dspy.BaseLM) -> SectionCollaborators:
         # nothing in the bake-off separates it from GenerateSection on quality. Deploying
         # the other one would leave the whole evidence base describing a system that does
         # not ship. See experiments/h1_condition_eval/HARNESS-DECISION.md.
-        generator=ComposeSection(lm=lm, contract_mode="leveled", loop=dspy.ReActV2),
+        generator=ComposeSection(
+            lm=lm, contract_mode="leveled", loop=dspy.ReActV2, pipeline=pipeline
+        ),
         repairer=RepairGeneratedSection(lm=lm),
         personaliser=PersonaliseSection(lm=lm),
-        critic=CritiqueSections(lm=lm),
+        critic=CritiqueSections(lm=lm, pipeline=pipeline),
     )
 
 

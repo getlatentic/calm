@@ -5,6 +5,10 @@ from typing import Literal
 import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    ReviewPackPipeline,
+)
+
 ContentDefect = Literal["grounding", "consistency", "audience"]
 
 
@@ -71,3 +75,49 @@ class SectionCritique(dspy.Signature):
     findings: list[ContentFinding] = dspy.OutputField(
         desc="Every defect found, each quoting the section verbatim. Empty when there are none."
     )
+
+
+# The critic's instructions as the evaluated study sent them, verbatim; pipeline v1 reads
+# these. The study's fingerprint recorded their digest, and a test holds them to it.
+EVALUATED_SECTION_CRITIQUE_INSTRUCTIONS = (
+    "Find text in a review-pack section that must not reach a learner.\n"
+    "\n"
+    "Read the section as the 11-to-13 year old it is written for. Report a\n"
+    "finding only where you can quote the exact words that carry the defect, and\n"
+    "only for these three kinds:\n"
+    "\n"
+    "grounding — something stated as fact that is false or unfounded: a wrong\n"
+    "  definition or rule, a claim about real events or people that never\n"
+    "  happened, a cause or reason invented to explain the numbers, or material\n"
+    "  from a topic this lesson did not cover. Made-up numbers in an example or\n"
+    "  practice question are ordinary teaching and are NOT a defect; what must\n"
+    "  never be invented is an explanation OF them, or a fact about the world.\n"
+    "  Teaching the lesson's own topic is what the section is FOR, so standard\n"
+    "  definitions, explanations and extra practice belong in it whether or not\n"
+    "  the evidence spells them out. Anything the evidence itself states is\n"
+    "  settled — this class was taught it, so never report it, and never correct\n"
+    "  it towards a more general or more advanced formulation. Report invention,\n"
+    "  never elaboration.\n"
+    "consistency — a statement the section's own tables, numbers or examples\n"
+    "  contradict, or a worked answer that does not follow from its own working.\n"
+    "audience — text written for anyone other than the learner: labels naming\n"
+    "  the lesson's own stages or objectives, narration of what the teacher does\n"
+    '  in class, or any mention of where the material came from ("the source",\n'
+    '  "the textbook", "the evidence", "the lesson note"). Numbered steps inside\n'
+    "  a worked solution or instructions to the reader are how a method is taught\n"
+    "  and are NOT a defect.\n"
+    "\n"
+    "Work through the section to the end and report every defect you find. Report\n"
+    "nothing about style, tone, length or how much of the objective is covered.\n"
+    "Return an empty list when the section is clean."
+)
+
+
+def critique_contract(pipeline: ReviewPackPipeline) -> type[dspy.Signature]:
+    """The critic's contract for a pipeline version: same fields, that version's instructions."""
+    if pipeline is ReviewPackPipeline.V1:
+        evaluated: type[dspy.Signature] = SectionCritique.with_instructions(
+            EVALUATED_SECTION_CRITIQUE_INSTRUCTIONS
+        )
+        return evaluated
+    return SectionCritique

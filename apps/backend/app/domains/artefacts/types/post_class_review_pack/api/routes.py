@@ -38,6 +38,10 @@ from app.domains.artefacts.types.lesson_plan.application.ownership import (
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationError,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
     build_review_pack_workflow,
     build_student_pack_service,
@@ -124,16 +128,18 @@ async def list_pending_review_packs(
 @router.post("/base", response_model=ArtefactResponse)
 async def ensure_base_review_pack(
     payload: BasePackEnsureRequest,
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
     actor: Actor = Depends(requires(obj="pack:*", act="create")),
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
     """Ensure the lesson's class-level base pack exists (generate as pending if.
 
     missing) and return it for teacher review/revision/approval (step 4a).
+    ``pipeline`` picks the generation code path: ``v1`` is the one the study evaluated.
     """
     await _assert_owns_plan(actor, db, payload.plan_version_id)
     try:
-        artefact = await build_student_pack_service().ensure_base_artefact(
+        artefact = await build_student_pack_service(pipeline).ensure_base_artefact(
             db=db, plan_version_id=payload.plan_version_id
         )
     except StudentPackGenerationError as error:

@@ -54,6 +54,10 @@ from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy
     BASE_REVIEW_PACK_POLICY,
     PERSONALISED_REVIEW_PACK_POLICY,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
 )
@@ -89,11 +93,17 @@ class StudentPackGenerationService:
         learner_personaliser: ReviewPackPersonaliser,
         learner_state_service: LearnerStateService | None = None,
         specifications: MaterialSpecifications | None = None,
+        pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
     ) -> None:
         self.base_generator = base_generator
         self.learner_personaliser = learner_personaliser
         self.learner_state_service = learner_state_service or LearnerStateService()
         self.specifications = specifications
+        self.pipeline = pipeline
+
+    def _provenance(self, specification: MaterialSpecification) -> JsonObject:
+        """What a pack records: the specification revision and the pipeline that wrote it."""
+        return {**specification_ref(specification), "pipeline": self.pipeline.value}
 
     async def _specification(self, db: AsyncSession) -> MaterialSpecification:
         """The pack's current stored specification; the seed revision when none is wired."""
@@ -182,7 +192,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.LEARNER_LEVEL,
             student_id=student_id,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs=specification_ref(specification),
+            artefact_refs=self._provenance(specification),
             # The learner's band per objective (remediate / reinforce / extend),
             # so the student's review note can explain how it was pitched.
             personalisation_bands={
@@ -254,7 +264,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.CLASS_LEVEL,
             student_id=None,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs={**_BASE_PACK_MARKER, **specification_ref(specification)},
+            artefact_refs={**_BASE_PACK_MARKER, **self._provenance(specification)},
         )
         return artefact, base.sections
 

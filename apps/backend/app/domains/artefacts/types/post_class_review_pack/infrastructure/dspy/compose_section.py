@@ -11,6 +11,10 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
     ReviewPackRequest,
     SectionGenerationUnit,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.section.assembly import (
     normalise_section,
 )
@@ -83,6 +87,7 @@ class ComposeSection(dspy.Module):
         source_tools: Toolset | None = None,
         max_iterations: int = COMPOSITION_MAX_ITERATIONS,
         loop: Callable[..., dspy.Module] = dspy.ReAct,
+        pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
     ) -> None:
         super().__init__()
         self.lm = lm
@@ -90,6 +95,7 @@ class ComposeSection(dspy.Module):
         self.source_tools = source_tools
         self.max_iterations = max_iterations
         self.loop = loop
+        self.pipeline = pipeline
 
     def contract(self, request: ReviewPackRequest) -> type[dspy.Signature]:
         if self.source_tools and request.generation_policy.retrieval.enabled:
@@ -124,7 +130,7 @@ class ComposeSection(dspy.Module):
     ) -> ReviewPackSection:
         draft = SectionDraft(unit)
         contract = self.contract(request)
-        tools = composition_tools(draft)
+        tools = composition_tools(draft, self.pipeline)
         if self.source_tools:
             tools += self.source_tools(request, unit)
         agent = self.loop(contract, tools=tools, max_iters=self.max_iterations)

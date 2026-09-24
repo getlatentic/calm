@@ -20,6 +20,10 @@ from app.domains.artefacts.types.post_class_review_pack.application.review_pack_
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationService,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.generation_wiring import (
     build_base_review_pack_generator,
     build_review_pack_personaliser,
@@ -35,13 +39,16 @@ def build_generation_job_service() -> StudentPackGenerationJobService:
     return StudentPackGenerationJobService(StudentPackGenerationRepository())
 
 
-def build_student_pack_service() -> StudentPackGenerationService:
-    """Generation itself — constructing this opens a language model."""
-    collaborators = live_section_collaborators()
+def build_student_pack_service(
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
+) -> StudentPackGenerationService:
+    """Generation itself, on one pipeline version — constructing this opens a language model."""
+    collaborators = live_section_collaborators(pipeline)
     return StudentPackGenerationService(
         base_generator=build_base_review_pack_generator(collaborators),
         learner_personaliser=build_review_pack_personaliser(collaborators),
         specifications=SqlAlchemyMaterialSpecifications(),
+        pipeline=pipeline,
     )
 
 
