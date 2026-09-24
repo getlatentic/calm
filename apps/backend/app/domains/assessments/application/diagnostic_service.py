@@ -11,8 +11,8 @@ from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.retry import run_with_deadlock_retry
-from app.domains.artefacts.core.application.specifications import MaterialSpecifications
-from app.domains.artefacts.core.domain.specification import MaterialSpecification
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
+from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import DiagnosticItemGenerator
@@ -50,7 +50,7 @@ class DiagnosticGenerationService:
     def __init__(
         self,
         generator: DiagnosticItemGenerator | None = None,
-        specifications: MaterialSpecifications | None = None,
+        specifications: ContentSpecifications | None = None,
         materials: ClassTestMaterialRecords | None = None,
     ) -> None:
         self.specifications = specifications
@@ -130,7 +130,7 @@ class DiagnosticGenerationService:
 
         return await run_with_deadlock_retry(db, _persist)
 
-    async def _specification(self, db: AsyncSession) -> MaterialSpecification:
+    async def _specification(self, db: AsyncSession) -> ContentSpecification:
         """The class test's current stored specification; the seed when none is wired."""
         if self.specifications is None:
             return seed_specification(ArtefactType.DIAGNOSTIC)
@@ -139,7 +139,7 @@ class DiagnosticGenerationService:
     async def _build_item_payloads(
         self,
         *,
-        specification: MaterialSpecification,
+        specification: ContentSpecification,
         objectives: list[LessonPlanObjectiveView],
         subtopic_id: str,
         plan_version_id: str,

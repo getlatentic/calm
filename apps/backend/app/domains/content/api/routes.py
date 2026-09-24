@@ -1,0 +1,276 @@
+"""Content types and their specs; content, its revisions and its approvals."""
+
+from __future__ import annotations
+
+from typing import NoReturn
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.deps import get_db
+from app.domains.artefact_revision.application.service import RevisionRecord
+from app.domains.artefacts.core.application.ports import Approval
+from app.domains.artefacts.types.lesson_plan.application.ownership import (
+    teacher_owned_plan_version_ids,
+    teacher_owns_plan_version,
+)
+from app.domains.content.api.schemas import (
+    ApprovalRequest,
+    ApprovalResponse,
+    ContentResponse,
+    ContentSummary,
+    ContentTypeResponse,
+    GenerateContentRequest,
+    RevisionRequest,
+    RevisionResponse,
+    SpecBody,
+    SpecResponse,
+)
+from app.domains.content.application.errors import ContentError
+from app.domains.content.application.records import ContentItem, ContentRecord
+from app.domains.content.domain.types import ContentType, Level
+from app.domains.content.infrastructure.wiring import (
+    build_content_catalogue,
+    build_content_service,
+)
+from app.shared.auth import ROLE_TEACHER, Actor
+from app.shared.authz import requires
+
+router = APIRouter(prefix="/content", tags=["content"])
+
+
+def _raise(error: ContentError) -> NoReturn:
+    raise HTTPException(status_code=error.status_code, detail=error.detail) from error
+
+
+async def _assert_owns(actor: Actor, db: AsyncSession, plan_version_id: str) -> None:
+    """A teacher works only on plan versions of a class and subject they teach."""
+    if (
+        actor.role == ROLE_TEACHER
+        and actor.teacher_id is not None
+        and not await teacher_owns_plan_version(
+            db, teacher_id=actor.teacher_id, plan_version_id=plan_version_id
+        )
+    ):
+        raise HTTPException(status_code=403, detail="not_your_class")
+
+
+def _summary(record: ContentRecord) -> ContentSummary:
+    return ContentSummary(
+        id=record.content_id,
+        type=record.type,
+        level=record.level,
+        plan_version_id=record.plan_version_id,
+        student_id=record.student_id,
+        version=record.version,
+        review_status=record.review_status,
+        created_at=record.created_at,
+        provenance=record.provenance,
+    )
+
+
+def _item(item: ContentItem) -> ContentResponse:
+    return ContentResponse(**_summary(item.record).model_dump(), content=item.content)
+
+
+def _revision(record: RevisionRecord) -> RevisionResponse:
+    return RevisionResponse(
+        turn_number=record.turn_number,
+        feedback=record.instruction,
+        summary=record.summary,
+        created_at=record.created_at,
+    )
+
+
+def _approval(approval: Approval) -> ApprovalResponse:
+    return ApprovalResponse(
+        id=approval.approval_id,
+        approved_version=approval.approved_version,
+        approved_by=approval.approved_by,
+        approved_at=approval.approved_at,
+    )
+
+
+# Types are declared before /{content_id}, so "types" is never read as a content ID.
+
+
+@router.get("/types", response_model=list[ContentTypeResponse])
+async def list_content_types(
+    _actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[ContentTypeResponse]:
+    """Every content type with its current spec."""
+    types = await build_content_catalogue().types(db)
+    return [ContentTypeResponse(type=type, spec=SpecResponse.of(spec)) for type, spec in types]
+
+
+@router.get("/types/{type}", response_model=ContentTypeResponse)
+async def get_content_type(
+    type: ContentType,
+    _actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> ContentTypeResponse:
+    try:
+        spec = await build_content_catalogue().current(db, type)
+    except ContentError as error:
+        _raise(error)
+    return ContentTypeResponse(type=type, spec=SpecResponse.of(spec))
+
+
+@router.get("/types/{type}/specs", response_model=list[SpecResponse])
+async def list_specs(
+    type: ContentType,
+    _actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[SpecResponse]:
+    """Every revision of the type's spec, oldest first."""
+    return [SpecResponse.of(spec) for spec in await build_content_catalogue().history(db, type)]
+
+
+@router.post("/types/{type}/specs", response_model=SpecResponse, status_code=201)
+async def add_spec(
+    type: ContentType,
+    body: SpecBody,
+    actor: Actor = Depends(requires(obj="content_type:*", act="revise")),
+    db: AsyncSession = Depends(get_db),
+) -> SpecResponse:
+    """Add the type's next spec revision. Content already made keeps the revision it used."""
+    try:
+        spec = await build_content_catalogue().add(db, type, body.as_fields(), actor.display_name)
+    except ContentError as error:
+        _raise(error)
+    return SpecResponse.of(spec)
+
+
+@router.get("/types/{type}/specs/{revision}", response_model=SpecResponse)
+async def get_spec(
+    type: ContentType,
+    revision: int,
+    _actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> SpecResponse:
+    try:
+        spec = await build_content_catalogue().revision(db, type, revision)
+    except ContentError as error:
+        _raise(error)
+    return SpecResponse.of(spec)
+
+
+@router.post("", response_model=ContentResponse, status_code=201)
+async def generate_content(
+    body: GenerateContentRequest,
+    actor: Actor = Depends(requires(obj="content:*", act="create")),
+    db: AsyncSession = Depends(get_db),
+) -> ContentResponse:
+    """Generate content from a frozen plan version. It stays pending until approved."""
+    await _assert_owns(actor, db, body.plan_version_id)
+    try:
+        item = await build_content_service().generate(
+            db,
+            plan_version_id=body.plan_version_id,
+            type=body.type,
+            level=body.level,
+            pipeline=body.pipeline,
+        )
+    except ContentError as error:
+        _raise(error)
+    return _item(item)
+
+
+@router.get("", response_model=list[ContentSummary])
+async def find_content(
+    plan_version_id: str | None = None,
+    type: ContentType | None = None,
+    level: Level | None = None,
+    student_id: str | None = None,
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[ContentSummary]:
+    """Content matching every filter given, newest first. A teacher sees only their classes'."""
+    if plan_version_id is not None:
+        await _assert_owns(actor, db, plan_version_id)
+    records = await build_content_service().find(
+        db, plan_version_id=plan_version_id, type=type, level=level, student_id=student_id
+    )
+    if actor.role == ROLE_TEACHER and actor.teacher_id is not None and plan_version_id is None:
+        owned = set(await teacher_owned_plan_version_ids(db, teacher_id=actor.teacher_id))
+        records = [record for record in records if record.plan_version_id in owned]
+    return [_summary(record) for record in records]
+
+
+async def _owned_record(actor: Actor, db: AsyncSession, content_id: str) -> ContentRecord:
+    try:
+        record = await build_content_service().record(db, content_id)
+    except ContentError as error:
+        _raise(error)
+    await _assert_owns(actor, db, record.plan_version_id)
+    return record
+
+
+@router.get("/{content_id}", response_model=ContentResponse)
+async def get_content(
+    content_id: str,
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> ContentResponse:
+    await _owned_record(actor, db, content_id)
+    return _item(await build_content_service().get(db, content_id))
+
+
+@router.post("/{content_id}/revisions", response_model=RevisionResponse, status_code=201)
+async def revise_content(
+    content_id: str,
+    body: RevisionRequest,
+    actor: Actor = Depends(requires(obj="artefact_revision:*", act="revise")),
+    db: AsyncSession = Depends(get_db),
+) -> RevisionResponse:
+    """Revise it with the teacher's feedback. It goes back to pending review."""
+    await _owned_record(actor, db, content_id)
+    try:
+        revision = await build_content_service().revise(
+            db, content_id=content_id, feedback=body.feedback, requested_by=actor.display_name
+        )
+    except ContentError as error:
+        _raise(error)
+    return _revision(revision)
+
+
+@router.get("/{content_id}/revisions", response_model=list[RevisionResponse])
+async def list_revisions(
+    content_id: str,
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[RevisionResponse]:
+    await _owned_record(actor, db, content_id)
+    return [_revision(r) for r in await build_content_service().revisions(db, content_id)]
+
+
+@router.post("/{content_id}/approvals", response_model=ContentResponse, status_code=201)
+async def approve_content(
+    content_id: str,
+    body: ApprovalRequest,
+    actor: Actor = Depends(requires(obj="content:*", act="approve")),
+    db: AsyncSession = Depends(get_db),
+) -> ContentResponse:
+    """Approve the version the teacher reviewed. A class test is then sent to its students."""
+    await _owned_record(actor, db, content_id)
+    try:
+        item = await build_content_service().approve(
+            db,
+            content_id=content_id,
+            expected_version=body.expected_version,
+            approved_by=actor.display_name,
+        )
+    except ContentError as error:
+        _raise(error)
+    return _item(item)
+
+
+@router.get("/{content_id}/approvals", response_model=list[ApprovalResponse])
+async def list_approvals(
+    content_id: str,
+    actor: Actor = Depends(requires(obj="content:*", act="read")),
+    db: AsyncSession = Depends(get_db),
+) -> list[ApprovalResponse]:
+    await _owned_record(actor, db, content_id)
+    return [_approval(a) for a in await build_content_service().approvals(db, content_id)]

@@ -22,10 +22,10 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
     the_lessons_class_pack,
 )
 from app.domains.assessments import tasks
+from app.domains.content.domain.types import ContentType, Level
+from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.experiments.domain.types import ConditionRunStatus
 from app.domains.experiments.infrastructure.models import ExperimentConditionRun
-from app.domains.materials.domain.types import Level, MaterialType
-from app.domains.materials.infrastructure.records import SqlAlchemyMaterialRecords
 
 PLAN = "LPV-LCP"
 _START = datetime(2026, 9, 1, tzinfo=timezone.utc)
@@ -85,13 +85,13 @@ async def test_an_experiment_lessons_class_pack_is_c4s_even_beside_a_newer_frees
         _pack("AT-learner", minutes=4, student="ST-1"),
     )
 
-    materials = await SqlAlchemyMaterialRecords().find(
-        db, plan_version_id=PLAN, type=MaterialType.REVISION_PACK, level=None, student_id=None
+    packs = await SqlAlchemyContentRecords().find(
+        db, plan_version_id=PLAN, type=ContentType.REVISION_PACK, level=None, student_id=None
     )
 
     class_pack = await the_lessons_class_pack(db, PLAN)
     assert class_pack is not None and class_pack.artefact_id == "AT-c4"
-    assert {(m.material_id, m.level) for m in materials} == {
+    assert {(m.content_id, m.level) for m in packs} == {
         ("AT-c4", Level.CLASS),
         ("AT-learner", Level.LEARNER),
     }

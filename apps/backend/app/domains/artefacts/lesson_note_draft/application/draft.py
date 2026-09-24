@@ -12,7 +12,7 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec, MaterialSpecification
+from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.lesson_note_draft.domain.note import (
     LessonNoteDraft,
@@ -99,7 +99,7 @@ class DraftLessonNote:
         *,
         plan: SessionPlanView,
         plan_version_id: str,
-        specification: MaterialSpecification,
+        specification: ContentSpecification,
     ) -> LessonNoteDraft:
         lesson, steps = note_inputs(plan)
         if not steps:

@@ -8,7 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.ports import (
     ArtefactReadPort,
-    MaterialApprovals,
+    ContentApprovals,
     ReviewPackExportPort,
 )
 from app.domains.artefacts.core.domain.types import (
@@ -41,7 +41,7 @@ class ArtefactApplicationService:
         repository: ArtefactReadPort,
         artefact_store: ReviewPackExportPort,
         *,
-        approvals: MaterialApprovals,
+        approvals: ContentApprovals,
     ) -> None:
         self.repository = repository
         self.artefact_store = artefact_store

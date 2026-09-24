@@ -3,7 +3,7 @@
 import logging
 from dataclasses import dataclass
 
-from app.domains.artefacts.core.domain.specification import MaterialSpecification
+from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.application.prompt_provenance import (  # noqa: E501
     capture_prompt_provenance,
 )
@@ -112,7 +112,7 @@ def build_personalised_review_pack_request(
     policy: ReviewPackGenerationPolicy,
     session_signals: SessionSignals | None,
     sources: LessonSources,
-    specification: MaterialSpecification | None = None,
+    specification: ContentSpecification | None = None,
 ) -> PersonalisedReviewPackRequest:
     """Build the immutable request recorded for a reused base pack."""
     return PersonalisedReviewPackRequestBuilder().build(
@@ -151,7 +151,7 @@ class PersonaliseReviewPack:
         policy: ReviewPackGenerationPolicy,
         session_signals: SessionSignals | None = None,
         sources: LessonSources,
-        specification: MaterialSpecification | None = None,
+        specification: ContentSpecification | None = None,
     ) -> PersonalisedReviewPackRequest:
         """Build the reproducible request recorded for personalisation."""
         return self._request_builder.build(
@@ -176,7 +176,7 @@ class PersonaliseReviewPack:
         policy: ReviewPackGenerationPolicy,
         session_signals: SessionSignals | None = None,
         sources: LessonSources,
-        specification: MaterialSpecification | None = None,
+        specification: ContentSpecification | None = None,
     ) -> GeneratedReviewPack:
         """Personalise applicable sections and run the condition's revision policy."""
         request = self.build_request(

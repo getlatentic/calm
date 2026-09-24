@@ -17,7 +17,7 @@ from dataclasses import dataclass
 
 import dspy
 
-from app.domains.artefacts.core.domain.specification import MaterialSpecification
+from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.application.request.base.builder import (
     BaseReviewPackRequestBuilder,
 )
@@ -80,7 +80,7 @@ def _was_refused(error: BaseException | None) -> bool:
 
 def served_arm(
     condition: ConditionCode,
-    specification: MaterialSpecification | None = None,
+    specification: ContentSpecification | None = None,
     pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
 ) -> ServedArm:
     """Record the first request production's composer makes for the fixture's first unit.

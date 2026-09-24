@@ -3,7 +3,7 @@
 A pipeline version is the code path that generates a revision pack: which tool descriptions
 the composer reads, which instructions the critic follows, which schema the repair step
 returns. It is named for the day that code was fixed. The pack's spec — its brief — is not
-part of a version: it is stored data (`material_specifications`), and every version injects
+part of a version: it is stored data (`content_specifications`), and every version injects
 the same stored spec.
 
 | Version | Status | What it generated in the study |

@@ -1,6 +1,6 @@
 """The brief a review-pack section is written to, read from the pack's specification."""
 
-from app.domains.artefacts.core.domain.specification import ArtefactSpec, MaterialSpecification
+from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.specifications.seed import seed_specification
 from app.shared.readers import reader_for
@@ -18,7 +18,7 @@ def learner_setting(context: LessonContextForGeneration) -> str:
 
 
 def revision_pack_spec(
-    grade_level: str, specification: MaterialSpecification | None = None
+    grade_level: str, specification: ContentSpecification | None = None
 ) -> ArtefactSpec:
     """The take-home revision-pack brief for one grade band.
 

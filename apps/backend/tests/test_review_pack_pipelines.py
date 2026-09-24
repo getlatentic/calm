@@ -131,13 +131,13 @@ def test_the_pipelines_render_without_a_model() -> None:
 async def test_2026_08_25_with_the_stored_spec_sends_part_1s_first_turn(db) -> None:
     """The app's path: the pack specification read from the database, injected into 2026-08-25."""
     from app.domains.artefacts.core.infrastructure.specifications import (
-        SqlAlchemyMaterialSpecifications,
+        SqlAlchemyContentSpecifications,
     )
-    from data_migrations.material_specification_seed import seed_material_specifications
+    from data_migrations.content_specification_seed import seed_content_specifications
 
     connection = await db.connection()
-    await connection.run_sync(seed_material_specifications)
-    stored = await SqlAlchemyMaterialSpecifications().current(
+    await connection.run_sync(seed_content_specifications)
+    stored = await SqlAlchemyContentSpecifications().current(
         db, ArtefactType.POST_CLASS_REVIEW_PACK
     )
     evaluated = json.loads(EVALUATED.read_text(encoding="utf-8"))

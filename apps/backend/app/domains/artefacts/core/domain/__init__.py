@@ -1,1 +1,1 @@
-"""What an artefact is, independent of any material type or peer domain."""
+"""What an artefact is, independent of any content type or peer domain."""

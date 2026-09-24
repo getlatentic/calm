@@ -62,7 +62,7 @@ class ArtefactReadPort(Protocol):
 
 @dataclass(frozen=True)
 class Approval:
-    """One teacher approval of one version of a material."""
+    """One teacher approval of one version of a content item."""
 
     approval_id: str
     approved_version: int
@@ -70,8 +70,8 @@ class Approval:
     approved_at: datetime
 
 
-class MaterialApprovals(Protocol):
-    """Every approval of a material, kept with the version it approved."""
+class ContentApprovals(Protocol):
+    """Every approval of a content item, kept with the version it approved."""
 
     def record_approval(
         self, db: AsyncSession, *, artefact_id: str, approved_version: int, approved_by: str | None

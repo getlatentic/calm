@@ -1,4 +1,4 @@
-"""What a kind of material is: the framework's specification Σ = ⟨α, β, γ, F, R, D⟩.
+"""What a content type is: the framework's specification Σ = ⟨α, β, γ, F, R, D⟩.
 
 A kind is described here and generated elsewhere. Every field is data, so what a kind
 promises can be read, listed and compared without running its generator.
@@ -31,8 +31,8 @@ class ArtefactSpec(BaseModel):
 
 
 @dataclass(frozen=True)
-class MaterialSpecification:
-    """One kind of material, fixed before any of it is generated.
+class ContentSpecification:
+    """One content type, fixed before any of it is generated.
 
     ``audience`` may name the reader through ``{reader}``, filled from the lesson's grade
     when a request is built. ``adaptable`` empty means the kind is never adapted to a
@@ -43,7 +43,7 @@ class MaterialSpecification:
     #: Which stored revision of this kind's specification this is. Every artefact records
     #: the revision it was generated against.
     revision: int
-    #: α — the kind of material, as the generator is told it.
+    #: α — what the content is, as the generator is told it.
     material: str
     #: β — who reads it.
     audience: str
@@ -59,17 +59,16 @@ class MaterialSpecification:
     def __post_init__(self) -> None:
         """Refuse a specification whose levels and adaptable dimensions disagree."""
         if not self.levels:
-            raise ValueError(f"{self.kind.value}: a material is produced at some level")
+            raise ValueError(f"{self.kind.value}: content is produced at some level")
         if ArtefactScope.LEARNER_LEVEL in self.levels and not self.adaptable:
             raise ValueError(
-                f"{self.kind.value}: a learner-level material must declare "
-                "what adaptation may change"
+                f"{self.kind.value}: learner-level content must declare what adaptation may change"
             )
         if self.adaptable and ArtefactScope.LEARNER_LEVEL not in self.levels:
-            raise ValueError(f"{self.kind.value}: only a learner-level material is adapted")
+            raise ValueError(f"{self.kind.value}: only learner-level content is adapted")
 
     @classmethod
-    def from_record(cls, record: Mapping[str, Any]) -> MaterialSpecification:
+    def from_record(cls, record: Mapping[str, Any]) -> ContentSpecification:
         """Read a stored specification: a database row or a seed-file entry."""
         return cls(
             kind=ArtefactType(record["kind"]),
@@ -108,7 +107,7 @@ class MaterialSpecification:
         )
 
 
-def specification_ref(specification: MaterialSpecification) -> JsonObject:
+def specification_ref(specification: ContentSpecification) -> JsonObject:
     """What an artefact records about the specification it was generated against."""
     return {
         "specification": {

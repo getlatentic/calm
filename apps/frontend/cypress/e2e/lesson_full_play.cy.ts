@@ -23,7 +23,7 @@ type Me = {
   teacher_id: string | null;
   student_id: string | null;
 };
-type Material = {
+type ContentItem = {
   id: string;
   level: string;
   student_id: string | null;
@@ -89,13 +89,13 @@ const theLesson = (): Cypress.Chainable<Experiment> =>
       }),
   );
 
-const materials = (
+const content = (
   planVersionId: string,
   query: string,
-): Cypress.Chainable<Material[]> =>
+): Cypress.Chainable<ContentItem[]> =>
   cy
-    .request<Material[]>({
-      url: `${api()}/materials?plan_version_id=${encodeURIComponent(planVersionId)}&${query}`,
+    .request<ContentItem[]>({
+      url: `${api()}/content?plan_version_id=${encodeURIComponent(planVersionId)}&${query}`,
       headers: as(env("TEACHER_CODE")),
     })
     .its("body");
@@ -105,8 +105,8 @@ const learnersPack = (
   planVersionId: string,
   studentId: string,
   deadline = Date.now() + GENERATION_TIMEOUT_MS,
-): Cypress.Chainable<Material> =>
-  materials(
+): Cypress.Chainable<ContentItem> =>
+  content(
     planVersionId,
     `type=revision-pack&level=learner&student_id=${encodeURIComponent(studentId)}`,
   ).then((packs) => {
@@ -135,16 +135,16 @@ describe("A lesson, played through: class note, class test, a student's note", (
   it("the teacher approves the class review note and sends the class test", () => {
     theLesson().then((lesson) => {
       const planVersionId = lesson.plan_version_id as string;
-      cy.intercept("POST", "**/materials/*/approvals").as("approve");
-      cy.intercept("POST", "**/materials").as("create");
+      cy.intercept("POST", "**/content/*/approvals").as("approve");
+      cy.intercept("POST", "**/content").as("create");
 
-      materials(planVersionId, "type=revision-pack&level=class").then(
+      content(planVersionId, "type=revision-pack&level=class").then(
         ([classPack]) => {
           if (!classPack)
             throw new Error("The lesson has no class review note to approve.");
           if (classPack.review_status === "approved") return;
           cy.visit(
-            `/research/teacher/materials/${classPack.id}`,
+            `/research/teacher/content/${classPack.id}`,
             signedInAs(env("TEACHER_CODE")),
           );
           cy.contains("button", /^Approve$/, { timeout: 20000 }).click();
@@ -152,7 +152,7 @@ describe("A lesson, played through: class note, class test, a student's note", (
         },
       );
 
-      materials(planVersionId, "type=class-test").then(([classTest]) => {
+      content(planVersionId, "type=class-test").then(([classTest]) => {
         if (classTest?.review_status === "approved") return;
         cy.visit(
           `/research/teacher/experiment-plans/${lesson.experiment_id}`,

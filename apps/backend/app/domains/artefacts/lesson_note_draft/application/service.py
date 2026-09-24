@@ -6,9 +6,9 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.application.specifications import MaterialSpecifications
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.domain.specification import (
-    MaterialSpecification,
+    ContentSpecification,
     specification_ref,
 )
 from app.domains.artefacts.core.domain.types import ArtefactType
@@ -33,13 +33,13 @@ class LessonNoteDraftService:
         self,
         drafts: LessonNoteDrafts,
         drafter: DraftLessonNote,
-        specifications: MaterialSpecifications | None = None,
+        specifications: ContentSpecifications | None = None,
     ) -> None:
         self._drafts = drafts
         self._drafter = drafter
         self._specifications = specifications
 
-    async def _specification(self, db: AsyncSession) -> MaterialSpecification:
+    async def _specification(self, db: AsyncSession) -> ContentSpecification:
         """The draft's current stored specification; the seed when none is wired."""
         if self._specifications is None:
             return seed_specification(ArtefactType.LESSON_NOTE_DRAFT)

@@ -35,7 +35,7 @@ _ARTEFACTS = sa.table(
     sa.column("reviewed_by"),
 )
 _APPROVALS = sa.table(
-    "material_approvals",
+    "content_approvals",
     sa.column("id", sa.Uuid),
     sa.column("approval_id"),
     sa.column("artefact_id"),
@@ -83,7 +83,7 @@ def backfill_class_test_materials(connection: sa.Connection, *, dry_run: bool = 
             connection.execute(
                 _APPROVALS.insert().values(
                     id=uuid.uuid4(),
-                    approval_id=new_public_id(PublicIdPrefix.MATERIAL_APPROVAL),
+                    approval_id=new_public_id(PublicIdPrefix.CONTENT_APPROVAL),
                     artefact_id=artefact_id,
                     approved_version=1,
                     approved_by=released_by,

@@ -155,12 +155,12 @@ class Artefact(Base):
     )
 
 
-class MaterialSpecificationRecord(Base):
+class ContentSpecificationRecord(Base):
     """One revision of one kind's specification. Revisions are added, never edited."""
 
-    __tablename__ = "material_specifications"
+    __tablename__ = "content_specifications"
     __table_args__ = (
-        UniqueConstraint("kind", "revision", name="uq_material_specifications_kind_revision"),
+        UniqueConstraint("kind", "revision", name="uq_content_specifications_kind_revision"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
@@ -178,19 +178,19 @@ class MaterialSpecificationRecord(Base):
     )
 
 
-class MaterialApproval(Base):
-    """One teacher approval of one version of a material. Approvals are added, never edited."""
+class ContentApproval(Base):
+    """One teacher approval of one version of a content item. Approvals are added, never edited."""
 
-    __tablename__ = "material_approvals"
+    __tablename__ = "content_approvals"
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     approval_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     artefact_id: Mapped[str] = mapped_column(
         String(64),
-        ForeignKey("artefacts.artefact_id", name="fk_material_approvals_artefact_id"),
+        ForeignKey("artefacts.artefact_id", name="fk_content_approvals_artefact_id"),
         index=True,
     )
-    #: The version of the material the teacher saw and approved.
+    #: The version the teacher saw and approved.
     approved_version: Mapped[int] = mapped_column(Integer)
     approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     approved_at: Mapped[datetime] = mapped_column(

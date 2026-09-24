@@ -13,7 +13,7 @@ import { LearnerDetailPage } from "@/features/learners/pages/StudentDetailPage";
 import { LearnerListPage } from "@/features/learners/pages/StudentListPage";
 import LessonPlanGeneratorPage from "@/features/lesson-plan/pages/LessonPlanGeneratorPage";
 import ManualPlanEntryPage from "@/features/lesson-plan/pages/ManualPlanEntryPage";
-import { MaterialReviewPage } from "@/features/materials/pages/MaterialReviewPage";
+import { ContentReviewPage } from "@/features/content/pages/ContentReviewPage";
 import LessonPreviewPage from "@/features/pack-review/pages/LessonPreviewPage";
 import PackReviewDetailPage from "@/features/pack-review/pages/PackReviewDetailPage";
 import PackReviewQueuePage from "@/features/pack-review/pages/PackReviewQueuePage";
@@ -92,9 +92,9 @@ function DiagnosticReviewRoute() {
   return <DiagnosticReviewPage planVersionId={planVersionId} />;
 }
 
-function MaterialReviewRoute() {
-  const { materialId = "" } = useParams();
-  return <MaterialReviewPage materialId={materialId} />;
+function ContentReviewRoute() {
+  const { contentId = "" } = useParams();
+  return <ContentReviewPage contentId={contentId} />;
 }
 
 /** `/research/teacher/*` children (spliced into the research route table). */
@@ -129,6 +129,6 @@ export const teacherRoutes: RouteObject[] = [
     element: <NavigateWithSearch to="/research/teacher/lesson-preview" />,
   },
   { path: "teacher/diagnostics/:planVersionId", element: <DiagnosticReviewRoute /> },
-  { path: "teacher/materials/:materialId", element: <MaterialReviewRoute /> },
+  { path: "teacher/content/:contentId", element: <ContentReviewRoute /> },
   { path: "teacher/syllabus", element: <TeacherSyllabusRoute /> },
 ];

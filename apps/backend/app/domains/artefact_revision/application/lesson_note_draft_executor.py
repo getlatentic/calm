@@ -13,8 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.executor import RevisionExecutionOutcome
 from app.domains.artefact_revision.application.highlight import format_highlight
-from app.domains.artefacts.core.application.specifications import MaterialSpecifications
-from app.domains.artefacts.core.domain.specification import ArtefactSpec, MaterialSpecification
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
+from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactType
 from app.domains.artefacts.lesson_note_draft.application.store import LessonNoteDrafts
 from app.domains.artefacts.lesson_note_draft.domain.note import (
@@ -49,7 +49,7 @@ class LessonNoteDraftRevisionExecutor:
         self,
         drafts: LessonNoteDrafts,
         reviser: LessonNoteReviser,
-        specifications: MaterialSpecifications | None = None,
+        specifications: ContentSpecifications | None = None,
     ) -> None:
         self._drafts = drafts
         self._reviser = reviser
@@ -57,7 +57,7 @@ class LessonNoteDraftRevisionExecutor:
 
     async def _specification(
         self, db: AsyncSession, refs: JsonObject | None
-    ) -> MaterialSpecification:
+    ) -> ContentSpecification:
         """The revision the draft was generated against, so a revision keeps its brief."""
         kind = ArtefactType.LESSON_NOTE_DRAFT
         recorded = (refs or {}).get("specification")

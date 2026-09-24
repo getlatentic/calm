@@ -2,7 +2,7 @@ import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
 
-import { LessonMaterialsCard } from "@/features/materials/components/LessonMaterialsCard";
+import { LessonContentCard } from "@/features/content/components/LessonContentCard";
 
 import { ExperimentAssessmentGate } from "../components/ExperimentAssessmentGate";
 import { ExperimentBasePackGate } from "../components/ExperimentBasePackGate";
@@ -80,7 +80,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
             <ExperimentAssessmentGate experiment={experiment} assessment={assessment} />
           </Card>
           {experiment.plan_version_id && experiment.baseline_approved_by ? (
-            <LessonMaterialsCard planVersionId={experiment.plan_version_id} />
+            <LessonContentCard planVersionId={experiment.plan_version_id} />
           ) : null}
         </>
       )}

@@ -1,0 +1,149 @@
+import { useState } from "react";
+
+import { Badge } from "@/shared/components/ui/Badge";
+import { Button } from "@/shared/components/ui/Button";
+
+import { ContentView } from "../components/ContentView";
+import {
+  useApproveContent,
+  useContent,
+  useContentApprovals,
+  useContentRevisions,
+  useReviseContent,
+} from "../hooks/useContent";
+import { contentStatus } from "../status";
+import { ContentItem } from "../types";
+
+const TITLES: Record<ContentItem["type"], string> = {
+  "revision-pack": "Revision pack",
+  "class-test": "Class test",
+  "lesson-note-draft": "Lesson-note draft",
+};
+
+function Decision({ item }: { item: ContentItem }) {
+  const approve = useApproveContent(item.id);
+  const revise = useReviseContent(item.id);
+  const [feedback, setFeedback] = useState("");
+  const approved = item.review_status === "approved";
+  const isClassTest = item.type === "class-test";
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5">
+      <div className="flex items-center justify-between">
+        <h2 className="text-base font-semibold text-(--ink)">Your decision</h2>
+        <Badge variant={contentStatus(item).variant}>{contentStatus(item).label}</Badge>
+      </div>
+      {approve.isError ? (
+        <p className="text-xs text-(--danger-ink)">
+          It changed since you opened it. Review the current version, then approve again.
+        </p>
+      ) : null}
+      <Button
+        isLoading={approve.isPending}
+        disabled={approved}
+        onClick={() => approve.mutate(item.version)}
+      >
+        {isClassTest ? "Approve and send to students" : "Approve"}
+      </Button>
+      {isClassTest && approved ? (
+        <p className="text-xs text-(--muted)">Sent to students; it can no longer be revised.</p>
+      ) : (
+        <div className="space-y-2">
+          <label htmlFor="content-feedback" className="text-sm font-semibold text-(--ink)">
+            Revise with feedback
+          </label>
+          <textarea
+            id="content-feedback"
+            rows={3}
+            value={feedback}
+            onChange={(event) => setFeedback(event.target.value)}
+            placeholder="Say what to change; everything else is kept as it is."
+            className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
+          />
+          {revise.isError ? (
+            <p className="text-xs text-(--danger-ink)">The revision failed — please try again.</p>
+          ) : null}
+          <Button
+            size="sm"
+            variant="secondary"
+            isLoading={revise.isPending}
+            disabled={!feedback.trim()}
+            onClick={() => revise.mutate(feedback.trim(), { onSuccess: () => setFeedback("") })}
+          >
+            Send revision
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function History({ contentId }: { contentId: string }) {
+  const revisions = useContentRevisions(contentId);
+  const approvals = useContentApprovals(contentId);
+  return (
+    <section className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5 text-sm">
+      <h2 className="text-base font-semibold text-(--ink)">History</h2>
+      <ul className="space-y-2">
+        {(revisions.data ?? []).map((revision) => (
+          <li key={`r${revision.turn_number}`}>
+            <span className="font-semibold">Revision {revision.turn_number}:</span>{" "}
+            {revision.feedback}
+            {revision.summary ? (
+              <span className="block text-xs text-(--muted)">{revision.summary}</span>
+            ) : null}
+          </li>
+        ))}
+        {(approvals.data ?? []).map((approval) => (
+          <li key={approval.id}>
+            <span className="font-semibold">Approved</span> version {approval.approved_version}
+            {approval.approved_by ? ` by ${approval.approved_by}` : ""}
+          </li>
+        ))}
+      </ul>
+      {(revisions.data ?? []).length + (approvals.data ?? []).length === 0 ? (
+        <p className="text-xs text-(--muted)">No revisions or approvals yet.</p>
+      ) : null}
+    </section>
+  );
+}
+
+/** Any content, read and decided on in one place: approve it, or revise it with feedback. */
+export function ContentReviewPage({ contentId }: { contentId: string }) {
+  const query = useContent(contentId);
+  const item = query.data;
+
+  if (query.isLoading) {
+    return <main className="mx-auto max-w-3xl p-8 text-sm text-(--muted)">Loading…</main>;
+  }
+  if (query.isError || !item) {
+    return (
+      <main className="mx-auto max-w-3xl p-8 text-center">
+        <h1 className="text-xl font-semibold text-(--ink)">Not found</h1>
+      </main>
+    );
+  }
+  const spec = item.provenance.specification;
+  return (
+    <main className="mx-auto grid w-full max-w-[78rem] gap-6 p-6 md:grid-cols-[minmax(0,1fr)_22rem] md:p-8">
+      <div className="space-y-4">
+        <header className="space-y-1">
+          <p className="text-sm uppercase tracking-wide text-(--accent-deep)">
+            {TITLES[item.type]}
+            {item.level === "learner" ? " · for one learner" : ""}
+          </p>
+          <p className="text-xs text-(--muted)">
+            Version {item.version}
+            {spec ? ` · spec revision ${spec.revision}` : ""}
+            {item.provenance.pipeline ? ` · pipeline ${item.provenance.pipeline}` : ""}
+          </p>
+        </header>
+        <ContentView item={item} />
+      </div>
+      <aside className="space-y-4">
+        <Decision item={item} />
+        <History contentId={item.id} />
+      </aside>
+    </main>
+  );
+}

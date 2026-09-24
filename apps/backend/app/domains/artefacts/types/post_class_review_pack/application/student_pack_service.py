@@ -15,9 +15,9 @@ from typing import TypedDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.core.application.specifications import MaterialSpecifications
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
 from app.domains.artefacts.core.domain.specification import (
-    MaterialSpecification,
+    ContentSpecification,
     specification_ref,
 )
 from app.domains.artefacts.core.domain.types import (
@@ -93,7 +93,7 @@ class StudentPackGenerationService:
         base_generator: BaseReviewPackGenerator,
         learner_personaliser: ReviewPackPersonaliser,
         learner_state_service: LearnerStateService | None = None,
-        specifications: MaterialSpecifications | None = None,
+        specifications: ContentSpecifications | None = None,
         pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
     ) -> None:
         self.base_generator = base_generator
@@ -102,11 +102,11 @@ class StudentPackGenerationService:
         self.specifications = specifications
         self.pipeline = pipeline
 
-    def _provenance(self, specification: MaterialSpecification) -> JsonObject:
+    def _provenance(self, specification: ContentSpecification) -> JsonObject:
         """What a pack records: the specification revision and the pipeline that wrote it."""
         return {**specification_ref(specification), "pipeline": self.pipeline.value}
 
-    async def _specification(self, db: AsyncSession) -> MaterialSpecification:
+    async def _specification(self, db: AsyncSession) -> ContentSpecification:
         """The pack's current stored specification; the seed revision when none is wired."""
         if self.specifications is None:
             return seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK)

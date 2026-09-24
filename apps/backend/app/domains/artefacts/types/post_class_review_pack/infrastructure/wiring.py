@@ -8,7 +8,7 @@ only be listing rows.
 from __future__ import annotations
 
 from app.domains.artefacts.core.infrastructure.specifications import (
-    SqlAlchemyMaterialSpecifications,
+    SqlAlchemyContentSpecifications,
 )
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
 from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
@@ -47,7 +47,7 @@ def build_student_pack_service(
     return StudentPackGenerationService(
         base_generator=build_base_review_pack_generator(collaborators),
         learner_personaliser=build_review_pack_personaliser(collaborators),
-        specifications=SqlAlchemyMaterialSpecifications(),
+        specifications=SqlAlchemyContentSpecifications(),
         pipeline=pipeline,
     )
 

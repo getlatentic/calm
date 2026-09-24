@@ -1,6 +1,6 @@
 import { API_BASE_URL, apiFetch, apiFetchBlob } from "@/shared/api/client";
-import { approveMaterial, findMaterials, generateMaterial } from "@/features/materials/api/materials";
-import type { Material } from "@/features/materials/types";
+import { approveContent, findContent, generateContent } from "@/features/content/api/content";
+import type { ContentItem } from "@/features/content/types";
 
 import {
   ExperimentApprovedVersion,
@@ -448,8 +448,8 @@ export const createReviewNote = async (experimentId: string): Promise<Experiment
  * Teacher action: create the exit assessment for an accepted lesson (generates
  * the diagnostic items). Returns the count of items written.
  */
-export const createAssessment = async (planVersionId: string): Promise<Material> =>
-  generateMaterial(planVersionId, "class-test");
+export const createAssessment = async (planVersionId: string): Promise<ContentItem> =>
+  generateContent(planVersionId, "class-test");
 
 /** Per-lesson assessment state for the lesson-prep queue. */
 export type AssessmentStatus = {
@@ -476,12 +476,12 @@ export const listAssessmentStatus = async (
  * Send the lesson's class test to students: approving its current version, so the approval
  * is kept. Refused if the questions changed since they were loaded.
  */
-export const sendAssessment = async (planVersionId: string): Promise<Material> => {
-  const classTest = (await findMaterials(planVersionId)).find(
-    (material) => material.type === "class-test",
+export const sendAssessment = async (planVersionId: string): Promise<ContentItem> => {
+  const classTest = (await findContent(planVersionId)).find(
+    (item) => item.type === "class-test",
   );
   if (!classTest) throw new Error("This lesson has no class test to send.");
-  return approveMaterial(classTest.id, classTest.version);
+  return approveContent(classTest.id, classTest.version);
 };
 
 /** One per-student review note awaiting the teacher's approval (queue-count shape). */

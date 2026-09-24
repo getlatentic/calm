@@ -1,6 +1,6 @@
 """Build base review-pack generation requests."""
 
-from app.domains.artefacts.core.domain.specification import MaterialSpecification
+from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
@@ -24,7 +24,7 @@ class BaseReviewPackRequestBuilder:
         session_plan: SessionPlanView,
         policy: ReviewPackGenerationPolicy,
         sources: LessonSources,
-        specification: MaterialSpecification | None = None,
+        specification: ContentSpecification | None = None,
     ) -> BaseReviewPackRequest:
         return BaseReviewPackRequest(
             **project_condition_request_fields(

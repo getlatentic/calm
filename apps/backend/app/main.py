@@ -41,6 +41,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status
 )
 from app.domains.assessments.api.routes import router as assessments_router  # noqa: E402
 from app.domains.attachments.api.routes import router as attachments_router  # noqa: E402
+from app.domains.content.api.routes import router as materials_router  # noqa: E402
 from app.domains.curriculum.api.routes import router as curriculum_router  # noqa: E402
 from app.domains.evaluation.api.routes import router as evaluation_router  # noqa: E402
 from app.domains.events.api.routes import router as events_router  # noqa: E402
@@ -51,7 +52,6 @@ from app.domains.experiments.api.investigation_routes import (  # noqa: E402
 from app.domains.experiments.api.routes import router as experiments_router  # noqa: E402
 from app.domains.expert_content.api.routes import router as expert_content_router  # noqa: E402
 from app.domains.learners.api.routes import router as learners_router  # noqa: E402
-from app.domains.materials.api.routes import router as materials_router  # noqa: E402
 from app.domains.ops.api.routes import router as ops_router  # noqa: E402
 from app.domains.replay.api.routes import router as replay_router  # noqa: E402
 from app.domains.replay.application import GenerationReplayRecorder  # noqa: E402

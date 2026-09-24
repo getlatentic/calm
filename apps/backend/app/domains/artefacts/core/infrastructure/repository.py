@@ -15,7 +15,7 @@ from app.domains.artefacts.core.domain.types import (
 from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
     ArtefactPlan,
-    MaterialApproval,
+    ContentApproval,
 )
 from app.shared.ids import PublicIdPrefix, new_public_id
 
@@ -107,8 +107,8 @@ class ArtefactRepository:
     ) -> None:
         """Add one approval to the session; the caller's commit writes it with the approval."""
         db.add(
-            MaterialApproval(
-                approval_id=new_public_id(PublicIdPrefix.MATERIAL_APPROVAL),
+            ContentApproval(
+                approval_id=new_public_id(PublicIdPrefix.CONTENT_APPROVAL),
                 artefact_id=artefact_id,
                 approved_version=approved_version,
                 approved_by=approved_by,
@@ -116,11 +116,11 @@ class ArtefactRepository:
         )
 
     async def list_approvals(self, db: AsyncSession, artefact_id: str) -> list[Approval]:
-        """A material's approvals, oldest first."""
+        """A content item's approvals, oldest first."""
         result = await db.execute(
-            select(MaterialApproval)
-            .where(MaterialApproval.artefact_id == artefact_id)
-            .order_by(MaterialApproval.approved_at, MaterialApproval.id)
+            select(ContentApproval)
+            .where(ContentApproval.artefact_id == artefact_id)
+            .order_by(ContentApproval.approved_at, ContentApproval.id)
         )
         return [
             Approval(
