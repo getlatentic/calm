@@ -27,10 +27,9 @@ JUDGE = "17_Judge_Raw"
 
 def results(sources: Sources) -> list[Result]:
     ratings = [r for r in sources.sheet(RAW) if r["response_status"] == "answered"]
-    pairs = [p for p in sources.sheet(PAIRS) if p["Answers"] == 2]
     return [
         *_alignment(sources, ratings),
-        *_shares(sources, ratings, pairs),
+        *_shares(sources, ratings),
         *_criterion_means(sources, ratings),
         *_rungs(sources, ratings),
     ]
@@ -47,13 +46,6 @@ def share(count: int, total: int) -> str:
 def favourable(ratings: list[Row], criterion: str, conditions: tuple[str, ...]) -> tuple[int, int]:
     chosen = [r for r in ratings if r["criterion_id"] == criterion and r["condition"] in conditions]
     return sum(int(r["score"]) >= 4 for r in chosen), len(chosen)
-
-
-def both_favourable(
-    pairs: list[Row], criterion: str, conditions: tuple[str, ...]
-) -> tuple[int, int]:
-    chosen = [p for p in pairs if p["Criterion"] == criterion and p["Condition"] in conditions]
-    return sum(p["Both 4–5"] for p in chosen), len(chosen)
 
 
 def objective_scores(ratings: list[Row]) -> tuple[dict[tuple[str, str], Fraction], dict[str, str]]:
@@ -182,117 +174,22 @@ def _contrast(
     ]
 
 
-SHARES = {
-    "C0": ("81/100", "33/49"),
-    "C1": ("85/101", "36/50"),
-    "C2": ("94/102", "43/51"),
-    "C3": ("94/102", "44/51"),
-}
+SHARES = {"C0": "81/100", "C1": "85/101", "C2": "94/102", "C3": "94/102"}
 
 
-def _shares(sources: Sources, ratings: list[Row], pairs: list[Row]) -> list[Result]:
-    common = {
-        "question": "RQ1, observed form",
-        "location": sources.where("sec:rq2-alignment", "tab:favourable-shares"),
-    }
+def _shares(sources: Sources, ratings: list[Row]) -> list[Result]:
     rows = []
-    for condition, (ratings_text, sections_text) in SHARES.items():
+    for condition, printed in SHARES.items():
         count, total = favourable(ratings, LCA, (condition,))
-        both, sections = both_favourable(pairs, LCA, (condition,))
         rows.append(
             _row(
                 id=f"P1-F-{condition}",
+                question="RQ1, descriptive",
                 quantity=f"{condition} lesson-context ratings at 4–5",
-                estimate=Printed(ratings_text, share(count, total)),
-                also=(("sections both favourable", Printed(sections_text, share(both, sections))),),
-                unit="rating; doubly rated section",
-                computed_from=f"{RAW}; {PAIRS}",
-                **common,
-            )
-        )
-    for key, arms, ratings_p, sections_p, points in (
-        ("C3", ("C3",), ".023", ".033", ("11.2", "18.9")),
-        ("family", FAMILY, ".036", ".075", ("8.5", "13.6")),
-    ):
-        rows += [
-            _fisher(
-                f"P1-F-{key}-ratings",
-                f"{key} − C0, favourable ratings (points)",
-                points[0],
-                ratings_p,
-                favourable(ratings, LCA, arms),
-                favourable(ratings, LCA, ("C0",)),
-                "rating",
-                RAW,
-                common,
-            ),
-            _fisher(
-                f"P1-F-{key}-sections",
-                f"{key} − C0, sections both favourable (points)",
-                points[1],
-                sections_p,
-                both_favourable(pairs, LCA, arms),
-                both_favourable(pairs, LCA, ("C0",)),
-                "doubly rated section",
-                PAIRS,
-                common,
-            ),
-        ]
-    return rows + _lesson_shares(ratings, common)
-
-
-def _fisher(
-    id_: str,
-    quantity: str,
-    points: str,
-    printed_p: str,
-    arm: tuple[int, int],
-    base: tuple[int, int],
-    unit: str,
-    source: str,
-    common: dict[str, str],
-) -> Result:
-    (a, n), (b, m) = arm, base
-    return _row(
-        id=id_,
-        quantity=quantity,
-        estimate=Printed(points, (a / n - b / m) * 100),
-        p=Printed(printed_p, stats.fisher_exact([[a, n - a], [b, m - b]]).pvalue),
-        sidedness="two-sided",
-        test="Fisher's exact test",
-        unit=f"{unit}; descriptive, nominal p",
-        computed_from=source,
-        **common,
-    )
-
-
-def _lesson_shares(ratings: list[Row], common: dict[str, str]) -> list[Result]:
-    tally: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
-    for r in ratings:
-        if r["criterion_id"] == LCA:
-            cell = tally[(r["lesson_id"], r["condition"])]
-            cell[0] += int(r["score"]) >= 4
-            cell[1] += 1
-    lessons = sorted({lesson for lesson, _ in tally})
-    share = {key: Fraction(*value) for key, value in tally.items()}
-    rows = []
-    for key, points, arms in (("C3", "8.6", ("C3",)), ("family", "6.3", FAMILY)):
-        diffs = [
-            sum((share[(lesson, c)] for c in arms), Fraction(0)) / len(arms) - share[(lesson, "C0")]
-            for lesson in lessons
-        ]
-        p, n = signed_rank(diffs)
-        rows.append(
-            _row(
-                id=f"P1-F-{key}-lessons",
-                quantity=f"{key} − C0, favourable share with the lesson as unit (points)",
-                estimate=Printed(points, float(mean(diffs)) * 100),
-                p=Printed(".313", 2 * p),
-                sidedness="two-sided",
-                test="exact Wilcoxon signed-rank",
-                unit=f"lesson (n = {n} non-zero of 6)",
+                estimate=Printed(printed, share(count, total)),
+                unit="rating",
                 computed_from=RAW,
-                **common,
+                location=sources.where("sec:rq2-alignment", "tab:favourable-shares"),
             )
         )
     return rows

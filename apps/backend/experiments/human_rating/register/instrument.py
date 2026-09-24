@@ -18,7 +18,6 @@ from .part1 import (
     PAIRS,
     QUALITY,
     RAW,
-    both_favourable,
     favourable,
     share,
 )
@@ -31,7 +30,7 @@ def results(sources: Sources) -> list[Result]:
     pairs = [p for p in sources.sheet(PAIRS) if p["Answers"] == 2]
     return [
         *_instrument(sources, ratings, pairs),
-        *_suitability(sources, ratings, pairs),
+        *_suitability(sources, ratings),
         *_judge(sources),
     ]
 
@@ -127,9 +126,8 @@ def _columns_by(pairs: list[Row], key: str) -> dict[str, list[int]]:
     return columns
 
 
-def _suitability(sources: Sources, ratings: list[Row], pairs: list[Row]) -> list[Result]:
+def _suitability(sources: Sources, ratings: list[Row]) -> list[Result]:
     count, rated = favourable(ratings, QUALITY, ("C3",))
-    both, sections = both_favourable(pairs, QUALITY, ("C3",))
     c3 = [
         int(r["score"]) for r in ratings if r["criterion_id"] == QUALITY and r["condition"] == "C3"
     ]
@@ -146,15 +144,6 @@ def _suitability(sources: Sources, ratings: list[Row], pairs: list[Row]) -> list
             ),
             unit="rating",
             computed_from=RAW,
-            **common,
-        ),
-        _row(
-            id="P1-S2",
-            quantity="C3 sections both raters favourable",
-            estimate=Printed("44/50", share(both, sections)),
-            also=(("share", Printed("88.0%", both / sections)),),
-            unit="doubly rated section",
-            computed_from=PAIRS,
             **common,
         ),
     ]
