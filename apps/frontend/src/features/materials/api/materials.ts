@@ -1,44 +1,56 @@
 import { apiFetch } from "@/shared/api/client";
 
-import { LessonNoteDraft, MaterialSpecification } from "../types";
+import {
+  Approval,
+  Level,
+  Material,
+  MaterialSummary,
+  MaterialTypeInfo,
+  MaterialTypeSlug,
+  Revision,
+} from "../types";
 
-const DRAFTS = "/artefacts/lesson-note-drafts";
+const MATERIALS = "/materials";
+const id = (materialId: string) => `${MATERIALS}/${encodeURIComponent(materialId)}`;
 
-/** Every registered kind of material, with its specification. */
-export const listMaterials = (): Promise<MaterialSpecification[]> =>
-  apiFetch<MaterialSpecification[]>("/artefacts/materials");
+/** Every material type with its current spec. */
+export const listMaterialTypes = (): Promise<MaterialTypeInfo[]> =>
+  apiFetch<MaterialTypeInfo[]>(`${MATERIALS}/types`);
 
-/** The latest lesson-note draft for a lesson, or null when none has been made. */
-export const latestLessonNoteDraft = (
+/** Materials generated from one plan version, newest first. */
+export const findMaterials = (planVersionId: string): Promise<MaterialSummary[]> =>
+  apiFetch<MaterialSummary[]>(`${MATERIALS}?plan_version_id=${encodeURIComponent(planVersionId)}`);
+
+export const getMaterial = (materialId: string): Promise<Material> =>
+  apiFetch<Material>(id(materialId));
+
+/** Generate a material of one type from a frozen plan version; it stays pending until approved. */
+export const generateMaterial = (
   planVersionId: string,
-): Promise<LessonNoteDraft | null> =>
-  apiFetch<LessonNoteDraft | null>(
-    `${DRAFTS}?plan_version_id=${encodeURIComponent(planVersionId)}`,
-  );
-
-export const getLessonNoteDraft = (
-  artefactId: string,
-): Promise<LessonNoteDraft> =>
-  apiFetch<LessonNoteDraft>(`${DRAFTS}/${encodeURIComponent(artefactId)}`);
-
-/** Draft a lesson note from the accepted plan. It stays pending until approved. */
-export const createLessonNoteDraft = (
-  planVersionId: string,
-): Promise<LessonNoteDraft> =>
-  apiFetch<LessonNoteDraft>(DRAFTS, {
+  type: MaterialTypeSlug,
+  level: Level = "class"
+): Promise<Material> =>
+  apiFetch<Material>(MATERIALS, {
     method: "POST",
-    body: JSON.stringify({ plan_version_id: planVersionId }),
+    body: JSON.stringify({ plan_version_id: planVersionId, type, level }),
   });
 
-/** Approve the draft as reviewed; a stale version is refused with 409. */
-export const approveLessonNoteDraft = (
-  artefactId: string,
-  expectedVersion: number,
-): Promise<LessonNoteDraft> =>
-  apiFetch<LessonNoteDraft>(
-    `${DRAFTS}/${encodeURIComponent(artefactId)}/approve`,
-    {
-      method: "POST",
-      body: JSON.stringify({ expected_version: expectedVersion }),
-    },
-  );
+/** Revise the material with the teacher's feedback; it goes back to pending review. */
+export const reviseMaterial = (materialId: string, feedback: string): Promise<Revision> =>
+  apiFetch<Revision>(`${id(materialId)}/revisions`, {
+    method: "POST",
+    body: JSON.stringify({ feedback }),
+  });
+
+export const listRevisions = (materialId: string): Promise<Revision[]> =>
+  apiFetch<Revision[]>(`${id(materialId)}/revisions`);
+
+/** Approve the version the teacher reviewed; a class test is then sent to its students. */
+export const approveMaterial = (materialId: string, expectedVersion: number): Promise<Material> =>
+  apiFetch<Material>(`${id(materialId)}/approvals`, {
+    method: "POST",
+    body: JSON.stringify({ expected_version: expectedVersion }),
+  });
+
+export const listApprovals = (materialId: string): Promise<Approval[]> =>
+  apiFetch<Approval[]>(`${id(materialId)}/approvals`);

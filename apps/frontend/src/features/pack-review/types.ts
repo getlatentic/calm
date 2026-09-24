@@ -66,19 +66,19 @@ export type PackRevisionTurn = {
 };
 
 /** A pack revision thread: its turns + the current manifest (the chat seed). */
-export type PackRevisionThread<M = PackManifest> = {
+export type PackRevisionThread = {
   revision_thread_id: string;
   artefact_type: string;
   subject_id: string;
   current_version_id?: string | null;
-  current_session_plan?: M | null;
+  current_session_plan?: PackManifest | null;
   turns: PackRevisionTurn[];
 };
 
 /** The result of submitting one revision turn: the new turn + the revised pack. */
-export type SubmitPackTurnResult<M = PackManifest> = {
+export type SubmitPackTurnResult = {
   turn: PackRevisionTurn;
   result_version_id: string;
-  session_plan: M;
+  session_plan: PackManifest;
   validation_passed: boolean;
 };

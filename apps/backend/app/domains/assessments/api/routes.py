@@ -269,28 +269,6 @@ async def list_assessment_status(
     return await service.assessment_status(db=db, plan_version_ids=plan_version_ids)
 
 
-@router.post(
-    "/exit-assessment/{plan_version_id}/release",
-    response_model=AssessmentStatusResponse,
-)
-async def release_exit_assessment(
-    plan_version_id: str,
-    actor: Actor = Depends(require_teacher_or_manager),
-    db: AsyncSession = Depends(get_db),
-) -> AssessmentStatusResponse:
-    """Teacher action: release the lesson's assessment so students can take it."""
-    service = AssessmentApplicationService()
-    try:
-        await service.release_assessment(
-            db=db, plan_version_id=plan_version_id, released_by=actor.display_name
-        )
-    except AssessmentApplicationError as error:
-        _raise_http_error(error)
-    return AssessmentStatusResponse(
-        plan_version_id=plan_version_id, has_assessment=True, released=True
-    )
-
-
 @router.get(
     "/exit-assessment/{plan_version_id}/questions",
     response_model=ExitAssessmentQuestionsResponse,

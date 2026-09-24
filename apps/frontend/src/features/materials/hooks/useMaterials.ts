@@ -1,54 +1,77 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  approveLessonNoteDraft,
-  createLessonNoteDraft,
-  getLessonNoteDraft,
-  latestLessonNoteDraft,
-  listMaterials,
+  approveMaterial,
+  findMaterials,
+  generateMaterial,
+  getMaterial,
+  listApprovals,
+  listMaterialTypes,
+  listRevisions,
+  reviseMaterial,
 } from "../api/materials";
+import { MaterialTypeSlug } from "../types";
 
-export function useMaterials() {
-  return useQuery({
-    queryKey: ["materials"],
-    queryFn: listMaterials,
-    staleTime: Infinity,
-  });
+const keys = {
+  types: ["materialTypes"] as const,
+  lesson: (planVersionId: string | null) => ["materials", "lesson", planVersionId] as const,
+  one: (materialId: string) => ["materials", "one", materialId] as const,
+  revisions: (materialId: string) => ["materials", "revisions", materialId] as const,
+  approvals: (materialId: string) => ["materials", "approvals", materialId] as const,
+};
+
+export function useMaterialTypes() {
+  return useQuery({ queryKey: keys.types, queryFn: listMaterialTypes });
 }
 
-export function useLatestLessonNoteDraft(planVersionId: string | null) {
+export function useLessonMaterials(planVersionId: string | null) {
   return useQuery({
-    queryKey: ["lessonNoteDraft", "latest", planVersionId],
-    queryFn: () => latestLessonNoteDraft(planVersionId as string),
+    queryKey: keys.lesson(planVersionId),
+    queryFn: () => findMaterials(planVersionId as string),
     enabled: Boolean(planVersionId),
   });
 }
 
-export function useLessonNoteDraft(artefactId: string) {
+export function useMaterial(materialId: string) {
   return useQuery({
-    queryKey: ["lessonNoteDraft", artefactId],
-    queryFn: () => getLessonNoteDraft(artefactId),
-    enabled: Boolean(artefactId),
+    queryKey: keys.one(materialId),
+    queryFn: () => getMaterial(materialId),
+    enabled: Boolean(materialId),
   });
 }
 
-export function useCreateLessonNoteDraft(planVersionId: string | null) {
+export function useMaterialRevisions(materialId: string) {
+  return useQuery({ queryKey: keys.revisions(materialId), queryFn: () => listRevisions(materialId) });
+}
+
+export function useMaterialApprovals(materialId: string) {
+  return useQuery({ queryKey: keys.approvals(materialId), queryFn: () => listApprovals(materialId) });
+}
+
+export function useGenerateMaterial(planVersionId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => createLessonNoteDraft(planVersionId as string),
-    onSuccess: () =>
-      queryClient.invalidateQueries({
-        queryKey: ["lessonNoteDraft", "latest", planVersionId],
-      }),
+    mutationFn: (type: MaterialTypeSlug) => generateMaterial(planVersionId as string, type),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["materials"] }),
   });
 }
 
-export function useApproveLessonNoteDraft(artefactId: string) {
+export function useReviseMaterial(materialId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (expectedVersion: number) =>
-      approveLessonNoteDraft(artefactId, expectedVersion),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["lessonNoteDraft"] }),
+    mutationFn: (feedback: string) => reviseMaterial(materialId, feedback),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["materials"] }),
+  });
+}
+
+export function useApproveMaterial(materialId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (expectedVersion: number) => approveMaterial(materialId, expectedVersion),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["materials"] });
+      void queryClient.invalidateQueries({ queryKey: ["assessmentStatus"] });
+      void queryClient.invalidateQueries({ queryKey: ["experiments"] });
+    },
   });
 }

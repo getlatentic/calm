@@ -235,16 +235,6 @@ async def test_the_executor_refuses_an_artefact_of_another_kind(db) -> None:
         )
 
 
-def test_the_draft_routes_are_mounted() -> None:
-    from fastapi.routing import APIRoute
-
-    from app.main import app
-
-    paths = {route.path for route in app.routes if isinstance(route, APIRoute)}
-    assert "/artefacts/lesson-note-drafts" in paths
-    assert "/artefacts/lesson-note-drafts/{artefact_id}/approve" in paths
-
-
 @pytest.mark.asyncio
 async def test_the_pack_executor_does_not_read_a_draft_as_a_pack(db) -> None:
     from app.domains.artefact_revision.application.review_pack_executor import (

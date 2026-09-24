@@ -1,53 +1,30 @@
-import { LessonNoteDraft } from "./types";
+import { MaterialSummary, MaterialTypeSlug } from "./types";
 
 export type MaterialStatus = {
   label: string;
   variant: "default" | "accent" | "success" | "warning";
 };
 
-/** What the lesson page knows about each kind's current instance. */
-export type LessonMaterialState = {
-  experimentId: string;
-  planVersionId: string;
-  reviewPack: { ready: boolean; approved: boolean; artefactId: string | null };
-  classTest: { ready: boolean; sent: boolean };
-};
+export const NOT_CREATED: MaterialStatus = { label: "Not created", variant: "default" };
 
-export const NOT_CREATED: MaterialStatus = {
-  label: "Not created",
-  variant: "default",
-};
-const AWAITING: MaterialStatus = {
-  label: "Awaiting your review",
-  variant: "warning",
-};
+/** The class-level material of a type for this lesson: the newest one, if any. */
+export function currentMaterial(
+  materials: MaterialSummary[],
+  type: MaterialTypeSlug
+): MaterialSummary | undefined {
+  return materials.find((material) => material.type === type && material.level === "class");
+}
 
 /**
- * Where one kind of material stands for a lesson. The class test's teacher decision is
- * sending it to students; every other kind's is approval.
+ * Where one type stands for a lesson. Approving a class test is sending it to students,
+ * so its approved state reads as sent.
  */
-export function materialStatus(
-  kind: string,
-  state: LessonMaterialState,
-  draft: LessonNoteDraft | null | undefined,
-): MaterialStatus {
-  switch (kind) {
-    case "post_class_review_pack":
-      if (state.reviewPack.approved)
-        return { label: "Approved", variant: "success" };
-      return state.reviewPack.ready ? AWAITING : NOT_CREATED;
-    case "diagnostic":
-      if (state.classTest.sent)
-        return { label: "Sent to students", variant: "success" };
-      return state.classTest.ready
-        ? { label: "Ready to send", variant: "warning" }
-        : NOT_CREATED;
-    case "lesson_note_draft":
-      if (!draft) return NOT_CREATED;
-      return draft.review_status === "approved"
-        ? { label: "Approved", variant: "success" }
-        : AWAITING;
-    default:
-      return NOT_CREATED;
+export function materialStatus(material: MaterialSummary | undefined): MaterialStatus {
+  if (!material) return NOT_CREATED;
+  if (material.review_status !== "approved") {
+    return { label: "Awaiting your review", variant: "warning" };
   }
+  return material.type === "class-test"
+    ? { label: "Sent to students", variant: "success" }
+    : { label: "Approved", variant: "success" };
 }

@@ -4,22 +4,19 @@ import { createPackRevisionThread, submitPackRevisionTurn } from "../api/packRev
 import { PackManifest, SubmitPackTurnResult } from "../types";
 
 /**
- * Drives the revision chat for an artefact (a pack unless ``artefactType`` says
- * otherwise): load/create its thread (turns + manifest seed) and submit feedback
- * turns. On success it calls onRevised with the new manifest so the caller can
- * re-render it, then refreshes the turn list.
+ * Drives the revision chat for a pack: load/create its thread (turns + manifest
+ * seed) and submit feedback turns. On success it calls onRevised with the new
+ * manifest so the caller can re-render the pack, then refreshes the turn list.
  */
-export function usePackRevisionChat<M = PackManifest>(
+export function usePackRevisionChat(
   artefactId: string | undefined,
-  onRevised: (manifest: M) => void,
-  artefactType: string = "post_class_review_pack"
+  onRevised: (manifest: PackManifest) => void
 ) {
   const queryClient = useQueryClient();
-  const threadKey = ["packRevisionThread", artefactType, artefactId];
 
   const threadQuery = useQuery({
-    queryKey: threadKey,
-    queryFn: () => createPackRevisionThread<M>(artefactId as string, artefactType),
+    queryKey: ["packRevisionThread", artefactId],
+    queryFn: () => createPackRevisionThread(artefactId as string),
     enabled: Boolean(artefactId),
   });
 
@@ -27,10 +24,10 @@ export function usePackRevisionChat<M = PackManifest>(
 
   const submitMutation = useMutation({
     mutationFn: (payload: { instruction: string }) =>
-      submitPackRevisionTurn<M>(threadId as string, payload),
-    onSuccess: (result: SubmitPackTurnResult<M>) => {
+      submitPackRevisionTurn(threadId as string, payload),
+    onSuccess: (result: SubmitPackTurnResult) => {
       onRevised(result.session_plan);
-      void queryClient.invalidateQueries({ queryKey: threadKey });
+      void queryClient.invalidateQueries({ queryKey: ["packRevisionThread", artefactId] });
     },
   });
 

@@ -1,74 +1,45 @@
 import { describe, expect, it } from "vitest";
 
-import { LessonMaterialState, materialStatus } from "./status";
-import { LessonNoteDraft } from "./types";
+import { currentMaterial, materialStatus } from "./status";
+import { MaterialSummary } from "./types";
 
-const state = (
-  overrides: Partial<LessonMaterialState> = {},
-): LessonMaterialState => ({
-  experimentId: "E-1",
-  planVersionId: "LPV-1",
-  reviewPack: { ready: false, approved: false, artefactId: null },
-  classTest: { ready: false, sent: false },
+const material = (overrides: Partial<MaterialSummary>): MaterialSummary => ({
+  id: "AT-1",
+  type: "revision-pack",
+  level: "class",
+  plan_version_id: "LPV-1",
+  student_id: null,
+  version: 1,
+  review_status: "pending",
+  created_at: null,
+  provenance: {},
   ...overrides,
 });
 
-const draft = (
-  review_status: LessonNoteDraft["review_status"],
-): LessonNoteDraft =>
-  ({ artefact_id: "A-1", review_status, version: 1 }) as LessonNoteDraft;
+describe("currentMaterial", () => {
+  it("takes the class-level material of the type, never a learner's", () => {
+    const learner = material({ id: "AT-L", level: "learner", student_id: "ST-1" });
+    const classPack = material({ id: "AT-C" });
+    const test = material({ id: "AT-T", type: "class-test" });
+
+    expect(currentMaterial([learner, classPack, test], "revision-pack")?.id).toBe("AT-C");
+    expect(currentMaterial([learner], "revision-pack")).toBeUndefined();
+  });
+});
 
 describe("materialStatus", () => {
-  it("reads the review pack from the lesson's readiness", () => {
-    expect(materialStatus("post_class_review_pack", state(), null).label).toBe(
-      "Not created",
-    );
-    const ready = state({
-      reviewPack: { ready: true, approved: false, artefactId: "A" },
-    });
-    expect(materialStatus("post_class_review_pack", ready, null).label).toBe(
-      "Awaiting your review",
-    );
-    const approved = state({
-      reviewPack: { ready: true, approved: true, artefactId: "A" },
-    });
-    expect(
-      materialStatus("post_class_review_pack", approved, null).variant,
-    ).toBe("success");
+  it("is not created until a material exists", () => {
+    expect(materialStatus(undefined).label).toBe("Not created");
   });
 
-  it("treats sending the class test as the teacher's decision", () => {
-    expect(
-      materialStatus(
-        "diagnostic",
-        state({ classTest: { ready: true, sent: false } }),
-        null,
-      ).label,
-    ).toBe("Ready to send");
-    expect(
-      materialStatus(
-        "diagnostic",
-        state({ classTest: { ready: true, sent: true } }),
-        null,
-      ).label,
-    ).toBe("Sent to students");
+  it("awaits review until approved", () => {
+    expect(materialStatus(material({})).label).toBe("Awaiting your review");
   });
 
-  it("follows the latest lesson-note draft", () => {
-    expect(materialStatus("lesson_note_draft", state(), null).label).toBe(
-      "Not created",
-    );
-    expect(
-      materialStatus("lesson_note_draft", state(), draft("pending")).label,
-    ).toBe("Awaiting your review");
-    expect(
-      materialStatus("lesson_note_draft", state(), draft("approved")).label,
-    ).toBe("Approved");
-  });
-
-  it("shows a kind the page does not know yet as not created", () => {
-    expect(materialStatus("worksheet", state(), null).label).toBe(
-      "Not created",
+  it("reads an approved class test as sent to students", () => {
+    expect(materialStatus(material({ review_status: "approved" })).label).toBe("Approved");
+    expect(materialStatus(material({ type: "class-test", review_status: "approved" })).label).toBe(
+      "Sent to students"
     );
   });
 });

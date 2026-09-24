@@ -9,13 +9,9 @@ import { PackRevisionTurnList } from "./PackRevisionTurnList";
 
 type RevisionFormValues = { instruction: string };
 
-type PackRevisionChatPanelProps<M> = {
+type PackRevisionChatPanelProps = {
   artefactId: string;
-  onRevised: (manifest: M) => void;
-  /** The revision executor to address; the review pack's unless set. */
-  artefactType?: string;
-  description?: string;
-  placeholder?: string;
+  onRevised: (manifest: PackManifest) => void;
 };
 
 /**
@@ -23,17 +19,10 @@ type PackRevisionChatPanelProps<M> = {
  * instruction and the model returns a focused revision that replaces the pack in
  * place (and keeps it pending until the teacher approves).
  */
-export function PackRevisionChatPanel<M = PackManifest>({
-  artefactId,
-  onRevised,
-  artefactType = "post_class_review_pack",
-  description = "Tell the model what to change; it rewrites the pack while preserving every objective.",
-  placeholder = "e.g. Simplify the language in the second section and add one worked example",
-}: PackRevisionChatPanelProps<M>) {
-  const { turns, submit, isSubmitting, hasError, canSubmit } = usePackRevisionChat<M>(
+export function PackRevisionChatPanel({ artefactId, onRevised }: PackRevisionChatPanelProps) {
+  const { turns, submit, isSubmitting, hasError, canSubmit } = usePackRevisionChat(
     artefactId,
-    onRevised,
-    artefactType
+    onRevised
   );
   const { register, handleSubmit, reset } = useForm<RevisionFormValues>({
     defaultValues: { instruction: "" },
@@ -53,14 +42,16 @@ export function PackRevisionChatPanel<M = PackManifest>({
           {turns.length} turn{turns.length === 1 ? "" : "s"}
         </Badge>
       </div>
-      <p className="text-xs text-(--ink-2)">{description}</p>
+      <p className="text-xs text-(--ink-2)">
+        Tell the model what to change; it rewrites the pack while preserving every objective.
+      </p>
 
       <PackRevisionTurnList turns={turns} />
 
       <textarea
         {...register("instruction")}
         rows={2}
-        placeholder={placeholder}
+        placeholder="e.g. Simplify the language in the second section and add one worked example"
         className="w-full rounded-lg border border-(--line) p-2 text-sm outline-none focus:border-accent-deep"
       />
       <div className="flex items-center justify-between">

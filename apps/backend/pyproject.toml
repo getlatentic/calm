@@ -380,7 +380,6 @@ source_modules = [
     "app.domains.artefact_revision.api", "app.domains.artefacts.core.api",
     "app.domains.artefacts.types.lesson_plan.api",
     "app.domains.artefacts.types.post_class_review_pack.api",
-    "app.domains.artefacts.lesson_note_draft.api",
     "app.domains.assessments.api", "app.domains.curriculum.api",
     "app.domains.evaluation.api", "app.domains.events.api",
     "app.domains.experiments.api", "app.domains.expert_content.api",
@@ -668,7 +667,6 @@ source_modules = [
 forbidden_modules = [
     "app.domains.artefact_revision.api",
     "app.domains.artefacts.core.api",
-    "app.domains.artefacts.lesson_note_draft.api",
     "app.domains.materials.api",
     "app.domains.artefacts.types.lesson_plan.api",
     "app.domains.artefacts.types.post_class_review_pack.api",

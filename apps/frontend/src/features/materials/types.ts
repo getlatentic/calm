@@ -1,14 +1,51 @@
-/** One kind of material and its current stored specification (α, β, γ, F, R, D). */
-export type MaterialSpecification = {
-  kind: string;
-  /** The stored revision of this kind's specification that is current. */
+/** A material type, as the API names it. */
+export type MaterialTypeSlug = "revision-pack" | "class-test" | "lesson-note-draft";
+
+export type Level = "class" | "learner";
+
+/** One revision of a type's spec: what a material of the type is and must do. */
+export type Spec = {
   revision: number;
   material: string;
   audience: string;
-  levels: ("class_level" | "learner_level")[];
+  levels: Level[];
   structure: string[];
   requirements: string[];
   adaptable: string[];
+};
+
+export type MaterialTypeInfo = { type: MaterialTypeSlug; spec: Spec };
+
+export type ReviewStatus = "pending" | "approved" | "rejected";
+
+export type MaterialSummary = {
+  id: string;
+  type: MaterialTypeSlug;
+  level: Level;
+  plan_version_id: string;
+  student_id: string | null;
+  /** Echoed back on approval; an approval of an older version is refused. */
+  version: number;
+  review_status: ReviewStatus;
+  created_at: string | null;
+  /** The spec revision and pipeline version it was generated with, where recorded. */
+  provenance: { specification?: { kind: string; revision: number }; pipeline?: string };
+};
+
+export type Material = MaterialSummary & { content: Record<string, unknown> };
+
+export type Revision = {
+  turn_number: number;
+  feedback: string;
+  summary: string | null;
+  created_at: string;
+};
+
+export type Approval = {
+  id: string;
+  approved_version: number;
+  approved_by: string | null;
+  approved_at: string;
 };
 
 export type WorkedExample = { problem: string; solution: string };
@@ -33,15 +70,4 @@ export type LessonNoteDraftManifest = {
   grade: string;
   topic: string;
   steps: NoteStep[];
-};
-
-export type LessonNoteDraft = {
-  artefact_id: string;
-  artefact_type: "lesson_note_draft";
-  plan_version_id: string;
-  manifest: LessonNoteDraftManifest;
-  review_status: "pending" | "approved" | "rejected" | null;
-  reviewed_at?: string | null;
-  created_at?: string | null;
-  version: number;
 };

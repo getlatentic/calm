@@ -80,18 +80,7 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
             <ExperimentAssessmentGate experiment={experiment} assessment={assessment} />
           </Card>
           {experiment.plan_version_id && experiment.baseline_approved_by ? (
-            <LessonMaterialsCard
-              state={{
-                experimentId: experiment.experiment_id,
-                planVersionId: experiment.plan_version_id,
-                reviewPack: {
-                  ready: experiment.readiness.base_pack_ready,
-                  approved: Boolean(experiment.readiness.base_pack_approved),
-                  artefactId: experiment.readiness.base_pack_artefact_id ?? null,
-                },
-                classTest: { ready: assessment.ready, sent: assessment.sent },
-              }}
-            />
+            <LessonMaterialsCard planVersionId={experiment.plan_version_id} />
           ) : null}
         </>
       )}
