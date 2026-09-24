@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import shutil
 from pathlib import Path
 
@@ -29,14 +28,7 @@ from experiments.study_import.dataset import (
     ReleasedStudy,
     StudyLesson,
 )
-from tests.part_1_input import CONDITIONS, PART_1, RUN, part_1_inputs, part_1_request
-
-#: Where the published datasets are on a machine that has fetched them.
-RELEASE = Path(
-    os.environ.get(
-        "STUDY_DATASET_ROOT", Path.home() / "Documents/Unilag/Masters/Thesis/Dataset/public"
-    )
-)
+from tests.part_1_input import CONDITIONS, PART_1, RELEASE, RUN, part_1_inputs, part_1_request
 
 
 def _provenance(root: Path) -> None:

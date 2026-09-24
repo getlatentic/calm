@@ -81,6 +81,24 @@ _SPEC = {"kind": "post_class_review_pack", "revision": 1}
 _WEAKEST_FIRST = ("remediate", "reinforce", "extend")
 
 
+def _part_1_key(lesson: str, condition: str, draw: int) -> str:
+    return f"{lesson}-{condition}-d{draw}"
+
+
+def _part_2_key(lesson: str, pseudonym: str, condition: str) -> str:
+    return f"{lesson}-{pseudonym}-{condition}"
+
+
+def part_1_note_id(lesson: str, condition: str, draw: int) -> str:
+    """A Part 1 class revision note, by the lesson, condition and draw that made it."""
+    return f"AT-STUDY-{_part_1_key(lesson, condition, draw)}"
+
+
+def part_2_note_id(lesson: str, pseudonym: str, condition: str) -> str:
+    """A Part 2 learner's revision note, by lesson, the learner's pseudonym and P0 or P1."""
+    return f"AT-STUDY-{_part_2_key(lesson, pseudonym, condition)}"
+
+
 def investigation_row() -> Investigation:
     return Investigation(
         id=uuid.uuid4(),
@@ -223,7 +241,7 @@ def part_1_rows(
         condition_run = _run(
             executions[key],
             code,
-            f"{name}-{code.value}-d{draw}",
+            _part_1_key(name, code.value, draw),
             profiles[code],
             case["model"],
             ReviewPackPipeline.V2026_08_25,
@@ -291,7 +309,7 @@ def part_2_rows(
         condition_run = _run(
             executions[name],
             code,
-            f"{name}-{case['student']}-{code.value}",
+            _part_2_key(name, case["student"], code.value),
             profile_for(Hypothesis.H2, code),
             run["model"],
             pipeline,

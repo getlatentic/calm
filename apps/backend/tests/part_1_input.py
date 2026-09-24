@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,13 @@ from app.domains.experiments.review_pack_study.conditions.variants import profil
 from app.shared.session_plan_view import SessionPlanView
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import clean_plan
+
+#: Where the published datasets are on a machine that has fetched them.
+RELEASE = Path(
+    os.environ.get(
+        "STUDY_DATASET_ROOT", Path.home() / "Documents/Unilag/Masters/Thesis/Dataset/public"
+    )
+)
 
 PART_1 = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective")
 RUN = json.loads((PART_1 / "run.json").read_text())["arm"]

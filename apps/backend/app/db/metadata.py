@@ -39,6 +39,10 @@ from app.domains.evaluation.infrastructure import (
     EvaluationRater,
     EvaluationRating,
 )
+from app.domains.evaluation.infrastructure.study_rating_models import (
+    StudyComparativeJudgement,
+    StudyCriterionScore,
+)
 from app.domains.events.models.events import Event
 from app.domains.experiments.infrastructure import (
     Experiment,
@@ -96,6 +100,8 @@ __all__ = [
     "EvaluationAuditRating",
     "EvaluationRater",
     "EvaluationRating",
+    "StudyComparativeJudgement",
+    "StudyCriterionScore",
     "Experiment",
     "ExperimentConditionRun",
     "ExperimentExecution",

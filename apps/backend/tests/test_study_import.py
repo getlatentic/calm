@@ -19,6 +19,10 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.less
 )
 from app.domains.content.domain.types import ContentType
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.evaluation.infrastructure.study_rating_models import (
+    StudyComparativeJudgement,
+    StudyCriterionScore,
+)
 from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
@@ -31,10 +35,23 @@ from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import CLEAN_DIR
 from experiments.study_import.dataset import LESSON_PLANS, RATINGS, ReleasedStudy
 from experiments.study_import.importer import AlreadyImportedError, import_study
-from tests.part_1_input import CONDITIONS, part_1_inputs, part_1_request
+from tests.part_1_input import CONDITIONS, RELEASE, part_1_inputs, part_1_request
 
 PART_1 = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective/run.json")
 PART_2 = Path("experiments/h2_personalisation_eval/runs/h2-deepseek-clean/run.json")
+#: Rows in the published datasets' shape; the repository holds no rating documents.
+PART_1_RATINGS = (
+    "rater,delivery_order,external_packet_id,internal_packet_id,lesson,condition,draw,"
+    "objective_index,lesson_objective_id,criterion,score,comment,document\n"
+    "rater-2,4,h1-pkt-010,x,t3-w05,C2,3,1,lo-t3w05-01,1,4,Covers it.,R2-P1-04.docx\n"
+    "rater-2,4,h1-pkt-010,x,t3-w05,C2,3,1,lo-t3w05-01,3,5,,R2-P1-04.docx\n"
+)
+PART_2_JUDGEMENTS = (
+    "rater,delivery_order,external_packet_id,internal_packet_id,lesson,student,ability_stratum,"
+    "objective_index,criterion,chose,favoured_arm,a_was,b_was,comment,document\n"
+    "rater-1,1,h2-pkt-004,x,t2-w09,student-01,lower,1,2,B clearly better,P1,P0,P1,"
+    "Breaks the steps down.,R1-P2-01.docx\n"
+)
 
 
 def _provenance(root: Path) -> None:
@@ -58,6 +75,9 @@ def release(tmp_path: Path) -> ReleasedStudy:
     ):
         (ratings / target).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(source, ratings / target)
+    (ratings / "ratings").mkdir()
+    (ratings / "ratings" / "part1_ratings.csv").write_text(PART_1_RATINGS)
+    (ratings / "ratings" / "part2_judgements.csv").write_text(PART_2_JUDGEMENTS)
     _provenance(tmp_path / LESSON_PLANS)
     _provenance(ratings)
     return ReleasedStudy(tmp_path)
@@ -88,6 +108,7 @@ async def test_the_study_is_imported_whole_and_once(
 
     assert (report.lessons, report.lesson_notes, report.learners) == (6, 6, 9)
     assert (report.part_1_notes, report.part_2_notes) == (72, 52)
+    assert (report.part_1_scores, report.part_2_judgements) == (2, 1)
     assert await _count(db, ExperimentExecution, ExperimentExecution.hypothesis == "H1") == 18
     assert await _count(db, ExperimentFocalCase) == 26
     assert await _count(db, ExperimentConditionRun) == 72 + 52
@@ -165,3 +186,43 @@ async def test_a_lesson_read_back_from_the_database_is_the_input_part_1_read(
             assert part_1_request(rebuilt, condition) == part_1_request(
                 part_1[lesson], condition
             ), lesson
+
+
+@pytest.mark.asyncio
+async def test_each_rating_is_kept_in_the_studys_terms_against_the_note_it_rated(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await _curriculum(db)
+    await import_study(db, release)
+
+    scores = (await db.execute(select(StudyCriterionScore))).scalars().all()
+    [judgement] = (await db.execute(select(StudyComparativeJudgement))).scalars().all()
+
+    assert {(s.artefact_id, s.criterion_id, s.score, s.comment) for s in scores} == {
+        ("AT-STUDY-t3-w05-C2-d3", "curriculum_objective_alignment", 4, "Covers it."),
+        ("AT-STUDY-t3-w05-C2-d3", "instructional_quality", 5, None),
+    }
+    assert (judgement.artefact_a_id, judgement.artefact_b_id) == (
+        "AT-STUDY-t2-w09-student-01-P0",
+        "AT-STUDY-t2-w09-student-01-P1",
+    )
+    assert (judgement.criterion_id, judgement.choice, judgement.favoured_condition) == (
+        "adaptive_calibration",
+        "B clearly better",
+        "P1",
+    )
+    judgement.comment = "edited"
+    with pytest.raises(ConcludedLessonError):
+        await db.flush()
+
+
+@pytest.mark.skipif(
+    not (RELEASE / LESSON_PLANS).is_dir(), reason="the published datasets are not here"
+)
+@pytest.mark.asyncio
+async def test_the_published_study_imports_every_rating(db: AsyncSession) -> None:
+    await _curriculum(db)
+
+    report = await import_study(db, ReleasedStudy(RELEASE))
+
+    assert (report.part_1_scores, report.part_2_judgements) == (1212, 199)

@@ -1,9 +1,9 @@
 """Refuse any flush that would change the record of a lesson whose study has concluded.
 
 A lesson's record is its plan versions and everything made from them: their content, its
-approvals, the class test's questions and the class's answers, and learners' generation jobs.
-Once a plan version is concluded none of it changes, whatever route or worker tries; the one
-write allowed is the conclusion itself.
+approvals and ratings, the class test's questions and the class's answers, and learners'
+generation jobs. Once a plan version is concluded none of it changes, whatever route or worker
+tries; the one write allowed is the conclusion itself.
 """
 
 from __future__ import annotations
@@ -24,6 +24,10 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
+from app.domains.evaluation.infrastructure.study_rating_models import (
+    StudyComparativeJudgement,
+    StudyCriterionScore,
+)
 from app.shared.concluded import ConcludedLessonError
 
 #: Rows that carry the plan version they belong to.
@@ -59,7 +63,7 @@ def _concluded(session: Session, plan_version_ids: set[str], plan_ids: set[str])
 def refuse_changes_to_concluded_lessons(session: Session) -> None:
     plan_version_ids: set[str] = set()
     plan_ids: set[str] = set()
-    approved_artefacts: set[str] = set()
+    rated_or_approved: set[str] = set()
     for row in _touched(session):
         if isinstance(row, PlanVersion) and not _only_concluding(row):
             # A new version of a concluded plan is a change to that plan's record too.
@@ -69,14 +73,16 @@ def refuse_changes_to_concluded_lessons(session: Session) -> None:
             plan_version_ids.add(row.plan_version_id)
         elif isinstance(row, LessonPlan):
             plan_ids.add(row.plan_id)
-        elif isinstance(row, ContentApproval):
-            approved_artefacts.add(row.artefact_id)
-    if approved_artefacts:
+        elif isinstance(row, ContentApproval | StudyCriterionScore):
+            rated_or_approved.add(row.artefact_id)
+        elif isinstance(row, StudyComparativeJudgement):
+            rated_or_approved |= {row.artefact_a_id, row.artefact_b_id}
+    if rated_or_approved:
         with session.no_autoflush:
             plan_version_ids |= set(
                 session.execute(
                     select(Artefact.plan_version_id).where(
-                        Artefact.artefact_id.in_(approved_artefacts)
+                        Artefact.artefact_id.in_(rated_or_approved)
                     )
                 ).scalars()
             )

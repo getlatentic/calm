@@ -20,6 +20,7 @@ from experiments.study_import.lessons import (
     plan_rows,
     plan_version_id,
 )
+from experiments.study_import.ratings import part_1_scores, part_2_judgements
 from experiments.study_import.runs import (
     INVESTIGATION_ID,
     Staged,
@@ -47,6 +48,8 @@ class ImportReport:
     learners: int
     part_1_notes: int
     part_2_notes: int
+    part_1_scores: int
+    part_2_judgements: int
 
 
 async def import_study(
@@ -77,12 +80,15 @@ async def import_study(
     part_1_staged = part_1_rows(part_1, imported, experiments)
     part_2_staged = part_2_rows(part_2, imported, experiments)
     plans = [plan_rows(lesson, places[lesson.lesson]) for lesson in lessons]
+    scores = part_1_scores(study.part_1_ratings())
+    judgements = part_2_judgements(study.part_2_judgements())
     stages: list[list[Any]] = [
         [*learner_rows(pseudonyms, klass.id), investigation, *(plan for plan, _ in plans)],
         [version for _, version in plans],
         [lesson_note_row(lesson) for lesson in lessons if lesson.note_sections],
         list(experiments.values()),
         *zip_stages(part_1_staged, part_2_staged),
+        [*scores, *judgements],
     ]
     for stage in stages:
         db.add_all(stage)
@@ -104,6 +110,8 @@ async def import_study(
         learners=len(pseudonyms),
         part_1_notes=len(part_1_staged.notes),
         part_2_notes=len(part_2_staged.notes),
+        part_1_scores=len(scores),
+        part_2_judgements=len(judgements),
     )
     if commit:
         await db.commit()
