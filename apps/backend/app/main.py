@@ -51,6 +51,7 @@ from app.domains.experiments.api.investigation_routes import (  # noqa: E402
 from app.domains.experiments.api.routes import router as experiments_router  # noqa: E402
 from app.domains.expert_content.api.routes import router as expert_content_router  # noqa: E402
 from app.domains.learners.api.routes import router as learners_router  # noqa: E402
+from app.domains.materials.api.routes import router as materials_router  # noqa: E402
 from app.domains.ops.api.routes import router as ops_router  # noqa: E402
 from app.domains.replay.api.routes import router as replay_router  # noqa: E402
 from app.domains.replay.application import GenerationReplayRecorder  # noqa: E402
@@ -133,6 +134,7 @@ app.include_router(assessments_router)
 app.include_router(attachments_router)
 app.include_router(artefacts_router)
 app.include_router(artefact_revision_router)
+app.include_router(materials_router)
 app.include_router(curriculum_router)
 app.include_router(evaluation_router)
 app.include_router(events_router)

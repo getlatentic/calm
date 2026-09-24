@@ -105,7 +105,7 @@ def test_the_listing_route_is_mounted() -> None:
 
     from app.main import app
 
-    assert "/artefacts/materials" in {r.path for r in app.routes if isinstance(r, APIRoute)}
+    assert "/materials/types" in {r.path for r in app.routes if isinstance(r, APIRoute)}
 
 
 def test_the_app_wires_the_database_store_into_pack_generation(monkeypatch) -> None:  # type: ignore[no-untyped-def]

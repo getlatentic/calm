@@ -20,3 +20,13 @@ class MaterialSpecifications(Protocol):
     ) -> MaterialSpecification: ...
 
     async def all_current(self, db: AsyncSession) -> list[MaterialSpecification]: ...
+
+    async def history(
+        self, db: AsyncSession, kind: ArtefactType
+    ) -> list[MaterialSpecification]: ...
+
+    async def add_revision(
+        self, db: AsyncSession, specification: MaterialSpecification, created_by: str | None
+    ) -> MaterialSpecification:
+        """Store ``specification`` as the kind's next revision; its own number is ignored."""
+        ...

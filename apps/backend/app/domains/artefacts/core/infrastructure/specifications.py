@@ -82,3 +82,28 @@ class SqlAlchemyMaterialSpecifications:
             )
         ).scalars()
         return [_specification(row) for row in rows]
+
+    async def history(self, db: AsyncSession, kind: ArtefactType) -> list[MaterialSpecification]:
+        rows = (
+            await db.execute(
+                select(MaterialSpecificationRecord)
+                .where(MaterialSpecificationRecord.kind == kind.value)
+                .order_by(MaterialSpecificationRecord.revision)
+            )
+        ).scalars()
+        return [_specification(row) for row in rows]
+
+    async def add_revision(
+        self, db: AsyncSession, specification: MaterialSpecification, created_by: str | None
+    ) -> MaterialSpecification:
+        latest = (
+            await db.execute(
+                select(func.max(MaterialSpecificationRecord.revision)).where(
+                    MaterialSpecificationRecord.kind == specification.kind.value
+                )
+            )
+        ).scalar_one_or_none()
+        record = {**specification.to_record(), "revision": (latest or 0) + 1}
+        db.add(MaterialSpecificationRecord(**record, created_by=created_by))
+        await db.commit()
+        return MaterialSpecification.from_record(record)

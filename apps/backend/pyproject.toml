@@ -384,7 +384,7 @@ source_modules = [
     "app.domains.assessments.api", "app.domains.curriculum.api",
     "app.domains.evaluation.api", "app.domains.events.api",
     "app.domains.experiments.api", "app.domains.expert_content.api",
-    "app.domains.learners.api", "app.domains.replay.api",
+    "app.domains.learners.api", "app.domains.materials.api", "app.domains.replay.api",
     "app.domains.school.api", "app.domains.teaching.api",
     "app.domains.tutor.api", "app.domains.users.api",
 ]
@@ -475,6 +475,7 @@ source_modules = [
     "app.domains.artefact_revision.application",
     "app.domains.artefacts.core.application",
     "app.domains.artefacts.lesson_note_draft.application",
+    "app.domains.materials.application",
     "app.domains.artefacts.types.lesson_note.application",
     "app.domains.artefacts.types.lesson_plan.application",
     "app.domains.artefacts.types.lesson_plan.drafting.application",
@@ -496,6 +497,7 @@ source_modules = [
 ]
 forbidden_modules = [
     "app.domains.artefacts.lesson_note_draft.infrastructure",
+    "app.domains.materials.infrastructure",
     "app.domains.artefacts.types.lesson_note.infrastructure",
     "app.domains.artefacts.types.lesson_plan.drafting.infrastructure",
     "app.domains.artefacts.types.lesson_plan.infrastructure",
@@ -642,6 +644,7 @@ source_modules = [
     "app.domains.artefact_revision.application",
     "app.domains.artefacts.core.application",
     "app.domains.artefacts.lesson_note_draft.application",
+    "app.domains.materials.application",
     "app.domains.artefacts.types.lesson_note.application",
     "app.domains.artefacts.types.lesson_plan.application",
     "app.domains.artefacts.types.lesson_plan.drafting.application",
@@ -666,6 +669,7 @@ forbidden_modules = [
     "app.domains.artefact_revision.api",
     "app.domains.artefacts.core.api",
     "app.domains.artefacts.lesson_note_draft.api",
+    "app.domains.materials.api",
     "app.domains.artefacts.types.lesson_plan.api",
     "app.domains.artefacts.types.post_class_review_pack.api",
     "app.domains.assessments.api",
