@@ -172,7 +172,7 @@ def _paragraphs(text: str) -> list[str]:
 
 def _cleaned_source(lesson: str) -> Path | None:
     for candidate in (
-        TRANSCRIPT / f"Dataset/transcripts/{lesson}/teacher-cleaned.md",
+        TRANSCRIPT / f"Dataset/private/study-record/transcripts/{lesson}/teacher-cleaned.md",
         TRANSCRIPT / f"Supplements/{lesson}/teacher-supplement.md",
     ):
         if candidate.exists():
