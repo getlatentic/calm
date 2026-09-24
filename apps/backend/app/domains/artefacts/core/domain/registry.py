@@ -1,33 +1,35 @@
+"""The kinds of material an instantiation can generate, one specification each."""
+
 from __future__ import annotations
 
-from app.domains.artefacts.core.domain.definitions import (
-    AdaptiveArtefactDefinition,
-    ArtefactTypeDefinition,
-    ErasedArtefactBuilder,
-)
+from collections.abc import Iterable
+
+from app.domains.artefacts.core.domain.specification import MaterialSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
 
 
-class ArtefactTypeRegistry:
-    def __init__(self) -> None:
-        self._definitions: dict[ArtefactType, ArtefactTypeDefinition] = {}
+class MaterialRegistry:
+    """Every registered kind, keyed by its artefact type, in registration order."""
 
-    def register(self, definition: ArtefactTypeDefinition) -> None:
-        if definition.artefact_type in self._definitions:
-            raise ValueError(f"artefact_type_already_registered:{definition.artefact_type}")
-        self._definitions[definition.artefact_type] = definition
+    def __init__(self, specifications: Iterable[MaterialSpecification] = ()) -> None:
+        self._specifications: dict[ArtefactType, MaterialSpecification] = {}
+        for specification in specifications:
+            self.register(specification)
 
-    def definition_for(self, artefact_type: ArtefactType) -> ArtefactTypeDefinition:
+    def register(self, specification: MaterialSpecification) -> None:
+        if specification.kind in self._specifications:
+            raise ValueError(f"material_already_registered:{specification.kind.value}")
+        self._specifications[specification.kind] = specification
+
+    def specification(self, kind: ArtefactType) -> MaterialSpecification:
         try:
-            return self._definitions[artefact_type]
+            return self._specifications[kind]
         except KeyError as exc:
-            raise ValueError(f"unknown_artefact_type:{artefact_type}") from exc
+            raise ValueError(f"unknown_material:{kind.value}") from exc
 
-    def builder_for(
-        self,
-        artefact_type: ArtefactType,
-    ) -> ErasedArtefactBuilder:
-        definition = self.definition_for(artefact_type)
-        if isinstance(definition, AdaptiveArtefactDefinition):
-            return definition.builder
-        raise ValueError(f"artefact_type_has_no_builder:{artefact_type}")
+    def kinds(self) -> tuple[ArtefactType, ...]:
+        return tuple(self._specifications)
+
+    def __contains__(self, kind: object) -> bool:
+        """Whether ``kind`` is registered."""
+        return kind in self._specifications

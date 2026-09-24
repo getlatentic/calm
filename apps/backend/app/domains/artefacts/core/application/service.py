@@ -10,10 +10,6 @@ from app.domains.artefacts.core.application.ports import (
     ArtefactReadPort,
     ReviewPackExportPort,
 )
-from app.domains.artefacts.core.domain.definitions import (
-    AuthoredArtefactDefinition,
-)
-from app.domains.artefacts.core.domain.registry import ArtefactTypeRegistry
 from app.domains.artefacts.core.domain.types import (
     DEFAULT_ARTEFACT_TYPE,
     ArtefactReviewStatus,
@@ -43,29 +39,9 @@ class ArtefactApplicationService:
         self,
         repository: ArtefactReadPort,
         artefact_store: ReviewPackExportPort,
-        registry: ArtefactTypeRegistry | None = None,
     ) -> None:
         self.repository = repository
         self.artefact_store = artefact_store
-        self.registry = registry or self._default_registry()
-
-    def _default_registry(self) -> ArtefactTypeRegistry:
-        registry = ArtefactTypeRegistry()
-        registry.register(
-            AuthoredArtefactDefinition(
-                artefact_type=ArtefactType.LESSON_PLAN,
-                lifecycle_owner="artefacts.types.lesson_plan",
-                drafting_owner="artefacts.types.lesson_plan.drafting",
-            )
-        )
-        registry.register(
-            AuthoredArtefactDefinition(
-                artefact_type=ArtefactType.LESSON_NOTE,
-                lifecycle_owner="artefacts.types.lesson_note",
-                drafting_owner="artefacts.types.lesson_note",
-            )
-        )
-        return registry
 
     async def get_artefact(
         self,

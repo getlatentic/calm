@@ -2,12 +2,8 @@ from app.domains.artefacts.core.application.service import (
     ArtefactApplicationError,
     ArtefactApplicationService,
 )
-from app.domains.artefacts.core.domain.base import ArtefactBuilder
-from app.domains.artefacts.core.domain.definitions import (
-    AdaptiveArtefactDefinition,
-    AuthoredArtefactDefinition,
-)
-from app.domains.artefacts.core.domain.registry import ArtefactTypeRegistry
+from app.domains.artefacts.core.domain.registry import MaterialRegistry
+from app.domains.artefacts.core.domain.specification import MaterialSpecification
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
@@ -23,13 +19,11 @@ __all__ = [
     "Artefact",
     "ArtefactApplicationError",
     "ArtefactApplicationService",
-    "ArtefactBuilder",
     "ArtefactType",
     "ArtefactPlan",
-    "ArtefactTypeRegistry",
     "ArtefactScope",
-    "AdaptiveArtefactDefinition",
-    "AuthoredArtefactDefinition",
+    "MaterialRegistry",
+    "MaterialSpecification",
     "ClassLevelPostClassReviewPackPlan",
     "LearnerLevelPostClassReviewPackPlan",
     "PostClassReviewPack",

@@ -399,6 +399,20 @@ allow_indirect_imports = true
 # the ORM class. The test walks each api/ file's AST and only counts
 # top-level imports, ignoring TYPE_CHECKING-gated ones.
 
+# The artefact core's domain names what a material is; it depends on no other domain and
+# on no material type.
+[[tool.importlinter.contracts]]
+name = "artefacts core domain imports no peer domain and no material type"
+type = "forbidden"
+source_modules = ["app.domains.artefacts.core.domain"]
+forbidden_modules = [
+    "app.domains.artefacts.types", "app.domains.artefact_revision", "app.domains.assessments",
+    "app.domains.curriculum", "app.domains.evaluation", "app.domains.events",
+    "app.domains.experiments", "app.domains.expert_content", "app.domains.learner_state",
+    "app.domains.learners", "app.domains.replay", "app.domains.school", "app.domains.teaching",
+    "app.domains.tutor", "app.domains.users",
+]
+
 # Aspirational contracts — ENABLE as the blocking remediation lands (keep make quality green):
 #   experiments ↛ evaluation  — blocked: experiments imports evaluation's EvaluationPacket/
 #     EvaluationRating ORM (P3.10 / lift to a shared kernel). Then:
@@ -407,9 +421,6 @@ allow_indirect_imports = true
 #       type = "forbidden"
 #       source_modules = ["app.domains.experiments"]
 #       forbidden_modules = ["app.domains.evaluation"]
-#   domain-layer independence — blocked by P4.3 (artefacts core domain → learner_state).
-#     Note: artefacts/core/domain has no __init__.py; reference concrete modules
-#     (e.g. app.domains.artefacts.core.domain.base) once the peer import is removed.
 
 # --- The rule this codebase most wants enforced: a use case names ports, not adapters.
 # ``application`` may not import ``infrastructure`` directly; wiring belongs in a
