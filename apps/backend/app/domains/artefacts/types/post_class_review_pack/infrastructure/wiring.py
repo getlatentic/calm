@@ -14,6 +14,9 @@ from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_man
 from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
     StudentPackGenerationJobService,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.learner_pack_gate import (
+    LearnerPackGate,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.review_pack_workflow_service import (  # noqa: E501  # noqa: E501
     ReviewPackWorkflowService,
 )
@@ -29,6 +32,9 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
     build_review_pack_personaliser,
     live_section_collaborators,
 )
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.learner_pack_readiness import (  # noqa: E501
+    SqlAlchemyLearnerPackReadiness,
+)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_notes import (
     SqlAlchemyApprovedLessonNotes,
 )
@@ -40,6 +46,11 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.repositor
 def build_generation_job_service() -> StudentPackGenerationJobService:
     """The queue behind per-student pack generation."""
     return StudentPackGenerationJobService(StudentPackGenerationRepository())
+
+
+def build_learner_pack_gate() -> LearnerPackGate:
+    """The one way a learner's pack is queued: class pack approved and evidence in."""
+    return LearnerPackGate(SqlAlchemyLearnerPackReadiness(), build_generation_job_service())
 
 
 def build_student_pack_service(
@@ -61,5 +72,5 @@ def build_review_pack_workflow() -> ReviewPackWorkflowService:
     return ReviewPackWorkflowService(
         build_lifecycle_manager(),
         build_student_pack_service(),
-        build_generation_job_service(),
+        build_learner_pack_gate(),
     )

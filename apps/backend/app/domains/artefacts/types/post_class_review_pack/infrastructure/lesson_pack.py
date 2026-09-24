@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, and_, exists, or_, select
+from sqlalchemy import ColumnElement, Select, and_, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
@@ -45,15 +45,7 @@ def is_the_lessons_pack() -> ColumnElement[bool]:
     )
 
 
-async def the_lessons_class_pack(
-    db: AsyncSession, plan_version_id: str, *, lock: bool = False
-) -> Artefact | None:
-    """The lesson's class pack, preferring the one its teacher approved, else the newest.
-
-    ``lock=True`` makes it a current (``FOR UPDATE``) read, for the re-check after the plan
-    version's lock is held: under REPEATABLE READ a plain snapshot read would miss a pack a
-    rival worker committed while this one waited, and the loser would make a duplicate.
-    """
+def _lessons_class_packs(plan_version_id: str, *, lock: bool) -> Select[tuple[Artefact]]:
     query = (
         select(Artefact)
         .where(Artefact.plan_version_id == plan_version_id)
@@ -62,8 +54,28 @@ async def the_lessons_class_pack(
         .where(is_the_lessons_pack())
         .order_by(Artefact.created_at.desc(), Artefact.id.desc())
     )
-    if lock:
-        query = query.with_for_update()
-    packs = list((await db.execute(query)).scalars())
+    return query.with_for_update() if lock else query
+
+
+async def the_lessons_class_pack(
+    db: AsyncSession, plan_version_id: str, *, lock: bool = False
+) -> Artefact | None:
+    """The class pack the teacher reviews: the approved one, else the newest still pending.
+
+    ``lock=True`` makes it a current (``FOR UPDATE``) read, for the re-check after the plan
+    version's lock is held: under REPEATABLE READ a plain snapshot read would miss a pack a
+    rival worker committed while this one waited, and the loser would make a duplicate.
+    """
+    packs = list((await db.execute(_lessons_class_packs(plan_version_id, lock=lock))).scalars())
     approved = [pack for pack in packs if pack.review_status == ArtefactReviewStatus.APPROVED]
     return next(iter(approved or packs), None)
+
+
+async def the_lessons_approved_class_pack(
+    db: AsyncSession, plan_version_id: str
+) -> Artefact | None:
+    """The class pack a learner's pack is made from: only one the teacher has approved."""
+    query = _lessons_class_packs(plan_version_id, lock=False).where(
+        Artefact.review_status == ArtefactReviewStatus.APPROVED
+    )
+    return (await db.execute(query.limit(1))).scalars().first()

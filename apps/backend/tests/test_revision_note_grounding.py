@@ -193,7 +193,7 @@ async def test_a_learners_note_is_grounded_as_the_class_note_it_adapts(db: Async
     )
     await _seed(db, newer, class_pack)
 
-    grounding = await _service(_Generator())._learner_grounding(db, PLAN)
+    grounding = await _service(_Generator())._learner_grounding(db, class_pack)
 
     assert grounding.expert is ExpertSources.BOTH
     assert grounding.lesson_note is not None
@@ -204,9 +204,17 @@ async def test_a_learners_note_is_grounded_as_the_class_note_it_adapts(db: Async
 async def test_without_a_recorded_grounding_a_learners_note_follows_the_study_rule(
     db: AsyncSession,
 ) -> None:
-    await _seed(db)
+    class_pack = Artefact(
+        artefact_id="AT-class",
+        artefact_type="post_class_review_pack",
+        scope="class_level",
+        plan_version_id=PLAN,
+        manifest={"steps": []},
+        review_status=ArtefactReviewStatus.APPROVED,
+    )
+    await _seed(db, class_pack)
 
-    grounding = await _service(_Generator())._learner_grounding(db, PLAN)
+    grounding = await _service(_Generator())._learner_grounding(db, class_pack)
 
     assert grounding.expert is ExpertSources.LESSON_NOTE
     assert grounding.lesson_note is not None

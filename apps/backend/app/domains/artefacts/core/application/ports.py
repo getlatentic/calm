@@ -70,6 +70,12 @@ class Approval:
     approved_at: datetime
 
 
+class ApprovalFollowUp(Protocol):
+    """What a content type does once one of its items is approved, after the approval commits."""
+
+    async def after_approval(self, db: AsyncSession, artefact: Artefact) -> None: ...
+
+
 class ContentApprovals(Protocol):
     """Every approval of a content item, kept with the version it approved."""
 

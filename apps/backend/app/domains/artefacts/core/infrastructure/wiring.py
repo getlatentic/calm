@@ -15,9 +15,19 @@ from app.domains.artefacts.core.infrastructure.repository import ArtefactReposit
 
 
 def build_artefact_service() -> ArtefactApplicationService:
-    """Read/approve/export over persisted artefacts."""
+    """Read/approve/export over artefacts; approving a class pack releases its learners."""
+    # Imported here, not at module level: the review-pack wiring builds on this module.
+    from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
+        build_learner_pack_gate,
+    )
+
     repository = ArtefactRepository()
-    return ArtefactApplicationService(repository, ArtefactStore(), approvals=repository)
+    return ArtefactApplicationService(
+        repository,
+        ArtefactStore(),
+        approvals=repository,
+        after_approval=build_learner_pack_gate(),
+    )
 
 
 def build_lifecycle_manager() -> ArtefactLifecycleManager:

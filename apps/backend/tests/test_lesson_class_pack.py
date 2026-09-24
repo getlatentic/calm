@@ -121,7 +121,16 @@ def test_a_pack_that_records_no_pipeline_counts_as_the_latest() -> None:
 async def test_a_learners_pack_is_written_by_the_version_that_wrote_its_class_pack(
     db: AsyncSession, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    await _seed(db, _pack("AT-c4", minutes=0, run="ECR-C4", pipeline="2026-08-25"))
+    await _seed(
+        db,
+        _pack(
+            "AT-c4",
+            minutes=0,
+            run="ECR-C4",
+            pipeline="2026-08-25",
+            status=ArtefactReviewStatus.APPROVED,
+        ),
+    )
     built_with: list[ReviewPackPipeline] = []
 
     class _Jobs:
