@@ -32,16 +32,20 @@ const signedIn = {
 /** The lessons assigned to the signed-in teacher, as their "Lessons to prepare" page lists them. */
 const lessonWithAcceptedPlan = (): Cypress.Chainable<Experiment> =>
   cy
-    .request<{ teacher_id: string }>({
+    .request<{ role: string; teacher_id: string | null }>({
       url: `${api()}/auth/me`,
       headers: { "x-teacher-code": code() },
     })
-    .then(({ body: me }) =>
-      cy.request<Experiment[]>({
+    .then(({ body: me }) => {
+      if (me.role !== "teacher" || !me.teacher_id)
+        throw new Error(
+          `CYPRESS_TEACHER_CODE signs in as "${me.role}", not a teacher: use a teacher's access code on ${api()}.`,
+        );
+      return cy.request<Experiment[]>({
         url: `${api()}/experiments?teacher_id=${encodeURIComponent(me.teacher_id)}`,
         headers: { "x-teacher-code": code() },
-      }),
-    )
+      });
+    })
     .then(({ body }) => {
       const wanted = Cypress.env("EXPERIMENT_ID") as string | undefined;
       const lesson = body.find((experiment) =>
