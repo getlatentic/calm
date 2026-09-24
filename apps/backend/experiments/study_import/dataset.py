@@ -1,0 +1,110 @@
+"""The released study, read from the two published datasets and checked against their record.
+
+Every file read is checked against the SHA-256 its dataset's ``PROVENANCE.json`` lists, so an
+import is of the release as published or of nothing.
+
+The lesson plans are the frozen plans the study's generator read (``inputs/eval_set.json``),
+without the notes it carried inline: a lesson note is its own record. The notes are the
+corrected notes Part 1 read, one file per step (``notes/<lesson>/<step>.md``).
+"""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import io
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+LESSON_PLANS = "ng-jss1-math-lesson-plans"
+RATINGS = "ng-jss1-math-alignment-ratings"
+#: The rated Part 1 run, and Part 2's run built on its C3 draw 1.
+PART_1_RUN = "runs/h1/c0c3-prism-objective/run.json"
+PART_2_RUN = "runs/h2/h2-deepseek-clean/run.json"
+#: A step's lesson note, which is its own record, not a field of the plan.
+LESSON_NOTE_FIELDS = ("note", "note_file")
+
+
+class DatasetMismatchError(ValueError):
+    """A file is not what the dataset's record says it is."""
+
+
+@dataclass(frozen=True)
+class StudyLesson:
+    lesson: str
+    plan: dict[str, Any]
+    #: Each step's lesson note as Part 1 read it, in plan order.
+    note_sections: tuple[tuple[str, str], ...]
+
+    @property
+    def term(self) -> str:
+        return str(self.plan["term"])
+
+    @property
+    def week(self) -> int:
+        return int(self.plan["week"])
+
+
+class _Dataset:
+    """One published dataset, whose files are read only after their hash is checked."""
+
+    def __init__(self, root: Path) -> None:
+        provenance = json.loads((root / "PROVENANCE.json").read_text(encoding="utf-8"))
+        self._root = root
+        self._sha256 = {entry["path"]: entry["sha256"] for entry in provenance["files"]}
+
+    def read_bytes(self, path: str) -> bytes:
+        recorded = self._sha256.get(path)
+        if recorded is None:
+            raise DatasetMismatchError(f"{self._root.name}/{path} is not in its PROVENANCE.json")
+        data = (self._root / path).read_bytes()
+        if hashlib.sha256(data).hexdigest() != recorded:
+            raise DatasetMismatchError(f"{self._root.name}/{path} differs from its PROVENANCE.json")
+        return data
+
+    def json(self, path: str) -> Any:
+        return json.loads(self.read_bytes(path).decode("utf-8"))
+
+    def text(self, path: str) -> str:
+        return self.read_bytes(path).decode("utf-8")
+
+    def rows(self, path: str) -> list[dict[str, str]]:
+        return list(csv.DictReader(io.StringIO(self.text(path))))
+
+
+class ReleasedStudy:
+    """The study's lessons, runs and ratings, from a folder holding both datasets."""
+
+    def __init__(self, root: Path) -> None:
+        self._plans = _Dataset(root / LESSON_PLANS)
+        self._ratings = _Dataset(root / RATINGS)
+
+    def lessons(self) -> list[StudyLesson]:
+        lessons = []
+        for case in self._ratings.json("inputs/eval_set.json")["cases"]:
+            plan = case["plan"]
+            sections = tuple(
+                (step["step_id"], self._plans.text(f"notes/{case['lesson']}/{step['step_id']}.md"))
+                for step in plan["steps"]
+                if step.get("note")
+            )
+            steps = [
+                {key: value for key, value in step.items() if key not in LESSON_NOTE_FIELDS}
+                for step in plan["steps"]
+            ]
+            lessons.append(StudyLesson(case["lesson"], {**plan, "steps": steps}, sections))
+        return lessons
+
+    def part_1(self) -> dict[str, Any]:
+        return dict(self._ratings.json(PART_1_RUN))
+
+    def part_2(self) -> dict[str, Any]:
+        return dict(self._ratings.json(PART_2_RUN))
+
+    def part_1_ratings(self) -> list[dict[str, str]]:
+        return self._ratings.rows("ratings/part1_ratings.csv")
+
+    def part_2_judgements(self) -> list[dict[str, str]]:
+        return self._ratings.rows("ratings/part2_judgements.csv")

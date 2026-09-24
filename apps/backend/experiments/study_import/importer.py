@@ -1,0 +1,112 @@
+"""Import the released study in one transaction, then conclude it: all of it, or none."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.experiments.infrastructure.models import Investigation
+from app.shared.time import utc_now
+from experiments.study_import.dataset import ReleasedStudy
+from experiments.study_import.lessons import (
+    ImportedLesson,
+    learner_rows,
+    lesson_note_row,
+    plan_rows,
+    plan_version_id,
+)
+from experiments.study_import.runs import (
+    INVESTIGATION_ID,
+    Staged,
+    experiment_row,
+    investigation_row,
+    part_1_rows,
+    part_2_rows,
+)
+from experiments.study_import.school import place_lessons, study_class
+
+
+def zip_stages(*runs: Staged) -> list[list[Any]]:
+    """The runs' rows, stage by stage: every run's parents, then every run's runs, then notes."""
+    return [sum((list(run.stages[index]) for run in runs), []) for index in range(3)]
+
+
+class AlreadyImportedError(RuntimeError):
+    """The study is in the database already; a concluded study is never imported twice."""
+
+
+@dataclass(frozen=True)
+class ImportReport:
+    lessons: int
+    lesson_notes: int
+    learners: int
+    part_1_notes: int
+    part_2_notes: int
+
+
+async def import_study(
+    db: AsyncSession, study: ReleasedStudy, *, commit: bool = True
+) -> ImportReport:
+    """Write the study, conclude every lesson in it, and commit — or, with ``commit=False``,
+    write it all and roll it back, so a dry run exercises exactly what an import does."""
+    if await db.scalar(
+        select(Investigation.id).where(Investigation.investigation_id == INVESTIGATION_ID)
+    ):
+        raise AlreadyImportedError(f"{INVESTIGATION_ID} is already imported")
+    lessons, part_1, part_2 = study.lessons(), study.part_1(), study.part_2()
+    places = await place_lessons(db, lessons)
+    pseudonyms = {case["student"] for case in part_2["cases"]}
+    klass = await study_class(db)
+    imported = {
+        lesson.lesson: ImportedLesson(lesson, places[lesson.lesson], plan_version_id(lesson.lesson))
+        for lesson in lessons
+    }
+    investigation = investigation_row()
+    learners: dict[str, set[str]] = defaultdict(set)
+    for case in part_2["cases"]:
+        learners[case["lesson"]].add(case["student"])
+    experiments = {
+        name: experiment_row(investigation, lesson, sorted(learners[name]))
+        for name, lesson in imported.items()
+    }
+    part_1_staged = part_1_rows(part_1, imported, experiments)
+    part_2_staged = part_2_rows(part_2, imported, experiments)
+    plans = [plan_rows(lesson, places[lesson.lesson]) for lesson in lessons]
+    stages: list[list[Any]] = [
+        [*learner_rows(pseudonyms, klass.id), investigation, *(plan for plan, _ in plans)],
+        [version for _, version in plans],
+        [lesson_note_row(lesson) for lesson in lessons if lesson.note_sections],
+        list(experiments.values()),
+        *zip_stages(part_1_staged, part_2_staged),
+    ]
+    for stage in stages:
+        db.add_all(stage)
+        await db.flush()
+
+    concluded_at = utc_now()
+    versions = await db.execute(
+        select(PlanVersion).where(
+            PlanVersion.version_id.in_([lesson.plan_version_id for lesson in imported.values()])
+        )
+    )
+    for version in versions.scalars():
+        version.concluded_at = concluded_at
+    await db.flush()
+
+    report = ImportReport(
+        lessons=len(imported),
+        lesson_notes=sum(1 for lesson in lessons if lesson.note_sections),
+        learners=len(pseudonyms),
+        part_1_notes=len(part_1_staged.notes),
+        part_2_notes=len(part_2_staged.notes),
+    )
+    if commit:
+        await db.commit()
+    else:
+        await db.rollback()
+    return report
