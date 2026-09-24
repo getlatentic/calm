@@ -28,6 +28,9 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sour
 from app.domains.artefacts.types.post_class_review_pack.application.validation.structural import (
     ReviewPackStructuralValidator,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import (
+    ExpertSources,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     PROSE_CHECKS,
     STRUCTURAL_CHECKS,
@@ -462,29 +465,30 @@ _PLAN_WITH_NOTE = SessionPlanView.model_validate(
         "steps": [
             {
                 **SESSION_PLAN_DICT["steps"][0],
-                "blocks": [
-                    {
-                        "id": "s1:b1",
-                        "type": "explanation",
-                        "content": "A rectangle has four sides.",
-                    },
-                    {
-                        "id": "s1:b2",
-                        "type": "worked_example",
-                        "problem": "Find the area of a 6cm by 4cm rectangle.",
-                        "steps": [
-                            {"label": "Solution", "content": "6 x 4 = 24 square centimetres."}
-                        ],
-                        "final_answer": "24 square centimetres",
-                    },
-                ],
+                "note": (
+                    "A rectangle has four sides.\n\n"
+                    "#### Example 1.\n\nFind the area of a 6cm by 4cm rectangle.\n\n"
+                    "**Solution**\n\n6 x 4 = 24 square centimetres."
+                ),
             },
+            {**SESSION_PLAN_DICT["steps"][1], "note": "Gardens are rectangles too."},
+            SESSION_PLAN_DICT["steps"][2],
+        ],
+    }
+)
+
+#: The same lesson as the app drafts it: typed blocks in each step, and no lesson note.
+_PLAN_WITHOUT_NOTE = SessionPlanView.model_validate(
+    {
+        **SESSION_PLAN_DICT,
+        "steps": [
             {
-                **SESSION_PLAN_DICT["steps"][1],
+                **SESSION_PLAN_DICT["steps"][0],
                 "blocks": [
-                    {"id": "s2:b1", "type": "explanation", "content": "Gardens are rectangles too."}
+                    {"id": "s1:b1", "type": "explanation", "content": "A rectangle has four sides."}
                 ],
             },
+            SESSION_PLAN_DICT["steps"][1],
             SESSION_PLAN_DICT["steps"][2],
         ],
     }
@@ -497,6 +501,29 @@ def _note_units(condition: ConditionCode):
         policy=profile_for(Hypothesis.H1, condition),
         sources=LessonSources.unresolved(_PLAN_WITH_NOTE.references),
     ).units
+
+
+def _evidence_refs(expert_sources: ExpertSources) -> list[str]:
+    units = (
+        BaseReviewPackRequestBuilder(expert_sources=expert_sources)
+        .build(
+            session_plan=_PLAN_WITH_NOTE,
+            policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+            sources=LessonSources.unresolved(_PLAN_WITH_NOTE.references),
+        )
+        .units
+    )
+    return [item.source_ref for item in units[0].source_evidence]
+
+
+def test_textbook_grounds_a_step_in_the_references_though_it_has_a_note() -> None:
+    assert _evidence_refs(ExpertSources.TEXTBOOK) == ["REF-1", "REF-2"]
+
+
+def test_both_grounds_a_step_in_its_note_then_the_references() -> None:
+    note = _evidence_refs(ExpertSources.LESSON_NOTE)
+    assert note and "REF-1" not in note
+    assert _evidence_refs(ExpertSources.BOTH) == [*note, "REF-1", "REF-2"]
 
 
 def test_c1_never_sees_the_note_even_when_the_plan_carries_one() -> None:
@@ -517,14 +544,23 @@ def test_c2_evidence_is_the_step_s_own_note_and_nothing_else() -> None:
 
 
 def test_c2_evidence_keeps_a_worked_example_s_working() -> None:
-    """A worked example holds its working in ``steps[].content``, not ``content``.
-
-    Reading only ``content`` passed the problem statement and dropped every solution —
-    on the field data that reduced ten worked perimeter examples to ten bare questions.
-    """
+    """The note reaches the model whole: a worked example's working as well as its problem."""
     excerpt = _note_units(ConditionCode.C2)[0].source_evidence[0].excerpt
+    assert "Find the area of a 6cm by 4cm rectangle." in excerpt
     assert "6 x 4 = 24 square centimetres." in excerpt
-    assert "24 square centimetres" in excerpt
+
+
+def test_a_step_without_a_lesson_note_is_grounded_in_the_plan_s_references() -> None:
+    """A plan's own blocks are the plan, not a lesson note, so they never stand in for one."""
+    units = BUILDER.build(
+        session_plan=_PLAN_WITHOUT_NOTE,
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+        sources=LessonSources.unresolved(_PLAN_WITHOUT_NOTE.references),
+    ).units
+
+    evidence = units[0].source_evidence
+    assert [item.source_ref for item in evidence] == ["REF-1", "REF-2"]
+    assert all("four sides" not in item.excerpt for item in evidence)
 
 
 _VERBATIM_NOTE = (
