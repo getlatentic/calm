@@ -41,8 +41,8 @@ def test_the_audit_covers_the_whole_frozen_set() -> None:
         ("lesson_context.entry_behaviour", 17),
         ("lesson_context.instructional_materials", 17),
         ("unit_context.current_step", 17),
-        ("unit_context.instructional_events", 15),
-        ("unit_context.student_tasks", 8),
+        ("unit_context.instructional_events", 16),
+        ("unit_context.student_tasks", 9),
         ("unit_context.assessment_points", 10),
     ],
 )
@@ -86,7 +86,7 @@ def test_the_thin_rows_are_thin_for_a_structural_reason_not_a_bug() -> None:
     from_activity = [s for s in core if s not in practice and work_the_step_sets(s.activities)]
 
     assert len(practice) == 4
-    assert len(from_activity) == 4
+    assert len(from_activity) == 5
     assert _delivered("unit_context.student_tasks") == len(practice) + len(from_activity)
 
 

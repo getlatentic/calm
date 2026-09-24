@@ -17,10 +17,10 @@ import pytest
 from app.domains.evaluation.application.worksheet_html.delivery_renderer import (
     render_delivery_audit_html,
 )
-from scripts.prompt_snapshots.cohort_audit import MANIPULATION_KEYS
+from scripts.prompt_snapshots.cohort_audit import MANIPULATION_KEYS, frozen_lessons
 from scripts.prompt_snapshots.delivery_pack import _context, _plain, detail
 from scripts.prompt_snapshots.note_tasks import Disposition
-from scripts.prompt_snapshots.step_delivery import cohort_delivery
+from scripts.prompt_snapshots.step_delivery import _no_events, cohort_delivery
 
 COHORT = cohort_delivery()
 BY_LESSON = {lesson.lesson: lesson for lesson in COHORT}
@@ -37,8 +37,8 @@ def test_every_core_step_is_one_call_and_the_cohort_is_seventeen() -> None:
         ("lesson_context.entry_behaviour", 17),
         ("lesson_context.instructional_materials", 17),
         ("unit_context.current_step", 17),
-        ("unit_context.instructional_events", 15),
-        ("unit_context.student_tasks", 8),
+        ("unit_context.instructional_events", 16),
+        ("unit_context.student_tasks", 9),
         ("unit_context.assessment_points", 10),
     ],
 )
@@ -56,10 +56,17 @@ def _reason(step_id: str, key: str) -> str:
     return miss.reason
 
 
-def test_a_step_with_no_activity_is_named_as_the_reason_events_are_missing() -> None:
-    assert "records no teacher or student activity" in _reason(
+def test_a_step_whose_activity_codes_to_no_event_is_named_as_the_reason() -> None:
+    assert "its 1 recorded activity coded to no Gagné event" in _reason(
         "step-t3w02-04", "unit_context.instructional_events"
     )
+
+
+def test_a_step_with_no_activity_is_named_as_the_reason_events_are_missing() -> None:
+    plan = frozen_lessons()["t3-w02"]
+    step = next(s for s in plan.steps if s.step_id == "step-t3w02-04")
+    bare = step.model_copy(update={"activities": []})
+    assert "records no teacher or student activity" in _no_events(bare, plan)
 
 
 def test_a_lesson_with_no_evaluation_step_is_named_rather_than_left_blank() -> None:
@@ -129,16 +136,16 @@ def test_work_she_set_without_question_text_now_reaches_c1() -> None:
 
     `student_tasks` read `practice` blocks only, so steps whose Student Activity column
     says *construct parallel lines* / *construct angle 90 degrees* delivered nothing.
-    Reading the column too takes the key from 4/17 to 8/17, every one of the four gained
+    Reading the column too takes the key from 4/17 to 9/17, every one of the five gained
     a construction on t3-w06.
 
-    Eight, not nine: the Gagné coder also scores *identify their properties* on
+    Nine, not ten: the Gagné coder also scores *identify their properties* on
     t3-w02 as performance, and reading it against her step says otherwise — she draws,
     the class answers, she writes the properties up. `student_work.json` carries the
     read verdict and the coder's beside it.
     """
-    assert sum(lesson.carried("unit_context.student_tasks") for lesson in COHORT) == 8
-    assert BY_LESSON["t3-w06"].carried("unit_context.student_tasks") == 4
+    assert sum(lesson.carried("unit_context.student_tasks") for lesson in COHORT) == 9
+    assert BY_LESSON["t3-w06"].carried("unit_context.student_tasks") == 5
 
 
 def test_only_performance_crosses_from_the_activity_column() -> None:

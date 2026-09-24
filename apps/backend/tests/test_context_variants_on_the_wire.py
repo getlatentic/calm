@@ -27,6 +27,7 @@ from experiments.h1_condition_eval.wire import NOT_ON_THE_WIRE, WireRequest, com
 CASES = json.loads(EVAL_SET_PATH.read_text())["cases"]
 PLANS = {c["lesson"]: SessionPlanView.model_validate(c["plan"]) for c in CASES}
 ONE_LESSON = {"t3-w02": PLANS["t3-w02"]}
+BARE_STEP = "step-t3w02-04"
 
 
 def test_the_frozen_variant_is_the_frozen_conditions() -> None:
@@ -103,6 +104,23 @@ def both_arms() -> tuple:
     return _RENDERED["arms"]
 
 
+@pytest.fixture
+def bare_step_arms() -> tuple:
+    """t3-w02 with its perimeter step's activities removed: every cohort step carries some."""
+    if "bare" not in _RENDERED:
+        plan = PLANS["t3-w02"]
+        steps = [
+            step.model_copy(update={"activities": []}) if step.step_id == BARE_STEP else step
+            for step in plan.steps
+        ]
+        lesson = {"t3-w02": plan.model_copy(update={"steps": steps})}
+        conditions = (ConditionCode.C1,)
+        v3 = asyncio.run(render_arm("v3", plans=lesson, conditions=conditions))
+        v4 = asyncio.run(render_arm("v4-activities", plans=lesson, conditions=conditions))
+        _RENDERED["bare"] = (v3, v4)
+    return _RENDERED["bare"]
+
+
 def test_on_the_wire_c0_is_byte_identical_across_variants(both_arms: tuple) -> None:
     rows = compare(*both_arms)["units"]
     c0 = [r for r in rows if r["condition"] == "C0"]
@@ -128,19 +146,17 @@ def test_on_the_wire_the_variant_is_a_pure_insertion_of_its_one_field(both_arms:
         # gains an entry, so they show as replaced rather than appended; the data
         # is what must only ever grow.
         assert not any("removed" in x for x in payload), payload
-        # Two of t3-w02's three steps carry activities; the third has none, so its
-        # payload is unchanged and only the codebook moves.
-        assert [x["key"] for x in payload] in ([], ["activities"]), payload
+        assert [x["key"] for x in payload] == ["activities"], payload
 
 
-def test_a_unit_with_no_activities_gains_nothing_in_its_payload(both_arms: tuple) -> None:
-    """t3-w02's perimeter step has no activities, so only its codebook changes.
+def test_a_unit_with_no_activities_gains_nothing_in_its_payload(bare_step_arms: tuple) -> None:
+    """A step with no activities changes only in its codebook.
 
-    It is no longer byte-identical: a condition is told about the fields it
-    carries, so turning the field on changes what every one of its units is told
-    even where the lesson has nothing to put in it.
+    It is not byte-identical: a condition is told about the fields it carries, so
+    turning the field on changes what every one of its units is told even where the
+    lesson has nothing to put in it.
     """
-    rows = compare(*both_arms)["units"]
+    rows = compare(*bare_step_arms)["units"]
     bare = next(r for r in rows if r["condition"] == "C1" and r["objective"] == "lo-t3w02-03")
     assert not [x for x in bare["diff"] if x["field"] == "unit_context"]
     assert [x for x in bare["diff"] if x["field"].startswith("system")]

@@ -40,6 +40,11 @@ def test_a_note_sentence_planted_in_an_activity_is_caught() -> None:
 
 
 def test_a_title_standing_in_for_content_is_not_counted_as_narration() -> None:
-    row = audit_step("t3-w02", _step("t3-w02", 3))
+    step = _step("t3-w02", 3)
+    row = audit_step("t3-w02", step.model_copy(update={"content": step.title}))
     assert row.title_stands_in
     assert row.content_sentences == 0
+
+
+def test_every_core_step_carries_her_narration_rather_than_its_title() -> None:
+    assert not [r.step_id for r in audit() if r.title_stands_in]

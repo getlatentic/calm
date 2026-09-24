@@ -40,7 +40,10 @@ EVALUATION = "evaluation"
 def _no_events(step: SessionPlanStepView, _: SessionPlanView) -> str:
     if not step.activities:
         return "the step records no teacher or student activity, so there is nothing to code"
-    return f"its {len(step.activities)} recorded activities coded to no Gagné event"
+    count = len(step.activities)
+    return (
+        f"its {count} recorded {'activity' if count == 1 else 'activities'} coded to no Gagné event"
+    )
 
 
 def _no_tasks(step: SessionPlanStepView, _: SessionPlanView) -> str:
