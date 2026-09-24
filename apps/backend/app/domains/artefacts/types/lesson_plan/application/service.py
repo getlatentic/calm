@@ -32,7 +32,10 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import
 from app.domains.artefacts.types.lesson_plan.drafting.domain.normalizers import (
     normalize_session_plan_payload,
 )
-from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import SessionPlan
+from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+    READING_A_STORED_PLAN,
+    SessionPlan,
+)
 from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
     approve_plan_version,
     build_session_context,
@@ -474,7 +477,7 @@ class LessonPlanApplicationService:
         return PlanGenerateResponse(
             plan_id=plan_version.plan_id,
             version_id=plan_version.version_id,
-            session_plan=SessionPlan.model_validate(normalized),
+            session_plan=SessionPlan.model_validate(normalized, context=READING_A_STORED_PLAN),
             session_id=str(plan.lesson_period_id),
             version_status=plan_version.status,
             compiled_artefact_id=compiled_artefact_id,

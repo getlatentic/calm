@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, model_validator
 
 
 class StrictModel(BaseModel):
@@ -386,6 +386,16 @@ def derive_core_instructional_type(
     return "explain_only"
 
 
+#: The validation context under which a stored plan is read back. Which blocks a step of each
+#: knowledge type must carry is asked of a plan being written; a plan already stored, a
+#: teacher's or a study's, is read as it was kept.
+READING_A_STORED_PLAN = {"reading_a_stored_plan": True}
+
+
+def reading_a_stored_plan(info: ValidationInfo) -> bool:
+    return bool((info.context or {}).get("reading_a_stored_plan"))
+
+
 def _validate_core_blocks_for_kc(
     kc_type: Literal["concept", "procedure", "representation"],
     blocks: list[ContentBlock] | list[PlannerContentBlock],
@@ -515,7 +525,7 @@ class PlanStep(StrictModel):
     )
 
     @model_validator(mode="after")
-    def _validate_structure(self) -> PlanStep:
+    def _validate_structure(self, info: ValidationInfo) -> PlanStep:
         if self.step_kind == "core":
             if not self.lesson_objective_id:
                 raise ValueError("core steps require lesson_objective_id")
@@ -523,7 +533,8 @@ class PlanStep(StrictModel):
                 raise ValueError("core steps require knowledge_type")
             if not self.blocks:
                 raise ValueError("core steps require at least one structured block")
-            _validate_core_blocks_for_kc(self.kc_type, self.blocks)
+            if not reading_a_stored_plan(info):
+                _validate_core_blocks_for_kc(self.kc_type, self.blocks)
             self.instructional_type = derive_core_instructional_type(self.blocks)
             return self
 

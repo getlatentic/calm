@@ -1,48 +1,14 @@
 import { Link } from "@/shared/router";
-import { useQuery } from "@tanstack/react-query";
 
 import { Card } from "@/shared/components/ui/Card";
-import { LearnerClassworkCard } from "@/features/study-classwork/LearnerClassworkCard";
-import { StudyRatingsPanel } from "@/features/study-ratings/StudyRatingsPanel";
+import { Part2Review } from "@/features/study-review/Part2Review";
 
-import { JourneyPack } from "../components/JourneyPack";
 import { useExperiment } from "../hooks/useExperiments";
-import { getReviewPackManifest } from "../lib/api";
-import { ExperimentConditionRun } from "../lib/experiments";
 import { objectiveStates } from "../lib/learnerState";
 
-function Pack({ label, run }: { label: string; run: ExperimentConditionRun | undefined }) {
-  const artefactId = run?.artefact_id ?? null;
-  const manifest = useQuery({
-    queryKey: ["pack-manifest", artefactId],
-    queryFn: () => getReviewPackManifest(artefactId as string),
-    enabled: Boolean(artefactId),
-  });
-  return (
-    <Card padding="lg" className="min-w-0 space-y-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-          {label}
-        </p>
-        {artefactId ? <p className="font-mono text-xs text-(--muted)">{artefactId}</p> : null}
-      </div>
-      {!artefactId ? (
-        <p className="text-sm text-(--muted)">Not generated.</p>
-      ) : manifest.isLoading ? (
-        <p className="text-sm text-(--muted)">Loading…</p>
-      ) : manifest.isError || !manifest.data ? (
-        <p className="text-sm text-(--danger-ink)">Couldn&apos;t load this revision note.</p>
-      ) : (
-        <JourneyPack manifest={manifest.data} />
-      )}
-    </Card>
-  );
-}
-
 /**
- * One focal learner's two revision notes side by side, read only: the class note (P0) and
- * the note personalised to them (P1), with how they stood on each objective and what the
- * raters judged when comparing the two.
+ * One focal learner's two revision notes compared, read only, as the study's raters compared
+ * them: objective by objective, for the objectives the learner has marked class work for.
  */
 export function LearnerPackComparePage({
   experimentId,
@@ -95,47 +61,19 @@ export function LearnerPackComparePage({
         </h1>
       </div>
 
-      <Card padding="lg" className="space-y-2">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-          How they stood on each objective
-        </p>
-        {states.length === 0 ? (
-          <p className="text-sm text-(--muted)">No learner state was recorded.</p>
-        ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs text-(--muted)">
-              <tr>
-                <th className="py-1 pr-3">Objective</th>
-                <th className="py-1 pr-3">Band</th>
-                <th className="py-1 pr-3">Evidence</th>
-                <th className="py-1">Misconception</th>
-              </tr>
-            </thead>
-            <tbody>
-              {states.map((state) => (
-                <tr key={state.objectiveId} className="border-t border-(--line) align-top">
-                  <td className="py-1 pr-3 font-mono text-xs">{state.objectiveId}</td>
-                  <td className="py-1 pr-3 font-semibold">{state.band ?? "—"}</td>
-                  <td className="py-1 pr-3 text-(--ink-2)">{state.mastery ?? "—"}</td>
-                  <td className="py-1 text-(--ink-2)">{state.misconception ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Card>
-
-      <LearnerClassworkCard
-        planVersionId={experimentQuery.data?.plan_version_id ?? null}
-        studentId={learnerId}
-      />
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Pack label="P0 · the class revision note" run={p0} />
-        <Pack label="P1 · personalised to this learner" run={p1} />
-      </div>
-
-      {p1?.artefact_id ? <StudyRatingsPanel noteId={p1.artefact_id} noteLabel="P1" /> : null}
+      {experimentQuery.data?.plan_version_id && p0?.artefact_id && p1?.artefact_id ? (
+        <Part2Review
+          planVersionId={experimentQuery.data.plan_version_id}
+          learnerId={learnerId}
+          p0Id={p0.artefact_id}
+          p1Id={p1.artefact_id}
+          states={states}
+        />
+      ) : (
+        <Card padding="lg">
+          <p className="text-sm text-(--muted)">This learner&apos;s two notes were not both made.</p>
+        </Card>
+      )}
     </main>
   );
 }

@@ -61,6 +61,8 @@ export interface LessonStepStructured {
   step_id: string;
   type: string;
   step_kind?: "intro" | "core" | "evaluation";
+  /** The step's kind as the lesson-plan endpoint sends it. */
+  step_role?: "intro" | "core" | "evaluation";
   instructional_type?:
     | "explain"
     | "example"

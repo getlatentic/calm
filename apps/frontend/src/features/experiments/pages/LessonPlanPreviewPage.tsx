@@ -1,12 +1,10 @@
 import { Link } from "@/shared/router";
-import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
-import { apiFetch } from "@/shared/api/client";
 import { LessonNoteSection } from "@/features/content/components/LessonNoteSection";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
-import type { PlanGenerationResponse } from "@/features/lesson-plan/hooks/usePlanGenerator";
+import { usePlanVersion } from "@/features/lesson-plan/hooks/usePlanVersion";
 
 import { useDownloadLessonPlanPdf } from "../hooks/useDownloadLessonPlanPdf";
 import { useExperiment } from "../hooks/useExperiments";
@@ -23,11 +21,7 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
   const experiment = experimentQuery.data;
   const planVersionId = experiment?.plan_version_id;
 
-  const planQuery = useQuery({
-    queryKey: ["plan", planVersionId],
-    queryFn: () => apiFetch<PlanGenerationResponse>(`/artefacts/lesson-plans/${planVersionId}`),
-    enabled: Boolean(planVersionId),
-  });
+  const planQuery = usePlanVersion(planVersionId);
   const downloadPdf = useDownloadLessonPlanPdf(planVersionId);
 
   if (experimentQuery.isLoading || planQuery.isLoading) {

@@ -1,8 +1,7 @@
 import { Card } from "@/shared/components/ui/Card";
 
-import { useContent, useLessonContent } from "../hooks/useContent";
-import { currentContent } from "../status";
-import { LessonNoteManifest, Origin } from "../types";
+import { useLessonNote } from "../hooks/useLessonNote";
+import { Origin } from "../types";
 import { LessonNoteView } from "./LessonNoteView";
 
 const FROM: Record<Origin, string> = {
@@ -13,14 +12,12 @@ const FROM: Record<Origin, string> = {
 
 /** The lesson's note, read only, under its plan: the subject content each step teaches. */
 export function LessonNoteSection({ planVersionId }: { planVersionId: string }) {
-  const lessonContent = useLessonContent(planVersionId);
-  const summary = currentContent(lessonContent.data ?? [], "lesson-note");
-  const note = useContent(summary?.id ?? "");
+  const { summary, manifest, isLoading } = useLessonNote(planVersionId);
 
-  if (lessonContent.isLoading || (summary && note.isLoading)) {
+  if (isLoading) {
     return <p className="text-sm text-(--muted)">Loading the lesson note…</p>;
   }
-  if (!summary || !note.data) {
+  if (!summary || !manifest) {
     return (
       <Card padding="lg">
         <p className="text-sm text-(--muted)">This lesson has no lesson note.</p>
@@ -39,7 +36,7 @@ export function LessonNoteSection({ planVersionId }: { planVersionId: string }) 
           {summary.review_status === "approved" ? "" : " (not yet approved)"}.
         </p>
       </div>
-      <LessonNoteView manifest={note.data.content as unknown as LessonNoteManifest} />
+      <LessonNoteView manifest={manifest} />
     </section>
   );
 }

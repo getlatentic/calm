@@ -1,15 +1,14 @@
 import { Link } from "@/shared/router";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
-import { StudyRatingsPanel } from "@/features/study-ratings/StudyRatingsPanel";
+import { Part1Review } from "@/features/study-review/Part1Review";
+import { usePackManifest } from "@/features/study-review/usePackManifest";
 
 import { JourneyPack } from "../components/JourneyPack";
 import { useDownloadPackPdf } from "../hooks/useDownloadLessonPlanPdf";
 import { useExperiment } from "../hooks/useExperiments";
-import { getReviewPackManifest } from "../lib/api";
 
 const VALID_CODES = new Set(["c0", "c1", "c2", "c3"]);
 
@@ -49,11 +48,7 @@ export function ConditionPackPreviewPage({
   const draw = draws[chosen ?? draws.length - 1];
   const artefactId = draw?.artefactId;
 
-  const manifestQuery = useQuery({
-    queryKey: ["pack-manifest", artefactId],
-    queryFn: () => getReviewPackManifest(artefactId!),
-    enabled: Boolean(artefactId),
-  });
+  const manifestQuery = usePackManifest(artefactId);
 
   if (!VALID_CODES.has(normalised)) {
     return (
@@ -178,10 +173,13 @@ export function ConditionPackPreviewPage({
         </div>
       ) : null}
 
-      <Card padding="lg">
-        <JourneyPack manifest={manifestQuery.data} />
-      </Card>
-      <StudyRatingsPanel noteId={artefactId} />
+      {experiment.plan_version_id ? (
+        <Part1Review planVersionId={experiment.plan_version_id} noteId={artefactId} />
+      ) : (
+        <Card padding="lg">
+          <JourneyPack manifest={manifestQuery.data} />
+        </Card>
+      )}
     </main>
   );
 }

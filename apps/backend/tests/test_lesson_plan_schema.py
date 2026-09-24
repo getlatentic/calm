@@ -71,3 +71,37 @@ def test_an_undeclared_activity_is_stored_without_the_key() -> None:
         "who": "teacher",
         "what": "explains the rule",
     }
+
+
+def test_a_stored_plan_is_read_as_kept_though_a_new_one_must_carry_every_block() -> None:
+    """The teacher's perimeter step works examples and sets no practice block of its own."""
+    import json
+
+    import pytest
+    from pydantic import ValidationError
+
+    from app.domains.artefacts.types.lesson_plan.application.service import (
+        normalize_session_plan_payload,
+    )
+    from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
+        READING_A_STORED_PLAN,
+        SessionPlan,
+    )
+    from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
+    from experiments.study_import.dataset import LESSON_NOTE_FIELDS
+
+    [plan] = [
+        case["plan"]
+        for case in json.loads(EVAL_SET_PATH.read_text())["cases"]
+        if case["lesson"] == "t3-w02"
+    ]
+    steps = [
+        {k: v for k, v in step.items() if k not in LESSON_NOTE_FIELDS} for step in plan["steps"]
+    ]
+    stored = normalize_session_plan_payload({**plan, "steps": steps})
+
+    read = SessionPlan.model_validate(stored, context=READING_A_STORED_PLAN)
+
+    assert len(read.steps) == len(plan["steps"])
+    with pytest.raises(ValidationError, match="procedure core steps require blocks: practice"):
+        SessionPlan.model_validate(stored)
