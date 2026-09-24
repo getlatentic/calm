@@ -22,7 +22,12 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.models import (
     StudentPackGeneration,
 )
-from app.domains.assessments.models import ExitTicketSubmission
+from app.domains.assessments.models import (
+    ExitTicketSubmission,
+    StudyClassworkAnswer,
+    StudyClassworkQuestion,
+    StudyClassworkScript,
+)
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
@@ -31,7 +36,15 @@ from app.domains.evaluation.infrastructure.study_rating_models import (
 from app.shared.concluded import ConcludedLessonError
 
 #: Rows that carry the plan version they belong to.
-_BY_PLAN_VERSION = (Artefact, ExitTicketItem, ExitTicketSubmission, StudentPackGeneration)
+_BY_PLAN_VERSION = (
+    Artefact,
+    ExitTicketItem,
+    ExitTicketSubmission,
+    StudentPackGeneration,
+    StudyClassworkQuestion,
+    StudyClassworkScript,
+    StudyClassworkAnswer,
+)
 
 
 def _only_concluding(version: PlanVersion) -> bool:

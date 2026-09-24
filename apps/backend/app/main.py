@@ -40,6 +40,9 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status
     DspyStatusMessageProvider,
 )
 from app.domains.assessments.api.routes import router as assessments_router  # noqa: E402
+from app.domains.assessments.api.study_classwork import (  # noqa: E402
+    router as study_classwork_router,
+)
 from app.domains.attachments.api.routes import router as attachments_router  # noqa: E402
 from app.domains.content.api.routes import router as content_router  # noqa: E402
 from app.domains.curriculum.api.routes import router as curriculum_router  # noqa: E402
@@ -146,6 +149,7 @@ app.include_router(content_router)
 app.include_router(curriculum_router)
 app.include_router(evaluation_router)
 app.include_router(study_ratings_router)
+app.include_router(study_classwork_router)
 app.include_router(events_router)
 app.include_router(event_summary_router)
 app.include_router(expert_content_router)

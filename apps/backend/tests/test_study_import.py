@@ -17,6 +17,8 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
 from app.domains.artefacts.types.post_class_review_pack.application.request.lesson_note_input import (  # noqa: E501
     with_lesson_note,
 )
+from app.domains.assessments.infrastructure.study_classwork import SqlAlchemyStudyClasswork
+from app.domains.assessments.models import StudyClassworkAnswer, StudyClassworkScript
 from app.domains.content.domain.types import ContentType
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.evaluation.infrastructure.study_rating_models import (
@@ -56,6 +58,22 @@ PART_2_JUDGEMENTS = (
     "Breaks the steps down.,R1-P2-01.docx\n"
 )
 
+#: A lesson's marked classwork in the release's form; the real scripts never enter the repository.
+CLASSWORK = """<?xml version="1.0" encoding="utf-8"?>
+<classwork lesson="t2-w09" assessed-set="step-t2w09-02:b4" set-source="step_practice_block">
+  <question n="1" objective="lo-t2w09-01">
+    <text>$4n + 3n \\times 10$</text>
+    <answer source="teacher_correction">$34n$</answer>
+  </question>
+  <student id="student-06" teacher-total="0/1" capture-complete="true">
+    <response n="1" mark="incorrect" uncertain="false">
+      <working>$7n \\times 10 = 70n$</working>
+      <misconception code="adds_before_multiplying" source="researcher">added first</misconception>
+    </response>
+  </student>
+</classwork>
+"""
+
 
 def _provenance(root: Path) -> None:
     files = [
@@ -70,6 +88,9 @@ def _provenance(root: Path) -> None:
 def release(tmp_path: Path) -> ReleasedStudy:
     """The study's files as the two datasets publish them, from the repository's copies."""
     shutil.copytree(CLEAN_DIR, tmp_path / LESSON_PLANS / "notes")
+    classwork = tmp_path / LESSON_PLANS / "transcripts" / "t2-w09" / "classwork.xml"
+    classwork.parent.mkdir(parents=True)
+    classwork.write_text(CLASSWORK, encoding="utf-8")
     ratings = tmp_path / RATINGS
     for source, target in (
         (EVAL_SET_PATH, "inputs/eval_set.json"),
@@ -133,6 +154,7 @@ async def test_a_replaced_study_is_the_study_again_and_nothing_twice(
     assert await _count(db, LessonPeriod) == 6
     assert await _count(db, SchemeOfWork) == 6
     assert await _count(db, LearnerProfile) == 9
+    assert await _count(db, StudyClassworkScript) == 1
     assert await is_concluded(db, "LPV-STUDY-t3-w05")
 
 
@@ -325,3 +347,31 @@ async def test_a_notes_ratings_read_back_from_either_side_of_a_comparison(
         ("LPV-STUDY-t3-w05", 2, 0, 1),
         ("LPV-STUDY-t2-w09", 0, 1, 1),
     ]
+
+
+@pytest.mark.asyncio
+async def test_a_learners_classwork_is_kept_as_marked_and_read_back(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await _curriculum(db)
+    report = await import_study(db, release)
+
+    classwork = await SqlAlchemyStudyClasswork().for_learner(db, "LPV-STUDY-t2-w09", "ST-STUDY-06")
+    absent = await SqlAlchemyStudyClasswork().for_learner(db, "LPV-STUDY-t2-w09", "ST-STUDY-04")
+
+    assert report.classwork_scripts == 1
+    assert [(q.n, q.lesson_objective_id, q.answer) for q in classwork.questions] == [
+        (1, "lo-t2w09-01", "$34n$")
+    ]
+    assert classwork.script is not None
+    [answer] = classwork.script.answers
+    assert (classwork.script.teacher_total, answer.mark, answer.misconception_code) == (
+        "0/1",
+        "incorrect",
+        "adds_before_multiplying",
+    )
+    assert absent.script is None
+    row = (await db.execute(select(StudyClassworkAnswer))).scalar_one()
+    row.mark = "correct"
+    with pytest.raises(ConcludedLessonError):
+        await db.flush()

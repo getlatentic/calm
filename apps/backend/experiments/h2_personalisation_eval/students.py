@@ -73,8 +73,11 @@ def load(lesson: str) -> Classwork:
     grammar = etree.RelaxNG(etree.parse(str(GRAMMAR)))
     if not grammar.validate(tree):
         raise SystemExit(f"{path} fails its own grammar: {list(grammar.error_log)[:3]}")
-    root = tree.getroot()
+    return parse(tree.getroot(), lesson)
 
+
+def parse(root: etree._Element, lesson: str) -> Classwork:
+    """One lesson's classwork from its XML, read as written."""
     questions = {}
     for q in root.findall("question"):
         answer = q.find("answer")

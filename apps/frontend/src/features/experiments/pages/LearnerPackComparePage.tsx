@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 import { useQuery } from "@tanstack/react-query";
 
 import { Card } from "@/shared/components/ui/Card";
+import { LearnerClassworkCard } from "@/features/study-classwork/LearnerClassworkCard";
 import { StudyRatingsPanel } from "@/features/study-ratings/StudyRatingsPanel";
 
 import { JourneyPack } from "../components/JourneyPack";
@@ -123,6 +124,11 @@ export function LearnerPackComparePage({
           </table>
         )}
       </Card>
+
+      <LearnerClassworkCard
+        planVersionId={experimentQuery.data?.plan_version_id ?? null}
+        studentId={learnerId}
+      />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Pack label="P0 · the class revision note" run={p0} />

@@ -18,6 +18,11 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import 
     LessonPlan,
     PlanVersion,
 )
+from app.domains.assessments.models import (
+    StudyClassworkAnswer,
+    StudyClassworkQuestion,
+    StudyClassworkScript,
+)
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
@@ -74,6 +79,9 @@ async def withdraw_study(db: AsyncSession) -> None:
         delete(ExperimentExecution).where(ExperimentExecution.experiment_db_id.in_(experiments)),
         delete(Experiment).where(Experiment.investigation_db_id.in_(investigation)),
         delete(Investigation).where(Investigation.investigation_id == INVESTIGATION_ID),
+        delete(StudyClassworkAnswer).where(StudyClassworkAnswer.plan_version_id.in_(versions)),
+        delete(StudyClassworkScript).where(StudyClassworkScript.plan_version_id.in_(versions)),
+        delete(StudyClassworkQuestion).where(StudyClassworkQuestion.plan_version_id.in_(versions)),
         delete(PlanVersion).where(PlanVersion.version_id.in_(versions)),
         delete(LessonPlan).where(LessonPlan.plan_id.in_(plans)),
         delete(LessonPeriod).where(LessonPeriod.id.in_(periods)),

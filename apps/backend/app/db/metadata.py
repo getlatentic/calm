@@ -22,6 +22,11 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
+from app.domains.assessments.models.study_classwork import (
+    StudyClassworkAnswer,
+    StudyClassworkQuestion,
+    StudyClassworkScript,
+)
 from app.domains.attachments.models import Attachment
 from app.domains.curriculum.models.curriculum import (
     ClassSession,
@@ -123,6 +128,9 @@ __all__ = [
     "SchemeOfWork",
     "StudentItemResponse",
     "StudentPackGeneration",
+    "StudyClassworkAnswer",
+    "StudyClassworkQuestion",
+    "StudyClassworkScript",
     "Subject",
     "User",
     "TeacherWorkspace",

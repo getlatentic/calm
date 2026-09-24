@@ -5,7 +5,9 @@ import is of the release as published or of nothing.
 
 The lesson plans are the frozen plans the study's generator read (``inputs/eval_set.json``),
 without the notes it carried inline: a lesson note is its own record. The notes are the
-corrected notes Part 1 read, one file per step (``notes/<lesson>/<step>.md``).
+corrected notes Part 1 read, one file per step (``notes/<lesson>/<step>.md``). A lesson's
+classwork is the learners' marked scripts its learner states were read from
+(``transcripts/<lesson>/classwork.xml``), for the lessons Part 2 covered.
 """
 
 from __future__ import annotations
@@ -17,6 +19,10 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+from lxml import etree
+
+from experiments.h2_personalisation_eval.students import Classwork, parse
 
 LESSON_PLANS = "ng-jss1-math-lesson-plans"
 RATINGS = "ng-jss1-math-alignment-ratings"
@@ -64,6 +70,9 @@ class _Dataset:
             raise DatasetMismatchError(f"{self._root.name}/{path} differs from its PROVENANCE.json")
         return data
 
+    def lists(self, path: str) -> bool:
+        return path in self._sha256
+
     def json(self, path: str) -> Any:
         return json.loads(self.read_bytes(path).decode("utf-8"))
 
@@ -96,6 +105,13 @@ class ReleasedStudy:
             ]
             lessons.append(StudyLesson(case["lesson"], {**plan, "steps": steps}, sections))
         return lessons
+
+    def classwork(self, lesson: str) -> Classwork | None:
+        """The lesson's marked classwork, where the release carries it."""
+        path = f"transcripts/{lesson}/classwork.xml"
+        if not self._plans.lists(path):
+            return None
+        return parse(etree.fromstring(self._plans.read_bytes(path)), lesson)
 
     def part_1(self) -> dict[str, Any]:
         return dict(self._ratings.json(PART_1_RUN))

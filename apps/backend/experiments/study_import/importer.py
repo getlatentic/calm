@@ -10,8 +10,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.assessments.models import StudyClassworkScript
 from app.domains.experiments.infrastructure.models import Investigation
 from app.shared.time import utc_now
+from experiments.study_import.classwork import classwork_rows
 from experiments.study_import.dataset import ReleasedStudy
 from experiments.study_import.lessons import (
     ImportedLesson,
@@ -51,6 +53,7 @@ class ImportReport:
     part_2_notes: int
     part_1_scores: int
     part_2_judgements: int
+    classwork_scripts: int
 
 
 async def import_study(
@@ -87,12 +90,19 @@ async def import_study(
     part_1_staged = part_1_rows(part_1, imported, experiments, part_2["base"])
     part_2_staged = part_2_rows(part_2, imported, experiments)
     plans = [plan_rows(lesson, places[lesson.lesson]) for lesson in lessons]
+    classwork = [
+        classwork_rows(found, plan_version_id(lesson.lesson))
+        for lesson in lessons
+        if (found := study.classwork(lesson.lesson)) is not None
+    ]
     scores = part_1_scores(study.part_1_ratings())
     judgements = part_2_judgements(study.part_2_judgements())
     stages: list[list[Any]] = [
         [*learner_rows(pseudonyms, klass.id), investigation, *(plan for plan, _ in plans)],
         [version for _, version in plans],
         [lesson_note_row(lesson) for lesson in lessons if lesson.note_sections],
+        [row for parents, _ in classwork for row in parents],
+        [answer for _, answers in classwork for answer in answers],
         list(experiments.values()),
         *zip_stages(part_1_staged, part_2_staged),
         [*scores, *judgements],
@@ -119,6 +129,9 @@ async def import_study(
         part_2_notes=len(part_2_staged.notes),
         part_1_scores=len(scores),
         part_2_judgements=len(judgements),
+        classwork_scripts=sum(
+            isinstance(row, StudyClassworkScript) for parents, _ in classwork for row in parents
+        ),
     )
     if commit:
         await db.commit()
