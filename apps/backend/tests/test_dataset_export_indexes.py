@@ -16,6 +16,11 @@ PART1 = "ratings/delivered/Part 1 - Class revision material"
 PART2 = "ratings/delivered/Part 2 - Student-specific revision material"
 H1_HEADER = ("rater", "external_packet_id", "criterion", "score", "comment")
 H2_HEADER = ("rater", "external_packet_id", "criterion", "chose", "favoured_arm")
+DOCUMENTS_HEADER = ("rater", "external_packet_id", "state", "date_completed", "closing_comment")
+DOCUMENTS = [
+    ("rater-2", "h1-pkt-033", "complete", "September 2nd, 2026.", "Clear throughout."),
+    ("rater-1", "h2-pkt-004", "complete", "", ""),
+]
 
 
 def _copied(path: str, body: bytes = b"x") -> Entry:
@@ -28,6 +33,7 @@ def _workbook(h1_rows: list[tuple], h2_rows: list[tuple]) -> bytes:
     for title, header, rows in (
         ("H1 scores", H1_HEADER, h1_rows),
         ("H2 comparisons", H2_HEADER, h2_rows),
+        ("Coverage", DOCUMENTS_HEADER, DOCUMENTS),
     ):
         sheet = book.create_sheet(title)
         sheet.append(header)
@@ -65,6 +71,18 @@ def test_each_rating_is_a_row_that_names_the_document_it_was_returned_in():
     ]
     part2 = _table(release, "ratings/part2_judgements.csv")
     assert part2[1][-1] == f"{PART2}/Rater 1/R1-P2-01 h2-pkt-004.docx"
+
+
+def test_each_returned_document_is_a_row_with_its_date_and_closing_comment():
+    documents = _table(
+        indexed(_ratings_release([("rater-2", "h1-pkt-033", 1, 5, None)])),
+        "ratings/documents.csv",
+    )
+    assert documents == [
+        [*DOCUMENTS_HEADER, "document"],
+        [*DOCUMENTS[0], f"{PART1}/Rater 2/R2-P1-01 h1-pkt-033.docx"],
+        [*DOCUMENTS[1], f"{PART2}/Rater 1/R1-P2-01 h2-pkt-004.docx"],
+    ]
 
 
 def test_a_rating_with_no_returned_document_stops_the_export():

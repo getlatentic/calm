@@ -76,6 +76,11 @@ def _ratings(files: Files) -> list[Entry]:
             workbook["H2 comparisons"].iter_rows(values_only=True),
             documents,
         ),
+        _rating_table(
+            "ratings/documents.csv",
+            workbook["Coverage"].iter_rows(values_only=True),
+            documents,
+        ),
     ]
 
 

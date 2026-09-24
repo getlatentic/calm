@@ -23,6 +23,10 @@ configs:
   data_files:
   - split: train
     path: ratings/part2_judgements.csv
+- config_name: documents
+  data_files:
+  - split: train
+    path: ratings/documents.csv
 
 ---
 
@@ -65,6 +69,7 @@ issued, 51 returned with comparisons, **199 comparisons**.
 | `ratings/allocation/` | which packet went to which rater, and in what order |
 | `ratings/part1_ratings.csv` | the 1,212 Part 1 scores, one row each, with the returned document it was read from |
 | `ratings/part2_judgements.csv` | the 199 Part 2 comparisons, one row each, with the returned document it was read from |
+| `ratings/documents.csv` | the 196 returned documents, one row each: how much was answered, the date the rater wrote, and their closing comment on the set |
 | `ratings/workbooks/2026-09-13-ratings.xlsx` | the workbook the scores and comparisons were entered into, with the learner table, the judge's scores and the generation record |
 
 | `ratings/instrument/` | the guide the raters worked from, and the pilot worksheets |
@@ -74,9 +79,11 @@ issued, 51 returned with comparisons, **199 comparisons**.
 
 `ratings/part1_ratings.csv` and `ratings/part2_judgements.csv` hold the scores and comparisons of
 `ratings/workbooks/2026-09-13-ratings.xlsx`, the workbook as it stood when rating closed, one row
-each. Each row adds the path of the document the rater returned, so every rating can be checked
-against the page it was written on. The tables are built from the workbook and the documents and
-add nothing to them.
+each. `ratings/documents.csv` holds its `Coverage` sheet, one row per returned document, with the
+date the rater wrote on the set and the comment they left on its last page, which belong to the
+whole set rather than to any one score. Each row adds the path of the document the rater
+returned, so every rating can be checked against the page it was written on. The tables are built
+from the workbook and the documents and add nothing to them.
 
 ## Blinding
 
