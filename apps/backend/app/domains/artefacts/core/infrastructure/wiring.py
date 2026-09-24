@@ -16,7 +16,8 @@ from app.domains.artefacts.core.infrastructure.repository import ArtefactReposit
 
 def build_artefact_service() -> ArtefactApplicationService:
     """Read/approve/export over persisted artefacts."""
-    return ArtefactApplicationService(ArtefactRepository(), ArtefactStore())
+    repository = ArtefactRepository()
+    return ArtefactApplicationService(repository, ArtefactStore(), approvals=repository)
 
 
 def build_lifecycle_manager() -> ArtefactLifecycleManager:

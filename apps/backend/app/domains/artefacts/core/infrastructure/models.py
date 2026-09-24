@@ -176,3 +176,23 @@ class MaterialSpecificationRecord(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
     )
+
+
+class MaterialApproval(Base):
+    """One teacher approval of one version of a material. Approvals are added, never edited."""
+
+    __tablename__ = "material_approvals"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    approval_id: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    artefact_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("artefacts.artefact_id", name="fk_material_approvals_artefact_id"),
+        index=True,
+    )
+    #: The version of the material the teacher saw and approved.
+    approved_version: Mapped[int] = mapped_column(Integer)
+    approved_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    approved_at: Mapped[datetime] = mapped_column(
+        DateTime, default=lambda: datetime.now(timezone.utc), server_default=text("now()")
+    )

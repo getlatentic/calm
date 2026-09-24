@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+from typing import Protocol
 
 from pydantic import ValidationError
 from sqlalchemy import delete, text
@@ -35,6 +36,12 @@ _SUBTOPIC_SQL = text(
 )
 
 
+class ClassTestMaterialRecords(Protocol):
+    """Keeps the class test's material record in step with its questions."""
+
+    async def ensure(self, db: AsyncSession, *, plan_version_id: str, source: str) -> object: ...
+
+
 class DiagnosticGenerationError(Exception):
     """Raised when a diagnostic cannot be generated for a plan version."""
 
@@ -44,8 +51,10 @@ class DiagnosticGenerationService:
         self,
         generator: DiagnosticItemGenerator | None = None,
         specifications: MaterialSpecifications | None = None,
+        materials: ClassTestMaterialRecords | None = None,
     ) -> None:
         self.specifications = specifications
+        self.materials = materials
         self.generator = generator or DiagnosticItemGenerator()
 
     async def generate_for_plan(
@@ -114,6 +123,8 @@ class DiagnosticGenerationService:
                 delete(ExitTicketItem).where(ExitTicketItem.plan_version_id == plan_version_id)
             )
             db.add_all([ExitTicketItem(**payload) for payload in item_payloads])
+            if self.materials is not None:
+                await self.materials.ensure(db, plan_version_id=plan_version_id, source="generated")
             await db.commit()
             return len(item_payloads)
 

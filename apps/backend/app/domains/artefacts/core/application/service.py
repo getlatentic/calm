@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.ports import (
     ArtefactReadPort,
+    MaterialApprovals,
     ReviewPackExportPort,
 )
 from app.domains.artefacts.core.domain.types import (
@@ -39,9 +40,12 @@ class ArtefactApplicationService:
         self,
         repository: ArtefactReadPort,
         artefact_store: ReviewPackExportPort,
+        *,
+        approvals: MaterialApprovals,
     ) -> None:
         self.repository = repository
         self.artefact_store = artefact_store
+        self.approvals = approvals
 
     async def get_artefact(
         self,
@@ -103,6 +107,12 @@ class ArtefactApplicationService:
         if expected_version is not None and target.version != expected_version:
             await db.rollback()
             raise ArtefactApplicationError(409, "artefact_changed")
+        self.approvals.record_approval(
+            db,
+            artefact_id=target.artefact_id,
+            approved_version=target.version,
+            approved_by=reviewed_by,
+        )
         target.review_status = ArtefactReviewStatus.APPROVED
         target.reviewed_at = utc_now()
         target.reviewed_by = reviewed_by

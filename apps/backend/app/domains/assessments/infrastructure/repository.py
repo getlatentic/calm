@@ -5,12 +5,20 @@ from collections.abc import Sequence
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.domain.types import (
+    ArtefactReviewStatus,
+    ArtefactScope,
+    ArtefactType,
+)
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.curriculum.models.knowledge_components import KnowledgeComponent
 from app.domains.learners.models import LearnerProfile
+from app.shared.ids import PublicIdPrefix, new_public_id
+from app.shared.json_types import JsonObject
 
 _SUBTOPIC_SQL = text(
     """
@@ -229,3 +237,50 @@ class AssessmentRepository:
         await db.commit()
         await db.refresh(submission)
         return submission
+
+
+class ClassTestMaterials:
+    """The class test's material record: one per plan version, its content read from the items.
+
+    The items in ``exit_ticket_items`` stay the only copy of the questions, because grading
+    and students' answers depend on them. The record is what the materials API, the approval
+    log and the revision history address.
+    """
+
+    async def ensure(self, db: AsyncSession, *, plan_version_id: str, source: str) -> Artefact:
+        """Create the record, or mark a changed set of questions as a new version of it.
+
+        Joins the caller's transaction; the caller commits it with the items.
+        """
+        released = (
+            await db.execute(
+                select(PlanVersion.assessment_released_at).where(
+                    PlanVersion.version_id == plan_version_id
+                )
+            )
+        ).scalar_one_or_none() is not None
+        status = ArtefactReviewStatus.APPROVED if released else ArtefactReviewStatus.PENDING
+        record = (
+            await db.execute(
+                select(Artefact)
+                .where(Artefact.artefact_type == ArtefactType.DIAGNOSTIC.value)
+                .where(Artefact.plan_version_id == plan_version_id)
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        manifest: JsonObject = {"plan_version_id": plan_version_id, "source": source}
+        if record is None:
+            record = Artefact(
+                artefact_id=new_public_id(PublicIdPrefix.ARTEFACT),
+                artefact_type=ArtefactType.DIAGNOSTIC.value,
+                scope=ArtefactScope.CLASS_LEVEL.value,
+                plan_version_id=plan_version_id,
+                manifest=manifest,
+                review_status=status,
+            )
+            db.add(record)
+            return record
+        record.manifest = manifest
+        record.review_status = status
+        record.version = record.version + 1
+        return record

@@ -8,6 +8,8 @@ root and a test substitutes a fake without a database.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
 from typing import TYPE_CHECKING, Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -56,6 +58,26 @@ class ArtefactReadPort(Protocol):
         limit: int,
         owned_plan_version_ids: Sequence[str] | None = None,
     ) -> list[Artefact]: ...
+
+
+@dataclass(frozen=True)
+class Approval:
+    """One teacher approval of one version of a material."""
+
+    approval_id: str
+    approved_version: int
+    approved_by: str | None
+    approved_at: datetime
+
+
+class MaterialApprovals(Protocol):
+    """Every approval of a material, kept with the version it approved."""
+
+    def record_approval(
+        self, db: AsyncSession, *, artefact_id: str, approved_version: int, approved_by: str | None
+    ) -> None: ...
+
+    async def list_approvals(self, db: AsyncSession, artefact_id: str) -> list[Approval]: ...
 
 
 class ReviewPackExportPort(Protocol):
