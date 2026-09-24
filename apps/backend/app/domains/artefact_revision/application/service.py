@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.concluded_guard import is_concluded
+from app.db.concluded_record import is_concluded
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import (
     RevisionExecutionOutcome,

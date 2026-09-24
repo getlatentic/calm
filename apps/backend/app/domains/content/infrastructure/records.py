@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy import ColumnElement, Select, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.concluded_guard import is_concluded
+from app.db.concluded_record import is_concluded
 from app.domains.artefact_revision.application.diagnostic_executor import (
     build_diagnostic_payload,
 )
