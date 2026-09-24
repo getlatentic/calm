@@ -3,7 +3,6 @@
 from typing import TypedDict
 
 from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
-from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
@@ -41,12 +40,11 @@ def project_condition_request_fields(
     sources: LessonSources,
     figures: FigureSource = "reference",
     specification: ContentSpecification | None = None,
-    expert_sources: ExpertSources = ExpertSources.LESSON_NOTE,
 ) -> ConditionRequestFields:
     """Assemble common fields without choosing a concrete request type."""
     policy = ReviewPackGenerationPolicy.model_validate(policy, from_attributes=True)
     units = SectionGenerationUnitProjector(
-        SourceEvidenceProjector(figures=figures), expert_sources
+        SourceEvidenceProjector(figures=figures), sources.expert
     ).project(
         plan=session_plan,
         policy=policy,

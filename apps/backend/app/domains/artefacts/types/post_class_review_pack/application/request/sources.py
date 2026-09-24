@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
+
 
 @dataclass(frozen=True)
 class LessonSource:
@@ -16,9 +18,10 @@ class LessonSource:
 
 @dataclass(frozen=True)
 class LessonSources:
-    """The ordered sources resolved for one frozen lesson plan."""
+    """The ordered sources resolved for one frozen lesson plan, and which expert content is read."""
 
     items: tuple[LessonSource, ...] = ()
+    expert: ExpertSources = ExpertSources.LESSON_NOTE
 
     @classmethod
     def unresolved(cls, citations: list[str]) -> LessonSources:

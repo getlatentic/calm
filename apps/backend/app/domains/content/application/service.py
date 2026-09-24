@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefact_revision.application.service import RevisionRecord
 from app.domains.artefacts.core.application.ports import Approval
 from app.domains.content.application.errors import ContentError
-from app.domains.content.application.generation import ContentGenerator
+from app.domains.content.application.generation import ContentGenerator, GenerationChoices
 from app.domains.content.application.kinds import ContentKind
 from app.domains.content.application.records import ContentItem, ContentRecord, ContentRecords
 from app.domains.content.application.review import Revisions
@@ -67,16 +67,16 @@ class ContentService:
         plan_version_id: str,
         type: ContentType,
         level: Level,
-        pipeline: str | None,
+        choices: GenerationChoices,
     ) -> ContentItem:
-        if pipeline is not None and type is not ContentType.REVISION_NOTE:
-            raise ContentError(422, "pipeline_versions_apply_to_the_revision_pack_only")
+        if choices.made() and type is not ContentType.REVISION_NOTE:
+            raise ContentError(422, "generation_choices_apply_to_the_revision_note_only")
         await self._refuse_if_concluded(db, plan_version_id)
         generator = self._generators.get(type)
         if generator is None:
             raise ContentError(422, f"{type.value}_is_not_generated_from_a_plan_version")
         content_id = await generator.generate(
-            db, plan_version_id=plan_version_id, level=level, pipeline=pipeline
+            db, plan_version_id=plan_version_id, level=level, choices=choices
         )
         return await self.get(db, content_id)
 

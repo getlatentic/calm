@@ -92,19 +92,26 @@ def test_2026_08_25_reproduces_every_prompt_input_part_1_fingerprinted() -> None
 
 
 def test_a_pack_records_its_specification_revision_and_pipeline() -> None:
+    from app.domains.artefacts.types.post_class_review_pack.application.grounding import Grounding
     from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501
         StudentPackGenerationService,
+    )
+    from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import (
+        ExpertSources,
     )
 
     service = StudentPackGenerationService(
         base_generator=object(),  # type: ignore[arg-type]
         learner_personaliser=object(),  # type: ignore[arg-type]
+        lesson_notes=object(),  # type: ignore[arg-type]
         pipeline=ReviewPackPipeline.V2026_08_25,
     )
 
-    assert service._provenance(PACK) == {
+    assert service._provenance(PACK, Grounding(ExpertSources.TEXTBOOK, None)) == {
         "specification": {"kind": "post_class_review_pack", "revision": 1},
         "pipeline": "2026-08-25",
+        "expert_sources": "textbook",
+        "lesson_note": None,
     }
 
 

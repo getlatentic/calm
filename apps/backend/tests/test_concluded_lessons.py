@@ -17,6 +17,7 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.application.errors import ContentError
+from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import ContentType, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.content.infrastructure.wiring import build_content_service
@@ -133,7 +134,7 @@ async def test_content_of_a_concluded_lesson_is_refused_before_any_work(db) -> N
             plan_version_id=CONCLUDED,
             type=ContentType.LESSON_NOTE,
             level=Level.CLASS,
-            pipeline=None,
+            choices=GenerationChoices(),
         )
     with pytest.raises(ContentError) as approving:
         await service.approve(

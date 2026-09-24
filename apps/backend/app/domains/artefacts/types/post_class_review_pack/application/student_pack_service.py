@@ -33,6 +33,12 @@ from app.domains.artefacts.types.post_class_review_pack.application.generation_r
     BaseReviewPackGenerator,
     ReviewPackPersonaliser,
 )
+from app.domains.artefacts.types.post_class_review_pack.application.grounding import (
+    ApprovedLessonNotes,
+    Grounding,
+    chosen_grounding,
+    recorded_grounding,
+)
 from app.domains.artefacts.types.post_class_review_pack.application.learner_state_input import (
     to_session_signals,
     to_spec_objective_state,
@@ -50,6 +56,7 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sche
 from app.domains.artefacts.types.post_class_review_pack.application.request.sources import (
     LessonSources,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     BASE_REVIEW_PACK_POLICY,
     PERSONALISED_REVIEW_PACK_POLICY,
@@ -92,19 +99,43 @@ class StudentPackGenerationService:
         self,
         base_generator: BaseReviewPackGenerator,
         learner_personaliser: ReviewPackPersonaliser,
+        lesson_notes: ApprovedLessonNotes,
         learner_state_service: LearnerStateService | None = None,
         specifications: ContentSpecifications | None = None,
         pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
     ) -> None:
         self.base_generator = base_generator
         self.learner_personaliser = learner_personaliser
+        self.lesson_notes = lesson_notes
         self.learner_state_service = learner_state_service or LearnerStateService()
         self.specifications = specifications
         self.pipeline = pipeline
 
-    def _provenance(self, specification: ContentSpecification) -> JsonObject:
-        """What a pack records: the specification revision and the pipeline that wrote it."""
-        return {**specification_ref(specification), "pipeline": self.pipeline.value}
+    def _provenance(self, specification: ContentSpecification, grounding: Grounding) -> JsonObject:
+        """What a pack records: its specification revision, pipeline, and grounding."""
+        return {
+            **specification_ref(specification),
+            "pipeline": self.pipeline.value,
+            **grounding.refs(),
+        }
+
+    async def _learner_grounding(self, db: AsyncSession, plan_version_id: str) -> Grounding:
+        """A learner's note is grounded as the class note it adapts; else by the study's rule."""
+        class_pack = await the_lessons_class_pack(db, plan_version_id)
+        recorded = await recorded_grounding(
+            self.lesson_notes, db, class_pack.artefact_refs if class_pack else None
+        )
+        return recorded or await chosen_grounding(
+            self.lesson_notes, db, plan_version_id, ExpertSources.LESSON_NOTE
+        )
+
+    async def _lesson_inputs(
+        self, db: AsyncSession, plan_version: PlanVersion, grounding: Grounding
+    ) -> tuple[SessionPlanView, LessonSources]:
+        """The plan with its lesson note, and the sources, as this grounding reads them."""
+        session_plan = grounding.plan(plan_version.session_plan or {})
+        references = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
+        return session_plan, grounding.sources(references)
 
     async def _specification(self, db: AsyncSession) -> ContentSpecification:
         """The pack's current stored specification; the seed revision when none is wired."""
@@ -119,7 +150,8 @@ class StudentPackGenerationService:
         if row is None:
             raise StudentPackGenerationError("plan_version_not_found")
         plan_version, _plan = row
-        session_plan = SessionPlanView.model_validate(plan_version.session_plan or {})
+        grounding = await self._learner_grounding(db, plan_version_id)
+        session_plan, sources = await self._lesson_inputs(db, plan_version, grounding)
 
         student_profile = (
             (
@@ -159,7 +191,6 @@ class StudentPackGenerationService:
             for objective in learner_state.objective_states
         }
 
-        sources = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
         specification = await self._specification(db)
         with replay_context(
             kind="student_pack",
@@ -172,6 +203,7 @@ class StudentPackGenerationService:
                 plan_version_id=plan_version_id,
                 session_plan=session_plan,
                 sources=sources,
+                grounding=grounding,
             )
             result = await self.learner_personaliser.personalise(
                 session_plan=session_plan,
@@ -193,7 +225,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.LEARNER_LEVEL,
             student_id=student_id,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs=self._provenance(specification),
+            artefact_refs=self._provenance(specification, grounding),
             # The learner's band per objective (remediate / reinforce / extend),
             # so the student's revision note can explain how it was pitched.
             personalisation_bands={
@@ -211,10 +243,9 @@ class StudentPackGenerationService:
         db: AsyncSession,
         plan_version_id: str,
         session_plan: SessionPlanView,
-        sources: LessonSources | None = None,
+        sources: LessonSources,
+        grounding: Grounding,
     ) -> tuple[Artefact, list[ReviewPackSection]]:
-        if sources is None:
-            sources = await resolve_lesson_sources(SqlAlchemyExcerpts(db), session_plan)
         specification = await self._specification(db)
         base = await self.base_generator.generate(
             session_plan=session_plan,
@@ -233,7 +264,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.CLASS_LEVEL,
             student_id=None,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs=self._provenance(specification),
+            artefact_refs=self._provenance(specification, grounding),
         )
         return artefact, base.sections
 
@@ -257,7 +288,8 @@ class StudentPackGenerationService:
         db: AsyncSession,
         plan_version_id: str,
         session_plan: SessionPlanView,
-        sources: LessonSources | None = None,
+        sources: LessonSources,
+        grounding: Grounding,
     ) -> list[ReviewPackSection]:
         existing = await the_lessons_class_pack(db, plan_version_id)
         if existing is not None:
@@ -278,16 +310,23 @@ class StudentPackGenerationService:
             plan_version_id=plan_version_id,
             session_plan=session_plan,
             sources=sources,
+            grounding=grounding,
         )
         # Commit the base now, releasing the lock before the (slow) student-pack
         # generation continues. Nothing student-specific is written before this.
         await db.commit()
         return sections
 
-    async def ensure_base_artefact(self, *, db: AsyncSession, plan_version_id: str) -> Artefact:
-        """Return the lesson's class-level base pack for teacher review, generating it.
+    async def ensure_base_artefact(
+        self,
+        *,
+        db: AsyncSession,
+        plan_version_id: str,
+        expert: ExpertSources = ExpertSources.LESSON_NOTE,
+    ) -> Artefact:
+        """The lesson's class pack, generated pending from the chosen sources if it has none.
 
-        (as ``pending``) if it doesn't exist yet. Backs the teacher base-review screen.
+        Backs the teacher base-review screen.
         """
         existing = await the_lessons_class_pack(db, plan_version_id)
         if existing is not None:
@@ -302,6 +341,8 @@ class StudentPackGenerationService:
         existing = await the_lessons_class_pack(db, plan_version_id, lock=True)
         if existing is not None:
             return existing
+        grounding = await chosen_grounding(self.lesson_notes, db, plan_version_id, expert)
+        session_plan, sources = await self._lesson_inputs(db, plan_version, grounding)
         with replay_context(
             kind="study_pack_base",
             correlation_id=plan_version_id,
@@ -310,7 +351,9 @@ class StudentPackGenerationService:
             artefact, _sections = await self._generate_base_artefact(
                 db=db,
                 plan_version_id=plan_version_id,
-                session_plan=SessionPlanView.model_validate(plan_version.session_plan or {}),
+                session_plan=session_plan,
+                sources=sources,
+                grounding=grounding,
             )
         await db.commit()
         await db.refresh(artefact)

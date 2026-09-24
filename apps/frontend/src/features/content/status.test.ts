@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { audienceLine, currentContent, contentStatus } from "./status";
+import { audienceLine, currentContent, contentStatus, groundingLine } from "./status";
 import { ContentSummary } from "./types";
 
 const item = (overrides: Partial<ContentSummary>): ContentSummary => ({
@@ -51,5 +51,28 @@ describe("audienceLine", () => {
     expect(audienceLine("the teacher who will teach this lesson")).toBe(
       "the teacher who will teach this lesson"
     );
+  });
+});
+
+describe("groundingLine", () => {
+  const note = { id: "AT-N", version: 2, origin: "teacher" as const };
+
+  it("names the lesson note a revision note read, and the textbook where it read that too", () => {
+    expect(groundingLine({ expert_sources: "lesson-note", lesson_note: note })).toBe(
+      "Grounded in lesson note version 2"
+    );
+    expect(groundingLine({ expert_sources: "both", lesson_note: note })).toBe(
+      "Grounded in lesson note version 2 and the textbook"
+    );
+    expect(groundingLine({ expert_sources: "textbook", lesson_note: null })).toBe(
+      "Grounded in the textbook"
+    );
+  });
+
+  it("says so when there was no approved note to read, and nothing when none is recorded", () => {
+    expect(groundingLine({ expert_sources: "lesson-note", lesson_note: null })).toBe(
+      "Grounded in the textbook: the lesson had no approved lesson note"
+    );
+    expect(groundingLine({ pipeline: "2026-09-02" })).toBeNull();
   });
 });

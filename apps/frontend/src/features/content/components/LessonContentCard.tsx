@@ -1,11 +1,13 @@
+import { useState } from "react";
+
 import { Link } from "@/shared/router";
 
 import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
 import { useGenerateContent, useLessonContent, useContentTypes } from "../hooks/useContent";
-import { audienceLine, currentContent, contentStatus } from "../status";
-import { Audience, ContentSummary, ContentTypeInfo } from "../types";
+import { EXPERT_SOURCES, audienceLine, currentContent, contentStatus } from "../status";
+import { Audience, ContentSummary, ContentTypeInfo, ExpertSources } from "../types";
 
 function SpecDetails({ info }: { info: ContentTypeInfo }) {
   const { spec } = info;
@@ -40,17 +42,56 @@ function SpecDetails({ info }: { info: ContentTypeInfo }) {
   );
 }
 
+/** Which expert content a revision note is grounded in; the teacher's lesson note by default. */
+function SourcesChoice({
+  value,
+  onChange,
+  noteApproved,
+}: {
+  value: ExpertSources;
+  onChange: (sources: ExpertSources) => void;
+  noteApproved: boolean;
+}) {
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-xs text-(--ink-2)">
+      Grounded in
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value as ExpertSources)}
+        className="rounded-md border border-(--line) bg-(--surface) px-2 py-1 text-xs text-(--ink)"
+      >
+        {EXPERT_SOURCES.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <span className="text-(--muted)">
+        {value === "textbook"
+          ? "The lesson note is not read."
+          : noteApproved
+            ? "Your approved lesson note is read; a step it does not cover uses the textbook."
+            : "Your lesson note is not approved yet, so the textbook is used until it is."}
+      </span>
+    </label>
+  );
+}
+
 function ContentRow({
   info,
   item,
   planVersionId,
+  noteApproved,
 }: {
   info: ContentTypeInfo;
   item: ContentSummary | undefined;
   planVersionId: string;
+  noteApproved: boolean;
 }) {
   const generate = useGenerateContent(planVersionId);
+  const [sources, setSources] = useState<ExpertSources>("lesson-note");
   const status = contentStatus(item);
+  const choosesSources = info.type === "revision-note" && !item;
   return (
     <li className="space-y-2 border-t border-(--line) pt-3 first:border-t-0 first:pt-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -60,6 +101,9 @@ function ContentRow({
       <p className="text-xs text-(--ink-2)">{info.spec.material}</p>
       <p className="text-xs text-(--muted)">For {audienceLine(info.spec.audience)}</p>
       <SpecDetails info={info} />
+      {choosesSources ? (
+        <SourcesChoice value={sources} onChange={setSources} noteApproved={noteApproved} />
+      ) : null}
       <div className="flex flex-wrap items-center gap-4">
         {item ? (
           <Link
@@ -73,7 +117,9 @@ function ContentRow({
             size="sm"
             variant="secondary"
             isLoading={generate.isPending}
-            onClick={() => generate.mutate(info.type)}
+            onClick={() =>
+              generate.mutate({ type: info.type, sources: choosesSources ? sources : undefined })
+            }
           >
             Create it
           </Button>
@@ -107,6 +153,7 @@ export function LessonContentCard({ planVersionId }: { planVersionId: string }) 
   const types = useContentTypes();
   const lessonContent = useLessonContent(planVersionId);
   const loaded = lessonContent.data ?? [];
+  const noteApproved = currentContent(loaded, "lesson-note")?.review_status === "approved";
 
   if (types.isLoading || lessonContent.isLoading) {
     return <p className="text-sm text-(--muted)">Loading…</p>;
@@ -138,6 +185,7 @@ export function LessonContentCard({ planVersionId }: { planVersionId: string }) 
                   info={info}
                   item={currentContent(loaded, info.type)}
                   planVersionId={planVersionId}
+                  noteApproved={noteApproved}
                 />
               ))}
           </ul>

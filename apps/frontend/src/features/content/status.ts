@@ -1,4 +1,4 @@
-import { ContentSummary, ContentTypeSlug } from "./types";
+import { ContentSummary, ContentTypeSlug, ExpertSources } from "./types";
 
 export type ContentStatus = {
   label: string;
@@ -35,4 +35,21 @@ export function contentStatus(item: ContentSummary | undefined): ContentStatus {
   return item.type === "class-test"
     ? { label: "Sent to students", variant: "success" }
     : { label: "Approved", variant: "success" };
+}
+
+/** The choices of expert content a revision note can be grounded in, as a teacher reads them. */
+export const EXPERT_SOURCES: { value: ExpertSources; label: string }[] = [
+  { value: "lesson-note", label: "Your lesson note" },
+  { value: "textbook", label: "The textbook" },
+  { value: "both", label: "Both" },
+];
+
+/** What a revision note was grounded in, from its provenance; nothing where it records none. */
+export function groundingLine(provenance: ContentSummary["provenance"]): string | null {
+  const { expert_sources: sources, lesson_note: note } = provenance;
+  if (!sources) return null;
+  if (sources === "textbook") return "Grounded in the textbook";
+  if (!note) return "Grounded in the textbook: the lesson had no approved lesson note";
+  const version = `lesson note version ${note.version}`;
+  return sources === "both" ? `Grounded in ${version} and the textbook` : `Grounded in ${version}`;
 }

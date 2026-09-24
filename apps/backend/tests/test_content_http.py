@@ -284,6 +284,12 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
         "/content", json={"plan_version_id": PLAN, "type": "revision-note", "level": "learner"}
     )
     assert learner_pack.status_code == 422
+    for body in (
+        {"type": "revision-note", "sources": "encyclopaedia"},
+        {"type": "class-test", "sources": "textbook"},
+    ):
+        refused_sources = await http.post("/content", json={"plan_version_id": PLAN, **body})
+        assert refused_sources.status_code == 422, body
 
     caller.actor = _actor(OTHER_TEACHER, "teacher")
     assert (await http.get(f"/content/{draft['id']}")).status_code == 403

@@ -10,7 +10,7 @@ import {
   listRevisions,
   reviseContent,
 } from "../api/content";
-import { ContentTypeSlug } from "../types";
+import { ContentTypeSlug, ExpertSources } from "../types";
 
 const keys = {
   types: ["contentTypes"] as const,
@@ -51,7 +51,8 @@ export function useContentApprovals(contentId: string) {
 export function useGenerateContent(planVersionId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (type: ContentTypeSlug) => generateContent(planVersionId as string, type),
+    mutationFn: ({ type, sources }: { type: ContentTypeSlug; sources?: ExpertSources }) =>
+      generateContent(planVersionId as string, type, "class", sources),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["content"] }),
   });
 }

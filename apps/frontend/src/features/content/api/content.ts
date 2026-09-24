@@ -7,6 +7,7 @@ import {
   ContentSummary,
   ContentTypeInfo,
   ContentTypeSlug,
+  ExpertSources,
   Revision,
 } from "../types";
 
@@ -30,15 +31,19 @@ export const findContent = (
 export const getContent = (contentId: string): Promise<ContentItem> =>
   apiFetch<ContentItem>(id(contentId));
 
-/** Generate content of one type from a frozen plan version; it stays pending until approved. */
+/**
+ * Generate content of one type from a frozen plan version; it stays pending until approved.
+ * A revision note can name the expert content it is grounded in; the lesson note otherwise.
+ */
 export const generateContent = (
   planVersionId: string,
   type: ContentTypeSlug,
-  level: Level = "class"
+  level: Level = "class",
+  sources?: ExpertSources
 ): Promise<ContentItem> =>
   apiFetch<ContentItem>(CONTENT, {
     method: "POST",
-    body: JSON.stringify({ plan_version_id: planVersionId, type, level }),
+    body: JSON.stringify({ plan_version_id: planVersionId, type, level, sources }),
   });
 
 /** Revise it with the teacher's feedback; it goes back to pending review. */

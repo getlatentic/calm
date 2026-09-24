@@ -41,11 +41,13 @@ export type ContentSummary = {
   created_at: string | null;
   /** Its lesson's study has concluded: it can be read, never changed. */
   read_only: boolean;
-  /** Where it came from, and the spec revision and pipeline version it was generated with. */
+  /** Where it came from, and the spec revision, pipeline and sources it was generated with. */
   provenance: {
     origin?: Origin;
     specification?: { kind: string; revision: number };
     pipeline?: string;
+    expert_sources?: ExpertSources;
+    lesson_note?: { id: string; version: number; origin: Origin | null } | null;
   };
 };
 
@@ -67,6 +69,9 @@ export type Approval = {
 
 /** Where a piece of content came from. */
 export type Origin = "teacher" | "study_record" | "generated";
+
+/** The expert content a revision note is grounded in. */
+export type ExpertSources = "lesson-note" | "textbook" | "both";
 
 /** The note for one plan step, as markdown. */
 export type NoteSection = { step_id: string; body: string };

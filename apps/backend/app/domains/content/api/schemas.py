@@ -7,6 +7,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from app.domains.artefacts.core.domain.specification import ContentSpecification
+from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.content.domain.types import Audience, ContentType, Level
 from app.shared.json_types import JsonObject
 from app.shared.schema_base import StrictRequest
@@ -79,8 +80,10 @@ class GenerateContentRequest(StrictRequest):
     plan_version_id: str = Field(..., min_length=1)
     type: ContentType
     level: Level = Level.CLASS
-    #: The revision pack's pipeline version, by date; the latest when omitted.
+    #: The revision note's pipeline version, by date; the latest when omitted.
     pipeline: str | None = None
+    #: The expert content a revision note is grounded in; the lesson note when omitted.
+    sources: ExpertSources | None = None
 
 
 class ContentSummary(BaseModel):

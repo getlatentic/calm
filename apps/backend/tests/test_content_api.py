@@ -18,6 +18,7 @@ from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStat
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
+from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.service import ContentService
 from app.domains.content.domain.types import ContentType, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
@@ -31,12 +32,12 @@ PLAN = "LPV-M1"
 class _Generator:
     def __init__(self, content_id: str) -> None:
         self.content_id = content_id
-        self.calls: list[tuple[str, Level, str | None]] = []
+        self.calls: list[tuple[str, Level, GenerationChoices]] = []
 
     async def generate(
-        self, db, *, plan_version_id: str, level: Level, pipeline: str | None
+        self, db, *, plan_version_id: str, level: Level, choices: GenerationChoices
     ) -> str:  # type: ignore[no-untyped-def]
-        self.calls.append((plan_version_id, level, pipeline))
+        self.calls.append((plan_version_id, level, choices))
         return self.content_id
 
 
@@ -154,30 +155,28 @@ async def test_a_class_tests_content_is_its_questions(db) -> None:
 
 
 @pytest.mark.asyncio
-async def test_generation_goes_to_the_types_generator_and_pipelines_are_the_packs(db) -> None:
+async def test_generation_goes_to_the_types_generator_with_the_revision_notes_choices(db) -> None:
     await _seed(db)
     generator = _Generator("AT-pack")
     service = _service(generator=generator)
+    choices = GenerationChoices(pipeline="2026-08-25", sources="textbook")
 
     made = await service.generate(
-        db,
-        plan_version_id=PLAN,
-        type=ContentType.REVISION_NOTE,
-        level=Level.CLASS,
-        pipeline="2026-08-25",
+        db, plan_version_id=PLAN, type=ContentType.REVISION_NOTE, level=Level.CLASS, choices=choices
     )
 
     assert made.record.content_id == "AT-pack"
-    assert generator.calls == [(PLAN, Level.CLASS, "2026-08-25")]
-    with pytest.raises(ContentError) as not_a_pack:
-        await service.generate(
-            db,
-            plan_version_id=PLAN,
-            type=ContentType.CLASS_TEST,
-            level=Level.CLASS,
-            pipeline="2026-08-25",
-        )
-    assert not_a_pack.value.status_code == 422
+    assert generator.calls == [(PLAN, Level.CLASS, choices)]
+    for choice in (GenerationChoices(pipeline="2026-08-25"), GenerationChoices(sources="both")):
+        with pytest.raises(ContentError) as not_a_revision_note:
+            await service.generate(
+                db,
+                plan_version_id=PLAN,
+                type=ContentType.CLASS_TEST,
+                level=Level.CLASS,
+                choices=choice,
+            )
+        assert not_a_revision_note.value.status_code == 422
 
 
 @pytest.mark.asyncio
@@ -358,6 +357,6 @@ async def test_a_lesson_plan_is_revised_as_a_plan_and_not_generated_from_a_versi
             plan_version_id="LPV-LP1",
             type=ContentType.LESSON_PLAN,
             level=Level.CLASS,
-            pipeline=None,
+            choices=GenerationChoices(),
         )
     assert refused.value.status_code == 422

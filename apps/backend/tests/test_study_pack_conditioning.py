@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from copy import deepcopy
+from dataclasses import replace
 from typing import get_args
 
 import pytest
@@ -503,16 +504,12 @@ def _note_units(condition: ConditionCode):
     ).units
 
 
-def _evidence_refs(expert_sources: ExpertSources) -> list[str]:
-    units = (
-        BaseReviewPackRequestBuilder(expert_sources=expert_sources)
-        .build(
-            session_plan=_PLAN_WITH_NOTE,
-            policy=profile_for(Hypothesis.H1, ConditionCode.C2),
-            sources=LessonSources.unresolved(_PLAN_WITH_NOTE.references),
-        )
-        .units
-    )
+def _evidence_refs(expert: ExpertSources) -> list[str]:
+    units = BUILDER.build(
+        session_plan=_PLAN_WITH_NOTE,
+        policy=profile_for(Hypothesis.H1, ConditionCode.C2),
+        sources=replace(LessonSources.unresolved(_PLAN_WITH_NOTE.references), expert=expert),
+    ).units
     return [item.source_ref for item in units[0].source_evidence]
 
 

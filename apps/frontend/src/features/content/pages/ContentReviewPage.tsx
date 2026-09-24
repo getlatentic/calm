@@ -11,7 +11,7 @@ import {
   useContentRevisions,
   useReviseContent,
 } from "../hooks/useContent";
-import { contentStatus } from "../status";
+import { contentStatus, groundingLine } from "../status";
 import { ContentItem, Origin } from "../types";
 
 const ORIGINS: Record<Origin, string> = {
@@ -131,6 +131,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
     );
   }
   const spec = item.provenance.specification;
+  const grounding = groundingLine(item.provenance);
   return (
     <main className="mx-auto grid w-full max-w-[78rem] gap-6 p-6 md:grid-cols-[minmax(0,1fr)_22rem] md:p-8">
       <div className="space-y-4">
@@ -145,6 +146,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
             {spec ? ` · spec revision ${spec.revision}` : ""}
             {item.provenance.pipeline ? ` · pipeline ${item.provenance.pipeline}` : ""}
           </p>
+          {grounding ? <p className="text-xs text-(--muted)">{grounding}</p> : null}
         </header>
         <ContentView item={item} />
       </div>

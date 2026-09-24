@@ -27,6 +27,7 @@ from app.domains.content.api.schemas import (
     SpecResponse,
 )
 from app.domains.content.application.errors import ContentError
+from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.application.records import ContentItem, ContentRecord
 from app.domains.content.domain.types import ContentType, Level
 from app.domains.content.infrastructure.wiring import (
@@ -171,7 +172,9 @@ async def generate_content(
             plan_version_id=body.plan_version_id,
             type=body.type,
             level=body.level,
-            pipeline=body.pipeline,
+            choices=GenerationChoices(
+                pipeline=body.pipeline, sources=body.sources.value if body.sources else None
+            ),
         )
     except ContentError as error:
         _raise(error)

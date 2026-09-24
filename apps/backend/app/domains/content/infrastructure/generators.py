@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from enum import Enum
+from typing import TypeVar
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.lesson_note.application.service import LessonNoteError
@@ -9,6 +12,7 @@ from app.domains.artefacts.lesson_note.infrastructure.wiring import build_lesson
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationError,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
     CURRENT_PIPELINE,
     ReviewPackPipeline,
@@ -22,8 +26,19 @@ from app.domains.assessments.application.service import (
 )
 from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 from app.domains.content.application.errors import ContentError
+from app.domains.content.application.generation import GenerationChoices
 from app.domains.content.domain.types import ContentType, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+
+E = TypeVar("E", bound=Enum)
+
+
+def _chosen(kind: type[E], value: str | None, default: E, name: str) -> E:
+    """A revision note's choice, by its value; the default when none was made."""
+    try:
+        return kind(value) if value else default
+    except ValueError as error:
+        raise ContentError(422, f"unknown_{name}:{value}") from error
 
 
 def _class_level_only(level: Level, type: ContentType) -> None:
@@ -35,17 +50,15 @@ class RevisionPackGenerator:
     """The class-level pack; each learner's pack is made from their submitted work."""
 
     async def generate(
-        self, db: AsyncSession, *, plan_version_id: str, level: Level, pipeline: str | None
+        self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
     ) -> str:
         if level is not Level.CLASS:
             raise ContentError(422, "learner_packs_are_made_from_a_learners_submitted_work")
+        pipeline = _chosen(ReviewPackPipeline, choices.pipeline, CURRENT_PIPELINE, "pipeline")
+        expert = _chosen(ExpertSources, choices.sources, ExpertSources.LESSON_NOTE, "sources")
         try:
-            version = ReviewPackPipeline(pipeline) if pipeline else CURRENT_PIPELINE
-        except ValueError as error:
-            raise ContentError(422, f"unknown_pipeline:{pipeline}") from error
-        try:
-            artefact = await build_student_pack_service(version).ensure_base_artefact(
-                db=db, plan_version_id=plan_version_id
+            artefact = await build_student_pack_service(pipeline).ensure_base_artefact(
+                db=db, plan_version_id=plan_version_id, expert=expert
             )
         except StudentPackGenerationError as error:
             raise ContentError(404, str(error)) from error
@@ -56,7 +69,7 @@ class ClassTestGenerator:
     """Writes the questions for grading and the class test's record beside them."""
 
     async def generate(
-        self, db: AsyncSession, *, plan_version_id: str, level: Level, pipeline: str | None
+        self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
     ) -> str:
         _class_level_only(level, ContentType.CLASS_TEST)
         service = AssessmentApplicationService(diagnostic_service=build_diagnostic_service())
@@ -78,7 +91,7 @@ class LessonNoteGenerator:
     """Drafts the lesson note from the plan, for the teacher to check."""
 
     async def generate(
-        self, db: AsyncSession, *, plan_version_id: str, level: Level, pipeline: str | None
+        self, db: AsyncSession, *, plan_version_id: str, level: Level, choices: GenerationChoices
     ) -> str:
         _class_level_only(level, ContentType.LESSON_NOTE)
         try:

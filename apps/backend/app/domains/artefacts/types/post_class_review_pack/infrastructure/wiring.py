@@ -29,6 +29,9 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.generatio
     build_review_pack_personaliser,
     live_section_collaborators,
 )
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_notes import (
+    SqlAlchemyApprovedLessonNotes,
+)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.repository import (
     StudentPackGenerationRepository,
 )
@@ -47,6 +50,7 @@ def build_student_pack_service(
     return StudentPackGenerationService(
         base_generator=build_base_review_pack_generator(collaborators),
         learner_personaliser=build_review_pack_personaliser(collaborators),
+        lesson_notes=SqlAlchemyApprovedLessonNotes(),
         specifications=SqlAlchemyContentSpecifications(),
         pipeline=pipeline,
     )
