@@ -2,6 +2,7 @@ import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
 
+import { ConcludedRecordCard } from "../components/ConcludedRecordCard";
 import { WorkflowChecklist } from "../components/WorkflowChecklist";
 import { useExperiment, useSetExperimentSandbox } from "../hooks/useExperiments";
 import { useExperimentStatistics } from "../hooks/useExperimentResults";
@@ -469,19 +470,25 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
         )}
       </div>
 
-      <NextActionBanner base={base} snapshot={snapshot} />
+      {experiment.lifecycle_status === "ended" ? (
+        <ConcludedRecordCard experiment={experiment} base={base} />
+      ) : (
+        <>
+          <NextActionBanner base={base} snapshot={snapshot} />
 
-      {/* Conceptual framing — the four evaluation streams the protocol defines.
-          Sits above the workflow so the researcher learns the framework once
-          per session; the workflow accordion below carries the operational
-          per-step state. */}
-      <FourStreams base={base} experiment={experiment} stats={stats} />
+          {/* Conceptual framing — the four evaluation streams the protocol defines.
+              Sits above the workflow so the researcher learns the framework once
+              per session; the workflow accordion below carries the operational
+              per-step state. */}
+          <FourStreams base={base} experiment={experiment} stats={stats} />
 
-      <WorkflowChecklist
-        phases={snapshot?.phases ?? []}
-        summary={snapshot?.summary}
-        base={base}
-      />
+          <WorkflowChecklist
+            phases={snapshot?.phases ?? []}
+            summary={snapshot?.summary}
+            base={base}
+          />
+        </>
+      )}
 
       <ReproDownloadsFooter
         base={base}

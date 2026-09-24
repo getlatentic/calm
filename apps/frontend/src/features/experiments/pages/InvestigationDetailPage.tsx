@@ -1,6 +1,8 @@
 import { Link } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
+import { StudyRatingsRollup } from "@/features/study-ratings/StudyRatingsRollup";
+import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 
 import { EndStudyControl } from "../components/EndStudyControl";
 import { InvestigationExperimentsTable } from "../components/InvestigationExperimentsTable";
@@ -27,6 +29,20 @@ export default function InvestigationDetailPage({
 
   const investigation = investigationQuery.data;
   const isEnded = investigation?.status === "ended";
+  const lessons = (investigation?.experiments ?? []).flatMap((experiment) =>
+    experiment.plan_version_id
+      ? [
+          {
+            experimentId: experiment.experiment_id,
+            code: experiment.experiment_code,
+            planVersionId: experiment.plan_version_id,
+          },
+        ]
+      : []
+  );
+  const tallyQuery = useStudyRatingsTally(lessons.map((lesson) => lesson.planVersionId));
+  const tallies = tallyQuery.data ?? [];
+  const inAppPackets = resultsQuery.data?.packet_count ?? 0;
 
   if (investigationQuery.isLoading) {
     return <p className="p-8 text-sm text-(--muted)">Loading study…</p>;
@@ -84,10 +100,22 @@ export default function InvestigationDetailPage({
         <InvestigationExperimentsTable experiments={investigation.experiments} />
       </section>
 
-      <section className="mt-8 space-y-3">
-        <h2 className="text-lg font-semibold text-(--ink)">Results rollup</h2>
-        <InvestigationResultsRollup rollup={resultsQuery.data} isLoading={resultsQuery.isLoading} />
-      </section>
+      {tallies.length > 0 ? (
+        <section className="mt-8 space-y-3">
+          <h2 className="text-lg font-semibold text-(--ink)">The study&apos;s ratings</h2>
+          <StudyRatingsRollup lessons={lessons} tallies={tallies} />
+        </section>
+      ) : null}
+
+      {tallies.length === 0 || inAppPackets > 0 ? (
+        <section className="mt-8 space-y-3">
+          <h2 className="text-lg font-semibold text-(--ink)">Results rollup</h2>
+          <InvestigationResultsRollup
+            rollup={resultsQuery.data}
+            isLoading={resultsQuery.isLoading}
+          />
+        </section>
+      ) : null}
     </main>
   );
 }

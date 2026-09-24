@@ -73,9 +73,9 @@ export function H2LearnerTable({
               return (
                 <tr key={focalCase.focal_case_id} className="border-t border-(--line) align-top">
                   <td className="py-2 pr-3">
-                    <div className="font-medium text-(--ink)">
-                      {focalCase.learner_name ?? focalCase.learner_id}
-                    </div>
+                    {focalCase.learner_name ? (
+                      <div className="font-medium text-(--ink)">{focalCase.learner_name}</div>
+                    ) : null}
                     <div className="font-mono text-xs text-(--muted)">{focalCase.learner_id}</div>
                   </td>
                   <td className="py-2 pr-3">{focalCase.focal_type}</td>

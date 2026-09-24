@@ -23,3 +23,11 @@ export type ComparativeJudgement = {
 };
 
 export type StudyRatings = { scores: CriterionScore[]; judgements: ComparativeJudgement[] };
+
+/** How much the study's raters recorded about one lesson's revision notes. */
+export type StudyRatingsTally = {
+  plan_version_id: string;
+  scores: number;
+  judgements: number;
+  raters: number;
+};
