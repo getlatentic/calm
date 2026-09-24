@@ -37,8 +37,5 @@ README before reading any of them as the study's data.
 
 ## What this snapshot holds
 
-Part 1 is marked: all 144 rating documents and the four instruction sheets differ from the
-build because raters typed into them. **Part 2 is not** — its 52 documents are still as
-built. The Part 2 comparisons were entered later, and the marked copies live in the Drive
-folder this directory was taken from. Rebuild with `results.py` against Drive rather than
-against this snapshot if you need them.
+Both parts as the raters returned them, taken from Drive on 2026-09-13 (`0517aced`). Part 1
+yields all 1,212 scores; Part 2 yields 199 comparisons, with 11 of its 210 cells left blank.

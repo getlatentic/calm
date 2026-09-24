@@ -420,9 +420,7 @@ def test_the_nine_are_split_into_three_ability_thirds():
     assert all(r["lessons_sat"] >= 2 for r in rows)
 
 
-#: The committed snapshot as published: the full assignment roster, before any rater
-#: touched it. That is what makes it the right fixture for the export's roster and
-#: blinding guarantees — every cell in it is legitimately unanswered.
+#: The documents as the raters returned them: the full assignment roster, marked.
 DELIVERED = Path(__file__).resolve().parents[1] / "experiments" / "human_rating" / "delivered"
 
 
@@ -444,8 +442,9 @@ def test_the_export_carries_every_assigned_cell_and_scores_no_silence_as_a_tie()
     """Zero is a rater calling the two equal. A cell nobody answered is not a zero."""
     rows = export.ratings_long(DELIVERED, sources.plans())
     assert len(rows) == 210, "the roster is 70 objective panels by three criteria"
+    status = Counter(r["response_status"] for r in rows)
+    assert status == {"answered": 199, "blank": 11}, "the study's 199 comparisons"
     blank = [r for r in rows if r["response_status"] == "blank"]
-    assert len(blank) == len(rows), "nothing in the as-published snapshot is answered"
     assert all(r["score_used"] == "" and r["response_raw"] == "" for r in blank)
 
 
