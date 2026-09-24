@@ -58,13 +58,19 @@ function Scores({ scores }: { scores: CriterionScore[] }) {
   );
 }
 
-function Judgements({ judgements }: { judgements: ComparativeJudgement[] }) {
+function Judgements({
+  judgements,
+  noteLabel,
+}: {
+  judgements: ComparativeJudgement[];
+  noteLabel: string;
+}) {
   return (
     <div className="space-y-4">
       {byRater(judgements).map(([rater, rows]) => (
         <div key={rater} className="space-y-1">
           <p className="text-sm font-semibold text-(--ink)">
-            {rater} · {rows[0].packet} · this note was shown as {rows[0].shown_as}
+            {rater} · {rows[0].packet} · {noteLabel} was shown as {rows[0].shown_as}
           </p>
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-(--muted)">
@@ -98,7 +104,13 @@ function Judgements({ judgements }: { judgements: ComparativeJudgement[] }) {
 }
 
 /** What the study's raters recorded about one revision note, read only. */
-export function StudyRatingsPanel({ noteId }: { noteId: string }) {
+export function StudyRatingsPanel({
+  noteId,
+  noteLabel = "this note",
+}: {
+  noteId: string;
+  noteLabel?: string;
+}) {
   const ratings = useStudyRatings(noteId);
   if (ratings.isLoading) return <p className="text-sm text-(--muted)">Loading the study&apos;s ratings…</p>;
   if (ratings.isError || !ratings.data) {
@@ -118,7 +130,7 @@ export function StudyRatingsPanel({ noteId }: { noteId: string }) {
         </p>
       </div>
       {scores.length > 0 ? <Scores scores={scores} /> : null}
-      {judgements.length > 0 ? <Judgements judgements={judgements} /> : null}
+      {judgements.length > 0 ? <Judgements judgements={judgements} noteLabel={noteLabel} /> : null}
     </Card>
   );
 }

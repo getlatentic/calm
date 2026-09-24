@@ -5,11 +5,11 @@ import { Card } from "@/shared/components/ui/Card";
 
 import { ExperimentConditionGrid } from "../components/ExperimentConditionGrid";
 import { ExperimentExecutionHistory } from "../components/ExperimentExecutionHistory";
-import { ExperimentFocalCaseTable } from "../components/ExperimentFocalCaseTable";
 import { ExperimentFocalLearnerPicker } from "../components/ExperimentFocalLearnerPicker";
 import { ExperimentGenerationPanel } from "../components/ExperimentGenerationPanel";
 import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
 import { ExperimentPacketTable } from "../components/ExperimentPacketTable";
+import { H2LearnerTable } from "../components/H2LearnerTable";
 import {
   useExperiment,
   useExportExperimentPackets,
@@ -110,6 +110,8 @@ export function ExperimentHypothesisLabPage({
   // The experiment's own plan must be authored + frozen by the teacher before H1
   // can generate. H2 always follows a frozen plan, so its gate is implicitly met.
   const planFrozen = Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
+  // An ended experiment's lesson is concluded: its record is read, never regenerated.
+  const concluded = experiment.lifecycle_status === "ended";
 
   const generate = () => {
     void launchMutation.mutateAsync({ hypothesis });
@@ -129,7 +131,12 @@ export function ExperimentHypothesisLabPage({
         </span>
       </div>
 
-      {hypothesis === "H1" && !planFrozen ? (
+      {concluded ? (
+        <p className="border border-(--line) bg-(--surface) px-4 py-3 text-sm text-(--ink-2)">
+          This experiment has ended. Its lesson is concluded, so what it generated can be read and
+          nothing is generated again.
+        </p>
+      ) : hypothesis === "H1" && !planFrozen ? (
         <ExperimentPlanGate
           experimentId={experiment.experiment_id}
           planVersionId={experiment.plan_version_id}
@@ -150,7 +157,7 @@ export function ExperimentHypothesisLabPage({
         />
       )}
 
-      {hypothesis === "H2" ? (
+      {hypothesis === "H2" && !concluded ? (
         <ExperimentFocalLearnerPicker
           candidates={experiment.focal_learner_candidates ?? []}
           isSaving={focalMutation.isPending}
@@ -159,29 +166,29 @@ export function ExperimentHypothesisLabPage({
         />
       ) : null}
 
-      {/* Condition packs — full width, no wasted column. */}
-      {conditionRuns.length > 0 ? (
+      {hypothesis === "H2" && latest ? (
+        <H2LearnerTable
+          focalCases={latest.focal_cases ?? []}
+          runs={conditionRuns}
+          experimentBaseHref={baseHref}
+        />
+      ) : null}
+
+      {/* H1's condition packs — full width, no wasted column. */}
+      {hypothesis === "H1" && conditionRuns.length > 0 ? (
         <section className="space-y-2">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
-            {hypothesis === "H1"
-              ? "Conditions — C0–C3 packs + C4 teacher gate"
-              : "Personalisation packs"}
+            Conditions — C0–C3 packs + C4 teacher gate
           </p>
           <ExperimentConditionGrid
             runs={conditionRuns}
             experimentBaseHref={baseHref}
-            onRetry={
-              hypothesis === "H1" ? (code) => retryMutation.mutate(code) : undefined
-            }
+            onRetry={(code) => retryMutation.mutate(code)}
             retryingCode={retryMutation.isPending ? retryMutation.variables : null}
             onExportPack={(artefactId) => packDownload.mutate(artefactId)}
             exportingArtefactId={packDownload.isPending ? packDownload.variables : null}
           />
         </section>
-      ) : null}
-
-      {hypothesis === "H2" && (latest?.focal_cases?.length ?? 0) > 0 ? (
-        <ExperimentFocalCaseTable focalCases={latest?.focal_cases ?? []} />
       ) : null}
 
       {packets.length > 0 ? (
