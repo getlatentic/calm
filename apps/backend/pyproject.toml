@@ -37,6 +37,7 @@ dependencies = [
     "lxml>=6.1.2",
     "boto3>=1.43.75",
     "huggingface-hub>=1.8,<2",
+    "pyyaml>=6.0.3",
 ]
 
 [dependency-groups]

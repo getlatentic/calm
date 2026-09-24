@@ -90,11 +90,11 @@ export function buildLessonPrepSteps(
       status: pendingStudentNotes > 0 ? "done" : studentNotesStarted ? "auto" : "upcoming",
     },
     {
-      title: "Review, edit & accept each student's note",
+      title: "Review, revise & accept each student's note",
       detail:
         pendingStudentNotes > 0
-          ? `${pendingStudentNotes} awaiting you — read each one, edit if needed, and accept it before the student sees it.`
-          : "Read each student's note, edit it if needed, and accept it before they can see it.",
+          ? `${pendingStudentNotes} awaiting you — read each one, ask for revisions if needed, and accept it before the student sees it.`
+          : "Read each student's note, ask for revisions if needed, and accept it before they can see it.",
       status: pendingStudentNotes > 0 ? "current" : studentNotesStarted ? "done" : "upcoming",
       href: pendingStudentNotes > 0 ? "/research/teacher/pack-reviews" : undefined,
     },
