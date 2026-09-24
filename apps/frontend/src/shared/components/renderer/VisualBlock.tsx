@@ -7,6 +7,7 @@ import { VisualBlock as VisualBlockType } from "@/shared/types/lesson-schema";
 import { localFigureSrc } from "@/shared/utils/figure-url";
 
 import { prepareBlockMarkdown } from "./prepareBlockMarkdown";
+import { TikzFigure } from "./TikzFigure";
 
 export function VisualBlock({ block }: { block: VisualBlockType }) {
   return (
@@ -22,6 +23,8 @@ export function VisualBlock({ block }: { block: VisualBlockType }) {
             if (block.url && image.src !== block.url) image.src = block.url;
           }}
         />
+      ) : block.variant === "diagram_tikz" && block.source_tikz ? (
+        <TikzFigure source={block.source_tikz} caption={block.caption} />
       ) : block.variant === "image" ? (
         <div className="flex h-32 w-full items-center justify-center rounded bg-(--sunken) text-(--faint)">
           No image available

@@ -1,21 +1,11 @@
-import Markdown from "react-markdown";
-import remarkBreaks from "remark-breaks";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
-
+import { RichText } from "@/shared/components/renderer/RichText";
 import { normalizeMathDelimiters } from "@/shared/utils/latex";
 
-/** A line of generated note text: markdown with $LaTeX$ maths. */
+/** A run of note text: markdown with $LaTeX$ maths, and the teacher's drawings drawn. */
 export function NoteText({ text }: { text: string }) {
   return (
     <div className="prose prose-slate max-w-none text-sm text-(--ink)">
-      <Markdown
-        remarkPlugins={[remarkGfm, remarkBreaks, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
-      >
-        {normalizeMathDelimiters(text)}
-      </Markdown>
+      <RichText text={text} prepare={normalizeMathDelimiters} tables />
     </div>
   );
 }

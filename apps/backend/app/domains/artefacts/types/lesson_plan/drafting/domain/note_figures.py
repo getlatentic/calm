@@ -16,12 +16,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-# A drawing, with the centring wrapper it is usually placed in.
-_FIGURE = re.compile(
-    r"(?:\\begin\{center\}\s*)?(\\begin\{tikzpicture\}.*?\\end\{tikzpicture\})"
-    r"(?:\s*\\end\{center\})?",
-    re.DOTALL,
-)
+from app.shared.tikz_figures import FIGURE
+
 # The note's own caption line: "**fig-01.** Line AB, with a point P marked above it."
 # It runs from the label to the blank line before the drawing.
 _CAPTION = re.compile(r"\*\*(fig-\d+)\.\*\*[ \t]*(.*?)(?=\n[ \t]*\n|\Z)", re.DOTALL)
@@ -44,7 +40,7 @@ def _extract(text: str, block_id: str, start: int) -> tuple[str, list[dict[str, 
     """
     captions = _captions(text)
     figures: list[dict[str, Any]] = []
-    for index, source in enumerate(_FIGURE.findall(text)):
+    for index, source in enumerate(FIGURE.findall(text)):
         label, caption = captions[index] if index < len(captions) else (None, None)
         figures.append(
             {
@@ -56,7 +52,7 @@ def _extract(text: str, block_id: str, start: int) -> tuple[str, list[dict[str, 
                 "source_tikz": source,
             }
         )
-    return _FIGURE.sub("", text), figures
+    return FIGURE.sub("", text), figures
 
 
 def _lift_block(block: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:

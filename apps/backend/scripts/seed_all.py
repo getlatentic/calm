@@ -30,6 +30,7 @@ SEED_STEPS = (
     "seed_curriculum_performance_objectives",
     "seed_minimal_users",
     "seed_msc_study",
+    "seed_figures",
 )
 
 

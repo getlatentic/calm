@@ -67,6 +67,7 @@ from app.domains.expert_content.models import (
     TextbookRecordSubtopic,
     TextbookSeedRun,
 )
+from app.domains.figures.infrastructure.models import Figure
 from app.domains.learners.models import LearnerProfile
 from app.domains.replay.models import GenerationEvent
 from app.domains.school.models import (
@@ -135,6 +136,7 @@ __all__ = [
     "StudyClassworkScript",
     "StudyRatingDocument",
     "StudyImport",
+    "Figure",
     "Subject",
     "User",
     "TeacherWorkspace",

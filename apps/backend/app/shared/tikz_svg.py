@@ -12,6 +12,7 @@ returns ``None`` and the caller falls back to the caption it already prints.
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 
 # This renderer invokes only the fixed command tuples below and never enables a shell.
@@ -47,6 +48,11 @@ _LATEX = (
 _DVISVGM = ("dvisvgm", "--no-fonts", "--exact-bbox", "-o", "figure.svg", "figure.dvi")
 
 
+#: TeX may read and write only inside the figure's own working folder: no absolute paths, no
+#: ``..``, no hidden files. The source is stored content, some of it a teacher's own writing.
+_PARANOID = {**os.environ, "openin_any": "p", "openout_any": "p"}
+
+
 def tikz_available() -> bool:
     """Whether both halves of the toolchain are installed."""
     return bool(shutil.which("latex") and shutil.which("dvisvgm"))
@@ -73,7 +79,12 @@ def tikz_to_svg(source: str) -> str | None:
 def _run(command: tuple[str, ...], directory: Path, source: str) -> bool:
     try:
         result = subprocess.run(  # noqa: S603  # nosec B603
-            command, cwd=directory, capture_output=True, timeout=_TIMEOUT_SECONDS, check=False
+            command,
+            cwd=directory,
+            capture_output=True,
+            timeout=_TIMEOUT_SECONDS,
+            check=False,
+            env=_PARANOID,
         )
     except (OSError, subprocess.TimeoutExpired):
         logger.warning("%s failed on a figure; falling back to its caption", command[0])

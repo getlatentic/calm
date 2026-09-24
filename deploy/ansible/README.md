@@ -318,6 +318,10 @@ ssh -L 5555:127.0.0.1:5555 <server>   # then open http://localhost:5555
 - WeasyPrint's native libraries (pango/cairo/gdk-pixbuf/harfbuzz/fontconfig)
   are installed by the `common` role — rater worksheet and audit-pack PDF
   downloads fail without them.
+- TeX (`latex` with TikZ, the `standalone` class, `dvisvgm`) is installed by the
+  `common` role. Each TikZ drawing in stored content is drawn once into SVG, kept in the
+  `figures` table, and served from `/figures/<id>.svg`; the seed chain's `seed_figures`
+  step draws what is already stored. Without TeX a figure shows its caption.
 - The worker runs `--pool=prefork --concurrency=4` (see `ptt-worker.service.j2`):
   prefork enforces `task_time_limit` (a hung generation is SIGKILLed → redelivered →
   poison-bounded) and runs 4 tasks at once. Local dev (`apps/backend/package.json`)
