@@ -47,8 +47,8 @@ function blockedReason(
 
 /**
  * State-aware generation control. H1's C0–C3 are NOT researcher-triggered here:
- * they generate together with the class review note when the *teacher* runs
- * "Create the class review note" on their lesson-prep page (create_review_note →
+ * they generate together with the class revision note when the *teacher* runs
+ * "Create the class revision note" on their lesson-prep page (create_review_note →
  * the H1 build), so this researcher lab only *reports* H1 state — it offers no
  * launch or retry. H2 (personalisation) IS researcher-triggered. Once generated,
  * C0–C3 are frozen (only C4 re-iterates, via the teacher gate); H2 keeps a
@@ -91,7 +91,7 @@ export function ExperimentGenerationPanel({
   // --- Not generated yet ---
   if (latest == null) {
     // H1 is teacher-owned: this lab observes it but never launches it — the
-    // teacher's "Create the class review note" step runs the H1 build. Only H2
+    // teacher's "Create the class revision note" step runs the H1 build. Only H2
     // (personalisation) is researcher-triggered here.
     const teacherOwned = hypothesis === "H1";
     return (
@@ -102,7 +102,7 @@ export function ExperimentGenerationPanel({
         />
         <p className="text-sm text-(--muted)">
           {teacherOwned
-            ? "C0–C3 generate together with the class review note when the teacher runs “Create the class review note.” C3’s pack then goes to the teacher to review/approve — that approval is the C4 gate."
+            ? "C0–C3 generate together with the class revision note when the teacher runs “Create the class revision note.” C3’s pack then goes to the teacher to review/approve — that approval is the C4 gate."
             : `Generate ${conditionLabel} for each focal learner.`}
         </p>
         {blocked ? (
@@ -169,9 +169,9 @@ export function ExperimentGenerationPanel({
           <p className="text-sm text-(--danger-ink)">{executionErrorMessage(latest)}</p>
           {hypothesis === "H1" ? (
             // H1 is teacher-owned — recovery is the teacher re-running "Create the
-            // class review note", not a researcher relaunch from this lab.
+            // class revision note", not a researcher relaunch from this lab.
             <p className="text-xs text-(--muted)">
-              Ask the teacher to re-run “Create the class review note” to regenerate C0–C3.
+              Ask the teacher to re-run “Create the class revision note” to regenerate C0–C3.
             </p>
           ) : (
             <Button onClick={onGenerate} isLoading={isGenerating} variant="secondary" size="sm">

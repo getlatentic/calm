@@ -38,7 +38,7 @@ def content_kinds(records: ContentRecords) -> dict[ContentType, ContentKind]:
     """Each content type's handler, over the stores and gates it is decided through."""
     approver, approvals = LifecycleApprover(), ArtefactRepository()
     return {
-        ContentType.REVISION_PACK: ArtefactContent(approver, approvals),
+        ContentType.REVISION_NOTE: ArtefactContent(approver, approvals),
         ContentType.LESSON_NOTE: ArtefactContent(approver, approvals),
         ContentType.CLASS_TEST: ClassTestContent(
             approver,
@@ -58,7 +58,7 @@ def build_content_service() -> ContentService:
         records=records,
         kinds=content_kinds(records),
         generators={
-            ContentType.REVISION_PACK: RevisionPackGenerator(),
+            ContentType.REVISION_NOTE: RevisionPackGenerator(),
             ContentType.CLASS_TEST: ClassTestGenerator(),
             ContentType.LESSON_NOTE: LessonNoteGenerator(),
         },

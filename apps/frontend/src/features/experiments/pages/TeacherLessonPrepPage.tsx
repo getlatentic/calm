@@ -16,7 +16,7 @@ import { experimentTitle } from "../lib/experiments";
 /**
  * One lesson's preparation workspace: the full step-by-step checklist plus the
  * action card for whichever step is current (author/accept the plan, review the
- * class review note). Reached by opening a lesson from the "Lessons to prepare"
+ * class revision note). Reached by opening a lesson from the "Lessons to prepare"
  * list. The research conditions run in the background and never surface here.
  */
 export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }) {

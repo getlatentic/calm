@@ -33,7 +33,7 @@ export function ExperimentAssessmentGate({
         </p>
         <p className="text-sm text-(--ink)">
           Create the short assessment your students will take. Their answers shape each
-          student&apos;s personalised review note.
+          student&apos;s personalised revision note.
         </p>
         {create.isError ? (
           <p className="text-sm text-(--danger-ink)">Couldn&apos;t create it — please try again.</p>

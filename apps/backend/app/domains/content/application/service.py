@@ -64,7 +64,7 @@ class ContentService:
         level: Level,
         pipeline: str | None,
     ) -> ContentItem:
-        if pipeline is not None and type is not ContentType.REVISION_PACK:
+        if pipeline is not None and type is not ContentType.REVISION_NOTE:
             raise ContentError(422, "pipeline_versions_apply_to_the_revision_pack_only")
         generator = self._generators.get(type)
         if generator is None:

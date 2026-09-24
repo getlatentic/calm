@@ -149,7 +149,7 @@ export const useFreezeExperimentPlan = (experimentId: string) => {
 };
 
 /**
- * Teacher action: generate the class review note (runs the background build).
+ * Teacher action: generate the class revision note (runs the background build).
  * Invalidates the experiment + list + pending-notes queries so the lesson-prep
  * checklist advances once generation is queued.
  */

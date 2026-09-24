@@ -86,7 +86,7 @@ async def test_an_experiment_lessons_class_pack_is_c4s_even_beside_a_newer_frees
     )
 
     packs = await SqlAlchemyContentRecords().find(
-        db, plan_version_id=PLAN, type=ContentType.REVISION_PACK, level=None, student_id=None
+        db, plan_version_id=PLAN, type=ContentType.REVISION_NOTE, level=None, student_id=None
     )
 
     class_pack = await the_lessons_class_pack(db, PLAN)

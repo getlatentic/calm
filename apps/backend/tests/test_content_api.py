@@ -128,7 +128,7 @@ async def test_find_returns_content_only_and_filters_by_type_level_and_learner(d
     service = _service()
 
     everything = {r.content_id for r in await service.find(db, plan_version_id=PLAN)}
-    packs = await service.find(db, plan_version_id=PLAN, type=ContentType.REVISION_PACK)
+    packs = await service.find(db, plan_version_id=PLAN, type=ContentType.REVISION_NOTE)
     learners = await service.find(db, plan_version_id=PLAN, level=Level.LEARNER, student_id="ST-1")
 
     assert everything == {"AT-pack", "AT-learner", "AT-test", "AT-note", "P-M1"}
@@ -162,7 +162,7 @@ async def test_generation_goes_to_the_types_generator_and_pipelines_are_the_pack
     made = await service.generate(
         db,
         plan_version_id=PLAN,
-        type=ContentType.REVISION_PACK,
+        type=ContentType.REVISION_NOTE,
         level=Level.CLASS,
         pipeline="2026-08-25",
     )
@@ -243,7 +243,7 @@ async def test_a_spec_revision_is_added_as_the_next_and_an_invalid_one_is_refuse
         1,
         2,
     ]
-    assert [t.value for t, _ in await catalogue.types(db)] == sorted(t.value for t in ContentType)
+    assert [t for t, _ in await catalogue.types(db)] == list(ContentType)
     with pytest.raises(ContentError) as invalid:
         await catalogue.add(
             db,
@@ -280,7 +280,7 @@ async def test_research_condition_runs_are_not_a_lessons_content_but_c4_is(db) -
     await db.flush()
     service = _service()
 
-    packs = {r.content_id for r in await service.find(db, type=ContentType.REVISION_PACK)}
+    packs = {r.content_id for r in await service.find(db, type=ContentType.REVISION_NOTE)}
 
     assert "AT-c4" in packs and "AT-c0" not in packs
     with pytest.raises(ContentError):

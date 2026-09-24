@@ -5,7 +5,7 @@ import { Button } from "@/shared/components/ui/Button";
 
 import { useGenerateContent, useLessonContent, useContentTypes } from "../hooks/useContent";
 import { audienceLine, currentContent, contentStatus } from "../status";
-import { ContentSummary, ContentTypeInfo } from "../types";
+import { Audience, ContentSummary, ContentTypeInfo } from "../types";
 
 function SpecDetails({ info }: { info: ContentTypeInfo }) {
   const { spec } = info;
@@ -54,9 +54,10 @@ function ContentRow({
   return (
     <li className="space-y-2 border-t border-(--line) pt-3 first:border-t-0 first:pt-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-(--ink)">{info.spec.material}</p>
+        <p className="text-sm font-semibold text-(--ink)">{info.label}</p>
         <Badge variant={status.variant}>{status.label}</Badge>
       </div>
+      <p className="text-xs text-(--ink-2)">{info.spec.material}</p>
       <p className="text-xs text-(--muted)">For {audienceLine(info.spec.audience)}</p>
       <SpecDetails info={info} />
       <div className="flex flex-wrap items-center gap-4">
@@ -67,7 +68,7 @@ function ContentRow({
           >
             Review it →
           </Link>
-        ) : (
+        ) : info.made_from_a_plan_version ? (
           <Button
             size="sm"
             variant="secondary"
@@ -76,7 +77,7 @@ function ContentRow({
           >
             Create it
           </Button>
-        )}
+        ) : null}
         {generate.isError ? (
           <span className="text-xs text-(--danger-ink)">Couldn&apos;t create it — try again.</span>
         ) : null}
@@ -85,41 +86,63 @@ function ContentRow({
   );
 }
 
+const SECTIONS: { audience: Audience; title: string; lede: string }[] = [
+  {
+    audience: "teacher",
+    title: "Teaching content",
+    lede: "What you teach from: your plan and the note for each step.",
+  },
+  {
+    audience: "learner",
+    title: "Learning materials",
+    lede: "What your students get. Each reaches no one until you approve it.",
+  },
+];
+
 /**
- * Every content type for this lesson, from the server's list of types: where each stands,
- * what it must do, and the teacher's next action. A type added on the server appears here.
+ * Every content type for this lesson, from the server's list of types, grouped by who it is
+ * for: where each stands, what it must do, and the teacher's next action.
  */
 export function LessonContentCard({ planVersionId }: { planVersionId: string }) {
   const types = useContentTypes();
   const lessonContent = useLessonContent(planVersionId);
   const loaded = lessonContent.data ?? [];
 
+  if (types.isLoading || lessonContent.isLoading) {
+    return <p className="text-sm text-(--muted)">Loading…</p>;
+  }
+  if (types.isError || lessonContent.isError) {
+    return (
+      <p className="text-sm text-(--danger-ink)">Couldn&apos;t load this lesson&apos;s content.</p>
+    );
+  }
   return (
-    <section className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5">
-      <div className="space-y-1">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-          This lesson&apos;s content
-        </p>
-        <p className="text-sm text-(--ink-2)">
-          Each is generated from your accepted plan and reaches no one until you approve it.
-        </p>
-      </div>
-      {types.isLoading || lessonContent.isLoading ? (
-        <p className="text-sm text-(--muted)">Loading…</p>
-      ) : types.isError || lessonContent.isError ? (
-        <p className="text-sm text-(--danger-ink)">Couldn&apos;t load this lesson&apos;s content.</p>
-      ) : (
-        <ul className="space-y-3">
-          {(types.data ?? []).map((info) => (
-            <ContentRow
-              key={info.type}
-              info={info}
-              item={currentContent(loaded, info.type)}
-              planVersionId={planVersionId}
-            />
-          ))}
-        </ul>
-      )}
-    </section>
+    <>
+      {SECTIONS.map((section) => (
+        <section
+          key={section.audience}
+          className="space-y-3 rounded-2xl border border-(--line) bg-(--surface) p-5"
+        >
+          <div className="space-y-1">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
+              {section.title}
+            </p>
+            <p className="text-sm text-(--ink-2)">{section.lede}</p>
+          </div>
+          <ul className="space-y-3">
+            {(types.data ?? [])
+              .filter((info) => info.audience === section.audience)
+              .map((info) => (
+                <ContentRow
+                  key={info.type}
+                  info={info}
+                  item={currentContent(loaded, info.type)}
+                  planVersionId={planVersionId}
+                />
+              ))}
+          </ul>
+        </section>
+      ))}
+    </>
   );
 }

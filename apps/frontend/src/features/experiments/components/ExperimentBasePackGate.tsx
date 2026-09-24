@@ -8,8 +8,8 @@ import type { ExperimentSummary } from "../lib/experiments";
 
 /**
  * The teacher gate that follows plan acceptance: the teacher explicitly creates
- * the class review note (which runs the background build), then reviews and
- * accepts it. Accepting unlocks the personalised student review notes (this is
+ * the class revision note (which runs the background build), then reviews and
+ * accepts it. Accepting unlocks the personalised student revision notes (this is
  * the "C4" teacher-validation gate, but no internal codes surface to the teacher).
  *
  * States: nothing until the plan is accepted; a "Create" action while no note
@@ -21,7 +21,7 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   const planFrozen = Boolean(experiment.plan_version_id && experiment.baseline_approved_by);
   const buildStarted = experiment.h1_summary.execution_count > 0;
   // A failed last attempt is NOT "preparing" — surface a re-run here. The
-  // teacher's "Create the class review note" is the only way to (re)start the H1
+  // teacher's "Create the class revision note" is the only way to (re)start the H1
   // build, so a failed run must offer it again rather than spin forever.
   const buildFailed = /fail/i.test(experiment.h1_summary.latest_execution_status ?? "");
   const create = useCreateReviewNote(experiment.experiment_id);
@@ -35,16 +35,16 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
     return (
       <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
-          Class review note · {buildFailed ? "needs another try" : "ready to create"}
+          Class revision note · {buildFailed ? "needs another try" : "ready to create"}
         </p>
         {buildFailed ? (
           <p className="text-sm text-(--ink)">
-            The last attempt to build the class review note didn&apos;t finish. Run it again to
+            The last attempt to build the class revision note didn&apos;t finish. Run it again to
             regenerate it from your accepted lesson.
           </p>
         ) : (
           <p className="text-sm text-(--ink)">
-            Create the class review note from your accepted lesson. You&apos;ll review and
+            Create the class revision note from your accepted lesson. You&apos;ll review and
             accept it next, before your students&apos; personalised notes are built from it.
           </p>
         )}
@@ -52,7 +52,7 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
           <p className="text-sm text-(--danger-ink)">Couldn&apos;t start it — please try again.</p>
         ) : null}
         <Button isLoading={create.isPending} onClick={() => create.mutate()}>
-          {buildFailed ? "Try again" : "Create the class review note"}
+          {buildFailed ? "Try again" : "Create the class revision note"}
         </Button>
       </Card>
     );
@@ -63,10 +63,10 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
     return (
       <Card padding="lg" className="space-y-2 border border-(--line) bg-(--surface)">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--muted)">
-          Class review note · preparing
+          Class revision note · preparing
         </p>
         <p className="text-sm text-(--muted)">
-          The review note for your class is being prepared from your accepted lesson.
+          The revision note for your class is being prepared from your accepted lesson.
           It will appear here for your review shortly — refresh in a moment.
         </p>
       </Card>
@@ -78,18 +78,18 @@ export function ExperimentBasePackGate({ experiment }: { experiment: ExperimentS
   return (
     <Card padding="lg" className="space-y-3 border border-(--warning-ink)/30 bg-(--warning-tint)/30">
       <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--warning-ink)">
-        Class review note · awaiting you
+        Class revision note · awaiting you
       </p>
       <p className="text-sm text-(--ink)">
-        The review note generated from your lesson is ready. Read it through, refine it
+        The revision note generated from your lesson is ready. Read it through, refine it
         if you&apos;d like, and accept it when you&apos;re satisfied — your students&apos;
-        personalised review notes are built from the note you accept.
+        personalised revision notes are built from the note you accept.
       </p>
       <Link
         href={reviewHref}
         className="inline-flex h-9 items-center bg-(--accent) px-4 text-sm font-semibold text-white transition hover:bg-(--accent-bright)"
       >
-        Review the review note →
+        Review the revision note →
       </Link>
     </Card>
   );

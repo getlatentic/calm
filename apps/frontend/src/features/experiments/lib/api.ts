@@ -435,7 +435,7 @@ export const getExperimentStory = async (
   apiFetch<ExperimentStory>(`/experiments/${encodeURIComponent(experimentId)}/story`);
 
 /**
- * Teacher action: generate the class review note for an accepted lesson (kicks
+ * Teacher action: generate the class revision note for an accepted lesson (kicks
  * off the background build). Returns the refreshed experiment view.
  */
 export const createReviewNote = async (experimentId: string): Promise<ExperimentSummary> =>
@@ -484,7 +484,7 @@ export const sendAssessment = async (planVersionId: string): Promise<ContentItem
   return approveContent(classTest.id, classTest.version);
 };
 
-/** One per-student review note awaiting the teacher's approval (queue-count shape). */
+/** One per-student revision note awaiting the teacher's approval (queue-count shape). */
 export type PendingStudentNote = {
   artefact_id: string;
   plan_version_id: string;
@@ -492,7 +492,7 @@ export type PendingStudentNote = {
 };
 
 /**
- * The teacher's pending per-student review notes across all their lessons,
+ * The teacher's pending per-student revision notes across all their lessons,
  * scoped server-side to the classes they teach. Used to light up the per-student
  * review steps on the lesson-prep queue (grouped by plan_version_id).
  */

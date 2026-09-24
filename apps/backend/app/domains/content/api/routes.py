@@ -101,7 +101,7 @@ async def list_content_types(
 ) -> list[ContentTypeResponse]:
     """Every content type with its current spec."""
     types = await build_content_catalogue().types(db)
-    return [ContentTypeResponse(type=type, spec=SpecResponse.of(spec)) for type, spec in types]
+    return [ContentTypeResponse.of(type, spec) for type, spec in types]
 
 
 @router.get("/types/{type}", response_model=ContentTypeResponse)
@@ -114,7 +114,7 @@ async def get_content_type(
         spec = await build_content_catalogue().current(db, type)
     except ContentError as error:
         _raise(error)
-    return ContentTypeResponse(type=type, spec=SpecResponse.of(spec))
+    return ContentTypeResponse.of(type, spec)
 
 
 @router.get("/types/{type}/specs", response_model=list[SpecResponse])

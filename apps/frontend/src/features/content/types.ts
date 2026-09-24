@@ -1,5 +1,5 @@
 /** A content type, as the API names it. */
-export type ContentTypeSlug = "revision-pack" | "class-test" | "lesson-note" | "lesson-plan";
+export type ContentTypeSlug = "revision-note" | "class-test" | "lesson-note" | "lesson-plan";
 
 export type Level = "class" | "learner";
 
@@ -14,7 +14,18 @@ export type Spec = {
   adaptable: string[];
 };
 
-export type ContentTypeInfo = { type: ContentTypeSlug; spec: Spec };
+/** Teaching content is for the teacher; learning material is for learners. */
+export type Audience = "teacher" | "learner";
+
+export type ContentTypeInfo = {
+  type: ContentTypeSlug;
+  /** What a person calls it. */
+  label: string;
+  audience: Audience;
+  /** Whether a frozen plan version generates it; a lesson plan is made from its lesson. */
+  made_from_a_plan_version: boolean;
+  spec: Spec;
+};
 
 export type ReviewStatus = "pending" | "approved" | "rejected";
 

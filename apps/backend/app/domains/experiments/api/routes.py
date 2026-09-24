@@ -318,7 +318,7 @@ async def create_experiment_review_note(
     launch: LaunchExecution = Depends(launch_execution),
     actor: Actor = Depends(requires(obj="pack:*", act="create")),
 ) -> ExperimentResponse:
-    """Teacher action: generate the class review note for an accepted lesson.
+    """Teacher action: generate the class revision note for an accepted lesson.
 
     Kicks off the background build (the research conditions + the class review
     note the teacher reviews). Gated to the owning teacher (a research-manager

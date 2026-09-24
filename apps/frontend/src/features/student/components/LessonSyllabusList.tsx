@@ -16,28 +16,28 @@ const STATUS: Record<LessonStatus, { label: string; className: string; hint: str
   open: {
     label: "Assessment open",
     className: "bg-(--sunken) text-(--ink-2)",
-    hint: "Take the exit assessment to unlock your personalised review note.",
+    hint: "Take the exit assessment to unlock your personalised revision note.",
   },
   generating: {
     label: "Preparing note",
     className: "bg-(--warning-tint) text-(--warning-ink)",
-    hint: "Assessment submitted — your review note is being prepared.",
+    hint: "Assessment submitted — your revision note is being prepared.",
   },
   awaiting_review: {
     label: "Awaiting teacher",
     className: "bg-(--info-tint) text-(--info-ink)",
-    hint: "Your review note is ready and waiting for your teacher to approve it.",
+    hint: "Your revision note is ready and waiting for your teacher to approve it.",
   },
   ready: {
-    label: "Review note ready",
+    label: "Revision note ready",
     className: "bg-(--success-tint) text-(--success-ink)",
-    hint: "Your personalised review note is ready.",
+    hint: "Your personalised revision note is ready.",
   },
 };
 
 /**
  * The selected subject's lessons (syllabus map). Each lesson is a link to its
- * own page (assessment → survey → review note); the row shows the current status
+ * own page (assessment → survey → revision note); the row shows the current status
  * at a glance.
  */
 export default function LessonSyllabusList({ lessons, loading = false }: LessonSyllabusListProps) {

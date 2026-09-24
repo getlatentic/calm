@@ -5,7 +5,7 @@ import { ContentSummary } from "./types";
 
 const item = (overrides: Partial<ContentSummary>): ContentSummary => ({
   id: "AT-1",
-  type: "revision-pack",
+  type: "revision-note",
   level: "class",
   plan_version_id: "LPV-1",
   student_id: null,
@@ -22,8 +22,8 @@ describe("currentContent", () => {
     const classPack = item({ id: "AT-C" });
     const test = item({ id: "AT-T", type: "class-test" });
 
-    expect(currentContent([learner, classPack, test], "revision-pack")?.id).toBe("AT-C");
-    expect(currentContent([learner], "revision-pack")).toBeUndefined();
+    expect(currentContent([learner, classPack, test], "revision-note")?.id).toBe("AT-C");
+    expect(currentContent([learner], "revision-note")).toBeUndefined();
   });
 });
 

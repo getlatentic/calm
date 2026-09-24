@@ -21,7 +21,7 @@ const ORIGINS: Record<Origin, string> = {
 };
 
 const TITLES: Record<ContentItem["type"], string> = {
-  "revision-pack": "Revision pack",
+  "revision-note": "Revision note",
   "class-test": "Class test",
   "lesson-note": "Lesson note",
   "lesson-plan": "Lesson plan",

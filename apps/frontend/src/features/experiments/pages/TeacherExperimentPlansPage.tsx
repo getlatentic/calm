@@ -8,7 +8,7 @@ import { experimentTitle } from "../lib/experiments";
 
 /**
  * The teacher's queue of lessons to prepare. Each lesson links to its prep hub
- * (plan → review note → assessment → per-student notes), showing the current
+ * (plan → revision note → assessment → per-student notes), showing the current
  * step at a glance. The research conditions run in the background and never
  * surface here. A lesson stays until every step is done.
  */
@@ -26,8 +26,8 @@ export function TeacherExperimentPlansPage() {
         <h1 className="text-2xl font-semibold text-(--ink)">Lessons to prepare</h1>
         <p className="text-sm text-(--muted)">
           Each lesson goes through a few steps: author and accept its plan, review and
-          accept the class review note built from it, then accept each student&apos;s
-          personalised review note once they&apos;ve taken the assessment.
+          accept the class revision note built from it, then accept each student&apos;s
+          personalised revision note once they&apos;ve taken the assessment.
         </p>
         <Link href="/research/teacher" className="inline-block pt-1 text-sm text-(--accent-deep) hover:underline">
           ← Back to workspace

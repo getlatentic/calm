@@ -195,7 +195,7 @@ class StudentPackGenerationService:
             review_status=ArtefactReviewStatus.PENDING,
             artefact_refs=self._provenance(specification),
             # The learner's band per objective (remediate / reinforce / extend),
-            # so the student's review note can explain how it was pitched.
+            # so the student's revision note can explain how it was pitched.
             personalisation_bands={
                 objective.lesson_objective_id: objective.band
                 for objective in learner_state.objective_states

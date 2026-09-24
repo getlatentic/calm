@@ -7,7 +7,7 @@ from datetime import datetime
 from pydantic import BaseModel, Field
 
 from app.domains.artefacts.core.domain.specification import ContentSpecification
-from app.domains.content.domain.types import ContentType, Level
+from app.domains.content.domain.types import Audience, ContentType, Level
 from app.shared.json_types import JsonObject
 from app.shared.schema_base import StrictRequest
 
@@ -59,7 +59,20 @@ class SpecResponse(BaseModel):
 
 class ContentTypeResponse(BaseModel):
     type: ContentType
+    label: str
+    audience: Audience
+    made_from_a_plan_version: bool
     spec: SpecResponse
+
+    @classmethod
+    def of(cls, type: ContentType, spec: ContentSpecification) -> ContentTypeResponse:
+        return cls(
+            type=type,
+            label=type.label,
+            audience=type.audience,
+            made_from_a_plan_version=type.made_from_a_plan_version,
+            spec=SpecResponse.of(spec),
+        )
 
 
 class GenerateContentRequest(StrictRequest):

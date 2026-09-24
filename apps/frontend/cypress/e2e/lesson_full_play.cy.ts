@@ -1,6 +1,6 @@
 /**
  * One lesson, played through in the browser against the real backend, database, worker and
- * model: the teacher approves the class review note and sends the class test; a student takes
+ * model: the teacher approves the class revision note and sends the class test; a student takes
  * the test and the survey; the worker writes that student's personalised note from their
  * answers; the teacher approves it; the student reads it.
  *
@@ -108,7 +108,7 @@ const learnersPack = (
 ): Cypress.Chainable<ContentItem> =>
   content(
     planVersionId,
-    `type=revision-pack&level=learner&student_id=${encodeURIComponent(studentId)}`,
+    `type=revision-note&level=learner&student_id=${encodeURIComponent(studentId)}`,
   ).then((packs) => {
     if (packs.length > 0) return cy.wrap(packs[0]);
     return cy
@@ -132,16 +132,16 @@ const learnersPack = (
   });
 
 describe("A lesson, played through: class note, class test, a student's note", () => {
-  it("the teacher approves the class review note and sends the class test", () => {
+  it("the teacher approves the class revision note and sends the class test", () => {
     theLesson().then((lesson) => {
       const planVersionId = lesson.plan_version_id as string;
       cy.intercept("POST", "**/content/*/approvals").as("approve");
       cy.intercept("POST", "**/content").as("create");
 
-      content(planVersionId, "type=revision-pack&level=class").then(
+      content(planVersionId, "type=revision-note&level=class").then(
         ([classPack]) => {
           if (!classPack)
-            throw new Error("The lesson has no class review note to approve.");
+            throw new Error("The lesson has no class revision note to approve.");
           if (classPack.review_status === "approved") return;
           cy.visit(
             `/research/teacher/content/${classPack.id}`,
@@ -246,10 +246,10 @@ describe("A lesson, played through: class note, class test, a student's note", (
         `/research/student/lesson/${lesson.plan_version_id as string}`,
         signedInAs(env("STUDENT_CODE")),
       );
-      cy.contains("a", "Read your review note", { timeout: 20000 }).click();
+      cy.contains("a", "Read your revision note", { timeout: 20000 }).click();
       cy.location("search").should("contain", "artefact_id=");
       cy.get("h1", { timeout: 20000 }).should("be.visible");
-      cy.contains("couldn’t load your review note").should("not.exist");
+      cy.contains("couldn’t load your revision note").should("not.exist");
     });
   });
 });

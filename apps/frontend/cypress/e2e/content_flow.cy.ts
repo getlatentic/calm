@@ -80,7 +80,8 @@ describe("Content: create, revise, approve and send", () => {
         signedIn,
       );
       cy.wait("@types").its("response.statusCode").should("eq", 200);
-      cy.contains("This lesson's content").should("be.visible");
+      cy.contains("Teaching content").should("be.visible");
+      cy.contains("Learning materials").should("be.visible");
       cy.contains("one section of a take-home revision pack");
       cy.contains("a short multiple-choice class test");
       cy.contains("the lesson note for one step");

@@ -19,9 +19,10 @@ class ContentCatalogue:
         self._specifications = specifications
 
     async def types(self, db: AsyncSession) -> list[tuple[ContentType, ContentSpecification]]:
-        """Every type with its current spec."""
+        """Every type with its current spec, in the order a lesson makes them."""
         current = await self._specifications.all_current(db)
-        return [(ContentType.of(spec.kind.value), spec) for spec in current]
+        typed = [(ContentType.of(spec.kind.value), spec) for spec in current]
+        return sorted(typed, key=lambda pair: list(ContentType).index(pair[0]))
 
     async def current(self, db: AsyncSession, type: ContentType) -> ContentSpecification:
         try:

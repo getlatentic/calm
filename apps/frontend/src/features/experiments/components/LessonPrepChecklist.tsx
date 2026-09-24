@@ -12,7 +12,7 @@ const STATUS_STYLE: Record<LessonPrepStatus, { ring: string; label: string; labe
 
 /**
  * Read-only map of the teacher's lesson-preparation workflow for one lesson:
- * the ordered steps (plan → review note → assessment → students) and where each
+ * the ordered steps (plan → revision note → assessment → students) and where each
  * one currently stands. The research conditions run in the background and are
  * never shown here. Actions for the active step live in the cards below this.
  *

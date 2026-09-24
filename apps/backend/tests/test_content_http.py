@@ -225,7 +225,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
         "class-test",
         "lesson-note",
         "lesson-plan",
-        "revision-pack",
+        "revision-note",
     ]
     assert {t["spec"]["revision"] for t in types} == {1}
 
@@ -281,7 +281,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
     )
     assert refused.status_code == 422
     learner_pack = await http.post(
-        "/content", json={"plan_version_id": PLAN, "type": "revision-pack", "level": "learner"}
+        "/content", json={"plan_version_id": PLAN, "type": "revision-note", "level": "learner"}
     )
     assert learner_pack.status_code == 422
 
@@ -358,4 +358,20 @@ async def test_a_teacher_approves_their_lesson_plan_as_content_and_no_one_else_c
     approvals = (await http.get(f"/content/{plan['id']}/approvals")).json()
     assert [(a["id"], a["approved_version"], a["approved_by"]) for a in approvals] == [
         (PLAN, 1, "Teacher One")
+    ]
+
+
+@pytest.mark.asyncio
+async def test_each_type_says_who_it_is_for_and_whether_a_plan_version_makes_it(client) -> None:  # type: ignore[no-untyped-def]
+    http, _ = client
+    types = {t["type"]: t for t in (await http.get("/content/types")).json()}
+
+    assert {name: (t["label"], t["audience"]) for name, t in types.items()} == {
+        "lesson-plan": ("Lesson plan", "teacher"),
+        "lesson-note": ("Lesson note", "teacher"),
+        "revision-note": ("Revision note", "learner"),
+        "class-test": ("Class test", "learner"),
+    }
+    assert [name for name, t in types.items() if not t["made_from_a_plan_version"]] == [
+        "lesson-plan"
     ]

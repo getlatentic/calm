@@ -22,7 +22,7 @@ from app.shared.json_types import JsonObject
 _ARTEFACT_TYPES = [t for t in ContentType if t is not ContentType.LESSON_PLAN]
 _ARTEFACT_KINDS = [content_type.stored_as.value for content_type in _ARTEFACT_TYPES]
 _PROVENANCE_KEYS = ("origin", "specification", "pipeline")
-_REVISION_PACK = ContentType.REVISION_PACK.stored_as.value
+_REVISION_PACK = ContentType.REVISION_NOTE.stored_as.value
 
 
 def _is_the_lessons_content() -> ColumnElement[bool]:

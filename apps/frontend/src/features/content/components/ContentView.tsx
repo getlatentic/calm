@@ -13,7 +13,7 @@ import { LessonNoteView } from "./LessonNoteView";
 /** A content item, drawn the way its type is read. */
 export function ContentView({ item }: { item: ContentItem }) {
   switch (item.type) {
-    case "revision-pack":
+    case "revision-note":
       return <PackManifestPreview manifest={item.content as unknown as PackManifest} />;
     case "class-test":
       return (
