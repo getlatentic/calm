@@ -67,7 +67,7 @@ async def test_an_approval_is_kept_with_the_version_the_teacher_saw(db) -> None:
         _plan("LPV-A1"),
         Artefact(
             artefact_id="AT-approve-1",
-            artefact_type=ArtefactType.LESSON_NOTE_DRAFT.value,
+            artefact_type=ArtefactType.LESSON_NOTE.value,
             scope="class_level",
             plan_version_id="LPV-A1",
             manifest={},

@@ -1,4 +1,4 @@
-"""Lesson-note drafts in the artefacts table, and the plan versions they are drafted from."""
+"""Lesson notes in the artefacts table, and the plan versions they are written for."""
 
 from __future__ import annotations
 
@@ -11,17 +11,17 @@ from app.domains.artefacts.core.domain.types import (
     ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.lesson_note_draft.domain.note import LessonNoteDraft
+from app.domains.artefacts.lesson_note.domain.note import LessonNote
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 
-_KIND = ArtefactType.LESSON_NOTE_DRAFT.value
+_KIND = ArtefactType.LESSON_NOTE.value
 
 
-class SqlAlchemyLessonNoteDrafts:
-    """Stores each draft as a class-level artefact of its own kind, pending review."""
+class SqlAlchemyLessonNotes:
+    """Stores each note as a class-level artefact, pending the teacher's review."""
 
     async def plan(self, db: AsyncSession, plan_version_id: str) -> SessionPlanView | None:
         session_plan = (
@@ -33,15 +33,13 @@ class SqlAlchemyLessonNoteDrafts:
             return None
         return SessionPlanView.model_validate(session_plan)
 
-    async def add(
-        self, db: AsyncSession, draft: LessonNoteDraft, artefact_refs: JsonObject
-    ) -> Artefact:
+    async def add(self, db: AsyncSession, note: LessonNote, artefact_refs: JsonObject) -> Artefact:
         artefact = Artefact(
             artefact_id=new_public_id(PublicIdPrefix.ARTEFACT),
             artefact_type=_KIND,
             scope=ArtefactScope.CLASS_LEVEL.value,
-            plan_version_id=draft.plan_version_id,
-            manifest=draft.model_dump(mode="json"),
+            plan_version_id=note.plan_version_id,
+            manifest=note.model_dump(mode="json"),
             artefact_refs=artefact_refs,
             review_status=ArtefactReviewStatus.PENDING,
         )

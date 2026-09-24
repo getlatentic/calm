@@ -3,8 +3,8 @@ import { DiagnosticPayload } from "@/features/diagnostic-review/types";
 import { PackManifestPreview } from "@/features/pack-review/components/PackManifestPreview";
 import { PackManifest } from "@/features/pack-review/types";
 
-import { LessonNoteDraftManifest, ContentItem } from "../types";
-import { LessonNoteDraftView } from "./LessonNoteDraftView";
+import { ContentItem, LessonNoteManifest } from "../types";
+import { LessonNoteView } from "./LessonNoteView";
 
 /** A content item, drawn the way its type is read. */
 export function ContentView({ item }: { item: ContentItem }) {
@@ -15,9 +15,9 @@ export function ContentView({ item }: { item: ContentItem }) {
       return (
         <DiagnosticItemList items={(item.content as unknown as DiagnosticPayload).items} />
       );
-    case "lesson-note-draft":
+    case "lesson-note":
       return (
-        <LessonNoteDraftView manifest={item.content as unknown as LessonNoteDraftManifest} />
+        <LessonNoteView manifest={item.content as unknown as LessonNoteManifest} />
       );
   }
 }

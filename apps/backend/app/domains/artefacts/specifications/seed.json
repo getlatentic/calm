@@ -58,15 +58,15 @@
       "adaptable": []
     },
     {
-      "kind": "lesson_note_draft",
+      "kind": "lesson_note",
       "revision": 1,
-      "material": "one part of a lesson note, drafted from the lesson plan for the teacher to check",
+      "material": "the lesson note for one step of a lesson: the subject content the teacher teaches in it",
       "audience": "the teacher who will teach this lesson to the class",
       "levels": [
         "class_level"
       ],
       "structure": [
-        "one part per lesson step, in the plan's order",
+        "one section per lesson step, in the plan's order",
         "title",
         "teaching points: what to explain, in the order to explain it",
         "worked examples, each with its solution worked through",
@@ -78,7 +78,7 @@
         "Teach exactly this step's objective within the lesson's topic; add nothing the plan does not ask for.",
         "Every worked example and expected answer must be mathematically correct, with the working shown.",
         "Keep numbers and language right for the class's grade.",
-        "Never present the draft as the teacher's own note or as something already taught."
+        "Write what is to be taught, never a record of a lesson already taught."
       ],
       "adaptable": []
     }

@@ -1,5 +1,5 @@
 /** A content type, as the API names it. */
-export type ContentTypeSlug = "revision-pack" | "class-test" | "lesson-note-draft";
+export type ContentTypeSlug = "revision-pack" | "class-test" | "lesson-note";
 
 export type Level = "class" | "learner";
 
@@ -28,8 +28,12 @@ export type ContentSummary = {
   version: number;
   review_status: ReviewStatus;
   created_at: string | null;
-  /** The spec revision and pipeline version it was generated with, where recorded. */
-  provenance: { specification?: { kind: string; revision: number }; pipeline?: string };
+  /** Where it came from, and the spec revision and pipeline version it was generated with. */
+  provenance: {
+    origin?: Origin;
+    specification?: { kind: string; revision: number };
+    pipeline?: string;
+  };
 };
 
 export type ContentItem = ContentSummary & { content: Record<string, unknown> };
@@ -48,26 +52,14 @@ export type Approval = {
   approved_at: string;
 };
 
-export type WorkedExample = { problem: string; solution: string };
-export type ClassQuestion = { question: string; expected_answer: string };
+/** Where a piece of content came from. */
+export type Origin = "teacher" | "study_record" | "generated";
 
-export type NoteStep = {
-  step_id: string;
-  lesson_objective_id?: string | null;
-  objective_text: string;
-  title: string;
-  teaching_points: string[];
-  worked_examples: WorkedExample[];
-  class_questions: ClassQuestion[];
-  board_summary: string;
-};
+/** The note for one plan step, as markdown. */
+export type NoteSection = { step_id: string; body: string };
 
-export type LessonNoteDraftManifest = {
-  artefact_type: "lesson_note_draft";
+export type LessonNoteManifest = {
+  artefact_type: "lesson_note";
   plan_version_id: string;
-  lesson_title: string;
-  subject: string;
-  grade: string;
-  topic: string;
-  steps: NoteStep[];
+  sections: NoteSection[];
 };

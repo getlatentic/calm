@@ -12,12 +12,18 @@ import {
   useReviseContent,
 } from "../hooks/useContent";
 import { contentStatus } from "../status";
-import { ContentItem } from "../types";
+import { ContentItem, Origin } from "../types";
+
+const ORIGINS: Record<Origin, string> = {
+  teacher: "Written by the teacher",
+  study_record: "From the study's record",
+  generated: "Drafted by the app",
+};
 
 const TITLES: Record<ContentItem["type"], string> = {
   "revision-pack": "Revision pack",
   "class-test": "Class test",
-  "lesson-note-draft": "Lesson-note draft",
+  "lesson-note": "Lesson note",
 };
 
 function Decision({ item }: { item: ContentItem }) {
@@ -133,6 +139,7 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
             {item.level === "learner" ? " · for one learner" : ""}
           </p>
           <p className="text-xs text-(--muted)">
+            {item.provenance.origin ? `${ORIGINS[item.provenance.origin]} · ` : ""}
             Version {item.version}
             {spec ? ` · spec revision ${spec.revision}` : ""}
             {item.provenance.pipeline ? ` · pipeline ${item.provenance.pipeline}` : ""}

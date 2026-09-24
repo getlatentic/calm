@@ -1,6 +1,6 @@
 /**
  * Content, end to end in the browser: a teacher creates, revises and approves a
- * lesson-note draft, and creates and sends the class test, on a lesson whose plan is
+ * lesson note, and creates and sends the class test, on a lesson whose plan is
  * accepted. Real backend, real database, real model calls (about five).
  *
  *   CYPRESS_TEACHER_CODE=<code> CYPRESS_API_URL=http://localhost:8010 \
@@ -83,19 +83,19 @@ describe("Content: create, revise, approve and send", () => {
       cy.contains("This lesson's content").should("be.visible");
       cy.contains("one section of a take-home revision pack");
       cy.contains("a short multiple-choice class test");
-      cy.contains("one part of a lesson note");
+      cy.contains("the lesson note for one step");
       cy.contains("What it must do (spec revision").should("exist");
     });
   });
 
-  it("creates a lesson-note draft, revises it, and approves the revised version", () => {
+  it("drafts a lesson note, revises it, and approves the revised version", () => {
     lessonWithAcceptedPlan().then((lesson) => {
       cy.visit(
         `/research/teacher/experiment-plans/${lesson.experiment_id}`,
         signedIn,
       );
       cy.wait("@lessonContent");
-      contentRow(/one part of a lesson note/).then(($row) => {
+      contentRow(/the lesson note for one step/).then(($row) => {
         if ($row.text().includes("Create it")) {
           cy.wrap($row).contains("button", "Create it").click();
           cy.wait("@create", { timeout: 180000 })
@@ -103,11 +103,11 @@ describe("Content: create, revise, approve and send", () => {
             .should("eq", 201);
         }
       });
-      contentRow(/one part of a lesson note/)
+      contentRow(/the lesson note for one step/)
         .contains("a", "Review it", { timeout: 180000 })
         .click();
 
-      cy.contains("Lesson-note draft", { timeout: 20000 }).should("be.visible");
+      cy.contains("Lesson note", { timeout: 20000 }).should("be.visible");
       cy.get("#content-feedback").type(
         "Add one more worked example to the first step.",
       );

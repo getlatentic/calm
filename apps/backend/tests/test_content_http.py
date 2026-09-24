@@ -20,23 +20,23 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 
 from app.db.deps import get_db
-from app.domains.artefact_revision.application.lesson_note_draft_executor import (
-    LessonNoteDraftRevisionExecutor,
+from app.domains.artefact_revision.application.lesson_note_executor import (
+    LessonNoteRevisionExecutor,
 )
 from app.domains.artefact_revision.application.service import ArtefactRevisionService
 from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
 )
-from app.domains.artefacts.lesson_note_draft.application.draft import (
+from app.domains.artefacts.lesson_note.application.draft import (
     DraftLessonNote,
     NoteLesson,
     NoteStepInput,
 )
-from app.domains.artefacts.lesson_note_draft.application.service import LessonNoteDraftService
-from app.domains.artefacts.lesson_note_draft.domain.note import NoteStep, NoteStepDraft
-from app.domains.artefacts.lesson_note_draft.infrastructure.repository import (
-    SqlAlchemyLessonNoteDrafts,
+from app.domains.artefacts.lesson_note.application.service import LessonNoteService
+from app.domains.artefacts.lesson_note.domain.note import NoteSection, NoteStepDraft
+from app.domains.artefacts.lesson_note.infrastructure.repository import (
+    SqlAlchemyLessonNotes,
 )
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
@@ -103,17 +103,11 @@ class _Reviser:
         self,
         *,
         brief: ArtefactSpec,
-        current_parts: list[NoteStep],
-        highlighted_part: str,
+        current_sections: list[NoteSection],
+        highlighted_section: str,
         instruction: str,
-    ) -> tuple[list[NoteStepDraft], str]:
-        return (
-            [
-                NoteStepDraft(**part.model_dump(include=set(NoteStepDraft.model_fields)))
-                for part in current_parts
-            ],
-            f"Applied: {instruction}",
-        )
+    ) -> tuple[list[NoteSection], str]:
+        return list(current_sections), f"Applied: {instruction}"
 
 
 class _Questions:
@@ -153,9 +147,9 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
     monkeypatch.setattr(content_routes, "teacher_owns_plan_version", _owns)
     monkeypatch.setattr(
         generators,
-        "build_lesson_note_draft_service",
-        lambda: LessonNoteDraftService(
-            SqlAlchemyLessonNoteDrafts(),
+        "build_lesson_note_service",
+        lambda: LessonNoteService(
+            SqlAlchemyLessonNotes(),
             DraftLessonNote(_Writer()),
             SqlAlchemyContentSpecifications(),
         ),
@@ -173,8 +167,8 @@ async def client(db, monkeypatch) -> AsyncIterator[tuple[AsyncClient, _Caller]]:
         "app.domains.artefact_revision.infrastructure.wiring.build_artefact_revision_service",
         lambda: ArtefactRevisionService(
             (
-                LessonNoteDraftRevisionExecutor(
-                    SqlAlchemyLessonNoteDrafts(), _Reviser(), SqlAlchemyContentSpecifications()
+                LessonNoteRevisionExecutor(
+                    SqlAlchemyLessonNotes(), _Reviser(), SqlAlchemyContentSpecifications()
                 ),
             )
         ),
@@ -227,15 +221,18 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
     http, caller = client
 
     types = (await http.get("/content/types")).json()
-    assert sorted(t["type"] for t in types) == ["class-test", "lesson-note-draft", "revision-pack"]
+    assert sorted(t["type"] for t in types) == ["class-test", "lesson-note", "revision-pack"]
     assert {t["spec"]["revision"] for t in types} == {1}
 
-    made = await http.post("/content", json={"plan_version_id": PLAN, "type": "lesson-note-draft"})
+    made = await http.post("/content", json={"plan_version_id": PLAN, "type": "lesson-note"})
     assert made.status_code == 201, made.text
     draft = made.json()
     assert (draft["review_status"], draft["version"]) == ("pending", 1)
-    assert draft["provenance"]["specification"] == {"kind": "lesson_note_draft", "revision": 1}
-    assert draft["content"]["steps"][0]["title"] == "BODMAS"
+    assert draft["provenance"] == {
+        "origin": "generated",
+        "specification": {"kind": "lesson_note", "revision": 1},
+    }
+    assert draft["content"]["sections"][0]["body"].startswith("#### BODMAS")
 
     test = (
         await http.post("/content", json={"plan_version_id": PLAN, "type": "class-test"})
@@ -244,7 +241,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
     assert [item["stem"] for item in test["content"]["items"]] == ["2 + 3 × 4 = ?"]
 
     listed = (await http.get("/content", params={"plan_version_id": PLAN})).json()
-    assert {m["type"] for m in listed} == {"lesson-note-draft", "class-test"}
+    assert {m["type"] for m in listed} == {"lesson-note", "class-test"}
 
     revised = await http.post(
         f"/content/{draft['id']}/revisions", json={"feedback": "Add a board diagram."}
@@ -295,26 +292,26 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
 @pytest.mark.asyncio
 async def test_only_a_researcher_adds_a_spec_revision_over_http(client) -> None:  # type: ignore[no-untyped-def]
     http, caller = client
-    current = (await http.get("/content/types/lesson-note-draft")).json()["spec"]
+    current = (await http.get("/content/types/lesson-note")).json()["spec"]
     body = {
         key: current[key] for key in ("material", "audience", "levels", "structure", "adaptable")
     }
     body["requirements"] = ["Keep each step to one page."]
 
-    assert (await http.post("/content/types/lesson-note-draft/specs", json=body)).status_code == 403
+    assert (await http.post("/content/types/lesson-note/specs", json=body)).status_code == 403
 
     caller.actor = _actor(RESEARCHER, "research_manager")
-    added = await http.post("/content/types/lesson-note-draft/specs", json=body)
+    added = await http.post("/content/types/lesson-note/specs", json=body)
     assert added.status_code == 201, added.text
     assert added.json()["revision"] == 2
-    revisions = (await http.get("/content/types/lesson-note-draft/specs")).json()
+    revisions = (await http.get("/content/types/lesson-note/specs")).json()
     assert [r["revision"] for r in revisions] == [1, 2]
-    assert (await http.get("/content/types/lesson-note-draft/specs/1")).json()["requirements"] != [
+    assert (await http.get("/content/types/lesson-note/specs/1")).json()["requirements"] != [
         "Keep each step to one page."
     ]
 
     invalid = await http.post(
-        "/content/types/lesson-note-draft/specs",
+        "/content/types/lesson-note/specs",
         json={**body, "levels": ["class", "learner"], "adaptable": []},
     )
     assert invalid.status_code == 422
@@ -324,7 +321,7 @@ async def test_only_a_researcher_adds_a_spec_revision_over_http(client) -> None:
 async def test_an_approval_of_a_version_the_teacher_did_not_see_is_refused(client) -> None:  # type: ignore[no-untyped-def]
     http, _ = client
     draft = (
-        await http.post("/content", json={"plan_version_id": PLAN, "type": "lesson-note-draft"})
+        await http.post("/content", json={"plan_version_id": PLAN, "type": "lesson-note"})
     ).json()
     await http.post(f"/content/{draft['id']}/revisions", json={"feedback": "Shorter."})
 

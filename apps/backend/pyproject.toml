@@ -406,7 +406,7 @@ name = "artefacts core domain imports no peer domain and no content type"
 type = "forbidden"
 source_modules = ["app.domains.artefacts.core.domain"]
 forbidden_modules = [
-    "app.domains.artefacts.types", "app.domains.artefacts.lesson_note_draft",
+    "app.domains.artefacts.types", "app.domains.artefacts.lesson_note",
     "app.domains.artefact_revision", "app.domains.assessments",
     "app.domains.curriculum", "app.domains.evaluation", "app.domains.events",
     "app.domains.experiments", "app.domains.expert_content", "app.domains.learner_state",
@@ -473,9 +473,8 @@ allow_indirect_imports = true
 source_modules = [
     "app.domains.artefact_revision.application",
     "app.domains.artefacts.core.application",
-    "app.domains.artefacts.lesson_note_draft.application",
+    "app.domains.artefacts.lesson_note.application",
     "app.domains.content.application",
-    "app.domains.artefacts.types.lesson_note.application",
     "app.domains.artefacts.types.lesson_plan.application",
     "app.domains.artefacts.types.lesson_plan.drafting.application",
     "app.domains.assessments.application",
@@ -495,9 +494,8 @@ source_modules = [
     "app.domains.users.application",
 ]
 forbidden_modules = [
-    "app.domains.artefacts.lesson_note_draft.infrastructure",
+    "app.domains.artefacts.lesson_note.infrastructure",
     "app.domains.content.infrastructure",
-    "app.domains.artefacts.types.lesson_note.infrastructure",
     "app.domains.artefacts.types.lesson_plan.drafting.infrastructure",
     "app.domains.artefacts.types.lesson_plan.infrastructure",
     "app.domains.assessments.infrastructure",
@@ -642,9 +640,8 @@ allow_indirect_imports = true
 source_modules = [
     "app.domains.artefact_revision.application",
     "app.domains.artefacts.core.application",
-    "app.domains.artefacts.lesson_note_draft.application",
+    "app.domains.artefacts.lesson_note.application",
     "app.domains.content.application",
-    "app.domains.artefacts.types.lesson_note.application",
     "app.domains.artefacts.types.lesson_plan.application",
     "app.domains.artefacts.types.lesson_plan.drafting.application",
     "app.domains.artefacts.types.post_class_review_pack.application",

@@ -1,8 +1,8 @@
-"""Draft a lesson note from an approved plan: one part per plan step, written concurrently.
+"""Draft a lesson note from an approved plan: one section per plan step, written concurrently.
 
-The draft reads the plan and nothing else. The teacher's own note is never an input, so
-the draft cannot restate it, and it is stored as its own kind so it can never become the
-source a grounded generation cites.
+The draft reads the plan and nothing else, so it cannot restate a note the teacher wrote. It
+is stored with the origin "generated" and stays pending: only the teacher's approval makes it
+the lesson's note, and only an approved note is ever read as one.
 """
 
 from __future__ import annotations
@@ -14,9 +14,9 @@ from pydantic import BaseModel, ConfigDict
 
 from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
-from app.domains.artefacts.lesson_note_draft.domain.note import (
-    LessonNoteDraft,
-    NoteStep,
+from app.domains.artefacts.lesson_note.domain.note import (
+    LessonNote,
+    NoteSection,
     NoteStepDraft,
 )
 from app.shared.json_types import JsonObject
@@ -52,7 +52,7 @@ class NoteStepInput(BaseModel):
 
 
 class NoteStepWriter(Protocol):
-    """Writes one step's part of the note."""
+    """Writes one step's note."""
 
     async def write(
         self, *, brief: ArtefactSpec, lesson: NoteLesson, step: NoteStepInput
@@ -89,7 +89,7 @@ def note_inputs(plan: SessionPlanView) -> tuple[NoteLesson, list[NoteStepInput]]
 
 
 class DraftLessonNote:
-    """Write every step's part against the registered brief and assemble the manifest."""
+    """Write every step's note against the registered brief and assemble the manifest."""
 
     def __init__(self, writer: NoteStepWriter) -> None:
         self._writer = writer
@@ -100,29 +100,20 @@ class DraftLessonNote:
         plan: SessionPlanView,
         plan_version_id: str,
         specification: ContentSpecification,
-    ) -> LessonNoteDraft:
+    ) -> LessonNote:
         lesson, steps = note_inputs(plan)
         if not steps:
             raise ValueError("plan_has_no_steps")
-        if specification.kind is not ArtefactType.LESSON_NOTE_DRAFT:
-            raise ValueError(f"not_a_lesson_note_draft_specification:{specification.kind.value}")
+        if specification.kind is not ArtefactType.LESSON_NOTE:
+            raise ValueError(f"not_a_lesson_note_specification:{specification.kind.value}")
         brief = specification.brief(reader_for(lesson.grade))
         written = await asyncio.gather(
             *(self._writer.write(brief=brief, lesson=lesson, step=step) for step in steps)
         )
-        return LessonNoteDraft(
+        return LessonNote(
             plan_version_id=plan_version_id,
-            lesson_title=lesson.title,
-            subject=lesson.subject,
-            grade=lesson.grade,
-            topic=lesson.topic,
-            steps=[
-                NoteStep(
-                    **part.model_dump(),
-                    step_id=step.step_id,
-                    lesson_objective_id=step.lesson_objective_id,
-                    objective_text=step.objective_text,
-                )
+            sections=[
+                NoteSection(step_id=step.step_id, body=part.as_markdown())
                 for step, part in zip(steps, written, strict=True)
             ],
         )

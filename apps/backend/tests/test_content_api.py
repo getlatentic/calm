@@ -101,7 +101,7 @@ async def _seed(db) -> None:  # type: ignore[no-untyped-def]
                 "AT-learner", "post_class_review_pack", scope="learner_level", student="ST-1"
             ),
             _artefact("AT-test", "diagnostic"),
-            _artefact("AT-note", "lesson_note_draft"),
+            _artefact("AT-note", "lesson_note"),
             _artefact("AT-plan", "lesson_plan"),
             ExitTicketItem(
                 subtopic_id="sub",
@@ -210,7 +210,7 @@ async def test_a_class_test_is_revised_by_its_plan_version_and_becomes_a_new_ver
     await service.revise(db, content_id="AT-test", feedback="Harder numbers.", requested_by="T")
     await service.revise(db, content_id="AT-note", feedback="Shorter.", requested_by="T")
 
-    assert revisions.calls == [("diagnostic", PLAN), ("lesson_note_draft", "AT-note")]
+    assert revisions.calls == [("diagnostic", PLAN), ("lesson_note", "AT-note")]
     revised = await service.record(db, "AT-test")
     assert (revised.version, revised.review_status) == (2, "pending")
 
@@ -231,25 +231,26 @@ async def test_a_spec_revision_is_added_as_the_next_and_an_invalid_one_is_refuse
     connection = await db.connection()
     await connection.run_sync(seed_content_specifications)
     catalogue = ContentCatalogue(SqlAlchemyContentSpecifications())
-    current = await catalogue.current(db, ContentType.LESSON_NOTE_DRAFT)
+    current = await catalogue.current(db, ContentType.LESSON_NOTE)
 
     added = await catalogue.add(
         db,
-        ContentType.LESSON_NOTE_DRAFT,
+        ContentType.LESSON_NOTE,
         {**current.to_record(), "requirements": ["Keep it to one page per step."]},
         "Researcher",
     )
 
     assert added.revision == 2
-    assert (await catalogue.current(db, ContentType.LESSON_NOTE_DRAFT)).revision == 2
-    assert [
-        spec.revision for spec in await catalogue.history(db, ContentType.LESSON_NOTE_DRAFT)
-    ] == [1, 2]
+    assert (await catalogue.current(db, ContentType.LESSON_NOTE)).revision == 2
+    assert [spec.revision for spec in await catalogue.history(db, ContentType.LESSON_NOTE)] == [
+        1,
+        2,
+    ]
     assert [t.value for t, _ in await catalogue.types(db)] == sorted(t.value for t in ContentType)
     with pytest.raises(ContentError) as invalid:
         await catalogue.add(
             db,
-            ContentType.LESSON_NOTE_DRAFT,
+            ContentType.LESSON_NOTE,
             {**current.to_record(), "levels": ["class_level", "learner_level"], "adaptable": []},
             "Researcher",
         )

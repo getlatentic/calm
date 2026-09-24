@@ -10,7 +10,7 @@ from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 class ContentType(str, Enum):
     REVISION_PACK = "revision-pack"
     CLASS_TEST = "class-test"
-    LESSON_NOTE_DRAFT = "lesson-note-draft"
+    LESSON_NOTE = "lesson-note"
 
     @property
     def stored_as(self) -> ArtefactType:
@@ -29,7 +29,7 @@ class ContentType(str, Enum):
 _STORED = {
     ContentType.REVISION_PACK: ArtefactType.POST_CLASS_REVIEW_PACK,
     ContentType.CLASS_TEST: ArtefactType.DIAGNOSTIC,
-    ContentType.LESSON_NOTE_DRAFT: ArtefactType.LESSON_NOTE_DRAFT,
+    ContentType.LESSON_NOTE: ArtefactType.LESSON_NOTE,
 }
 
 

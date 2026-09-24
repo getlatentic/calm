@@ -1,15 +1,12 @@
-"""Write and revise a lesson-note draft with DSPy."""
+"""Write and revise a lesson note with DSPy."""
 
 from __future__ import annotations
 
 import dspy
 
 from app.domains.artefacts.core.domain.specification import ArtefactSpec
-from app.domains.artefacts.lesson_note_draft.application.draft import (
-    NoteLesson,
-    NoteStepInput,
-)
-from app.domains.artefacts.lesson_note_draft.domain.note import NoteStep, NoteStepDraft
+from app.domains.artefacts.lesson_note.application.draft import NoteLesson, NoteStepInput
+from app.domains.artefacts.lesson_note.domain.note import NoteSection, NoteStepDraft
 
 
 class WriteNoteStep(dspy.Signature):
@@ -26,19 +23,19 @@ class WriteNoteStep(dspy.Signature):
 
 
 class ReviseLessonNote(dspy.Signature):
-    """Apply the teacher's instruction to the lesson-note draft.
+    """Apply the teacher's instruction to the lesson note.
 
-    Change only what the instruction asks for, in the part it points to if it points to
-    one. Keep every other part as it is, and keep following every requirement in
-    artefact_spec. Return every part, in the same order.
+    Change only what the instruction asks for, in the section it points to if it points to
+    one. Keep every other section word for word, and keep following every requirement in
+    artefact_spec. Return every section, with its step_id, in the same order.
     """
 
     artefact_spec: ArtefactSpec = dspy.InputField(desc="The brief the note follows.")
-    current_parts: list[NoteStep] = dspy.InputField(desc="The note as it stands.")
-    highlighted_part: str = dspy.InputField(desc="The part the teacher pointed to, if any.")
+    current_sections: list[NoteSection] = dspy.InputField(desc="The note as it stands.")
+    highlighted_section: str = dspy.InputField(desc="The section the teacher pointed to, if any.")
     instruction: str = dspy.InputField(desc="What the teacher wants changed.")
-    revised_parts: list[NoteStepDraft] = dspy.OutputField(
-        desc="Every part, revised where the instruction asks, in the same order."
+    revised_sections: list[NoteSection] = dspy.OutputField(
+        desc="Every section as markdown, revised where the instruction asks, in the same order."
     )
     change_summary: str = dspy.OutputField(desc="One sentence saying what changed.")
 
@@ -70,15 +67,15 @@ class DSPyLessonNoteReviser:
         self,
         *,
         brief: ArtefactSpec,
-        current_parts: list[NoteStep],
-        highlighted_part: str,
+        current_sections: list[NoteSection],
+        highlighted_section: str,
         instruction: str,
-    ) -> tuple[list[NoteStepDraft], str]:
+    ) -> tuple[list[NoteSection], str]:
         with dspy.settings.context(lm=self._lm):
             result = await self._revise.acall(
                 artefact_spec=brief,
-                current_parts=current_parts,
-                highlighted_part=highlighted_part,
+                current_sections=current_sections,
+                highlighted_section=highlighted_section,
                 instruction=instruction,
             )
-        return list(result.revised_parts), str(result.change_summary)
+        return list(result.revised_sections), str(result.change_summary)

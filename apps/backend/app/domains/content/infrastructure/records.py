@@ -18,7 +18,7 @@ from app.domains.content.domain.types import ContentType, Level
 from app.shared.json_types import JsonObject
 
 _CONTENT_KINDS = [content_type.stored_as.value for content_type in ContentType]
-_PROVENANCE_KEYS = ("specification", "pipeline")
+_PROVENANCE_KEYS = ("origin", "specification", "pipeline")
 _REVISION_PACK = ContentType.REVISION_PACK.stored_as.value
 
 

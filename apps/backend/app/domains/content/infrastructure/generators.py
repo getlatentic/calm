@@ -4,10 +4,8 @@ from __future__ import annotations
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.lesson_note_draft.application.service import LessonNoteDraftError
-from app.domains.artefacts.lesson_note_draft.infrastructure.wiring import (
-    build_lesson_note_draft_service,
-)
+from app.domains.artefacts.lesson_note.application.service import LessonNoteError
+from app.domains.artefacts.lesson_note.infrastructure.wiring import build_lesson_note_service
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationError,
 )
@@ -76,15 +74,15 @@ class ClassTestGenerator:
         return records[0].content_id
 
 
-class LessonNoteDraftGenerator:
+class LessonNoteGenerator:
+    """Drafts the lesson note from the plan, for the teacher to check."""
+
     async def generate(
         self, db: AsyncSession, *, plan_version_id: str, level: Level, pipeline: str | None
     ) -> str:
-        _class_level_only(level, ContentType.LESSON_NOTE_DRAFT)
+        _class_level_only(level, ContentType.LESSON_NOTE)
         try:
-            draft = await build_lesson_note_draft_service().create(
-                db=db, plan_version_id=plan_version_id
-            )
-        except LessonNoteDraftError as error:
+            note = await build_lesson_note_service().draft(db=db, plan_version_id=plan_version_id)
+        except LessonNoteError as error:
             raise ContentError(error.status_code, error.detail) from error
-        return draft.artefact_id
+        return note.artefact_id

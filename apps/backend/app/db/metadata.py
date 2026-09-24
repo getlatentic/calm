@@ -13,7 +13,6 @@ from app.domains.artefacts.core.infrastructure.models import (
     ContentApproval,
     ContentSpecificationRecord,
 )
-from app.domains.artefacts.types.lesson_note.infrastructure.models import LessonNote
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -109,7 +108,6 @@ __all__ = [
     "KnowledgeComponent",
     "LearnerProfile",
     "LessonDelivery",
-    "LessonNote",
     "LessonPeriod",
     "LessonPlan",
     "PlanVersion",

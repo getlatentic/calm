@@ -45,7 +45,7 @@ def test_the_seed_holds_every_kind_at_revision_one() -> None:
     assert seeded.kinds() == (
         ArtefactType.POST_CLASS_REVIEW_PACK,
         ArtefactType.DIAGNOSTIC,
-        ArtefactType.LESSON_NOTE_DRAFT,
+        ArtefactType.LESSON_NOTE,
     )
     assert {seeded.specification(kind).revision for kind in seeded.kinds()} == {1}
 

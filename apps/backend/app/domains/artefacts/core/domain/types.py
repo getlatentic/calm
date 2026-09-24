@@ -9,9 +9,6 @@ class ArtefactType(str, Enum):
     POST_CLASS_REVIEW_PACK = "post_class_review_pack"
     #: The class test. The value is the key its revision threads were stored under.
     DIAGNOSTIC = "diagnostic"
-    #: A lesson note drafted from the plan for the teacher to check. Never the teacher's
-    #: own note, which is the source grounded generation cites.
-    LESSON_NOTE_DRAFT = "lesson_note_draft"
 
 
 class ArtefactScope(str, Enum):
