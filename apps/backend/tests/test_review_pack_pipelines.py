@@ -1,7 +1,8 @@
 """Two pipeline versions of the revision pack, one stored specification injected into both.
 
-v1 is the code path the study evaluated and must send exactly what it sent; v2 is the
-current path. The specification is data and is the same for both.
+v1 is the code Part 1's packs were generated with and must send exactly what it sent; v2 is
+the current code and must send what Part 2's personalisation run sent. The specification
+is data and is the same for both.
 """
 
 from __future__ import annotations
@@ -24,7 +25,8 @@ from scripts.prompt_snapshots import SERVED_DIR
 from scripts.prompt_snapshots.render import served_snapshot_text, snapshot_name
 from scripts.prompt_snapshots.served import served_arm
 
-EVALUATED = Path("tests/snapshots/prompts/evaluated/first-turn-messages.json")
+EVALUATED_DIR = Path("tests/snapshots/prompts/evaluated")
+EVALUATED = EVALUATED_DIR / "part-1" / "first-turn-messages.json"
 STUDY_RUN = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective")
 BASE = (ConditionCode.C0, ConditionCode.C1, ConditionCode.C2, ConditionCode.C3)
 PACK = seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK)
@@ -142,3 +144,29 @@ async def test_v1_with_the_database_specification_sends_the_evaluated_first_turn
     for condition in BASE:
         arm = await asyncio.to_thread(served_arm, condition, stored, ReviewPackPipeline.V1)
         assert arm.messages == evaluated[condition.value], condition.value
+
+
+def test_v1_validation_sends_part_1s_critic_and_repair_calls() -> None:
+    from scripts.prompt_snapshots.finalise import critic_and_repair_messages
+
+    recorded = json.loads((EVALUATED_DIR / "part-1" / "critic-and-repair.json").read_text())
+
+    assert critic_and_repair_messages(ReviewPackPipeline.V1) == recorded
+
+
+def test_v2_validation_sends_part_2s_critic_and_repair_calls() -> None:
+    from scripts.prompt_snapshots.finalise import critic_and_repair_messages
+
+    recorded = json.loads((EVALUATED_DIR / "part-2" / "critic-and-repair.json").read_text())
+
+    assert critic_and_repair_messages(ReviewPackPipeline.V2) == recorded
+
+
+def test_p1_sends_part_2s_personalisation_call() -> None:
+    from scripts.prompt_snapshots.arms import personalisation_arm
+
+    recorded = json.loads((EVALUATED_DIR / "part-2" / "personalise-messages.json").read_text())
+    arm = personalisation_arm(ConditionCode.P1)
+
+    assert arm.call is not None
+    assert arm.call.messages() == recorded["P1"]

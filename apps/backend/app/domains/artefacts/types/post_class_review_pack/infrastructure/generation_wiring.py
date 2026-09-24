@@ -81,7 +81,7 @@ def section_collaborators(
         generator=ComposeSection(
             lm=lm, contract_mode="leveled", loop=dspy.ReActV2, pipeline=pipeline
         ),
-        repairer=RepairGeneratedSection(lm=lm),
+        repairer=RepairGeneratedSection(lm=lm, pipeline=pipeline),
         personaliser=PersonaliseSection(lm=lm),
         critic=CritiqueSections(lm=lm, pipeline=pipeline),
     )
