@@ -81,6 +81,29 @@
         "Write what is to be taught, never a record of a lesson already taught."
       ],
       "adaptable": []
+    },
+    {
+      "kind": "lesson_plan",
+      "revision": 1,
+      "material": "the lesson plan for one lesson: the objectives it teaches and the steps that teach them",
+      "audience": "the teacher who will teach this lesson to the class",
+      "levels": [
+        "class_level"
+      ],
+      "structure": [
+        "lesson objectives, each tied to one of the lesson's curriculum objectives",
+        "steps in teaching order: an introduction, the core steps, an evaluation",
+        "for each step: what the teacher does and what the students do, and whether a student activity sets them work of their own",
+        "minutes for each step",
+        "entry behaviour, instructional materials and references"
+      ],
+      "requirements": [
+        "Teach the lesson's curriculum objectives and nothing outside them.",
+        "Give every core step the one lesson objective it teaches.",
+        "Say for every student activity whether it sets the students work of their own.",
+        "Fit the steps into the lesson's time."
+      ],
+      "adaptable": []
     }
   ]
 }

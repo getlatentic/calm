@@ -1,5 +1,5 @@
 /** A content type, as the API names it. */
-export type ContentTypeSlug = "revision-pack" | "class-test" | "lesson-note";
+export type ContentTypeSlug = "revision-pack" | "class-test" | "lesson-note" | "lesson-plan";
 
 export type Level = "class" | "learner";
 

@@ -24,6 +24,7 @@ const TITLES: Record<ContentItem["type"], string> = {
   "revision-pack": "Revision pack",
   "class-test": "Class test",
   "lesson-note": "Lesson note",
+  "lesson-plan": "Lesson plan",
 };
 
 function Decision({ item }: { item: ContentItem }) {

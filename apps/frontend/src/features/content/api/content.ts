@@ -17,9 +17,15 @@ const id = (contentId: string) => `${CONTENT}/${encodeURIComponent(contentId)}`;
 export const listContentTypes = (): Promise<ContentTypeInfo[]> =>
   apiFetch<ContentTypeInfo[]>(`${CONTENT}/types`);
 
-/** The content made from one plan version, newest first. */
-export const findContent = (planVersionId: string): Promise<ContentSummary[]> =>
-  apiFetch<ContentSummary[]>(`${CONTENT}?plan_version_id=${encodeURIComponent(planVersionId)}`);
+/** The content made from one plan version, newest first; one type of it when named. */
+export const findContent = (
+  planVersionId: string,
+  type?: ContentTypeSlug
+): Promise<ContentSummary[]> =>
+  apiFetch<ContentSummary[]>(
+    `${CONTENT}?plan_version_id=${encodeURIComponent(planVersionId)}` +
+      (type ? `&type=${encodeURIComponent(type)}` : "")
+  );
 
 export const getContent = (contentId: string): Promise<ContentItem> =>
   apiFetch<ContentItem>(id(contentId));
@@ -54,3 +60,13 @@ export const approveContent = (contentId: string, expectedVersion: number): Prom
 
 export const listApprovals = (contentId: string): Promise<Approval[]> =>
   apiFetch<Approval[]>(`${id(contentId)}/approvals`);
+
+/** Approve the lesson plan a version belongs to, only while that version is still its latest. */
+export const approveLessonPlan = async (planVersionId: string): Promise<ContentItem> => {
+  const [plan] = await findContent(planVersionId, "lesson-plan");
+  if (!plan) throw new Error("This lesson plan was not found.");
+  if (plan.plan_version_id !== planVersionId) {
+    throw new Error("This plan has a newer version. Review that one before approving.");
+  }
+  return approveContent(plan.id, plan.version);
+};

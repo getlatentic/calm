@@ -46,6 +46,7 @@ def test_the_seed_holds_every_kind_at_revision_one() -> None:
         ArtefactType.POST_CLASS_REVIEW_PACK,
         ArtefactType.DIAGNOSTIC,
         ArtefactType.LESSON_NOTE,
+        ArtefactType.LESSON_PLAN,
     )
     assert {seeded.specification(kind).revision for kind in seeded.kinds()} == {1}
 
@@ -146,7 +147,7 @@ async def test_seeding_is_idempotent_and_the_store_serves_the_seed(db) -> None:
         SqlAlchemyContentSpecifications,
     )
 
-    assert await _seed(db) == 3
+    assert await _seed(db) == 4
     assert await _seed(db) == 0
     store = SqlAlchemyContentSpecifications()
 

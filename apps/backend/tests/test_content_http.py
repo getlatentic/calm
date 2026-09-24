@@ -221,7 +221,12 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
     http, caller = client
 
     types = (await http.get("/content/types")).json()
-    assert sorted(t["type"] for t in types) == ["class-test", "lesson-note", "revision-pack"]
+    assert sorted(t["type"] for t in types) == [
+        "class-test",
+        "lesson-note",
+        "lesson-plan",
+        "revision-pack",
+    ]
     assert {t["spec"]["revision"] for t in types} == {1}
 
     made = await http.post("/content", json={"plan_version_id": PLAN, "type": "lesson-note"})
@@ -241,7 +246,7 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
     assert [item["stem"] for item in test["content"]["items"]] == ["2 + 3 × 4 = ?"]
 
     listed = (await http.get("/content", params={"plan_version_id": PLAN})).json()
-    assert {m["type"] for m in listed} == {"lesson-note", "class-test"}
+    assert {m["type"] for m in listed} == {"lesson-plan", "lesson-note", "class-test"}
 
     revised = await http.post(
         f"/content/{draft['id']}/revisions", json={"feedback": "Add a board diagram."}
@@ -328,3 +333,29 @@ async def test_an_approval_of_a_version_the_teacher_did_not_see_is_refused(clien
     stale = await http.post(f"/content/{draft['id']}/approvals", json={"expected_version": 1})
 
     assert stale.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_a_teacher_approves_their_lesson_plan_as_content_and_no_one_else_can(client) -> None:  # type: ignore[no-untyped-def]
+    http, caller = client
+    [plan] = (
+        await http.get("/content", params={"plan_version_id": PLAN, "type": "lesson-plan"})
+    ).json()
+    assert (plan["id"], plan["version"], plan["provenance"]) == (
+        "P-HTTP-1",
+        1,
+        {"origin": "teacher"},
+    )
+
+    caller.actor = _actor(OTHER_TEACHER, "teacher")
+    refused = await http.post(f"/content/{plan['id']}/approvals", json={"expected_version": 1})
+    assert refused.status_code == 403
+
+    caller.actor = _actor(TEACHER, "teacher")
+    approved = await http.post(f"/content/{plan['id']}/approvals", json={"expected_version": 1})
+    assert approved.status_code == 201, approved.text
+    assert approved.json()["review_status"] == "approved"
+    approvals = (await http.get(f"/content/{plan['id']}/approvals")).json()
+    assert [(a["id"], a["approved_version"], a["approved_by"]) for a in approvals] == [
+        (PLAN, 1, "Teacher One")
+    ]

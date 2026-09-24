@@ -66,7 +66,7 @@ interface SessionPlanMetadata {
 }
 
 /** The structured session plan content from the API. */
-interface SessionPlanData {
+export interface SessionPlanData {
   steps: LessonStepStructured[];
   curriculum_objectives?: {
     curriculum_objective_id: string;

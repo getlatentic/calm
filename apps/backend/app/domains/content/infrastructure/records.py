@@ -1,4 +1,4 @@
-"""Content read from the artefacts table, and a class test's questions from its items."""
+"""Content read from where each type is stored, and a class test's questions from its items."""
 
 from __future__ import annotations
 
@@ -15,9 +15,12 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pa
 )
 from app.domains.content.application.records import ContentRecord
 from app.domains.content.domain.types import ContentType, Level
+from app.domains.content.infrastructure.lesson_plans import LessonPlanRecords
 from app.shared.json_types import JsonObject
 
-_CONTENT_KINDS = [content_type.stored_as.value for content_type in ContentType]
+#: The types stored as artefact rows; a lesson plan lives in its own tables.
+_ARTEFACT_TYPES = [t for t in ContentType if t is not ContentType.LESSON_PLAN]
+_ARTEFACT_KINDS = [content_type.stored_as.value for content_type in _ARTEFACT_TYPES]
 _PROVENANCE_KEYS = ("origin", "specification", "pipeline")
 _REVISION_PACK = ContentType.REVISION_PACK.stored_as.value
 
@@ -49,15 +52,15 @@ def _record(artefact: Artefact) -> ContentRecord:
     )
 
 
-class SqlAlchemyContentRecords:
-    """Every content type is an artefact row; nothing else in the table is content."""
+class _ArtefactRecords:
+    """The content stored as artefact rows; nothing else in the table is content."""
 
     async def get(self, db: AsyncSession, content_id: str) -> ContentRecord | None:
         artefact = (
             await db.execute(
                 select(Artefact)
                 .where(Artefact.artefact_id == content_id)
-                .where(Artefact.artefact_type.in_(_CONTENT_KINDS))
+                .where(Artefact.artefact_type.in_(_ARTEFACT_KINDS))
                 .where(_is_the_lessons_content())
             )
         ).scalar_one_or_none()
@@ -73,7 +76,7 @@ class SqlAlchemyContentRecords:
         student_id: str | None,
     ) -> list[ContentRecord]:
         query = select(Artefact).where(
-            Artefact.artefact_type.in_([type.stored_as.value] if type else _CONTENT_KINDS),
+            Artefact.artefact_type.in_([type.stored_as.value] if type else _ARTEFACT_KINDS),
             _is_the_lessons_content(),
         )
         if plan_version_id is not None:
@@ -94,6 +97,48 @@ class SqlAlchemyContentRecords:
         artefact.version = artefact.version + 1
         artefact.review_status = ArtefactReviewStatus.PENDING
         await db.commit()
+
+
+class SqlAlchemyContentRecords:
+    """Every content type, wherever it is stored."""
+
+    def __init__(self) -> None:
+        self._artefacts = _ArtefactRecords()
+        self._plans = LessonPlanRecords()
+
+    async def get(self, db: AsyncSession, content_id: str) -> ContentRecord | None:
+        found = await self._artefacts.get(db, content_id)
+        return found if found is not None else await self._plans.get(db, content_id)
+
+    async def find(
+        self,
+        db: AsyncSession,
+        *,
+        plan_version_id: str | None,
+        type: ContentType | None,
+        level: Level | None,
+        student_id: str | None,
+    ) -> list[ContentRecord]:
+        found: list[ContentRecord] = []
+        if type is not ContentType.LESSON_PLAN:
+            found += await self._artefacts.find(
+                db, plan_version_id=plan_version_id, type=type, level=level, student_id=student_id
+            )
+        if (
+            type in (None, ContentType.LESSON_PLAN)
+            and level in (None, Level.CLASS)
+            and not student_id
+        ):
+            found += await self._plans.find(db, plan_version_id=plan_version_id)
+        return sorted(found, key=_newest_first)
+
+    async def mark_changed(self, db: AsyncSession, content_id: str) -> None:
+        await self._artefacts.mark_changed(db, content_id)
+
+
+def _newest_first(record: ContentRecord) -> tuple[bool, float]:
+    created = record.created_at.timestamp() if record.created_at is not None else 0.0
+    return (record.created_at is None, -created)
 
 
 class ClassTestItems:

@@ -9,7 +9,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.db.deps import get_db
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
     ManualPlanContextResponse,
-    PlanApproveResponse,
     PlanGenerateRequest,
     PlanGenerateResponse,
     PlanManualCreateRequest,
@@ -22,7 +21,6 @@ from app.domains.artefacts.types.lesson_plan.application.service import (
     PlanLookupNotFoundError,
     PlanNotOwnedByTeacherError,
     PlanValidationError,
-    PlanVersionNotFoundError,
     SessionNotFoundError,
 )
 from app.domains.artefacts.types.lesson_plan.drafting.deps import (
@@ -56,41 +54,6 @@ def get_lesson_plan_application_service(
         validator=validator,
         diagnostic_service=build_diagnostic_service(),
     )
-
-
-@router.post("/versions/{version_id}/approve", response_model=PlanApproveResponse)
-async def approve_plan_version(
-    version_id: str,
-    auto_generate_diagnostic: bool = Query(True),
-    actor: Actor = Depends(requires(obj="lesson_plan:*", act="freeze_plan")),
-    service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
-) -> PlanApproveResponse:
-    """Freeze (approve) a lesson plan.
-
-    Gated to a signed-in teacher or research-manager; ``approved_by`` is the
-    actor's real identity, not free text. ``auto_generate_diagnostic=false``
-    skips the auto-generated exit assessment — used by the field flow, where the
-    teacher supplies their own classwork instead.
-    """
-    role_label = "teacher" if actor.role == "teacher" else "research manager"
-    approved_by = f"{actor.display_name} ({role_label})"
-    # A teacher may only freeze their own lesson (their class+subject+term); a
-    # research-manager bypasses the ownership check (admin override).
-    owner_teacher_id = actor.teacher_id if actor.role == "teacher" else None
-    try:
-        return await service.approve(
-            version_id=version_id,
-            approved_by=approved_by,
-            owner_teacher_id=owner_teacher_id,
-            auto_generate_diagnostic=auto_generate_diagnostic,
-        )
-    except PlanNotOwnedByTeacherError:
-        raise HTTPException(
-            status_code=403,
-            detail="You can only approve a lesson plan for a class + subject you teach.",
-        ) from None
-    except PlanVersionNotFoundError:
-        raise HTTPException(status_code=404, detail="plan_version_not_found") from None
 
 
 @router.post("/{plan_or_version_id}/manual-edit", response_model=PlanGenerateResponse)
@@ -127,8 +90,10 @@ async def manual_edit_plan(
 @router.post("/generate", response_model=PlanGenerateResponse)
 async def generate_plan(
     payload: PlanGenerateRequest,
+    _actor: Actor = Depends(requires(obj="lesson_plan:*", act="author_plan")),
     service: LessonPlanApplicationService = Depends(get_lesson_plan_application_service),
 ) -> PlanGenerateResponse:
+    """Draft a lesson plan with the model. A signed-in author only: each call spends."""
     try:
         return await service.generate(payload)
     except SessionNotFoundError:

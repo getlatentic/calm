@@ -11,6 +11,7 @@ class ContentType(str, Enum):
     REVISION_PACK = "revision-pack"
     CLASS_TEST = "class-test"
     LESSON_NOTE = "lesson-note"
+    LESSON_PLAN = "lesson-plan"
 
     @property
     def stored_as(self) -> ArtefactType:
@@ -30,6 +31,7 @@ _STORED = {
     ContentType.REVISION_PACK: ArtefactType.POST_CLASS_REVIEW_PACK,
     ContentType.CLASS_TEST: ArtefactType.DIAGNOSTIC,
     ContentType.LESSON_NOTE: ArtefactType.LESSON_NOTE,
+    ContentType.LESSON_PLAN: ArtefactType.LESSON_PLAN,
 }
 
 

@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 from fastapi.testclient import TestClient
 
 from app.db.deps import get_db
@@ -27,11 +25,12 @@ async def _noop_enforce(*_args, **_kwargs) -> None:
     return None
 
 
-def _override_actor_as_manager() -> None:
+def _override_actor_as_manager(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """Approval is gated; these are route-handler tests, so we (a) make the actor
-    a manager and (b) short-circuit the Casbin enforcer (covered elsewhere)."""
+    a manager and (b) short-circuit the Casbin enforcer (covered elsewhere), for this
+    test only."""
     app.dependency_overrides[get_actor] = lambda: _TEST_MANAGER
-    authz.enforce = _noop_enforce  # type: ignore[assignment]
+    monkeypatch.setattr(authz, "enforce", _noop_enforce)
 
 
 class DummyGenerator:
@@ -63,37 +62,6 @@ async def _fake_db():
     yield object()
 
 
-class FakeScalars:
-    def __init__(self, result):
-        self._result = result
-
-    def first(self):
-        return self._result
-
-
-class FakeResult:
-    def __init__(self, result):
-        self._result = result
-
-    def scalars(self):
-        return FakeScalars(self._result)
-
-
-class FakeSession:
-    def __init__(self, plan_version):
-        self.plan_version = plan_version
-        self.committed = False
-
-    async def execute(self, stmt):
-        return FakeResult(self.plan_version)
-
-    async def commit(self):
-        self.committed = True
-
-    async def refresh(self, instance):
-        pass
-
-
 def _session_context():
     return SessionContext(
         session_id="SS1-GMATH-T1-W01-S01",
@@ -113,6 +81,7 @@ def _session_context():
 
 
 def test_generate_plan_success(monkeypatch):
+    _override_actor_as_manager(monkeypatch)
     valid_session_plan = {
         "plan_id": "LP-SS1-GMATH-T1-W01-S01",
         "session_id": "SS1-GMATH-T1-W01-S01",
@@ -238,6 +207,8 @@ def test_generate_plan_success(monkeypatch):
 
 
 def test_generate_plan_session_missing(monkeypatch):
+    _override_actor_as_manager(monkeypatch)
+
     async def fake_build(*_):
         return None
 
@@ -254,6 +225,7 @@ def test_generate_plan_session_missing(monkeypatch):
 
 
 def test_generate_plan_invalid_session_plan(monkeypatch):
+    _override_actor_as_manager(monkeypatch)
     invalid_session_plan = {"plan_id": "LP-1"}
 
     async def fake_build(*_):
@@ -286,48 +258,9 @@ def test_generate_plan_invalid_session_plan(monkeypatch):
     app.dependency_overrides.clear()
 
 
-def test_approve_plan_version_success():
-    plan_version = SimpleNamespace(
-        plan_id="LP-SS1-GMATH-T1-W01-S01",
-        version_id="LPV-123",
-        status="draft",
-        approved_at=None,
-        approved_by=None,
-    )
-
-    async def _fake_db_session():
-        yield FakeSession(plan_version)
-
-    app.dependency_overrides[get_db] = _fake_db_session
-    _override_actor_as_manager()
-
-    response = client.post(
-        "/artefacts/lesson-plans/versions/LPV-123/approve",
-        json={},
-    )
-
-    assert response.status_code == 200
-    body = response.json()
-    assert body["version_id"] == "LPV-123"
-    assert body["status"] == "approved"
-    # approved_by is the authenticated actor's identity, not client free text.
-    assert body["approved_by"] == "Uncle Tosin (research manager)"
-
+def test_generating_a_plan_needs_a_signed_in_author() -> None:
+    """Each generation spends on the model, so an anonymous caller is refused."""
     app.dependency_overrides.clear()
+    response = client.post("/artefacts/lesson-plans/generate", json={"session_id": "any"})
 
-
-def test_approve_plan_version_missing():
-    async def _fake_db_session():
-        yield FakeSession(None)
-
-    app.dependency_overrides[get_db] = _fake_db_session
-    _override_actor_as_manager()
-
-    response = client.post(
-        "/artefacts/lesson-plans/versions/missing/approve",
-        json={},
-    )
-
-    assert response.status_code == 404
-
-    app.dependency_overrides.clear()
+    assert response.status_code in (401, 403)

@@ -11,7 +11,6 @@ from sqlalchemy import select, text
 from app.domains.artefact_revision.application.service import RevisionRecord
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
 from app.domains.artefacts.core.infrastructure.specifications import (
     SqlAlchemyContentSpecifications,
 )
@@ -21,8 +20,8 @@ from app.domains.content.application.catalogue import ContentCatalogue
 from app.domains.content.application.errors import ContentError
 from app.domains.content.application.service import ContentService
 from app.domains.content.domain.types import ContentType, Level
-from app.domains.content.infrastructure.records import ClassTestItems, SqlAlchemyContentRecords
-from app.domains.content.infrastructure.review import AssessmentRelease, LifecycleApprover
+from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.content.infrastructure.wiring import content_kinds
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from data_migrations.content_specification_seed import seed_content_specifications
 
@@ -59,13 +58,11 @@ def _service(
     revisions: _Revisions | None = None, generator: _Generator | None = None
 ) -> ContentService:
     generator = generator or _Generator("AT-pack")
+    records = SqlAlchemyContentRecords()
     return ContentService(
-        records=SqlAlchemyContentRecords(),
-        questions=ClassTestItems(),
-        generators={content_type: generator for content_type in ContentType},
-        approver=LifecycleApprover(),
-        release=AssessmentRelease(),
-        approvals=ArtefactRepository(),
+        records=records,
+        kinds=content_kinds(records),
+        generators={t: generator for t in ContentType if t is not ContentType.LESSON_PLAN},
         revisions=revisions or _Revisions(),
     )
 
@@ -134,7 +131,7 @@ async def test_find_returns_content_only_and_filters_by_type_level_and_learner(d
     packs = await service.find(db, plan_version_id=PLAN, type=ContentType.REVISION_PACK)
     learners = await service.find(db, plan_version_id=PLAN, level=Level.LEARNER, student_id="ST-1")
 
-    assert everything == {"AT-pack", "AT-learner", "AT-test", "AT-note"}
+    assert everything == {"AT-pack", "AT-learner", "AT-test", "AT-note", "P-M1"}
     assert {r.content_id for r in packs} == {"AT-pack", "AT-learner"}
     assert [r.content_id for r in learners] == ["AT-learner"]
     assert packs[0].provenance == {
@@ -288,3 +285,79 @@ async def test_research_condition_runs_are_not_a_lessons_content_but_c4_is(db) -
     assert "AT-c4" in packs and "AT-c0" not in packs
     with pytest.raises(ContentError):
         await service.get(db, "AT-c0")
+
+
+async def _plan_versions(db, *statuses: PlanVersionStatus) -> None:  # type: ignore[no-untyped-def]
+    """Plan P-LP: a teacher's first version, then revisions, created a minute apart."""
+    await db.execute(text("SET FOREIGN_KEY_CHECKS=0"))
+    for number, status in enumerate(statuses, start=1):
+        db.add(
+            PlanVersion(
+                version_id=f"LPV-LP{number}",
+                plan_id="P-LP",
+                source_type="manual" if number == 1 else "revised",
+                session_plan={"title": f"version {number}", "lesson_plan_objectives": []},
+                status=status,
+                approved_at=datetime(2026, 9, 1, tzinfo=timezone.utc)
+                if status == PlanVersionStatus.APPROVED
+                else None,
+                approved_by="Teacher One" if status == PlanVersionStatus.APPROVED else None,
+                created_at=datetime(2026, 9, 1, 8, number, tzinfo=timezone.utc),
+            )
+        )
+    await db.flush()
+
+
+@pytest.mark.asyncio
+async def test_a_lesson_plan_is_content_found_through_any_of_its_versions(db) -> None:
+    await _plan_versions(db, PlanVersionStatus.APPROVED, PlanVersionStatus.DRAFT)
+    service = _service()
+
+    found = await service.find(db, plan_version_id="LPV-LP1", type=ContentType.LESSON_PLAN)
+    plan = await service.get(db, "P-LP")
+
+    assert [record.content_id for record in found] == ["P-LP"]
+    assert (plan.record.version, plan.record.review_status) == (2, "pending")
+    assert plan.record.plan_version_id == "LPV-LP2"
+    assert plan.record.provenance == {"origin": "teacher"}
+    assert plan.content == {"title": "version 2", "lesson_plan_objectives": []}
+
+
+@pytest.mark.asyncio
+async def test_approving_a_lesson_plan_freezes_the_version_the_teacher_saw(db) -> None:
+    await _plan_versions(db, PlanVersionStatus.APPROVED, PlanVersionStatus.DRAFT)
+    service = _service()
+
+    with pytest.raises(ContentError) as stale:
+        await service.approve(db, content_id="P-LP", expected_version=1, approved_by="T")
+    assert stale.value.status_code == 409
+
+    approved = await service.approve(db, content_id="P-LP", expected_version=2, approved_by="T")
+    assert approved.record.review_status == "approved"
+    assert [(a.approval_id, a.approved_version) for a in await service.approvals(db, "P-LP")] == [
+        ("LPV-LP1", 1),
+        ("LPV-LP2", 2),
+    ]
+    with pytest.raises(ContentError) as again:
+        await service.approve(db, content_id="P-LP", expected_version=2, approved_by="T")
+    assert again.value.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_a_lesson_plan_is_revised_as_a_plan_and_not_generated_from_a_version(db) -> None:
+    await _plan_versions(db, PlanVersionStatus.DRAFT)
+    revisions = _Revisions()
+    service = _service(revisions=revisions)
+
+    await service.revise(db, content_id="P-LP", feedback="Shorter intro.", requested_by="T")
+
+    assert revisions.calls == [("lesson_plan", "P-LP")]
+    with pytest.raises(ContentError) as refused:
+        await service.generate(
+            db,
+            plan_version_id="LPV-LP1",
+            type=ContentType.LESSON_PLAN,
+            level=Level.CLASS,
+            pipeline=None,
+        )
+    assert refused.value.status_code == 422
