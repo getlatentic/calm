@@ -29,8 +29,10 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
+from app.domains.learners.models import LearnerProfile
 from app.domains.school.models.core import GradeLevel, Subject
 from app.domains.school.models.structure import Course
+from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.shared.concluded import ConcludedLessonError
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import CLEAN_DIR
@@ -115,6 +117,77 @@ async def test_the_study_is_imported_whole_and_once(
     assert await _count(db, ExperimentConditionRun) == 72 + 52
     with pytest.raises(AlreadyImportedError):
         await import_study(db, release)
+
+
+@pytest.mark.asyncio
+async def test_a_replaced_study_is_the_study_again_and_nothing_twice(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await _curriculum(db)
+    await import_study(db, release)
+
+    report = await import_study(db, release, replace=True)
+
+    assert (report.part_1_notes, report.part_2_notes, report.part_1_scores) == (72, 52, 2)
+    assert await _count(db, ExperimentConditionRun) == 72 + 52
+    assert await _count(db, LessonPeriod) == 6
+    assert await _count(db, SchemeOfWork) == 6
+    assert await _count(db, LearnerProfile) == 9
+    assert await is_concluded(db, "LPV-STUDY-t3-w05")
+
+
+@pytest.mark.asyncio
+async def test_only_the_base_the_researcher_approved_and_its_p0s_are_approved(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await _curriculum(db)
+    await import_study(db, release)
+    rows = (
+        await db.execute(
+            select(
+                Artefact.artefact_id,
+                Artefact.review_status,
+                Artefact.reviewed_by,
+                Artefact.artefact_refs,
+            ).where(Artefact.experiment_condition_run_id.is_not(None))
+        )
+    ).all()
+    approved = {artefact_id for artefact_id, status, _, _ in rows if status == "approved"}
+
+    assert {reviewer for _, status, reviewer, _ in rows if status == "approved"} == {
+        "The study researcher"
+    }
+    assert {a for a in approved if "-student-" not in a} == {
+        f"AT-STUDY-{lesson}-C3-d1"
+        for lesson in ("t2-w09", "t3-w02", "t3-w04", "t3-w05", "t3-w06", "t3-w09")
+    }
+    assert {a for a in approved if "-student-" in a} == {a for a, *_ in rows if a.endswith("-P0")}
+    p0 = next(refs for a, _, _, refs in rows if a == "AT-STUDY-t2-w09-student-06-P0")
+    assert p0["base_note"] == "AT-STUDY-t2-w09-C3-d1"
+
+
+@pytest.mark.asyncio
+async def test_only_the_objectives_p1_personalised_carry_a_band(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await _curriculum(db)
+    await import_study(db, release)
+    manifests = dict(
+        (
+            await db.execute(
+                select(Artefact.artefact_id, Artefact.manifest).where(
+                    Artefact.artefact_id.like("AT-STUDY-t2-w09-student-06-P%")
+                )
+            )
+        ).all()
+    )
+
+    def bands(note: str) -> dict[str, str | None]:
+        steps = manifests[f"AT-STUDY-t2-w09-student-06-{note}"]["steps"]
+        return {step["lesson_objective_id"]: step.get("personalisation_band") for step in steps}
+
+    assert set(bands("P0").values()) == {None}
+    assert bands("P1") == {"lo-t2w09-01": "remediate", "lo-t2w09-02": None, "lo-t2w09-03": None}
 
 
 @pytest.mark.asyncio
@@ -247,3 +320,8 @@ async def test_a_notes_ratings_read_back_from_either_side_of_a_comparison(
         "AT-STUDY-t2-w09-student-01-P1",
     )
     assert (p1.judgements[0].shown_as, p1.judgements[0].favoured_condition) == ("B", "P1")
+    tallies = await reader.tally(db, ["LPV-STUDY-t3-w05", "LPV-STUDY-t2-w09", "LPV-STUDY-t3-w02"])
+    assert [(t.plan_version_id, t.scores, t.judgements, t.raters) for t in tallies] == [
+        ("LPV-STUDY-t3-w05", 2, 0, 1),
+        ("LPV-STUDY-t2-w09", 0, 1, 1),
+    ]

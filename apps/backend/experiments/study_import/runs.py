@@ -7,6 +7,11 @@ Part 1's C3 draw 1 reused, so it carries 2026-08-25; P1 was written by 2026-09-0
 
 Every revision note is stored the way the app's own runs store theirs: projected through the
 request builder the run used, then the pack manifest adapter.
+
+No teacher reviewed any of them. The researcher approved Part 2's base, C3's first draw, after
+it passed the automatic checks, so it and each learner's P0 made from it are approved by the
+researcher. Every other note went to the raters unreviewed, and stays pending as the app's own
+research outputs do.
 """
 
 from __future__ import annotations
@@ -60,6 +65,7 @@ from app.shared.time import utc_now
 from experiments.study_import.lessons import ImportedLesson, learner_id
 
 INVESTIGATION_ID = "INV-STUDY-2026-09"
+RESEARCHER_NAME = "The study researcher"
 
 
 @dataclass
@@ -97,6 +103,11 @@ def part_1_note_id(lesson: str, condition: str, draw: int) -> str:
 def part_2_note_id(lesson: str, pseudonym: str, condition: str) -> str:
     """A Part 2 learner's revision note, by lesson, the learner's pseudonym and P0 or P1."""
     return f"AT-STUDY-{_part_2_key(lesson, pseudonym, condition)}"
+
+
+def base_note_id(lesson: str, base: dict[str, Any]) -> str:
+    """The Part 1 note Part 2 reused as every learner's P0."""
+    return part_1_note_id(lesson, str(base["condition"]), int(base["repeat"]))
 
 
 def investigation_row() -> Investigation:
@@ -173,6 +184,7 @@ class _Projection:
         *,
         student: str | None = None,
         bands: dict[str, str] | None = None,
+        approved_by_the_researcher: bool = False,
     ) -> Artefact:
         artefact_id = f"AT-{run.experiment_condition_run_id.removeprefix('ECR-')}"
         scope = ArtefactScope.LEARNER_LEVEL if student else ArtefactScope.CLASS_LEVEL
@@ -196,7 +208,10 @@ class _Projection:
             experiment_condition_run_id=run.experiment_condition_run_id,
             manifest=manifest,
             artefact_refs={"origin": "generated", "specification": _SPEC, **refs},
-            review_status=ArtefactReviewStatus.APPROVED,
+            review_status=ArtefactReviewStatus.APPROVED
+            if approved_by_the_researcher
+            else ArtefactReviewStatus.PENDING,
+            reviewed_by=RESEARCHER_NAME if approved_by_the_researcher else None,
         )
 
 
@@ -227,8 +242,12 @@ def part_1_rows(
     run: dict[str, Any],
     lessons: dict[str, ImportedLesson],
     experiments: dict[str, Experiment],
+    base: dict[str, Any],
 ) -> Staged:
-    """Each lesson's twelve class revision notes: C0–C3, three draws."""
+    """Each lesson's twelve class revision notes: C0–C3, three draws.
+
+    ``base`` is Part 2's record of the note it reused, the one the researcher approved.
+    """
     profiles, staged = profiles_for_variant(PART_1_VARIANT), Staged()
     projections = {name: _Projection(lesson) for name, lesson in lessons.items()}
     executions: dict[tuple[str, int], ExperimentExecution] = {}
@@ -256,6 +275,8 @@ def part_1_rows(
                     "pipeline": ReviewPackPipeline.V2026_08_25.value,
                     "study": {"run": run["label"], "condition": code.value, "draw": draw},
                 },
+                approved_by_the_researcher=(run["label"], code.value, draw)
+                == (base["run"], base["condition"], int(base["repeat"])),
             )
         )
     return staged
@@ -317,9 +338,6 @@ def part_2_rows(
         condition_run.focal_case_db_id = focal[(name, student)].id
         condition_run.student_id = student
         staged.runs.append(condition_run)
-        bands = {
-            objective: state["mastery_band"] for objective, state in case["learner_states"].items()
-        }
         staged.notes.append(
             projections[name].pack(
                 condition_run,
@@ -328,9 +346,32 @@ def part_2_rows(
                 {
                     "pipeline": pipeline.value,
                     "study": {"run": run["label"], "condition": code.value, "base": run["base"]},
+                    **(
+                        {"base_note": base_note_id(name, run["base"])}
+                        if code is ConditionCode.P0
+                        else {}
+                    ),
                 },
                 student=student,
-                bands=bands,
+                bands=pitched(case),
+                approved_by_the_researcher=code is ConditionCode.P0,
             )
         )
     return staged
+
+
+def pitched(case: dict[str, Any]) -> dict[str, str] | None:
+    """The band each objective was pitched at, for the objectives the record says P1 personalised.
+
+    P0 is the class note reused unchanged, and an objective P1 had no evidence on was left as it
+    was: neither was pitched at the learner, so neither carries a band.
+    """
+    personalised = {
+        outcome["lesson_objective_id"]
+        for outcome in case.get("personalisation") or []
+        if outcome.get("outcome") == "personalised"
+    }
+    states = case["learner_states"]
+    return {
+        objective: states[objective]["mastery_band"] for objective in sorted(personalised)
+    } or None

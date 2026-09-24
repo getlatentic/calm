@@ -30,6 +30,7 @@ from experiments.study_import.runs import (
     part_2_rows,
 )
 from experiments.study_import.school import place_lessons, study_class
+from experiments.study_import.withdraw import withdraw_study
 
 
 def zip_stages(*runs: Staged) -> list[list[Any]]:
@@ -53,14 +54,20 @@ class ImportReport:
 
 
 async def import_study(
-    db: AsyncSession, study: ReleasedStudy, *, commit: bool = True
+    db: AsyncSession, study: ReleasedStudy, *, commit: bool = True, replace: bool = False
 ) -> ImportReport:
     """Write the study, conclude every lesson in it, and commit — or, with ``commit=False``,
-    write it all and roll it back, so a dry run exercises exactly what an import does."""
+    write it all and roll it back, so a dry run exercises exactly what an import does.
+
+    ``replace`` first withdraws a study already imported, in the same transaction, so a
+    corrected import takes its place whole or not at all.
+    """
+    if replace:
+        await withdraw_study(db)
     if await db.scalar(
         select(Investigation.id).where(Investigation.investigation_id == INVESTIGATION_ID)
     ):
-        raise AlreadyImportedError(f"{INVESTIGATION_ID} is already imported")
+        raise AlreadyImportedError(f"{INVESTIGATION_ID} is already imported; --replace replaces it")
     lessons, part_1, part_2 = study.lessons(), study.part_1(), study.part_2()
     places = await place_lessons(db, lessons)
     pseudonyms = {case["student"] for case in part_2["cases"]}
@@ -77,7 +84,7 @@ async def import_study(
         name: experiment_row(investigation, lesson, sorted(learners[name]))
         for name, lesson in imported.items()
     }
-    part_1_staged = part_1_rows(part_1, imported, experiments)
+    part_1_staged = part_1_rows(part_1, imported, experiments, part_2["base"])
     part_2_staged = part_2_rows(part_2, imported, experiments)
     plans = [plan_rows(lesson, places[lesson.lesson]) for lesson in lessons]
     scores = part_1_scores(study.part_1_ratings())

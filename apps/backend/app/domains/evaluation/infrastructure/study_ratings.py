@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
+
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.evaluation.application.study_ratings import (
     ComparativeJudgement,
     CriterionScore,
     StudyRatings,
+    StudyRatingsTally,
 )
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
@@ -71,3 +75,32 @@ class SqlAlchemyStudyRatings:
                 for row in judgements.scalars()
             ],
         )
+
+    async def tally(self, db: AsyncSession, plan_version_ids: list[str]) -> list[StudyRatingsTally]:
+        """Per lesson, the scores and judgements on its notes and the raters who made them."""
+        scores = await db.execute(
+            select(Artefact.plan_version_id, StudyCriterionScore.rater)
+            .join(Artefact, Artefact.artefact_id == StudyCriterionScore.artefact_id)
+            .where(Artefact.plan_version_id.in_(plan_version_ids))
+        )
+        judgements = await db.execute(
+            select(Artefact.plan_version_id, StudyComparativeJudgement.rater)
+            .join(Artefact, Artefact.artefact_id == StudyComparativeJudgement.artefact_a_id)
+            .where(Artefact.plan_version_id.in_(plan_version_ids))
+        )
+        counts: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+        raters: dict[str, set[str]] = defaultdict(set)
+        for column, rows in enumerate((scores.all(), judgements.all())):
+            for plan_version_id, rater in rows:
+                counts[plan_version_id][column] += 1
+                raters[plan_version_id].add(rater)
+        return [
+            StudyRatingsTally(
+                plan_version_id=version,
+                scores=counts[version][0],
+                judgements=counts[version][1],
+                raters=len(raters[version]),
+            )
+            for version in plan_version_ids
+            if version in counts
+        ]

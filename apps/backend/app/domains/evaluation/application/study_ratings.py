@@ -43,5 +43,19 @@ class StudyRatings:
     judgements: list[ComparativeJudgement]
 
 
+@dataclass(frozen=True)
+class StudyRatingsTally:
+    """How much the study's raters recorded about one lesson's revision notes."""
+
+    plan_version_id: str
+    scores: int
+    judgements: int
+    raters: int
+
+
 class StudyRatingsReader(Protocol):
     async def for_note(self, db: AsyncSession, note_id: str) -> StudyRatings: ...
+
+    async def tally(
+        self, db: AsyncSession, plan_version_ids: list[str]
+    ) -> list[StudyRatingsTally]: ...

@@ -39,9 +39,28 @@ class ComparativeJudgementResponse(BaseModel):
     comment: str | None
 
 
+class StudyRatingsTallyResponse(BaseModel):
+    plan_version_id: str
+    scores: int
+    judgements: int
+    raters: int
+
+
 class StudyRatingsResponse(BaseModel):
     scores: list[CriterionScoreResponse]
     judgements: list[ComparativeJudgementResponse]
+
+
+@router.get("/tally", response_model=list[StudyRatingsTallyResponse])
+async def study_ratings_tally(
+    plan_version_id: list[str] = Query(..., min_length=1),
+    _actor: Actor = Depends(requires(obj="experiment:*", act="read")),
+    reader: StudyRatingsReader = Depends(study_ratings_reader),
+    db: AsyncSession = Depends(get_db),
+) -> list[StudyRatingsTallyResponse]:
+    """How many study ratings each lesson's notes hold; a lesson with none is left out."""
+    tallies = await reader.tally(db, plan_version_id)
+    return [StudyRatingsTallyResponse(**asdict(tally)) for tally in tallies]
 
 
 @router.get("", response_model=StudyRatingsResponse)
