@@ -3,12 +3,19 @@
 The copy of the raters' Drive folder: the instrument they were actually given, one
 document per assignment per rater, in delivery order.
 
-## Which build this is
+## Which builds these are
 
-`build.json` beside this file, copied out of `builds/2026-09-04T050905Z/`, which is
-gitignored because a build folder is regenerable. This is the one that was published:
-of the 200 documents, 52 are byte-identical to that build and none is identical to either
-earlier build. The 52 are Part 2, which had not been marked when this snapshot was taken.
+Each part went to the raters' Drive once and was not reissued, so each comes from its own
+build. The documents' own properties (`docProps/core.xml`, `created`) date them:
+
+| part | documents | written | build |
+| --- | --- | --- | --- |
+| Part 1 | 148 (144 rating documents, 4 instruction sheets) | 2026-09-02 10:17:55 to 10:19:47 UTC | right after `4876ac81` (10:17:15 UTC); its build record is not in the repository |
+| Part 2 | 56 (52 rating documents, 4 instruction sheets) | 2026-09-04 05:09:06 to 05:11:14 UTC | `build.json` beside this file, commit `3efd361c`, copied out of `builds/2026-09-04T050905Z/` (gitignored, regenerable); the 52 are byte-identical to it |
+
+So `build.json` describes Part 2's build only. The Part 1 build predates `4dcb8290`, which
+turns the HTML a model wrote into markdown; the packs' HTML reached Part 1's raters rendered
+as formatting through markdown, HTML and docx, and none of the 144 documents shows a tag.
 
 ## The runs the study reports
 
