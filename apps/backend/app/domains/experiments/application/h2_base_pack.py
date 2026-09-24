@@ -1,12 +1,12 @@
 """The base pack H2 personalises from: the approved C3 pack of the experiment's first draw.
 
-H2's two arms read one base. P0 is that pack unchanged; P1 is the same pack personalised to a
-learner's recorded state. The base is C3, the fully configured pipeline, which is approved
-automatically once its validation has run. Where the experiment ran several draws of H1, the
-first draw's C3 pack is the base, so every learner's P0 and P1 are made from one pack.
+In the condition study the approval is programmatic: the first draw's C3 pack is approved once
+its validation has run, and it takes C4's place as the approved base. P0 is that pack
+unchanged; P1 is the same pack personalised to a learner's recorded state, so every learner's
+P0 and P1 are made from one pack.
 
-C4 is not H2's base. It is C3 put through the teacher's review gate, and it is the lesson's
-class pack for the teacher's own path (``c4_base_pack``).
+In the teacher's own flow the approval is the teacher's: C4 is C3 put through the review gate,
+and learners' packs are made from it once the teacher approves it (``c4_base_pack``).
 """
 
 from __future__ import annotations

@@ -36,7 +36,7 @@ class ExperimentReadinessResponse(BaseModel):
     # The C4 condition-run artefact id the teacher reviews + approves (the lesson's
     # class pack). Null before H1 has generated it. The teacher UI links to this id.
     base_pack_artefact_id: str | None = None
-    # H2's base: the first draw's C3 pack, approved once its validation has run.
+    # H2's base: the first draw's C3 pack, approved programmatically in C4's place.
     h2_base_pack_artefact_id: str | None = None
     h2_base_approved: bool = False
     learner_evidence_ready: bool

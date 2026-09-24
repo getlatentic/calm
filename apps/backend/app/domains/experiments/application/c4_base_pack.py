@@ -1,8 +1,9 @@
 """The C4 pack: C3's pack put through the teacher's review gate.
 
-For a lesson an experiment ran on, C4's pack is the lesson's class pack: the teacher reviews,
-revises and approves it, and learners' personalised packs are made from it once approved. It
-is not H2's base; H2 reads the first draw's C3 pack (``h2_base_pack``).
+In the teacher's flow, C4's pack is the lesson's class pack: the teacher reviews, revises and
+approves it, and learners' personalised packs are made from it once approved. In the condition
+study the approval is programmatic instead: the first draw's C3 pack, approved once its
+validation has run, takes C4's place as H2's base (``h2_base_pack``).
 
 There is no separate decision-recording surface. The teacher approves the C4 condition-run
 artefact itself, so ``current_c4_artefact`` is the single source of truth for the pack the
