@@ -7,6 +7,14 @@ export type MaterialStatus = {
 
 export const NOT_CREATED: MaterialStatus = { label: "Not created", variant: "default" };
 
+/**
+ * A spec's audience as a teacher reads it. The stored spec names the reader by a
+ * placeholder the server fills from the lesson's grade when it generates.
+ */
+export function audienceLine(audience: string): string {
+  return audience.replaceAll("{reader}", "a learner");
+}
+
 /** The class-level material of a type for this lesson: the newest one, if any. */
 export function currentMaterial(
   materials: MaterialSummary[],

@@ -4,7 +4,7 @@ import { Badge } from "@/shared/components/ui/Badge";
 import { Button } from "@/shared/components/ui/Button";
 
 import { useGenerateMaterial, useLessonMaterials, useMaterialTypes } from "../hooks/useMaterials";
-import { currentMaterial, materialStatus } from "../status";
+import { audienceLine, currentMaterial, materialStatus } from "../status";
 import { MaterialSummary, MaterialTypeInfo } from "../types";
 
 function SpecDetails({ info }: { info: MaterialTypeInfo }) {
@@ -57,7 +57,7 @@ function MaterialRow({
         <p className="text-sm font-semibold text-(--ink)">{info.spec.material}</p>
         <Badge variant={status.variant}>{status.label}</Badge>
       </div>
-      <p className="text-xs text-(--muted)">For {info.spec.audience}</p>
+      <p className="text-xs text-(--muted)">For {audienceLine(info.spec.audience)}</p>
       <SpecDetails info={info} />
       <div className="flex flex-wrap items-center gap-4">
         {material ? (

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { currentMaterial, materialStatus } from "./status";
+import { audienceLine, currentMaterial, materialStatus } from "./status";
 import { MaterialSummary } from "./types";
 
 const material = (overrides: Partial<MaterialSummary>): MaterialSummary => ({
@@ -40,6 +40,15 @@ describe("materialStatus", () => {
     expect(materialStatus(material({ review_status: "approved" })).label).toBe("Approved");
     expect(materialStatus(material({ type: "class-test", review_status: "approved" })).label).toBe(
       "Sent to students"
+    );
+  });
+});
+
+describe("audienceLine", () => {
+  it("names the reader in words, never the placeholder", () => {
+    expect(audienceLine("{reader} who sat in this lesson")).toBe("a learner who sat in this lesson");
+    expect(audienceLine("the teacher who will teach this lesson")).toBe(
+      "the teacher who will teach this lesson"
     );
   });
 });
