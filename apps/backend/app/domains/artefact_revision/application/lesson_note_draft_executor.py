@@ -15,13 +15,13 @@ from app.domains.artefact_revision.application.executor import RevisionExecution
 from app.domains.artefact_revision.application.highlight import format_highlight
 from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus, ArtefactType
-from app.domains.artefacts.materials import MATERIALS
-from app.domains.artefacts.types.lesson_note_draft.application.store import LessonNoteDrafts
-from app.domains.artefacts.types.lesson_note_draft.domain.note import (
+from app.domains.artefacts.lesson_note_draft.application.store import LessonNoteDrafts
+from app.domains.artefacts.lesson_note_draft.domain.note import (
     LessonNoteDraft,
     NoteStep,
     NoteStepDraft,
 )
+from app.domains.artefacts.materials import MATERIALS
 from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 

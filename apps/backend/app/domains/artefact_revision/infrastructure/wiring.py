@@ -18,10 +18,10 @@ from app.domains.artefact_revision.application.review_pack_executor import (
 )
 from app.domains.artefact_revision.application.service import ArtefactRevisionService
 from app.domains.artefacts.core.infrastructure.repository import ArtefactRepository
-from app.domains.artefacts.types.lesson_note_draft.infrastructure.dspy.write_note_step import (
+from app.domains.artefacts.lesson_note_draft.infrastructure.dspy.write_note_step import (
     DSPyLessonNoteReviser,
 )
-from app.domains.artefacts.types.lesson_note_draft.infrastructure.repository import (
+from app.domains.artefacts.lesson_note_draft.infrastructure.repository import (
     SqlAlchemyLessonNoteDrafts,
 )
 from app.infra.dspy_lm import build_dspy_lm

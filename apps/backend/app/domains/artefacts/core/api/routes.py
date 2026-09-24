@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 
 from app.domains.artefacts.core.api.materials import router as materials_router
-from app.domains.artefacts.types.lesson_note_draft.api.routes import (
+from app.domains.artefacts.lesson_note_draft.api.routes import (
     router as lesson_note_draft_router,
 )
 from app.domains.artefacts.types.lesson_plan.api.routes import router as lesson_plan_router

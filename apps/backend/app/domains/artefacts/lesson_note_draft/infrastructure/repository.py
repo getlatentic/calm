@@ -11,7 +11,7 @@ from app.domains.artefacts.core.domain.types import (
     ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.lesson_note_draft.domain.note import LessonNoteDraft
+from app.domains.artefacts.lesson_note_draft.domain.note import LessonNoteDraft
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.session_plan_view import SessionPlanView

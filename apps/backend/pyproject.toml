@@ -406,7 +406,8 @@ name = "artefacts core domain imports no peer domain and no material type"
 type = "forbidden"
 source_modules = ["app.domains.artefacts.core.domain"]
 forbidden_modules = [
-    "app.domains.artefacts.types", "app.domains.artefact_revision", "app.domains.assessments",
+    "app.domains.artefacts.types", "app.domains.artefacts.lesson_note_draft",
+    "app.domains.artefact_revision", "app.domains.assessments",
     "app.domains.curriculum", "app.domains.evaluation", "app.domains.events",
     "app.domains.experiments", "app.domains.expert_content", "app.domains.learner_state",
     "app.domains.learners", "app.domains.replay", "app.domains.school", "app.domains.teaching",

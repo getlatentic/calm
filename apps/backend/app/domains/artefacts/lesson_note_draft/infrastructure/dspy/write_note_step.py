@@ -5,11 +5,11 @@ from __future__ import annotations
 import dspy
 
 from app.domains.artefacts.core.domain.specification import ArtefactSpec
-from app.domains.artefacts.types.lesson_note_draft.application.draft import (
+from app.domains.artefacts.lesson_note_draft.application.draft import (
     NoteLesson,
     NoteStepInput,
 )
-from app.domains.artefacts.types.lesson_note_draft.domain.note import NoteStep, NoteStepDraft
+from app.domains.artefacts.lesson_note_draft.domain.note import NoteStep, NoteStepDraft
 
 
 class WriteNoteStep(dspy.Signature):

@@ -6,8 +6,8 @@ from dataclasses import dataclass
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.artefacts.types.lesson_note_draft.application.draft import DraftLessonNote
-from app.domains.artefacts.types.lesson_note_draft.application.store import (
+from app.domains.artefacts.lesson_note_draft.application.draft import DraftLessonNote
+from app.domains.artefacts.lesson_note_draft.application.store import (
     LessonNoteDrafts,
     StoredDraft,
 )

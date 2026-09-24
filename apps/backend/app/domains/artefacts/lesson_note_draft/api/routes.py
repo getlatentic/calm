@@ -17,14 +17,14 @@ from app.domains.artefacts.core.application.build_jobs import ArtefactLifecycleE
 from app.domains.artefacts.core.application.service import ArtefactApplicationError
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
-from app.domains.artefacts.types.lesson_note_draft.application.service import (
+from app.domains.artefacts.lesson_note_draft.application.service import (
     LessonNoteDraftError,
 )
-from app.domains.artefacts.types.lesson_note_draft.application.store import StoredDraft
-from app.domains.artefacts.types.lesson_note_draft.infrastructure.repository import (
+from app.domains.artefacts.lesson_note_draft.application.store import StoredDraft
+from app.domains.artefacts.lesson_note_draft.infrastructure.repository import (
     SqlAlchemyLessonNoteDrafts,
 )
-from app.domains.artefacts.types.lesson_note_draft.infrastructure.wiring import (
+from app.domains.artefacts.lesson_note_draft.infrastructure.wiring import (
     build_lesson_note_draft_service,
 )
 from app.domains.artefacts.types.lesson_plan.application.ownership import (

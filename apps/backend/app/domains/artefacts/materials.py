@@ -5,7 +5,7 @@ supplies a request — the plan, the evidence, the learner state — changes to 
 """
 
 from app.domains.artefacts.core.domain.registry import MaterialRegistry
-from app.domains.artefacts.types.lesson_note_draft.domain.specification import LESSON_NOTE_DRAFT
+from app.domains.artefacts.lesson_note_draft.domain.specification import LESSON_NOTE_DRAFT
 from app.domains.artefacts.types.post_class_review_pack.domain.specification import REVISION_PACK
 from app.domains.assessments.domain.specification import CLASS_TEST
 

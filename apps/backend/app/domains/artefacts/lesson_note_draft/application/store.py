@@ -8,7 +8,7 @@ from typing import Protocol
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
-from app.domains.artefacts.types.lesson_note_draft.domain.note import LessonNoteDraft
+from app.domains.artefacts.lesson_note_draft.domain.note import LessonNoteDraft
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 

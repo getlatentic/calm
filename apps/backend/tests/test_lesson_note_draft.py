@@ -19,28 +19,28 @@ from app.domains.artefacts.core.domain.types import (
     ArtefactType,
 )
 from app.domains.artefacts.core.infrastructure.wiring import build_lifecycle_manager
-from app.domains.artefacts.materials import MATERIALS
-from app.domains.artefacts.types.lesson_note_draft.application.draft import (
+from app.domains.artefacts.lesson_note_draft.application.draft import (
     DraftLessonNote,
     NoteLesson,
     NoteStepInput,
     note_inputs,
 )
-from app.domains.artefacts.types.lesson_note_draft.application.service import (
+from app.domains.artefacts.lesson_note_draft.application.service import (
     LessonNoteDraftService,
 )
-from app.domains.artefacts.types.lesson_note_draft.domain.note import (
+from app.domains.artefacts.lesson_note_draft.domain.note import (
     NoteStep,
     NoteStepDraft,
     WorkedExample,
 )
-from app.domains.artefacts.types.lesson_note_draft.domain.specification import LESSON_NOTE_DRAFT
-from app.domains.artefacts.types.lesson_note_draft.infrastructure.dspy.write_note_step import (
+from app.domains.artefacts.lesson_note_draft.domain.specification import LESSON_NOTE_DRAFT
+from app.domains.artefacts.lesson_note_draft.infrastructure.dspy.write_note_step import (
     WriteNoteStep,
 )
-from app.domains.artefacts.types.lesson_note_draft.infrastructure.repository import (
+from app.domains.artefacts.lesson_note_draft.infrastructure.repository import (
     SqlAlchemyLessonNoteDrafts,
 )
+from app.domains.artefacts.materials import MATERIALS
 from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.shared.session_plan_view import SessionPlanView
