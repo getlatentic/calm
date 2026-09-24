@@ -17,20 +17,20 @@ from app.config import CONFIG
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _PACKAGE_DIR,
     _answer_key,
-    _ensure_native_lib_path,
     _jinja_environment,
     _sequence,
     _step,
     _stylesheet,
     _text_or_dash,
 )
+from app.shared.native_libs import ensure_native_lib_path
 
 _TEMPLATE_NAME = "worksheet.html.j2"
 
 
 def render_pack_pdf(manifest: Mapping[str, object], *, pack_label: str) -> bytes:
     """Render a review-pack manifest to PDF bytes via WeasyPrint."""
-    _ensure_native_lib_path()
+    ensure_native_lib_path()
     from weasyprint import HTML  # lazy import so the native-lib path is set first
 
     html = render_pack_html(manifest, pack_label=pack_label)

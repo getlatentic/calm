@@ -33,10 +33,9 @@ python-markdown and the Computer Modern TTFs — no ``■`` missing-glyph boxes,
 hand-rolled regex emphasis. Selection markers are CSS shapes (circle =
 single-select), not font glyphs.
 
-This module reuses H1's renderer helpers wholesale — the macOS dyld shim
-(``_ensure_native_lib_path``), the Jinja2 environment, the shared stylesheet, the
-markdown converter, and the text/sequence helpers — so the look matches the H1
-worksheet exactly. There is no H1 "major-issue flag" panel here (H1 only). No
+This module reuses H1's renderer helpers wholesale — the Jinja2 environment, the shared
+stylesheet, the markdown converter, and the text/sequence helpers — so the look matches the
+H1 worksheet exactly. There is no H1 "major-issue flag" panel here (H1 only). No
 "packet"/"pack" wording is shown to the rater — everything is a "revision note".
 
 Public entry point: :func:`render_h2_worksheet_html_pdf`.
@@ -51,7 +50,6 @@ from typing import cast
 from app.config import CONFIG
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _as_mapping,
-    _ensure_native_lib_path,
     _jinja_environment,
     _sequence,
     _step,
@@ -61,6 +59,7 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
     _text_or_none,
 )
 from app.domains.learner_state.domain.models import humanise_misconception_code
+from app.shared.native_libs import ensure_native_lib_path
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
 _TEMPLATE_NAME = "h2_worksheet.html.j2"
@@ -108,7 +107,7 @@ def render_h2_worksheet_html_pdf(detail: Mapping[str, object]) -> bytes:
     candidate id), and ``rubric`` (the five H2 dimensions, already carrying
     ``display_label``). Returns a complete PDF document as bytes.
     """
-    _ensure_native_lib_path()
+    ensure_native_lib_path()
     from weasyprint import HTML  # imported lazily so the native-lib path is set first
 
     html = _render_html(detail)

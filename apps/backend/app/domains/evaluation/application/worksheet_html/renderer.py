@@ -23,7 +23,6 @@ In the Docker image install the matching apt packages (see this module's README)
 
 from __future__ import annotations
 
-import os
 import re
 from collections.abc import Iterable, Mapping, Sequence
 from functools import lru_cache
@@ -41,6 +40,7 @@ from app.domains.evaluation.application.constants import H1_ALIGNMENT_GUIDANCE
 from app.domains.evaluation.application.h1_worksheet_pdf import H1_MAJOR_ISSUE_FLAGS
 from app.shared.item_numbering import under_supplied_number
 from app.shared.llm_markup import reader_ready
+from app.shared.native_libs import ensure_native_lib_path
 from app.shared.tikz_svg import tikz_to_svg
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
@@ -56,27 +56,6 @@ _SCALE_HEADERS: tuple[tuple[str, str], ...] = (
     ("4", "Good"),
     ("5", "Excellent"),
 )
-
-
-def _ensure_native_lib_path() -> None:
-    """Make Homebrew's native libs (pango/cairo/…) discoverable on macOS.
-
-    WeasyPrint loads libgobject/pango/cairo via ``ctypes``; on macOS those live in
-    ``$(brew --prefix)/lib`` which is not on the default dyld search path, so the
-    import fails with ``cannot load library 'libgobject-2.0-0'`` unless the caller
-    exported ``DYLD_FALLBACK_LIBRARY_PATH``. We add the common Homebrew lib dirs
-    here (idempotently, only when the var is unset) so the import just works. On
-    Linux/Docker this is a no-op — the libs are on the standard loader path.
-    """
-    if os.name != "posix":
-        return
-    existing = os.environ.get("DYLD_FALLBACK_LIBRARY_PATH")
-    if existing:
-        return
-    candidates = ["/opt/homebrew/lib", "/usr/local/lib"]
-    present = [path for path in candidates if Path(path).is_dir()]
-    if present:
-        os.environ["DYLD_FALLBACK_LIBRARY_PATH"] = os.pathsep.join(present)
 
 
 @lru_cache(maxsize=1)
@@ -135,7 +114,7 @@ def html_to_pdf(html: str) -> bytes:
     imports it directly works on a machine with the library path exported and
     fails on the next one with `cannot load library 'libgobject-2.0-0'`.
     """
-    _ensure_native_lib_path()
+    ensure_native_lib_path()
     from weasyprint import HTML  # imported lazily so the native-lib path is set first
 
     return cast(bytes, HTML(string=html, base_url=str(_PACKAGE_DIR)).write_pdf())
