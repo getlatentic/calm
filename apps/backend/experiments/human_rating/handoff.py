@@ -23,8 +23,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from app.domains.evaluation.domain.study_instrument import COMPARISON, H2_CRITERIA
+
 from . import export, provenance, sources, validation
-from .protocol import COMPARISON, H2_CRITERIA
 
 #: Every estimate reported to the researcher from this dataset, with the metadata that
 #: says what it measured. Withdrawn ones stay: a reader checking the analysis needs to
@@ -46,9 +47,10 @@ def rubric_markdown() -> str:
     lines = [
         "# Part 2 rubric and design",
         "",
-        "Generated from `experiments/human_rating/protocol.py`, the module that rendered the",
-        "rater documents, so it cannot drift from what raters actually saw. Design facts that",
-        "live outside that module are recorded below and marked where nothing was written down.",
+        "Generated from `app/domains/evaluation/domain/study_instrument.py`, the module that",
+        "rendered the rater documents, so it cannot drift from what raters actually saw. Design",
+        "facts that live outside that module are recorded below and marked where nothing was",
+        "written down.",
         "",
         "## What a rater saw",
         "",

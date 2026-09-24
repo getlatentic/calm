@@ -26,11 +26,20 @@ from app.domains.artefacts.types.post_class_review_pack.application.validation.s
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ValidationCheck,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
 )
 
-from .contracts.critique_sections import ContentDefect, ContentFinding, SectionCritique
+from .contracts.critique_sections import (
+    ContentDefect,
+    ContentFinding,
+    SectionCritique,
+    critique_contract,
+)
 from .prompt_fingerprint import record_prompt
 
 # What the critic is asked to look for, and the policy check each one answers.
@@ -90,10 +99,10 @@ def _as_check_result(
 class CritiqueSections(dspy.Module):
     """Reads each generated section against the teaching evidence behind it."""
 
-    def __init__(self, *, lm: dspy.BaseLM) -> None:
+    def __init__(self, *, lm: dspy.BaseLM, pipeline: ReviewPackPipeline = CURRENT_PIPELINE) -> None:
         super().__init__()
         self.lm = lm
-        self.critique_predictor = dspy.ChainOfThought(SectionCritique)
+        self.critique_predictor = dspy.ChainOfThought(critique_contract(pipeline))
 
     async def review(
         self,

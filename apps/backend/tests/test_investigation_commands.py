@@ -31,11 +31,13 @@ class _Investigations:
         )
         self.experiments = [
             SimpleNamespace(
+                plan_version_id="PLAN-ACTIVE",
                 lifecycle_status=ExperimentLifecycleStatus.ACTIVE,
                 ended_at=None,
                 ended_by=None,
             ),
             SimpleNamespace(
+                plan_version_id="PLAN-ENDED-EARLIER",
                 lifecycle_status=ExperimentLifecycleStatus.ENDED,
                 ended_at="already-ended",
                 ended_by="other",
@@ -64,9 +66,18 @@ class _Investigations:
             raise RuntimeError("experiment stage failed")
 
 
+class _LessonConclusions:
+    def __init__(self) -> None:
+        self.requested: list[set[str]] = []
+
+    async def conclude_where_no_experiment_is_active(self, plan_version_ids: Any) -> None:
+        self.requested.append(set(plan_version_ids))
+
+
 class _InvestigationStore:
     def __init__(self, *, fail_experiment_stage: bool = False) -> None:
         self.investigations = _Investigations(fail_experiment_stage=fail_experiment_stage)
+        self.lesson_conclusions = _LessonConclusions()
         self.commits = 0
         self.rollbacks = 0
         self._original_investigation = self._investigation_state()
@@ -146,6 +157,7 @@ async def test_ending_investigation_stages_complete_cascade_then_commits_once() 
     assert staged_experiments[0].lifecycle_status == ExperimentLifecycleStatus.ENDED
     assert staged_experiments[0].ended_by == "researcher"
     assert store.investigations.experiments[1].ended_at == "already-ended"
+    assert store.lesson_conclusions.requested == [{"PLAN-ACTIVE"}]
 
 
 @pytest.mark.asyncio

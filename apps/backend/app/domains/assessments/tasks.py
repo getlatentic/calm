@@ -1,4 +1,4 @@
-"""Celery task: auto-generate a student's personalised pack on assessment submit.
+"""Celery task: generate a student's personalised pack once its gate has queued it.
 
 Generation is multi-call (C3 base + P1), so it runs in the background on the
 artefacts queue. The result is a pending learner-level artefact awaiting teacher
@@ -20,8 +20,14 @@ from app.db.session import AsyncSessionLocal  # noqa: E402
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501,E402  # noqa: E501
     StudentPackGenerationError,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (  # noqa: E402
+    pipeline_that_wrote,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.types import (  # noqa: E402
     StudentPackGenerationStatus,
+)
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (  # noqa: E402
+    the_lessons_approved_class_pack,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (  # noqa: E402
     build_generation_job_service,
@@ -51,7 +57,11 @@ async def generate_student_pack_async(generation_id: str) -> None:
         student_id = claimed.student_id
         plan_version_id = claimed.plan_version_id
         try:
-            artefact = await build_student_pack_service().generate_for_student(
+            # A learner's pack is personalised by the version that wrote the class pack it adapts;
+            # with no approved class pack, generation refuses (class_pack_not_approved).
+            class_pack = await the_lessons_approved_class_pack(db, plan_version_id)
+            pipeline = pipeline_that_wrote(class_pack.artefact_refs if class_pack else None)
+            artefact = await build_student_pack_service(pipeline).generate_for_student(
                 db=db, student_id=student_id, plan_version_id=plan_version_id
             )
         except Exception as exc:

@@ -19,7 +19,6 @@ from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan impor
 from app.domains.evaluation.application.worksheet_html.renderer import (
     _PACKAGE_DIR,
     _block,
-    _ensure_native_lib_path,
     _jinja_environment,
     _render_markdown,
     _sequence,
@@ -27,13 +26,14 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
     _text_or_dash,
     _text_or_none,
 )
+from app.shared.native_libs import ensure_native_lib_path
 
 _TEMPLATE_NAME = "lesson_plan.html.j2"
 
 
 def render_lesson_plan_pdf(session_plan: Mapping[str, object], *, plan_label: str) -> bytes:
     """Render a session plan to PDF bytes via WeasyPrint."""
-    _ensure_native_lib_path()
+    ensure_native_lib_path()
     from weasyprint import HTML  # lazy import so the native-lib path is set first
 
     html = render_lesson_plan_html(session_plan, plan_label=plan_label)

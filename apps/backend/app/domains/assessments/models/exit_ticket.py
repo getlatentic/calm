@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, UniqueConstraint, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, String, UniqueConstraint, false, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -49,6 +49,11 @@ class ExitTicketSubmission(Base):
     # themselves) and an optional photo of the student's original marked answer sheet.
     entered_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
     provenance_attachment_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Set when the answers arrive before the post-class survey (the two-step student flow):
+    # the learner's evidence is incomplete, so no personalised pack is made until it is cleared.
+    survey_pending: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

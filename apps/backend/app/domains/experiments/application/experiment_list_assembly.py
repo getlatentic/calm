@@ -22,6 +22,7 @@ from app.domains.experiments.application.experiment_context_service import (
     ExperimentContext,
     ExperimentFocalLearnerCandidate,
 )
+from app.domains.experiments.application.h2_base_pack import first_draw_c3_run
 from app.domains.experiments.application.loaded_experiment import LoadedExperiment
 from app.domains.experiments.domain import Hypothesis
 from app.domains.experiments.domain.types import ConditionCode
@@ -122,6 +123,7 @@ def loaded_experiment(experiment: Experiment, rows: BatchedRows) -> LoadedExperi
         executions=list(rows.executions_by_experiment.get(experiment.id, [])),
         focal_learners=_focal_learners(experiment, rows, workspace),
         base_pack=_base_pack(experiment, rows),
+        h2_base_pack=_h2_base_pack(experiment, rows),
     )
 
 
@@ -192,6 +194,19 @@ def _base_pack(experiment: Experiment, rows: BatchedRows) -> Artefact | None:
             if artefact is not None:
                 return artefact
     return None
+
+
+def _h2_base_pack(experiment: Experiment, rows: BatchedRows) -> Artefact | None:
+    """H2's base, the first draw's C3 pack (any status); mirrors ``first_draw_c3_artefact``."""
+    run = first_draw_c3_run(
+        list(rows.executions_by_experiment.get(experiment.id, [])),
+        rows.condition_runs_by_execution,
+    )
+    return (
+        None
+        if run is None
+        else rows.artefacts_by_condition_run.get(run.experiment_condition_run_id)
+    )
 
 
 def _class_id(workspace: TeacherWorkspace) -> uuid.UUID | None:

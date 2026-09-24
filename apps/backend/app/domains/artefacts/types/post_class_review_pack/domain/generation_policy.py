@@ -147,8 +147,19 @@ FULL_VALIDATION = ValidationPolicy(
     retry_on_failure=True,
     max_retries=2,
 )
+#: The class revision note is written with the context the rated Part 1 notes were: the
+#: teacher's activities, narration and step titles, and the assessment's figures, on top of
+#: the full lesson context. Personalisation keeps the full lesson context, as Part 2 did.
+EVALUATED_CLASS_NOTE_CONTEXT = FULL_LESSON_CONTEXT.model_copy(
+    update={
+        "include_teacher_student_activities": True,
+        "include_step_content": True,
+        "include_step_title": True,
+        "include_assessment_figures": True,
+    }
+)
 BASE_REVIEW_PACK_POLICY = ReviewPackGenerationPolicy(
-    context=FULL_LESSON_CONTEXT,
+    context=EVALUATED_CLASS_NOTE_CONTEXT,
     retrieval=SCOPED_RETRIEVAL,
     validation=FULL_VALIDATION,
 )

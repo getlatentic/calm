@@ -4,20 +4,34 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.concluded_record import is_concluded
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import (
     RevisionExecutionOutcome,
     RevisionExecutor,
 )
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
+from app.shared.concluded import ConcludedLessonError
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
+
+
+@dataclass(frozen=True)
+class RevisionRecord:
+    """One revision turn as a reader needs it: what was asked, and what changed."""
+
+    turn_number: int
+    instruction: str
+    summary: str | None
+    result_version_id: str | None
+    created_at: datetime
 
 
 @dataclass(frozen=True)
@@ -113,6 +127,8 @@ class ArtefactRevisionService:
         if executor is None:
             raise ArtefactRevisionError(422, f"unsupported_artefact_type:{thread.artefact_type}")
 
+        if await is_concluded(db, thread.subject_id):
+            raise ArtefactRevisionError(409, ConcludedLessonError.detail)
         prior_turns = await self._turns(db=db, thread=thread)
         try:
             outcome = await executor.revise(
@@ -148,6 +164,34 @@ class ArtefactRevisionService:
             raise ArtefactRevisionError(409, "revision_turn_conflict") from exc
         await db.refresh(turn)
         return turn, outcome
+
+    async def history(
+        self, *, db: AsyncSession, artefact_type: str, subject_id: str
+    ) -> list[RevisionRecord]:
+        """An artefact's revision turns, oldest first, without opening a thread for it."""
+        thread = (
+            (
+                await db.execute(
+                    select(RevisionThread)
+                    .where(RevisionThread.artefact_type == artefact_type)
+                    .where(RevisionThread.subject_id == subject_id)
+                )
+            )
+            .scalars()
+            .first()
+        )
+        if thread is None:
+            return []
+        return [
+            RevisionRecord(
+                turn_number=turn.turn_number,
+                instruction=turn.instruction,
+                summary=turn.summary,
+                result_version_id=turn.result_version_id,
+                created_at=turn.created_at,
+            )
+            for turn in await self._turns(db=db, thread=thread)
+        ]
 
     async def _thread_or_error(self, *, db: AsyncSession, thread_id: str) -> RevisionThread:
         thread = (

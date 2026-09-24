@@ -4,16 +4,22 @@ from __future__ import annotations
 
 import json
 import logging
+from typing import Protocol
 
 from pydantic import ValidationError
 from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.retry import run_with_deadlock_retry
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
+from app.domains.artefacts.core.domain.specification import ContentSpecification
+from app.domains.artefacts.core.domain.types import ArtefactType
+from app.domains.artefacts.specifications.seed import seed_specification
 from app.domains.assessments.application.diagnostic_generator import DiagnosticItemGenerator
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
+from app.shared.readers import reader_for
 from app.shared.session_plan_view import LessonPlanObjectiveView, SessionPlanView
 
 logger = logging.getLogger(__name__)
@@ -30,12 +36,25 @@ _SUBTOPIC_SQL = text(
 )
 
 
+class ClassTestMaterialRecords(Protocol):
+    """Keeps the class test's material record in step with its questions."""
+
+    async def ensure(self, db: AsyncSession, *, plan_version_id: str, source: str) -> object: ...
+
+
 class DiagnosticGenerationError(Exception):
     """Raised when a diagnostic cannot be generated for a plan version."""
 
 
 class DiagnosticGenerationService:
-    def __init__(self, generator: DiagnosticItemGenerator | None = None) -> None:
+    def __init__(
+        self,
+        generator: DiagnosticItemGenerator | None = None,
+        specifications: ContentSpecifications | None = None,
+        materials: ClassTestMaterialRecords | None = None,
+    ) -> None:
+        self.specifications = specifications
+        self.materials = materials
         self.generator = generator or DiagnosticItemGenerator()
 
     async def generate_for_plan(
@@ -87,6 +106,7 @@ class DiagnosticGenerationService:
             subtopic_id=subtopic_id,
         ):
             item_payloads = await self._build_item_payloads(
+                specification=await self._specification(db),
                 objectives=objectives,
                 subtopic_id=subtopic_id,
                 plan_version_id=plan_version_id,
@@ -103,14 +123,23 @@ class DiagnosticGenerationService:
                 delete(ExitTicketItem).where(ExitTicketItem.plan_version_id == plan_version_id)
             )
             db.add_all([ExitTicketItem(**payload) for payload in item_payloads])
+            if self.materials is not None:
+                await self.materials.ensure(db, plan_version_id=plan_version_id, source="generated")
             await db.commit()
             return len(item_payloads)
 
         return await run_with_deadlock_retry(db, _persist)
 
+    async def _specification(self, db: AsyncSession) -> ContentSpecification:
+        """The class test's current stored specification; the seed when none is wired."""
+        if self.specifications is None:
+            return seed_specification(ArtefactType.DIAGNOSTIC)
+        return await self.specifications.current(db, ArtefactType.DIAGNOSTIC)
+
     async def _build_item_payloads(
         self,
         *,
+        specification: ContentSpecification,
         objectives: list[LessonPlanObjectiveView],
         subtopic_id: str,
         plan_version_id: str,
@@ -124,10 +153,12 @@ class DiagnosticGenerationService:
         Pure generation — no DB writes — so the caller can run it outside any
         write transaction and persist the result in one short, lock-safe commit.
         """
+        brief = specification.brief(reader_for(grade))
         payloads: list[dict[str, object]] = []
         for objective in objectives:
             with replay_context(lesson_objective_id=objective.lesson_objective_id):
                 items = await self.generator.generate(
+                    brief=brief,
                     objective_text=objective.objective_text or "",
                     subject=subject,
                     grade=grade,

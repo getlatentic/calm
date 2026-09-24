@@ -26,7 +26,7 @@ from app.domains.artefact_revision.infrastructure.wiring import (
 from app.shared.auth import Actor
 from app.shared.authz import requires
 
-# Revising an artefact (lesson plan / class review note / diagnostic) is a teacher or
+# Revising an artefact (lesson plan / class revision note / diagnostic) is a teacher or
 # researcher action; the chat triggers LLM generation, so it must not be open to
 # anonymous callers. Granted to teacher + researcher in the Casbin policy seed.
 _requires_revise = requires(obj="artefact_revision:*", act="revise")

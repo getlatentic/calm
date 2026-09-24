@@ -5,7 +5,12 @@ import dspy
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
     GenerationPolicyContext,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    ReviewPackPipeline,
+)
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import RevisedSection
+
+from . import evaluated_revision
 
 
 class RepairSection(dspy.Signature):
@@ -39,3 +44,15 @@ class RepairSection(dspy.Signature):
     repaired_section: RevisedSection = dspy.OutputField(
         desc="The same section with only the offending text changed."
     )
+
+
+def repair_contract(pipeline: ReviewPackPipeline) -> type[dspy.Signature]:
+    """The repair contract for a pipeline version: 2026-08-25 returns Part 1's output schema."""
+    if pipeline is not ReviewPackPipeline.V2026_08_25:
+        return RepairSection
+    evaluated: type[dspy.Signature] = RepairSection.delete("repaired_section").append(
+        "repaired_section",
+        dspy.OutputField(desc="The same section with only the offending text changed."),
+        type_=evaluated_revision.RevisedSection,
+    )
+    return evaluated

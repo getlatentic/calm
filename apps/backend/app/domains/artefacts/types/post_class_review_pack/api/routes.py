@@ -38,6 +38,11 @@ from app.domains.artefacts.types.lesson_plan.application.ownership import (
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationError,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
+from app.domains.artefacts.types.post_class_review_pack.domain.reading import for_reading
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
     build_review_pack_workflow,
     build_student_pack_service,
@@ -85,7 +90,7 @@ def _artefact_response(artefact: Artefact) -> ArtefactResponse:
         plan_version_id=artefact.plan_version_id,
         artefact_plan_id=artefact.source_artefact_plan_id,
         learner_id=artefact.student_id,
-        manifest=artefact.manifest,
+        manifest=for_reading(artefact.manifest),
         artefact_refs=artefact.artefact_refs,
         review_status=artefact.review_status,
         reviewed_at=artefact.reviewed_at,
@@ -124,16 +129,18 @@ async def list_pending_review_packs(
 @router.post("/base", response_model=ArtefactResponse)
 async def ensure_base_review_pack(
     payload: BasePackEnsureRequest,
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
     actor: Actor = Depends(requires(obj="pack:*", act="create")),
     db: AsyncSession = Depends(get_db),
 ) -> ArtefactResponse:
     """Ensure the lesson's class-level base pack exists (generate as pending if.
 
     missing) and return it for teacher review/revision/approval (step 4a).
+    ``pipeline`` names the generation code path by date; ``2026-08-25`` generated Part 1.
     """
     await _assert_owns_plan(actor, db, payload.plan_version_id)
     try:
-        artefact = await build_student_pack_service().ensure_base_artefact(
+        artefact = await build_student_pack_service(pipeline).ensure_base_artefact(
             db=db, plan_version_id=payload.plan_version_id
         )
     except StudentPackGenerationError as error:

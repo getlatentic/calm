@@ -2,6 +2,8 @@ import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
 
+import { LessonContentCard } from "@/features/content/components/LessonContentCard";
+
 import { ExperimentAssessmentGate } from "../components/ExperimentAssessmentGate";
 import { ExperimentBasePackGate } from "../components/ExperimentBasePackGate";
 import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
@@ -14,7 +16,7 @@ import { experimentTitle } from "../lib/experiments";
 /**
  * One lesson's preparation workspace: the full step-by-step checklist plus the
  * action card for whichever step is current (author/accept the plan, review the
- * class review note). Reached by opening a lesson from the "Lessons to prepare"
+ * class revision note). Reached by opening a lesson from the "Lessons to prepare"
  * list. The research conditions run in the background and never surface here.
  */
 export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }) {
@@ -77,6 +79,9 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
             <ExperimentBasePackGate experiment={experiment} />
             <ExperimentAssessmentGate experiment={experiment} assessment={assessment} />
           </Card>
+          {experiment.plan_version_id && experiment.baseline_approved_by ? (
+            <LessonContentCard planVersionId={experiment.plan_version_id} />
+          ) : null}
         </>
       )}
     </main>

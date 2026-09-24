@@ -1,7 +1,7 @@
 """Prepare and run one complete H2 experiment.
 
-H2 starts from the teacher-approved C4 base pack, so its precondition is a human
-gate rather than a generation. Selecting the focal learners writes their
+H2 starts from the first draw's C3 pack, approved once its validation has run, so its
+precondition is that pack rather than a generation. Selecting the focal learners writes their
 focal-case rows, which is why the transaction is committed before generation —
 minutes of model calls must not hold it open.
 
@@ -26,13 +26,13 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.less
     resolve_lesson_sources,
 )
 from app.domains.assessments.models import ExitTicketSubmission
-from app.domains.experiments.application.c4_base_pack import approved_c4_base
 from app.domains.experiments.application.conditioned_plan import validated_session_plan
 from app.domains.experiments.application.focal_case_records import (
     RecordedFocalCase,
     record_focal_cases,
 )
 from app.domains.experiments.application.focal_learner_selection import select_focal_learners
+from app.domains.experiments.application.h2_base_pack import approved_h2_base
 from app.domains.experiments.application.store import ExperimentStore
 from app.domains.experiments.domain.types import ConditionedInputsMissingError
 from app.domains.experiments.infrastructure.models import (
@@ -56,7 +56,7 @@ from app.shared.session_plan_view import SessionPlanView
 
 
 class H2InputReader(Protocol):
-    """Frozen plan, C4 gate, learner, and diagnostic reads required to prepare H2."""
+    """Frozen plan, base pack, learner, and diagnostic reads required to prepare H2."""
 
     async def get_experiment_by_db_id(self, experiment_db_id: uuid.UUID) -> Experiment | None: ...
 
@@ -102,7 +102,7 @@ async def run_h2_execution(
     experiments = store.h2_inputs
     try:
         inputs = await validated_h2_inputs(experiments=experiments, execution=execution)
-        base_pack = await approved_c4_base(
+        base_pack = await approved_h2_base(
             experiments=experiments,
             experiment=inputs.experiment,
         )

@@ -14,8 +14,8 @@ from lxml import etree
 
 from experiments.h1_condition_eval.dataset import THESIS
 
-TRANSCRIPTS = THESIS / "Dataset/transcripts"
-GRAMMAR = THESIS / "Dataset/classwork.rng"
+TRANSCRIPTS = THESIS / "Dataset/private/study-record/transcripts"
+GRAMMAR = THESIS / "Dataset/private/study-record/classwork.rng"
 
 #: The lessons with transcribed, marked scripts. `t3-w05` joined on 2026-08-25 when its nine
 #: scripts were transcribed — they sit in the students' week-4 notebooks and assess volume, so
@@ -73,8 +73,11 @@ def load(lesson: str) -> Classwork:
     grammar = etree.RelaxNG(etree.parse(str(GRAMMAR)))
     if not grammar.validate(tree):
         raise SystemExit(f"{path} fails its own grammar: {list(grammar.error_log)[:3]}")
-    root = tree.getroot()
+    return parse(tree.getroot(), lesson)
 
+
+def parse(root: etree._Element, lesson: str) -> Classwork:
+    """One lesson's classwork from its XML, read as written."""
     questions = {}
     for q in root.findall("question"):
         answer = q.find("answer")

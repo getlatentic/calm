@@ -88,9 +88,7 @@ def states_for(classwork: Classwork, student: StudentScript) -> dict[str, Object
                 options={},
                 correct_option=q.answer or "",
                 student_choice=_flatten(r.working) or "(no working captured)",
-                chosen_option_misconception=_named(
-                    r.misconception_code, r.misconception_why
-                ),
+                chosen_option_misconception=_named(r.misconception_code, r.misconception_why),
             )
             for q, r in marked
             if r.mark == "incorrect"

@@ -1,12 +1,8 @@
-import Markdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import remarkBreaks from "remark-breaks";
 import { ExplanationBlock as ExplanationBlockType } from "@/shared/types/lesson-schema";
 import { normalizeMathDelimiters, repairArrayRowSeparators } from "@/shared/utils/latex";
 import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
-import remarkMath from "remark-math";
-import rehypeKatex from "rehype-katex";
+import { RichText } from "./RichText";
 
 /**
  * Render an `ExplanationBlock`'s markdown content as HTML.
@@ -23,16 +19,13 @@ export function ExplanationBlock({
   block: ExplanationBlockType;
   keepSourceCitations?: boolean;
 }) {
-  const prepared = normalizeMathDelimiters(repairArrayRowSeparators(block.content));
-  const content = keepSourceCitations ? prepared : stripSourceCitations(prepared);
+  const prepare = (markdown: string) => {
+    const prepared = normalizeMathDelimiters(repairArrayRowSeparators(markdown));
+    return keepSourceCitations ? prepared : stripSourceCitations(prepared);
+  };
   return (
     <div className="prose prose-slate max-w-none text-[color:var(--ink)]">
-      <Markdown
-        remarkPlugins={[remarkGfm, remarkBreaks, remarkMath]}
-        rehypePlugins={[rehypeKatex]}
-      >
-        {content}
-      </Markdown>
+      <RichText text={block.content} prepare={prepare} tables />
     </div>
   );
 }

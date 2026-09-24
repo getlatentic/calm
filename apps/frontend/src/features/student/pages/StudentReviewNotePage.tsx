@@ -10,7 +10,7 @@ import { useReviewNote } from "@/features/student/hooks/useReviewNote";
 import { ReviewNoteManifest, fetchReviewNotePdf } from "@/features/student/api/reviewNote";
 import { normaliseBand } from "@/features/student/services/reviewNoteBand";
 
-/** Header line for a review note: subject · class · week · sections. */
+/** Header line for a revision note: subject · class · week · sections. */
 function noteMeta(manifest: ReviewNoteManifest): string {
   return [
     manifest.subject,
@@ -33,7 +33,7 @@ function downloadBlob(blob: Blob, filename: string): void {
 }
 
 /**
- * A student's personalised review note. Shows the lesson context, then the note
+ * A student's personalised revision note. Shows the lesson context, then the note
  * paged one section at a time — each section carrying its own "based on your
  * assessment" insight (the band it was pitched at). "Export to PDF" downloads
  * the server-rendered PDF (the same WeasyPrint template as the C0–C4 packs).
@@ -47,15 +47,15 @@ export function StudentReviewNotePage() {
   const [downloadError, setDownloadError] = useState(false);
 
   if (!artefactId) {
-    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">No review note selected.</p>;
+    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">No revision note selected.</p>;
   }
   if (isLoading) {
-    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">Loading your review note…</p>;
+    return <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">Loading your revision note…</p>;
   }
   if (isError || !manifest) {
     return (
       <p className="mx-auto max-w-3xl px-6 py-8 text-sm text-(--muted)">
-        We couldn&rsquo;t load your review note right now. Please refresh in a moment.
+        We couldn&rsquo;t load your revision note right now. Please refresh in a moment.
       </p>
     );
   }
@@ -88,10 +88,10 @@ export function StudentReviewNotePage() {
 
       <header className="space-y-1">
         <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-(--accent-deep)">
-          Review note
+          Revision note
         </p>
         <h1 className="text-2xl font-semibold text-(--ink)">
-          {manifest.subtopic || manifest.topic || "Review note"}
+          {manifest.subtopic || manifest.topic || "Revision note"}
         </h1>
         <p className="text-sm text-(--muted)">{noteMeta(manifest)}</p>
       </header>

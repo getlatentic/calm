@@ -116,12 +116,11 @@ def run_lesson(
         else:
             log("  [plan] generating (synchronous DSPy, may take minutes)…")
             version_id = generate_plan_with_retry(lp)
-            api(
-                "POST",
-                f"/artefacts/lesson-plans/versions/{version_id}/approve",
-                {"approved_by": "research"},
-            )
-            log(f"  [plan] approved {version_id}")
+            plans = api("GET", f"/content?plan_version_id={version_id}&type=lesson-plan")
+            plan = plans[0]  # type: ignore[index]
+            api("POST", f"/content/{plan['id']}/approvals", {"expected_version": plan["version"]})
+            api("POST", "/content", {"plan_version_id": version_id, "type": "class-test"})
+            log(f"  [plan] approved {version_id}, class test drafted")
     else:
         log(f"  [plan] approved already: {version_id}")
     if dry:

@@ -17,7 +17,7 @@ Public entry point: :func:`render_source_audit_pack_html_pdf`.
 
 Native libraries (pango/cairo/gdk-pixbuf/fontconfig/harfbuzz) are required by
 WeasyPrint — see this package's README. The macOS dyld shim lives in
-``renderer._ensure_native_lib_path`` and is reused here.
+``app.shared.native_libs``.
 """
 
 from __future__ import annotations
@@ -30,7 +30,6 @@ from typing import cast
 from app.config import CONFIG
 from app.domains.evaluation.application.source_record_format import friendly_source_record_id
 from app.domains.evaluation.application.worksheet_html.renderer import (
-    _ensure_native_lib_path,
     _jinja_environment,
     _render_markdown,
     _sequence,
@@ -38,6 +37,7 @@ from app.domains.evaluation.application.worksheet_html.renderer import (
     _text_or_dash,
     _text_or_none,
 )
+from app.shared.native_libs import ensure_native_lib_path
 
 _TEMPLATE_NAME = "audit_pack.html.j2"
 
@@ -60,7 +60,7 @@ def render_source_audit_pack_html_pdf(detail: Mapping[str, object]) -> bytes:
     a ``textbook_name`` string and an ``items`` list. Returns a complete PDF
     document as bytes.
     """
-    _ensure_native_lib_path()
+    ensure_native_lib_path()
     from weasyprint import HTML  # imported lazily so the native-lib path is set first
 
     html = _render_html(detail)

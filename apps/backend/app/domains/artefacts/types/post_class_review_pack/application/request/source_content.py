@@ -136,9 +136,8 @@ def _sets_work(activity: object) -> bool:
     "identify their properties", which codes as performance and is oral answering
     inside the teacher's exposition.
 
-    Absent, the Gagne coder decides. That is the production path: a plan drafted in
-    the app has no such verdict and nobody is going to read one before a pack is
-    generated.
+    Absent, the Gagne coder decides: a teacher's plan entered without the verdict, or a
+    drafted activity the drafter left undeclared.
     """
     declared = (
         activity.get("sets_work")

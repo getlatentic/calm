@@ -56,6 +56,9 @@ class PlanVersion(Base):
     # then — students cannot fetch or submit an unreleased assessment.
     assessment_released_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     assessment_released_by: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    # Set when the study this version was taught in has concluded. From then on the lesson's
+    # record — this version, its content and the class's answers — is read-only.
+    concluded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=lambda: datetime.now(timezone.utc),

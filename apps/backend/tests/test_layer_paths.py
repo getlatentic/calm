@@ -63,6 +63,6 @@ def test_a_layer_walk_reaches_nested_subdomains(layer: str) -> None:
 def test_the_application_walk_covers_the_artefact_types() -> None:
     walked = {str(path.relative_to(DOMAINS)) for path in application_files()}
     for artefact_type in ("post_class_review_pack", "lesson_plan", "lesson_note"):
-        assert any(f"types/{artefact_type}/" in path for path in walked), (
+        assert any(f"{artefact_type}/application/" in path for path in walked), (
             f"{artefact_type} has application modules that no guard is walking"
         )

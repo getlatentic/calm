@@ -8,6 +8,7 @@ that goes stale first.
 from __future__ import annotations
 
 from scripts.prompt_snapshots.arms import Arm
+from scripts.prompt_snapshots.served import ServedArm
 
 HEADER = """# Rendered prompt: {condition}
 
@@ -44,6 +45,11 @@ CALL_INTRO = """
 This is the ChatAdapter message list for one section call, exactly as DSPy sends it.
 """
 
+SERVED_INTRO = """
+This is the first turn of the section composer production runs, recorded from the
+request it sent to the model. Later turns add the tool results to `history`.
+"""
+
 
 def snapshot_text(arm: Arm) -> str:
     """The full committed snapshot for one arm."""
@@ -60,6 +66,18 @@ def snapshot_text(arm: Arm) -> str:
     return "".join(parts)
 
 
-def snapshot_name(arm: Arm) -> str:
+def served_snapshot_text(arm: ServedArm) -> str:
+    """The full committed snapshot of one condition's served first turn."""
+    parts = [HEADER.format(condition=arm.condition.value, description=arm.description)]
+    parts.append(SERVED_INTRO)
+    parts.append(f"\nContract: `{arm.contract}`\n")
+    if arm.options:
+        parts.append(f"Request options: {sorted(arm.options)}\n")
+    for message in arm.messages:
+        parts.append(f"\n## {message['role']}\n\n```text\n{message['content']}\n```\n")
+    return "".join(parts)
+
+
+def snapshot_name(arm: Arm | ServedArm) -> str:
     """The file one arm's snapshot is committed as."""
     return f"{arm.condition.value}.md"

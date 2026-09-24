@@ -4,6 +4,7 @@ import { Outlet, useParams } from "react-router";
 import { ExperimentShell } from "@/features/experiments/components/ExperimentShell";
 import { AssessmentPreviewPage } from "@/features/experiments/pages/AssessmentPreviewPage";
 import { ConditionPackPreviewPage } from "@/features/experiments/pages/ConditionPackPreviewPage";
+import { LearnerPackComparePage } from "@/features/experiments/pages/LearnerPackComparePage";
 import ExperimentComparePage from "@/features/experiments/pages/ExperimentComparePage";
 import { ExperimentHypothesisLabPage } from "@/features/experiments/pages/ExperimentHypothesisLabPage";
 import ExperimentLivePage from "@/features/experiments/pages/ExperimentLivePage";
@@ -76,6 +77,11 @@ function ConditionPreviewRoute() {
   return <ConditionPackPreviewPage experimentId={experimentId} conditionCode={conditionCode} />;
 }
 
+function LearnerPackCompareRoute() {
+  const { experimentId = "", learnerId = "" } = useParams();
+  return <LearnerPackComparePage experimentId={experimentId} learnerId={learnerId} />;
+}
+
 function InvestigationDetailRoute() {
   const { investigationId = "" } = useParams();
   return <InvestigationDetailPage investigationId={investigationId} />;
@@ -131,6 +137,7 @@ export const researchRoutes: RouteObject[] = [
       { index: true, element: <ExperimentOverviewRoute /> },
       { path: "h1", element: <HypothesisLabRoute hypothesis="H1" /> },
       { path: "h2", element: <HypothesisLabRoute hypothesis="H2" /> },
+      { path: "h2/learners/:learnerId", element: <LearnerPackCompareRoute /> },
       {
         path: "lesson-plan",
         element: <ExperimentParamRoute render={(id) => <LessonPlanPreviewPage experimentId={id} />} />,

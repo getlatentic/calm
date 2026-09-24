@@ -1,5 +1,6 @@
 """Project lesson objectives or steps into condition-specific generation units."""
 
+from app.domains.artefacts.types.post_class_review_pack.domain.expert_sources import ExpertSources
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
@@ -29,8 +30,13 @@ CORE_STEP_KIND = "core"
 class SectionGenerationUnitProjector:
     """Map a lesson plan into objective or step units declared by the policy."""
 
-    def __init__(self, evidence: SourceEvidenceProjector) -> None:
+    def __init__(
+        self,
+        evidence: SourceEvidenceProjector,
+        expert_sources: ExpertSources = ExpertSources.LESSON_NOTE,
+    ) -> None:
         self._evidence = evidence
+        self._expert_sources = expert_sources
 
     def project(
         self,
@@ -56,13 +62,31 @@ class SectionGenerationUnitProjector:
                 step=step,
                 policy=policy,
                 objective_text=objective_text,
-                evidence=self._evidence.for_step(step, policy) or plan_evidence,
+                evidence=self._expert_evidence(self._lesson_note(step, policy), plan_evidence),
                 learner_states=learner_states,
                 assessment_points=assessment_points,
                 position=position,
             )
             for position, step in enumerate(self._core_steps(plan), start=1)
         ]
+
+    def _lesson_note(
+        self, step: SessionPlanStepView, policy: ReviewPackGenerationPolicy
+    ) -> list[SourceEvidenceItem]:
+        """The step's lesson note, where it has one: its plan's own blocks are not a note."""
+        if not (step.note or "").strip():
+            return []
+        return self._evidence.for_step(step, policy)
+
+    def _expert_evidence(
+        self, note: list[SourceEvidenceItem], references: list[SourceEvidenceItem]
+    ) -> list[SourceEvidenceItem]:
+        """A step's evidence from the expert sources this generation reads."""
+        if self._expert_sources is ExpertSources.TEXTBOOK:
+            return references
+        if self._expert_sources is ExpertSources.BOTH:
+            return [*note, *references]
+        return note or references
 
     @staticmethod
     def _core_steps(plan: SessionPlanView) -> list[SessionPlanStepView]:

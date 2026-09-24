@@ -2,6 +2,7 @@
 
 import asyncio
 
+from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.domains.artefacts.types.post_class_review_pack.application.prompt_provenance import (  # noqa: E501
     capture_prompt_provenance,
 )
@@ -49,12 +50,14 @@ class GenerateBaseReviewPack:
         session_plan: SessionPlanView,
         policy: ReviewPackGenerationPolicy,
         sources: LessonSources,
+        specification: ContentSpecification | None = None,
     ) -> GeneratedReviewPack:
         """Generate every section and run the condition's revision policy."""
         request: BaseReviewPackRequest = self._request_builder.build(
             session_plan=session_plan,
             policy=policy,
             sources=sources,
+            specification=specification,
         )
         with capture_prompt_provenance() as prompt_trace:
             sections = list(

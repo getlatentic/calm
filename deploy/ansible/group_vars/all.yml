@@ -68,6 +68,10 @@ redis_url: redis://localhost:6379/0
 openrouter_api_key: CHANGE_ME # vault this too
 dspy_model: CHANGE_ME
 
+# ── Hugging Face (the seed chain fetches the gated MSc study datasets) ──────
+# A read token from an account granted access to tosinamuda/ng-jss1-math-*. Vault it.
+hf_token: CHANGE_ME
+
 # ── One-time data ───────────────────────────────────────────────────────────
 # Run the fresh-DB seed chain (scripts/seed_all.py) after migrations. Leave
 # false after the first successful run; the seeds are idempotent but there is no

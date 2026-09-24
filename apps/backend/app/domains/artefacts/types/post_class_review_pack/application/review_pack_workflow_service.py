@@ -20,8 +20,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.build_jobs import ArtefactLifecycleManager
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
-    StudentPackGenerationJobService,
+from app.domains.artefacts.types.post_class_review_pack.application.learner_pack_gate import (
+    LearnerPackGate,
 )
 from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationService,
@@ -39,11 +39,11 @@ class ReviewPackWorkflowService:
         self,
         lifecycle: ArtefactLifecycleManager,
         student_pack_service: StudentPackGenerationService,
-        job_service: StudentPackGenerationJobService,
+        gate: LearnerPackGate,
     ) -> None:
         self.lifecycle = lifecycle
         self.student_pack_service = student_pack_service
-        self.job_service = job_service
+        self.gate = gate
 
     async def list_learner_packs(
         self,
@@ -82,20 +82,19 @@ class ReviewPackWorkflowService:
 
         With ``student_id`` set, queues just that student. Without it, the service
         looks up every student who submitted the lesson's exit assessment but has
-        no learner-level pack and queues each one. Each enqueue creates a tracked
-        generation job; a student already mid-generation is skipped (not re-queued).
-        Returns the student ids actually queued (a skipped in-flight student is
-        omitted — the caller can see they are already 'generating').
+        no learner-level pack and queues each one, through the same gate as a submission:
+        nothing is queued before the class pack is approved or while a learner's survey is
+        still due. Each enqueue creates a tracked generation job; a student already
+        mid-generation is skipped (not re-queued). Returns the student ids actually queued.
         """
         targets = await self._resolve_regenerate_targets(
             db=db, plan_version_id=plan_version_id, student_id=student_id
         )
         queued: list[str] = []
         for target_student_id in targets:
-            job = await self.job_service.enqueue(
+            if await self.gate.request(
                 db, student_id=target_student_id, plan_version_id=plan_version_id
-            )
-            if job is not None:
+            ):
                 queued.append(target_student_id)
         return queued
 
@@ -108,7 +107,7 @@ class ReviewPackWorkflowService:
         running / succeeded / failed) so the UI can show "generating…" / "failed → retry"
         rather than only "no pack yet". Returns ``(job, full_name)`` pairs.
         """
-        jobs = await self.job_service.latest_statuses(db, plan_version_id=plan_version_id)
+        jobs = await self.gate.jobs.latest_statuses(db, plan_version_id=plan_version_id)
         if not jobs:
             return []
         name_rows = (

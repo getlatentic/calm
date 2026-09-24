@@ -22,10 +22,10 @@ from typing import Any, cast
 
 from app.config import CONFIG
 from app.domains.evaluation.application.worksheet_html.renderer import (
-    _ensure_native_lib_path,
     _jinja_environment,
     _stylesheet,
 )
+from app.shared.native_libs import ensure_native_lib_path
 
 _PACKAGE_DIR = Path(__file__).resolve().parent
 _TEMPLATE_NAME = "delivery_audit.html.j2"
@@ -48,7 +48,7 @@ def render_delivery_audit_html(detail: Mapping[str, object]) -> str:
 
 def render_delivery_audit_pdf(detail: Mapping[str, object]) -> bytes:
     """Render the lesson-plan delivery audit to PDF bytes via WeasyPrint."""
-    _ensure_native_lib_path()
+    ensure_native_lib_path()
     from weasyprint import HTML  # imported lazily so the native-lib path is set first
 
     html = render_delivery_audit_html(detail)

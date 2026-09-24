@@ -21,7 +21,7 @@ export default function StudentWorkspacePage() {
   }));
 
   // Lessons the student can act on right now: an assessment to take, or an
-  // approved review note to read. Surfaced up top so they go straight in.
+  // approved revision note to read. Surfaced up top so they go straight in.
   const needsAttention = useMemo(
     () =>
       subjects
@@ -41,7 +41,7 @@ export default function StudentWorkspacePage() {
           </p>
           <h1 className="mt-1 text-3xl font-semibold text-(--ink)">Your lessons</h1>
           <p className="mt-2 text-sm text-(--muted)">
-            Open a lesson to take its assessment and read your review note.
+            Open a lesson to take its assessment and read your revision note.
           </p>
         </div>
         <button

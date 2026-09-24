@@ -4,10 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from scripts.prompt_snapshots import PROVENANCE_PATH, SNAPSHOT_DIR
+from scripts.prompt_snapshots import PROVENANCE_PATH, SERVED_DIR, SNAPSHOT_DIR
 from scripts.prompt_snapshots.arms import every_arm
 from scripts.prompt_snapshots.provenance import provenance_table
-from scripts.prompt_snapshots.render import PROVENANCE_HEADER, snapshot_name, snapshot_text
+from scripts.prompt_snapshots.render import (
+    PROVENANCE_HEADER,
+    served_snapshot_text,
+    snapshot_name,
+    snapshot_text,
+)
+from scripts.prompt_snapshots.served import every_served_arm
 
 
 def _write(path: Path, text: str) -> None:
@@ -20,6 +26,9 @@ def main() -> int:
     SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
     for arm in every_arm():
         _write(SNAPSHOT_DIR / snapshot_name(arm), snapshot_text(arm))
+    SERVED_DIR.mkdir(exist_ok=True)
+    for served in every_served_arm():
+        _write(SERVED_DIR / snapshot_name(served), served_snapshot_text(served))
     _write(PROVENANCE_PATH, PROVENANCE_HEADER + provenance_table() + "\n")
     return 0
 

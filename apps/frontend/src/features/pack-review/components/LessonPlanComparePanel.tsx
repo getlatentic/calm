@@ -10,7 +10,7 @@ const ROLE_LABEL: Record<string, string> = {
 
 /**
  * The authored lesson plan, rendered read-only for side-by-side comparison with
- * the generated review note — so the teacher can judge how faithfully the note
+ * the generated revision note — so the teacher can judge how faithfully the note
  * reflects what they planned to teach before accepting it.
  */
 export function LessonPlanComparePanel({ plan }: { plan: ReviewLessonPlan }) {

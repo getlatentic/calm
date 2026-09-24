@@ -36,7 +36,10 @@ from app.domains.assessments.classwork_schemas import (
     ManualClassworkItem,
     ManualClassworkObjective,
 )
-from app.domains.assessments.infrastructure.repository import AssessmentRepository
+from app.domains.assessments.infrastructure.repository import (
+    AssessmentRepository,
+    ClassTestMaterials,
+)
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.shared.session_plan_view import SessionPlanView
 
@@ -139,6 +142,9 @@ class ClassworkApplicationService:
                 delete(ExitTicketItem).where(ExitTicketItem.plan_version_id == plan_version_id)
             )
             db.add_all([ExitTicketItem(**payload) for payload in payloads])
+            await ClassTestMaterials().ensure(
+                db, plan_version_id=plan_version_id, source="manual_classwork"
+            )
             await db.commit()
 
         try:

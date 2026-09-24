@@ -793,7 +793,7 @@ body {
 }
 }
 
-/* Lists inside rendered content (review notes, lesson plans). Tailwind's reset
+/* Lists inside rendered content (revision notes, lesson plans). Tailwind's reset
    strips list markers/indent and the typography plugin isn't installed, so
    restore them here so numbered + bulleted lists read correctly. */
 .prose ol {
@@ -810,7 +810,7 @@ body {
   margin: 0.25rem 0;
 }
 
-/* Narrow-screen overflow guards for rendered content (review notes, packs,
+/* Narrow-screen overflow guards for rendered content (revision notes, packs,
    lesson plans). The page can't scroll sideways (body{overflow-x:hidden}), so a
    long KaTeX display equation, a wide GFM table or a code block would be CLIPPED
    and unreadable on a phone. Let each scroll within its own box instead, and

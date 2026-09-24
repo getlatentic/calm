@@ -97,6 +97,10 @@ PERSISTENCE_READING_HARNESSES = {
     Path("experiments/p1_evidence_prompt/runner.py"),
     Path("experiments/p1_prompt_eval/dataset.py"),
     Path("scripts/seed_jss1_curriculum.py"),
+    #: The study import writes the concluded study's rows, as the seed writes the curriculum.
+    Path("experiments/study_import/importer.py"),
+    Path("experiments/study_import/runs.py"),
+    Path("experiments/study_import/withdraw.py"),
 }
 
 LAUNCH_OPERATIONS = {

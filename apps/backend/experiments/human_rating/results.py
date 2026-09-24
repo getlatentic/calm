@@ -32,8 +32,9 @@ from xml.etree import ElementTree as ET
 
 import openpyxl
 
+from app.domains.evaluation.domain.study_instrument import COMPARISON
+
 from . import mapping, reference, sources
-from .protocol import COMPARISON
 
 JUDGE_DIMENSIONS = (
     "objective_curriculum_alignment",
@@ -48,6 +49,9 @@ DOCUMENT = re.compile(
 )
 SCORE = re.compile(r"^\s*([1-5])\s*$")
 SCORED_COLUMN = re.compile(r" score \(1–5\)$")
+#: The heading of the box on a set's last page where the rater may comment on the whole set.
+CLOSING_BOX = "Your comments on this set"
+DATE_COMPLETED = re.compile(r"^Date completed:(.*)$")
 
 
 @dataclass(frozen=True)
@@ -278,13 +282,14 @@ def students(lessons: tuple[str, ...] = ("t2-w09", "t3-w02", "t3-w05")) -> list[
 
 
 def coverage(folder: Path) -> list[dict[str, Any]]:
-    """One row per document: how much of it is answered."""
+    """One row per document: how much of it is answered, when, and the rater's closing comment."""
     out = []
     for path in sorted(folder.glob("Part */Rater */*.docx")):
         match = DOCUMENT.match(path.name)
         if not match:
             continue
         marks, sheets, unanswered = answers(path)
+        date, comment = written_on(path)
         out.append(
             {
                 "part": int(match["part"]),
@@ -295,9 +300,40 @@ def coverage(folder: Path) -> list[dict[str, Any]]:
                 "marks": len(marks),
                 "rows_unanswered": unanswered,
                 "state": _state(len(marks), unanswered),
+                "date_completed": date,
+                "closing_comment": comment,
             }
         )
     return out
+
+
+def _paragraphs(element: ET.Element) -> list[str]:
+    return ["".join(t.text or "" for t in p.iter(f"{W}t")) for p in element.iter(f"{W}p")]
+
+
+def written_on(path: Path) -> tuple[str, str]:
+    """The date the rater wrote on the set, and their closing comment; each empty if none.
+
+    Neither is tied to an objective, so neither is in a scoring table: the closing comment is
+    on the set's last page, the date on its cover.
+    """
+    with zipfile.ZipFile(path) as archive:
+        root = ET.fromstring(archive.read("word/document.xml"))
+    date = next(
+        (
+            m.group(1).strip().strip("_").strip()
+            for text in _paragraphs(root)
+            if (m := DATE_COMPLETED.match(text))
+        ),
+        "",
+    )
+    comment = ""
+    for table in root.iter(f"{W}tbl"):
+        rows = table.findall(f"{W}tr")
+        cells = rows[0].findall(f"{W}tc") if rows else []
+        if cells and _cell(cells[0]).startswith(CLOSING_BOX):
+            comment = "\n".join(text for row in rows[1:] for text in _paragraphs(row)).strip()
+    return date, comment
 
 
 def _state(marks: int, unanswered: int) -> str:

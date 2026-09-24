@@ -137,6 +137,13 @@ class ReviewPackRevisionExecutor:
         self.reviser = reviser
         self.repository = repository
 
+    async def _pack(self, db: AsyncSession, artefact_id: str) -> Artefact | None:
+        """The artefact, only if it is a review pack: other kinds share the table."""
+        artefact = await self.repository.get_artefact(db, artefact_id)
+        if artefact is None or artefact.artefact_type != self.artefact_type:
+            return None
+        return artefact
+
     async def current_artefact(
         self,
         *,
@@ -144,7 +151,7 @@ class ReviewPackRevisionExecutor:
         subject_id: str,
     ) -> tuple[str | None, JsonObject | None]:
         """Return the current ``(artefact_id, manifest)`` for the subject id."""
-        artefact = await self.repository.get_artefact(db, subject_id)
+        artefact = await self._pack(db, subject_id)
         if artefact is None:
             return None, None
         return artefact.artefact_id, artefact.manifest
@@ -167,7 +174,7 @@ class ReviewPackRevisionExecutor:
             PostClassReviewPack,
         )
 
-        artefact = await self.repository.get_artefact(db, subject_id)
+        artefact = await self._pack(db, subject_id)
         if artefact is None:
             raise LookupError("artefact_not_found")
 

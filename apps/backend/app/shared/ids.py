@@ -10,6 +10,7 @@ class PublicIdPrefix(str, Enum):
     LESSON_NOTE = "LN"
     ARTEFACT_PLAN = "ATP"
     ARTEFACT = "AT"
+    CONTENT_APPROVAL = "CAP"
     ARTEFACT_BUILD_JOB = "ABJ"
     ARTEFACT_BATCH = "ATB"
     STUDENT_PACK_GENERATION = "SPG"

@@ -376,7 +376,7 @@ Population — how much of each shape exists:
 | --- | --- | --- |
 | `store_protocols` | 12 | `*Store` protocols; `commit`/`rollback` restricted to these by test |
 | `reader_protocols` | 41 | `*Reader` protocols |
-| `bare_name_protocols` | 63 | application protocols carrying no role suffix |
+| `bare_name_protocols` | 77 | application protocols carrying no role suffix |
 | `port_modules` | 9 | modules ending `ports.py` |
 
 Debt — what the vocabulary has not finished:
@@ -390,7 +390,7 @@ Debt — what the vocabulary has not finished:
 | `duplicated_reader_signatures` | 16 | read signatures repeated across 3+ readers in one domain | `APP-003D` |
 | `application_to_transport_exemptions` | 11 | `application/` importing `api/` | `APP-002H` |
 | `port_suffixed_names` | 8 | classes still carrying the `Port` suffix | `LANG-001` |
-| `artefact_types_under_a_sorting_dir` | 3 | artefact kinds filed under `artefacts/types/` rather than named directly | `ART-003` |
+| `artefact_types_under_a_sorting_dir` | 2 | artefact kinds filed under `artefacts/types/` rather than named directly | `ART-003` |
 | `domain_wide_port_modules` | 2 | port modules named bare `ports.py` | `LANG-001` |
 | `persistence_suffixed_protocols` | 1 | `UserOnboardingPersistence` | `LANG-001` |
 

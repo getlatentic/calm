@@ -27,6 +27,19 @@
       - fontconfig
     state: present
 
+# The teacher's TikZ drawings are drawn once, on the server, into SVG (`app/shared/tikz_svg`):
+# `latex` with TikZ (texlive-pictures) and the standalone class (texlive-latex-extra), and
+# `dvisvgm`. Without them a figure falls back to its caption.
+- name: TeX for drawing figures
+  ansible.builtin.apt:
+    name:
+      - texlive-latex-base
+      - texlive-latex-extra
+      - texlive-pictures
+      - dvisvgm
+    state: present
+    install_recommends: false
+
 # No Node.js here on purpose: the frontend is a Vite SPA deployed to
 # Cloudflare Pages/Workers — this server hosts only the API.
 - name: uv (Python toolchain — mandatory for the backend, replaces pip/venv)

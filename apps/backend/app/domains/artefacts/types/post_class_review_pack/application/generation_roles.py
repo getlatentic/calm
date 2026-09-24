@@ -2,6 +2,7 @@
 
 from typing import Protocol
 
+from app.domains.artefacts.core.domain.specification import ContentSpecification
 from app.shared.session_plan_view import SessionPlanView
 
 from ..domain.generated_review_pack import GeneratedReviewPack
@@ -20,6 +21,7 @@ class BaseReviewPackGenerator(Protocol):
         session_plan: SessionPlanView,
         policy: ReviewPackGenerationPolicy,
         sources: LessonSources,
+        specification: ContentSpecification | None = None,
     ) -> GeneratedReviewPack: ...
 
 
@@ -37,4 +39,5 @@ class ReviewPackPersonaliser(Protocol):
         base_pack_id: str,
         focal_learner_id: str,
         session_signals: SessionSignals | None,
+        specification: ContentSpecification | None = None,
     ) -> GeneratedReviewPack: ...

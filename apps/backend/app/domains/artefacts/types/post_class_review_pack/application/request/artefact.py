@@ -1,12 +1,11 @@
-"""Learner-facing artefact specification for review-pack generation."""
+"""The brief a review-pack section is written to, read from the pack's specification."""
 
-from .schemas import ArtefactSpec, LessonContextForGeneration
+from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
+from app.domains.artefacts.core.domain.types import ArtefactType
+from app.domains.artefacts.specifications.seed import seed_specification
+from app.shared.readers import reader_for
 
-_GRADE_AUDIENCES = {
-    "JSS1": "a junior secondary student aged about 11-13",
-    "JSS2": "a junior secondary student aged about 12-14",
-    "JSS3": "a junior secondary student aged about 13-15",
-}
+from .schemas import LessonContextForGeneration
 
 _CURRICULA = {"JSS": "the Nigerian UBE junior secondary (NERDC) mathematics curriculum"}
 
@@ -18,26 +17,15 @@ def learner_setting(context: LessonContextForGeneration) -> str:
     return f"{grade or 'unstated grade'}, {curriculum}" if curriculum else grade
 
 
-REVISION_PACK_SPEC_REQUIREMENTS = (
-    "Speak directly to the learner about the mathematics, never about the lesson "
-    "as an event: no mention of the teacher or what happened in class, no lesson "
-    "step or objective labels, no mention of where any material came from.",
-    "Write your own learner-facing section title; nothing in the inputs is a "
-    "heading for the reader.",
-    "Teach the objective inside this lesson's topic and subtopic: examples and "
-    "practice must be of the kind the topic names (a lesson on algebraic "
-    "expressions practises on algebraic terms, not on bare numbers).",
-    "Every practice question must have its answer in the section - answers at "
-    "the end, so the learner attempts first and then checks.",
-    "Never refer to a picture, space, partner or answer key that is not in the pack itself.",
-)
+def revision_pack_spec(
+    grade_level: str, specification: ContentSpecification | None = None
+) -> ArtefactSpec:
+    """The take-home revision-pack brief for one grade band.
 
-
-def revision_pack_spec(grade_level: str) -> ArtefactSpec:
-    """Build the take-home revision-pack brief for one grade band."""
-    reader = _GRADE_AUDIENCES.get(grade_level.strip().upper(), "a secondary student")
-    return ArtefactSpec(
-        artefact="one section of a take-home revision pack",
-        audience=f"{reader} who sat in this lesson and is revising alone at home",
-        requirements=list(REVISION_PACK_SPEC_REQUIREMENTS),
-    )
+    ``specification`` is the stored revision the app read from the database. Without one
+    the seed revision is used — the brief the evaluated study sent, word for word.
+    """
+    pack = specification or seed_specification(ArtefactType.POST_CLASS_REVIEW_PACK)
+    if pack.kind is not ArtefactType.POST_CLASS_REVIEW_PACK:
+        raise ValueError(f"not_a_revision_pack_specification:{pack.kind.value}")
+    return pack.brief(reader_for(grade_level))

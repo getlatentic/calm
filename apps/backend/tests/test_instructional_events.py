@@ -19,9 +19,9 @@ from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 
 CASES = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
 
-# Every step of every lesson, as coded by hand in C1-DEFINITION.md. `()` is a step whose
-# plan carries no activity narration — t2-w09's and t3-w05's intros are the cleaner's
-# scaffold, and t3-w02's perimeter and t3-w09's tabulation steps have none in her document.
+# Every step of every lesson, coded by hand. `()` is a step with nothing to code: t2-w09's and
+# t3-w05's intros are the cleaner's scaffold and carry no activity, and t3-w02's perimeter step
+# has one — she works the perimeters on the board — that names no Gagné event.
 CORPUS: dict[str, tuple[str, ...]] = {
     "step-t2w09-01": (),
     "step-t2w09-02": ("provide_learning_guidance", "elicit_performance", "provide_feedback"),
@@ -42,13 +42,13 @@ CORPUS: dict[str, tuple[str, ...]] = {
     # displaced by a researcher note, so the step coded to nothing at all.
     "step-t3w06-01": ("present_content", "elicit_performance"),
     "step-t3w06-02": ("present_content", "elicit_performance"),
-    "step-t3w06-03": ("present_content",),
+    "step-t3w06-03": ("present_content", "elicit_performance"),
     "step-t3w06-04": ("present_content", "elicit_performance"),
     "step-t3w06-05": ("present_content", "elicit_performance"),
     "step-t3w06-06": ("present_content", "elicit_performance"),
     "step-t3w09-01": ("elicit_performance",),
     "step-t3w09-02": ("present_content",),
-    "step-t3w09-03": (),
+    "step-t3w09-03": ("provide_feedback",),
 }
 
 

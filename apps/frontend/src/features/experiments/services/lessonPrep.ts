@@ -31,7 +31,7 @@ export function buildLessonPrepSteps(
   const noteApproved = Boolean(readiness.base_pack_approved);
   const someSubmitted = Boolean(readiness.learner_evidence_ready);
   const studentNotesStarted = pendingStudentNotes > 0 || someSubmitted;
-  // Whether the class review note's background build has been kicked off.
+  // Whether the class revision note's background build has been kicked off.
   const noteBuildStarted = experiment.h1_summary.execution_count > 0;
 
   const planReviewHref = `/research/teacher/experiment-plans/${experiment.experiment_id}/plan`;
@@ -52,8 +52,8 @@ export function buildLessonPrepSteps(
       href: planAuthored && !planApproved ? planReviewHref : undefined,
     },
     {
-      title: "Create the class review note",
-      detail: "Generate the review note for your class from your accepted plan.",
+      title: "Create the class revision note",
+      detail: "Generate the revision note for your class from your accepted plan.",
       status: noteReady
         ? "done"
         : !planApproved
@@ -63,7 +63,7 @@ export function buildLessonPrepSteps(
             : "current",
     },
     {
-      title: "Review & accept the review note",
+      title: "Review & accept the revision note",
       detail: "Read it through, compare it with your plan, refine if you'd like, and accept it.",
       status: noteApproved ? "done" : noteReady ? "current" : "upcoming",
       href: noteReady && !noteApproved ? noteReviewHref : undefined,
@@ -80,21 +80,21 @@ export function buildLessonPrepSteps(
     },
     {
       title: "Students take the assessment",
-      detail: "Students answer it — their results shape each one's personalised review note.",
+      detail: "Students answer it — their results shape each one's personalised revision note.",
       status: someSubmitted ? "current" : assessment.sent ? "current" : "upcoming",
     },
     {
-      title: "Create each student's draft review note",
+      title: "Create each student's draft revision note",
       detail:
-        "A personalised draft is created for each student automatically when they submit the assessment.",
+        "A personalised draft is created for each student once the class revision note is accepted and they have submitted the assessment.",
       status: pendingStudentNotes > 0 ? "done" : studentNotesStarted ? "auto" : "upcoming",
     },
     {
-      title: "Review, edit & accept each student's note",
+      title: "Review, revise & accept each student's note",
       detail:
         pendingStudentNotes > 0
-          ? `${pendingStudentNotes} awaiting you — read each one, edit if needed, and accept it before the student sees it.`
-          : "Read each student's note, edit it if needed, and accept it before they can see it.",
+          ? `${pendingStudentNotes} awaiting you — read each one, ask for revisions if needed, and accept it before the student sees it.`
+          : "Read each student's note, ask for revisions if needed, and accept it before they can see it.",
       status: pendingStudentNotes > 0 ? "current" : studentNotesStarted ? "done" : "upcoming",
       href: pendingStudentNotes > 0 ? "/research/teacher/pack-reviews" : undefined,
     },

@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/shared/api/client";
+import { approveLessonPlan, generateContent } from "@/features/content/api/content";
 import { FormValues } from "../schemas";
 
 import { LessonStepStructured } from "@/shared/types/lesson-schema";
@@ -65,14 +66,6 @@ export type PlanGenerationResponse = {
   artefact_id?: string;
 };
 
-type PlanApproveResponse = {
-  plan_id: string;
-  version_id: string;
-  status: string;
-  approved_at: string | null;
-  approved_by: string | null;
-};
-
 export const usePlanGenerator = (initialPlanId?: string) => {
   const queryClient = useQueryClient();
   const activePlanId = initialPlanId && initialPlanId !== "new" ? initialPlanId : undefined;
@@ -100,31 +93,16 @@ export const usePlanGenerator = (initialPlanId?: string) => {
   });
 
   const approveMutation = useMutation({
-    // approved_by is derived server-side from the signed-in teacher's identity
-    // (the approve endpoint is gated to a teacher/research-manager) — no free text.
-    mutationFn: (versionId: string) =>
-      apiFetch<PlanApproveResponse>(
-        `/artefacts/lesson-plans/versions/${versionId}/approve`,
-        { method: "POST" }
-      ),
-    onSuccess: (data) => {
-      // Update the *current* query data (we assume we are viewing the plan we approved)
-      // Since version_id is unique, we could search for it, but typically we approve the *active* plan.
-      // We need the plan_id to update the correct cache key.
-      if (data.plan_id) {
-        queryClient.setQueryData<PlanGenerationResponse>(
-          ["plan", data.plan_id],
-          (old) => {
-            if (!old) return old;
-            return {
-              ...old,
-              version_status: data.status,
-              approved_at: data.approved_at,
-              approved_by: data.approved_by,
-            };
-          }
-        );
-      }
+    // The approver is the signed-in teacher, read server-side. A plan made here gets its class
+    // test drafted on approval; if that fails the teacher can still create it from the lesson.
+    mutationFn: async (versionId: string) => {
+      const plan = await approveLessonPlan(versionId);
+      await generateContent(versionId, "class-test").catch(() => undefined);
+      return plan;
+    },
+    onSuccess: (plan) => {
+      void queryClient.invalidateQueries({ queryKey: ["plan", plan.id] });
+      void queryClient.invalidateQueries({ queryKey: ["content"] });
     },
   });
 

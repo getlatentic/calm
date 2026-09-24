@@ -46,7 +46,7 @@ DEBT_CEILINGS = {
     "application_to_transport_exemptions": 11,
     "application_signatures_returning_orm": 278,
     "duplicated_reader_signatures": 16,
-    "artefact_types_under_a_sorting_dir": 3,
+    "artefact_types_under_a_sorting_dir": 2,
 }
 
 # Counts that track the product's size. Regenerated, never asserted.

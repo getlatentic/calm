@@ -36,6 +36,8 @@ dependencies = [
     "deepagents>=0.7.7",
     "lxml>=6.1.2",
     "boto3>=1.43.75",
+    "huggingface-hub>=1.8,<2",
+    "pyyaml>=6.0.3",
 ]
 
 [dependency-groups]
@@ -383,7 +385,7 @@ source_modules = [
     "app.domains.assessments.api", "app.domains.curriculum.api",
     "app.domains.evaluation.api", "app.domains.events.api",
     "app.domains.experiments.api", "app.domains.expert_content.api",
-    "app.domains.learners.api", "app.domains.replay.api",
+    "app.domains.learners.api", "app.domains.content.api", "app.domains.replay.api",
     "app.domains.school.api", "app.domains.teaching.api",
     "app.domains.tutor.api", "app.domains.users.api",
 ]
@@ -399,6 +401,21 @@ allow_indirect_imports = true
 # the ORM class. The test walks each api/ file's AST and only counts
 # top-level imports, ignoring TYPE_CHECKING-gated ones.
 
+# The artefact core's domain names what content is; it depends on no other domain and
+# on no content type.
+[[tool.importlinter.contracts]]
+name = "artefacts core domain imports no peer domain and no content type"
+type = "forbidden"
+source_modules = ["app.domains.artefacts.core.domain"]
+forbidden_modules = [
+    "app.domains.artefacts.types", "app.domains.artefacts.lesson_note",
+    "app.domains.artefact_revision", "app.domains.assessments",
+    "app.domains.curriculum", "app.domains.evaluation", "app.domains.events",
+    "app.domains.experiments", "app.domains.expert_content", "app.domains.learner_state",
+    "app.domains.learners", "app.domains.replay", "app.domains.school", "app.domains.teaching",
+    "app.domains.tutor", "app.domains.users",
+]
+
 # Aspirational contracts — ENABLE as the blocking remediation lands (keep make quality green):
 #   experiments ↛ evaluation  — blocked: experiments imports evaluation's EvaluationPacket/
 #     EvaluationRating ORM (P3.10 / lift to a shared kernel). Then:
@@ -407,9 +424,6 @@ allow_indirect_imports = true
 #       type = "forbidden"
 #       source_modules = ["app.domains.experiments"]
 #       forbidden_modules = ["app.domains.evaluation"]
-#   domain-layer independence — blocked by P4.3 (artefacts core domain → learner_state).
-#     Note: artefacts/core/domain has no __init__.py; reference concrete modules
-#     (e.g. app.domains.artefacts.core.domain.base) once the peer import is removed.
 
 # --- The rule this codebase most wants enforced: a use case names ports, not adapters.
 # ``application`` may not import ``infrastructure`` directly; wiring belongs in a
@@ -461,7 +475,8 @@ allow_indirect_imports = true
 source_modules = [
     "app.domains.artefact_revision.application",
     "app.domains.artefacts.core.application",
-    "app.domains.artefacts.types.lesson_note.application",
+    "app.domains.artefacts.lesson_note.application",
+    "app.domains.content.application",
     "app.domains.artefacts.types.lesson_plan.application",
     "app.domains.artefacts.types.lesson_plan.drafting.application",
     "app.domains.assessments.application",
@@ -481,7 +496,8 @@ source_modules = [
     "app.domains.users.application",
 ]
 forbidden_modules = [
-    "app.domains.artefacts.types.lesson_note.infrastructure",
+    "app.domains.artefacts.lesson_note.infrastructure",
+    "app.domains.content.infrastructure",
     "app.domains.artefacts.types.lesson_plan.drafting.infrastructure",
     "app.domains.artefacts.types.lesson_plan.infrastructure",
     "app.domains.assessments.infrastructure",
@@ -626,7 +642,8 @@ allow_indirect_imports = true
 source_modules = [
     "app.domains.artefact_revision.application",
     "app.domains.artefacts.core.application",
-    "app.domains.artefacts.types.lesson_note.application",
+    "app.domains.artefacts.lesson_note.application",
+    "app.domains.content.application",
     "app.domains.artefacts.types.lesson_plan.application",
     "app.domains.artefacts.types.lesson_plan.drafting.application",
     "app.domains.artefacts.types.post_class_review_pack.application",
@@ -649,6 +666,7 @@ source_modules = [
 forbidden_modules = [
     "app.domains.artefact_revision.api",
     "app.domains.artefacts.core.api",
+    "app.domains.content.api",
     "app.domains.artefacts.types.lesson_plan.api",
     "app.domains.artefacts.types.post_class_review_pack.api",
     "app.domains.assessments.api",

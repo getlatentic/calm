@@ -10,7 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
-    build_generation_job_service,
+    build_learner_pack_gate,
 )
 from app.domains.assessments.application.diagnostic_service import (
     DiagnosticGenerationError,
@@ -285,8 +285,8 @@ class AssessmentApplicationService:
             mode="json", exclude_none=True
         )
         # The pack personalises from the FULL evidence (scores + survey). In the
-        # two-step student flow the survey follows in a separate call, so pack
-        # generation waits for attach_exit_assessment_survey.
+        # two-step student flow the survey follows in a separate call, so the submission
+        # records it as pending and the pack waits for attach_exit_assessment_survey.
         return await self.persist_diagnostic(
             db=db,
             student_id=student_id,
@@ -295,7 +295,7 @@ class AssessmentApplicationService:
             diagnostic_id=diagnostic_id,
             entered_by=entered_by,
             provenance_attachment_id=provenance_attachment_id,
-            enqueue_pack=not survey_pending,
+            survey_pending=survey_pending,
         )
 
     async def persist_diagnostic(
@@ -308,9 +308,9 @@ class AssessmentApplicationService:
         diagnostic_id: str | None = None,
         entered_by: str | None = None,
         provenance_attachment_id: str | None = None,
-        enqueue_pack: bool = True,
+        survey_pending: bool = False,
     ) -> ExitTicketSubmission:
-        """Persist an already-scored diagnostic + (optionally) enqueue the student pack.
+        """Persist an already-scored diagnostic and ask for the learner's pack.
 
         The seam the score-only on-behalf path uses: it builds ``results`` directly
         from per-objective scores (no per-item responses) and persists them here.
@@ -323,9 +323,9 @@ class AssessmentApplicationService:
             diagnostic_id=diagnostic_id,
             entered_by=entered_by,
             provenance_attachment_id=provenance_attachment_id,
+            survey_pending=survey_pending,
         )
-        if enqueue_pack:
-            await self._enqueue_student_pack(db, student_id, plan_version_id)
+        await self._request_student_pack(db, student_id, plan_version_id)
         return submission
 
     async def attach_exit_assessment_survey(
@@ -355,24 +355,23 @@ class AssessmentApplicationService:
         submission.results = attach_survey_to_results(
             dict(submission.results or {}), payload.survey, payload.session_survey
         )
+        submission.survey_pending = False
         await db.commit()
         await db.refresh(submission)
-        await self._enqueue_student_pack(db, submission.student_id, submission.plan_version_id)
+        await self._request_student_pack(db, submission.student_id, submission.plan_version_id)
         return submission
 
-    async def _enqueue_student_pack(
+    async def _request_student_pack(
         self, db: AsyncSession, student_id: str, plan_version_id: str
     ) -> None:
-        """Auto-generate the student's personalised pack in the background.
+        """Ask for the student's personalised pack; it is made once the gate is open.
 
-        Creates a tracked generation job (queued/running/failed visible to the teacher)
-        and dispatches the worker; the produced pack lands as a pending artefact for the
-        teacher to review + approve before the student sees it. Best-effort — never block
-        the submission. The job service is imported lazily so the assessments service
-        stays decoupled from the pack-generation module (no cross-domain import cycle).
+        The gate queues a tracked generation job only when the lesson's class pack is
+        approved and the learner's evidence is complete; otherwise the learner waits, and
+        the class pack's approval queues them. Best-effort — never block the submission.
         """
         try:
-            await build_generation_job_service().enqueue(
+            await build_learner_pack_gate().request(
                 db, student_id=student_id, plan_version_id=plan_version_id
             )
         except Exception:  # noqa: BLE001 - enqueue failure must not fail the submit
@@ -400,6 +399,7 @@ class AssessmentApplicationService:
         diagnostic_id: str | None,
         entered_by: str | None = None,
         provenance_attachment_id: str | None = None,
+        survey_pending: bool = False,
     ) -> ExitTicketSubmission:
         diagnostic_id = diagnostic_id or new_public_id(PublicIdPrefix.DIAGNOSTIC)
         if await self.repository.get_submission_by_diagnostic_id(db, diagnostic_id) is not None:
@@ -411,6 +411,7 @@ class AssessmentApplicationService:
             results=results,
             entered_by=entered_by,
             provenance_attachment_id=provenance_attachment_id,
+            survey_pending=survey_pending,
             created_at=datetime.now(timezone.utc),
         )
         try:

@@ -21,12 +21,16 @@ from app.domains.artefacts.types.post_class_review_pack.application.request.sour
     block_text,
     drawings_as_references,
 )
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
+    CURRENT_PIPELINE,
+    ReviewPackPipeline,
+)
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.compose_section import (
     COMPOSITION_INSTRUCTIONS,
     COMPOSITION_MAX_ITERATIONS,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.critique_sections import (  # noqa: E501
-    SectionCritique,
+    critique_contract,
 )
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.dspy.contracts.edit_section import (  # noqa: E501
     ResolveSectionFindings,
@@ -85,6 +89,7 @@ def fingerprint_material(
     note_source: str = "raw",
     figures: str = "reference",
     context_variant: str = "v3",
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
 ) -> dict[str, str]:
     """Return every named input that decides what the model sees or produces."""
     profiles = profiles_for_variant(context_variant)
@@ -116,7 +121,7 @@ def fingerprint_material(
         "evidence.drawings_as_references": inspect.getsource(drawings_as_references),
         "prompt.prompt_unit": inspect.getsource(prompt_unit),
         "evidence.for_step": inspect.getsource(SourceEvidenceProjector.for_step),
-        "critique.instructions": str(SectionCritique.instructions),
+        "critique.instructions": str(critique_contract(pipeline).instructions),
         "repair.instructions": str(RepairSection.instructions),
         "critique.learner_view": inspect.getsource(learner_view),
         "agentic.instructions": str(WriteSectionFromSources.instructions),
@@ -124,7 +129,7 @@ def fingerprint_material(
         "agentic.file_tools": _tool_material(file_tools(Path("."))),
         "compose.task": COMPOSITION_INSTRUCTIONS,
         "compose.max_iterations": str(COMPOSITION_MAX_ITERATIONS),
-        "compose.tools": _tool_material(composition_tools(SectionDraft(_SPECIMEN_UNIT))),
+        "compose.tools": _tool_material(composition_tools(SectionDraft(_SPECIMEN_UNIT), pipeline)),
         "repair.edit.instructions": str(ResolveSectionFindings.instructions),
         "repair.edit.tools": _tool_material(editing_tools({"text": ""})),
         "arm.loops": DEFAULT_EDITING_LOOP.__name__,
@@ -155,6 +160,7 @@ def material_digests(
     note_source: str = "raw",
     figures: str = "reference",
     context_variant: str = "v3",
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
 ) -> dict[str, str]:
     """Return one short digest per named run input."""
     return {
@@ -167,6 +173,7 @@ def material_digests(
             note_source,
             figures,
             context_variant=context_variant,
+            pipeline=pipeline,
         ).items()
     }
 
@@ -179,6 +186,7 @@ def fingerprint(
     note_source: str = "raw",
     figures: str = "reference",
     context_variant: str = "v3",
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
 ) -> str:
     """Return one label digest over every named run input."""
     material = [
@@ -191,6 +199,7 @@ def fingerprint(
             note_source,
             figures,
             context_variant=context_variant,
+            pipeline=pipeline,
         ).items()
     ]
     digest = hashlib.sha256("\n".join(material).encode()).hexdigest()[:10]
@@ -209,6 +218,7 @@ def write_fingerprint(
     note_source: str = "raw",
     figures: str = "reference",
     context_variant: str = "v3",
+    pipeline: ReviewPackPipeline = CURRENT_PIPELINE,
 ) -> None:
     """Record the label's named input digests beside the generated run."""
     record = {
@@ -221,6 +231,7 @@ def write_fingerprint(
             note_source,
             figures,
             context_variant=context_variant,
+            pipeline=pipeline,
         ),
     }
     if note:

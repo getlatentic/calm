@@ -15,6 +15,7 @@ from typing import Literal
 import dspy
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.infra.dspy_lm import build_dspy_lm
 
 
@@ -42,18 +43,12 @@ class DiagnosticItemSet(BaseModel):
 
 
 class GenerateDiagnosticItemsSignature(dspy.Signature):
-    """Write short multiple-choice diagnostic items for ONE JSS1 mathematics.
+    """Write the class-test items artefact_spec describes, for ONE lesson objective.
 
-    lesson objective.
-
-    Each item must have: a clear stem; exactly four options keyed "A"-"D"; one
-    correct_option; and for EACH of the three wrong options a short snake_case
-    misconception code in distractor_misconceptions naming the specific error a
-    student who picks it likely holds (e.g. "area_perimeter_confusion"). Assign a
-    difficulty of easy, medium, or hard. Stay strictly within the objective and
-    keep numbers grade-appropriate. Do not add commentary outside the schema.
+    Follow every requirement in artefact_spec exactly.
     """
 
+    artefact_spec: ArtefactSpec = dspy.InputField(desc="The brief to follow exactly.")
     objective_text: str = dspy.InputField(desc="The lesson objective to assess.")
     subject: str = dspy.InputField(desc="Subject, e.g. Mathematics.")
     grade: str = dspy.InputField(desc="Grade, e.g. JSS1.")
@@ -73,6 +68,7 @@ class DiagnosticItemGenerator:
     async def generate(
         self,
         *,
+        brief: ArtefactSpec,
         objective_text: str,
         subject: str,
         grade: str,
@@ -81,6 +77,7 @@ class DiagnosticItemGenerator:
     ) -> list[DiagnosticMCQItem]:
         with dspy.settings.context(lm=self.lm):
             result = await self.predict.acall(
+                artefact_spec=brief,
                 objective_text=objective_text,
                 subject=subject,
                 grade=grade,

@@ -16,6 +16,7 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from app.shared.native_libs import ensure_native_lib_path
 from app.shared.tikz_svg import tikz_to_svg
 
 CACHE = Path(__file__).resolve().parent / ".figures"
@@ -62,12 +63,13 @@ def png_for(block: dict[str, Any]) -> Path | None:
 
 def _rasterise(svg: str, path: Path) -> bool:
     """cairo in this process, falling back to rsvg-convert if it is not installed."""
+    ensure_native_lib_path()
     try:
         import cairosvg
 
         cairosvg.svg2png(bytestring=svg.encode(), write_to=str(path), output_width=WIDTH)
         return path.exists()
-    except ImportError:
+    except (ImportError, OSError):
         pass
     scratch = path.with_suffix(".svg")
     scratch.write_text(svg)

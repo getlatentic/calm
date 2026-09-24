@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.application.ports import Approval
 from app.domains.artefacts.core.domain.types import (
     ArtefactReviewStatus,
     ArtefactScope,
@@ -14,7 +15,9 @@ from app.domains.artefacts.core.domain.types import (
 from app.domains.artefacts.core.infrastructure.models import (
     Artefact,
     ArtefactPlan,
+    ContentApproval,
 )
+from app.shared.ids import PublicIdPrefix, new_public_id
 
 
 class ArtefactRepository:
@@ -98,6 +101,36 @@ class ArtefactRepository:
             .execution_options(populate_existing=True)
         )
         return result.scalars().first()
+
+    def record_approval(
+        self, db: AsyncSession, *, artefact_id: str, approved_version: int, approved_by: str | None
+    ) -> None:
+        """Add one approval to the session; the caller's commit writes it with the approval."""
+        db.add(
+            ContentApproval(
+                approval_id=new_public_id(PublicIdPrefix.CONTENT_APPROVAL),
+                artefact_id=artefact_id,
+                approved_version=approved_version,
+                approved_by=approved_by,
+            )
+        )
+
+    async def list_approvals(self, db: AsyncSession, artefact_id: str) -> list[Approval]:
+        """A content item's approvals, oldest first."""
+        result = await db.execute(
+            select(ContentApproval)
+            .where(ContentApproval.artefact_id == artefact_id)
+            .order_by(ContentApproval.approved_at, ContentApproval.id)
+        )
+        return [
+            Approval(
+                approval_id=row.approval_id,
+                approved_version=row.approved_version,
+                approved_by=row.approved_by,
+                approved_at=row.approved_at,
+            )
+            for row in result.scalars()
+        ]
 
     async def current_artefacts_by_condition_run(
         self, db: AsyncSession, run_ids: Sequence[str]

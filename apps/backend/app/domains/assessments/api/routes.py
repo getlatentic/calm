@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
+from app.domains.assessments.infrastructure.wiring import build_diagnostic_service
 
 if TYPE_CHECKING:
     from app.domains.assessments.models import ExitTicketSubmission
@@ -126,7 +127,7 @@ async def generate_exit_assessment(
     db: AsyncSession = Depends(get_db),
 ) -> GenerateDiagnosticResponse:
     """Generate + persist the MCQ diagnostic (tagged distractors) for a lesson."""
-    service = AssessmentApplicationService()
+    service = AssessmentApplicationService(diagnostic_service=build_diagnostic_service())
     try:
         written = await service.generate_diagnostic(
             db=db, plan_version_id=plan_version_id, item_count=item_count
@@ -266,28 +267,6 @@ async def list_assessment_status(
     """
     service = AssessmentApplicationService()
     return await service.assessment_status(db=db, plan_version_ids=plan_version_ids)
-
-
-@router.post(
-    "/exit-assessment/{plan_version_id}/release",
-    response_model=AssessmentStatusResponse,
-)
-async def release_exit_assessment(
-    plan_version_id: str,
-    actor: Actor = Depends(require_teacher_or_manager),
-    db: AsyncSession = Depends(get_db),
-) -> AssessmentStatusResponse:
-    """Teacher action: release the lesson's assessment so students can take it."""
-    service = AssessmentApplicationService()
-    try:
-        await service.release_assessment(
-            db=db, plan_version_id=plan_version_id, released_by=actor.display_name
-        )
-    except AssessmentApplicationError as error:
-        _raise_http_error(error)
-    return AssessmentStatusResponse(
-        plan_version_id=plan_version_id, has_assessment=True, released=True
-    )
 
 
 @router.get(

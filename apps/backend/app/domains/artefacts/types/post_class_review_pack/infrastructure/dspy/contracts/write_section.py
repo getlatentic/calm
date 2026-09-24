@@ -15,8 +15,8 @@ from typing import Literal, cast
 
 import dspy
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.post_class_review_pack.application.request.schemas import (
-    ArtefactSpec,
     GenerationPolicyContext,
 )
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (

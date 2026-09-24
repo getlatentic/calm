@@ -6,6 +6,8 @@ import uuid
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Protocol, TypeVar
 
+from app.domains.experiments.application.lesson_conclusions import LessonConclusions
+
 InvestigationRecord = TypeVar("InvestigationRecord")
 InvestigationExperimentRecord = TypeVar("InvestigationExperimentRecord")
 
@@ -43,6 +45,9 @@ class InvestigationStore(Protocol[InvestigationRecord, InvestigationExperimentRe
     def investigations(
         self,
     ) -> InvestigationWrites[InvestigationRecord, InvestigationExperimentRecord]: ...
+
+    @property
+    def lesson_conclusions(self) -> LessonConclusions: ...
 
     async def commit_unique_investigation(
         self,

@@ -1,0 +1,76 @@
+/** Part 1: a rater's 1–5 on one criterion for one of the note's objectives. */
+export type CriterionScore = {
+  rater: string;
+  packet: string;
+  objective_index: number;
+  lesson_objective_id: string;
+  /** The objective as the lesson plan words it, which the scoring page named. */
+  objective_text: string | null;
+  criterion_id: string;
+  score: number;
+  comment: string | null;
+};
+
+/** Part 2: a rater's choice between this note and the learner's other one. */
+export type ComparativeJudgement = {
+  rater: string;
+  packet: string;
+  shown_as: "A" | "B";
+  other_note_id: string;
+  /** The objective's number among those the set compared, not in the lesson. */
+  objective_index: number;
+  lesson_objective_id: string | null;
+  objective_text: string | null;
+  criterion_id: string;
+  choice: string;
+  favoured_condition: string | null;
+  comment: string | null;
+};
+
+/** A returned rating document that rated the note: when, and the rater's closing comment. */
+export type RatingDocument = {
+  rater: string;
+  /** The rater's profile, e.g. "Study rater 2". */
+  rater_name: string;
+  packet: string;
+  shown_as: "A" | "B" | null;
+  /** How much of the set came back answered. */
+  state: "complete" | "partial" | "untouched";
+  marks: number;
+  rows_unanswered: number;
+  date_completed: string | null;
+  closing_comment: string | null;
+};
+
+export type StudyRatings = {
+  scores: CriterionScore[];
+  judgements: ComparativeJudgement[];
+  documents: RatingDocument[];
+};
+
+/** How much the study's raters recorded about one lesson's revision notes. */
+export type StudyRatingsTally = {
+  plan_version_id: string;
+  scores: number;
+  judgements: number;
+  raters: number;
+};
+
+/** One criterion as the raters read it. */
+export type InstrumentCriterion = {
+  id: string;
+  name: string;
+  question: string;
+  /** What scores 1 to 5 mean. */
+  descriptors: string[];
+  notes: string[];
+  better: string;
+};
+
+/** The study's rating instrument, worded as on the rating documents. */
+export type StudyInstrument = {
+  scale: [number, string][];
+  comparison: string[];
+  part_1: InstrumentCriterion[];
+  part_2: InstrumentCriterion[];
+};

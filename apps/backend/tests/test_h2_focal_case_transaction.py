@@ -67,7 +67,7 @@ def _isolate_h2_input_reads(monkeypatch: pytest.MonkeyPatch) -> None:
         return ("student-1", "student-2")
 
     monkeypatch.setattr(h2_execution, "validated_h2_inputs", _inputs)
-    monkeypatch.setattr(h2_execution, "approved_c4_base", _base_pack)
+    monkeypatch.setattr(h2_execution, "approved_h2_base", _base_pack)
     monkeypatch.setattr(h2_execution, "select_focal_learners", _learners)
 
 

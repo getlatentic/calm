@@ -68,9 +68,11 @@ class EvaluationRepository:
         return identity
 
     async def list_raters(self) -> list[EvaluationRater]:
-        """Every rater profile, newest last — drives the admin picker."""
+        """Every rater the app can assign, by name — drives the admin picker."""
         result = await self._session.execute(
-            select(EvaluationRater).order_by(EvaluationRater.display_name.asc())
+            select(EvaluationRater)
+            .where(EvaluationRater.origin == "app")
+            .order_by(EvaluationRater.display_name.asc())
         )
         return list(result.scalars().all())
 

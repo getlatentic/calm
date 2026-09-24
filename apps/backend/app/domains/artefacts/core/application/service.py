@@ -7,13 +7,11 @@ from pathlib import Path
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.application.ports import (
+    ApprovalFollowUp,
     ArtefactReadPort,
+    ContentApprovals,
     ReviewPackExportPort,
 )
-from app.domains.artefacts.core.domain.definitions import (
-    AuthoredArtefactDefinition,
-)
-from app.domains.artefacts.core.domain.registry import ArtefactTypeRegistry
 from app.domains.artefacts.core.domain.types import (
     DEFAULT_ARTEFACT_TYPE,
     ArtefactReviewStatus,
@@ -43,29 +41,14 @@ class ArtefactApplicationService:
         self,
         repository: ArtefactReadPort,
         artefact_store: ReviewPackExportPort,
-        registry: ArtefactTypeRegistry | None = None,
+        *,
+        approvals: ContentApprovals,
+        after_approval: ApprovalFollowUp | None = None,
     ) -> None:
         self.repository = repository
         self.artefact_store = artefact_store
-        self.registry = registry or self._default_registry()
-
-    def _default_registry(self) -> ArtefactTypeRegistry:
-        registry = ArtefactTypeRegistry()
-        registry.register(
-            AuthoredArtefactDefinition(
-                artefact_type=ArtefactType.LESSON_PLAN,
-                lifecycle_owner="artefacts.types.lesson_plan",
-                drafting_owner="artefacts.types.lesson_plan.drafting",
-            )
-        )
-        registry.register(
-            AuthoredArtefactDefinition(
-                artefact_type=ArtefactType.LESSON_NOTE,
-                lifecycle_owner="artefacts.types.lesson_note",
-                drafting_owner="artefacts.types.lesson_note",
-            )
-        )
-        return registry
+        self.approvals = approvals
+        self.after_approval = after_approval
 
     async def get_artefact(
         self,
@@ -127,12 +110,20 @@ class ArtefactApplicationService:
         if expected_version is not None and target.version != expected_version:
             await db.rollback()
             raise ArtefactApplicationError(409, "artefact_changed")
+        self.approvals.record_approval(
+            db,
+            artefact_id=target.artefact_id,
+            approved_version=target.version,
+            approved_by=reviewed_by,
+        )
         target.review_status = ArtefactReviewStatus.APPROVED
         target.reviewed_at = utc_now()
         target.reviewed_by = reviewed_by
         target.version = target.version + 1
         await db.commit()
         await db.refresh(target)
+        if self.after_approval is not None:
+            await self.after_approval.after_approval(db, target)
         return target
 
     async def get_latest_class_level_artefact(

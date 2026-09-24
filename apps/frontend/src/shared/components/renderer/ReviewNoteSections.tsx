@@ -3,7 +3,7 @@ import { ReviewNoteSection } from "@/shared/types/review-note";
 import { ReviewNoteSectionCard } from "./ReviewNoteSectionCard";
 
 /**
- * Read-only render of a review note's sections, all at once (one card per
+ * Read-only render of a revision note's sections, all at once (one card per
  * section). Used by the teacher review surface; the student reader pages through
  * the same cards one at a time. The personalisation band shows only when
  * `showBand` is set.

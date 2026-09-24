@@ -29,8 +29,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from app.domains.evaluation.domain.study_instrument import H1_CRITERIA
+
 from . import sources
-from .protocol import H1_CRITERIA
 from .results import h1_rows
 
 COPY = re.compile(r"-c\d+$")

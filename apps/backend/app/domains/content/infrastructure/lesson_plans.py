@@ -1,0 +1,97 @@
+"""Lesson plans as content: a plan is the item, its versions are its versions.
+
+A plan's latest version is what the teacher reviews; approving freezes that version, and a
+revision adds the next one, so a plan's version is how many versions it has. Who made the
+plan is read from its first version: a revision does not change who made it.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.domains.artefacts.core.application.ports import Approval
+from app.domains.artefacts.types.lesson_plan.domain.types import PlanVersionStatus
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
+from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
+    approve_plan_version,
+)
+from app.domains.content.application.records import ContentRecord
+from app.domains.content.domain.types import ContentType, Level
+
+#: Who made a plan, by how its first version was written.
+_ORIGIN = {
+    "generated": "generated",
+    "experiment_generated": "generated",
+    "manual": "teacher",
+    "experiment_manual": "teacher",
+    "study_record": "study_record",
+}
+
+
+def _record(versions: list[PlanVersion]) -> ContentRecord:
+    first, latest = versions[0], versions[-1]
+    origin = _ORIGIN.get(first.source_type)
+    return ContentRecord(
+        content_id=latest.plan_id,
+        type=ContentType.LESSON_PLAN,
+        level=Level.CLASS,
+        plan_version_id=latest.version_id,
+        student_id=None,
+        version=len(versions),
+        review_status="approved" if latest.status == PlanVersionStatus.APPROVED else "pending",
+        created_at=latest.created_at,
+        provenance={"origin": origin} if origin else {},
+        manifest=latest.session_plan or {},
+        read_only=any(version.concluded_at is not None for version in versions),
+    )
+
+
+async def _versions_of(db: AsyncSession, plan_ids: set[str]) -> list[list[PlanVersion]]:
+    rows = await db.execute(
+        select(PlanVersion)
+        .where(PlanVersion.plan_id.in_(plan_ids))
+        .order_by(PlanVersion.created_at, PlanVersion.id)
+    )
+    by_plan: dict[str, list[PlanVersion]] = defaultdict(list)
+    for version in rows.scalars():
+        by_plan[version.plan_id].append(version)
+    return list(by_plan.values())
+
+
+class LessonPlanRecords:
+    """Lesson plans read from their own tables."""
+
+    async def get(self, db: AsyncSession, plan_id: str) -> ContentRecord | None:
+        versions = await _versions_of(db, {plan_id})
+        return _record(versions[0]) if versions else None
+
+    async def find(self, db: AsyncSession, *, plan_version_id: str | None) -> list[ContentRecord]:
+        """The plan a version belongs to, or every plan."""
+        query = select(PlanVersion.plan_id).distinct()
+        if plan_version_id is not None:
+            query = query.where(PlanVersion.version_id == plan_version_id)
+        plan_ids = set((await db.execute(query)).scalars())
+        return [_record(versions) for versions in await _versions_of(db, plan_ids)]
+
+
+class PlanVersionFreezer:
+    """Freezes a plan's latest version; a plan's approvals are its frozen versions."""
+
+    async def freeze(self, db: AsyncSession, record: ContentRecord, *, approved_by: str) -> None:
+        await approve_plan_version(db, version_id=record.plan_version_id, approved_by=approved_by)
+
+    async def frozen(self, db: AsyncSession, plan_id: str) -> list[Approval]:
+        versions = (await _versions_of(db, {plan_id}) or [[]])[0]
+        return [
+            Approval(
+                approval_id=version.version_id,
+                approved_version=number,
+                approved_by=version.approved_by,
+                approved_at=version.approved_at,
+            )
+            for number, version in enumerate(versions, start=1)
+            if version.status == PlanVersionStatus.APPROVED and version.approved_at is not None
+        ]

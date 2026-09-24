@@ -66,7 +66,7 @@ export const GeneratorOutput = ({
             </Button>
           ) : (
             <Link href="/research/teacher/lesson-preview">
-              <Button>Review note</Button>
+              <Button>Review the revision note</Button>
             </Link>
           )}
           <Button variant="ghost" onClick={onRegenerate}>
@@ -79,11 +79,11 @@ export const GeneratorOutput = ({
         <div className="rounded-xl border border-(--success-tint) bg-(--success-tint) p-4">
           <p className="text-sm font-semibold text-green-800">Plan approved</p>
           <p className="mt-1 text-sm text-green-700">
-            Next: review &amp; approve the class review note in{" "}
+            Next: review &amp; approve the class revision note in{" "}
             <Link href="/research/teacher/lesson-preview" className="underline">
               Lesson Preview
             </Link>
-            . Each student&apos;s personalised review note is generated automatically when they
+            . Each student&apos;s personalised revision note is generated automatically when they
             submit their exit assessment.
           </p>
         </div>

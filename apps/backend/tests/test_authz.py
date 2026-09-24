@@ -53,6 +53,9 @@ p, teacher, pack:*, read, allow
 p, teacher, pack:*, create, allow
 p, teacher, pack:*, regenerate, allow
 p, teacher, pack:*, approve, allow
+p, teacher, material:*, read, allow
+p, teacher, material:*, create, allow
+p, teacher, material:*, approve, allow
 p, teacher, artefact_revision:*, revise, allow
 p, rater, rater_session:*, create, allow
 p, rater, pack:*, read, allow

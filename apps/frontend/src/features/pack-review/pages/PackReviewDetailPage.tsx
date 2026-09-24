@@ -12,7 +12,7 @@ import { useReviewLessonPlan } from "../hooks/useReviewLessonPlan";
 import { usePackReview } from "../hooks/usePackReview";
 
 /**
- * Teacher review screen for one review note: render the note, optionally compare
+ * Teacher review screen for one revision note: render the note, optionally compare
  * it side-by-side with the authored lesson plan, send revision feedback (HITL
  * chat), then accept. Only accepted notes flow on to students.
  */
@@ -32,12 +32,12 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
   const planQuery = useReviewLessonPlan(pack?.plan_version_id ?? "", comparing && Boolean(pack));
 
   if (isLoading) {
-    return <p className="p-8 text-sm text-(--muted)">Loading review note…</p>;
+    return <p className="p-8 text-sm text-(--muted)">Loading revision note…</p>;
   }
   if (isError || !pack) {
     return (
       <main className="mx-auto max-w-[40rem] p-8 text-center">
-        <h1 className="text-xl font-semibold text-(--ink)">Review note not found</h1>
+        <h1 className="text-xl font-semibold text-(--ink)">Revision note not found</h1>
         <Link href="/research/teacher/pack-reviews" className="mt-4 inline-block">
           <Button variant="ghost">Back to review queue</Button>
         </Link>
@@ -52,14 +52,14 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <p className="text-sm uppercase tracking-wide text-(--accent-deep)">
-            {isBasePack ? "Class review note" : "Personalised review note"}
+            {isBasePack ? "Class revision note" : "Personalised revision note"}
           </p>
           <h1 className="text-2xl font-semibold text-(--ink)">
-            {pack.manifest.subtopic || pack.manifest.topic || "Review note"}
+            {pack.manifest.subtopic || pack.manifest.topic || "Revision note"}
           </h1>
           <p className="text-sm text-(--muted)">
             {isBasePack
-              ? "Class base — personalised review notes start from this once accepted."
+              ? "Class base — personalised revision notes start from this once accepted."
               : `Student: ${pack.learner_id}`}
           </p>
           <Badge variant={isApproved ? "success" : "warning"}>
@@ -74,7 +74,7 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
             <Button variant="ghost">Back to queue</Button>
           </Link>
           <Button onClick={() => approve()} isLoading={isApproving} disabled={isApproved}>
-            {isApproved ? "Approved ✓" : isBasePack ? "Approve review note" : "Approve for student"}
+            {isApproved ? "Approved ✓" : isBasePack ? "Approve revision note" : "Approve for student"}
           </Button>
         </div>
       </header>
@@ -108,7 +108,7 @@ export default function PackReviewDetailPage({ artefactId }: { artefactId: strin
             </section>
             <section>
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-(--muted)">
-                Generated review note
+                Generated revision note
               </p>
               <PackManifestPreview manifest={pack.manifest} />
             </section>

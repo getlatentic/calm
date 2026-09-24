@@ -18,7 +18,14 @@ BACKEND = Path(__file__).resolve().parents[2]
 def _run(**env_overrides: str) -> subprocess.CompletedProcess[str]:
     import os
 
-    env = {**os.environ, **env_overrides}
+    # The relay publishes what it delivers. An in-memory broker keeps the test's messages
+    # off the developer's queue, where a worker would otherwise pick them up.
+    env = {
+        **os.environ,
+        "CELERY_BROKER_URL": "memory://",
+        "CELERY_RESULT_BACKEND": "cache+memory://",
+        **env_overrides,
+    }
     return subprocess.run(
         [sys.executable, "-m", "app.entrypoints.relay_tick"],
         cwd=BACKEND,

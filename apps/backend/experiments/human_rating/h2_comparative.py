@@ -15,6 +15,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.domains.evaluation.domain.study_instrument import H2_CRITERIA
+
 from . import material, reference
 from .cover import cover
 from .forms import class_work_table, closing_comments, comparison_body, guide, side_by_side
@@ -22,7 +24,6 @@ from .h2_document import PART_TITLE, class_work_page
 from .instructions import comparison_instructions_page
 from .layout import LANDSCAPE, PAGE_BREAK, PORTRAIT, shaped_page, titled_page
 from .mapping import H2Assignment
-from .protocol import H2_CRITERIA
 from .sources import Materials, ObjectiveEvidence
 
 WELCOME = (

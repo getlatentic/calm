@@ -8,8 +8,11 @@
 from app.db.base import Base
 from app.domains.artefact_revision.models import RevisionThread, RevisionTurn
 from app.domains.artefacts.core.infrastructure.models import Artefact as BuiltArtefact
-from app.domains.artefacts.core.infrastructure.models import ArtefactPlan
-from app.domains.artefacts.types.lesson_note.infrastructure.models import LessonNote
+from app.domains.artefacts.core.infrastructure.models import (
+    ArtefactPlan,
+    ContentApproval,
+    ContentSpecificationRecord,
+)
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import (
     LessonPlan,
     PlanVersion,
@@ -19,6 +22,11 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.models im
 )
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.assessments.models.student_item_response import StudentItemResponse
+from app.domains.assessments.models.study_classwork import (
+    StudyClassworkAnswer,
+    StudyClassworkQuestion,
+    StudyClassworkScript,
+)
 from app.domains.attachments.models import Attachment
 from app.domains.curriculum.models.curriculum import (
     ClassSession,
@@ -36,6 +44,11 @@ from app.domains.evaluation.infrastructure import (
     EvaluationRater,
     EvaluationRating,
 )
+from app.domains.evaluation.infrastructure.study_rating_models import (
+    StudyComparativeJudgement,
+    StudyCriterionScore,
+    StudyRatingDocument,
+)
 from app.domains.events.models.events import Event
 from app.domains.experiments.infrastructure import (
     Experiment,
@@ -43,6 +56,7 @@ from app.domains.experiments.infrastructure import (
     ExperimentExecution,
     ExperimentFocalCase,
 )
+from app.domains.experiments.infrastructure.study_import_models import StudyImport
 from app.domains.expert_content.models import (
     AoTextbookLinkage,
     AoTextbookLinkageSeedRun,
@@ -53,6 +67,7 @@ from app.domains.expert_content.models import (
     TextbookRecordSubtopic,
     TextbookSeedRun,
 )
+from app.domains.figures.infrastructure.models import Figure
 from app.domains.learners.models import LearnerProfile
 from app.domains.replay.models import GenerationEvent
 from app.domains.school.models import (
@@ -76,6 +91,8 @@ from app.domains.users.models import User
 __all__ = [
     "AcademicYear",
     "ArtefactPlan",
+    "ContentApproval",
+    "ContentSpecificationRecord",
     "Attachment",
     "Base",
     "BuiltArtefact",
@@ -91,6 +108,8 @@ __all__ = [
     "EvaluationAuditRating",
     "EvaluationRater",
     "EvaluationRating",
+    "StudyComparativeJudgement",
+    "StudyCriterionScore",
     "Experiment",
     "ExperimentConditionRun",
     "ExperimentExecution",
@@ -103,7 +122,6 @@ __all__ = [
     "KnowledgeComponent",
     "LearnerProfile",
     "LessonDelivery",
-    "LessonNote",
     "LessonPeriod",
     "LessonPlan",
     "PlanVersion",
@@ -113,6 +131,12 @@ __all__ = [
     "SchemeOfWork",
     "StudentItemResponse",
     "StudentPackGeneration",
+    "StudyClassworkAnswer",
+    "StudyClassworkQuestion",
+    "StudyClassworkScript",
+    "StudyRatingDocument",
+    "StudyImport",
+    "Figure",
     "Subject",
     "User",
     "TeacherWorkspace",

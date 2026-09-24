@@ -6,8 +6,9 @@ material is expected to score higher than another. Raters learn that after the s
 
 from __future__ import annotations
 
+from app.domains.evaluation.domain.study_instrument import COMPARISON, SCALE, Criterion
+
 from .forms import CHOSEN, comparison_example, criteria_reference, rubric_matrix
-from .protocol import COMPARISON, SCALE, Criterion
 
 STUDY_LINE = (
     "This research evaluates mathematics revision materials intended for students to use "

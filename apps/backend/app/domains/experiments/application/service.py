@@ -295,7 +295,7 @@ class ExperimentApplicationService:
 
         Identical to production (teacher-gated, ownership enforced). Freezing now
         ONLY accepts the plan; generating the exit assessment (``create_assessment``)
-        and the class review note (``create_review_note`` → H1) are separate,
+        and the class revision note (``create_review_note`` → H1) are separate,
         explicit teacher steps, so the lesson-prep workflow reads as deliberate
         steps rather than a single hidden cascade.
 
@@ -348,7 +348,7 @@ class ExperimentApplicationService:
                 version_id=plan_version_id,
                 approved_by=f"{actor.display_name} ({role_label})",
                 owner_teacher_id=owner_teacher_id,
-                # The exit assessment + the class review note are now explicit
+                # The exit assessment + the class revision note are now explicit
                 # teacher steps (create_assessment / create_review_note). Freezing
                 # only accepts the plan; it fires neither automatically.
                 auto_generate_diagnostic=False,
@@ -422,9 +422,9 @@ class ExperimentApplicationService:
         actor: Actor,
         launch: ReviewNoteLauncher,
     ) -> Experiment:
-        """Teacher action: generate the class review note for an accepted lesson.
+        """Teacher action: generate the class revision note for an accepted lesson.
 
-        Runs the H1 build (the research conditions + the class review note the
+        Runs the H1 build (the research conditions + the class revision note the
         teacher reviews) in the background. Requires the plan to be authored +
         accepted first; the owning teacher (or a research manager) may trigger
         it. The execution guard rejects a duplicate in-flight/succeeded run, so
