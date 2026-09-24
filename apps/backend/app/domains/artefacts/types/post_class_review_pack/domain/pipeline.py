@@ -7,6 +7,7 @@ a new version. Leaving the version out means the latest. docs/pipeline-versions.
 what each version generated in the study.
 """
 
+from collections.abc import Mapping
 from enum import Enum
 
 
@@ -22,3 +23,9 @@ class ReviewPackPipeline(str, Enum):
 
 #: The latest version, used when a request names none.
 CURRENT_PIPELINE = ReviewPackPipeline.V2026_09_02
+
+
+def pipeline_that_wrote(refs: Mapping[str, object] | None) -> ReviewPackPipeline:
+    """The version a pack records writing it; a pack that records none counts as the latest."""
+    recorded = (refs or {}).get("pipeline")
+    return ReviewPackPipeline(recorded) if isinstance(recorded, str) else CURRENT_PIPELINE

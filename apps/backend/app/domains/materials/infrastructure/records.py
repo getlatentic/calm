@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.diagnostic_executor import (
@@ -10,26 +10,26 @@ from app.domains.artefact_revision.application.diagnostic_executor import (
 )
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
-from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
+    is_the_lessons_pack,
+)
 from app.domains.materials.application.records import MaterialRecord
 from app.domains.materials.domain.types import Level, MaterialType
 from app.shared.json_types import JsonObject
 
 _MATERIAL_KINDS = [material_type.stored_as.value for material_type in MaterialType]
 _PROVENANCE_KEYS = ("specification", "pipeline")
-#: The one condition whose runs make a lesson's material: C4 puts the class pack through the
-#: teacher's review. Every other condition run is a research output, not the lesson's material.
-_TEACHER_REVIEWED_CONDITION = "C4"
+_REVISION_PACK = MaterialType.REVISION_PACK.stored_as.value
 
 
 def _is_a_lessons_material() -> ColumnElement[bool]:
     """Made for the lesson, not by an experiment's research runs."""
-    teacher_reviewed = select(ExperimentConditionRun.experiment_condition_run_id).where(
-        ExperimentConditionRun.condition_code == _TEACHER_REVIEWED_CONDITION
-    )
     return or_(
-        Artefact.experiment_condition_run_id.is_(None),
-        Artefact.experiment_condition_run_id.in_(teacher_reviewed),
+        and_(Artefact.artefact_type == _REVISION_PACK, is_the_lessons_pack()),
+        and_(
+            Artefact.artefact_type != _REVISION_PACK,
+            Artefact.experiment_condition_run_id.is_(None),
+        ),
     )
 
 

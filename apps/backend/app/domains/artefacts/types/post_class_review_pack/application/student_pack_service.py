@@ -61,6 +61,9 @@ from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
 from app.domains.artefacts.types.post_class_review_pack.domain.section.schemas import (
     ReviewPackSection,
 )
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
+    the_lessons_class_pack,
+)
 from app.domains.artefacts.types.post_class_review_pack.schemas import PostClassReviewPack
 from app.domains.assessments.models import ExitTicketSubmission
 from app.domains.expert_content.application.excerpt_resolver import SqlAlchemyExcerpts
@@ -71,8 +74,6 @@ from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.session_plan_view import SessionPlanView
 from app.shared.time import utc_now
-
-_BASE_PACK_MARKER = {"kind": "spec_c3_base"}
 
 
 class MissingPackStudent(TypedDict):
@@ -204,38 +205,6 @@ class StudentPackGenerationService:
         await db.refresh(artefact)
         return artefact
 
-    async def _find_base_artefact(
-        self, *, db: AsyncSession, plan_version_id: str, lock: bool = False
-    ) -> Artefact | None:
-        """Return the lesson's cached base pack, preferring the teacher-approved one.
-
-        ``lock=True`` makes it a CURRENT (``FOR UPDATE``) read, used for the re-check
-        inside ``_ensure_base`` / ``ensure_base_artefact`` after the plan-version lock
-        is held: a plain snapshot read would still miss a base a rival committed while
-        we waited (REPEATABLE READ), so the loser would generate a duplicate. A locking
-        read sees the latest committed rows. Same trap fixed in the rater-cap count.
-        """
-        stmt = (
-            select(Artefact)
-            .where(Artefact.plan_version_id == plan_version_id)
-            .where(Artefact.scope == ArtefactScope.CLASS_LEVEL.value)
-            .order_by(Artefact.created_at.desc())
-        )
-        if lock:
-            stmt = stmt.with_for_update()
-        rows = await db.execute(stmt)
-        bases = [
-            artefact
-            for artefact in rows.scalars()
-            if (artefact.artefact_refs or {}).get("kind") == "spec_c3_base"
-        ]
-        if not bases:
-            return None
-        for artefact in bases:
-            if artefact.review_status == ArtefactReviewStatus.APPROVED:
-                return artefact
-        return bases[0]  # newest; still pending teacher review
-
     async def _generate_base_artefact(
         self,
         *,
@@ -264,7 +233,7 @@ class StudentPackGenerationService:
             scope=ArtefactScope.CLASS_LEVEL,
             student_id=None,
             review_status=ArtefactReviewStatus.PENDING,
-            artefact_refs={**_BASE_PACK_MARKER, **self._provenance(specification)},
+            artefact_refs=self._provenance(specification),
         )
         return artefact, base.sections
 
@@ -290,7 +259,7 @@ class StudentPackGenerationService:
         session_plan: SessionPlanView,
         sources: LessonSources | None = None,
     ) -> list[ReviewPackSection]:
-        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
+        existing = await the_lessons_class_pack(db, plan_version_id)
         if existing is not None:
             return review_pack_manifest_to_sections(
                 PostClassReviewPack.model_validate(existing.manifest)
@@ -299,7 +268,7 @@ class StudentPackGenerationService:
         # Re-check under the lock with a CURRENT (locking) read — a plain snapshot read
         # would still miss the base a rival committed while we waited (REPEATABLE READ),
         # and we'd generate a duplicate base.
-        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id, lock=True)
+        existing = await the_lessons_class_pack(db, plan_version_id, lock=True)
         if existing is not None:
             return review_pack_manifest_to_sections(
                 PostClassReviewPack.model_validate(existing.manifest)
@@ -320,7 +289,7 @@ class StudentPackGenerationService:
 
         (as ``pending``) if it doesn't exist yet. Backs the teacher base-review screen.
         """
-        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id)
+        existing = await the_lessons_class_pack(db, plan_version_id)
         if existing is not None:
             return existing
         row = await get_plan_row(db, plan_or_version_id=plan_version_id)
@@ -330,7 +299,7 @@ class StudentPackGenerationService:
         await self._lock_plan_version(db, plan_version_id)
         # Re-check under the lock with a CURRENT (locking) read — see _ensure_base: a
         # snapshot read would miss a rival's just-committed base and duplicate it.
-        existing = await self._find_base_artefact(db=db, plan_version_id=plan_version_id, lock=True)
+        existing = await the_lessons_class_pack(db, plan_version_id, lock=True)
         if existing is not None:
             return existing
         with replay_context(
