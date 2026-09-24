@@ -22,7 +22,12 @@ from experiments.study_import.lessons import (
     plan_rows,
     plan_version_id,
 )
-from experiments.study_import.ratings import part_1_scores, part_2_judgements
+from experiments.study_import.ratings import (
+    ObjectiveNames,
+    part_1_scores,
+    part_2_judgements,
+    rating_documents,
+)
 from experiments.study_import.runs import (
     INVESTIGATION_ID,
     Staged,
@@ -54,6 +59,8 @@ class ImportReport:
     part_1_scores: int
     part_2_judgements: int
     classwork_scripts: int
+    rating_documents: int
+    closing_comments: int
 
 
 async def import_study(
@@ -95,8 +102,14 @@ async def import_study(
         for lesson in lessons
         if (found := study.classwork(lesson.lesson)) is not None
     ]
-    scores = part_1_scores(study.part_1_ratings())
-    judgements = part_2_judgements(study.part_2_judgements())
+    part_1_rated, part_2_rated = study.part_1_ratings(), study.part_2_judgements()
+    documents = study.returned_documents(
+        {row["document"] for row in (*part_1_rated, *part_2_rated)}
+    )
+    objectives = ObjectiveNames({lesson.lesson: lesson.plan for lesson in lessons})
+    scores = part_1_scores(part_1_rated, documents, objectives)
+    judgements = part_2_judgements(part_2_rated, documents, objectives)
+    returned = rating_documents(part_1_rated, part_2_rated, documents)
     stages: list[list[Any]] = [
         [*learner_rows(pseudonyms, klass.id), investigation, *(plan for plan, _ in plans)],
         [version for _, version in plans],
@@ -105,7 +118,7 @@ async def import_study(
         [answer for _, answers in classwork for answer in answers],
         list(experiments.values()),
         *zip_stages(part_1_staged, part_2_staged),
-        [*scores, *judgements],
+        [*scores, *judgements, *returned],
     ]
     for stage in stages:
         db.add_all(stage)
@@ -129,6 +142,8 @@ async def import_study(
         part_2_notes=len(part_2_staged.notes),
         part_1_scores=len(scores),
         part_2_judgements=len(judgements),
+        rating_documents=len(returned),
+        closing_comments=sum(1 for document in returned if document.closing_comment),
         classwork_scripts=sum(
             isinstance(row, StudyClassworkScript) for parents, _ in classwork for row in parents
         ),

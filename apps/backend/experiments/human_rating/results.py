@@ -32,8 +32,9 @@ from xml.etree import ElementTree as ET
 
 import openpyxl
 
+from app.domains.evaluation.domain.study_instrument import COMPARISON
+
 from . import mapping, reference, sources
-from .protocol import COMPARISON
 
 JUDGE_DIMENSIONS = (
     "objective_curriculum_alignment",

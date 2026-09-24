@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 
 import pytest
+from docx import Document
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -24,6 +25,7 @@ from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
+    StudyRatingDocument,
 )
 from app.domains.evaluation.infrastructure.study_ratings import SqlAlchemyStudyRatings
 from app.domains.experiments.infrastructure.models import (
@@ -38,8 +40,15 @@ from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from app.shared.concluded import ConcludedLessonError
 from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import CLEAN_DIR
-from experiments.study_import.dataset import LESSON_PLANS, RATINGS, ReleasedStudy
+from experiments.study_import.dataset import (
+    LESSON_PLANS,
+    RATINGS,
+    DatasetMismatchError,
+    ReleasedStudy,
+)
+from experiments.study_import.documents import ReturnedDocument
 from experiments.study_import.importer import AlreadyImportedError, import_study
+from experiments.study_import.ratings import ObjectiveNames
 from tests.part_1_input import CONDITIONS, RELEASE, part_1_inputs, part_1_request
 
 PART_1 = Path("experiments/h1_condition_eval/runs/c0c3-prism-objective/run.json")
@@ -48,14 +57,14 @@ PART_2 = Path("experiments/h2_personalisation_eval/runs/h2-deepseek-clean/run.js
 PART_1_RATINGS = (
     "rater,delivery_order,external_packet_id,internal_packet_id,lesson,condition,draw,"
     "objective_index,lesson_objective_id,criterion,score,comment,document\n"
-    "rater-2,4,h1-pkt-010,x,t3-w05,C2,3,1,lo-t3w05-01,1,4,Covers it.,R2-P1-04.docx\n"
-    "rater-2,4,h1-pkt-010,x,t3-w05,C2,3,1,lo-t3w05-01,3,5,,R2-P1-04.docx\n"
+    "rater-2,4,h1-pkt-010,x,t3-w05,C2,3,1,lo-t3w05-01,1,4,Covers.,ratings/delivered/R2-P1-04.docx\n"
+    "rater-2,4,h1-pkt-010,x,t3-w05,C2,3,1,lo-t3w05-01,3,5,,ratings/delivered/R2-P1-04.docx\n"
 )
 PART_2_JUDGEMENTS = (
     "rater,delivery_order,external_packet_id,internal_packet_id,lesson,student,ability_stratum,"
     "objective_index,criterion,chose,favoured_arm,a_was,b_was,comment,document\n"
     "rater-1,1,h2-pkt-004,x,t2-w09,student-01,lower,1,2,B clearly better,P1,P0,P1,"
-    "Breaks the steps down.,R1-P2-01.docx\n"
+    "Breaks the steps down.,ratings/delivered/R1-P2-01.docx\n"
 )
 
 #: A lesson's marked classwork in the release's form; the real scripts never enter the repository.
@@ -73,6 +82,19 @@ CLASSWORK = """<?xml version="1.0" encoding="utf-8"?>
   </student>
 </classwork>
 """
+
+
+def _returned_document(path: Path, page: str, objective: str, closing: str | None) -> None:
+    """A returned rating document in the shape the study's documents have."""
+    document = Document()
+    document.add_paragraph("Date completed: September 2nd, 2026.____________________")
+    document.add_paragraph(page)
+    document.add_paragraph(f"Learning objective. {objective}")
+    table = document.add_table(rows=2, cols=1)
+    table.rows[0].cells[0].text = "Your comments on this set (optional)"
+    table.rows[1].cells[0].text = closing or ""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    document.save(str(path))
 
 
 def _provenance(root: Path) -> None:
@@ -102,6 +124,18 @@ def release(tmp_path: Path) -> ReleasedStudy:
     (ratings / "ratings").mkdir()
     (ratings / "ratings" / "part1_ratings.csv").write_text(PART_1_RATINGS)
     (ratings / "ratings" / "part2_judgements.csv").write_text(PART_2_JUDGEMENTS)
+    _returned_document(
+        ratings / "ratings/delivered/R2-P1-04.docx",
+        "Objective 1 of 2 — your scores",
+        "identify properties of cylinders and spheres",
+        "Clear throughout.",
+    )
+    _returned_document(
+        ratings / "ratings/delivered/R1-P2-01.docx",
+        "Objective 1 of 1 — your comparison",
+        "carry out order of operation in algebra",
+        None,
+    )
     _provenance(tmp_path / LESSON_PLANS)
     _provenance(ratings)
     return ReleasedStudy(tmp_path)
@@ -295,7 +329,7 @@ async def test_each_rating_is_kept_in_the_studys_terms_against_the_note_it_rated
     [judgement] = (await db.execute(select(StudyComparativeJudgement))).scalars().all()
 
     assert {(s.artefact_id, s.criterion_id, s.score, s.comment) for s in scores} == {
-        ("AT-STUDY-t3-w05-C2-d3", "curriculum_objective_alignment", 4, "Covers it."),
+        ("AT-STUDY-t3-w05-C2-d3", "curriculum_objective_alignment", 4, "Covers."),
         ("AT-STUDY-t3-w05-C2-d3", "instructional_quality", 5, None),
     }
     assert (judgement.artefact_a_id, judgement.artefact_b_id) == (
@@ -337,6 +371,12 @@ async def test_a_notes_ratings_read_back_from_either_side_of_a_comparison(
     p1 = await reader.for_note(db, "AT-STUDY-t2-w09-student-01-P1")
 
     assert [score.score for score in part_1.scores] == [4, 5]
+    assert part_1.scores[0].objective_text == "identify properties of cylinders and spheres"
+    assert [(d.shown_as, d.closing_comment) for d in part_1.documents] == [
+        (None, "Clear throughout.")
+    ]
+    assert p1.judgements[0].objective_text == "carry out order of operation in algebra"
+    assert [d.shown_as for d in p1.documents] == ["B"]
     assert (p0.judgements[0].shown_as, p0.judgements[0].other_note_id) == (
         "A",
         "AT-STUDY-t2-w09-student-01-P1",
@@ -375,3 +415,46 @@ async def test_a_learners_classwork_is_kept_as_marked_and_read_back(
     row.mark = "correct"
     with pytest.raises(ConcludedLessonError):
         await db.flush()
+
+
+@pytest.mark.asyncio
+async def test_each_returned_document_keeps_its_date_and_closing_comment(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await _curriculum(db)
+    report = await import_study(db, release)
+    documents = (await db.execute(select(StudyRatingDocument))).scalars().all()
+    [judgement] = (await db.execute(select(StudyComparativeJudgement))).scalars().all()
+
+    assert (report.rating_documents, report.closing_comments) == (2, 1)
+    assert {(d.packet, d.date_completed, d.closing_comment) for d in documents} == {
+        ("h1-pkt-010", "September 2nd, 2026.", "Clear throughout."),
+        ("h2-pkt-004", "September 2nd, 2026.", None),
+    }
+    assert judgement.lesson_objective_id == "lo-t2w09-01"
+
+
+def test_a_page_names_its_objective_however_the_maths_was_typeset() -> None:
+    names = ObjectiveNames(
+        {
+            "t3-w06": {
+                "lesson_plan_objectives": [
+                    {"lesson_objective_id": "lo-a", "objective_text": "construct parallel lines"},
+                    {
+                        "lesson_objective_id": "lo-90",
+                        "objective_text": "construct angle $90^\\circ$",
+                    },
+                    {
+                        "lesson_objective_id": "lo-60",
+                        "objective_text": "construct angle $60^\\circ$",
+                    },
+                ]
+            }
+        }
+    )
+    document = ReturnedDocument(None, None, {1: "construct angle 60∘", 2: "construct angle 90∘"})
+    row = {"lesson": "t3-w06", "document": "d.docx", "objective_index": "2"}
+
+    assert names.on_page(row, {"d.docx": document}) == "lo-90"
+    with pytest.raises(DatasetMismatchError, match="not an objective of t3-w06"):
+        names.on_page({**row, "objective_index": "3"}, {"d.docx": document})

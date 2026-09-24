@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 from html import escape
 
-from .protocol import COMPARISON, Criterion
+from app.domains.evaluation.domain.study_instrument import COMPARISON, Criterion
 
 KEY_VALUE, LEARNER, RUBRIC, GRID, BOX = "kv", "learner", "rubric", "grid", "box"
 GUIDE, STEPS = "guide", "steps"

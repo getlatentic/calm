@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.domains.evaluation.domain.study_instrument import H2_CRITERIA
+
 from . import material, reference
 from .cover import cover
 from .forms import (
@@ -22,7 +24,6 @@ from .forms import (
 from .instructions import H2_STEPS, instructions_page
 from .layout import PAGE_BREAK, titled_page
 from .mapping import H2Assignment
-from .protocol import H2_CRITERIA
 from .sources import Materials, ObjectiveEvidence
 
 PART_TITLE = "Part 2 — Student-specific revision material evaluation"

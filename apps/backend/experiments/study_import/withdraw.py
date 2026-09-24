@@ -26,6 +26,7 @@ from app.domains.assessments.models import (
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
+    StudyRatingDocument,
 )
 from app.domains.experiments.infrastructure.models import (
     Experiment,
@@ -70,6 +71,7 @@ async def withdraw_study(db: AsyncSession) -> None:
     for statement in (
         delete(StudyCriterionScore).where(StudyCriterionScore.artefact_id.in_(notes)),
         delete(StudyComparativeJudgement).where(StudyComparativeJudgement.artefact_a_id.in_(notes)),
+        delete(StudyRatingDocument).where(StudyRatingDocument.artefact_a_id.in_(notes)),
         delete(ContentApproval).where(ContentApproval.artefact_id.in_(notes)),
         delete(Artefact).where(Artefact.plan_version_id.in_(versions)),
         delete(ExperimentConditionRun).where(

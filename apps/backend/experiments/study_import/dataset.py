@@ -23,6 +23,7 @@ from typing import Any
 from lxml import etree
 
 from experiments.h2_personalisation_eval.students import Classwork, parse
+from experiments.study_import.documents import ReturnedDocument, read_document
 
 LESSON_PLANS = "ng-jss1-math-lesson-plans"
 RATINGS = "ng-jss1-math-alignment-ratings"
@@ -118,6 +119,10 @@ class ReleasedStudy:
 
     def part_2(self) -> dict[str, Any]:
         return dict(self._ratings.json(PART_2_RUN))
+
+    def returned_documents(self, paths: set[str]) -> dict[str, ReturnedDocument]:
+        """The returned rating documents the ratings were read from, as the raters left them."""
+        return {path: read_document(self._ratings.read_bytes(path)) for path in sorted(paths)}
 
     def part_1_ratings(self) -> list[dict[str, str]]:
         return self._ratings.rows("ratings/part1_ratings.csv")

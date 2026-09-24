@@ -8,20 +8,36 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.evaluation.application.study_ratings import (
     ComparativeJudgement,
     CriterionScore,
+    RatingDocument,
     StudyRatings,
     StudyRatingsTally,
 )
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
+    StudyRatingDocument,
 )
 
 
 class SqlAlchemyStudyRatings:
+    async def _objectives(self, db: AsyncSession, note_id: str) -> dict[str, str]:
+        """The note's lesson objectives by id, worded as its plan words them."""
+        plan = await db.scalar(
+            select(PlanVersion.session_plan)
+            .join(Artefact, Artefact.plan_version_id == PlanVersion.version_id)
+            .where(Artefact.artefact_id == note_id)
+        )
+        return {
+            str(objective["lesson_objective_id"]): str(objective.get("objective_text") or "")
+            for objective in (plan or {}).get("lesson_plan_objectives") or []
+        }
+
     async def for_note(self, db: AsyncSession, note_id: str) -> StudyRatings:
+        objectives = await self._objectives(db, note_id)
         scores = await db.execute(
             select(StudyCriterionScore)
             .where(StudyCriterionScore.artefact_id == note_id)
@@ -45,6 +61,16 @@ class SqlAlchemyStudyRatings:
                 StudyComparativeJudgement.criterion_id,
             )
         )
+        documents = await db.execute(
+            select(StudyRatingDocument)
+            .where(
+                or_(
+                    StudyRatingDocument.artefact_a_id == note_id,
+                    StudyRatingDocument.artefact_b_id == note_id,
+                )
+            )
+            .order_by(StudyRatingDocument.rater)
+        )
         return StudyRatings(
             scores=[
                 CriterionScore(
@@ -52,6 +78,7 @@ class SqlAlchemyStudyRatings:
                     packet=row.packet,
                     objective_index=row.objective_index,
                     lesson_objective_id=row.lesson_objective_id,
+                    objective_text=objectives.get(row.lesson_objective_id),
                     criterion_id=row.criterion_id,
                     score=row.score,
                     comment=row.comment,
@@ -67,12 +94,26 @@ class SqlAlchemyStudyRatings:
                     if row.artefact_a_id == note_id
                     else row.artefact_a_id,
                     objective_index=row.objective_index,
+                    lesson_objective_id=row.lesson_objective_id,
+                    objective_text=objectives.get(row.lesson_objective_id or ""),
                     criterion_id=row.criterion_id,
                     choice=row.choice,
                     favoured_condition=row.favoured_condition,
                     comment=row.comment,
                 )
                 for row in judgements.scalars()
+            ],
+            documents=[
+                RatingDocument(
+                    rater=row.rater,
+                    packet=row.packet,
+                    shown_as=None
+                    if row.artefact_b_id is None
+                    else ("A" if row.artefact_a_id == note_id else "B"),
+                    date_completed=row.date_completed,
+                    closing_comment=row.closing_comment,
+                )
+                for row in documents.scalars()
             ],
         )
 

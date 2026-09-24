@@ -32,6 +32,7 @@ from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
+    StudyRatingDocument,
 )
 from app.shared.concluded import ConcludedLessonError
 
@@ -90,6 +91,8 @@ def refuse_changes_to_concluded_lessons(session: Session) -> None:
             rated_or_approved.add(row.artefact_id)
         elif isinstance(row, StudyComparativeJudgement):
             rated_or_approved |= {row.artefact_a_id, row.artefact_b_id}
+        elif isinstance(row, StudyRatingDocument):
+            rated_or_approved.add(row.artefact_a_id)
     if rated_or_approved:
         with session.no_autoflush:
             plan_version_ids |= set(

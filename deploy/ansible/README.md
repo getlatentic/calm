@@ -144,6 +144,21 @@ when the schema is current), and restarts the services that changed.
   A failed task aborts the play **before** the service restarts, so the old code
   keeps serving — fix and re-run, or `systemctl restart ptt-api ptt-worker ptt-flower`.
 
+- **The MSc study: imported once, by hand.** It is data read from the two gated
+  Hugging Face datasets, not a migration or a seed. Put
+  `ng-jss1-math-lesson-plans` and `ng-jss1-math-alignment-ratings` side by side in
+  one folder (a download by an account granted access, or a copy of
+  `Thesis/Dataset/public`), then, after migrations and the seed chain:
+
+  ```bash
+  ssh <server> "cd /opt/plan-to-tutor/apps/backend && sudo -u ptt PYTHONPATH=. /usr/local/bin/uv run python -m experiments.study_import <folder> --dry-run"
+  ```
+
+  and again without `--dry-run`. Every file is checked against its dataset's
+  `PROVENANCE.json` first, so every host imports the same study. The import
+  refuses to run twice; after a change to the importer, back up and pass
+  `--replace`, which withdraws the study and imports it again in one transaction.
+
 - **Frontend: deployed separately** — rebuild + republish to Cloudflare
   whenever frontend code changes; no server involvement.
 

@@ -34,8 +34,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from app.domains.evaluation.domain.study_instrument import H2_CRITERIA
+
 from . import mapping, panels, reference, sources
-from .protocol import H2_CRITERIA
 from .results import DOCUMENT, answers, students
 
 RUN = "h2-deepseek-clean"

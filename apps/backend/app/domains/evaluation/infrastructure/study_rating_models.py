@@ -1,8 +1,8 @@
 """The MSc study's ratings, kept in the study's own instrument.
 
-The study rated on paper documents with its own criteria (``experiments/human_rating/protocol``):
-Part 1 scored each class revision note 1–5 per objective on three criteria; Part 2 judged a
-learner's two notes against each other. Neither fits the app's rubric, so each is kept here as
+The study rated on paper documents with its own criteria (``domain.study_instrument``): Part 1
+scored each class revision note 1–5 per objective on three criteria; Part 2 judged a learner's
+two notes against each other. Neither fits the app's rubric, so each is kept here as
 the study recorded it, beside the revision notes it rated, and never changed.
 """
 
@@ -58,7 +58,11 @@ class StudyComparativeJudgement(Base):
     delivery_order: Mapped[int] = mapped_column(Integer)
     packet: Mapped[str] = mapped_column(String(32))
     ability_stratum: Mapped[str] = mapped_column(String(16))
+    #: The objective's number among those the set compared: only the objectives the learner
+    #: had class work for were compared, so this is not the lesson's own numbering.
     objective_index: Mapped[int] = mapped_column(Integer)
+    #: The lesson objective the comparison page named.
+    lesson_objective_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     criterion_id: Mapped[str] = mapped_column(String(64))
     #: As the rater wrote it: "A clearly better" … "About the same" … "B clearly better".
     choice: Mapped[str] = mapped_column(String(32))
@@ -66,3 +70,32 @@ class StudyComparativeJudgement(Base):
     favoured_condition: Mapped[str | None] = mapped_column(String(8), nullable=True)
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     document: Mapped[str] = mapped_column(String(512))
+
+
+class StudyRatingDocument(Base):
+    """One returned rating document: the rater's completion date and closing comment on the set.
+
+    Part 1's document rated one note; Part 2's compared two, shown to the rater as A and B.
+    """
+
+    __tablename__ = "study_rating_documents"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    document: Mapped[str] = mapped_column(String(512), unique=True)
+    rater: Mapped[str] = mapped_column(String(32))
+    delivery_order: Mapped[int] = mapped_column(Integer)
+    packet: Mapped[str] = mapped_column(String(32))
+    artefact_a_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("artefacts.artefact_id", name="fk_study_documents_a_id"),
+        index=True,
+    )
+    artefact_b_id: Mapped[str | None] = mapped_column(
+        String(64),
+        ForeignKey("artefacts.artefact_id", name="fk_study_documents_b_id"),
+        nullable=True,
+        index=True,
+    )
+    #: As the rater wrote it on the document, where they did.
+    date_completed: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    closing_comment: Mapped[str | None] = mapped_column(Text, nullable=True)

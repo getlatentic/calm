@@ -12,13 +12,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.domains.evaluation.domain.study_instrument import H1_CRITERIA
+
 from . import material, reference
 from .cover import cover
 from .forms import closing_comments, guide, scoring_body
 from .instructions import H1_STEPS, instructions_page
 from .layout import PAGE_BREAK, titled_page
 from .mapping import H1Assignment
-from .protocol import H1_CRITERIA
 
 PART_TITLE = "Part 1 — Class revision material evaluation"
 WELCOME = (

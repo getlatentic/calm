@@ -5,7 +5,7 @@ from itertools import combinations
 from pathlib import Path
 from scipy import stats
 from experiments.human_rating.results import h2_rows, students
-from experiments.human_rating.protocol import H2_CRITERIA
+from app.domains.evaluation.domain.study_instrument import H2_CRITERIA
 
 LIVE = Path.home() / "Library/CloudStorage/GoogleDrive-2178492+tosinamuda@users.noreply.github.com/My Drive/Revision Material Evaluation"
 CASE = re.compile(r"-c\d+$"); S = {"clearly better": 2, "slightly better": 1}

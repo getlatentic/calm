@@ -16,6 +16,8 @@ class CriterionScore:
     packet: str
     objective_index: int
     lesson_objective_id: str
+    #: The objective as the lesson plan words it, which the scoring page named.
+    objective_text: str | None
     criterion_id: str
     score: int
     comment: str | None
@@ -30,7 +32,10 @@ class ComparativeJudgement:
     #: Where this note sat in front of the rater, A or B.
     shown_as: str
     other_note_id: str
+    #: The objective's number among those the set compared, not in the lesson.
     objective_index: int
+    lesson_objective_id: str | None
+    objective_text: str | None
     criterion_id: str
     choice: str
     favoured_condition: str | None
@@ -38,9 +43,22 @@ class ComparativeJudgement:
 
 
 @dataclass(frozen=True)
+class RatingDocument:
+    """A returned rating document that rated the note: when, and the rater's closing comment."""
+
+    rater: str
+    packet: str
+    #: Where the note sat in a Part 2 comparison, A or B; none for Part 1.
+    shown_as: str | None
+    date_completed: str | None
+    closing_comment: str | None
+
+
+@dataclass(frozen=True)
 class StudyRatings:
     scores: list[CriterionScore]
     judgements: list[ComparativeJudgement]
+    documents: list[RatingDocument]
 
 
 @dataclass(frozen=True)

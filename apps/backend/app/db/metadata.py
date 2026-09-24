@@ -47,6 +47,7 @@ from app.domains.evaluation.infrastructure import (
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
+    StudyRatingDocument,
 )
 from app.domains.events.models.events import Event
 from app.domains.experiments.infrastructure import (
@@ -131,6 +132,7 @@ __all__ = [
     "StudyClassworkAnswer",
     "StudyClassworkQuestion",
     "StudyClassworkScript",
+    "StudyRatingDocument",
     "Subject",
     "User",
     "TeacherWorkspace",

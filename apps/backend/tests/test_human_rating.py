@@ -17,6 +17,7 @@ from pathlib import Path
 import pytest
 
 from app.config import CONFIG
+from app.domains.evaluation.domain.study_instrument import COMPARISON, H1_CRITERIA, H2_CRITERIA
 from experiments.human_rating import (
     export,
     forms,
@@ -33,7 +34,6 @@ from experiments.human_rating import (
     sources,
 )
 from experiments.human_rating.instructions import general_instructions_markdown
-from experiments.human_rating.protocol import COMPARISON, H1_CRITERIA, H2_CRITERIA
 
 #: The personalisation runs are in the repository; the learner evidence they are read
 #: against is not, so anything that needs a whole set still skips off this machine.
