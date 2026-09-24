@@ -29,6 +29,7 @@ SEED_STEPS = (
     "seed_ao_textbook_linkage",
     "seed_curriculum_performance_objectives",
     "seed_minimal_users",
+    "seed_msc_study",
 )
 
 

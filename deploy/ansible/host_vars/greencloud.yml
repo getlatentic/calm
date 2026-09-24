@@ -4,7 +4,7 @@
 # it runs as www-data under systemd, behind a name-based nginx vhost, and
 # never touches the other sites.
 #
-# Secrets (db_password, openrouter_api_key, dspy_model) are NOT here — pass
+# Secrets (db_password, openrouter_api_key, dspy_model, hf_token) are NOT here — pass
 # them with `-e @greencloud.vault.yml` (gitignored).
 
 app_user: www-data # run as the web user (limits blast radius), like the other apps

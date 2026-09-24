@@ -12,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.assessments.models import StudyClassworkScript
 from app.domains.experiments.infrastructure.models import Investigation
+from app.domains.experiments.infrastructure.study_import_models import StudyImport
 from app.shared.time import utc_now
 from experiments.study_import.classwork import classwork_rows
 from experiments.study_import.dataset import ReleasedStudy
@@ -64,13 +65,19 @@ class ImportReport:
 
 
 async def import_study(
-    db: AsyncSession, study: ReleasedStudy, *, commit: bool = True, replace: bool = False
+    db: AsyncSession,
+    study: ReleasedStudy,
+    *,
+    commit: bool = True,
+    replace: bool = False,
+    record: StudyImport | None = None,
 ) -> ImportReport:
     """Write the study, conclude every lesson in it, and commit — or, with ``commit=False``,
     write it all and roll it back, so a dry run exercises exactly what an import does.
 
     ``replace`` first withdraws a study already imported, in the same transaction, so a
-    corrected import takes its place whole or not at all.
+    corrected import takes its place whole or not at all. ``record`` says which release and
+    importer wrote it.
     """
     if replace:
         await withdraw_study(db)
@@ -118,7 +125,7 @@ async def import_study(
         [answer for _, answers in classwork for answer in answers],
         list(experiments.values()),
         *zip_stages(part_1_staged, part_2_staged),
-        [*scores, *judgements, *returned],
+        [*scores, *judgements, *returned, *([record] if record else [])],
     ]
     for stage in stages:
         db.add_all(stage)

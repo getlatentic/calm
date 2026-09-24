@@ -35,6 +35,7 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentFocalCase,
     Investigation,
 )
+from app.domains.experiments.infrastructure.study_import_models import StudyImport
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from experiments.study_import.lessons import learner_id, plan_version_id
@@ -81,6 +82,7 @@ async def withdraw_study(db: AsyncSession) -> None:
         delete(ExperimentExecution).where(ExperimentExecution.experiment_db_id.in_(experiments)),
         delete(Experiment).where(Experiment.investigation_db_id.in_(investigation)),
         delete(Investigation).where(Investigation.investigation_id == INVESTIGATION_ID),
+        delete(StudyImport).where(StudyImport.investigation_id == INVESTIGATION_ID),
         delete(StudyClassworkAnswer).where(StudyClassworkAnswer.plan_version_id.in_(versions)),
         delete(StudyClassworkScript).where(StudyClassworkScript.plan_version_id.in_(versions)),
         delete(StudyClassworkQuestion).where(StudyClassworkQuestion.plan_version_id.in_(versions)),
