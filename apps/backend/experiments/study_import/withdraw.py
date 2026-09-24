@@ -23,6 +23,7 @@ from app.domains.assessments.models import (
     StudyClassworkQuestion,
     StudyClassworkScript,
 )
+from app.domains.evaluation.infrastructure.models import EvaluationRater
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
@@ -39,6 +40,7 @@ from app.domains.experiments.infrastructure.study_import_models import StudyImpo
 from app.domains.learners.models import LearnerProfile
 from app.domains.teaching.models import LessonPeriod, SchemeOfWork
 from experiments.study_import.lessons import learner_id, plan_version_id
+from experiments.study_import.raters import RATER_ID_PREFIX
 from experiments.study_import.runs import INVESTIGATION_ID
 
 
@@ -73,6 +75,10 @@ async def withdraw_study(db: AsyncSession) -> None:
         delete(StudyCriterionScore).where(StudyCriterionScore.artefact_id.in_(notes)),
         delete(StudyComparativeJudgement).where(StudyComparativeJudgement.artefact_a_id.in_(notes)),
         delete(StudyRatingDocument).where(StudyRatingDocument.artefact_a_id.in_(notes)),
+        delete(EvaluationRater).where(
+            EvaluationRater.origin == "study_record",
+            EvaluationRater.rater_id.startswith(RATER_ID_PREFIX),
+        ),
         delete(ContentApproval).where(ContentApproval.artefact_id.in_(notes)),
         delete(Artefact).where(Artefact.plan_version_id.in_(versions)),
         delete(ExperimentConditionRun).where(

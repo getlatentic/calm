@@ -18,11 +18,18 @@ depends_on = None
 
 
 def _common() -> list[sa.Column]:
+    from app.db.coltypes import UUID
+
     return [
         sa.Column("rater", sa.String(32), nullable=False),
+        sa.Column("rater_db_id", UUID(as_uuid=True), nullable=False),
         sa.Column("delivery_order", sa.Integer(), nullable=False),
         sa.Column("packet", sa.String(32), nullable=False),
     ]
+
+
+def _rater(name: str) -> sa.ForeignKeyConstraint:
+    return sa.ForeignKeyConstraint(["rater_db_id"], ["evaluation_raters.id"], name=name)
 
 
 def upgrade() -> None:
@@ -45,6 +52,10 @@ def upgrade() -> None:
             sa.ForeignKeyConstraint(
                 ["artefact_id"], ["artefacts.artefact_id"], name="fk_study_scores_artefact_id"
             ),
+            _rater("fk_study_scores_rater_db_id"),
+        )
+        op.create_index(
+            "ix_study_criterion_scores_rater_db_id", "study_criterion_scores", ["rater_db_id"]
         )
         op.create_index(
             "ix_study_criterion_scores_artefact_id", "study_criterion_scores", ["artefact_id"]
@@ -69,8 +80,9 @@ def upgrade() -> None:
             sa.ForeignKeyConstraint(
                 ["artefact_b_id"], ["artefacts.artefact_id"], name="fk_study_judgements_b_id"
             ),
+            _rater("fk_study_judgements_rater_db_id"),
         )
-        for column in ("artefact_a_id", "artefact_b_id"):
+        for column in ("artefact_a_id", "artefact_b_id", "rater_db_id"):
             op.create_index(
                 f"ix_study_comparative_judgements_{column}",
                 "study_comparative_judgements",

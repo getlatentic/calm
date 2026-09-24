@@ -29,6 +29,11 @@ class StudyCriterionScore(Base):
         index=True,
     )
     rater: Mapped[str] = mapped_column(String(32))
+    rater_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("evaluation_raters.id", name="fk_study_scores_rater_db_id"),
+        index=True,
+    )
     delivery_order: Mapped[int] = mapped_column(Integer)
     packet: Mapped[str] = mapped_column(String(32))
     objective_index: Mapped[int] = mapped_column(Integer)
@@ -55,6 +60,11 @@ class StudyComparativeJudgement(Base):
         String(64), ForeignKey("artefacts.artefact_id", name="fk_study_judgements_b_id"), index=True
     )
     rater: Mapped[str] = mapped_column(String(32))
+    rater_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("evaluation_raters.id", name="fk_study_judgements_rater_db_id"),
+        index=True,
+    )
     delivery_order: Mapped[int] = mapped_column(Integer)
     packet: Mapped[str] = mapped_column(String(32))
     ability_stratum: Mapped[str] = mapped_column(String(16))
@@ -73,7 +83,7 @@ class StudyComparativeJudgement(Base):
 
 
 class StudyRatingDocument(Base):
-    """One returned rating document: the rater's completion date and closing comment on the set.
+    """One returned rating document: how much came back answered, when, and the closing comment.
 
     Part 1's document rated one note; Part 2's compared two, shown to the rater as A and B.
     """
@@ -83,6 +93,11 @@ class StudyRatingDocument(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     document: Mapped[str] = mapped_column(String(512), unique=True)
     rater: Mapped[str] = mapped_column(String(32))
+    rater_db_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("evaluation_raters.id", name="fk_study_documents_rater_db_id"),
+        index=True,
+    )
     delivery_order: Mapped[int] = mapped_column(Integer)
     packet: Mapped[str] = mapped_column(String(32))
     artefact_a_id: Mapped[str] = mapped_column(
@@ -96,6 +111,12 @@ class StudyRatingDocument(Base):
         nullable=True,
         index=True,
     )
+    part: Mapped[int] = mapped_column(Integer)
+    answer_sheets: Mapped[int] = mapped_column(Integer)
+    marks: Mapped[int] = mapped_column(Integer)
+    rows_unanswered: Mapped[int] = mapped_column(Integer)
+    #: ``complete``, ``partial`` or ``untouched``: how much of the set came back answered.
+    state: Mapped[str] = mapped_column(String(16))
     #: As the rater wrote it on the document, where they did.
     date_completed: Mapped[str | None] = mapped_column(String(64), nullable=True)
     closing_comment: Mapped[str | None] = mapped_column(Text, nullable=True)

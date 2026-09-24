@@ -58,8 +58,12 @@ class StudyRatingsTallyResponse(BaseModel):
 
 class RatingDocumentResponse(BaseModel):
     rater: str
+    rater_name: str
     packet: str
     shown_as: str | None
+    state: str
+    marks: int
+    rows_unanswered: int
     date_completed: str | None
     closing_comment: str | None
 

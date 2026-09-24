@@ -23,6 +23,7 @@ from app.domains.evaluation.infrastructure.study_rating_models import (
 )
 from experiments.study_import.dataset import DatasetMismatchError
 from experiments.study_import.documents import ReturnedDocument
+from experiments.study_import.raters import Raters
 from experiments.study_import.runs import part_1_note_id, part_2_note_id
 
 Documents = Mapping[str, ReturnedDocument]
@@ -61,7 +62,7 @@ class ObjectiveNames:
 
 
 def part_1_scores(
-    rows: list[dict[str, str]], documents: Documents, objectives: ObjectiveNames
+    rows: list[dict[str, str]], documents: Documents, objectives: ObjectiveNames, raters: Raters
 ) -> list[StudyCriterionScore]:
     scores = []
     for row in rows:
@@ -74,6 +75,7 @@ def part_1_scores(
             StudyCriterionScore(
                 artefact_id=part_1_note_id(row["lesson"], row["condition"], int(row["draw"])),
                 rater=row["rater"],
+                rater_db_id=raters[row["rater"]].id,
                 delivery_order=int(row["delivery_order"]),
                 packet=row["external_packet_id"],
                 objective_index=int(row["objective_index"]),
@@ -88,13 +90,14 @@ def part_1_scores(
 
 
 def part_2_judgements(
-    rows: list[dict[str, str]], documents: Documents, objectives: ObjectiveNames
+    rows: list[dict[str, str]], documents: Documents, objectives: ObjectiveNames, raters: Raters
 ) -> list[StudyComparativeJudgement]:
     return [
         StudyComparativeJudgement(
             artefact_a_id=part_2_note_id(row["lesson"], row["student"], row["a_was"]),
             artefact_b_id=part_2_note_id(row["lesson"], row["student"], row["b_was"]),
             rater=row["rater"],
+            rater_db_id=raters[row["rater"]].id,
             delivery_order=int(row["delivery_order"]),
             packet=row["external_packet_id"],
             ability_stratum=row["ability_stratum"],
@@ -110,28 +113,73 @@ def part_2_judgements(
     ]
 
 
+def _pseudonym(student: str) -> str:
+    """The allocation's ``s07`` is the ratings' ``student-07``; every comparison checks it."""
+    return f"student-{student.removeprefix('s')}"
+
+
+def part_2_notes(
+    allocation: list[dict[str, Any]], judgements: list[dict[str, str]]
+) -> dict[str, tuple[str, str]]:
+    """Each Part 2 set's notes, A then B, from the allocation, which every comparison agrees with.
+
+    The allocation names a set's two notes by internal id; which is P0 and which P1 is read by
+    matching those ids, never by their order. A set returned blank has no comparison to read
+    them from, so the allocation is the only record of what it held.
+    """
+    notes: dict[str, tuple[str, str]] = {}
+    unblinded: dict[str, tuple[str, str, str, str]] = {}
+    for row in allocation:
+        arms = {row["internal_p0_id"]: "P0", row["internal_p1_id"]: "P1"}
+        lesson, student = str(row["lesson_code"]), _pseudonym(str(row["student_id"]))
+        a, b = arms[row["candidate_a_internal_id"]], arms[row["candidate_b_internal_id"]]
+        packet = str(row["external_packet_id"])
+        unblinded[packet] = (lesson, student, a, b)
+        notes[packet] = (part_2_note_id(lesson, student, a), part_2_note_id(lesson, student, b))
+    for row in judgements:
+        recorded = (row["lesson"], row["student"], row["a_was"], row["b_was"])
+        if unblinded.get(row["external_packet_id"]) != recorded:
+            raise DatasetMismatchError(
+                f"{row['external_packet_id']}: the allocation and the comparison disagree"
+            )
+    return notes
+
+
 def rating_documents(
-    part_1: list[dict[str, str]], part_2: list[dict[str, str]], documents: Documents
+    index: list[dict[str, str]],
+    part_1: list[dict[str, str]],
+    part_2_notes: Mapping[str, tuple[str, str]],
+    raters: Raters,
 ) -> list[StudyRatingDocument]:
-    """One row per returned document, with what the rater wrote on it beyond the scores."""
-    notes: dict[str, tuple[dict[str, str], str, str | None]] = {}
-    for row in part_1:
-        note = part_1_note_id(row["lesson"], row["condition"], int(row["draw"]))
-        notes.setdefault(row["document"], (row, note, None))
-    for row in part_2:
-        a = part_2_note_id(row["lesson"], row["student"], row["a_was"])
-        b = part_2_note_id(row["lesson"], row["student"], row["b_was"])
-        notes.setdefault(row["document"], (row, a, b))
-    return [
-        StudyRatingDocument(
-            document=path,
-            rater=row["rater"],
-            delivery_order=int(row["delivery_order"]),
-            packet=row["external_packet_id"],
-            artefact_a_id=a,
-            artefact_b_id=b,
-            date_completed=documents[path].date_completed,
-            closing_comment=documents[path].closing_comment,
+    """Every returned document, answered or not, with what the rater wrote on it."""
+    part_1_notes = {
+        row["document"]: part_1_note_id(row["lesson"], row["condition"], int(row["draw"]))
+        for row in part_1
+    }
+    documents = []
+    for row in index:
+        if row["part"] == "1":
+            if row["document"] not in part_1_notes:
+                raise DatasetMismatchError(f"{row['document']}: a Part 1 set with no scores")
+            a, b = part_1_notes[row["document"]], None
+        else:
+            a, b = part_2_notes[row["external_packet_id"]]
+        documents.append(
+            StudyRatingDocument(
+                document=row["document"],
+                rater=row["rater"],
+                rater_db_id=raters[row["rater"]].id,
+                delivery_order=int(row["delivery_order"]),
+                packet=row["external_packet_id"],
+                artefact_a_id=a,
+                artefact_b_id=b,
+                part=int(row["part"]),
+                answer_sheets=int(row["answer_sheets"]),
+                marks=int(row["marks"]),
+                rows_unanswered=int(row["rows_unanswered"]),
+                state=row["state"],
+                date_completed=row["date_completed"] or None,
+                closing_comment=row["closing_comment"] or None,
+            )
         )
-        for path, (row, a, b) in notes.items()
-    ]
+    return documents

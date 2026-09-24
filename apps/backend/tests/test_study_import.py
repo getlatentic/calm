@@ -18,6 +18,8 @@ from app.domains.assessments.infrastructure.study_classwork import SqlAlchemyStu
 from app.domains.assessments.models import StudyClassworkAnswer, StudyClassworkScript
 from app.domains.content.domain.types import ContentType
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
+from app.domains.evaluation.infrastructure.models import EvaluationRater
+from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
@@ -269,8 +271,8 @@ async def test_a_notes_ratings_read_back_from_either_side_of_a_comparison(
 
     assert [score.score for score in part_1.scores] == [4, 5]
     assert part_1.scores[0].objective_text == "identify properties of cylinders and spheres"
-    assert [(d.shown_as, d.closing_comment) for d in part_1.documents] == [
-        (None, "Clear throughout.")
+    assert [(d.shown_as, d.state, d.closing_comment) for d in part_1.documents] == [
+        (None, "partial", "Clear throughout.")
     ]
     assert p1.judgements[0].objective_text == "carry out order of operation in algebra"
     assert [d.shown_as for d in p1.documents] == ["B"]
@@ -315,19 +317,53 @@ async def test_a_learners_classwork_is_kept_as_marked_and_read_back(
 
 
 @pytest.mark.asyncio
-async def test_each_returned_document_keeps_its_date_and_closing_comment(
+async def test_every_returned_set_is_kept_answered_or_not_with_its_rater(
     db: AsyncSession, release: ReleasedStudy
 ) -> None:
     await seed_curriculum(db)
     report = await import_study(db, release)
     documents = (await db.execute(select(StudyRatingDocument))).scalars().all()
+    raters = {
+        r.id: r
+        for r in (
+            await db.execute(
+                select(EvaluationRater).where(EvaluationRater.origin == "study_record")
+            )
+        ).scalars()
+    }
     [judgement] = (await db.execute(select(StudyComparativeJudgement))).scalars().all()
 
-    assert (report.rating_documents, report.closing_comments) == (2, 1)
-    assert {(d.packet, d.date_completed, d.closing_comment) for d in documents} == {
-        ("h1-pkt-010", "September 2nd, 2026.", "Clear throughout."),
-        ("h2-pkt-004", "September 2nd, 2026.", None),
+    assert (report.rating_documents, report.closing_comments, report.raters) == (3, 1, 3)
+    assert {
+        (d.packet, d.state, d.rows_unanswered, d.artefact_a_id, d.artefact_b_id, d.closing_comment)
+        for d in documents
+    } == {
+        ("h1-pkt-010", "partial", 4, "AT-STUDY-t3-w05-C2-d3", None, "Clear throughout."),
+        (
+            "h2-pkt-004",
+            "partial",
+            2,
+            "AT-STUDY-t2-w09-student-01-P0",
+            "AT-STUDY-t2-w09-student-01-P1",
+            None,
+        ),
+        (
+            "h2-pkt-012",
+            "untouched",
+            6,
+            "AT-STUDY-t3-w02-student-07-P1",
+            "AT-STUDY-t3-w02-student-07-P0",
+            None,
+        ),
     }
+    assert {raters[d.rater_db_id].display_name for d in documents} == {
+        "Study rater 1",
+        "Study rater 2",
+        "Study rater 4",
+    }
+    assert raters[judgement.rater_db_id].rater_id == "STUDY-rater-1"
+    assert all(rater.user_id is None for rater in raters.values())
+    assert await EvaluationRepository(db).list_raters() == []
     assert judgement.lesson_objective_id == "lo-t2w09-01"
 
 
@@ -349,7 +385,7 @@ def test_a_page_names_its_objective_however_the_maths_was_typeset() -> None:
             }
         }
     )
-    document = ReturnedDocument(None, None, {1: "construct angle 60∘", 2: "construct angle 90∘"})
+    document = ReturnedDocument({1: "construct angle 60∘", 2: "construct angle 90∘"})
     row = {"lesson": "t3-w06", "document": "d.docx", "objective_index": "2"}
 
     assert names.on_page(row, {"d.docx": document}) == "lo-90"

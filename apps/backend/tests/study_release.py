@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 
 from docx import Document
+from openpyxl import Workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.school.models.core import GradeLevel, Subject
@@ -49,17 +50,74 @@ CLASSWORK = """<?xml version="1.0" encoding="utf-8"?>
 """
 
 
-def _returned_document(path: Path, page: str, objective: str, closing: str | None) -> None:
+#: The release's index of returned documents; the last set came back untouched.
+DOCUMENTS = (
+    "part,rater,delivery_order,external_packet_id,answer_sheets,marks,rows_unanswered,state,"
+    "date_completed,closing_comment,document\n"
+    '1,rater-2,4,h1-pkt-010,2,6,4,partial,"September 2nd, 2026.",Clear throughout.,'
+    "ratings/delivered/R2-P1-04.docx\n"
+    "2,rater-1,1,h2-pkt-004,1,3,2,partial,,,ratings/delivered/R1-P2-01.docx\n"
+    "2,rater-4,6,h2-pkt-012,2,0,6,untouched,,,ratings/delivered/R4-P2-06.docx\n"
+)
+#: Which learner's notes each Part 2 set carried, as the allocation workbook records it.
+ALLOCATION = (
+    (
+        "internal_packet_id",
+        "assigned_rater",
+        "lesson_id",
+        "lesson_code",
+        "student_id",
+        "external_packet_id",
+        "internal_p0_id",
+        "internal_p1_id",
+        "candidate_a_internal_id",
+        "candidate_b_internal_id",
+    ),
+    (
+        "h2-l01-s01-c1",
+        "rater-1",
+        "l01",
+        "t2-w09",
+        "s01",
+        "h2-pkt-004",
+        "h2-l01-p0",
+        "h2-l01-s01-p1",
+        "h2-l01-p0",
+        "h2-l01-s01-p1",
+    ),
+    (
+        "h2-l02-s07-c2",
+        "rater-4",
+        "l02",
+        "t3-w02",
+        "s07",
+        "h2-pkt-012",
+        "h2-l02-p0",
+        "h2-l02-s07-p1",
+        "h2-l02-s07-p1",
+        "h2-l02-p0",
+    ),
+)
+
+
+def _returned_document(path: Path, page: str | None, objective: str) -> None:
     """A returned rating document in the shape the study's documents have."""
     document = Document()
-    document.add_paragraph("Date completed: September 2nd, 2026.____________________")
-    document.add_paragraph(page)
-    document.add_paragraph(f"Learning objective. {objective}")
-    table = document.add_table(rows=2, cols=1)
-    table.rows[0].cells[0].text = "Your comments on this set (optional)"
-    table.rows[1].cells[0].text = closing or ""
+    if page is not None:
+        document.add_paragraph(page)
+        document.add_paragraph(f"Learning objective. {objective}")
     path.parent.mkdir(parents=True, exist_ok=True)
     document.save(str(path))
+
+
+def _allocation(path: Path) -> None:
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "H2_Packet_Map"
+    for row in ALLOCATION:
+        sheet.append(row)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    book.save(path)
 
 
 def _provenance(root: Path) -> None:
@@ -88,18 +146,19 @@ def write_release(tmp_path: Path) -> Path:
     (ratings / "ratings").mkdir()
     (ratings / "ratings" / "part1_ratings.csv").write_text(PART_1_RATINGS)
     (ratings / "ratings" / "part2_judgements.csv").write_text(PART_2_JUDGEMENTS)
+    (ratings / "ratings" / "documents.csv").write_text(DOCUMENTS)
+    _allocation(ratings / "ratings/allocation/h2.xlsx")
     _returned_document(
         ratings / "ratings/delivered/R2-P1-04.docx",
         "Objective 1 of 2 — your scores",
         "identify properties of cylinders and spheres",
-        "Clear throughout.",
     )
     _returned_document(
         ratings / "ratings/delivered/R1-P2-01.docx",
         "Objective 1 of 1 — your comparison",
         "carry out order of operation in algebra",
-        None,
     )
+    _returned_document(ratings / "ratings/delivered/R4-P2-06.docx", None, "")
     _provenance(tmp_path / LESSON_PLANS)
     _provenance(ratings)
     return tmp_path

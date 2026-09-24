@@ -39,6 +39,9 @@ class EvaluationRater(Base):
         nullable=True,
         index=True,
     )
+    #: ``app`` for a rater the app can assign; ``study_record`` for a rater of an imported
+    #: study, who rated on its documents and is never assigned in the app.
+    origin: Mapped[str] = mapped_column(String(16), default="app", server_default=text("'app'"))
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=utc_now, server_default=text("now()")
     )

@@ -1,4 +1,4 @@
-"""Record which published release, read by which importer, an imported study came from.
+"""Record which release and importer wrote an imported study, and whose raters are the app's.
 
 Revision ID: 0019_study_imports
 Revises: 0018_study_rating_documents
@@ -19,8 +19,13 @@ depends_on = None
 
 def upgrade() -> None:
     from app.db.coltypes import UUID
-    from app.db.migration_utils import has_table
+    from app.db.migration_utils import has_column, has_table
 
+    if not has_column("evaluation_raters", "origin"):
+        op.add_column(
+            "evaluation_raters",
+            sa.Column("origin", sa.String(16), nullable=False, server_default="app"),
+        )
     # Idempotent: 0001's create_all already builds this on a fresh DB (see migration_utils).
     if not has_table("study_imports"):
         op.create_table(
@@ -34,7 +39,9 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    from app.db.migration_utils import has_table
+    from app.db.migration_utils import has_column, has_table
 
     if has_table("study_imports"):
         op.drop_table("study_imports")
+    if has_column("evaluation_raters", "origin"):
+        op.drop_column("evaluation_raters", "origin")

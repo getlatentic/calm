@@ -44,6 +44,7 @@ RELEASE: tuple[PinnedDataset, ...] = (
             "runs/h1/c0c3-prism-objective/run.json",
             "runs/h2/h2-deepseek-clean/run.json",
             "ratings/*.csv",
+            "ratings/allocation/h2.xlsx",
             "ratings/delivered/**",
         ),
     ),

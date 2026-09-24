@@ -1,4 +1,4 @@
-"""Keep what the study's returned rating documents held beyond their scores.
+"""Keep each returned rating document: how much came back answered, when, and its comment.
 
 Revision ID: 0018_study_rating_documents
 Revises: 0017_study_classwork
@@ -33,10 +33,16 @@ def upgrade() -> None:
             sa.Column("id", UUID(as_uuid=True), primary_key=True),
             sa.Column("document", sa.String(512), nullable=False, unique=True),
             sa.Column("rater", sa.String(32), nullable=False),
+            sa.Column("rater_db_id", UUID(as_uuid=True), nullable=False),
             sa.Column("delivery_order", sa.Integer(), nullable=False),
             sa.Column("packet", sa.String(32), nullable=False),
             sa.Column("artefact_a_id", sa.String(64), nullable=False),
             sa.Column("artefact_b_id", sa.String(64), nullable=True),
+            sa.Column("part", sa.Integer(), nullable=False),
+            sa.Column("answer_sheets", sa.Integer(), nullable=False),
+            sa.Column("marks", sa.Integer(), nullable=False),
+            sa.Column("rows_unanswered", sa.Integer(), nullable=False),
+            sa.Column("state", sa.String(16), nullable=False),
             sa.Column("date_completed", sa.String(64), nullable=True),
             sa.Column("closing_comment", sa.Text(), nullable=True),
             sa.ForeignKeyConstraint(
@@ -45,8 +51,11 @@ def upgrade() -> None:
             sa.ForeignKeyConstraint(
                 ["artefact_b_id"], ["artefacts.artefact_id"], name="fk_study_documents_b_id"
             ),
+            sa.ForeignKeyConstraint(
+                ["rater_db_id"], ["evaluation_raters.id"], name="fk_study_documents_rater_db_id"
+            ),
         )
-        for column in ("artefact_a_id", "artefact_b_id"):
+        for column in ("artefact_a_id", "artefact_b_id", "rater_db_id"):
             op.create_index(
                 f"ix_study_rating_documents_{column}", "study_rating_documents", [column]
             )

@@ -30,8 +30,14 @@ export type ComparativeJudgement = {
 /** A returned rating document that rated the note: when, and the rater's closing comment. */
 export type RatingDocument = {
   rater: string;
+  /** The rater's profile, e.g. "Study rater 2". */
+  rater_name: string;
   packet: string;
   shown_as: "A" | "B" | null;
+  /** How much of the set came back answered. */
+  state: "complete" | "partial" | "untouched";
+  marks: number;
+  rows_unanswered: number;
   date_completed: string | null;
   closing_comment: string | null;
 };

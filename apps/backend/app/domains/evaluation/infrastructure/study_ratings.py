@@ -16,6 +16,7 @@ from app.domains.evaluation.application.study_ratings import (
     StudyRatings,
     StudyRatingsTally,
 )
+from app.domains.evaluation.infrastructure.models import EvaluationRater
 from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
@@ -62,7 +63,8 @@ class SqlAlchemyStudyRatings:
             )
         )
         documents = await db.execute(
-            select(StudyRatingDocument)
+            select(StudyRatingDocument, EvaluationRater.display_name)
+            .join(EvaluationRater, EvaluationRater.id == StudyRatingDocument.rater_db_id)
             .where(
                 or_(
                     StudyRatingDocument.artefact_a_id == note_id,
@@ -106,14 +108,18 @@ class SqlAlchemyStudyRatings:
             documents=[
                 RatingDocument(
                     rater=row.rater,
+                    rater_name=rater_name,
                     packet=row.packet,
                     shown_as=None
                     if row.artefact_b_id is None
                     else ("A" if row.artefact_a_id == note_id else "B"),
+                    state=row.state,
+                    marks=row.marks,
+                    rows_unanswered=row.rows_unanswered,
                     date_completed=row.date_completed,
                     closing_comment=row.closing_comment,
                 )
-                for row in documents.scalars()
+                for row, rater_name in documents.all()
             ],
         )
 

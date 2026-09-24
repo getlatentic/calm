@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from lxml import etree
+from openpyxl import load_workbook
 
 from experiments.h2_personalisation_eval.students import Classwork, parse
 from experiments.study_import.documents import ReturnedDocument, read_document
@@ -30,6 +31,7 @@ RATINGS = "ng-jss1-math-alignment-ratings"
 #: The rated Part 1 run, and Part 2's run built on its C3 draw 1.
 PART_1_RUN = "runs/h1/c0c3-prism-objective/run.json"
 PART_2_RUN = "runs/h2/h2-deepseek-clean/run.json"
+PART_2_ALLOCATION = "ratings/allocation/h2.xlsx"
 #: A step's lesson note, which is its own record, not a field of the plan.
 LESSON_NOTE_FIELDS = ("note", "note_file")
 
@@ -119,6 +121,19 @@ class ReleasedStudy:
 
     def part_2(self) -> dict[str, Any]:
         return dict(self._ratings.json(PART_2_RUN))
+
+    def document_index(self) -> list[dict[str, str]]:
+        """Every returned rating document, answered or not, as the release indexes them."""
+        return self._ratings.rows("ratings/documents.csv")
+
+    def part_2_allocation(self) -> list[dict[str, Any]]:
+        """Which learner's two notes each Part 2 set carried, and in which order."""
+        workbook = load_workbook(
+            io.BytesIO(self._ratings.read_bytes(PART_2_ALLOCATION)), read_only=True, data_only=True
+        )
+        rows = workbook["H2_Packet_Map"].iter_rows(values_only=True)
+        header = [str(name) for name in next(rows)]
+        return [dict(zip(header, row, strict=True)) for row in rows if any(row)]
 
     def returned_documents(self, paths: set[str]) -> dict[str, ReturnedDocument]:
         """The returned rating documents the ratings were read from, as the raters left them."""

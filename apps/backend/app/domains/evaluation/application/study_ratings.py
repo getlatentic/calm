@@ -47,9 +47,15 @@ class RatingDocument:
     """A returned rating document that rated the note: when, and the rater's closing comment."""
 
     rater: str
+    #: The rater's profile, e.g. "Study rater 2".
+    rater_name: str
     packet: str
     #: Where the note sat in a Part 2 comparison, A or B; none for Part 1.
     shown_as: str | None
+    #: ``complete``, ``partial`` or ``untouched``.
+    state: str
+    marks: int
+    rows_unanswered: int
     date_completed: str | None
     closing_comment: str | None
 

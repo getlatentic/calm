@@ -36,13 +36,22 @@ function Objective({ index, text }: { index: number; text: string | null }) {
   );
 }
 
+function answered(document: RatingDocument): string {
+  if (document.state === "untouched") return "Returned with nothing answered";
+  if (document.state === "partial") {
+    return `${document.rows_unanswered} of ${document.marks + document.rows_unanswered} left unanswered`;
+  }
+  return "Every row answered";
+}
+
 /** What the rater wrote on the document beyond the scores: when, and their closing comment. */
 function DocumentLine({ document }: { document: RatingDocument | undefined }) {
   if (!document) return null;
   return (
     <div className="space-y-1 text-sm">
       <p className="text-xs text-(--muted)">
-        {document.date_completed ? `Completed ${document.date_completed}` : "No completion date"}
+        {document.rater_name} · {answered(document)} ·{" "}
+        {document.date_completed ? `completed ${document.date_completed}` : "no completion date"}
       </p>
       {document.closing_comment ? (
         <p className="rounded-md bg-(--sunken) p-2 text-(--ink-2)">
@@ -229,7 +238,9 @@ export function StudyRatingsPanel({
     return <p className="text-sm text-(--danger-ink)">Couldn&apos;t load the study&apos;s ratings.</p>;
   }
   const { scores, judgements, documents } = ratings.data;
-  const comparative = judgements.length > 0;
+  const comparative = judgements.length > 0 || documents.some((document) => document.shown_as);
+  const rated = new Set([...scores, ...judgements].map((row) => row.rater));
+  const blank = documents.filter((document) => !rated.has(document.rater));
   const criteria = comparative ? instrument.data.part_2 : instrument.data.part_1;
   return (
     <Card padding="lg" className="space-y-3">
@@ -238,7 +249,7 @@ export function StudyRatingsPanel({
           The study&apos;s ratings · read only
         </p>
         <p className="text-sm text-(--muted)">
-          {scores.length === 0 && judgements.length === 0
+          {documents.length === 0
             ? "No rater was given this note."
             : "As the raters recorded them on the rating documents."}
         </p>
@@ -249,7 +260,16 @@ export function StudyRatingsPanel({
       {scores.length > 0 ? (
         <Scores scores={scores} documents={documents} criteria={criteria} />
       ) : null}
-      {comparative ? (
+      {blank.map((document) => (
+        <div key={document.packet} className="space-y-1">
+          <p className="text-sm font-semibold text-(--ink)">
+            {document.rater} · {document.packet}
+            {document.shown_as ? ` · ${noteLabel} was shown as ${document.shown_as}` : ""}
+          </p>
+          <DocumentLine document={document} />
+        </div>
+      ))}
+      {judgements.length > 0 ? (
         <Judgements
           judgements={judgements}
           documents={documents}
