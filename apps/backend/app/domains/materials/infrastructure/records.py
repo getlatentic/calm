@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.domains.artefact_revision.application.diagnostic_executor import (
@@ -10,12 +10,27 @@ from app.domains.artefact_revision.application.diagnostic_executor import (
 )
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.experiments.infrastructure.models import ExperimentConditionRun
 from app.domains.materials.application.records import MaterialRecord
 from app.domains.materials.domain.types import Level, MaterialType
 from app.shared.json_types import JsonObject
 
 _MATERIAL_KINDS = [material_type.stored_as.value for material_type in MaterialType]
 _PROVENANCE_KEYS = ("specification", "pipeline")
+#: The one condition whose runs make a lesson's material: C4 puts the class pack through the
+#: teacher's review. Every other condition run is a research output, not the lesson's material.
+_TEACHER_REVIEWED_CONDITION = "C4"
+
+
+def _is_a_lessons_material() -> ColumnElement[bool]:
+    """Made for the lesson, not by an experiment's research runs."""
+    teacher_reviewed = select(ExperimentConditionRun.experiment_condition_run_id).where(
+        ExperimentConditionRun.condition_code == _TEACHER_REVIEWED_CONDITION
+    )
+    return or_(
+        Artefact.experiment_condition_run_id.is_(None),
+        Artefact.experiment_condition_run_id.in_(teacher_reviewed),
+    )
 
 
 def _record(artefact: Artefact) -> MaterialRecord:
@@ -43,6 +58,7 @@ class SqlAlchemyMaterialRecords:
                 select(Artefact)
                 .where(Artefact.artefact_id == material_id)
                 .where(Artefact.artefact_type.in_(_MATERIAL_KINDS))
+                .where(_is_a_lessons_material())
             )
         ).scalar_one_or_none()
         return _record(artefact) if artefact is not None else None
@@ -57,7 +73,8 @@ class SqlAlchemyMaterialRecords:
         student_id: str | None,
     ) -> list[MaterialRecord]:
         query = select(Artefact).where(
-            Artefact.artefact_type.in_([type.stored_as.value] if type else _MATERIAL_KINDS)
+            Artefact.artefact_type.in_([type.stored_as.value] if type else _MATERIAL_KINDS),
+            _is_a_lessons_material(),
         )
         if plan_version_id is not None:
             query = query.where(Artefact.plan_version_id == plan_version_id)

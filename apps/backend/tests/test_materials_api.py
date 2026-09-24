@@ -254,3 +254,36 @@ async def test_a_spec_revision_is_added_as_the_next_and_an_invalid_one_is_refuse
             "Researcher",
         )
     assert invalid.value.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_research_condition_runs_are_not_a_lessons_materials_but_c4_is(db) -> None:
+    import uuid
+
+    from app.domains.experiments.domain.types import ConditionRunStatus
+    from app.domains.experiments.infrastructure.models import ExperimentConditionRun
+
+    await _seed(db)
+    for run_id, condition in (("ECR-c0", "C0"), ("ECR-c4", "C4")):
+        db.add(
+            ExperimentConditionRun(
+                experiment_condition_run_id=run_id,
+                execution_db_id=uuid.uuid4(),
+                hypothesis="H1",
+                condition_code=condition,
+                status=ConditionRunStatus.SUCCEEDED,
+            )
+        )
+    research = _artefact("AT-c0", "post_class_review_pack")
+    research.experiment_condition_run_id = "ECR-c0"
+    reviewed = _artefact("AT-c4", "post_class_review_pack")
+    reviewed.experiment_condition_run_id = "ECR-c4"
+    db.add_all([research, reviewed])
+    await db.flush()
+    service = _service()
+
+    packs = {r.material_id for r in await service.find(db, type=MaterialType.REVISION_PACK)}
+
+    assert "AT-c4" in packs and "AT-c0" not in packs
+    with pytest.raises(MaterialError):
+        await service.get(db, "AT-c0")
