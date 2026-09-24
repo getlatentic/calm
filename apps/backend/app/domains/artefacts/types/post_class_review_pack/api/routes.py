@@ -135,7 +135,7 @@ async def ensure_base_review_pack(
     """Ensure the lesson's class-level base pack exists (generate as pending if.
 
     missing) and return it for teacher review/revision/approval (step 4a).
-    ``pipeline`` picks the generation code path: ``v1`` is the one the study evaluated.
+    ``pipeline`` names the generation code path by date; ``2026-08-25`` generated Part 1.
     """
     await _assert_owns_plan(actor, db, payload.plan_version_id)
     try:

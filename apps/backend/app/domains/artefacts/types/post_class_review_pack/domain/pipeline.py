@@ -1,21 +1,23 @@
-"""Versions of the revision pack's generation code path.
+"""Versions of the revision pack's generation code path, named for the day each was fixed.
 
-A version is code: which tool descriptions the composer reads and which instructions the
-critic follows. The pack's specification — its brief — is data, and every version injects
-the same stored specification.
+A version is code: which tool descriptions the composer reads, which instructions the critic
+follows, which schema the repair step returns. The pack's spec — its brief — is data, and
+every version injects the same stored spec. A version, once named, never changes; new code is
+a new version. Leaving the version out means the latest.
 """
 
 from enum import Enum
 
 
 class ReviewPackPipeline(str, Enum):
-    #: Part 1 as generated: the code at 5b43e968 that produced the rated C0-C3 packs (and so
-    #: Part 2's P0). No markdown note on the composer's tools or in the repair schema, and the
-    #: critic without its "fig-NN" sentence.
-    V1 = "v1"
-    #: The current path, and the one Part 2's P1 packs were made with: its personalisation,
-    #: critic and repair calls and its tool descriptions match the code that recorded that run.
-    V2 = "v2"
+    #: The code at 5b43e968 that generated Part 1's C0-C3 packs, and so Part 2's P0 packs. No
+    #: markdown note on the composer's tools or in the repair schema; the critic without its
+    #: "fig-NN" sentence.
+    V2026_08_25 = "2026-08-25"
+    #: The code Part 2's P1 packs were generated with: its personalisation, critic and repair
+    #: calls and its tool descriptions match the code that recorded that run (a3d6bb58).
+    V2026_09_02 = "2026-09-02"
 
 
-CURRENT_PIPELINE = ReviewPackPipeline.V2
+#: The latest version, used when a request names none.
+CURRENT_PIPELINE = ReviewPackPipeline.V2026_09_02

@@ -119,7 +119,7 @@ def test_live_composition_wires_each_collaborator_once(
     assert built["generator"].kwargs == {
         "contract_mode": "leveled",
         "loop": dspy.ReActV2,
-        "pipeline": ReviewPackPipeline.V2,
+        "pipeline": ReviewPackPipeline.V2026_09_02,
     }
     assert learner_packs._personaliser is built["personaliser"]
     assert condition_packs._finalise._critic is built["critic"]

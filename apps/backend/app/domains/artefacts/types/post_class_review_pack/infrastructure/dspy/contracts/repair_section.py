@@ -47,8 +47,8 @@ class RepairSection(dspy.Signature):
 
 
 def repair_contract(pipeline: ReviewPackPipeline) -> type[dspy.Signature]:
-    """The repair contract for a pipeline version: v1 returns the evaluated output schema."""
-    if pipeline is not ReviewPackPipeline.V1:
+    """The repair contract for a pipeline version: 2026-08-25 returns Part 1's output schema."""
+    if pipeline is not ReviewPackPipeline.V2026_08_25:
         return RepairSection
     evaluated: type[dspy.Signature] = RepairSection.delete("repaired_section").append(
         "repaired_section",

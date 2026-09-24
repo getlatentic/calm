@@ -77,7 +77,7 @@ class SectionCritique(dspy.Signature):
     )
 
 
-# The critic's instructions as the evaluated study sent them, verbatim; pipeline v1 reads
+# The critic's instructions as Part 1's run sent them, verbatim; pipeline 2026-08-25 reads
 # these. The study's fingerprint recorded their digest, and a test holds them to it.
 EVALUATED_SECTION_CRITIQUE_INSTRUCTIONS = (
     "Find text in a review-pack section that must not reach a learner.\n"
@@ -115,7 +115,7 @@ EVALUATED_SECTION_CRITIQUE_INSTRUCTIONS = (
 
 def critique_contract(pipeline: ReviewPackPipeline) -> type[dspy.Signature]:
     """The critic's contract for a pipeline version: same fields, that version's instructions."""
-    if pipeline is ReviewPackPipeline.V1:
+    if pipeline is ReviewPackPipeline.V2026_08_25:
         evaluated: type[dspy.Signature] = SectionCritique.with_instructions(
             EVALUATED_SECTION_CRITIQUE_INSTRUCTIONS
         )

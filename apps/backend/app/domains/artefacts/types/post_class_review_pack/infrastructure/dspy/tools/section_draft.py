@@ -111,12 +111,12 @@ class SectionDraft:
 def composition_tools(draft: SectionDraft, pipeline: ReviewPackPipeline = CURRENT_PIPELINE) -> list:
     """The whole roster: title, the instructional stream, and the practice stream.
 
-    Pipeline v2 states the text format on every tool that takes reader-facing text; v1,
-    the evaluated path, does not. The tools are built fresh per call, so stating it here
+    Pipeline 2026-09-02 states the text format on every tool that takes reader-facing
+    text; 2026-08-25 does not. The tools are built fresh per call, so stating it here
     changes only this roster.
     """
     tools = [*_instruction_tools(draft), *_practice_tools(draft)]
-    if pipeline is ReviewPackPipeline.V2:
+    if pipeline is ReviewPackPipeline.V2026_09_02:
         for tool in tools:
             if tool.__name__ in _TAKES_READER_TEXT:
                 _markdown_only(tool)
