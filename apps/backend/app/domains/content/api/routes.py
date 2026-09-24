@@ -66,6 +66,7 @@ def _summary(record: ContentRecord) -> ContentSummary:
         review_status=record.review_status,
         created_at=record.created_at,
         provenance=record.provenance,
+        read_only=record.read_only,
     )
 
 

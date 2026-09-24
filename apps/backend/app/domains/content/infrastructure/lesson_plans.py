@@ -45,6 +45,7 @@ def _record(versions: list[PlanVersion]) -> ContentRecord:
         created_at=latest.created_at,
         provenance={"origin": origin} if origin else {},
         manifest=latest.session_plan or {},
+        read_only=any(version.concluded_at is not None for version in versions),
     )
 
 

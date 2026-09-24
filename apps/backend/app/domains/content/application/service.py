@@ -14,6 +14,7 @@ from app.domains.content.application.kinds import ContentKind
 from app.domains.content.application.records import ContentItem, ContentRecord, ContentRecords
 from app.domains.content.application.review import Revisions
 from app.domains.content.domain.types import ContentType, Level
+from app.shared.concluded import ConcludedLessonError
 
 
 class ContentService:
@@ -31,6 +32,10 @@ class ContentService:
         self._kinds = kinds
         self._generators = generators
         self._revisions = revisions
+
+    async def _refuse_if_concluded(self, db: AsyncSession, plan_version_id: str) -> None:
+        if await self._records.concluded(db, plan_version_id):
+            raise ContentError(409, ConcludedLessonError.detail)
 
     async def record(self, db: AsyncSession, content_id: str) -> ContentRecord:
         found = await self._records.get(db, content_id)
@@ -66,6 +71,7 @@ class ContentService:
     ) -> ContentItem:
         if pipeline is not None and type is not ContentType.REVISION_NOTE:
             raise ContentError(422, "pipeline_versions_apply_to_the_revision_pack_only")
+        await self._refuse_if_concluded(db, plan_version_id)
         generator = self._generators.get(type)
         if generator is None:
             raise ContentError(422, f"{type.value}_is_not_generated_from_a_plan_version")
@@ -83,6 +89,7 @@ class ContentService:
         approved_by: str,
     ) -> ContentItem:
         record = await self.record(db, content_id)
+        await self._refuse_if_concluded(db, record.plan_version_id)
         await self._kinds[record.type].approve(
             db, record, expected_version=expected_version, approved_by=approved_by
         )
@@ -96,6 +103,7 @@ class ContentService:
         self, db: AsyncSession, *, content_id: str, feedback: str, requested_by: str | None
     ) -> RevisionRecord:
         record = await self.record(db, content_id)
+        await self._refuse_if_concluded(db, record.plan_version_id)
         kind = self._kinds[record.type]
         kind.refuse_revision(record)
         revision = await self._revisions.revise(

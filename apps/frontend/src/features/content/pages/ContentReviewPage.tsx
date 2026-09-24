@@ -149,7 +149,13 @@ export function ContentReviewPage({ contentId }: { contentId: string }) {
         <ContentView item={item} />
       </div>
       <aside className="space-y-4">
-        <Decision item={item} />
+        {item.read_only ? (
+          <p className="rounded-2xl border border-(--line) bg-(--surface) p-5 text-sm text-(--ink-2)">
+            This belongs to a concluded study. It can be read, and it will not change.
+          </p>
+        ) : (
+          <Decision item={item} />
+        )}
         <History contentId={item.id} />
       </aside>
     </main>

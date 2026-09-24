@@ -175,6 +175,9 @@ async def end_investigation(
         investigation.ended_by = ended_by
         await investigations.stage_investigation(investigation)
         await investigations.stage_experiments(active_experiments)
+        await store.lesson_conclusions.conclude_where_no_experiment_is_active(
+            {e.plan_version_id for e in active_experiments if e.plan_version_id}
+        )
         await store.commit()
         return investigation
     except BaseException:

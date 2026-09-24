@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from sqlalchemy import ColumnElement, and_, or_, select
+from datetime import datetime
+
+from sqlalchemy import ColumnElement, Select, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.concluded_guard import is_concluded
 from app.domains.artefact_revision.application.diagnostic_executor import (
     build_diagnostic_payload,
 )
 from app.domains.artefacts.core.domain.types import ArtefactReviewStatus
 from app.domains.artefacts.core.infrastructure.models import Artefact
+from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     is_the_lessons_pack,
 )
@@ -36,7 +40,7 @@ def _is_the_lessons_content() -> ColumnElement[bool]:
     )
 
 
-def _record(artefact: Artefact) -> ContentRecord:
+def _record(artefact: Artefact, concluded_at: datetime | None) -> ContentRecord:
     refs = artefact.artefact_refs or {}
     return ContentRecord(
         content_id=artefact.artefact_id,
@@ -49,6 +53,13 @@ def _record(artefact: Artefact) -> ContentRecord:
         created_at=artefact.created_at,
         provenance={key: refs[key] for key in _PROVENANCE_KEYS if key in refs},
         manifest=artefact.manifest or {},
+        read_only=concluded_at is not None,
+    )
+
+
+def _with_conclusion() -> Select[tuple[Artefact, datetime | None]]:
+    return select(Artefact, PlanVersion.concluded_at).outerjoin(
+        PlanVersion, PlanVersion.version_id == Artefact.plan_version_id
     )
 
 
@@ -56,15 +67,15 @@ class _ArtefactRecords:
     """The content stored as artefact rows; nothing else in the table is content."""
 
     async def get(self, db: AsyncSession, content_id: str) -> ContentRecord | None:
-        artefact = (
+        row = (
             await db.execute(
-                select(Artefact)
+                _with_conclusion()
                 .where(Artefact.artefact_id == content_id)
                 .where(Artefact.artefact_type.in_(_ARTEFACT_KINDS))
                 .where(_is_the_lessons_content())
             )
-        ).scalar_one_or_none()
-        return _record(artefact) if artefact is not None else None
+        ).one_or_none()
+        return _record(*row) if row is not None else None
 
     async def find(
         self,
@@ -75,7 +86,7 @@ class _ArtefactRecords:
         level: Level | None,
         student_id: str | None,
     ) -> list[ContentRecord]:
-        query = select(Artefact).where(
+        query = _with_conclusion().where(
             Artefact.artefact_type.in_([type.stored_as.value] if type else _ARTEFACT_KINDS),
             _is_the_lessons_content(),
         )
@@ -86,7 +97,7 @@ class _ArtefactRecords:
         if student_id is not None:
             query = query.where(Artefact.student_id == student_id)
         rows = await db.execute(query.order_by(Artefact.created_at.desc(), Artefact.id.desc()))
-        return [_record(artefact) for artefact in rows.scalars()]
+        return [_record(artefact, concluded_at) for artefact, concluded_at in rows.all()]
 
     async def mark_changed(self, db: AsyncSession, content_id: str) -> None:
         artefact = (
@@ -134,6 +145,9 @@ class SqlAlchemyContentRecords:
 
     async def mark_changed(self, db: AsyncSession, content_id: str) -> None:
         await self._artefacts.mark_changed(db, content_id)
+
+    async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
+        return await is_concluded(db, plan_version_id)
 
 
 def _newest_first(record: ContentRecord) -> tuple[bool, float]:

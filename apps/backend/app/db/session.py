@@ -25,3 +25,8 @@ sync_engine = create_engine(SYNC_DATABASE_URL, future=True)
 SessionLocal = sessionmaker(
     bind=sync_engine, autoflush=False, autocommit=False, future=True, expire_on_commit=False
 )
+
+# Imported here, after the engines, so every session this module hands out is guarded.
+from app.db import concluded_guard  # noqa: E402
+
+concluded_guard.install()

@@ -18,6 +18,7 @@ from app.domains.artefacts.types.post_class_review_pack.infrastructure.condition
     SqlAlchemyReviewPackArtefactWriter,
 )
 from app.domains.experiments.application.store import ExperimentStoreFactory
+from app.domains.experiments.infrastructure.lesson_conclusions import SqlAlchemyLessonConclusions
 from app.domains.experiments.infrastructure.models import Investigation
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.infrastructure.sqlalchemy_condition_runs import (
@@ -56,6 +57,10 @@ class SqlAlchemyExperimentStore:
     @property
     def investigations(self) -> ExperimentRepository:
         return self._experiments
+
+    @property
+    def lesson_conclusions(self) -> SqlAlchemyLessonConclusions:
+        return SqlAlchemyLessonConclusions(self._session)
 
     # Conditioned-execution worker roles
     @property

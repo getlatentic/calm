@@ -93,6 +93,8 @@ class ContentSummary(BaseModel):
     review_status: str
     created_at: datetime | None
     provenance: JsonObject
+    #: Its lesson's study has concluded: it can be read, never changed.
+    read_only: bool
 
 
 class ContentResponse(ContentSummary):

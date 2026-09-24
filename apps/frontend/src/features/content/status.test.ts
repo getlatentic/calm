@@ -12,6 +12,7 @@ const item = (overrides: Partial<ContentSummary>): ContentSummary => ({
   version: 1,
   review_status: "pending",
   created_at: null,
+  read_only: false,
   provenance: {},
   ...overrides,
 });

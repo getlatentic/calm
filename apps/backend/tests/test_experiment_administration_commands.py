@@ -70,10 +70,19 @@ class _ExperimentAdministration:
         return experiment
 
 
+class _LessonConclusions:
+    def __init__(self) -> None:
+        self.requested: list[set[str]] = []
+
+    async def conclude_where_no_experiment_is_active(self, plan_version_ids: Any) -> None:
+        self.requested.append(set(plan_version_ids))
+
+
 class _ExperimentAdministrationStore:
     def __init__(self, *, fail_stage: bool = False) -> None:
         self.experiments = _ExperimentAdministration(fail_stage=fail_stage)
         self.experiment_context = self.experiments
+        self.lesson_conclusions = _LessonConclusions()
         self.commits = 0
         self.rollbacks = 0
         experiment = self.experiments.experiment
@@ -133,6 +142,7 @@ async def test_end_experiment_stages_lifecycle_fields_and_commits_once() -> None
     assert experiment.ended_at is not None
     assert experiment.ended_by == "researcher"
     assert store.experiments.staged == [experiment]
+    assert store.lesson_conclusions.requested == [{"PLAN-1"}]
     assert store.commits == 1
     assert store.rollbacks == 0
 

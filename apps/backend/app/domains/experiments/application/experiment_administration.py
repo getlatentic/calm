@@ -37,6 +37,10 @@ async def end_experiment(
         experiment.ended_at = utc_now()
         experiment.ended_by = ended_by
         await store.experiments.stage_experiment(experiment)
+        if experiment.plan_version_id:
+            await store.lesson_conclusions.conclude_where_no_experiment_is_active(
+                [experiment.plan_version_id]
+            )
         await store.commit()
         return experiment
     except BaseException:

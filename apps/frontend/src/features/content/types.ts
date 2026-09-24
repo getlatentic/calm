@@ -39,6 +39,8 @@ export type ContentSummary = {
   version: number;
   review_status: ReviewStatus;
   created_at: string | null;
+  /** Its lesson's study has concluded: it can be read, never changed. */
+  read_only: boolean;
   /** Where it came from, and the spec revision and pipeline version it was generated with. */
   provenance: {
     origin?: Origin;

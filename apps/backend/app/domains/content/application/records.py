@@ -27,6 +27,8 @@ class ContentRecord:
     #: The specification revision and pipeline version it was generated with, where recorded.
     provenance: JsonObject
     manifest: JsonObject
+    #: Its lesson's study has concluded, so it can be read and never changed.
+    read_only: bool = False
 
 
 @dataclass(frozen=True)
@@ -54,6 +56,10 @@ class ContentRecords(Protocol):
 
     async def mark_changed(self, db: AsyncSession, content_id: str) -> None:
         """Record that the content changed: a new version, back to pending review."""
+        ...
+
+    async def concluded(self, db: AsyncSession, plan_version_id: str) -> bool:
+        """Whether the lesson's study has concluded, leaving its record read-only."""
         ...
 
 

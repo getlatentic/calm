@@ -41,7 +41,7 @@ from app.domains.artefacts.types.lesson_plan.drafting.application.runtime.status
 )
 from app.domains.assessments.api.routes import router as assessments_router  # noqa: E402
 from app.domains.attachments.api.routes import router as attachments_router  # noqa: E402
-from app.domains.content.api.routes import router as materials_router  # noqa: E402
+from app.domains.content.api.routes import router as content_router  # noqa: E402
 from app.domains.curriculum.api.routes import router as curriculum_router  # noqa: E402
 from app.domains.evaluation.api.routes import router as evaluation_router  # noqa: E402
 from app.domains.events.api.routes import router as events_router  # noqa: E402
@@ -61,6 +61,7 @@ from app.domains.tutor.api.routes import router as tutor_router  # noqa: E402
 from app.domains.users.api.routes import router as auth_router  # noqa: E402
 from app.infra.celery_dispatch import BrokerUnavailableError  # noqa: E402
 from app.infra.dspy_lm import build_dspy_lm  # noqa: E402
+from app.shared.concluded import ConcludedLessonError  # noqa: E402
 
 lesson_plan_callbacks = list(getattr(dspy.settings, "callbacks", []) or [])
 if CONFIG.lesson_plan.dspy_status_logging and not any(
@@ -129,12 +130,18 @@ async def _broker_unavailable_handler(
     return JSONResponse(status_code=503, content={"detail": "broker_unavailable"})
 
 
+@app.exception_handler(ConcludedLessonError)
+async def _concluded_lesson_handler(_request: Request, exc: ConcludedLessonError) -> JSONResponse:
+    """A write reached a concluded study's record → 409; the record stays as it was."""
+    return JSONResponse(status_code=409, content={"detail": exc.detail})
+
+
 app.include_router(auth_router)
 app.include_router(assessments_router)
 app.include_router(attachments_router)
 app.include_router(artefacts_router)
 app.include_router(artefact_revision_router)
-app.include_router(materials_router)
+app.include_router(content_router)
 app.include_router(curriculum_router)
 app.include_router(evaluation_router)
 app.include_router(events_router)

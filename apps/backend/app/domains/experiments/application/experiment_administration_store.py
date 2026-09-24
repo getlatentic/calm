@@ -7,6 +7,7 @@ from typing import Protocol
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextReader,
 )
+from app.domains.experiments.application.lesson_conclusions import LessonConclusions
 from app.domains.experiments.domain.records import ExperimentAdministrationRecord
 
 
@@ -32,6 +33,9 @@ class ExperimentAdministrationStore(Protocol):
 
     @property
     def experiment_context(self) -> ExperimentContextReader: ...
+
+    @property
+    def lesson_conclusions(self) -> LessonConclusions: ...
 
     async def commit(self) -> None: ...
 

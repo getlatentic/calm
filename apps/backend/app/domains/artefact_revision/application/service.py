@@ -10,12 +10,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.concluded_guard import is_concluded
 from app.domains.artefact_revision.application.errors import ArtefactRevisionError
 from app.domains.artefact_revision.application.executor import (
     RevisionExecutionOutcome,
     RevisionExecutor,
 )
 from app.domains.artefact_revision.models.revision import RevisionThread, RevisionTurn
+from app.shared.concluded import ConcludedLessonError
 from app.shared.ids import PublicIdPrefix, new_public_id
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
@@ -125,6 +127,8 @@ class ArtefactRevisionService:
         if executor is None:
             raise ArtefactRevisionError(422, f"unsupported_artefact_type:{thread.artefact_type}")
 
+        if await is_concluded(db, thread.subject_id):
+            raise ArtefactRevisionError(409, ConcludedLessonError.detail)
         prior_turns = await self._turns(db=db, thread=thread)
         try:
             outcome = await executor.revise(
