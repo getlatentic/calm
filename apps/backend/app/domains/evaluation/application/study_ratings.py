@@ -1,0 +1,47 @@
+"""The MSc study's ratings of one revision note, as its raters recorded them."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Protocol
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+@dataclass(frozen=True)
+class CriterionScore:
+    """Part 1: a rater's 1–5 on one criterion for one of the note's objectives."""
+
+    rater: str
+    packet: str
+    objective_index: int
+    lesson_objective_id: str
+    criterion_id: str
+    score: int
+    comment: str | None
+
+
+@dataclass(frozen=True)
+class ComparativeJudgement:
+    """Part 2: a rater's choice between this note and the learner's other one."""
+
+    rater: str
+    packet: str
+    #: Where this note sat in front of the rater, A or B.
+    shown_as: str
+    other_note_id: str
+    objective_index: int
+    criterion_id: str
+    choice: str
+    favoured_condition: str | None
+    comment: str | None
+
+
+@dataclass(frozen=True)
+class StudyRatings:
+    scores: list[CriterionScore]
+    judgements: list[ComparativeJudgement]
+
+
+class StudyRatingsReader(Protocol):
+    async def for_note(self, db: AsyncSession, note_id: str) -> StudyRatings: ...

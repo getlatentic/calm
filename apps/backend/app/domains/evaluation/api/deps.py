@@ -60,11 +60,13 @@ from app.domains.evaluation.application.rating_import_service import (
 from app.domains.evaluation.application.ratings_summary import (
     RatingsSummaryDependencies,
 )
+from app.domains.evaluation.application.study_ratings import StudyRatingsReader
 from app.domains.evaluation.infrastructure.pack_artefacts import SqlAlchemyPackArtefacts
 from app.domains.evaluation.infrastructure.repository import EvaluationRepository
 from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
     SqlAlchemyEvaluationStore,
 )
+from app.domains.evaluation.infrastructure.study_ratings import SqlAlchemyStudyRatings
 from app.domains.experiments.application.experiment_context_service import (
     ExperimentContextApplicationService,
 )
@@ -341,3 +343,8 @@ def blinding_reader(
 ) -> BlindingKeyProjector:
     """Server-side de-anonymisation of the blinded candidate order."""
     return BlindingKeyProjector(EvaluationRepository(db), experiment_repository=experiments)
+
+
+def study_ratings_reader() -> StudyRatingsReader:
+    """The study's recorded ratings; they need no experiment repository."""
+    return SqlAlchemyStudyRatings()

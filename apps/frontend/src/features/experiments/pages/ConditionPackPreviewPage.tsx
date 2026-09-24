@@ -1,8 +1,10 @@
 import { Link } from "@/shared/router";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
+import { StudyRatingsPanel } from "@/features/study-ratings/StudyRatingsPanel";
 
 import { JourneyPack } from "../components/JourneyPack";
 import { useDownloadPackPdf } from "../hooks/useDownloadLessonPlanPdf";
@@ -13,9 +15,9 @@ const VALID_CODES = new Set(["c0", "c1", "c2", "c3"]);
 
 /**
  * Researcher-facing READ-ONLY preview of one H1 condition's review pack
- * (C0–C3). Walks the experiment's executions, finds the latest succeeded
- * condition run for the requested code, and renders its rendered pack via
- * `JourneyPack`. The raw `artefact_id` is shown small in the header for
+ * (C0–C3). Walks the experiment's executions, offers every succeeded run of
+ * the condition (a study's draws; the latest by default), and renders the chosen
+ * pack via `JourneyPack` with whatever the study's raters recorded about it. The raw `artefact_id` is shown small in the header for
  * cross-reference with logs / the replay surface.
  */
 export function ConditionPackPreviewPage({
@@ -29,19 +31,23 @@ export function ConditionPackPreviewPage({
   const experimentQuery = useExperiment(experimentId);
   const experiment = experimentQuery.data;
   const downloadPdf = useDownloadPackPdf();
-  // Latest succeeded run for this condition (last-write-wins across attempts).
-  const artefactId = (() => {
-    if (!experiment) return undefined;
-    const matchingRuns = (experiment.executions ?? [])
-      .filter((execution) => execution.hypothesis === "H1")
-      .flatMap((execution) => execution.condition_runs ?? [])
-      .filter(
-        (run) =>
-          run.condition_code.toLowerCase() === normalised &&
-          /succeed|complete|done/i.test(run.status),
-      );
-    return matchingRuns[matchingRuns.length - 1]?.artefact_id ?? undefined;
-  })();
+  // Every succeeded run of this condition, one per H1 execution (a study's draws), oldest first.
+  const draws = (experiment?.executions ?? [])
+    .filter((execution) => execution.hypothesis === "H1")
+    .sort((a, b) => a.attempt_number - b.attempt_number)
+    .flatMap((execution) =>
+      (execution.condition_runs ?? [])
+        .filter(
+          (run) =>
+            run.condition_code.toLowerCase() === normalised &&
+            /succeed|complete|done/i.test(run.status) &&
+            Boolean(run.artefact_id),
+        )
+        .map((run) => ({ attempt: execution.attempt_number, artefactId: run.artefact_id as string })),
+    );
+  const [chosen, setChosen] = useState<number | null>(null);
+  const draw = draws[chosen ?? draws.length - 1];
+  const artefactId = draw?.artefactId;
 
   const manifestQuery = useQuery({
     queryKey: ["pack-manifest", artefactId],
@@ -154,9 +160,28 @@ export function ConditionPackPreviewPage({
         </div>
       </div>
 
+      {draws.length > 1 ? (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Draw">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
+            Draw
+          </span>
+          {draws.map((each, index) => (
+            <Button
+              key={each.artefactId}
+              size="sm"
+              variant={each.artefactId === artefactId ? "primary" : "outline"}
+              onClick={() => setChosen(index)}
+            >
+              {each.attempt}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
       <Card padding="lg">
         <JourneyPack manifest={manifestQuery.data} />
       </Card>
+      <StudyRatingsPanel noteId={artefactId} />
     </main>
   );
 }

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/shared/components/ui/Button";
 import { Card } from "@/shared/components/ui/Card";
 import { apiFetch } from "@/shared/api/client";
+import { LessonNoteSection } from "@/features/content/components/LessonNoteSection";
 import { SessionPlanView } from "@/features/lesson-plan/components/SessionPlanView";
 import type { PlanGenerationResponse } from "@/features/lesson-plan/hooks/usePlanGenerator";
 
@@ -108,6 +109,7 @@ export function LessonPlanPreviewPage({ experimentId }: { experimentId: string }
       </div>
 
       <SessionPlanView sessionPlan={plan.session_plan} />
+      <LessonNoteSection planVersionId={planVersionId} />
     </main>
   );
 }

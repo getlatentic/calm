@@ -23,6 +23,7 @@ from app.domains.evaluation.infrastructure.study_rating_models import (
     StudyComparativeJudgement,
     StudyCriterionScore,
 )
+from app.domains.evaluation.infrastructure.study_ratings import SqlAlchemyStudyRatings
 from app.domains.experiments.infrastructure.models import (
     ExperimentConditionRun,
     ExperimentExecution,
@@ -226,3 +227,23 @@ async def test_the_published_study_imports_every_rating(db: AsyncSession) -> Non
     report = await import_study(db, ReleasedStudy(RELEASE))
 
     assert (report.part_1_scores, report.part_2_judgements) == (1212, 199)
+
+
+@pytest.mark.asyncio
+async def test_a_notes_ratings_read_back_from_either_side_of_a_comparison(
+    db: AsyncSession, release: ReleasedStudy
+) -> None:
+    await _curriculum(db)
+    await import_study(db, release)
+    reader = SqlAlchemyStudyRatings()
+
+    part_1 = await reader.for_note(db, "AT-STUDY-t3-w05-C2-d3")
+    p0 = await reader.for_note(db, "AT-STUDY-t2-w09-student-01-P0")
+    p1 = await reader.for_note(db, "AT-STUDY-t2-w09-student-01-P1")
+
+    assert [score.score for score in part_1.scores] == [4, 5]
+    assert (p0.judgements[0].shown_as, p0.judgements[0].other_note_id) == (
+        "A",
+        "AT-STUDY-t2-w09-student-01-P1",
+    )
+    assert (p1.judgements[0].shown_as, p1.judgements[0].favoured_condition) == ("B", "P1")
