@@ -122,3 +122,23 @@ def test_the_pipelines_render_without_a_model() -> None:
     """Rendering only ever records; it never reaches a provider."""
     arms = asyncio.run(asyncio.to_thread(lambda: served_arm(ConditionCode.C0)))
     assert arms.messages
+
+
+@pytest.mark.asyncio
+async def test_v1_with_the_database_specification_sends_the_evaluated_first_turn(db) -> None:
+    """The app's path: the pack specification read from the database, injected into v1."""
+    from app.domains.artefacts.core.infrastructure.specifications import (
+        SqlAlchemyMaterialSpecifications,
+    )
+    from data_migrations.material_specification_seed import seed_material_specifications
+
+    connection = await db.connection()
+    await connection.run_sync(seed_material_specifications)
+    stored = await SqlAlchemyMaterialSpecifications().current(
+        db, ArtefactType.POST_CLASS_REVIEW_PACK
+    )
+    evaluated = json.loads(EVALUATED.read_text(encoding="utf-8"))
+
+    for condition in BASE:
+        arm = await asyncio.to_thread(served_arm, condition, stored, ReviewPackPipeline.V1)
+        assert arm.messages == evaluated[condition.value], condition.value
