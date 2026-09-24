@@ -8,7 +8,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pydantic import BaseModel, ConfigDict, Field
+
 from app.domains.artefacts.core.domain.types import ArtefactScope, ArtefactType
+
+
+class ArtefactSpec(BaseModel):
+    """What is being produced, for whom, under which requirements — as a generator reads it.
+
+    For the revision pack it is identical across every condition: the conditions differ in
+    what they are told about the lesson, never in what they are asked to write.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    artefact: str
+    audience: str
+    requirements: list[str] = Field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -49,3 +65,11 @@ class MaterialSpecification:
     def audience_for(self, reader: str) -> str:
         """β with the reader named."""
         return self.audience.format(reader=reader)
+
+    def brief(self, reader: str) -> ArtefactSpec:
+        """The part of the specification a generator is told: α, β and R."""
+        return ArtefactSpec(
+            artefact=self.material,
+            audience=self.audience_for(reader),
+            requirements=list(self.requirements),
+        )

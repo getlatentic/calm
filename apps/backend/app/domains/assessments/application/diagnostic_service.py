@@ -10,10 +10,13 @@ from sqlalchemy import delete, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.retry import run_with_deadlock_retry
+from app.domains.artefacts.core.domain.types import ArtefactType
+from app.domains.artefacts.materials import MATERIALS
 from app.domains.assessments.application.diagnostic_generator import DiagnosticItemGenerator
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
+from app.shared.readers import reader_for
 from app.shared.session_plan_view import LessonPlanObjectiveView, SessionPlanView
 
 logger = logging.getLogger(__name__)
@@ -124,10 +127,12 @@ class DiagnosticGenerationService:
         Pure generation — no DB writes — so the caller can run it outside any
         write transaction and persist the result in one short, lock-safe commit.
         """
+        brief = MATERIALS.specification(ArtefactType.DIAGNOSTIC).brief(reader_for(grade))
         payloads: list[dict[str, object]] = []
         for objective in objectives:
             with replay_context(lesson_objective_id=objective.lesson_objective_id):
                 items = await self.generator.generate(
+                    brief=brief,
                     objective_text=objective.objective_text or "",
                     subject=subject,
                     grade=grade,

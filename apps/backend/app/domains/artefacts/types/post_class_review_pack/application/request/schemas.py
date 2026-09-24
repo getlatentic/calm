@@ -11,26 +11,13 @@ from typing import Literal, TypeAlias
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
 
 LearnerStatus = Literal["remediate", "reinforce", "extend"]
 SignalLevel = Literal["low", "medium", "high"]
-
-
-class ArtefactSpec(BaseModel):
-    """What is being produced, for whom, under which requirements.
-
-    Identical across every condition: the conditions differ in what they are told about
-    the lesson, never in what they are asked to write.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    artefact: str
-    audience: str
-    requirements: list[str] = Field(default_factory=list)
 
 
 class SourceRegion(BaseModel):

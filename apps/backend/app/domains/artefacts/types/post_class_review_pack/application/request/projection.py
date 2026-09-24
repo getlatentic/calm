@@ -2,6 +2,7 @@
 
 from typing import TypedDict
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.post_class_review_pack.domain.generation_policy import (
     ReviewPackGenerationPolicy,
 )
@@ -12,7 +13,6 @@ from .evidence import FigureSource, SourceEvidenceProjector
 from .lesson import project_lesson_context
 from .policy import build_generation_policy
 from .schemas import (
-    ArtefactSpec,
     GenerationPolicyContext,
     LessonContextForGeneration,
     ObjectiveLearnerState,

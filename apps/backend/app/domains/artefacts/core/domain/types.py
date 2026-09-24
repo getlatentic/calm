@@ -7,6 +7,8 @@ class ArtefactType(str, Enum):
     LESSON_PLAN = "lesson_plan"
     LESSON_NOTE = "lesson_note"
     POST_CLASS_REVIEW_PACK = "post_class_review_pack"
+    #: The class test. The value is the key its revision threads were stored under.
+    DIAGNOSTIC = "diagnostic"
 
 
 class ArtefactScope(str, Enum):
