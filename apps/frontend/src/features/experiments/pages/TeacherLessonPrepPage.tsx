@@ -2,6 +2,8 @@ import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
 
+import { LessonMaterialsCard } from "@/features/materials/components/LessonMaterialsCard";
+
 import { ExperimentAssessmentGate } from "../components/ExperimentAssessmentGate";
 import { ExperimentBasePackGate } from "../components/ExperimentBasePackGate";
 import { ExperimentPlanGate } from "../components/ExperimentPlanGate";
@@ -77,6 +79,20 @@ export function TeacherLessonPrepPage({ experimentId }: { experimentId: string }
             <ExperimentBasePackGate experiment={experiment} />
             <ExperimentAssessmentGate experiment={experiment} assessment={assessment} />
           </Card>
+          {experiment.plan_version_id && experiment.baseline_approved_by ? (
+            <LessonMaterialsCard
+              state={{
+                experimentId: experiment.experiment_id,
+                planVersionId: experiment.plan_version_id,
+                reviewPack: {
+                  ready: experiment.readiness.base_pack_ready,
+                  approved: Boolean(experiment.readiness.base_pack_approved),
+                  artefactId: experiment.readiness.base_pack_artefact_id ?? null,
+                },
+                classTest: { ready: assessment.ready, sent: assessment.sent },
+              }}
+            />
+          ) : null}
         </>
       )}
     </main>

@@ -3,6 +3,7 @@ import { apiFetch } from "@/shared/api/client";
 import {
   MissingPackStudent,
   PackArtefact,
+  PackManifest,
   PackRevisionThread,
   StudentPackGenerationStatusRow,
   SubmitPackTurnResult,
@@ -75,19 +76,22 @@ export const approvePack = (
     body: JSON.stringify({ expected_version: expectedVersion ?? null }),
   });
 
-/** Get or create the revision thread for a pack, with its turns + manifest seed. */
-export const createPackRevisionThread = (artefactId: string): Promise<PackRevisionThread> =>
-  apiFetch<PackRevisionThread>("/artefact-revisions/threads", {
+/** Get or create the revision thread for an artefact, with its turns + manifest seed. */
+export const createPackRevisionThread = <M = PackManifest>(
+  artefactId: string,
+  artefactType: string = "post_class_review_pack"
+): Promise<PackRevisionThread<M>> =>
+  apiFetch<PackRevisionThread<M>>("/artefact-revisions/threads", {
     method: "POST",
-    body: JSON.stringify({ artefact_type: "post_class_review_pack", subject_id: artefactId }),
+    body: JSON.stringify({ artefact_type: artefactType, subject_id: artefactId }),
   });
 
-/** Submit a teacher instruction; returns the new turn + the revised pack manifest. */
-export const submitPackRevisionTurn = (
+/** Submit a teacher instruction; returns the new turn + the revised manifest. */
+export const submitPackRevisionTurn = <M = PackManifest>(
   threadId: string,
   payload: { instruction: string }
-): Promise<SubmitPackTurnResult> =>
-  apiFetch<SubmitPackTurnResult>(`/artefact-revisions/threads/${threadId}/turns`, {
+): Promise<SubmitPackTurnResult<M>> =>
+  apiFetch<SubmitPackTurnResult<M>>(`/artefact-revisions/threads/${threadId}/turns`, {
     method: "POST",
     body: JSON.stringify(payload),
   });
