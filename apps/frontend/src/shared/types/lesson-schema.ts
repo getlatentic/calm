@@ -8,6 +8,8 @@ export type ContentBlockType =
 export interface StepActivity {
   who: "teacher" | "student";
   what: string;
+  /** A student activity only: whether it gives the students work of their own to do. */
+  sets_work?: boolean;
 }
 
 export interface BaseContentBlock {

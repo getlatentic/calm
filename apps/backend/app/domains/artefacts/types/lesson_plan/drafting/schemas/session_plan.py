@@ -438,6 +438,21 @@ class StepActivity(StrictModel):
         ..., description="Is this an activity performed by the teacher or the student?"
     )
     what: str = Field(..., min_length=1, description="The action itself.")
+    sets_work: bool | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "Students only: true when the activity gives the students work to do on their "
+            "own (questions to answer, a task to complete), false when it is taking part in "
+            "the teaching (listening, copying, answering the teacher). Leave out for the teacher."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def _only_students_set_work(self) -> StepActivity:
+        if self.who == "teacher" and self.sets_work is not None:
+            raise ValueError("only a student activity says whether it sets work")
+        return self
 
 
 class PlanStep(StrictModel):

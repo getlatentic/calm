@@ -241,6 +241,9 @@
                 "what": {
                   "type": "string",
                   "minLength": 1
+                },
+                "sets_work": {
+                  "type": "boolean"
                 }
               },
               "required": [
