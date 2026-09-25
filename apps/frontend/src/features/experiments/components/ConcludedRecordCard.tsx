@@ -8,28 +8,48 @@ import { ExperimentDetail } from "../lib/experiments";
 
 const succeeded = (status: string) => /succeed|complete|done/i.test(status);
 
-function Figure({
-  label,
-  value,
-  detail,
-  children,
-}: {
-  label: string;
-  value: ReactNode;
-  detail?: string;
-  children?: ReactNode;
-}) {
+type Count = { value: number; unit: string };
+
+function Figure({ value, unit }: Count) {
   return (
-    <div className="space-y-1 border-t border-(--line) pt-3">
-      <p className="text-sm text-(--muted)">{label}</p>
+    <div>
       <p className="text-2xl font-semibold text-(--ink)">{value}</p>
-      {detail ? <p className="text-sm text-(--ink-2)">{detail}</p> : null}
-      {children ? <div className="flex flex-wrap gap-x-3 pt-1 text-sm">{children}</div> : null}
+      <p className="text-sm text-(--muted)">{unit}</p>
     </div>
   );
 }
 
-/** What a concluded experiment holds, read only, each figure linked to where it is read. */
+/** One part of the record: its notes beside the ratings they received. */
+function Part({
+  title,
+  notes,
+  ratings,
+  detail,
+  children,
+}: {
+  title: string;
+  notes: Count;
+  ratings: Count | null;
+  detail: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="space-y-3 border-t border-(--line) pt-4">
+      <p className="text-sm font-medium text-(--ink)">{title}</p>
+      <div className="flex gap-10">
+        <Figure {...notes} />
+        {ratings ? <Figure {...ratings} /> : null}
+      </div>
+      <p className="text-sm text-(--ink-2)">{detail}</p>
+      {children ? <div className="flex flex-wrap gap-x-4 text-sm">{children}</div> : null}
+    </div>
+  );
+}
+
+/**
+ * What a concluded experiment holds, read only: its lesson, then each part of the study
+ * with its notes beside the ratings they received, each linked to where it is read.
+ */
 export function ConcludedRecordCard({
   experiment,
   base,
@@ -38,62 +58,61 @@ export function ConcludedRecordCard({
   base: string;
 }) {
   const executions = experiment.executions ?? [];
-  const h1 = executions.filter((execution) => execution.hypothesis === "H1");
-  const h1Notes = h1
-    .flatMap((execution) => execution.condition_runs ?? [])
-    .filter((run) => succeeded(run.status));
-  const conditions = [...new Set(h1Notes.map((run) => run.condition_code))].sort();
-  const h2Runs = executions
-    .filter((execution) => execution.hypothesis === "H2")
-    .flatMap((execution) => execution.condition_runs ?? [])
-    .filter((run) => succeeded(run.status));
-  const learners = new Set(h2Runs.flatMap((run) => (run.learner_id ? [run.learner_id] : []))).size;
-  const tally = useStudyRatingsTally(
-    experiment.plan_version_id ? [experiment.plan_version_id] : []
-  ).data?.[0];
+  const runs = (hypothesis: string) =>
+    executions
+      .filter((execution) => execution.hypothesis === hypothesis)
+      .flatMap((execution) => execution.condition_runs ?? [])
+      .filter((run) => succeeded(run.status));
+  const classNotes = runs("H1");
+  const learnerNotes = runs("H2");
+  const draws = executions.filter((execution) => execution.hypothesis === "H1").length;
+  const conditions = [...new Set(classNotes.map((run) => run.condition_code))].sort();
+  const learners = new Set(learnerNotes.flatMap((run) => (run.learner_id ? [run.learner_id] : [])))
+    .size;
+  const tally = useStudyRatingsTally(experiment.plan_version_id ? [experiment.plan_version_id] : [])
+    .data?.[0];
 
   return (
-    <div className="grid gap-6 py-2 sm:grid-cols-2 lg:grid-cols-4">
-      <Figure label="Lesson" value="Plan and note">
-        <Link href={`${base}/lesson-plan`} className={LINK}>
-          Read →
-        </Link>
-      </Figure>
-      <Figure
-        label="Class revision notes"
-        value={h1Notes.length}
-        detail={h1.length > 1 ? `${h1.length} draws` : undefined}
-      >
-        {conditions.map((code) => (
-          <Link key={code} href={`${base}/${code.toLowerCase()}`} className={LINK}>
-            {code}
+    <div className="space-y-6 py-2">
+      <Link href={`${base}/lesson-plan`} className={`${LINK} text-sm`}>
+        Read the lesson plan and note →
+      </Link>
+      <div className="grid gap-8 sm:grid-cols-2">
+        <Part
+          title="Class revision notes"
+          notes={{ value: classNotes.length, unit: "notes" }}
+          ratings={tally ? { value: tally.scores, unit: "scores" } : null}
+          detail={`${conditions.join(", ")}${draws > 1 ? ` × ${draws} draws` : ""}`}
+        >
+          <Link href={`${base}/h1`} className={LINK}>
+            Notes →
           </Link>
-        ))}
-      </Figure>
-      <Figure
-        label="Learner revision notes"
-        value={h2Runs.length}
-        detail={learners > 0 ? `${learners} learners` : "Not in the study's Part 2"}
-      >
-        {learners > 0 ? (
-          <Link href={`${base}/h2`} className={LINK}>
-            Compare P0 and P1 →
-          </Link>
-        ) : null}
-      </Figure>
-      <Figure
-        label="Rater scores"
-        value={tally?.scores ?? 0}
-        detail={
-          tally ? `${tally.judgements} comparisons · ${tally.raters} raters` : "None recorded"
-        }
-      >
-        {tally ? (
-          <Link href={`${base}/results`} className={LINK}>
-            Results →
-          </Link>
-        ) : null}
-      </Figure>
+          {tally ? (
+            <Link href={`${base}/results`} className={LINK}>
+              Results →
+            </Link>
+          ) : null}
+        </Part>
+        <Part
+          title="Learner revision notes"
+          notes={{ value: learnerNotes.length, unit: "notes" }}
+          ratings={tally && learners > 0 ? { value: tally.judgements, unit: "comparisons" } : null}
+          detail={learners > 0 ? `P0 and P1 for ${learners} learners` : "Not in the study's Part 2"}
+        >
+          {learners > 0 ? (
+            <>
+              <Link href={`${base}/h2`} className={LINK}>
+                Compare →
+              </Link>
+              {tally ? (
+                <Link href={`${base}/results`} className={LINK}>
+                  Results →
+                </Link>
+              ) : null}
+            </>
+          ) : null}
+        </Part>
+      </div>
     </div>
   );
 }
