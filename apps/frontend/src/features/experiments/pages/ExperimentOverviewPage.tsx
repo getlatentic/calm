@@ -1,8 +1,10 @@
 import { Link } from "@/shared/router";
 
 import { Card } from "@/shared/components/ui/Card";
+import { Section } from "@/shared/components/ui/Section";
 
 import { ConcludedRecordCard } from "../components/ConcludedRecordCard";
+import { ProvenanceSection } from "../components/ProvenanceSection";
 import { WorkflowChecklist } from "../components/WorkflowChecklist";
 import { useExperiment, useSetExperimentSandbox } from "../hooks/useExperiments";
 import { useExperimentStatistics } from "../hooks/useExperimentResults";
@@ -97,6 +99,9 @@ function unmetPreconditions(
   if (!readiness) return [];
   const missing: string[] = [];
   if (!readiness.lesson_approved) missing.push("lesson plan not approved");
+  if (hypothesis === "h1" && !readiness.lesson_note_approved) {
+    missing.push("lesson note not approved");
+  }
   if (!readiness.baseline_selected) missing.push("baseline version not chosen");
   if (hypothesis === "h2") {
     if (!readiness.h2_base_approved) missing.push("first-draw C3 pack not ready");
@@ -139,9 +144,12 @@ function teacherStreamStatus(
 
 function auditStreamStatus(
   audit: SourceAuditDescriptives | undefined,
+  packsMade: boolean,
 ): { status: StreamStatus; detail: string } {
   if (!audit || audit.n_items === 0) {
-    return { status: "blocked", detail: "Awaiting C2/C3 packs to sample from" };
+    return packsMade
+      ? { status: "blocked", detail: "C2/C3 packs made · no excerpts sampled yet" }
+      : { status: "blocked", detail: "Awaiting C2/C3 packs to sample from" };
   }
   if (audit.n_ratings === 0) {
     return { status: "ready", detail: `${audit.n_items} items queued · 0 ratings` };
@@ -211,7 +219,10 @@ function FourStreams({
     c3Available,
     Boolean(experiment.readiness.base_pack_approved),
   );
-  const audit = auditStreamStatus(stats?.source_audit);
+  const audit = auditStreamStatus(
+    stats?.source_audit,
+    experiment.h1_summary.latest_execution_status === "succeeded",
+  );
   return (
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
       <StreamCard
@@ -335,64 +346,6 @@ function SandboxToggle({ experimentId, isSandbox }: { experimentId: string; isSa
   );
 }
 
-function ReproDownloadsFooter({
-  base,
-  experimentId,
-  isSandbox,
-}: {
-  base: string;
-  experimentId: string;
-  isSandbox: boolean;
-}) {
-  return (
-    <details className="rounded-none border border-dashed border-(--line) bg-(--sunken)/30 px-4 py-2 text-sm text-(--muted)">
-      <summary className="cursor-pointer font-semibold text-(--ink)">
-        Outputs, reproducibility &amp; settings
-      </summary>
-      <div className="mt-3 border-b border-(--line) pb-3">
-        <SandboxToggle experimentId={experimentId} isSandbox={isSandbox} />
-      </div>
-      <div className="mt-3 grid gap-3 md:grid-cols-2">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
-            Downloads
-          </p>
-          <ul className="mt-2 space-y-1">
-            <li>
-              <Link className="text-(--accent-deep) hover:underline" href={base + "/results"}>
-                Rater statistics + CSVs (Results tab)
-              </Link>
-            </li>
-            <li>
-              <Link className="text-(--accent-deep) hover:underline" href={base + "/compare"}>
-                Side-by-side rendered packs (Compare tab)
-              </Link>
-            </li>
-            <li>
-              <span className="italic text-(--muted)">
-                Audit pack PDF, lesson-plan PDF, raw ratings CSV — surfaced as direct links here
-                once the exports endpoint lands.
-              </span>
-            </li>
-          </ul>
-        </div>
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-(--muted)">
-            Reproducibility
-          </p>
-          <ul className="mt-2 space-y-1">
-            <li>
-              <span className="italic text-(--muted)">
-                DSPy model · seed · git SHA · prompt-config version: TBD (needs backend exposure).
-              </span>
-            </li>
-          </ul>
-        </div>
-      </div>
-    </details>
-  );
-}
-
 function SkeletonShell() {
   return (
     <main className="flex w-full flex-col gap-3 py-2">
@@ -451,23 +404,25 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
   const kpis = compactKpis(experiment);
 
   return (
-    <main className="flex w-full min-w-0 flex-col gap-3 py-2">
-      {/* Compact KPI strip — three signals: who, which baseline, when approved. */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs text-(--muted)">
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
-          {kpis.map((kpi, index) => (
-            <span key={kpi.key} title={kpi.title} className="text-(--ink)">
-              {kpi.value}
-              {index < kpis.length - 1 ? <span className="ml-4 text-(--muted)">·</span> : null}
-            </span>
-          ))}
+    <main className="flex w-full min-w-0 flex-col gap-3 py-4">
+      {/* Setup signals — who, which baseline, when approved — for an experiment still running. */}
+      {experiment.lifecycle_status === "ended" ? null : (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-(--line) pb-2 text-xs text-(--muted)">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+            {kpis.map((kpi, index) => (
+              <span key={kpi.key} title={kpi.title} className="text-(--ink)">
+                {kpi.value}
+                {index < kpis.length - 1 ? <span className="ml-4 text-(--muted)">·</span> : null}
+              </span>
+            ))}
+          </div>
+          {lastActivity ? (
+            <span>Last activity {lastActivity}</span>
+          ) : (
+            <span>No activity yet</span>
+          )}
         </div>
-        {lastActivity ? (
-          <span>Last activity {lastActivity}</span>
-        ) : (
-          <span>No activity yet</span>
-        )}
-      </div>
+      )}
 
       {experiment.lifecycle_status === "ended" ? (
         <ConcludedRecordCard experiment={experiment} base={base} />
@@ -489,11 +444,17 @@ export function ExperimentOverviewPage({ experimentId }: ExperimentOverviewPageP
         </>
       )}
 
-      <ReproDownloadsFooter
-        base={base}
-        experimentId={experiment.experiment_id}
-        isSandbox={Boolean(experiment.is_sandbox)}
-      />
+      <div className="mt-6 space-y-8">
+        <ProvenanceSection experimentId={experiment.experiment_id} />
+        {experiment.lifecycle_status === "ended" ? null : (
+          <Section title="Settings">
+            <SandboxToggle
+              experimentId={experiment.experiment_id}
+              isSandbox={Boolean(experiment.is_sandbox)}
+            />
+          </Section>
+        )}
+      </div>
     </main>
   );
 }

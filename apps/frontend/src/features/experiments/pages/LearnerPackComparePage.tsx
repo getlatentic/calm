@@ -33,7 +33,9 @@ export function LearnerPackComparePage({
   if (!execution || !focalCase) {
     return (
       <Card padding="lg" className="space-y-2">
-        <p className="text-sm text-(--muted)">This learner is not a focal learner of this experiment.</p>
+        <p className="text-sm text-(--muted)">
+          This learner is not a focal learner of this experiment.
+        </p>
         <Link
           href={`/research/experiments/${experimentId}/h2`}
           className="text-sm font-semibold text-(--accent-deep) hover:underline"
@@ -45,20 +47,18 @@ export function LearnerPackComparePage({
   }
 
   return (
-    <main className="flex w-full flex-col gap-4 py-2">
-      <div className="space-y-1 border-b border-(--line) pb-2">
+    <main className="flex w-full flex-col gap-8 py-6">
+      <div className="space-y-1">
         <Link
           href={`/research/experiments/${experimentId}/h2`}
-          className="text-xs font-semibold text-(--accent-deep) hover:underline"
+          className="text-sm text-(--muted) hover:text-(--ink)"
         >
-          ← Back to H2
+          ← Focal learners
         </Link>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-(--muted)">
-          P0 vs P1 · read only
-        </p>
-        <h1 className="text-lg font-semibold text-(--ink)">
-          {focalCase.learner_name ?? focalCase.learner_id} · {focalCase.focal_type}
-        </h1>
+        <h2 className="text-lg font-semibold text-(--ink)">
+          {focalCase.learner_name ?? focalCase.learner_id}
+          <span className="ml-2 font-normal text-(--muted) capitalize">{focalCase.focal_type}</span>
+        </h2>
       </div>
 
       {experimentQuery.data?.plan_version_id && p0?.artefact_id && p1?.artefact_id ? (
@@ -71,7 +71,9 @@ export function LearnerPackComparePage({
         />
       ) : (
         <Card padding="lg">
-          <p className="text-sm text-(--muted)">This learner&apos;s two notes were not both made.</p>
+          <p className="text-sm text-(--muted)">
+            This learner&apos;s two notes were not both made.
+          </p>
         </Card>
       )}
     </main>

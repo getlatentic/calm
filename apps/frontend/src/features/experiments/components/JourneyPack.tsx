@@ -9,11 +9,11 @@ export function JourneyPack({ manifest }: { manifest: ComparePackManifest | null
     return <p className="text-sm italic text-(--muted)">No pack generated for this step.</p>;
   }
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {manifest.steps.map((step) => (
-        <article key={step.step_id} className="rounded-xl border border-(--line) bg-stone-50/50 p-3">
+        <article key={step.step_id}>
           <div className="flex items-center justify-between gap-2">
-            <h4 className="text-sm font-semibold text-(--ink)">{step.title ?? "Section"}</h4>
+            <h4 className="font-semibold text-(--ink)">{step.title ?? "Section"}</h4>
             {step.personalisation_band ? (
               <Badge variant="accent">{step.personalisation_band}</Badge>
             ) : null}

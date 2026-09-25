@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any, cast
+from typing import cast
 
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domains.experiments.application import execution_dispatch
 from app.domains.experiments.application.create_execution import create_execution
 from app.domains.experiments.application.errors import ExperimentApplicationError
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
@@ -82,19 +81,3 @@ async def test_attempt_conflict_rolls_back_through_the_store() -> None:
     assert raised.value.status_code == 409
     assert raised.value.detail == "generation_already_in_progress"
     assert store.events == ["stage", "rollback"]
-
-
-@pytest.mark.asyncio
-async def test_publication_names_the_execution_and_owns_no_transaction(monkeypatch: Any) -> None:
-    """EXP-004B replaces this direct publication; until then it must stay commit-free."""
-    published: list[list[str]] = []
-
-    def _enqueue(task_name: str, *, args: list[str]) -> None:
-        assert task_name == "experiments.run_conditioned_execution"
-        published.append(args)
-
-    monkeypatch.setattr(execution_dispatch, "enqueue_task", _enqueue)
-
-    execution_dispatch.publish_conditioned_execution("EXE-1")
-
-    assert published == [["EXE-1"]]

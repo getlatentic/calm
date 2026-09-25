@@ -187,6 +187,20 @@ function PlanReviewWorkspace({
         {!isAccepted ? <RevisionChatPanel planId={planId} /> : null}
       </Card>
 
+      {!isAccepted && planData.unmet_requirements?.length ? (
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold text-(--ink)">Not yet met</h2>
+          <p className="text-sm text-(--muted)">
+            Ask for a revision above to fix these, or accept the plan as it is.
+          </p>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-(--ink-2)">
+            {planData.unmet_requirements.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-between gap-3 border border-(--accent)/40 bg-(--accent-soft) px-4 py-3">
         {isAccepted ? (
           <p className="text-sm font-medium text-(--ink)">

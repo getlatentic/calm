@@ -1,4 +1,5 @@
 import { apiFetch } from "@/shared/api/client";
+import type { JobAccepted } from "@/shared/api/jobs";
 
 import {
   Approval,
@@ -31,17 +32,28 @@ export const findContent = (
 export const getContent = (contentId: string): Promise<ContentItem> =>
   apiFetch<ContentItem>(id(contentId));
 
+/** The job kind that generates content, as the server names it. */
+export const GENERATE_CONTENT = "content.generate";
+
+/** What one generation acts on, spelled as the server spells it, so a page can follow it. */
+export const contentGenerationSubject = (
+  planVersionId: string,
+  type: ContentTypeSlug,
+  level: Level = "class"
+): string => `${planVersionId}:${type}:${level}`;
+
 /**
- * Generate content of one type from a frozen plan version; it stays pending until approved.
+ * Queue content of one type from a frozen plan version; it stays pending until approved.
  * A revision note can name the expert content it is grounded in; the lesson note otherwise.
+ * Answers with the job making it, or the one already making it.
  */
 export const generateContent = (
   planVersionId: string,
   type: ContentTypeSlug,
   level: Level = "class",
   sources?: ExpertSources
-): Promise<ContentItem> =>
-  apiFetch<ContentItem>(CONTENT, {
+): Promise<JobAccepted> =>
+  apiFetch<JobAccepted>(CONTENT, {
     method: "POST",
     body: JSON.stringify({ plan_version_id: planVersionId, type, level, sources }),
   });

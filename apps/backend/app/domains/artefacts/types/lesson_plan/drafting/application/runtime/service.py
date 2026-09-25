@@ -12,9 +12,15 @@ import dspy
 from pydantic import ValidationError
 
 from app.config import CONFIG
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
+from app.domains.artefacts.core.domain.types import ArtefactType
+from app.domains.artefacts.specifications.seed import seed_specification
 from app.infra.dspy_lm import active_model_name
 from app.shared.json_types import JsonObject
+from app.shared.readers import reader_for
 
+from ....domain.lesson_document import as_document, violations
+from ....domain.plan_requirements import unmet
 from ...domain.generation_inputs import (
     PreparedGenerationInputs,
     build_run_metadata,
@@ -37,6 +43,11 @@ from .status import DspyStatusLogger, log_timestamp
 from .types import GeneratedLessonPlan, NormalizedLessonDraft
 
 StageResultT = TypeVar("StageResultT")
+
+
+def seeded_brief(grade: str) -> ArtefactSpec:
+    """The lesson-plan spec as seeded, for a generation no caller briefed."""
+    return seed_specification(ArtefactType.LESSON_PLAN).brief(reader_for(grade))
 
 
 class _UnsupportedGenerationPayloadError(Exception):
@@ -161,6 +172,7 @@ class LessonGenerationService:
         evidence_selection_strategy: str | None = None,
         grounding_mode: str = "manual_linkage",
         curated_objectives: list[JsonObject] | None = None,
+        brief: ArtefactSpec | None = None,
     ) -> GeneratedLessonPlan:
         inputs = prepare_generation_inputs(
             session_context=session_context,
@@ -170,6 +182,7 @@ class LessonGenerationService:
             default_strategy=self.default_evidence_selection_strategy,
             grounding_mode=grounding_mode,
             curated_objectives=curated_objectives,
+            brief=brief or seeded_brief(str(session_context.get("grade") or "")),
         )
 
         lm_calls_before = self.status_logger.lm_call_count() if self.status_logger else None
@@ -280,14 +293,17 @@ class LessonGenerationService:
                     artifacts=artifacts,
                     inputs=inputs,
                 )
-                issues = self.semantic_validator.collect_issues(
-                    lesson_plan_objectives=artifacts.lesson_plan_objectives,
-                    resolved_kcs=artifacts.resolved_kcs,
-                    step_evidence_by_objective=artifacts.step_evidence_plans,
-                    global_steps=normalized_draft.global_steps,
-                    textbook_records=inputs.textbook_records,
-                    curriculum_context=inputs.curriculum,
-                )
+                issues = [
+                    *self.semantic_validator.collect_issues(
+                        lesson_plan_objectives=artifacts.lesson_plan_objectives,
+                        resolved_kcs=artifacts.resolved_kcs,
+                        step_evidence_by_objective=artifacts.step_evidence_plans,
+                        global_steps=normalized_draft.global_steps,
+                        textbook_records=inputs.textbook_records,
+                        curriculum_context=inputs.curriculum,
+                    ),
+                    *self._specification_issues(inputs, artifacts, normalized_draft),
+                ]
             except _UnsupportedGenerationPayloadError:
                 raise ValueError("lesson_generation_program returned unsupported payload") from None
             except (ValueError, ValidationError) as exc:
@@ -312,6 +328,24 @@ class LessonGenerationService:
         if best_artifacts is None or best_draft is None:
             raise ValueError("lesson plan generation produced no candidate plan")
         return best_artifacts, best_draft, list(best_issues or []), attempts
+
+    def _specification_issues(
+        self,
+        inputs: PreparedGenerationInputs,
+        artifacts: GenerationArtifacts,
+        draft: NormalizedLessonDraft,
+    ) -> list[str]:
+        """Where the plan this attempt makes breaks the lesson document or the plan spec."""
+        plan = self.session_plan_assembler.assemble(
+            session=inputs.session,
+            session_plan_content=self.session_plan_assembler.build_content(
+                session=inputs.session, inputs=inputs, artifacts=artifacts, draft=draft
+            ),
+        )
+        return [
+            *violations(as_document(plan)),
+            *unmet(plan, duration_minutes=inputs.session.duration_minutes),
+        ]
 
     def _refined_generation_metrics(
         self,

@@ -62,6 +62,16 @@ class ContentRecords(Protocol):
         """Whether the lesson's study has concluded, leaving its record read-only."""
         ...
 
+    async def class_pack_awaits_its_experiment(
+        self, db: AsyncSession, plan_version_id: str
+    ) -> bool:
+        """Whether the lesson's class revision note is still to come from its running experiment.
+
+        The class pack of a lesson an experiment runs on is that experiment's C4 pack; until
+        it exists, a pack made any other way would be a second one the lesson never uses.
+        """
+        ...
+
 
 class ClassTestQuestions(Protocol):
     """A class test's questions, read from the rows grading uses."""

@@ -8,7 +8,7 @@ nothing else. The endpoint statistic is a Wilcoxon signed-rank over learners.
 with constructed-response classwork no misconception is coded, so most cells are —
 and the report says how many survived rather than averaging placeholders.
 
-The report is committed; the run directories it reads are not. Judge rationales
+The report is committed; the run directories it reads are versioned by DVC. Judge rationales
 discuss anonymous learner codes and the packs, which is the analysis the study
 exists to produce; the raw scripts and states stay on this machine.
 

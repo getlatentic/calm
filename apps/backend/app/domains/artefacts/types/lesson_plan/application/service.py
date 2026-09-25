@@ -7,6 +7,9 @@ from typing import Protocol
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domains.artefacts.core.application.specifications import ContentSpecifications
+from app.domains.artefacts.core.domain.specification import specification_ref
+from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.types.lesson_plan.api.schemas import (
     ManualCurriculumObjective,
     ManualPlanContextResponse,
@@ -26,6 +29,8 @@ from app.domains.artefacts.types.lesson_plan.application.ports import (
     LessonPlanGeneratorPort,
     SessionPlanValidatorPort,
 )
+from app.domains.artefacts.types.lesson_plan.domain.lesson_document import as_document, violations
+from app.domains.artefacts.types.lesson_plan.domain.plan_requirements import unmet
 from app.domains.artefacts.types.lesson_plan.drafting.application.runtime import (
     GeneratedLessonPlan,
 )
@@ -48,6 +53,7 @@ from app.domains.artefacts.types.lesson_plan.infrastructure.repository import (
 )
 from app.domains.replay.application.recorder import replay_context
 from app.shared.json_types import JsonObject
+from app.shared.readers import reader_for
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +62,8 @@ class SessionNotFoundError(Exception):
     pass
 
 
-@dataclass(frozen=True)
+# Not frozen: Python sets __traceback__ on an exception as it passes through a context manager.
+@dataclass(eq=False)
 class PlanValidationError(Exception):
     detail: object
 
@@ -90,11 +97,13 @@ class LessonPlanApplicationService:
         db: AsyncSession,
         generator: LessonPlanGeneratorPort,
         validator: SessionPlanValidatorPort,
+        specifications: ContentSpecifications,
         diagnostic_service: DiagnosticGenerator | None = None,
     ) -> None:
         self._db = db
         self._generator = generator
         self._validator = validator
+        self._specifications = specifications
         self._diagnostic_service = diagnostic_service
         self._payload_builder = SessionContextPayloadBuilder()
 
@@ -160,6 +169,10 @@ class LessonPlanApplicationService:
                 "diagnostic auto-generation failed for %s", plan_version_id, exc_info=True
             )
 
+    async def has_session(self, session_id: str) -> bool:
+        """Whether there is a lesson to draft a plan for."""
+        return await build_session_context(self._db, session_id) is not None
+
     async def generate(
         self, payload: PlanGenerateRequest, *, source_type: str = "generated"
     ) -> PlanGenerateResponse:
@@ -168,6 +181,7 @@ class LessonPlanApplicationService:
             raise SessionNotFoundError(payload.session_id)
 
         generation_payloads = self._payload_builder.build(session_context)
+        specification = await self._specifications.current(self._db, ArtefactType.LESSON_PLAN)
 
         try:
             with replay_context(
@@ -185,7 +199,9 @@ class LessonPlanApplicationService:
                     evidence_selection_strategy=payload.evidence_selection_strategy,
                     grounding_mode=generation_payloads.grounding_mode,
                     curated_objectives=generation_payloads.curated_objectives,
+                    brief=specification.brief(reader_for(session_context.grade or "")),
                 )
+            generation.run_metadata.update(specification_ref(specification))
         except ValueError as exc:
             logger.exception(
                 "Plan generation validation error",
@@ -481,4 +497,13 @@ class LessonPlanApplicationService:
             session_id=str(plan.lesson_period_id),
             version_status=plan_version.status,
             compiled_artefact_id=compiled_artefact_id,
+            unmet_requirements=await self._unmet_requirements(
+                normalized, str(plan.lesson_period_id)
+            ),
         )
+
+    async def _unmet_requirements(self, plan: JsonObject, session_id: str) -> list[str]:
+        """What the plan, as it stands, leaves of the lesson document and the plan spec."""
+        session_context = await build_session_context(self._db, session_id)
+        duration = session_context.duration_minutes if session_context else None
+        return [*violations(as_document(plan)), *unmet(plan, duration_minutes=duration)]

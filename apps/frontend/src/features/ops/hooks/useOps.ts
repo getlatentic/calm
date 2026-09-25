@@ -13,10 +13,10 @@ export function useOpsHealth() {
   });
 }
 
-export function useOpsTasks() {
+export function useOpsJobs(state?: string | null) {
   return useQuery({
-    queryKey: [...OPS_KEY, "tasks"],
-    queryFn: opsApi.tasks,
+    queryKey: [...OPS_KEY, "jobs", state ?? "all"],
+    queryFn: () => opsApi.jobs(state),
     refetchInterval: POLL_MS,
   });
 }
@@ -36,7 +36,7 @@ export function useOpsActions() {
     void queryClient.invalidateQueries({ queryKey: OPS_KEY });
   };
   return {
-    revokeTask: useMutation({ mutationFn: opsApi.revokeTask, onSuccess: invalidate }),
+    cancelJob: useMutation({ mutationFn: opsApi.cancelJob, onSuccess: invalidate }),
     redispatch: useMutation({ mutationFn: opsApi.redispatch, onSuccess: invalidate }),
     cancel: useMutation({ mutationFn: opsApi.cancel, onSuccess: invalidate }),
   };

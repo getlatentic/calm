@@ -12,17 +12,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.retry import run_with_deadlock_retry
 from app.domains.artefacts.core.application.specifications import ContentSpecifications
-from app.domains.artefacts.core.domain.specification import ContentSpecification
+from app.domains.artefacts.core.domain.specification import ArtefactSpec, ContentSpecification
 from app.domains.artefacts.core.domain.types import ArtefactType
 from app.domains.artefacts.specifications.seed import seed_specification
-from app.domains.assessments.application.diagnostic_generator import DiagnosticItemGenerator
+from app.domains.assessments.application.diagnostic_generator import (
+    DiagnosticItemGenerator,
+    DiagnosticMCQItem,
+)
+from app.domains.assessments.domain.item_checks import is_sound
+from app.domains.assessments.domain.option_order import placed
 from app.domains.curriculum.models.exit_tickets import ExitTicketItem
 from app.domains.replay.application.recorder import replay_context
-from app.shared.json_types import JsonObject
 from app.shared.readers import reader_for
 from app.shared.session_plan_view import LessonPlanObjectiveView, SessionPlanView
 
 logger = logging.getLogger(__name__)
+
+#: How many draws an objective gets to yield enough gradable items.
+_DRAWS = 3
 
 _SUBTOPIC_SQL = text(
     """
@@ -136,6 +143,35 @@ class DiagnosticGenerationService:
             return seed_specification(ArtefactType.DIAGNOSTIC)
         return await self.specifications.current(db, ArtefactType.DIAGNOSTIC)
 
+    async def _sound_items(
+        self,
+        *,
+        brief: ArtefactSpec,
+        objective_text: str,
+        subject: str,
+        grade: str,
+        topic: str,
+        item_count: int,
+    ) -> list[DiagnosticMCQItem]:
+        """An objective's gradable items, drawing afresh while a draw leaves too few."""
+        kept: dict[str, DiagnosticMCQItem] = {}
+        for draw in range(_DRAWS):
+            items = await self.generator.generate(
+                brief=brief,
+                objective_text=objective_text,
+                subject=subject,
+                grade=grade,
+                topic=topic,
+                item_count=item_count,
+                draw=draw,
+            )
+            for item in items:
+                if is_sound(item.options, item.correct_option):
+                    kept.setdefault(item.stem.strip(), item)
+            if len(kept) >= item_count:
+                break
+        return list(kept.values())
+
     async def _build_item_payloads(
         self,
         *,
@@ -157,7 +193,7 @@ class DiagnosticGenerationService:
         payloads: list[dict[str, object]] = []
         for objective in objectives:
             with replay_context(lesson_objective_id=objective.lesson_objective_id):
-                items = await self.generator.generate(
+                items = await self._sound_items(
                     brief=brief,
                     objective_text=objective.objective_text or "",
                     subject=subject,
@@ -165,23 +201,24 @@ class DiagnosticGenerationService:
                     topic=topic,
                     item_count=item_count,
                 )
+            if not items:
+                raise DiagnosticGenerationError("objective_has_no_gradable_items")
             for item in items:
-                if item.correct_option not in item.options:
-                    continue  # skip malformed item
-                distractors: JsonObject = {
+                distractors = {
                     key: code
                     for key, code in item.distractor_misconceptions.items()
                     if key in item.options and key != item.correct_option
                 }
+                options = placed(item.options, item.correct_option, distractors, stem=item.stem)
                 payloads.append(
                     {
                         "subtopic_id": subtopic_id,
                         "plan_version_id": plan_version_id,
                         "lesson_objective_id": objective.lesson_objective_id,
                         "stem": item.stem,
-                        "correct_option": item.correct_option,
-                        "options": item.options,
-                        "option_misconceptions": distractors or None,
+                        "correct_option": options.correct_option,
+                        "options": options.options,
+                        "option_misconceptions": options.misconceptions or None,
                         "difficulty": item.difficulty,
                     }
                 )

@@ -141,10 +141,11 @@ class ArtefactApplicationService:
         )
 
     async def export_review_pack(self, *, db: AsyncSession, artefact: Artefact) -> Artefact:
-        artefact.artefact_refs = self.artefact_store.export_review_pack(
-            artefact.artefact_id,
-            artefact.manifest,
-        )
+        # The export adds where it wrote to what the artefact records, such as its grounding.
+        artefact.artefact_refs = {
+            **(artefact.artefact_refs or {}),
+            **self.artefact_store.export_review_pack(artefact.artefact_id, artefact.manifest),
+        }
         await db.commit()
         await db.refresh(artefact)
         return artefact

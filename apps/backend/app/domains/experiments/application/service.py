@@ -63,6 +63,8 @@ class ExperimentApplicationQueries(Protocol):
 
     async def get_plan_version(self, plan_version_id: str) -> PlanStatusRecord | None: ...
 
+    async def approved_lesson_note(self, plan_version_id: str) -> object | None: ...
+
     async def get_plan_version_plan(
         self, *, plan_version_id: str
     ) -> tuple[object, PlanIdentity] | None: ...
@@ -94,7 +96,7 @@ class ExperimentApplicationService:
         and variants) are first-class, so this is not idempotent. The parent study
         is required; the experiment is created against the lesson it studies, and
         its own plan is authored + frozen by the assigned teacher afterwards
-        (``author_experiment_plan`` / ``freeze_experiment_plan``), which is what
+        (``draft_experiment_plan`` / ``freeze_experiment_plan``), which is what
         triggers C0–C3.
         """
         investigation = await self.repository.get_investigation(investigation_id)
@@ -135,20 +137,13 @@ class ExperimentApplicationService:
         await db.refresh(experiment)
         return experiment
 
-    async def author_experiment_plan(
-        self,
-        *,
-        db: AsyncSession,
-        authoring_store: ExperimentAuthoringStore,
-        experiment_id: str,
-        actor: Actor,
-    ) -> Experiment:
-        """Author the experiment's OWN plan — the assigned teacher's action.
+    async def check_plan_authoring(
+        self, *, db: AsyncSession, experiment_id: str, actor: Actor
+    ) -> None:
+        """Refuse now what drafting the experiment's plan would refuse.
 
-        Mints a FRESH ``LessonPlan`` + ``PlanVersion`` (marked
-        ``source_type="experiment_generated"``) on the experiment's lesson, via the
-        same drafting pipeline the teacher uses in production, then binds it. The
-        teacher may only do this for a class + subject they teach (manager bypasses).
+        The draft itself runs as a job; only an experiment with a lesson, authored by a
+        teacher of that class (a manager bypasses), is ever queued.
         """
         experiment = await self.repository.get_experiment(experiment_id)
         if experiment is None:
@@ -159,20 +154,31 @@ class ExperimentApplicationService:
             db, actor=actor, lesson_period_id=experiment.lesson_period_id
         )
 
+    async def draft_experiment_plan(
+        self,
+        *,
+        db: AsyncSession,
+        authoring_store: ExperimentAuthoringStore,
+        experiment_id: str,
+    ) -> str:
+        """Draft the experiment's OWN plan and bind it; returns the new plan version's id.
+
+        Mints a FRESH ``LessonPlan`` + ``PlanVersion`` (marked
+        ``source_type="experiment_generated"``) on the experiment's lesson, via the same
+        drafting pipeline the teacher uses in production, then binds it.
+        """
+        experiment = await self.repository.get_experiment(experiment_id)
+        if experiment is None:
+            raise ExperimentApplicationError(404, "experiment_not_found")
+        if experiment.lesson_period_id is None:
+            raise ExperimentApplicationError(409, "experiment_lesson_missing")
+
         from app.domains.artefacts.types.lesson_plan.api.schemas import PlanGenerateRequest
-        from app.domains.artefacts.types.lesson_plan.application.service import (
-            LessonPlanApplicationService,
-        )
-        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
-            get_lesson_generation_service,
-            get_session_plan_validator,
+        from app.domains.artefacts.types.lesson_plan.deps import (
+            lesson_plan_service,
         )
 
-        plan_service = LessonPlanApplicationService(
-            db=db,
-            generator=get_lesson_generation_service(),
-            validator=get_session_plan_validator(),
-        )
+        plan_service = lesson_plan_service(db)
         result = await plan_service.generate(
             PlanGenerateRequest(session_id=str(experiment.lesson_period_id)),
             source_type="experiment_generated",
@@ -182,7 +188,7 @@ class ExperimentApplicationService:
             experiment_id=experiment_id,
             plan_version_id=result.version_id,
         )
-        return await self.get_experiment(experiment_id=experiment_id)
+        return result.version_id
 
     async def author_experiment_plan_manual(
         self,
@@ -196,7 +202,7 @@ class ExperimentApplicationService:
     ) -> Experiment:
         """Author the experiment's OWN plan from hand-entered content (FD-01).
 
-        The manual counterpart of :meth:`author_experiment_plan`: instead of the
+        The manual counterpart of :meth:`draft_experiment_plan`: instead of the
         LLM drafting pipeline, the teacher/researcher supplies the plan content,
         which is validated against ``SessionPlan`` and bound to the experiment.
         Ownership is asserted here (a research-manager bypasses), so the inner
@@ -212,19 +218,13 @@ class ExperimentApplicationService:
         )
 
         from app.domains.artefacts.types.lesson_plan.application.service import (
-            LessonPlanApplicationService,
             PlanValidationError,
         )
-        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
-            get_lesson_generation_service,
-            get_session_plan_validator,
+        from app.domains.artefacts.types.lesson_plan.deps import (
+            lesson_plan_service,
         )
 
-        plan_service = LessonPlanApplicationService(
-            db=db,
-            generator=get_lesson_generation_service(),
-            validator=get_session_plan_validator(),
-        )
+        plan_service = lesson_plan_service(db)
         try:
             result = await plan_service.create_manual(
                 session_id=str(experiment.lesson_period_id),
@@ -325,23 +325,15 @@ class ExperimentApplicationService:
         if plan_version_id is None:
             raise ExperimentApplicationError(409, "experiment_plan_not_authored")
 
-        from app.domains.artefacts.types.lesson_plan.application.service import (
-            LessonPlanApplicationService,
-        )
-        from app.domains.artefacts.types.lesson_plan.drafting.deps import (
-            get_lesson_generation_service,
-            get_session_plan_validator,
+        from app.domains.artefacts.types.lesson_plan.deps import (
+            lesson_plan_service,
         )
 
         plan_version = await self.repository.get_plan_version(plan_version_id)
         if plan_version is None:
             raise ExperimentApplicationError(404, "plan_version_not_found")
         if plan_version.status != PlanVersionStatus.APPROVED:
-            plan_service = LessonPlanApplicationService(
-                db=db,
-                generator=get_lesson_generation_service(),
-                validator=get_session_plan_validator(),
-            )
+            plan_service = lesson_plan_service(db)
             role_label = "teacher" if actor.role == ROLE_TEACHER else "research manager"
             owner_teacher_id = actor.teacher_id if actor.role == ROLE_TEACHER else None
             await plan_service.approve(
@@ -426,10 +418,10 @@ class ExperimentApplicationService:
 
         Runs the H1 build (the research conditions + the class revision note the
         teacher reviews) in the background. Requires the plan to be authored +
-        accepted first; the owning teacher (or a research manager) may trigger
-        it. The execution guard rejects a duplicate in-flight/succeeded run, so
-        re-clicking is safe. Errors surface to the caller (unlike the old
-        best-effort auto-trigger) because this is now a deliberate button.
+        accepted, and its lesson note approved, first; the owning teacher (or a
+        research manager) may trigger it. The execution guard rejects a duplicate
+        in-flight/succeeded run, so re-clicking is safe. Errors surface to the caller,
+        because this is a deliberate button.
         """
         experiment = await self.repository.get_experiment(experiment_id)
         if experiment is None:
@@ -442,6 +434,10 @@ class ExperimentApplicationService:
             raise ExperimentApplicationError(404, "plan_version_not_found")
         if plan_version.status != PlanVersionStatus.APPROVED:
             raise ExperimentApplicationError(409, "accept_the_plan_first")
+        # The note-reading conditions are grounded in the teacher's lesson note, as the
+        # study's were, so the class note waits until the teacher has approved one.
+        if await self.repository.approved_lesson_note(plan_version_id) is None:
+            raise ExperimentApplicationError(409, "approve_the_lesson_note_first")
         if actor.role == ROLE_TEACHER and actor.teacher_id is not None:
             from app.domains.artefacts.types.lesson_plan.application.ownership import (
                 teacher_owns_plan_version,
@@ -458,6 +454,7 @@ class ExperimentApplicationService:
                 experiment_id=experiment.experiment_id,
                 hypothesis=Hypothesis.H1,
                 runtime_snapshot={"trigger": "teacher_create_review_note"},
+                requested_by=actor.auth_id,
             )
         )
         return experiment

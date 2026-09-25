@@ -33,7 +33,7 @@ class SectionsInvalid(SystemExit):
 
 
 def _text(element: etree._Element | None) -> str:
-    return "".join(element.itertext()).strip() if element is not None else ""
+    return "".join(map(str, element.itertext())).strip() if element is not None else ""
 
 
 def _objective_ids(curriculum: Path) -> list[str]:

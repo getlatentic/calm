@@ -32,12 +32,15 @@ def readiness_response(
     base_pack_approved: bool,
     h2_base_pack_artefact_id: str | None = None,
     h2_base_approved: bool = False,
+    lesson_note_artefact_id: str | None = None,
+    lesson_note_approved: bool = False,
 ) -> ExperimentReadinessResponse:
     """Compute the readiness flags for one experiment (h1/h2 ready + supporting flags).
 
     The base pack is the C4 condition-run artefact, the lesson's class pack the teacher
     reviews: *ready* once H1 has generated it and *approved* once the teacher has. H2
     personalises the first draw's C3 pack instead, so it gates on ``h2_base_approved``.
+    H1 waits for the lesson note too: the conditions that read one are defined by it.
     """
     focal_learner_count = len(experiment.focal_learner_ids or [])
     selected_focal_count = len(selected_focal_learners)
@@ -57,12 +60,14 @@ def readiness_response(
     return ExperimentReadinessResponse(
         lesson_approved=lesson_approved,
         baseline_selected=True,
-        h1_ready=lesson_approved,
+        h1_ready=lesson_approved and lesson_note_approved,
         base_pack_ready=base_pack_ready,
         base_pack_approved=base_pack_approved,
         base_pack_artefact_id=base_pack_artefact_id,
         h2_base_pack_artefact_id=h2_base_pack_artefact_id,
         h2_base_approved=h2_base_approved,
+        lesson_note_artefact_id=lesson_note_artefact_id,
+        lesson_note_approved=lesson_note_approved,
         learner_evidence_ready=learner_evidence_ready,
         h2_ready=h2_ready,
     )

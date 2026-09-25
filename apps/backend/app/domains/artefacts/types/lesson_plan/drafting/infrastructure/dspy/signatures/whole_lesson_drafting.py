@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import dspy
 
+from app.domains.artefacts.core.domain.specification import ArtefactSpec
 from app.domains.artefacts.types.lesson_plan.drafting.schemas.session_plan import (
     AssessmentItem,
     CandidateKC,
@@ -64,6 +65,10 @@ class DraftWholeLessonPlanSignature(dspy.Signature):
     - assessments: at least one AssessmentItem aligned to the objectives.
     """
 
+    artefact_spec: ArtefactSpec = dspy.InputField(
+        desc="The lesson-plan specification: what the plan is, who it is for, and the "
+        "requirements it must meet. Follow every requirement exactly."
+    )
     scope_context = dspy.InputField(
         desc="Subject/track/grade/term/week/topic/subtopic of the lesson."
     )

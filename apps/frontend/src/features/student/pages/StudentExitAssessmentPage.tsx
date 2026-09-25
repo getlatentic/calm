@@ -50,8 +50,6 @@ export default function StudentExitAssessmentPage() {
     questionsQuery,
     answeredByObjective,
     selectLesson,
-    prepareDiagnostic,
-    isPreparing,
     submit,
     isSubmitting,
     submitSurvey,
@@ -92,14 +90,10 @@ export default function StudentExitAssessmentPage() {
 
           {questionsQuery.isSuccess && !hasItems && (
             <div className="rounded-2xl border border-(--line) bg-(--surface) p-5">
-              <p className="text-(--ink)">This lesson doesn&apos;t have an assessment yet.</p>
-              <Button
-                variant="primary"
-                onClick={() => prepareDiagnostic()}
-                disabled={isPreparing}
-              >
-                {isPreparing ? "Preparing…" : "Prepare my assessment"}
-              </Button>
+              <p className="text-(--ink)">Your teacher hasn&apos;t sent this lesson&apos;s test yet.</p>
+              <p className="mt-1 text-sm text-(--muted)">
+                Check back once they&apos;ve sent it to your class.
+              </p>
             </div>
           )}
 
@@ -152,7 +146,10 @@ export default function StudentExitAssessmentPage() {
           {/* Screen 3 — confirmation (questions leave the screen on submit —
               2026-06-10 dress-rehearsal finding). */}
           {phase === "done" && (
-            <ExitAssessmentSubmittedPanel answeredByObjective={answeredByObjective} />
+            <ExitAssessmentSubmittedPanel
+              objectives={objectives}
+              answeredByObjective={answeredByObjective}
+            />
           )}
           {hasError && (
             <p className="text-(--accent-deep)">Something went wrong. Please try again.</p>

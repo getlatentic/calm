@@ -43,11 +43,11 @@ from app.domains.experiments.application.investigation_service import Investigat
 from app.domains.experiments.application.investigation_store import InvestigationStore
 from app.domains.experiments.application.launch_ports import (
     ExecutionLaunchStore,
-    LaunchExperiments,
 )
 from app.domains.experiments.application.lookups import ExecutionIdentityReader
 from app.domains.experiments.application.packet_export_store import PacketExportStore
 from app.domains.experiments.application.service import ExperimentApplicationQueries
+from app.domains.experiments.application.study_record import StudyRecordQuery
 from app.domains.experiments.application.workflow_query import ExperimentWorkflowQuery
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
 from app.domains.experiments.infrastructure.sqlalchemy_execution_launch_store import (
@@ -56,6 +56,7 @@ from app.domains.experiments.infrastructure.sqlalchemy_execution_launch_store im
 from app.domains.experiments.infrastructure.sqlalchemy_experiment_store import (
     SqlAlchemyExperimentStore,
 )
+from app.domains.experiments.infrastructure.study_record import SqlAlchemyStudyRecord
 
 
 def experiment_repository(db: AsyncSession = Depends(get_db)) -> ExperimentRepository:
@@ -88,14 +89,14 @@ def experiment_view_query(
     repository: ExperimentRepository = Depends(experiment_repository),
 ) -> ExperimentViewQuery:
     """Compose the experiment header/detail read model from narrow roles."""
-    return ExperimentViewQuery(repository, repository)
+    return ExperimentViewQuery(repository, repository, repository)
 
 
 def experiment_list_query(
     repository: ExperimentRepository = Depends(experiment_repository),
 ) -> ExperimentListQuery:
-    """Compose the batched dashboard-list query from its three read roles."""
-    return ExperimentListQuery(repository, repository, repository)
+    """Compose the batched dashboard-list query from its four read roles."""
+    return ExperimentListQuery(repository, repository, repository, repository)
 
 
 def experiment_execution_view_query(
@@ -131,13 +132,6 @@ def launch_execution(
 ) -> LaunchExecution:
     """The finished launch operation; HTTP, worker and CLI all receive this."""
     return LaunchExecution(store)
-
-
-def launch_experiments(
-    store: ExecutionLaunchStore = Depends(execution_launch_store),
-) -> LaunchExperiments:
-    """Retry needs the launch reads without the transaction they normally wrap."""
-    return store.experiments
 
 
 def experiment_execution_view_reader(
@@ -199,3 +193,11 @@ def experiment_workflow_query(
     both, so the composition happens here rather than inside the use case.
     """
     return ExperimentWorkflowQuery(access, experiment_view.build_detail, statistics)
+
+
+def study_record_query(
+    db: AsyncSession = Depends(get_db),
+    repository: ExperimentRepository = Depends(experiment_repository),
+) -> StudyRecordQuery:
+    """An experiment's record: provenance, rater schedule and the study's ratings."""
+    return StudyRecordQuery(repository, SqlAlchemyStudyRecord(db))

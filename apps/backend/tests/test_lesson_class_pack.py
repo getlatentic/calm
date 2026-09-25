@@ -21,7 +21,7 @@ from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
 from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_class_pack,
 )
-from app.domains.assessments import tasks
+from app.domains.assessments import jobs
 from app.domains.content.domain.types import ContentType, Level
 from app.domains.content.infrastructure.records import SqlAlchemyContentRecords
 from app.domains.experiments.domain.types import ConditionRunStatus
@@ -152,10 +152,10 @@ async def test_a_learners_pack_is_written_by_the_version_that_wrote_its_class_pa
     async def _session():  # type: ignore[no-untyped-def]
         yield db
 
-    monkeypatch.setattr(tasks, "AsyncSessionLocal", _session)
-    monkeypatch.setattr(tasks, "build_generation_job_service", _Jobs)
-    monkeypatch.setattr(tasks, "build_student_pack_service", _build)
+    monkeypatch.setattr(jobs, "AsyncSessionLocal", _session)
+    monkeypatch.setattr(jobs, "build_generation_job_service", _Jobs)
+    monkeypatch.setattr(jobs, "build_student_pack_service", _build)
 
-    await tasks.generate_student_pack_async("GEN-1")
+    await jobs.generate_student_pack("GEN-1")
 
     assert built_with == [ReviewPackPipeline.V2026_08_25]

@@ -1,10 +1,14 @@
 """Run C0-C3 over the frozen lesson set and record a labelled evaluation run.
 
+Each run writes to a folder of its own, named for its label (or its inputs' fingerprint)
+and the UTC second it started; `--resume <run>` carries on with an interrupted one.
+
 Examples:
 
     uv run python -m experiments.h1_condition_eval.runner
     uv run python -m experiments.h1_condition_eval.runner --label pre
     uv run python -m experiments.h1_condition_eval.runner --lessons t3-w02
+    uv run python -m experiments.h1_condition_eval.runner --resume pre-20260925T183005Z
 """
 
 import argparse
@@ -22,11 +26,12 @@ from experiments.h1_condition_eval.config import RunConfig
 from experiments.h1_condition_eval.execution import run_evaluation
 from experiments.h1_condition_eval.fingerprints import diff_fingerprints
 from experiments.h1_condition_eval.generator_arms import GENERATOR_ARMS
+from experiments.run_folders import add_run_arguments
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--label", help="name this run instead of fingerprinting its inputs")
+    add_run_arguments(parser, stem_help="name this run instead of fingerprinting its inputs")
     parser.add_argument("--lessons", nargs="*", help="restrict to these lesson keys")
     parser.add_argument("--notes", default="", help="what this run is testing")
     parser.add_argument(
@@ -114,6 +119,7 @@ def main() -> int:
         run_evaluation(
             RunConfig(
                 label=args.label,
+                resume=args.resume,
                 lessons=tuple(args.lessons or ()),
                 notes=args.notes,
                 model=args.model,

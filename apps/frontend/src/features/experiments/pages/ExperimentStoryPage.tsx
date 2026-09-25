@@ -1,10 +1,17 @@
 import { useState } from "react";
 
-import { Badge } from "@/shared/components/ui/Badge";
+import { Picker } from "@/shared/components/ui/Picker";
+import { ClassworkByObjective } from "@/features/study-classwork/ClassworkByObjective";
+import { useLearnerClasswork } from "@/features/study-classwork/useLearnerClasswork";
+import { StudyLessonResults } from "@/features/study-ratings/StudyLessonResults";
+import { useStudyRatingsTally } from "@/features/study-ratings/useStudyRatings";
 
+import { EvaluationCharts } from "../components/charts/EvaluationCharts";
 import { JourneyDiagnostic } from "../components/JourneyDiagnostic";
 import { JourneyPack } from "../components/JourneyPack";
 import { JourneySlide, JourneySlides } from "../components/JourneySlides";
+import { LearnerStateTable } from "../components/LearnerStateTable";
+import { SectionCompare } from "../components/SectionCompare";
 import { StoryLessonPlan } from "../components/StoryLessonPlan";
 import { StoryRatings } from "../components/StoryRatings";
 import { StoryStepTrace } from "../components/StoryStepTrace";
@@ -13,7 +20,7 @@ import { useExperiment } from "../hooks/useExperiments";
 import { useExperimentComparison } from "../hooks/useExperimentComparison";
 import { useExperimentRatings, useExperimentStatistics } from "../hooks/useExperimentResults";
 import { useExperimentStory } from "../hooks/useExperimentStory";
-import { EvaluationCharts } from "../components/charts/EvaluationCharts";
+import { objectiveStates } from "../lib/learnerState";
 
 const BAND_LABEL: Record<string, string> = {
   remediate: "Remediate",
@@ -23,82 +30,71 @@ const BAND_LABEL: Record<string, string> = {
 };
 
 /**
- * The Experiment Story: one experiment's pipeline as a progressive slide deck —
- * lesson → exit diagnostic → learner band → class base pack → personalised pack →
- * ratings — rendered with the real artefacts. Each LLM-backed step carries a
- * "Show how this was generated" drill-down that replays the generation log that
- * produced it, so the story is both readable and traceable to the raw LLM calls.
+ * The Experiment Story: one learner's way through the experiment, a step at a time —
+ * scheme of work, lesson plan, the learner's evidence (their marked class work, or the
+ * exit diagnostic), how they stood on each objective, the class note beside their
+ * personalised note, and the ratings — each rendered from the real artefacts. A step the
+ * app generated can replay the generation log behind it.
  */
 export default function ExperimentStoryPage({ experimentId }: { experimentId: string }) {
   const experimentQuery = useExperiment(experimentId);
   const comparison = useExperimentComparison(experimentId);
   const ratings = useExperimentRatings(experimentId);
   const statistics = useExperimentStatistics(experimentId);
+  const planVersionId = experimentQuery.data?.plan_version_id ?? null;
+  const studyTally = useStudyRatingsTally(planVersionId ? [planVersionId] : []).data?.[0];
   const story = useExperimentStory(experimentId);
-  const planVersionId = experimentQuery.data?.plan_version_id;
-  const diagnostic = useDiagnosticQuestions(planVersionId);
+  const diagnostic = useDiagnosticQuestions(planVersionId ?? undefined);
 
   const bands = comparison.data?.h2_bands ?? [];
   const [bandLearner, setBandLearner] = useState<string | null>(null);
   const band = bands.find((entry) => entry.learner_id === bandLearner) ?? bands[0];
+  const classwork = useLearnerClasswork(planVersionId, band?.learner_id ?? "").data;
 
   const experiment = experimentQuery.data;
   const lessonTitle = experiment?.lesson_title ?? band?.base?.topic ?? "Lesson";
   const bandLabel = band ? (BAND_LABEL[band.band] ?? band.band) : "the learner";
+  const objectives = (story.data?.lesson_plan?.lesson_plan_objectives ?? []).map((objective) => ({
+    id: objective.lesson_objective_id ?? "",
+    text: objective.objective_text ?? "",
+  }));
+  const focalCase = (experiment?.executions ?? [])
+    .filter((execution) => execution.hypothesis === "H2")
+    .flatMap((execution) => execution.focal_cases ?? [])
+    .find((item) => item.learner_id === band?.learner_id);
+  const hasClasswork = (classwork?.questions.length ?? 0) > 0;
 
   const stageByKey = Object.fromEntries(
     (story.data?.stages ?? []).map((stage) => [stage.key, stage] as const)
   );
   const traceFor = (key: string) => {
-    const stage = stageByKey[key];
-    if (!stage) return undefined;
-    const correlationIds = stage.correlation_ids;
-    return (
+    const correlationIds = stageByKey[key]?.correlation_ids ?? [];
+    return correlationIds.length > 0 ? (
       <StoryStepTrace
-        correlationId={correlationIds[correlationIds.length - 1] ?? null}
+        correlationId={correlationIds[correlationIds.length - 1]}
         runCount={correlationIds.length}
-        note={stage.note}
       />
-    );
+    ) : undefined;
   };
 
   const curriculum = story.data?.curriculum;
-  const curriculumChips = [
-    { label: "Subject", value: curriculum?.subject },
-    { label: "Class", value: curriculum?.grade },
-    { label: "Term", value: curriculum?.term },
-    { label: "Week", value: curriculum?.week != null ? String(curriculum.week) : null },
-  ].filter((chip) => Boolean(chip.value));
+  const place = [
+    curriculum?.subject,
+    curriculum?.grade,
+    curriculum?.term,
+    curriculum?.week != null ? `Week ${curriculum.week}` : null,
+  ].filter(Boolean);
 
   const slides: JourneySlide[] = [
     {
       title: "Scheme of work",
       subtitle: "Where the teacher started",
       body: (
-        <div className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            {curriculumChips.map((chip) => (
-              <span
-                key={chip.label}
-                className="rounded-none border border-(--line) px-3 py-1 text-xs text-(--muted)"
-              >
-                <span className="font-semibold text-(--ink)">{chip.label}:</span> {chip.value}
-              </span>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-lg bg-(--panel) px-2 py-1 text-(--muted)">
-              {curriculum?.topic ?? "Topic"}
-            </span>
-            <span className="text-(--muted)">→</span>
-            <span className="rounded-lg bg-(--accent-soft) px-2 py-1 font-medium text-(--accent-deep)">
-              {curriculum?.subtopic ?? lessonTitle}
-            </span>
-            <span className="text-xs text-(--muted)">(this lesson)</span>
-          </div>
-          <p className="text-sm text-(--muted)">
-            The teacher picked this subtopic from the scheme of work; the lesson plan that follows is
-            what they authored for it.
+        <div className="space-y-1 text-sm">
+          <p className="text-(--muted)">{place.join(" · ")}</p>
+          <p className="text-(--ink)">
+            <span className="text-(--muted)">{curriculum?.topic ?? "Topic"} › </span>
+            <span className="font-medium">{curriculum?.subtopic ?? lessonTitle}</span>
           </p>
         </div>
       ),
@@ -109,42 +105,69 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
       trace: traceFor("lesson_plan"),
       body: <StoryLessonPlan plan={story.data?.lesson_plan} />,
     },
+    hasClasswork && classwork
+      ? {
+          title: "Class work",
+          subtitle: "What the learner answered, as the teacher marked it",
+          body: <ClassworkByObjective classwork={classwork} objectives={objectives} />,
+        }
+      : {
+          title: "Exit assessment",
+          subtitle: "What the learner answered",
+          trace: traceFor("diagnostic"),
+          body: <JourneyDiagnostic objectives={diagnostic.data?.objectives ?? []} />,
+        },
     {
-      title: "Exit assessment (MCQ diagnostic)",
-      subtitle: "What the student answered",
-      trace: traceFor("diagnostic"),
-      body: <JourneyDiagnostic objectives={diagnostic.data?.objectives ?? []} />,
-    },
-    {
-      title: "Learner band",
-      subtitle: band?.learner_id,
+      title: "Learner state",
+      subtitle: hasClasswork
+        ? "Each objective's band, from the class work"
+        : "Each objective's band, from the diagnostic",
       trace: traceFor("learner_state"),
       body: band ? (
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-(--ink)">Diagnostic placed this learner in band:</span>
-          <Badge variant="accent">{bandLabel}</Badge>
-        </div>
+        <LearnerStateTable
+          states={objectiveStates(focalCase?.learner_state_snapshot)}
+          objectives={objectives}
+        />
       ) : (
-        <p className="text-sm italic text-(--muted)">No focal learner for this lesson.</p>
+        <p className="text-sm text-(--muted)">No focal learner for this lesson.</p>
       ),
     },
+    band?.base && band.personalised
+      ? {
+          title: "Class and personalised notes",
+          subtitle: `P0 beside P1 for ${band.learner_id} · ${bandLabel}`,
+          trace: (
+            <>
+              {traceFor("base")}
+              {traceFor("personalised")}
+            </>
+          ),
+          body: (
+            <SectionCompare
+              leftLabel="P0 · class note"
+              rightLabel="P1 · personalised"
+              rightBadge={bandLabel}
+              left={band.base}
+              right={band.personalised}
+              onSurface
+            />
+          ),
+        }
+      : {
+          title: "Class note",
+          subtitle: "The class revision note every learner starts from",
+          trace: traceFor("base"),
+          body: <JourneyPack manifest={band?.base ?? null} />,
+        },
     {
-      title: "Class base study pack",
-      subtitle: "The shared C3 base (P0)",
-      trace: traceFor("base"),
-      body: <JourneyPack manifest={band?.base ?? null} />,
-    },
-    {
-      title: "Personalised study pack",
-      subtitle: `P1 — adapted for ${bandLabel}`,
-      trace: traceFor("personalised"),
-      body: <JourneyPack manifest={band?.personalised ?? null} />,
-    },
-    {
-      title: "Expert ratings",
+      title: "Ratings",
       subtitle: "From the blinded evaluation",
       trace: traceFor("ratings"),
-      body: (
+      body: studyTally ? (
+        <div className="space-y-8">
+          <StudyLessonResults experimentId={experimentId} />
+        </div>
+      ) : (
         <div className="space-y-4">
           <StoryRatings ratings={ratings.data} />
           <EvaluationCharts statistics={statistics.data} variant="headline" />
@@ -153,36 +176,25 @@ export default function ExperimentStoryPage({ experimentId }: { experimentId: st
     },
   ];
 
+  const learnerPicker =
+    bands.length > 0 ? (
+      <Picker
+        stacked
+        label="Learner"
+        options={[...bands]
+          .sort((a, b) => a.learner_id.localeCompare(b.learner_id))
+          .map((entry) => ({
+            value: entry.learner_id,
+            label: `${entry.learner_id} · ${BAND_LABEL[entry.band] ?? entry.band}`,
+          }))}
+        value={band?.learner_id}
+        onChange={setBandLearner}
+      />
+    ) : null;
+
   return (
-    <div className="space-y-6">
-      <p className="pt-2 text-sm text-(--muted)">
-        The pipeline end to end — rendered artefacts, with every generated step traceable to its
-        raw LLM calls.
-      </p>
-
-      {bands.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-(--line) bg-(--surface) p-3">
-          <span className="text-xs font-semibold text-(--muted)">Representative learner</span>
-          <div className="flex flex-wrap gap-1">
-            {bands.map((entry) => (
-              <button
-                key={entry.learner_id}
-                type="button"
-                onClick={() => setBandLearner(entry.learner_id)}
-                className={`rounded-none px-3 py-1 text-xs font-medium transition ${
-                  entry.learner_id === band?.learner_id
-                    ? "bg-(--accent) text-white"
-                    : "border border-(--line) text-(--muted) hover:border-(--accent)"
-                }`}
-              >
-                {BAND_LABEL[entry.band] ?? entry.band}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <JourneySlides slides={slides} />
+    <div className="py-6">
+      <JourneySlides slides={slides} controls={learnerPicker} />
     </div>
   );
 }

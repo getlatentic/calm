@@ -153,5 +153,6 @@ class WholeLessonGenerationModule(dspy.Module):
             curriculum_objectives=request.curriculum_objective_payloads(),
             textbook_records=request.textbook_record_payloads(),
             prior_violations=prior_violations or [],
+            artefact_spec=request.brief,
         )
         return adapt_whole_plan_prediction(prediction, request)

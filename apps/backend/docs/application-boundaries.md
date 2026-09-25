@@ -75,10 +75,10 @@ must be injected. Do not introduce a class merely to hold one stateless function
 | --- | --- | --- |
 | HTTP request/response | `api/` | Pydantic body, query parameters, HTTP response schema |
 | CLI arguments/rendering | CLI adapter | argparse/Typer options, terminal table, exit code |
-| Worker message envelope | worker adapter | Celery task arguments, acknowledgement policy |
+| Job envelope | the job queue | job arguments, how an interrupted run is run again |
 | Use-case input/output | `application/` | frozen dataclass — an application record |
 | Business value/rule | `domain/` | `Hypothesis`, status transition, freeze policy |
-| External mechanism | `infrastructure/` | SQLAlchemy store, Celery publisher, DSPy adapter |
+| External mechanism | `infrastructure/` | SQLAlchemy store, job queue, DSPy adapter |
 
 An application output is not an ORM row and not an HTTP response model. It contains the
 information every transport may use. A transport may enrich its own response through a
@@ -91,7 +91,7 @@ A **persistence-neutral record** is what a store or reader returns; it is shaped
 read can produce and changes when the read does. One frequently feeds the other, and where
 a use case returns a loaded record unchanged the same class may serve both — but the reason
 to change still differs, so a record that must follow the read does not also get to define
-the use case's output. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, Celery, or
+the use case's output. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, or
 DSPy type, and both are what `types.py` means by *internal typed record*: that phrase is the
 location rule for the file, not a third kind of record.
 
@@ -118,7 +118,7 @@ Concrete infrastructure is selected at a composition root:
 
 - FastAPI: `api/deps.py`
 - CLI: `main()` or a dedicated CLI wiring module
-- worker: task/worker wiring
+- job: the job kind and its process
 - tests: the test fixture
 
 The composition root constructs the use case with its collaborators. The
@@ -141,7 +141,7 @@ async def create_execution(
 ```
 
 The route does not receive four repository roles and assemble the workflow itself. The
-use case does not construct SQLAlchemy, Celery, Redis, DSPy, or HTTP objects.
+use case does not construct SQLAlchemy, DSPy, or HTTP objects.
 Dependencies are bound once; per-call data travels through the input value.
 
 ## Stores and readers
@@ -338,7 +338,7 @@ when multiple sibling operations own the same contract.
 1. Can HTTP, CLI, a worker, and a unit test call the same use case?
 2. Does the public operation accept one application input and return one explicit output?
 3. Are collaborators injected at a composition root rather than passed as per-call data?
-4. Are FastAPI, CLI, SQLAlchemy, Celery, and DSPy types absent from the application
+4. Are FastAPI, CLI, SQLAlchemy, and DSPy types absent from the application
    input/output contract?
 5. Does the use case own sequencing and transaction timing?
 6. Are pure invariants expressed as domain rules rather than persistence branches?

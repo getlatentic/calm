@@ -24,7 +24,7 @@ from app.domains.experiments.application.execution_launch import (
     LaunchExecutionInput,
 )
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
-from app.domains.experiments.domain.launch_events import DeliveryState
+from app.infra.jobs.kinds import RUN_CONDITIONED_EXECUTION
 from tests.launch_collaborators import FakeLaunchStore
 
 
@@ -82,28 +82,17 @@ async def test_failed_h1_does_not_freeze() -> None:
 
 
 @pytest.mark.asyncio
-async def test_queued_and_its_intent_commit_together_exactly_once() -> None:
-    """A committed QUEUED execution always has a recoverable dispatch intent beside it."""
+async def test_queued_and_its_job_commit_together_exactly_once() -> None:
+    """A committed QUEUED execution always has the job that runs it beside it."""
     store = FakeLaunchStore()
 
     result = await _start(store, Hypothesis.H1)
 
-    assert store.events == ["stage", "stage_event", "commit"]
+    assert store.events == ["stage", "stage_job", "commit"]
     assert result.status == ExecutionStatus.QUEUED
-    event = store.staged_events[0]
-    assert event.payload == {"execution_id": result.execution_id}
-    assert event.pending_execution_db_id == result.id
-    assert event.delivery_state is DeliveryState.PENDING
-
-
-@pytest.mark.asyncio
-async def test_launch_publishes_nothing_on_the_request_path() -> None:
-    """The relay owns broker I/O; a broker outage cannot reach a launching caller."""
-    store = FakeLaunchStore()
-
-    await _start(store, Hypothesis.H1)
-
-    assert "publish" not in store.events
+    assert store.jobs_added == [
+        (RUN_CONDITIONED_EXECUTION, (result.execution_id,), result.execution_id)
+    ]
 
 
 @pytest.mark.asyncio
@@ -116,3 +105,21 @@ async def test_attempt_conflict_rolls_back_and_commits_nothing() -> None:
     assert exc.value.status_code == 409
     assert exc.value.detail == "generation_already_in_progress"
     assert store.events == ["stage", "rollback"]
+
+
+@pytest.mark.asyncio
+async def test_the_launched_job_names_who_started_it_so_they_can_follow_it() -> None:
+    store = FakeLaunchStore()
+    launch = LaunchExecution(store)  # type: ignore[arg-type]
+
+    await launch(
+        LaunchExecutionInput(
+            experiment_id="EXP-test",
+            hypothesis=Hypothesis.H1,
+            runtime_snapshot=None,
+            requested_by="code|teacher-1",
+        )
+    )
+
+    assert [kind for kind, _args, _subject in store.jobs_added] == [RUN_CONDITIONED_EXECUTION]
+    assert store.requesters == ["code|teacher-1"]

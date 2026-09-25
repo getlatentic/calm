@@ -1,47 +1,34 @@
 """Launch conditioned generation: a whole experiment, or one failed condition.
 
-Both entrypoints read the same shape — check the launch is allowed, then hand
-the work to the worker. What the worker then runs lives in
+Both entrypoints read the same shape — check the launch is allowed, then queue
+the job that does the work. What the worker then runs lives in
 ``conditioned_execution``; per-condition retries live in ``condition_retry``.
 """
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
 from app.domains.experiments.application.create_execution import create_execution
 from app.domains.experiments.application.errors import ExperimentApplicationError
-from app.domains.experiments.application.execution_dispatch import (
-    RUN_CONDITIONED_EXECUTION,
-    enqueue_condition_retry,
-)
 from app.domains.experiments.application.launch_policy import (
     ensure_h1_conditions_unfrozen,
     ensure_no_generation_in_flight,
     ensure_plan_is_approved,
 )
-from app.domains.experiments.application.launch_ports import (
-    ExecutionLaunchStore,
-    LaunchExperiments,
-)
+from app.domains.experiments.application.launch_ports import ExecutionLaunchStore
 from app.domains.experiments.application.lookups import (
     executions_for_hypothesis,
     experiment_or_error,
 )
 from app.domains.experiments.domain import ExecutionStatus, Hypothesis
-from app.domains.experiments.domain.launch_events import DeliveryState
-from app.domains.experiments.infrastructure.models import (
-    ExperimentExecution,
-    ExperimentLaunchEvent,
-)
-from app.shared.ids import PublicIdPrefix, new_public_id
+from app.domains.experiments.infrastructure.models import ExperimentExecution
+from app.infra.jobs.kinds import RETRY_CONDITION_RUN, RUN_CONDITIONED_EXECUTION
+from app.infra.jobs.queue import JobAlreadyQueuedError
 from app.shared.json_types import JsonObject
 from app.shared.time import utc_now
-
-ConditionRetryDispatch = Callable[[str, str], None]
 
 
 @dataclass(frozen=True)
@@ -51,6 +38,8 @@ class LaunchExecutionInput:
     experiment_id: str
     hypothesis: Hypothesis
     runtime_snapshot: JsonObject | None
+    #: Who started it, so they may follow its job.
+    requested_by: str | None = None
 
 
 @dataclass(frozen=True)
@@ -72,9 +61,8 @@ class LaunchExecutionOutput:
 class LaunchExecution:
     """Start one generation: H1's C0-C3, or H2's P0/P1 per focal learner.
 
-    The QUEUED execution and its dispatch intent are staged together and committed once,
-    so a committed launch always has a recoverable intent. Nothing is published here —
-    the relay owns broker I/O, which is what makes a crash after commit survivable.
+    The QUEUED execution and the job that runs it are staged together and committed once,
+    so a committed launch always has its job, and no launch leaves one behind.
     """
 
     def __init__(self, store: ExecutionLaunchStore) -> None:
@@ -100,27 +88,14 @@ class LaunchExecution:
         )
         execution.status = ExecutionStatus.QUEUED
         execution.updated_at = utc_now()
-        await store.launch_events.stage_launch_event(_pending_event(execution))
+        store.jobs.add(
+            RUN_CONDITIONED_EXECUTION,
+            execution.execution_id,
+            subject=execution.execution_id,
+            requested_by=request.requested_by,
+        )
         await store.commit()
         return _to_output(execution)
-
-
-def _pending_event(execution: ExperimentExecution) -> ExperimentLaunchEvent:
-    """The dispatch intent for one QUEUED execution, undelivered until the relay sends it."""
-    return ExperimentLaunchEvent(
-        launch_event_id=new_public_id(PublicIdPrefix.EXPERIMENT_LAUNCH_EVENT),
-        execution_db_id=execution.id,
-        # Non-NULL while undelivered: this is what the unique index counts.
-        pending_execution_db_id=execution.id,
-        dispatch_kind=RUN_CONDITIONED_EXECUTION,
-        event_type=RUN_CONDITIONED_EXECUTION,
-        payload={"execution_id": execution.execution_id},
-        delivery_state=DeliveryState.PENDING,
-        attempt_count=0,
-        last_error=None,
-        created_at=utc_now(),
-        delivered_at=None,
-    )
 
 
 def _to_output(execution: ExperimentExecution) -> LaunchExecutionOutput:
@@ -140,23 +115,29 @@ def _to_output(execution: ExperimentExecution) -> LaunchExecutionOutput:
 
 
 async def retry_condition(
-    experiments: LaunchExperiments,
+    store: ExecutionLaunchStore,
     *,
     experiment_id: str,
     condition_code: str,
-    enqueue: ConditionRetryDispatch = enqueue_condition_retry,
 ) -> ExperimentExecution:
     """Relaunch one FAILED condition on the experiment's latest H1 execution.
 
-    Only that condition regenerates — the worker refuses to touch a frozen,
-    succeeded one.
+    Only that condition regenerates — the job refuses to touch a frozen, succeeded one.
     """
-    experiment = await experiment_or_error(experiments, experiment_id)
-    h1_executions = await executions_for_hypothesis(experiments, experiment.id, Hypothesis.H1)
+    experiment = await experiment_or_error(store.experiments, experiment_id)
+    h1_executions = await executions_for_hypothesis(store.experiments, experiment.id, Hypothesis.H1)
     if not h1_executions:
         raise ExperimentApplicationError(404, "no_h1_execution")
 
     execution = h1_executions[0]
     ensure_no_generation_in_flight([execution])
-    enqueue(execution.execution_id, condition_code)
+    try:
+        await store.jobs.submit(
+            RETRY_CONDITION_RUN,
+            execution.execution_id,
+            condition_code,
+            subject=f"{execution.execution_id}:{condition_code}",
+        )
+    except JobAlreadyQueuedError as error:
+        raise ExperimentApplicationError(409, "condition_retry_already_queued") from error
     return execution

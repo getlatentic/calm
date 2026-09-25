@@ -1,5 +1,4 @@
 import { ExplanationBlock as ExplanationBlockType } from "@/shared/types/lesson-schema";
-import { normalizeMathDelimiters, repairArrayRowSeparators } from "@/shared/utils/latex";
 import { stripSourceCitations } from "@/shared/utils/strip-source-citations";
 
 import { RichText } from "./RichText";
@@ -19,13 +18,13 @@ export function ExplanationBlock({
   block: ExplanationBlockType;
   keepSourceCitations?: boolean;
 }) {
-  const prepare = (markdown: string) => {
-    const prepared = normalizeMathDelimiters(repairArrayRowSeparators(markdown));
-    return keepSourceCitations ? prepared : stripSourceCitations(prepared);
-  };
   return (
     <div className="prose prose-slate max-w-none text-[color:var(--ink)]">
-      <RichText text={block.content} prepare={prepare} tables />
+      <RichText
+        text={block.content}
+        prepare={keepSourceCitations ? undefined : stripSourceCitations}
+        tables
+      />
     </div>
   );
 }

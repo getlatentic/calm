@@ -1,7 +1,7 @@
 [Unit]
-Description=Plan-to-Tutor FastAPI (uvicorn)
-After=network.target mysql.service redis-server.service
-Wants=mysql.service redis-server.service
+Description=Plan-to-Tutor FastAPI (uvicorn) and its background jobs
+After=network.target mysql.service
+Wants=mysql.service
 
 [Service]
 User={{ app_user }}
@@ -13,6 +13,10 @@ EnvironmentFile={{ app_root }}/apps/backend/.env
 ExecStart=/usr/local/bin/uv run uvicorn app.main:app --host 127.0.0.1 --port {{ backend_port }}
 Restart=always
 RestartSec=3
+# The API runs background jobs, each in a child process. On stop only uvicorn is signalled,
+# so its runner can stop those jobs and give them back to run again before anything is killed.
+KillMode=mixed
+TimeoutStopSec=30
 
 [Install]
 WantedBy=multi-user.target

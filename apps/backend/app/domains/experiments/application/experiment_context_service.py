@@ -7,7 +7,7 @@ can run, the approved plan versions per lesson, the focal-learner candidates
 ``ExperimentContext`` DTO that bundles workspace + plan-version + lesson_plan +
 derived counts + readiness flags.
 
-Distinct from CRUD/lifecycle (main service), execution (Celery dispatch + H2
+Distinct from CRUD/lifecycle (main service), execution (job queueing + H2
 run), results summary, C4 governance, and packet export. Depends only on its
 context and workspace-catalogue read roles plus ``experiment_naming`` (pure
 formatters).

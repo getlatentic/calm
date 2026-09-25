@@ -15,11 +15,8 @@ from app.domains.experiments.application.launch_policy import (
     PlanApprovalReader,
 )
 from app.domains.experiments.domain import Hypothesis
-from app.domains.experiments.infrastructure.models import (
-    Experiment,
-    ExperimentExecution,
-    ExperimentLaunchEvent,
-)
+from app.domains.experiments.infrastructure.models import Experiment, ExperimentExecution
+from app.shared.json_types import JsonValue
 
 
 class LaunchExperiments(Protocol):
@@ -42,10 +39,24 @@ class LaunchExecutions(Protocol):
     async def stage_execution(self, execution: ExperimentExecution) -> ExperimentExecution: ...
 
 
-class LaunchEvents(Protocol):
-    """Stage the durable launch intent. Staging is not publishing: EXP-005A relays."""
+class LaunchJobs(Protocol):
+    """Queue a generation: with the launch's transaction, or as a transaction of its own."""
 
-    async def stage_launch_event(self, event: ExperimentLaunchEvent) -> None: ...
+    def add(
+        self,
+        kind: str,
+        *args: JsonValue,
+        subject: str | None = None,
+        requested_by: str | None = None,
+    ) -> str: ...
+
+    async def submit(
+        self,
+        kind: str,
+        *args: JsonValue,
+        subject: str | None = None,
+        requested_by: str | None = None,
+    ) -> str: ...
 
 
 class ExecutionLaunchStore(Protocol):
@@ -64,7 +75,7 @@ class ExecutionLaunchStore(Protocol):
     def executions(self) -> LaunchExecutions: ...
 
     @property
-    def launch_events(self) -> LaunchEvents: ...
+    def jobs(self) -> LaunchJobs: ...
 
     async def commit(self) -> None: ...
 

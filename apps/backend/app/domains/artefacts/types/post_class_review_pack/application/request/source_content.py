@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
-from typing import Any
+from typing import Any, cast
 
 from app.domains.artefacts.types.lesson_plan.drafting.domain.instructional_events import (
     event_of,
@@ -139,21 +139,22 @@ def _sets_work(activity: object) -> bool:
     Absent, the Gagne coder decides: a teacher's plan entered without the verdict, or a
     drafted activity the drafter left undeclared.
     """
-    declared = (
-        activity.get("sets_work")
-        if isinstance(activity, Mapping)
-        else getattr(activity, "sets_work", None)
-    )
+    declared = _field(activity, "sets_work")
     if declared is not None:
         return bool(declared)
     return event_of(activity) == _WORK_SET
 
 
+def _field(activity: object, name: str) -> object:
+    """An activity's field, whether it arrives as a mapping or as a model."""
+    if isinstance(activity, Mapping):
+        return cast(Mapping[str, object], activity).get(name)
+    return getattr(activity, name, None)
+
+
 def _who(activity: object) -> str:
-    raw = activity.get("who") if isinstance(activity, Mapping) else getattr(activity, "who", None)
-    return str(raw or "").strip().lower()
+    return str(_field(activity, "who") or "").strip().lower()
 
 
 def _what(activity: object) -> str:
-    raw = activity.get("what") if isinstance(activity, Mapping) else getattr(activity, "what", None)
-    return str(raw or "")
+    return str(_field(activity, "what") or "")

@@ -91,6 +91,25 @@ class ResearchDefaultsConfig(BaseModel):
     subtopic: str = "Area of regular plane shapes such as: squares, rectangles, parallelogram, etc."
 
 
+class JobsConfig(BaseModel):
+    """How the API process runs the background jobs queued in the ``jobs`` table."""
+
+    model_config = ConfigDict(frozen=True)
+
+    # Jobs run at once, each in a process of its own.
+    slots: int = 4
+    # How often the runner looks for work and at its running jobs.
+    poll_seconds: float = 1.0
+    # A running job's claim lasts this long unless renewed; a job whose claim lapses is
+    # taken to have died and is run again.
+    lease_seconds: int = 120
+    # How often a running job renews its claim: well inside the lease.
+    heartbeat_seconds: int = 30
+    # A job still running after this is stopped and run again. A task makes at most
+    # about 16 LLM calls, each capped at 300s, so the worst legitimate run is ~80 min.
+    time_limit_seconds: int = 2 * 60 * 60
+
+
 class AppConfig(_NoEnvSettings):
     """Top-level non-secret application config."""
 
@@ -135,6 +154,7 @@ class AppConfig(_NoEnvSettings):
     lesson_plan: LessonPlanConfig = Field(default_factory=LessonPlanConfig)
     # Default lesson context the synthetic harness starts from (a 3rd-term subtopic).
     research_defaults: ResearchDefaultsConfig = Field(default_factory=ResearchDefaultsConfig)
+    jobs: JobsConfig = Field(default_factory=JobsConfig)
     # Persist every LLM call to the generation_events table (replay log). Enables
     # replaying offline generation during the presentation (cutting live latency)
     # and serves as additional research data. Replaces mlflow's tracking role.

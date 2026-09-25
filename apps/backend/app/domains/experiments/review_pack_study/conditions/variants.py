@@ -110,15 +110,16 @@ FROZEN_VARIANT = "v3"
 def derivation_chain(name: str) -> list[Derivation]:
     """Every derivation from the frozen root down to ``name``, in order."""
     chain: list[Derivation] = []
-    while name is not None:
+    current: str | None = name
+    while current is not None:
         try:
-            variant = CONTEXT_VARIANTS[name]
+            variant = CONTEXT_VARIANTS[current]
         except KeyError:
             raise ValueError(
-                f"unknown context variant {name!r}; known: {sorted(CONTEXT_VARIANTS)}"
+                f"unknown context variant {current!r}; known: {sorted(CONTEXT_VARIANTS)}"
             ) from None
         chain.append(variant.derive)
-        name = variant.parent  # type: ignore[assignment]
+        current = variant.parent
     return list(reversed(chain))
 
 

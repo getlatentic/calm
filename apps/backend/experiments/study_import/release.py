@@ -13,9 +13,8 @@ import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.domains.experiments.domain.study_release import hub_repo
 from experiments.study_import.dataset import LESSON_PLANS, RATINGS, DatasetMismatchError
-
-OWNER = "tosinamuda"
 
 
 @dataclass(frozen=True)
@@ -32,7 +31,7 @@ RELEASE: tuple[PinnedDataset, ...] = (
         LESSON_PLANS,
         revision="12db93ae9f164f2c8f502c77d05970259b2caa3b",
         provenance_sha256="f6fbde6bc5939322b25e0e3c76fc67b994741318ddeaac691a06421dcd2b667f",
-        reads=("PROVENANCE.json", "notes/**", "transcripts/*/classwork.xml"),
+        reads=("PROVENANCE.json", "notes/**", "transcripts/*/classwork.xml", "transcripts/*/*.md"),
     ),
     PinnedDataset(
         RATINGS,
@@ -92,7 +91,7 @@ def fetch_release(into: Path, release: tuple[PinnedDataset, ...] = RELEASE) -> P
 
     for pinned in release:
         snapshot_download(
-            repo_id=f"{OWNER}/{pinned.name}",
+            repo_id=hub_repo(pinned.name),
             repo_type="dataset",
             revision=pinned.revision,
             local_dir=str(into / pinned.name),

@@ -28,9 +28,6 @@ from app.domains.artefacts.core.infrastructure.wiring import (
     build_lifecycle_manager,
 )
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
-from app.domains.artefacts.types.post_class_review_pack.application.generation_job_service import (
-    StudentPackGenerationJobService,
-)
 from app.domains.artefacts.types.post_class_review_pack.domain.types import (
     StudentPackGenerationStatus,
 )
@@ -89,11 +86,6 @@ async def _seed_pending_pack(
         await seed.commit()
 
 
-async def _noop_dispatch(self, db, job) -> None:  # noqa: ANN001 - test stub matching _dispatch
-    """Skip the real send_task so a queued job stays QUEUED (no broker in tests)."""
-    return None
-
-
 # --------------------------------------------------------------------------- #
 # Student-pack generation job
 # --------------------------------------------------------------------------- #
@@ -102,7 +94,6 @@ async def _noop_dispatch(self, db, job) -> None:  # noqa: ANN001 - test stub mat
 async def test_concurrent_enqueue_creates_one_job(
     run_race, count_rows, session_factory, monkeypatch
 ) -> None:
-    monkeypatch.setattr(StudentPackGenerationJobService, "_dispatch", _noop_dispatch)
     await _seed_student_and_plan(session_factory, student_id="ST-1", plan_version_id="LPV-1")
 
     async def op(session, _i):
@@ -120,7 +111,6 @@ async def test_concurrent_enqueue_creates_one_job(
 
 
 async def test_enqueue_skips_when_already_in_flight(session_factory, monkeypatch) -> None:
-    monkeypatch.setattr(StudentPackGenerationJobService, "_dispatch", _noop_dispatch)
     await _seed_student_and_plan(session_factory, student_id="ST-2", plan_version_id="LPV-2")
     jobs = build_generation_job_service()
 

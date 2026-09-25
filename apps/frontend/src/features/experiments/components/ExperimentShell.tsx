@@ -3,6 +3,7 @@ import { Link } from "@/shared/router";
 import { usePathname } from "@/shared/router";
 
 import { Button } from "@/shared/components/ui/Button";
+import { TabBar } from "@/shared/components/ui/TabBar";
 
 import { EndStudyControl } from "./EndStudyControl";
 import { useExperiment } from "../hooks/useExperiments";
@@ -75,6 +76,23 @@ const TABS: readonly Tab[] = [
 /** End Study is destructive — only surfaced on safe surfaces (away from Live monitor). */
 const END_STUDY_ALLOWED_SLUGS: ReadonlySet<string> = new Set(["", "/results"]);
 
+/** What an ended experiment can still be opened for: nothing runs, so no Test or Live. */
+const ENDED_TAB_LABEL: Record<string, string | null> = {
+  "/h1": "H1",
+  "/h2": "H2",
+  "/run": null,
+  "/live": null,
+};
+
+function tabsFor(isEnded: boolean): Tab[] {
+  if (!isEnded) return [...TABS];
+  return TABS.flatMap((tab) => {
+    if (!(tab.slug in ENDED_TAB_LABEL)) return [tab];
+    const label = ENDED_TAB_LABEL[tab.slug];
+    return label ? [{ ...tab, label }] : [];
+  });
+}
+
 /**
  * Friendly breadcrumb labels for the read-only preview sub-routes that aren't
  * in the tab bar (e.g. `/lesson-plan`, `/assessment`, `/c0`–`/c3`). When the
@@ -105,21 +123,11 @@ function lifecycleIndex(experiment: ExperimentDetail | undefined): number {
   return 0;
 }
 
-const STAGE_LABEL: Record<LifecycleStage, string> = {
-  setup: "Setup",
-  execute: "Execute",
-  evaluate: "Evaluate",
-  report: "Report",
-};
-
 /**
  * Persistent shell for one experiment: a header (breadcrumb + lesson title +
  * Rehearsed chip + lifecycle-aware primary action + guarded End-Study), and a
- * stage-tagged tab bar ordered by lifecycle (Setup → Execute → Evaluate →
- * Report). The 5-step lifecycle stepper that used to sit between the header
- * and the tabs was retired once the Overview body started rendering the real
- * 18-step workflow checklist — the workflow is finer-grained and avoids the
- * "two parallel orientation systems" trap.
+ * tab bar ordered by lifecycle (setup, execute, evaluate, report), with a gap
+ * where the stage changes. An ended experiment has no Test or Live tab.
  */
 export function ExperimentShell({
   experimentId,
@@ -157,14 +165,15 @@ export function ExperimentShell({
   // active and the breadcrumb to show the preview label, so we start the
   // reducer with `null` instead of `""` (Overview) and only promote a slug
   // when the path actually matches it.
-  const activeSlug = TABS.reduce<string | null>((best, tab) => {
+  const tabs = tabsFor(isEnded);
+  const activeSlug = tabs.reduce<string | null>((best, tab) => {
     const href = base + tab.slug;
     const match = tab.slug === "" ? pathname === base : pathname.startsWith(href);
     if (!match) return best;
     if (best === null) return tab.slug;
     return tab.slug.length >= best.length ? tab.slug : best;
   }, null);
-  const activeTab = activeSlug !== null ? TABS.find((tab) => tab.slug === activeSlug) : undefined;
+  const activeTab = activeSlug !== null ? tabs.find((tab) => tab.slug === activeSlug) : undefined;
   const showEndStudyControl =
     activeSlug !== null && END_STUDY_ALLOWED_SLUGS.has(activeSlug);
   // Preview sub-route (lesson plan, assessment, c0–c3) — no tab matches,
@@ -211,16 +220,12 @@ export function ExperimentShell({
             {activeTab && activeTab.slug !== "" ? (
               <>
                 <span aria-hidden>›</span>
-                <span className="font-semibold uppercase tracking-[0.12em] text-(--ink-2)">
-                  {activeTab.label}
-                </span>
+                <span className="font-medium text-(--ink-2)">{activeTab.label}</span>
               </>
             ) : previewLabel ? (
               <>
                 <span aria-hidden>›</span>
-                <span className="font-semibold uppercase tracking-[0.12em] text-(--ink-2)">
-                  {previewLabel}
-                </span>
+                <span className="font-medium text-(--ink-2)">{previewLabel}</span>
               </>
             ) : null}
           </nav>
@@ -270,35 +275,16 @@ export function ExperimentShell({
         </div>
       </div>
 
-      {/* Tab bar — horizontally scrollable on narrow viewports to avoid the
-          double-underline shadow flex-wrap produced before. */}
-      <nav
-        className="-mx-1 overflow-x-auto border-b border-(--line)"
-        aria-label="Experiment workspace"
-      >
-        <div className="flex min-w-max gap-1 px-1">
-          {TABS.map((tab) => {
-            const active = tab.slug === activeSlug;
-            return (
-              <Link
-                key={tab.slug}
-                href={base + tab.slug}
-                title={tab.hint}
-                className={`-mb-px flex flex-col gap-0.5 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-semibold transition ${
-                  active
-                    ? "border-(--accent) text-(--accent-deep)"
-                    : "border-transparent text-(--muted) hover:text-(--ink)"
-                }`}
-              >
-                <span>{tab.label}</span>
-                <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-(--muted)">
-                  {STAGE_LABEL[tab.stage]}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+      <TabBar
+        label="Experiment workspace"
+        tabs={tabs.map((tab, index) => ({
+          href: base + tab.slug,
+          label: tab.label,
+          hint: tab.hint,
+          active: tab.slug === activeSlug,
+          gapBefore: index > 0 && tabs[index - 1].stage !== tab.stage,
+        }))}
+      />
 
       <div className="min-w-0">{children}</div>
     </div>

@@ -203,3 +203,33 @@ def test_a_command_keeps_its_optional_argument_when_it_is_wrapped() -> None:
     # The ordinary forms are untouched by the widening.
     assert reader_ready(r"use \frac{22}{7}") == r"use \(\frac{22}{7}\)"
     assert reader_ready(r"Perimeter = 4 \times side") == r"Perimeter = 4 \(\times\) side"
+
+
+class TestBareEnvironments:
+    r"""An environment standing in prose is one piece of display maths, not a run of commands.
+
+    Wrapped command by command it came out ``\(\begin{array}{r}\) 8\ 3 \(\end{array}\)``:
+    no array, and its row break decoded to a lone backslash.
+    """
+
+    BARE = r"Divide: \begin{array}{r} 8\\ 3\enclose{longdiv}{26} \end{array} so 8."
+
+    def test_it_is_displayed_whole(self) -> None:
+        assert reader_ready(self.BARE) == (
+            r"Divide: \[\begin{array}{r} 8\\ 3\enclose{longdiv}{26} \end{array}\] so 8."
+        )
+
+    def test_it_counts_as_one_piece_of_bare_maths(self) -> None:
+        assert count_bare_math(self.BARE) == 1
+
+    def test_it_is_idempotent(self) -> None:
+        assert reader_ready(reader_ready(self.BARE)) == reader_ready(self.BARE)
+
+    def test_an_environment_inside_display_maths_is_left_there(self) -> None:
+        displayed = "$$\n\\require{enclose}\n\\begin{array}{r}\n8\\newline\n\\end{array}\n$$"
+
+        assert reader_ready(displayed) == displayed
+
+
+def test_a_spaced_line_break_is_not_an_unclosed_display_run() -> None:
+    assert close_unclosed_math(r"\(a \\[4pt] b\)") == r"\(a \\[4pt] b\)"

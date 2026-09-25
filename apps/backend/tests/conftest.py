@@ -152,7 +152,7 @@ def _no_ambient_llm_config(monkeypatch: pytest.MonkeyPatch) -> None:
 # Load the ORM model graph in the correct order BEFORE any test module imports the
 # artefacts/experiments packages. Importing those packages "build-job first" trips a
 # pre-existing experiments<->artefacts circular import; importing metadata first
-# (which the running app also does, via celery_app) establishes the safe order.
+# (which the running app also does, via app.main) establishes the safe order.
 import app.db.metadata  # noqa: E402,F401
 from app.db.metadata import target_metadata  # noqa: E402
 

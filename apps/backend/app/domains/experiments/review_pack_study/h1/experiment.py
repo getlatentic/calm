@@ -12,8 +12,14 @@ from app.domains.artefacts.types.post_class_review_pack.domain.generated_review_
 from app.domains.experiments.application.store import ExperimentStoreFactory
 from app.domains.experiments.domain.types import ConditionCode, Hypothesis
 from app.domains.replay.application.recorder import replay_context
+from app.shared.json_types import JsonObject
 
-from ..condition_runs.records import ClassLevelSubject, CompletedConditionRun, FailedConditionRun
+from ..condition_runs.records import (
+    ClassLevelSubject,
+    CompletedConditionRun,
+    FailedConditionRun,
+    recorded_grounding,
+)
 from ..condition_runs.store import record_condition_runs
 from ..conditions.profiles import profile_for
 from ..progress import report_generated, report_generation_failed
@@ -46,7 +52,7 @@ class H1Experiment:
         forked = _forked_packs(packs, to_fork)
         packs.update(forked)
 
-        await self._save_condition_runs(experiment.run, packs)
+        await self._save_condition_runs(experiment.run, experiment.lesson.grounding, packs)
         return verdict_for(packs)
 
     async def _generate(
@@ -76,7 +82,9 @@ class H1Experiment:
         report_generated(condition)
         return Success(pack)
 
-    async def _save_condition_runs(self, run: ExperimentRun, packs: ConditionPacks) -> None:
+    async def _save_condition_runs(
+        self, run: ExperimentRun, grounding: JsonObject, packs: ConditionPacks
+    ) -> None:
         """Save every generated and failed condition as one atomic observation batch."""
         completed = [
             CompletedConditionRun(
@@ -85,6 +93,7 @@ class H1Experiment:
                 subject=ClassLevelSubject(),
                 result=pack.unwrap(),
                 plan_version_id=run.plan_version_id,
+                artefact_refs=recorded_grounding(Hypothesis.H1, condition, grounding),
             )
             for condition, pack in packs.items()
             if is_successful(pack)

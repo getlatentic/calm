@@ -38,7 +38,8 @@ CENSUS: dict[str, str] = {
     "list_workspace_lessons": "list_workspace_lesson_options",
     "list_workspace_lesson_versions": "list_workspace_lesson_approved_versions",
     "create_experiment": "ExperimentApplicationService.create_experiment",
-    "author_experiment_plan": "ExperimentApplicationService.author_experiment_plan",
+    "author_experiment_plan": "ExperimentApplicationService.check_plan_authoring",
+    "draft_experiment_plan": "ExperimentApplicationService.draft_experiment_plan",
     "author_experiment_plan_manual": "ExperimentApplicationService.author_experiment_plan_manual",
     "freeze_experiment_plan": "ExperimentApplicationService.freeze_experiment_plan",
     "create_experiment_review_note": "ExperimentApplicationService.create_review_note",
@@ -54,6 +55,12 @@ CENSUS: dict[str, str] = {
     "get_experiment": "ExperimentViewQuery.build_detail",
     "get_experiment_summary": "ExperimentViewQuery.build_view",
     "get_experiment_workflow": "ExperimentWorkflowQuery.compute",
+    "get_experiment_provenance": "StudyRecordQuery.provenance",
+    "get_rater_schedule": "StudyRecordQuery.schedule",
+    "get_study_results": "StudyRecordQuery.results",
+    "get_study_wide_results": "StudyRecordQuery.study_results",
+    "get_transcripts": "StudyRecordQuery.transcripts",
+    "get_study_design": "StudyRecordQuery.design",
     "create_experiment_execution": "LaunchExecution",
     "retry_experiment_condition": "retry_condition",
     "trigger_synthetic_students": "none",
@@ -63,8 +70,8 @@ CENSUS: dict[str, str] = {
     "synthetic_progress_ws": "none",
     "get_execution": "ExperimentExecutionViewQuery.build_detail",
     "export_execution_packets": "PacketExportApplicationService.export_packets",
-    "retry_condition_run": "retry_failed_condition",
-    "run_conditioned_execution": "conduct_conditioned_execution",
+    "retry_failed_condition": "retry_failed_condition",
+    "conduct_conditioned_execution": "conduct_conditioned_execution",
 }
 
 # Transports that still receive the request session and decide for themselves when to commit.
@@ -83,14 +90,13 @@ CONCRETE_PERSISTENCE_ENTRYPOINTS: set[str] = set()
 
 # Transports that receive enough roles to sequence the use case themselves.
 WORKFLOW_ASSEMBLY_ENTRYPOINTS = {
-    "author_experiment_plan",
     "author_experiment_plan_manual",
     "create_experiment_review_note",
     "freeze_experiment_plan",
 }
 
 # Application callables already shaped as one input to one output.
-RECOGNIZED_OPERATIONS = {"LaunchExecution", "RelayLaunchEvents", "ReconcileLaunchEvents"}
+RECOGNIZED_OPERATIONS = {"LaunchExecution"}
 
 # Scripts and harnesses reaching into experiments persistence for want of an operation to call.
 PERSISTENCE_READING_HARNESSES = {
@@ -100,13 +106,12 @@ PERSISTENCE_READING_HARNESSES = {
     #: The study import writes the concluded study's rows, as the seed writes the curriculum.
     Path("experiments/study_import/importer.py"),
     Path("experiments/study_import/runs.py"),
+    Path("experiments/study_import/transcript_rows.py"),
     Path("experiments/study_import/withdraw.py"),
 }
 
 LAUNCH_OPERATIONS = {
     "LaunchExecution": APPLICATION / "execution_launch.py",
-    "RelayLaunchEvents": APPLICATION / "launch_relay.py",
-    "ReconcileLaunchEvents": APPLICATION / "launch_relay.py",
     "retry_condition": APPLICATION / "execution_launch.py",
     "create_execution": APPLICATION / "create_execution.py",
     "retry_failed_condition": APPLICATION / "condition_retry.py",

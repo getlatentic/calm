@@ -1,4 +1,4 @@
-"""Synthetic LLM-as-teacher review gate — shared core for a CLI script + Celery task.
+"""Synthetic LLM-as-teacher review gate — shared core for a CLI script + browser-triggered job.
 
 Stands in for the human teacher-validation step (condition C4 / per-student approval):
 an expert-teacher persona reads each *pending* experiment study pack and either

@@ -39,7 +39,9 @@ STEPS = (
 CONDITIONS = ("C0", "C1", "C2", "C3")
 
 
-def _ladder_table(means: dict, lessons: list[str], lesson: str | None = None) -> list[str]:
+def _ladder_table(
+    means: dict[str, dict[tuple[str, str], float]], lessons: list[str], lesson: str | None = None
+) -> list[str]:
     """Four conditions and the three differences between them, one row per rubric."""
     out = [
         "| rubric | C0 | C1 | C2 | C3 | **C1−C0** | C2−C1 | C3−C2 |",
