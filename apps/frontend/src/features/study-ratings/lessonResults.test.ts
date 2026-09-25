@@ -2,15 +2,32 @@ import { describe, expect, it } from "vitest";
 
 import { outcomeCounts, overallMeans } from "./lessonResults";
 
+const described = (
+  condition: string,
+  criterion_id: string,
+  mean: number,
+  score_counts: number[],
+  double_rated = 0,
+  both_favourable = 0,
+) => ({
+  condition,
+  criterion_id,
+  mean,
+  n: score_counts.reduce((sum, count) => sum + count, 0),
+  score_counts,
+  double_rated,
+  both_favourable,
+});
+
 describe("overallMeans", () => {
-  it("weights each criterion by the scores behind it", () => {
+  it("weights each criterion by the scores behind it, and pools their counts", () => {
     const overall = overallMeans([
-      { condition: "C3", criterion_id: "a", mean: 4, n: 3 },
-      { condition: "C3", criterion_id: "b", mean: 2, n: 1 },
-      { condition: "C0", criterion_id: "a", mean: 3, n: 2 },
+      described("C3", "a", 4, [0, 0, 0, 3, 0], 1, 1),
+      described("C3", "b", 2, [0, 1, 0, 0, 0], 1, 0),
+      described("C0", "a", 3, [0, 0, 2, 0, 0]),
     ]);
 
-    expect(overall.get("C3")).toEqual({ condition: "C3", criterion_id: "all", mean: 3.5, n: 4 });
+    expect(overall.get("C3")).toEqual(described("C3", "all", 3.5, [0, 1, 0, 3, 0], 2, 1));
     expect(overall.get("C0")?.mean).toBe(3);
   });
 });

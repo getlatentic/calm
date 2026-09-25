@@ -3,6 +3,8 @@ import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 import { FigureCard } from "@/features/experiments/components/charts/FigureCard";
 
 import { objectiveSeries } from "./chartData";
+import { FavourableChart, SpreadChart } from "./ProportionCharts";
+import { FavourableShares, Part2Choices } from "./ProportionTables";
 import { ObjectiveLinesChart, Part1Chart, Part2Chart } from "./StudyResultsCharts";
 import { useStudyInstrument, useStudyWideResults } from "./useStudyRatings";
 
@@ -74,6 +76,15 @@ export function StudyWideResults({ investigationId }: { investigationId: string 
             <ObjectiveLinesChart series={series} />
           </FigureCard>
         </div>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <FigureCard title="Share scored 4 or 5" filename="study-part1-favourable">
+            <FavourableChart results={results} criteria={instrument.part_1} />
+          </FigureCard>
+          <FigureCard title="How the scores spread" filename="study-part1-spread">
+            <SpreadChart results={results} />
+          </FigureCard>
+        </div>
+        <FavourableShares results={results} criteria={instrument.part_1} />
         <ObjectiveTable series={series} />
       </Section>
       {results.part_2.length > 0 ? (
@@ -81,6 +92,7 @@ export function StudyWideResults({ investigationId }: { investigationId: string 
           <FigureCard title="Which note raters preferred" filename="study-part2-pooled">
             <Part2Chart results={results} criteria={instrument.part_2} />
           </FigureCard>
+          <Part2Choices results={results} criteria={instrument.part_2} />
         </Section>
       ) : null}
     </>

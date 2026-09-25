@@ -1,7 +1,7 @@
 """Study results described, for one lesson or across a study's lessons.
 
-Part 1 is means by condition, Part 2 choices counted, and across lessons each objective is
-also a data point.
+Part 1 is means, score spreads and favourable shares by condition, Part 2 choices counted,
+and across lessons each objective is also a data point.
 
 Descriptive only: every rater and draw pooled. The study's tests are the thesis's business,
 not this view's.
@@ -12,16 +12,36 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import NamedTuple
+
+#: The lowest score the study counts as favourable, as the thesis reports its shares.
+FAVOURABLE = 4
+
+
+class RatedScore(NamedTuple):
+    """One Part 1 score: the note's condition, the criterion, and who scored which cell."""
+
+    condition: str
+    criterion_id: str
+    score: int
+    #: What was scored: one note's objective.
+    cell: tuple[str, str]
+    rater: str
 
 
 @dataclass(frozen=True)
 class ConditionMean:
-    """Part 1: one criterion's mean score for one condition's notes."""
+    """Part 1: one criterion's scores for one condition's notes, described."""
 
     condition: str
     criterion_id: str
     mean: float
     n: int
+    #: How many scores were 1, 2, 3, 4 and 5.
+    score_counts: list[int]
+    #: Cells two raters scored, and those both scored favourably.
+    double_rated: int
+    both_favourable: int
 
 
 @dataclass(frozen=True)
@@ -83,14 +103,31 @@ def objective_means(
     ]
 
 
-def part_1_means(scores: Iterable[tuple[str, str, int]]) -> list[ConditionMean]:
-    """Each (condition, criterion)'s mean over its ``(condition, criterion, score)`` rows."""
-    totals: dict[tuple[str, str], list[int]] = defaultdict(list)
-    for condition, criterion_id, score in scores:
-        totals[(condition, criterion_id)].append(score)
+def _described(condition: str, criterion_id: str, scores: list[RatedScore]) -> ConditionMean:
+    values = [score.score for score in scores]
+    raters_of: dict[tuple[str, str], dict[str, int]] = defaultdict(dict)
+    for score in scores:
+        raters_of[score.cell][score.rater] = score.score
+    pairs = [by_rater.values() for by_rater in raters_of.values() if len(by_rater) == 2]
+    return ConditionMean(
+        condition,
+        criterion_id,
+        sum(values) / len(values),
+        len(values),
+        score_counts=[values.count(point) for point in range(1, 6)],
+        double_rated=len(pairs),
+        both_favourable=sum(all(value >= FAVOURABLE for value in pair) for pair in pairs),
+    )
+
+
+def part_1_means(scores: Iterable[RatedScore]) -> list[ConditionMean]:
+    """Each (condition, criterion)'s scores described: mean, spread and paired favourable."""
+    grouped: dict[tuple[str, str], list[RatedScore]] = defaultdict(list)
+    for score in scores:
+        grouped[(score.condition, score.criterion_id)].append(score)
     return [
-        ConditionMean(condition, criterion_id, sum(values) / len(values), len(values))
-        for (condition, criterion_id), values in sorted(totals.items())
+        _described(condition, criterion_id, group)
+        for (condition, criterion_id), group in sorted(grouped.items())
     ]
 
 

@@ -78,6 +78,7 @@ async def test_a_researcher_reads_an_imported_lessons_record(http) -> None:  # t
     ]
     assert [(s["part"], s["condition"], s["draw"]) for s in schedule["sets"]] == [(1, "C2", 3)]
     assert [(m["condition"], m["n"]) for m in results["part_1"]] == [("C2", 1), ("C2", 1)]
+    assert all(sum(m["score_counts"]) == m["n"] for m in results["part_1"])
     study = (
         await client.get(f"/experiments/investigations/{INVESTIGATION_ID}/study-results")
     ).json()

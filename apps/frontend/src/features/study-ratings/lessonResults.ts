@@ -9,19 +9,26 @@ export const OUTCOMES = [
   { favoured: "P0", strength: "clearly", label: "P0 clearly better" },
 ] as const;
 
-/** One condition's mean over every criterion, weighted by how many scores each holds. */
+/** One condition's scores over every criterion pooled: the mean weighted by each's scores. */
 export function overallMeans(means: ConditionMean[]): Map<string, ConditionMean> {
-  const totals = new Map<string, { sum: number; n: number }>();
+  const pooled = new Map<string, ConditionMean>();
   for (const mean of means) {
-    const total = totals.get(mean.condition) ?? { sum: 0, n: 0 };
-    totals.set(mean.condition, { sum: total.sum + mean.mean * mean.n, n: total.n + mean.n });
+    const total = pooled.get(mean.condition);
+    if (!total) {
+      pooled.set(mean.condition, { ...mean, criterion_id: "all" });
+      continue;
+    }
+    const n = total.n + mean.n;
+    pooled.set(mean.condition, {
+      ...total,
+      mean: (total.mean * total.n + mean.mean * mean.n) / n,
+      n,
+      score_counts: total.score_counts.map((count, i) => count + (mean.score_counts[i] ?? 0)),
+      double_rated: total.double_rated + mean.double_rated,
+      both_favourable: total.both_favourable + mean.both_favourable,
+    });
   }
-  return new Map(
-    [...totals.entries()].map(([condition, { sum, n }]) => [
-      condition,
-      { condition, criterion_id: "all", mean: sum / n, n },
-    ])
-  );
+  return pooled;
 }
 
 /** One criterion's comparisons, as a count per outcome in ``OUTCOMES`` order. */

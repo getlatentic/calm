@@ -12,13 +12,24 @@ const criterion = (id: string, name: string): InstrumentCriterion => ({
   better: "",
 });
 
+/** Two scores of the same value, from two raters of one cell. */
+const scored = (condition: string, criterion_id: string, score: number) => ({
+  condition,
+  criterion_id,
+  mean: score,
+  n: 2,
+  score_counts: [1, 2, 3, 4, 5].map((point) => (point === score ? 2 : 0)),
+  double_rated: 1,
+  both_favourable: score >= 4 ? 1 : 0,
+});
+
 describe("part1Rows", () => {
   it("puts each condition's mean under its criterion, then all criteria weighted by scores", () => {
     const results: LessonResults = {
       part_1: [
-        { condition: "C0", criterion_id: "curriculum_objective_alignment", mean: 4, n: 2 },
-        { condition: "C3", criterion_id: "curriculum_objective_alignment", mean: 5, n: 2 },
-        { condition: "C3", criterion_id: "custom", mean: 3, n: 2 },
+        scored("C0", "curriculum_objective_alignment", 4),
+        scored("C3", "curriculum_objective_alignment", 5),
+        scored("C3", "custom", 3),
       ],
       part_2: [],
     };

@@ -3,7 +3,6 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
-  LegendPayload,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -14,28 +13,10 @@ import {
 
 import { CHART } from "@/features/experiments/components/charts/chartTheme";
 
+import { AXIS, CONDITION_FILL, OUTCOME_FILL, inOrder, inkLabel } from "./chartStyle";
 import { ObjectiveSeries, conditionRows, part1Rows, part2Rows } from "./chartData";
 import { OUTCOMES } from "./lessonResults";
 import { InstrumentCriterion, LessonResults } from "./types";
-
-/** The conditions from least to most grounded, the most grounded in the accent. */
-const CONDITION_FILL: Record<string, string> = {
-  C0: "#c9c3ba",
-  C1: "#a39c93",
-  C2: CHART.info,
-  C3: CHART.accent,
-};
-
-/** P1's side in the accent, P0's in greys, "the same" between them. */
-const OUTCOME_FILL = [CHART.accent, "#e3a684", "#e7e4dd", "#a39c93", CHART.muted];
-
-const AXIS = { stroke: CHART.muted, fontSize: 12 } as const;
-
-/** Legend labels in ink, whatever colour they name, so a pale series stays readable. */
-const inkLabel = (value: string) => <span style={{ color: CHART.ink }}>{value}</span>;
-
-/** The legend in the order the bars are drawn, not alphabetical. */
-const inOrder = (order: string[]) => (item: LegendPayload) => order.indexOf(String(item.value));
 
 /** Part 1: each criterion's mean score out of 5, a bar per condition. */
 export function Part1Chart({

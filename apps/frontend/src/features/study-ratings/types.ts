@@ -102,8 +102,18 @@ export type StudyInstrument = {
   part_2: InstrumentCriterion[];
 };
 
-/** Part 1: one criterion's mean score for one condition's notes in a lesson. */
-export type ConditionMean = { condition: string; criterion_id: string; mean: number; n: number };
+/** Part 1: one criterion's scores for one condition's notes, described. */
+export type ConditionMean = {
+  condition: string;
+  criterion_id: string;
+  mean: number;
+  n: number;
+  /** How many scores were 1, 2, 3, 4 and 5. */
+  score_counts: number[];
+  /** Cells two raters scored, and those both scored 4 or 5. */
+  double_rated: number;
+  both_favourable: number;
+};
 
 /** Part 2: how often one criterion's comparison came out one way in a lesson. */
 export type ChoiceCount = {

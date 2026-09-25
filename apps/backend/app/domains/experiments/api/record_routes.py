@@ -72,6 +72,9 @@ class ConditionMeanResponse(BaseModel):
     criterion_id: str
     mean: float
     n: int
+    score_counts: list[int]
+    double_rated: int
+    both_favourable: int
 
 
 class ChoiceCountResponse(BaseModel):

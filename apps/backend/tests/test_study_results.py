@@ -5,22 +5,49 @@ from __future__ import annotations
 from app.domains.evaluation.application.study_results import (
     ChoiceCount,
     ConditionMean,
+    RatedScore,
     objective_means,
     part_1_means,
     part_2_counts,
 )
 
 
-def test_each_condition_and_criterion_is_averaged_over_its_own_scores() -> None:
+def _score(condition: str, criterion: str, score: int, note: str = "n1", rater: str = "r1"):
+    return RatedScore(condition, criterion, score, (note, "lo1"), rater)
+
+
+def test_each_condition_and_criterion_is_described_over_its_own_scores() -> None:
     means = part_1_means(
-        [("C3", "quality", 5), ("C3", "quality", 4), ("C0", "quality", 2), ("C3", "fit", 3)]
+        [
+            _score("C3", "quality", 5),
+            _score("C3", "quality", 4, note="n2"),
+            _score("C0", "quality", 2),
+            _score("C3", "fit", 3),
+        ]
     )
 
-    assert means == [
-        ConditionMean("C0", "quality", 2.0, 1),
-        ConditionMean("C3", "fit", 3.0, 1),
-        ConditionMean("C3", "quality", 4.5, 2),
+    assert [(m.condition, m.criterion_id, m.mean, m.n, m.score_counts) for m in means] == [
+        ("C0", "quality", 2.0, 1, [0, 1, 0, 0, 0]),
+        ("C3", "fit", 3.0, 1, [0, 0, 1, 0, 0]),
+        ("C3", "quality", 4.5, 2, [0, 0, 0, 1, 1]),
     ]
+
+
+def test_a_cell_is_favourable_for_both_raters_only_when_each_scored_it_four_or_more() -> None:
+    (mean,) = part_1_means(
+        [
+            _score("C3", "fit", 5, note="n1", rater="r1"),
+            _score("C3", "fit", 4, note="n1", rater="r2"),
+            _score("C3", "fit", 5, note="n2", rater="r1"),
+            _score("C3", "fit", 3, note="n2", rater="r2"),
+            _score("C3", "fit", 5, note="n3", rater="r1"),
+        ]
+    )
+
+    assert (mean.double_rated, mean.both_favourable) == (2, 1)
+    assert mean == ConditionMean(
+        "C3", "fit", 4.4, 5, [0, 0, 1, 1, 3], double_rated=2, both_favourable=1
+    )
 
 
 def test_each_comparison_is_counted_by_the_note_favoured_and_how_strongly() -> None:

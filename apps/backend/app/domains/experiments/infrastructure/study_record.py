@@ -11,6 +11,7 @@ from app.domains.artefacts.core.infrastructure.models import Artefact
 from app.domains.artefacts.types.lesson_plan.infrastructure.models.plans import PlanVersion
 from app.domains.evaluation.application.study_results import (
     LessonResults,
+    RatedScore,
     StudyResults,
     objective_means,
     part_1_means,
@@ -53,6 +54,26 @@ _RUN = (
 _DRAW = (ExperimentExecution, ExperimentExecution.id == ExperimentConditionRun.execution_db_id)
 #: The experiment, and so the lesson, a draw belongs to.
 _EXPERIMENT = (Experiment, Experiment.id == ExperimentExecution.experiment_db_id)
+
+#: What a Part 1 score is read with: the note's condition, and who scored which cell.
+_SCORED = (
+    ExperimentConditionRun.condition_code,
+    StudyCriterionScore.criterion_id,
+    StudyCriterionScore.score,
+    StudyCriterionScore.artefact_id,
+    StudyCriterionScore.lesson_objective_id,
+    StudyCriterionScore.rater,
+)
+
+
+def _rated(row: Row) -> RatedScore:
+    return RatedScore(
+        row.condition_code,
+        row.criterion_id,
+        row.score,
+        (row.artefact_id, row.lesson_objective_id),
+        row.rater,
+    )
 
 
 _TRANSCRIPT_STAGES = ("teacher_record", "teacher_cleaned", "cleaning_log", "learner_script")
@@ -161,11 +182,7 @@ class SqlAlchemyStudyRecord:
     async def results(self, plan_version_id: str) -> LessonResults:
         """The lesson's Part 1 scores by condition and its Part 2 choices, described."""
         scores = await self._db.execute(
-            select(
-                ExperimentConditionRun.condition_code,
-                StudyCriterionScore.criterion_id,
-                StudyCriterionScore.score,
-            )
+            select(*_SCORED)
             .join(Artefact, Artefact.artefact_id == StudyCriterionScore.artefact_id)
             .join(*_RUN)
             .where(Artefact.plan_version_id == plan_version_id)
@@ -180,7 +197,7 @@ class SqlAlchemyStudyRecord:
             .where(Artefact.plan_version_id == plan_version_id)
         )
         return LessonResults(
-            part_1=part_1_means(scores.tuples()),
+            part_1=part_1_means(_rated(row) for row in scores.all()),
             part_2=part_2_counts(
                 (criterion, choice, favoured or "neither")
                 for criterion, choice, favoured in judgements.tuples()
@@ -202,14 +219,7 @@ class SqlAlchemyStudyRecord:
         return list(
             (
                 await self._db.execute(
-                    select(
-                        Experiment.experiment_code,
-                        Artefact.plan_version_id,
-                        StudyCriterionScore.lesson_objective_id,
-                        ExperimentConditionRun.condition_code,
-                        StudyCriterionScore.criterion_id,
-                        StudyCriterionScore.score,
-                    )
+                    select(Experiment.experiment_code, Artefact.plan_version_id, *_SCORED)
                     .join(Artefact, Artefact.artefact_id == StudyCriterionScore.artefact_id)
                     .join(*_RUN)
                     .join(*_DRAW)
@@ -245,9 +255,7 @@ class SqlAlchemyStudyRecord:
         scores = await self._study_scores(investigation)
         texts = await self._objective_texts({row.plan_version_id for row in scores})
         return StudyResults(
-            part_1=part_1_means(
-                (row.condition_code, row.criterion_id, row.score) for row in scores
-            ),
+            part_1=part_1_means(_rated(row) for row in scores),
             objectives=objective_means(
                 (
                     (row.experiment_code, row.lesson_objective_id, row.condition_code, row.score)
