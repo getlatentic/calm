@@ -75,6 +75,7 @@ def _submission_response(submission: ExitTicketSubmission) -> ExitTicketSubmissi
         student_id=submission.student_id,
         plan_version_id=submission.plan_version_id,
         created_at=submission.created_at,
+        survey_pending=submission.survey_pending,
     )
 
 

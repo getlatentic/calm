@@ -38,6 +38,8 @@ class ExitTicketSubmissionResponse(BaseModel):
     student_id: str
     plan_version_id: str
     created_at: datetime | None = None
+    #: The answers are in and the survey is still to come.
+    survey_pending: bool = False
 
 
 # --- Internal scoring contract (built server-side after MCQ grading) ---
