@@ -1,27 +1,18 @@
 import { Section } from "@/shared/components/ui/Section";
 import { ROW_HEAD, TABLE, TD, TH } from "@/shared/components/ui/table";
 
-import { OUTCOMES, outcomeCounts, overallMeans } from "./lessonResults";
+import { FigureCard } from "@/features/experiments/components/charts/FigureCard";
+
+import { outcomeCounts, overallMeans } from "./lessonResults";
+import { Part1Chart, Part2Chart } from "./StudyResultsCharts";
 import { InstrumentCriterion, LessonResults } from "./types";
 import { useStudyInstrument, useStudyLessonResults } from "./useStudyRatings";
 
-/** Stacked shares of the five outcomes: P1's side in the accent, P0's in grey. */
-const OUTCOME_FILL = [
-  "bg-(--accent)",
-  "bg-(--accent)/45",
-  "bg-(--line-2)",
-  "bg-(--ink-2)/45",
-  "bg-(--ink-2)",
-];
-
 function Mean({ mean, n }: { mean: number; n: number }) {
   return (
-    <div className="space-y-1" title={`${n} scores`}>
-      <p className="font-medium text-(--ink)">{mean.toFixed(2)}</p>
-      <div className="h-1 w-20 bg-(--sunken)" aria-hidden>
-        <div className="h-1 bg-(--ink-2)/50" style={{ width: `${(mean / 5) * 100}%` }} />
-      </div>
-    </div>
+    <span className="font-medium text-(--ink)" title={`${n} scores`}>
+      {mean.toFixed(2)}
+    </span>
   );
 }
 
@@ -111,7 +102,6 @@ function Part2Choices({
         <thead>
           <tr>
             <th className={`${TH} w-2/5`}>Criterion</th>
-            <th className={TH} />
             <th className={TH}>P1 better</th>
             <th className={TH}>Same</th>
             <th className={TH}>P0 better</th>
@@ -120,24 +110,12 @@ function Part2Choices({
         <tbody>
           {criteria.map((criterion) => {
             const counts = outcomeCounts(results.part_2, criterion.id);
-            const total = counts.reduce((sum, count) => sum + count, 0);
             const [p1Clearly, p1Slightly, same, p0Slightly, p0Clearly] = counts;
             return (
               <tr key={criterion.id}>
                 <th scope="row" className={ROW_HEAD}>
                   {criterion.name}
                 </th>
-                <td className={TD} title={`${total} comparisons`}>
-                  <div className="mt-1.5 flex h-2 w-32 overflow-hidden bg-(--sunken)" aria-hidden>
-                    {counts.map((count, index) => (
-                      <div
-                        key={OUTCOMES[index].label}
-                        className={OUTCOME_FILL[index]}
-                        style={{ width: total ? `${(count / total) * 100}%` : 0 }}
-                      />
-                    ))}
-                  </div>
-                </td>
                 <td className={`${TD} whitespace-nowrap`}>
                   <Side clearly={p1Clearly} slightly={p1Slightly} />
                 </td>
@@ -169,6 +147,9 @@ export function StudyLessonResults({ experimentId }: { experimentId: string }) {
         title="Class revision notes"
         aside="Mean score out of 5, over every rater, draw and objective"
       >
+        <FigureCard title="Mean score by criterion and condition" filename="study-part1-means">
+          <Part1Chart results={results} criteria={instrument.part_1} />
+        </FigureCard>
         <Part1Means results={results} criteria={instrument.part_1} />
       </Section>
       <Section
@@ -176,7 +157,12 @@ export function StudyLessonResults({ experimentId }: { experimentId: string }) {
         aside="Which of each learner's notes raters preferred"
       >
         {results.part_2.length > 0 ? (
-          <Part2Choices results={results} criteria={instrument.part_2} />
+          <>
+            <FigureCard title="Which note raters preferred" filename="study-part2-preferences">
+              <Part2Chart results={results} criteria={instrument.part_2} />
+            </FigureCard>
+            <Part2Choices results={results} criteria={instrument.part_2} />
+          </>
         ) : (
           <p className="text-sm text-(--ink-2)">Not in the study&apos;s Part 2.</p>
         )}
