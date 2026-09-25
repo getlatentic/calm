@@ -1,8 +1,9 @@
 """The lesson-plan spec's requirements, as checks on a plan.
 
-The lesson document's grammar leaves some of what the spec asks for optional: a student
-activity may omit whether it sets work, and nothing adds up a lesson's minutes. A plan the
-app writes is held to the spec, so these are checked beside the grammar.
+The spec asks what the study's own lesson plans did, which the grammar alone does not
+enforce: each core-step student activity says whether it sets work, and the minutes add up
+to the lesson. A plan the app writes is held to the same, so these are checked beside the
+grammar.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ def _undeclared_work(plan: Mapping[str, Any]) -> list[str]:
         f"{step.get('step_id')}: a student activity does not say whether it sets the "
         f"students work of their own ({str(activity.get('what') or '')[:60]!r})"
         for step in _steps(plan)
+        if step.get("step_kind") == "core"
         for activity in step.get("activities") or []
         if activity.get("who") == "student" and activity.get("sets_work") is None
     ]
@@ -57,8 +59,8 @@ def _order(plan: Mapping[str, Any]) -> list[str]:
     kinds = [str(step.get("step_kind")) for step in _steps(plan)]
     ranks = [_ORDER.get(kind, -1) for kind in kinds]
     found = []
-    if kinds[:1] != ["intro"] or "core" not in kinds or "evaluation" not in kinds:
-        found.append(f"steps run {kinds}: an introduction, the core steps, then an evaluation")
+    if kinds[:1] != ["intro"] or "core" not in kinds:
+        found.append(f"steps run {kinds}: an introduction, then the core steps")
     elif ranks != sorted(ranks):
         found.append(f"steps run {kinds}: out of teaching order")
     return found

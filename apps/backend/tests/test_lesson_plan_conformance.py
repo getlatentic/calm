@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 import copy
+from pathlib import Path
+
+import pytest
 
 from app.domains.artefacts.types.lesson_plan.domain.lesson_document import as_document, violations
 from app.domains.artefacts.types.lesson_plan.domain.plan_requirements import unmet
+from experiments.h1_condition_eval.lesson_document import load
+from experiments.h1_condition_eval.lesson_plan_projection import plan
+
+LESSONS = Path(__file__).parent.parent / "experiments/h1_condition_eval/lessons"
+#: Every lesson the study observed ran for one 40-minute period.
+STUDY_LESSON_MINUTES = 40
 
 PLAN = {
     "plan_id": "LP-1",
@@ -118,14 +127,21 @@ def test_the_spec_is_met_by_a_plan_that_says_what_each_activity_sets_and_fits_it
     assert unmet(PLAN, duration_minutes=40) == []
 
 
-def test_a_student_activity_that_does_not_say_whether_it_sets_work_is_unmet() -> None:
+def test_a_core_student_activity_that_does_not_say_whether_it_sets_work_is_unmet() -> None:
+    def unsaid(plan):
+        del plan["steps"][1]["activities"][1]["sets_work"]
+
+    assert unmet(_with(unsaid), duration_minutes=40) == [
+        "step1: a student activity does not say whether it sets the students work of their "
+        "own ('Convert four fractions.')"
+    ]
+
+
+def test_an_introduction_need_not_say_whether_it_sets_work_as_the_study_s_did_not() -> None:
     def unsaid(plan):
         del plan["steps"][0]["activities"][1]["sets_work"]
 
-    assert unmet(_with(unsaid), duration_minutes=40) == [
-        "intro: a student activity does not say whether it sets the students work of their "
-        "own ('Give examples.')"
-    ]
+    assert unmet(_with(unsaid), duration_minutes=40) == []
 
 
 def test_steps_that_overrun_the_lesson_are_unmet() -> None:
@@ -135,12 +151,19 @@ def test_steps_that_overrun_the_lesson_are_unmet() -> None:
     ]
 
 
-def test_a_lesson_without_an_evaluation_is_unmet() -> None:
+def test_a_lesson_without_an_evaluation_meets_the_spec_as_t3_w06_did() -> None:
     def no_evaluation(plan):
         plan["steps"].pop()
 
-    assert unmet(_with(no_evaluation), duration_minutes=40) == [
-        "steps run ['intro', 'core']: an introduction, the core steps, then an evaluation"
+    assert unmet(_with(no_evaluation), duration_minutes=40) == []
+
+
+def test_a_lesson_that_does_not_open_with_an_introduction_is_unmet() -> None:
+    def no_intro(plan):
+        plan["steps"].pop(0)
+
+    assert unmet(_with(no_intro), duration_minutes=40) == [
+        "steps run ['core', 'evaluation']: an introduction, then the core steps"
     ]
 
 
@@ -151,3 +174,11 @@ def test_an_objective_no_core_step_teaches_is_unmet() -> None:
         )
 
     assert unmet(_with(second_objective), duration_minutes=40) == ["lo2: no core step teaches it"]
+
+
+@pytest.mark.parametrize("lesson", sorted(LESSONS.glob("t*.xml")), ids=lambda path: path.stem)
+def test_the_spec_asks_exactly_what_the_study_s_lesson_plans_did(lesson) -> None:
+    study_plan = plan(load(lesson))
+
+    assert violations(as_document(study_plan)) == []
+    assert unmet(study_plan, duration_minutes=STUDY_LESSON_MINUTES) == []

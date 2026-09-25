@@ -39,7 +39,7 @@ def _spec(**overrides: object) -> ContentSpecification:
     return ContentSpecification(**fields)  # type: ignore[arg-type]
 
 
-def test_the_seed_holds_every_kind_at_revision_one() -> None:
+def test_the_seed_holds_every_kind_at_its_current_revision() -> None:
     seeded = seed_specifications()
 
     assert seeded.kinds() == (
@@ -48,7 +48,13 @@ def test_the_seed_holds_every_kind_at_revision_one() -> None:
         ArtefactType.LESSON_NOTE,
         ArtefactType.LESSON_PLAN,
     )
-    assert {seeded.specification(kind).revision for kind in seeded.kinds()} == {1}
+    # The plan spec's revision 2 asks exactly what the study's own lesson plans did.
+    assert {kind: seeded.specification(kind).revision for kind in seeded.kinds()} == {
+        ArtefactType.POST_CLASS_REVIEW_PACK: 1,
+        ArtefactType.DIAGNOSTIC: 1,
+        ArtefactType.LESSON_NOTE: 1,
+        ArtefactType.LESSON_PLAN: 2,
+    }
 
 
 def test_the_seeded_pack_brief_is_the_one_the_evaluated_study_sent() -> None:

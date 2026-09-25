@@ -60,6 +60,18 @@
   when: run_seeds | bool
   changed_when: true
 
+# A new specification revision ships in specifications/seed.json with the code that reads
+# it, so every deploy adds whatever revision is missing. Idempotent: stored ones are kept.
+- name: Content specifications (every deploy)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/uv run python -m scripts.seed_content_specifications
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  environment:
+    PYTHONPATH: "."
+  register: content_specifications
+  changed_when: "'added = 0' not in content_specifications.stdout"
+
 # ── Services ────────────────────────────────────────────────────────────────
 - name: Systemd units (api, worker, flower, relay)
   ansible.builtin.template:

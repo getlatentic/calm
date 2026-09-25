@@ -227,7 +227,12 @@ async def test_a_teacher_generates_revises_and_approves_content_over_http(client
         "lesson-plan",
         "revision-note",
     ]
-    assert {t["spec"]["revision"] for t in types} == {1}
+    assert {t["type"]: t["spec"]["revision"] for t in types} == {
+        "class-test": 1,
+        "lesson-note": 1,
+        "lesson-plan": 2,
+        "revision-note": 1,
+    }
 
     made = await http.post("/content", json={"plan_version_id": PLAN, "type": "lesson-note"})
     assert made.status_code == 201, made.text

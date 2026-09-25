@@ -161,7 +161,7 @@ def test_get_plan_includes_compiled_artefact_id():
     assert data["compiled_artefact_id"] == artefact_id
     # A single core step is not a lesson the spec accepts; the teacher is shown why.
     assert data["unmet_requirements"] == [
-        "steps run ['core']: an introduction, the core steps, then an evaluation"
+        "steps run ['core']: an introduction, then the core steps"
     ]
 
 
