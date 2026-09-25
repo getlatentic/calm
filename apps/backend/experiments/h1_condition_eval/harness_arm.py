@@ -53,6 +53,7 @@ from experiments.h1_condition_eval.sections_document import (
     content_errors,
     shape_errors,
 )
+from experiments.run_folders import add_run_arguments, open_run
 
 #: Appended to the task per draw. Not part of the brief — the brief is
 #: `task.md`, identical for every arm — but the one thing the agent cannot
@@ -271,13 +272,13 @@ def main() -> int:
     parser.add_argument("--conditions", nargs="+", default=["C0", "C1"])
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--context-variant", default="v3")
-    parser.add_argument("--label", required=True)
+    add_run_arguments(parser, stem_help="what this run is called")
     args = parser.parse_args()
+    label, root = open_run(RUNS_DIR, stem=args.label or "harness", resume=args.resume)
 
     cases = {c["lesson"]: c for c in json.loads(EVAL_SET_PATH.read_text())["cases"]}
     plan = SessionPlanView.model_validate(cases[args.lesson]["plan"])
     codes = tuple(ConditionCode(c) for c in args.conditions)
-    root = RUNS_DIR / args.label
     drawn = generate(
         lesson=args.lesson,
         plan=plan,
@@ -286,7 +287,7 @@ def main() -> int:
         variant=args.context_variant,
         root=root,
     )
-    path = write_run(args.label, drawn, args.context_variant)
+    path = write_run(label, drawn, args.context_variant)
     kept = sum(1 for d in drawn if d.sections)
     print(f"\n  {kept}/{len(drawn)} draws ingested -> {path}")
     return 0 if kept == len(drawn) else 1

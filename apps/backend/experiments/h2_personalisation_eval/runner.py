@@ -9,12 +9,13 @@ derived from their marked script and nothing else.
 The run directory is written under this package and is NOT tracked: every artefact
 embeds learner evidence, and minors' data stays out of git even under anonymous codes.
 
-Each learner is saved as it finishes, under `<label>/learners/`, and re-running the
-same label picks up where it stopped. Nothing used to reach disk until all 26 were
-done, so a run interrupted at 11 learners lost all eleven — an hour of calls that
-were already paid for.
+Each run has a folder of its own, `<label>-<UTC start>`. Each learner is saved as it
+finishes, under `<run>/learners/`, and `--resume <run>` picks up where it stopped.
+Nothing used to reach disk until all 26 were done, so a run interrupted at 11 learners
+lost all eleven — an hour of calls that were already paid for.
 
-    uv run python -m experiments.h2_personalisation_eval.runner --label h2-deepseek-native
+    uv run python -m experiments.h2_personalisation_eval.runner --label h2-deepseek
+    uv run python -m experiments.h2_personalisation_eval.runner --resume h2-20260925T183005Z
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from experiments.h1_condition_eval.dataset import EVAL_SET_PATH
 from experiments.h1_condition_eval.note_editorial import clean_plan
 from experiments.h2_personalisation_eval.learner_states import states_for
 from experiments.h2_personalisation_eval.students import LESSONS, load
+from experiments.run_folders import add_run_arguments, open_run
 
 HERE = Path(__file__).resolve().parent
 RUNS = HERE / "runs"
@@ -264,7 +266,7 @@ async def run(label: str, model: str, concurrency: int = DEFAULT_CONCURRENCY) ->
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--label", default="h2-deepseek-native")
+    add_run_arguments(parser, stem_help="what this run is called (default h2)")
     parser.add_argument("--model", default="openai/deepseek-v4-flash")
     parser.add_argument(
         "--concurrency",
@@ -273,7 +275,8 @@ def main() -> int:
         help=f"learners personalised at once (default {DEFAULT_CONCURRENCY})",
     )
     args = parser.parse_args()
-    path = asyncio.run(run(args.label, args.model, args.concurrency))
+    label, _folder = open_run(RUNS, stem=args.label or "h2", resume=args.resume)
+    path = asyncio.run(run(label, args.model, args.concurrency))
     print(f"wrote {path}")
     return 0
 

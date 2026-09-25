@@ -60,6 +60,7 @@ from experiments.h1_condition_eval.measurements import (
 )
 from experiments.h1_condition_eval.metrics import notes_by_lesson, score
 from experiments.h1_condition_eval.note_editorial import clean_plan, describe_note_source
+from experiments.run_folders import open_run
 
 _NOTES = notes_by_lesson(EVAL_SET_PATH) if EVAL_SET_PATH.exists() else {}
 
@@ -182,7 +183,7 @@ async def run_evaluation(config: RunConfig) -> int:
     cases = _selected_cases(config)
     conditions = _selected_conditions(config)
     _configure_model(config)
-    label = config.label or fingerprint(
+    stem = config.label or fingerprint(
         config.model,
         config.generator,
         config.repair,
@@ -191,6 +192,7 @@ async def run_evaluation(config: RunConfig) -> int:
         config.figures,
         context_variant=config.context_variant,
     )
+    label, run_dir = open_run(RUNS_DIR, stem=stem, resume=config.resume)
     arm_record: dict[str, object] = {
         "model": config.model or "config-default",
         "generator": config.generator,
@@ -229,8 +231,6 @@ async def run_evaluation(config: RunConfig) -> int:
     observer.watch_the_loop()
     dspy.configure(callbacks=[*(getattr(dspy.settings, "callbacks", None) or []), observer])
     dspy.configure(lm=build_dspy_lm())
-    run_dir = RUNS_DIR / label
-    run_dir.mkdir(parents=True, exist_ok=True)
     tracing.start_capture(stream_to=run_dir / "traces.jsonl")
     gate = asyncio.Semaphore(6)
     lm = build_dspy_lm()
