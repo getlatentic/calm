@@ -10,6 +10,7 @@ import {
   ContentTypeSlug,
   ExpertSources,
   Revision,
+  Spec,
 } from "../types";
 
 const CONTENT = "/content";
@@ -18,6 +19,10 @@ const id = (contentId: string) => `${CONTENT}/${encodeURIComponent(contentId)}`;
 /** Every content type with its current spec. */
 export const listContentTypes = (): Promise<ContentTypeInfo[]> =>
   apiFetch<ContentTypeInfo[]>(`${CONTENT}/types`);
+
+/** One revision of a type's spec: what content built against it was asked to be. */
+export const getSpec = (type: ContentTypeSlug, revision: number): Promise<Spec> =>
+  apiFetch<Spec>(`${CONTENT}/types/${encodeURIComponent(type)}/specs/${revision}`);
 
 /** The content made from one plan version, newest first; one type of it when named. */
 export const findContent = (

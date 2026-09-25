@@ -1,5 +1,20 @@
-/** A content type, as the API names it. */
-export type ContentTypeSlug = "revision-note" | "class-test" | "lesson-note" | "lesson-plan";
+/** A content type, as the API names it: a built-in type, or any type registered since. */
+export type ContentTypeSlug = string;
+
+/** How content of a type is built: its own generator, or the content engine over MCP. */
+export type Engine = "builtin" | "mcp";
+
+/** What one part of engine-built content covers. */
+export type Unit = "lesson" | "lesson_objective" | "plan_step";
+
+/** One field of an engine type's part. An `items` field lists objects with fields of its own. */
+export type PartField = {
+  name: string;
+  description: string;
+  type: "text" | "markdown" | "list" | "items";
+  required: boolean;
+  fields?: PartField[];
+};
 
 export type Level = "class" | "learner";
 
@@ -12,6 +27,9 @@ export type Spec = {
   structure: string[];
   requirements: string[];
   adaptable: string[];
+  /** Set for an engine type: what one part covers, and the fields of a part. */
+  unit: Unit | null;
+  parts: PartField[] | null;
 };
 
 /** Teaching content is for the teacher; learning material is for learners. */
@@ -22,6 +40,7 @@ export type ContentTypeInfo = {
   /** What a person calls it. */
   label: string;
   audience: Audience;
+  engine: Engine;
   /** Whether a frozen plan version generates it; a lesson plan is made from its lesson. */
   made_from_a_plan_version: boolean;
   spec: Spec;
@@ -80,4 +99,12 @@ export type LessonNoteManifest = {
   artefact_type: "lesson_note";
   plan_version_id: string;
   sections: NoteSection[];
+};
+
+/** Engine-built content: one checked part per unit, in the lesson's order. */
+export type EngineManifest = {
+  content_type: ContentTypeSlug;
+  plan_version_id: string;
+  unit: Unit;
+  sections: { unit_id: string; label: string; part: Record<string, unknown> }[];
 };

@@ -10,6 +10,7 @@ import {
   findContent,
   generateContent,
   getContent,
+  getSpec,
   listApprovals,
   listContentTypes,
   listRevisions,
@@ -19,6 +20,7 @@ import { ContentTypeSlug, ExpertSources } from "../types";
 
 const keys = {
   types: ["contentTypes"] as const,
+  spec: (type: ContentTypeSlug, revision: number) => ["contentSpec", type, revision] as const,
   lesson: (planVersionId: string | null) => ["content", "lesson", planVersionId] as const,
   one: (contentId: string) => ["content", "one", contentId] as const,
   revisions: (contentId: string) => ["content", "revisions", contentId] as const,
@@ -27,6 +29,16 @@ const keys = {
 
 export function useContentTypes() {
   return useQuery({ queryKey: keys.types, queryFn: listContentTypes });
+}
+
+/** A spec revision never changes once stored, so it is read once. */
+export function useSpec(type: ContentTypeSlug, revision: number | undefined) {
+  return useQuery({
+    queryKey: keys.spec(type, revision ?? 0),
+    queryFn: () => getSpec(type, revision as number),
+    enabled: revision !== undefined,
+    staleTime: Infinity,
+  });
 }
 
 export function useLessonContent(planVersionId: string | null) {

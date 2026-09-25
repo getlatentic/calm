@@ -7,8 +7,21 @@ import {
   SessionPlanView,
 } from "@/features/lesson-plan/components/SessionPlanView";
 
-import { ContentItem, LessonNoteManifest } from "../types";
+import { useSpec } from "../hooks/useContent";
+import { ContentItem, EngineManifest, LessonNoteManifest } from "../types";
+import { EngineContentView } from "./EngineContentView";
 import { LessonNoteView } from "./LessonNoteView";
+
+/** Engine-built content, drawn from the part schema of the spec revision it was built with. */
+function EngineContent({ item }: { item: ContentItem }) {
+  const spec = useSpec(item.type, item.provenance.specification?.revision);
+  return (
+    <EngineContentView
+      manifest={item.content as unknown as EngineManifest}
+      parts={spec.data?.parts ?? null}
+    />
+  );
+}
 
 /** A content item, drawn the way its type is read. */
 export function ContentView({ item }: { item: ContentItem }) {
@@ -28,5 +41,7 @@ export function ContentView({ item }: { item: ContentItem }) {
       return (
         <LessonNoteView manifest={item.content as unknown as LessonNoteManifest} />
       );
+    default:
+      return <EngineContent item={item} />;
   }
 }
