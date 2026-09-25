@@ -1,74 +1,56 @@
-"""Admin ops panel API: Celery/queue health + execution recovery.
+"""Admin ops panel API: job-queue health + execution recovery.
 
 All routes are gated on ``ops:*`` — held by ``admin`` (and the global-wildcard
 ``researcher``). Reads use ``act="read"``; state-changing actions use
 ``act="manage"`` so a read-only ops viewer can be granted later without the
-ability to terminate or re-dispatch.
+ability to cancel or re-dispatch.
 """
 
 from __future__ import annotations
-
-import asyncio
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.deps import get_db
-from app.domains.ops.api.deps import launch_relay_heartbeat, pending_launch_events
 from app.domains.ops.api.schemas import (
     ExecutionRow,
-    LaunchRelayStatus,
+    JobRow,
     OpsActionResponse,
     OpsHealthResponse,
-    QueueDepth,
-    TaskInfo,
-    WorkerInfo,
 )
-from app.domains.ops.application import celery_ops, execution_ops
-from app.domains.ops.application.launch_relay_health import (
-    LaunchRelayHeartbeat,
-    PendingLaunchEvents,
-    read_launch_relay_health,
-)
+from app.domains.ops.application import execution_ops, job_ops
 from app.shared.auth import Actor
 from app.shared.authz import requires
-from app.shared.time import utc_now
 
 router = APIRouter(prefix="/ops", tags=["ops"])
 
 
 @router.get("/health", response_model=OpsHealthResponse)
 async def ops_health(
-    heartbeat: LaunchRelayHeartbeat = Depends(launch_relay_heartbeat),
-    pending: PendingLaunchEvents = Depends(pending_launch_events),
+    db: AsyncSession = Depends(get_db),
     _: Actor = Depends(requires(obj="ops:*", act="read")),
 ) -> OpsHealthResponse:
-    workers = await asyncio.to_thread(celery_ops.worker_health)
-    queues = await asyncio.to_thread(celery_ops.queue_depths)
-    relay = await read_launch_relay_health(heartbeat, pending, now=utc_now())
-    return OpsHealthResponse(
-        workers=[WorkerInfo.model_validate(worker) for worker in workers],
-        queues=[QueueDepth.model_validate(queue) for queue in queues],
-        launch_relay=LaunchRelayStatus(
-            last_success_at=relay.last_success_at,
-            last_error_at=relay.last_error_at,
-            oldest_pending_age_seconds=relay.oldest_pending_age_seconds,
-        ),
-    )
+    return OpsHealthResponse.model_validate(await job_ops.job_health(db))
 
 
-@router.get("/tasks", response_model=list[TaskInfo])
-async def ops_tasks(_: Actor = Depends(requires(obj="ops:*", act="read"))) -> list[TaskInfo]:
-    tasks = await asyncio.to_thread(celery_ops.list_tasks)
-    return [TaskInfo.model_validate(t) for t in tasks]
+@router.get("/jobs", response_model=list[JobRow])
+async def ops_jobs(
+    state: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+    _: Actor = Depends(requires(obj="ops:*", act="read")),
+) -> list[JobRow]:
+    rows = await job_ops.recent_jobs(db, state=state, limit=limit)
+    return [JobRow.model_validate(row) for row in rows]
 
 
-@router.post("/tasks/{task_id}/revoke", response_model=OpsActionResponse)
-async def ops_revoke_task(
-    task_id: str, _: Actor = Depends(requires(obj="ops:*", act="manage"))
+@router.post("/jobs/{job_id}/cancel", response_model=OpsActionResponse)
+async def ops_cancel_job(
+    job_id: str,
+    db: AsyncSession = Depends(get_db),
+    _: Actor = Depends(requires(obj="ops:*", act="manage")),
 ) -> OpsActionResponse:
-    await asyncio.to_thread(celery_ops.revoke_task, task_id)
-    return OpsActionResponse(ok=True)
+    return OpsActionResponse.model_validate(await job_ops.cancel_job(db, job_id))
 
 
 @router.get("/executions", response_model=list[ExecutionRow])

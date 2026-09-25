@@ -1,51 +1,41 @@
-"""Celery task: generate a student's personalised pack once its gate has queued it.
+"""The assessment jobs: a student's personalised pack, and synthetic students.
 
-Generation is multi-call (C3 base + P1), so it runs in the background on the
-artefacts queue. The result is a pending learner-level artefact awaiting teacher
-review. The async core is a plain function so it can be invoked directly in tests.
+A student's pack is multi-call (C3 base + P1), so it runs as a job once its gate has queued
+it; the result is a pending learner-level artefact awaiting teacher review.
 """
 
 from __future__ import annotations
 
 import logging
 
-from app.infra.litellm_worker import (  # noqa: E402
-    disable_litellm_telemetry,
-    reset_litellm_logging_worker,
-)
-
-disable_litellm_telemetry()
-
-from app.db.session import AsyncSessionLocal  # noqa: E402
-from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (  # noqa: E501,E402  # noqa: E501
+from app.db.session import AsyncSessionLocal
+from app.domains.artefacts.types.post_class_review_pack.application.student_pack_service import (
     StudentPackGenerationError,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (  # noqa: E402
+from app.domains.artefacts.types.post_class_review_pack.domain.pipeline import (
     pipeline_that_wrote,
 )
-from app.domains.artefacts.types.post_class_review_pack.domain.types import (  # noqa: E402
+from app.domains.artefacts.types.post_class_review_pack.domain.types import (
     StudentPackGenerationStatus,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (  # noqa: E402
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.lesson_pack import (
     the_lessons_approved_class_pack,
 )
-from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (  # noqa: E402
+from app.domains.artefacts.types.post_class_review_pack.infrastructure.wiring import (
     build_generation_job_service,
     build_student_pack_service,
 )
-from app.infra.celery_app import celery_app  # noqa: E402
-from app.infra.worker_async import run_in_worker  # noqa: E402
 
 logger = logging.getLogger(__name__)
 
 
-async def generate_student_pack_async(generation_id: str) -> None:
+async def generate_student_pack(generation_id: str) -> None:
     """Claim the generation job, produce the pack, and record the terminal status.
 
     Mirrors the experiment-execution worker: claim under a row lock (skip if terminal,
     take over a crashed RUNNING), generate, then finalize SUCCEEDED (+ the produced pack
     id) or FAILED (+ error). A failure is now a persisted FAILED job — visible to the
-    teacher — instead of an opaque "no pack appeared", and it still re-raises so Celery
+    teacher — instead of an opaque "no pack appeared", and it still re-raises so the job
     records the failure too.
     """
     async with AsyncSessionLocal() as db:
@@ -93,21 +83,11 @@ async def generate_student_pack_async(generation_id: str) -> None:
         )
 
 
-@celery_app.task(
-    name="assessments.generate_student_pack",
-    # acks_late + reject_on_worker_lost: a generation killed mid-flight (OOM, deploy)
-    # is redelivered rather than lost; the claim then takes over the stale RUNNING job.
-    acks_late=True,
-    reject_on_worker_lost=True,
-)
-def generate_student_pack(generation_id: str) -> None:
-    """Celery entrypoint — run the async generation in the worker."""
-    reset_litellm_logging_worker()
-    run_in_worker(generate_student_pack_async(generation_id))
-
-
-async def synthetic_students_async(
-    plan_version_id: str, n_students: int, class_id: str | None, experiment_id: str | None
+async def synthetic_students(
+    plan_version_id: str,
+    n_students: int = 4,
+    class_id: str | None = None,
+    experiment_id: str | None = None,
 ) -> None:
     from app.domains.assessments.application.synthetic_student import answer_diagnostic
     from app.domains.experiments.application.synthetic_progress import (
@@ -130,15 +110,3 @@ async def synthetic_students_async(
         except Exception:  # noqa: BLE001 - best-effort; never crash the worker
             logger.exception("synthetic students failed: plan=%s", plan_version_id)
             on_progress({"type": "error", "phase": "students", "message": "synthetic run failed"})
-
-
-@celery_app.task(name="assessments.synthetic_students")
-def synthetic_students(
-    plan_version_id: str,
-    n_students: int = 4,
-    class_id: str | None = None,
-    experiment_id: str | None = None,
-) -> None:
-    """Browser-triggered: N synthetic students answer the lesson's diagnostic."""
-    reset_litellm_logging_worker()
-    run_in_worker(synthetic_students_async(plan_version_id, n_students, class_id, experiment_id))

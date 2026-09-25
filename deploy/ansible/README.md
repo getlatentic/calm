@@ -7,10 +7,8 @@ Pages/Workers:
 | Component  | What                                              | Listens on                |
 | ---------- | ------------------------------------------------- | ------------------------- |
 | MySQL      | 8 (utf8mb4_0900_as_cs, matches the dev stack)     | localhost:3306            |
-| Redis      | 7 (Celery broker + result backend)                | localhost:6379            |
-| Backend    | FastAPI via uvicorn (`ptt-api.service`)           | localhost:8000            |
-| Worker     | Celery `-Q compiler,artefacts` (`ptt-worker`)     | —                         |
-| Flower     | Celery monitoring (`ptt-flower`), **not proxied** | localhost:5555            |
+| Redis      | 7 (live progress channels)                        | localhost:6379            |
+| Backend    | FastAPI via uvicorn (`ptt-api.service`), which also runs the background jobs | localhost:8000 |
 | nginx      | The only public listener; `/api/` proxy           | 0.0.0.0:`api_public_port` |
 
 nginx proxies `http://<server_name>:8085/api/…` to the backend with the
@@ -143,7 +141,7 @@ when the schema is current), and restarts the services that changed.
   ```
 
   A failed task aborts the play **before** the service restarts, so the old code
-  keeps serving — fix and re-run, or `systemctl restart ptt-api ptt-worker ptt-flower`.
+  keeps serving — fix and re-run, or `systemctl restart ptt-api`.
 
 - **The MSc study: the last step of the seed chain.** `scripts/seed_msc_study.py`
   fetches the two gated Hugging Face datasets at the commits the code pins (`hf_token`
@@ -187,16 +185,18 @@ vhosts. See `host_vars/greencloud.yml` for a complete worked example.
 
 ## Starting / stopping the app on the server
 
-The playbook installs and enables three systemd units; they start on boot
-and restart on failure — normally you never touch them:
+The playbook installs and enables the `ptt-api` unit; it starts on boot and restarts
+on failure — normally you never touch it. It serves the API and runs the background
+jobs (generations, synthetic runs), each in a process of its own:
 
 ```bash
-sudo systemctl status  ptt-api ptt-worker ptt-flower nginx
-sudo systemctl restart ptt-api      # FastAPI (uvicorn, localhost:8000)
-sudo systemctl restart ptt-worker   # Celery worker (generation jobs)
-sudo systemctl restart ptt-flower   # Celery monitoring (localhost:5555)
-sudo journalctl -u ptt-api -f       # tail API logs
+sudo systemctl status  ptt-api nginx
+sudo systemctl restart ptt-api      # FastAPI (uvicorn, localhost:8000) and its jobs
+sudo journalctl -u ptt-api -f       # tail API and job logs
 ```
+
+A restart stops the jobs it was running and queues them again at once; they run again
+when it is back. The ops panel shows each job, its runs and its last error.
 
 Quick health check from anywhere:
 
@@ -302,14 +302,6 @@ After enabling TLS, rebuild the frontend with the https API base
 (`VITE_API_BASE_URL=https://<server_name>:8085/api`) and keep
 `cors_allowed_origins` pointing at the frontend's origin.
 
-## Flower
-
-Deliberately not exposed through nginx (it has no auth here). Tunnel in:
-
-```bash
-ssh -L 5555:127.0.0.1:5555 <server>   # then open http://localhost:5555
-```
-
 ## Notes
 
 - Ports: MySQL listens on the standard 3306 (local + prod). The backend keeps
@@ -322,11 +314,9 @@ ssh -L 5555:127.0.0.1:5555 <server>   # then open http://localhost:5555
   `common` role. Each TikZ drawing in stored content is drawn once into SVG, kept in the
   `figures` table, and served from `/figures/<id>.svg`; the seed chain's `seed_figures`
   step draws what is already stored. Without TeX a figure shows its caption.
-- The worker runs `--pool=prefork --concurrency=4` (see `ptt-worker.service.j2`):
-  prefork enforces `task_time_limit` (a hung generation is SIGKILLed → redelivered →
-  poison-bounded) and runs 4 tasks at once. Local dev (`apps/backend/package.json`)
-  stays `--pool=solo` because prefork SIGSEGVs on macOS. The execution lock +
-  claim/finalize + poison-bound are concurrency-safe, so >1 child is sound;
-  `CELERY_WORKER_TERMINATE_ON_REVOKE=true` (set in `backend.env.j2`) lets a cancel
-  terminate just the running child. Raising `--concurrency` costs ~linear RAM (each
-  child loads the full litellm/dspy stack), so mind the shared VPS.
+- Background jobs are rows in the `jobs` table, queued in the same transaction as the
+  change that asks for them. The API's runner claims up to `CONFIG.jobs.slots` (4) at
+  once and runs each in a process of its own, which renews its claim every 30s; a job
+  whose process dies, or whose claim lapses, is run again, up to a bound, and one past
+  the 2h time limit is stopped. Raising `slots` costs ~linear RAM (each job loads the
+  full litellm/dspy stack), so mind the shared VPS.

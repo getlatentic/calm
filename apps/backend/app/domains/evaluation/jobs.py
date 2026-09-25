@@ -1,28 +1,19 @@
-"""Celery task: synthetic LLM-as-judge rating of an experiment's packets.
+"""The evaluation jobs: synthetic rating, synthetic teacher review, and the loop of both.
 
-Browser-triggered; multi-call (one judge call per packet x persona), so it runs in the
-background on the artefacts queue. The async core is a plain function for direct use.
+Browser-triggered and multi-call (one judge call per packet x persona), so each runs as a
+best-effort job reporting progress on the experiment's channel.
 """
 
 from __future__ import annotations
 
 import logging
 
-from app.infra.litellm_worker import (  # noqa: E402
-    disable_litellm_telemetry,
-    reset_litellm_logging_worker,
-)
-
-disable_litellm_telemetry()
-
-from app.db.session import AsyncSessionLocal  # noqa: E402
-from app.infra.celery_app import celery_app  # noqa: E402
-from app.infra.worker_async import run_in_worker  # noqa: E402
+from app.db.session import AsyncSessionLocal
 
 logger = logging.getLogger(__name__)
 
 
-async def synthetic_rate_async(experiment_id: str, personas: list[str] | None) -> None:
+async def synthetic_rate(experiment_id: str, personas: list[str] | None = None) -> None:
     from app.domains.evaluation.application.synthetic_rater import rate_experiment
     from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
         SqlAlchemyEvaluationStore,
@@ -48,14 +39,7 @@ async def synthetic_rate_async(experiment_id: str, personas: list[str] | None) -
             on_progress({"type": "error", "phase": "ratings", "message": "synthetic rating failed"})
 
 
-@celery_app.task(name="evaluation.synthetic_rate")
-def synthetic_rate(experiment_id: str, personas: list[str] | None = None) -> None:
-    """Browser-triggered: synthetically rate every packet of an experiment."""
-    reset_litellm_logging_worker()
-    run_in_worker(synthetic_rate_async(experiment_id, personas))
-
-
-async def synthetic_teacher_async(experiment_id: str, max_rounds: int) -> None:
+async def synthetic_teacher(experiment_id: str, max_rounds: int = 2) -> None:
     from app.domains.evaluation.application.synthetic_teacher import review_experiment
     from app.domains.experiments.application.synthetic_progress import (
         publish_synthetic_progress,
@@ -76,15 +60,8 @@ async def synthetic_teacher_async(experiment_id: str, max_rounds: int) -> None:
             )
 
 
-@celery_app.task(name="evaluation.synthetic_teacher")
-def synthetic_teacher(experiment_id: str, max_rounds: int = 2) -> None:
-    """Browser-triggered: synthetically teacher-review every pending pack of an experiment."""
-    reset_litellm_logging_worker()
-    run_in_worker(synthetic_teacher_async(experiment_id, max_rounds))
-
-
-async def synthetic_loop_async(
-    experiment_id: str, max_rounds: int, personas: list[str] | None
+async def synthetic_loop(
+    experiment_id: str, max_rounds: int = 2, personas: list[str] | None = None
 ) -> None:
     from app.domains.evaluation.application.synthetic_loop import run_synthetic_loop
     from app.domains.evaluation.infrastructure.sqlalchemy_evaluation_store import (
@@ -114,12 +91,3 @@ async def synthetic_loop_async(
         except Exception:  # noqa: BLE001 - best-effort; never crash the worker
             logger.exception("synthetic loop failed: experiment=%s", experiment_id)
             on_progress({"type": "error", "phase": "loop", "message": "synthetic loop failed"})
-
-
-@celery_app.task(name="evaluation.synthetic_loop")
-def synthetic_loop(
-    experiment_id: str, max_rounds: int = 2, personas: list[str] | None = None
-) -> None:
-    """Browser-triggered: run the full synthetic evaluation loop (review -> export -> rate)."""
-    reset_litellm_logging_worker()
-    run_in_worker(synthetic_loop_async(experiment_id, max_rounds, personas))

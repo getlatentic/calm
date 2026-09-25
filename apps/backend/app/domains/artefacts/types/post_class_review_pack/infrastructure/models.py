@@ -68,8 +68,8 @@ class StudentPackGeneration(Base):
         status_enum(StudentPackGenerationStatus, name="student_pack_generation_status"),
         index=True,
     )
-    # Times the worker has claimed this job. acks_late redelivers a generation that crashed
-    # the worker; bounding the claim count stops a poison job from looping on the solo worker.
+    # Times a job has claimed this generation. A run cut short (a crash, a deploy) is run
+    # again; bounding the claim count stops a generation that always dies from looping.
     delivery_count: Mapped[int] = mapped_column(
         Integer, default=0, server_default=text("0"), nullable=False
     )

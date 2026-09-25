@@ -20,7 +20,7 @@ AsyncSessionLocal = async_sessionmaker(
     bind=engine, autoflush=False, autocommit=False, expire_on_commit=False
 )
 
-# Sync engine and session for Celery tasks and scripts
+# Sync engine and session for scripts, and for a job renewing its own claim
 sync_engine = create_engine(SYNC_DATABASE_URL, future=True)
 SessionLocal = sessionmaker(
     bind=sync_engine, autoflush=False, autocommit=False, future=True, expire_on_commit=False

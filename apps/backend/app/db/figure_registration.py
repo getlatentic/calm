@@ -10,7 +10,7 @@ from sqlalchemy import event
 from sqlalchemy.orm import Session, UOWTransaction
 
 
-def _register(session: Session, flush_context: UOWTransaction, instances: object) -> None:
+def _register(session: Session, _flush_context: UOWTransaction, _instances: object) -> None:
     from app.domains.figures.infrastructure.registration import register_drawings
 
     register_drawings(session)

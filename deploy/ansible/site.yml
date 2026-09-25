@@ -5,7 +5,7 @@
   roles:
     - common # base packages, app user, uv, WeasyPrint libs
     - mysql # MySQL 9 (MySQL APT repo) + app database/user (utf8mb4_0900_as_cs)
-    - redis # Redis 7 (Celery broker + result backend)
-    - backend # FastAPI + Celery worker (+ Flower) under systemd
+    - redis # Redis 7 (live progress channels)
+    - backend # FastAPI, running the background jobs too, under systemd
     - nginx # public listener on api_public_port: /api/ -> backend (API only)
     - db_backup # nightly mysqldump -> local + (optional) private GitHub repo

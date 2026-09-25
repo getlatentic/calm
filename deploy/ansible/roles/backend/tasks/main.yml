@@ -12,8 +12,6 @@
   become_user: "{{ app_user }}"
   notify:
     - Restart api
-    - Restart worker
-    - Restart flower
 
 # ── Environment + dependencies ──────────────────────────────────────────────
 - name: Backend .env
@@ -25,8 +23,6 @@
     mode: "0600"
   notify:
     - Restart api
-    - Restart worker
-    - Restart flower
 
 - name: Python dependencies (uv sync)
   ansible.builtin.command:
@@ -35,6 +31,49 @@
   become_user: "{{ app_user }}"
   register: uv_sync
   changed_when: "'No changes' not in uv_sync.stderr"
+
+# ── Retired services ────────────────────────────────────────────────────────
+# Background jobs run inside the API process from the jobs table, so the Celery worker,
+# Flower and the launch-relay timer are stopped and removed — before the migrations below
+# drop the relay's outbox. A generation the worker was running is queued again as a job by
+# the "Unfinished work" step. Idempotent: on a host without them, nothing happens.
+- name: Retired Celery, Flower and relay units stopped and disabled
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop:
+    - ptt-worker
+    - ptt-flower
+    - ptt-relay.timer
+    - ptt-relay
+  failed_when: false
+
+- name: Retired unit files removed
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}"
+    state: absent
+  loop:
+    - ptt-worker.service
+    - ptt-flower.service
+    - ptt-relay.service
+    - ptt-relay.timer
+  register: retired_units
+
+- name: Systemd reloaded after removing retired units
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: retired_units.changed
+
+# The broker's queues and task results are Redis keys nothing reads any more.
+- name: Retired broker keys deleted
+  ansible.builtin.shell: >
+    redis-cli -u {{ redis_url }} DEL artefacts compiler celery unacked unacked_index
+    ptt:launch_relay:last_success_at ptt:launch_relay:last_error_at &&
+    redis-cli -u {{ redis_url }} --scan --pattern 'celery-task-meta-*'
+    | xargs -r redis-cli -u {{ redis_url }} DEL
+  register: retired_keys
+  changed_when: retired_keys.stdout is search('[1-9]')
 
 # ── Schema + one-time data ──────────────────────────────────────────────────
 - name: Database migrations (alembic upgrade head)
@@ -72,46 +111,30 @@
   register: content_specifications
   changed_when: "'added = 0' not in content_specifications.stdout"
 
+# A QUEUED or RUNNING generation always has the job that runs it; one queued before jobs
+# existed, or left by a run the deploy cut short, is given its job here. Idempotent.
+- name: Unfinished work queued as jobs (every deploy)
+  ansible.builtin.command:
+    cmd: /usr/local/bin/uv run python -m data_migrations.requeue_unfinished_work
+    chdir: "{{ app_root }}/apps/backend"
+  become_user: "{{ app_user }}"
+  environment:
+    PYTHONPATH: "."
+  register: requeued
+  changed_when: requeued.stdout is search(': [1-9]')
+
 # ── Services ────────────────────────────────────────────────────────────────
-- name: Systemd units (api, worker, flower, relay)
+- name: API unit (it runs the background jobs too)
   ansible.builtin.template:
-    src: "{{ item }}.service.j2"
-    dest: "/etc/systemd/system/{{ item }}.service"
+    src: ptt-api.service.j2
+    dest: /etc/systemd/system/ptt-api.service
     mode: "0644"
-  loop:
-    - ptt-api
-    - ptt-worker
-    - ptt-flower
-    - ptt-relay
   notify:
     - Restart api
-    - Restart worker
-    - Restart flower
 
-# The relay is a oneshot fired by its timer, not a long-running service: the timer is what
-# gets enabled, and nothing restarts the service directly.
-- name: Launch-relay timer unit
-  ansible.builtin.template:
-    src: ptt-relay.timer.j2
-    dest: /etc/systemd/system/ptt-relay.timer
-    mode: "0644"
-
-- name: Backend services enabled and started
+- name: API service enabled and started
   ansible.builtin.systemd:
-    name: "{{ item }}"
-    state: started
-    enabled: true
-    daemon_reload: true
-  loop:
-    - ptt-api
-    - ptt-worker
-    - ptt-flower
-
-# Without this timer a committed launch is never dispatched, so it is as load-bearing as
-# the worker itself.
-- name: Launch-relay timer enabled and started
-  ansible.builtin.systemd:
-    name: ptt-relay.timer
+    name: ptt-api
     state: started
     enabled: true
     daemon_reload: true

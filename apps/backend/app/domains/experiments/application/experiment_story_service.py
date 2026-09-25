@@ -6,7 +6,7 @@ base pack -> personalised pack -> expert ratings. Each LLM-backed stage is
 tagged with the matching generation-log correlation ids so the UI can replay
 exactly how it was produced; non-LLM stages carry an explanatory note.
 
-Distinct from CRUD/lifecycle (main service), execution (Celery dispatch + H2
+Distinct from CRUD/lifecycle (main service), execution (job queueing + H2
 run), context assembly, packet export, results summary, and C4 governance —
 this is a presentation concern over the replay log. Depends on its experiment
 identity and context roles plus the replay service (for generation-log events).

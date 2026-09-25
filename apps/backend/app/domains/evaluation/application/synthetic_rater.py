@@ -1,4 +1,4 @@
-"""Synthetic LLM-as-judge rater — shared core for the CLI script + browser Celery task.
+"""Synthetic LLM-as-judge rater — shared core for the CLI script + browser-triggered job.
 
 Scores each blinded packet's candidate pack against the H1/H2 rubric under several
 expert-mathematics-teacher personas (for inter-rater variety), persisting clearly

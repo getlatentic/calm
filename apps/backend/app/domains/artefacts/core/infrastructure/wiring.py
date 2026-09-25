@@ -1,7 +1,7 @@
 """Composition root for the artefacts cluster.
 
 The use cases below take their collaborators; this is the one module that knows
-which adapter satisfies each. HTTP routes, Celery tasks and the synthetic
+which adapter satisfies each. HTTP routes, jobs and the synthetic
 teacher all build through here, so none of them constructs a repository itself
 and none of them decides differently from the others.
 """

@@ -1,6 +1,6 @@
 """Publish synthetic-test progress to a per-experiment Redis channel for the live WS.
 
-Mirrors artefacts.core.application.status_publisher: the synthetic Celery tasks call
+Mirrors artefacts.core.application.status_publisher: the synthetic jobs call
 ``publish_synthetic_progress`` as they work; the experiments WS endpoint subscribes to
 ``synthetic:{experiment_id}`` and forwards each event to the browser.
 """

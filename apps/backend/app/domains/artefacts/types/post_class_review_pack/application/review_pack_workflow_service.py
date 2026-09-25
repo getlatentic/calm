@@ -9,7 +9,7 @@ Two route-facing decisions live here so the HTTP layer can stay pure transport:
   per-student gate is a domain rule of the review-pack lifecycle.
 - **Regenerate fan-out** — a "regenerate" action with no ``student_id`` means
   "every student who submitted but has no pack yet"; the service expands that
-  request and dispatches one Celery task per target. The HTTP route used to do
+  request and queues one generation job per target. The HTTP route used to do
   both the expansion and the loop; both belong here.
 """
 

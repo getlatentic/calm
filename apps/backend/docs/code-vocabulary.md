@@ -49,14 +49,14 @@ instead of naming what they do, which is the directory form of a `services/` buc
 it; until then every path in these docs is the real one.
 Governed by `domain-architecture-baseline.md`.
 
-**Transport** — a mechanism that carries a request in and a response out: HTTP, a Celery
+**Transport** — a mechanism that carries a request in and a response out: HTTP, a job
 message, CLI arguments. It parses and authenticates its own envelope, invokes one use case,
 and renders the result. It is not where a use case is sequenced, and it never decides when to
 commit.
 Governed by `application-boundaries.md`.
 
 **Composition root** — the one place a transport's concrete collaborators are constructed and
-handed to a use case: `api/deps.py` for HTTP, worker wiring for Celery, `main()` for a CLI, a
+handed to a use case: `api/deps.py` for HTTP, the job's process for a job, `main()` for a CLI, a
 fixture for tests. It is not a service locator, and nothing below it selects an
 implementation.
 Governed by `application-boundaries.md`.
@@ -113,7 +113,7 @@ them. Which layer a thing lives in and which ports it depends on stay independen
 ## What crosses a boundary
 
 Two kinds of immutable record cross the seams, and the split is by reason to change, not by
-shape. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, Celery, or DSPy type.
+shape. Both are frozen dataclasses naming no SQLAlchemy, FastAPI, or DSPy type.
 
 **Application record** — a use case's input or output. Shaped by the operation's contract, it
 changes when that contract changes. It is not an ORM row and not a Pydantic response model.
@@ -211,7 +211,7 @@ transport            parses its own envelope, authenticates, maps to an input
   └─ use case        sequences the work and decides when to commit
        ├─ domain     answers what is allowed, on plain values
        └─ port       Reader for what it reads, Store for what it commits
-            └─ adapter   SQLAlchemy, Celery, DSPy — chosen at the composition root
+            └─ adapter   SQLAlchemy, DSPy — chosen at the composition root
 ```
 
 Each box below carries this codebase's name with the standard name beneath it, and the layer

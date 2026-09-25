@@ -69,8 +69,8 @@ CENSUS: dict[str, str] = {
     "synthetic_progress_ws": "none",
     "get_execution": "ExperimentExecutionViewQuery.build_detail",
     "export_execution_packets": "PacketExportApplicationService.export_packets",
-    "retry_condition_run": "retry_failed_condition",
-    "run_conditioned_execution": "conduct_conditioned_execution",
+    "retry_failed_condition": "retry_failed_condition",
+    "conduct_conditioned_execution": "conduct_conditioned_execution",
 }
 
 # Transports that still receive the request session and decide for themselves when to commit.
@@ -96,7 +96,7 @@ WORKFLOW_ASSEMBLY_ENTRYPOINTS = {
 }
 
 # Application callables already shaped as one input to one output.
-RECOGNIZED_OPERATIONS = {"LaunchExecution", "RelayLaunchEvents", "ReconcileLaunchEvents"}
+RECOGNIZED_OPERATIONS = {"LaunchExecution"}
 
 # Scripts and harnesses reaching into experiments persistence for want of an operation to call.
 PERSISTENCE_READING_HARNESSES = {
@@ -112,8 +112,6 @@ PERSISTENCE_READING_HARNESSES = {
 
 LAUNCH_OPERATIONS = {
     "LaunchExecution": APPLICATION / "execution_launch.py",
-    "RelayLaunchEvents": APPLICATION / "launch_relay.py",
-    "ReconcileLaunchEvents": APPLICATION / "launch_relay.py",
     "retry_condition": APPLICATION / "execution_launch.py",
     "create_execution": APPLICATION / "create_execution.py",
     "retry_failed_condition": APPLICATION / "condition_retry.py",

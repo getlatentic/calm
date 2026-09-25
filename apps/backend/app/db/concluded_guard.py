@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session, UOWTransaction
 
 
 def _refuse_changes_to_concluded_lessons(
-    session: Session, flush_context: UOWTransaction, instances: object
+    session: Session, _flush_context: UOWTransaction, _instances: object
 ) -> None:
     from app.db.concluded_record import refuse_changes_to_concluded_lessons
 

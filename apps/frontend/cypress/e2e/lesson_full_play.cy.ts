@@ -1,14 +1,14 @@
 /**
- * One lesson, played through in the browser against the real backend, database, worker and
+ * One lesson, played through in the browser against the real backend, database, jobs and
  * model: the teacher approves the class revision note and sends the class test; a student takes
- * the test and the survey; the worker writes that student's personalised note from their
+ * the test and the survey; a job writes that student's personalised note from their
  * answers; the teacher approves it; the student reads it.
  *
  *   CYPRESS_TEACHER_CODE=<teacher code> CYPRESS_STUDENT_CODE=<a code of a student in the
  *   lesson's class> CYPRESS_API_URL=http://localhost:8010 CYPRESS_BASE_URL=http://localhost:3000 \
  *   npx cypress run --spec cypress/e2e/lesson_full_play.cy.ts
  *
- * Needs a Celery worker on the artefacts queue. CYPRESS_EXPERIMENT_ID picks the lesson;
+ * The backend runs the jobs itself. CYPRESS_EXPERIMENT_ID picks the lesson;
  * otherwise the first one with an accepted plan. Each step skips what is already done, so a
  * rerun continues where the last one stopped.
  */
@@ -100,7 +100,7 @@ const content = (
     })
     .its("body");
 
-/** The student's pack once the worker has written it; fails as soon as the job fails. */
+/** The student's pack once its job has written it; fails as soon as the job fails. */
 const learnersPack = (
   planVersionId: string,
   studentId: string,
@@ -120,11 +120,11 @@ const learnersPack = (
         const job = body.find((row) => row.student_id === studentId);
         if (job?.status === "failed")
           throw new Error(
-            `The worker failed the student's pack (${job.error_category ?? "?"}).`,
+            `The job failed the student's pack (${job.error_category ?? "?"}).`,
           );
         if (Date.now() > deadline)
           throw new Error(
-            `No pack after ${GENERATION_TIMEOUT_MS / 60000} minutes: job ${job?.status ?? "not queued"}. Is a worker running?`,
+            `No pack after ${GENERATION_TIMEOUT_MS / 60000} minutes: job ${job?.status ?? "not queued"}. Is the backend running?`,
           );
         cy.wait(POLL_MS, { log: false });
         return learnersPack(planVersionId, studentId, deadline);
@@ -213,7 +213,7 @@ describe("A lesson, played through: class note, class test, a student's note", (
     });
   });
 
-  it("the worker writes the student's note from their answers, and the teacher approves it", () => {
+  it("a job writes the student's note from their answers, and the teacher approves it", () => {
     theLesson().then((lesson) => {
       const planVersionId = lesson.plan_version_id as string;
       whoIs(env("STUDENT_CODE"), "student").then((me) =>

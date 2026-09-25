@@ -35,6 +35,9 @@ from app.domains.experiments.infrastructure.models import (
     ExperimentExecution,
 )
 from app.domains.experiments.infrastructure.repository import ExperimentRepository
+from app.infra.jobs.kinds import RUN_CONDITIONED_EXECUTION
+from app.infra.jobs.models import Job, JobState
+from app.infra.jobs.queue import JobQueue
 
 pytestmark = pytest.mark.asyncio
 
@@ -342,46 +345,39 @@ async def test_ops_cancel_is_noop_on_terminal_execution(session_factory) -> None
 
 
 async def test_ops_cancel_fails_a_running_execution_and_clears_its_runs(
-    session_factory, count_rows, monkeypatch
+    session_factory, count_rows
 ) -> None:
     from app.domains.ops.application import execution_ops
 
-    monkeypatch.setattr(execution_ops.celery_ops, "find_task_for_execution", lambda _id: None)
     # A RUNNING execution whose generation already committed condition runs (the real shape:
     # run_h1/run_h2 commit incrementally). cancel must flip to FAILED AND clear the committed
     # runs, so a cancelled execution leaves no orphans (not just the status).
     execution_id = await _seed(session_factory, ExecutionStatus.RUNNING, with_partial=True)
     async with session_factory() as s:
+        await JobQueue(s).submit(RUN_CONDITIONED_EXECUTION, execution_id, subject=execution_id)
+    async with session_factory() as s:
         result = await execution_ops.cancel(s, execution_id)
     assert result["status"] == ExecutionStatus.FAILED.value
+    assert len(result["cancelled_job_ids"]) == 1
     assert await _status(session_factory, execution_id) == ExecutionStatus.FAILED
     assert await _partial_count(session_factory, count_rows, execution_id) == 0  # runs cleared
+    assert await count_rows(Job, subject=execution_id, state=JobState.CANCELLED) == 1
 
 
-async def test_ops_redispatch_clears_and_requeues(session_factory, count_rows, monkeypatch) -> None:
+async def test_ops_redispatch_clears_and_requeues(session_factory, count_rows) -> None:
     from app.domains.ops.application import execution_ops
 
-    monkeypatch.setattr(execution_ops.celery_ops, "find_task_for_execution", lambda _id: None)
-    sent: list[list[str]] = []
-
-    def _record_enqueue(
-        _name: str,
-        args: list[str] | None = None,
-        queue: str | None = None,
-    ) -> None:
-        del queue
-        assert args is not None
-        sent.append(args)
-
-    # Redispatch now publishes via the central enqueue_task seam (broker-down → 503); patch it.
-    monkeypatch.setattr(execution_ops, "enqueue_task", _record_enqueue)
     execution_id = await _seed(session_factory, ExecutionStatus.FAILED, with_partial=True)
+    async with session_factory() as s:
+        await JobQueue(s).submit(RUN_CONDITIONED_EXECUTION, execution_id, subject=execution_id)
     async with session_factory() as s:
         result = await execution_ops.redispatch(s, execution_id)
     assert result["status"] == ExecutionStatus.QUEUED.value
-    assert sent and sent[0] == [execution_id]  # a fresh task was dispatched
     assert await _status(session_factory, execution_id) == ExecutionStatus.QUEUED
     assert await _partial_count(session_factory, count_rows, execution_id) == 0  # cleared
+    # The old job is cancelled and a fresh one queued, in the same commit.
+    assert await count_rows(Job, subject=execution_id, state=JobState.CANCELLED) == 1
+    assert await count_rows(Job, subject=execution_id, state=JobState.QUEUED) == 1
 
 
 async def test_get_execution_for_update_returns_fresh_status(session_factory) -> None:

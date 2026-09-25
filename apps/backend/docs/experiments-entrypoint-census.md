@@ -9,7 +9,7 @@ repaired one must be struck from the baseline in the same change.
 
 ## What the census found
 
-31 HTTP handlers and 2 Celery tasks start an experiments use case. One of them — the
+31 HTTP handlers and 2 job kinds start an experiments use case. One of them — the
 execution route — now calls an operation shaped as one input to one output; the rest do not
 yet.
 
@@ -25,7 +25,7 @@ Four gaps recur, in the order they need fixing:
    takes `LaunchExecutionInput`, returns `LaunchExecutionOutput`, and binds its store at
    construction, so a CLI or worker can call it with no session in sight.
 4. **Four synthetic-trigger routes call no use case at all.** Each resolves the
-   experiment and enqueues a Celery task from the handler body, so the trigger's rules live
+   experiment and queues a job from the handler body, so the trigger's rules live
    in the transport. `get_research_defaults` and `synthetic_progress_ws` also have no
    operation behind them, but correctly so: one returns static configuration and the other
    relays a Redis channel, and neither is a use case.
@@ -49,7 +49,7 @@ three files are the ratchet's baseline until they follow.
 injected roles. `dispatch` marks a use case run from the handler body. `transport-only`
 marks a handler that correctly needs no use case.
 
-| Route or task | Handler | Use case | Gap |
+| Route or job kind | Handler | Use case | Gap |
 | --- | --- | --- | --- |
 | `POST /experiments/investigations` | `create_investigation` | `create_investigation_command` | |
 | `GET /experiments/investigations` | `list_investigations` | `InvestigationApplicationService.list_investigations` | |
@@ -88,8 +88,8 @@ marks a handler that correctly needs no use case.
 | `WEBSOCKET /experiments/{experiment_id}/synthetic/ws` | `synthetic_progress_ws` | `none` | transport-only |
 | `GET /experiments/executions/{execution_id}` | `get_execution` | `ExperimentExecutionViewQuery.build_detail` | |
 | `POST /experiments/executions/{execution_id}/packets/export` | `export_execution_packets` | `PacketExportApplicationService.export_packets` | |
-| `experiments.retry_condition_run` | `retry_condition_run` | `retry_failed_condition` | |
-| `experiments.run_conditioned_execution` | `run_conditioned_execution` | `conduct_conditioned_execution` | |
+| `experiments.retry_condition_run` | `retry_failed_condition` | `retry_failed_condition` | |
+| `experiments.run_conditioned_execution` | `conduct_conditioned_execution` | `conduct_conditioned_execution` | |
 
 ## What the ratchet recognizes
 
