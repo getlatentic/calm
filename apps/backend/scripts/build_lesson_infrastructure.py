@@ -41,6 +41,7 @@ class RuntimeDependencies:
     ]
     curriculum_path: Path
     scheme_path: Path
+    infrastructure_cache_dir: Path
     linked_records_path: Callable[[], Path]
     load_json: Callable[[Path], object]
     load_jsonl: Callable[[Path], list[JsonObject]]
@@ -51,6 +52,7 @@ def _load_runtime_dependencies() -> RuntimeDependencies:
     if str(base_dir) not in sys.path:
         sys.path.append(str(base_dir))
 
+    from app.config import CONFIG
     from app.domains.artefacts.types.lesson_plan.drafting.application.precompute import (
         InfrastructurePlanningPipeline,
         PlanningQualityRow,
@@ -76,6 +78,7 @@ def _load_runtime_dependencies() -> RuntimeDependencies:
         build_curriculum_objectives=build_curriculum_objectives,
         curriculum_path=CURRICULUM_PATH,
         scheme_path=SCHEME_PATH,
+        infrastructure_cache_dir=CONFIG.lesson_plan.infrastructure_cache_dir,
         linked_records_path=linked_records_path,
         load_json=load_json,
         load_jsonl=load_jsonl,
@@ -142,7 +145,7 @@ def _parse_args() -> argparse.Namespace:
         "--output",
         "--output-dir",
         dest="output_dir",
-        default=str(Path(__file__).resolve().parents[1] / ".cache" / "lesson-plan-infrastructure"),
+        default=str(RUNTIME_DEPS.infrastructure_cache_dir),
         help="Directory for cached infrastructure artifacts.",
     )
     parser.add_argument(
