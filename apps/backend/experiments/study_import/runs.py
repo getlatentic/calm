@@ -8,10 +8,9 @@ Part 1's C3 draw 1 reused, so it carries 2026-08-25; P1 was written by 2026-09-0
 Every revision note is stored the way the app's own runs store theirs: projected through the
 request builder the run used, then the pack manifest adapter.
 
-No teacher reviewed any of them. The researcher approved Part 2's base, C3's first draw, after
-it passed the automatic checks, so it and each learner's P0 made from it are approved by the
-researcher. Every other note went to the raters unreviewed, and stays pending as the app's own
-research outputs do.
+No teacher reviewed any of them. The researcher approved Part 2's base, C3's first draw, in the
+teacher's place, so it and each learner's P0 made from it are approved by the researcher. Every
+other note went to the raters unreviewed, and stays pending as the app's own research outputs do.
 """
 
 from __future__ import annotations
