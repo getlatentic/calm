@@ -88,6 +88,30 @@ The API serves MCP at `/mcp` over streamable HTTP. Sign in with an access code, 
 
 A teacher works only on the plan versions of their own classes. A draft belongs to whoever started it.
 
+## Import a lesson plan from a document
+
+A teacher pastes their plan or sends the file (`.txt`, `.md`, `.docx` or `.pdf`) on the manual plan page. The app writes it into the lesson's plan and saves it as a draft for the teacher to approve.
+
+```bash
+curl -X POST "$API/plan-imports" -H "x-teacher-code: teacher-1" \
+  -F session_id=<lesson_period_id> -F file=@plan.docx
+```
+
+The request queues a job and returns its `job_id`. The job's result names the new `plan_version_id`. Add `-F experiment_id=<id>` to make the plan the experiment's plan.
+
+The writer works on the plan as one JSON document, like a file:
+
+| Tool | Does |
+| --- | --- |
+| `start_plan_import(session_id, document)` | Opens an empty plan. Returns the lesson, its curriculum objectives, the rules, the plan's JSON Schema and the document. |
+| `write_plan_draft(draft_id, plan)` | Replaces the whole plan. Returns the issues that still stop it being saved. |
+| `edit_plan_draft(draft_id, path, value)` | Sets one place, named by a JSON pointer such as `/steps/2/content`. `/-` adds to a list. |
+| `read_plan_draft(draft_id)` | Returns the plan, the brief and the issues. |
+| `submit_plan_draft(draft_id)` | Saves the plan as a draft plan version when it has no issues. |
+| `show_plan_draft(draft_id)` | Shows the plan so far as a lesson plan in an MCP App host. |
+
+The issues are the same checks a teacher's own plan passes: curriculum mapping, the plan schema, the drafting rules, the lesson context and the plan model.
+
 ## Code
 
 | Part | Path |
@@ -96,4 +120,5 @@ A teacher works only on the plan versions of their own classes. A draft belongs 
 | The part schema | `apps/backend/src/app/domains/artefacts/core/domain/parts.py` |
 | Drafts and the engine | `apps/backend/src/app/domains/content_engine/` |
 | The MCP server | `apps/backend/src/app/domains/content_engine/mcp/server.py` |
+| Plan import | `apps/backend/src/app/domains/content_engine/mcp/plan_tools.py`, `application/plan_importing.py` |
 | Engine content in the app | `apps/frontend/src/features/content/components/EngineContentView.tsx` |
